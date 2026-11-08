@@ -32,7 +32,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from pydantic import BaseModel
 from sqlalchemy import Engine
 
-from docket.services.query import multistep
+from docket.services.query import arith, multistep
 from docket.services.query.timing import phase, record_question, timed_phase
 from docket.services.agent.graph import build_investigation_agent
 from docket.services.agent.run_context import (
@@ -615,6 +615,13 @@ class QueryService:
         )
         if self._settings.partial_answers == "on" and result.abstained and resolved:
             result = self._partial_second_look(question, system, prompt, resolved, dropped, result)
+        if self._settings.arith_postproc == "on" and not result.abstained:
+            try:
+                fixed, _info = arith.postprocess(question, result.answer)
+                if _info["applied"]:
+                    result = result.model_copy(update={"answer": fixed})
+            except Exception:  # noqa: BLE001
+                logger.warning("arith post-processing failed; answer unchanged", exc_info=True)
         return result.model_copy(update={
             "standalone_query": standalone,
             "scoped_to": scoped_to,

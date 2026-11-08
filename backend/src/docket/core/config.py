@@ -158,6 +158,11 @@ class Settings(BaseSettings):
     # abstention stands unless the result is a cited answer.
     partial_answers: str = "off"
 
+    # Deterministic arithmetic post-processing of the finished answer (env
+    # DOCKET_ARITH_POSTPROC=off|on): evaluates expressions the model left
+    # unevaluated and appends a "computed from" note. No model call.
+    arith_postproc: str = "off"
+
     # Qwen3-Embedding recommended query format, applied to QUERY embeddings
     # only (documents unchanged, no reindex). Env DOCKET_EMBED_QUERY_INSTRUCT.
     embed_query_instruct: bool = False
