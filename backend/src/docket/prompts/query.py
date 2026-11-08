@@ -61,6 +61,24 @@ respond with EXACTLY this sentence and nothing else: "{ABSTENTION_PHRASE}"
 """
 
 
+PARTIAL_NOTE = f"""
+
+SECOND LOOK. A first pass concluded that the context cannot answer the question. \
+Re-read every context chunk carefully, including tables, lists and numbers. Then \
+choose exactly one:
+1. A chunk states the answer, or a fact that directly answers part of the question \
+(an exact name, number, date, clause or value that the question asks for). Answer \
+that part in plain words with the citation tag after each claim. If the question \
+has parts the context does not cover, finish with one sentence beginning \
+"Not found in the context:" that names what is missing. If everything asked is \
+covered, give the full answer with no such sentence.
+2. The chunks are only on the same topic, or the question depends on a fact, entity \
+or document that no chunk states, or a chunk contradicts what the question assumes: \
+respond with EXACTLY this sentence and nothing else: "{ABSTENTION_PHRASE}"
+Never guess, never fill gaps from outside knowledge, and never answer from a chunk \
+that merely resembles what was asked.
+"""
+
 _HISTORY_NOTE = """
 The prompt also includes a "Conversation so far:" section. It is ONLY for \
 resolving references in the user's latest question (pronouns, "what about X \

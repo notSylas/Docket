@@ -151,6 +151,13 @@ class Settings(BaseSettings):
     multistep_max_extra: int = 6
     multistep_llm: bool = True
 
+    # Partial-answer second look (Upgrade doc 07 section 9; env
+    # DOCKET_PARTIAL_ANSWERS=off|on). When the first answer abstained although
+    # chunks were retrieved, one more generation may answer the supported part
+    # and name what is missing; citations are validated as usual and the
+    # abstention stands unless the result is a cited answer.
+    partial_answers: str = "off"
+
     # Qwen3-Embedding recommended query format, applied to QUERY embeddings
     # only (documents unchanged, no reindex). Env DOCKET_EMBED_QUERY_INSTRUCT.
     embed_query_instruct: bool = False

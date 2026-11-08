@@ -56,6 +56,7 @@ from docket.services.query.citations import (
 )
 from docket.services.query.latex import normalize_latex
 from docket.prompts.query import (
+    PARTIAL_NOTE,
     COMPUTE_PLAN_SYSTEM_PROMPT,
     compute_note,
     compute_plan_prompt,
@@ -153,6 +154,10 @@ class QueryResult(BaseModel):
     # Optional for older consumers. Seconds, exclusive phases plus overhead.
     latency_by_phase: dict[str, float] | None = None
     latency_s: float | None = None
+    # True when the answer came from the partial-answer second look (flag
+    # DOCKET_PARTIAL_ANSWERS): evidence supports part or all of it after the
+    # first pass abstained.
+    partial: bool = False
 
 
 # Tools whose successful results make chunks citable on the agent path.
@@ -603,11 +608,14 @@ class QueryService:
         with phase("generation"):
             answer = self._gateway.generate(system=system, prompt=prompt, **self._answer_opts())
 
-        return self._finalize_answer(
+        result = self._finalize_answer(
             question=question, answer=answer, resolved=resolved,
             mode=QueryMode.FAST, retry_system=system, retry_prompt=prompt,
             dropped_chunk_ids=dropped,
-        ).model_copy(update={
+        )
+        if self._settings.partial_answers == "on" and result.abstained and resolved:
+            result = self._partial_second_look(question, system, prompt, resolved, dropped, result)
+        return result.model_copy(update={
             "standalone_query": standalone,
             "scoped_to": scoped_to,
             "ambiguity": ambiguity.to_dict() if ambiguity is not None else None,
@@ -775,6 +783,32 @@ class QueryService:
         if info["ran"]:
             logger.info("multistep: queries=%s added=%d", info["queries"], info["added"])
         return out
+
+    def _partial_second_look(
+        self, question: str, system: str, prompt: str, resolved: list[ResolvedEvidence],
+        dropped: list[str], first: QueryResult,
+    ) -> QueryResult:
+        """The first pass abstained although chunks were retrieved: look again
+        with a prompt that allows answering the supported part and naming what
+        is missing. The result goes through the same citation validation as any
+        answer (and its repair); if it still abstains or errors, the original
+        abstention stands, so unsupported questions keep abstaining."""
+        try:
+            partial_system = system + PARTIAL_NOTE
+            with phase("generation"):
+                answer = self._gateway.generate(
+                    system=partial_system, prompt=prompt, **self._answer_opts()
+                )
+            second = self._finalize_answer(
+                question=question, answer=answer, resolved=resolved, mode=QueryMode.FAST,
+                retry_system=partial_system, retry_prompt=prompt, dropped_chunk_ids=dropped,
+            )
+        except Exception:  # noqa: BLE001
+            logger.warning("partial-answer second look failed; keeping abstention", exc_info=True)
+            return first
+        if second.abstained or not second.citations:
+            return first
+        return second.model_copy(update={"partial": "Not found in the context" in second.answer})
 
     def _rerank_on(self) -> bool:
         return self._settings.rerank == "ollama"
