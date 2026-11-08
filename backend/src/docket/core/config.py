@@ -129,6 +129,17 @@ class Settings(BaseSettings):
     # (experiment E4: pool 30 / send 12 raises all-spans recall).
     retrieval_pool_k: int | None = 30
 
+    # Second-stage reranker over the fused pool (Upgrade doc 05 section 7; env
+    # DOCKET_RERANK=off|ollama). "ollama": the top `rerank_candidates` fused
+    # chunks are scored pointwise (yes/no logprobs) by `rerank_model` and the
+    # best `default_top_k` are sent to the answer model. Any failure keeps the
+    # RRF order. Default off until measured.
+    rerank: str = "off"
+    rerank_model: str = "qwen3:8b"
+    rerank_candidates: int = 30
+    rerank_workers: int = 4
+    rerank_timeout_s: float = 30.0
+
     # Qwen3-Embedding recommended query format, applied to QUERY embeddings
     # only (documents unchanged, no reindex). Env DOCKET_EMBED_QUERY_INSTRUCT.
     embed_query_instruct: bool = False

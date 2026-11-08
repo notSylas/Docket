@@ -98,6 +98,7 @@ from docket.infra.evidence.workbook_reader import WorkbookReader
 from docket.infra.parsing.tokens import get_token_counter
 from docket.infra.retrieval.hybrid import hybrid_search
 from docket.infra.retrieval.id_followup import followup_chunk_ids
+from docket.infra.retrieval.rerank import ollama_scorer, rerank as rerank_candidates
 from docket.infra.retrieval.resolver import ChunkNotFoundError, EvidenceResolver, ResolvedEvidence
 
 logger = logging.getLogger(__name__)
@@ -247,6 +248,7 @@ class QueryService:
         page_table: Any | None = None,
         manifest_guard: Any | None = None,
         workbook_reader: WorkbookReader | None = None,
+        rerank_scorer: Any | None = None,
     ):
         """
         `classifier` defaults to `HeuristicQueryClassifier()` -- zero-cost,
@@ -307,6 +309,8 @@ class QueryService:
         self._manifest_guard = manifest_guard
         # Only used by the flagged compute stage; built lazily when not injected.
         self._workbook_reader = workbook_reader
+        # Reranker scorer (flag DOCKET_RERANK=ollama); injected in tests, else lazy.
+        self._rerank_scorer = rerank_scorer
         # No per-run state lives on this shared instance: each ask() creates a
         # `RunContext` (see `docket.services.agent.run_context`).
 
@@ -501,7 +505,10 @@ class QueryService:
                 table=self._table,
                 gateway=self._gateway,
                 query=question,
-                top_k=self._top_k,
+                top_k=(
+                    max(self._top_k, self._settings.rerank_candidates)
+                    if self._rerank_on() else self._top_k
+                ),
                 page_table=self._page_table,
                 manifest_guard=self._manifest_guard,
                 **({"extra_queries": [standalone]} if standalone else {}),
@@ -555,6 +562,8 @@ class QueryService:
                 mode=QueryMode.FAST.value, standalone_query=standalone,
                 scoped_to=scoped_to,
             )
+        if self._rerank_on():
+            resolved = self._rerank(question, resolved)
         if self._settings.id_followup:
             resolved = self._append_id_followups(question, resolved, scope_ids)
         # Token-budget fitting is FAST-PATH ONLY: `resolved` is in rank order
@@ -739,6 +748,28 @@ class QueryService:
         if candidate == question.strip():
             return None
         return candidate
+
+    def _rerank_on(self) -> bool:
+        return self._settings.rerank == "ollama"
+
+    def _rerank(self, question: str, resolved: list[ResolvedEvidence]) -> list[ResolvedEvidence]:
+        """Reorder the fused pool with the second-stage scorer and cut to top_k.
+        Never raises: any failure keeps the RRF order."""
+        try:
+            if self._rerank_scorer is None:
+                self._rerank_scorer = ollama_scorer(self._settings.rerank_model)
+            with phase("rerank"):
+                out, info = rerank_candidates(
+                    question, resolved, self._rerank_scorer, top_k=self._top_k,
+                    workers=self._settings.rerank_workers,
+                    timeout_s=self._settings.rerank_timeout_s,
+                )
+            if info.get("fallback"):
+                logger.warning("rerank fell back to RRF order: %s", info["fallback"])
+            return out
+        except Exception:  # noqa: BLE001
+            logger.warning("rerank failed; using RRF order", exc_info=True)
+            return resolved[: self._top_k]
 
     def _answer_opts(self) -> dict[str, Any]:
         """Sampling for the answering path (fast path and citation repair)."""
