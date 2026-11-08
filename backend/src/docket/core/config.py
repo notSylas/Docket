@@ -140,6 +140,17 @@ class Settings(BaseSettings):
     rerank_workers: int = 4
     rerank_timeout_s: float = 30.0
 
+    # Bounded multi-step retrieval for multi-hop questions (env DOCKET_MULTISTEP=
+    # off|on). Only runs when the question is chain-shaped or names an entity no
+    # first-pass chunk mentions; at most `multistep_max_rounds` extra searches
+    # (each `multistep_per_round` chunks) and `multistep_max_extra` chunks added.
+    # `multistep_llm`: one short sub-query model call (think off, temp 0).
+    multistep: str = "off"
+    multistep_max_rounds: int = 2
+    multistep_per_round: int = 3
+    multistep_max_extra: int = 6
+    multistep_llm: bool = True
+
     # Qwen3-Embedding recommended query format, applied to QUERY embeddings
     # only (documents unchanged, no reindex). Env DOCKET_EMBED_QUERY_INSTRUCT.
     embed_query_instruct: bool = False

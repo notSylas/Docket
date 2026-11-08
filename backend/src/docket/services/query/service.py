@@ -32,6 +32,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from pydantic import BaseModel
 from sqlalchemy import Engine
 
+from docket.services.query import multistep
 from docket.services.query.timing import phase, record_question, timed_phase
 from docket.services.agent.graph import build_investigation_agent
 from docket.services.agent.run_context import (
@@ -564,6 +565,8 @@ class QueryService:
             )
         if self._rerank_on():
             resolved = self._rerank(question, resolved)
+        if self._settings.multistep == "on":
+            resolved = self._multistep(question, resolved, scope_ids)
         if self._settings.id_followup:
             resolved = self._append_id_followups(question, resolved, scope_ids)
         # Token-budget fitting is FAST-PATH ONLY: `resolved` is in rank order
@@ -748,6 +751,30 @@ class QueryService:
         if candidate == question.strip():
             return None
         return candidate
+
+    def _multistep(
+        self, question: str, resolved: list[ResolvedEvidence], scope_ids: list[str] | None
+    ) -> list[ResolvedEvidence]:
+        def search(q: str) -> list[ResolvedEvidence]:
+            ranked = hybrid_search(
+                engine=self._engine, table=self._table, gateway=self._gateway, query=q,
+                top_k=self._settings.multistep_per_round, manifest_guard=self._manifest_guard,
+                **({"scope_version_ids": scope_ids} if scope_ids is not None else {}),
+                **({"pool_k": self._settings.retrieval_pool_k}
+                   if self._settings.retrieval_pool_k is not None else {}),
+            )
+            return self._resolver.resolve_many([r.chunk_id for r in ranked])
+
+        with phase("multistep"):
+            out, info = multistep.extend(
+                question, resolved, search, gateway=self._gateway,
+                use_llm=self._settings.multistep_llm,
+                max_rounds=self._settings.multistep_max_rounds,
+                max_extra=self._settings.multistep_max_extra,
+            )
+        if info["ran"]:
+            logger.info("multistep: queries=%s added=%d", info["queries"], info["added"])
+        return out
 
     def _rerank_on(self) -> bool:
         return self._settings.rerank == "ollama"
