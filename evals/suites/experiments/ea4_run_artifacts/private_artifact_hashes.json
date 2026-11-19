@@ -1,0 +1,13 @@
+{
+ "collect.json": "ce955967cb27866be2c287cbf0ce67f030cc9294ba1ca719e01f1cdfe31c42fc",
+ "ea4_verdict.json": "c5bf005283afb52a49998ce1b0ba11756e10bec2569c7ebc6fdeb39fc7eddff2",
+ "ingest-base.json": "ff68672f6151d807a69ed2b8ab317f6e5e1a81b45a950fbe1ea0b001e94ddc18",
+ "ingest-base.log": "801669089e088e6acec7bfb6053bafebd0f940d5a77da23efadd8f6d7925b1df",
+ "ingest-base2.json": "37b5e90c113ec5efa5121a07577d0e55e9b1216d455087f834937d5d8d1d04b1",
+ "ingest-base2.log": "5cf8760f385cdaccca7907176be381fe339a4860ced79c0f91be9019437687ea",
+ "ingest-kag.json": "944188db0095a3a45a9dacb57c5cb2bac6331b3813c71fe2d5f791ed72cd821d",
+ "ingest-kag.log": "e156f483ead7df23678c965576f071bed6e744de051577fa16924d2b7277b2dd",
+ "ingest-kag2.json": "b90c8714404c60998ad008f7bcb4ff1a3e824e4485f9afcd1a4d1e7f9d41dfa8",
+ "ingest-kag2.log": "95099e996d7a983eac9b5bba4e6e46331e9300c6331379e8f3d3574d242370b0",
+ "query.log": "98e519c67d4c099b2a005eb9ecc21ec6ea927bc0783be1d4cab3e439425e3d13"
+}

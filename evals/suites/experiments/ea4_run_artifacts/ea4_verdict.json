@@ -1,0 +1,57 @@
+{
+ "verdict": "CONFIRMED BENEFIT (meets every pre-registered criterion; this is not an enablement decision)",
+ "criteria": [
+  [
+   "C1 question-level exact McNemar p < 0.05 with gains > losses",
+   true,
+   "gained 18, lost 2, p = 0.0004"
+  ],
+  [
+   "C2 contract-clustered exact sign-flip p < 0.05",
+   true,
+   "p = 0.0017 over 17 contracts with a net change"
+  ],
+  [
+   "C3 practical benefit: net >= max(6, 3% of N) = 6",
+   true,
+   "net +16 (+8.5%)"
+  ],
+  [
+   "C4 regression tolerance: losses <= 3 and <= one third of gains",
+   true,
+   "lost 2"
+  ],
+  [
+   "C5 replicate ingest pair net >= 3",
+   true,
+   "gained 19, lost 2, net +17"
+  ],
+  [
+   "C6 subgroup guard (no material regression in a user-important subgroup)",
+   true,
+   "no subgroup breached"
+  ],
+  [
+   "C7 Tier-1-only sensitivity: gains > losses",
+   true,
+   "Tier-1 questions 109: gained 10, lost 1"
+  ],
+  [
+   "C8 zero authorization violations and zero graph-provenance violations",
+   true,
+   "authz 0, graph {'kag': 0, 'kag2': 0}"
+  ],
+  [
+   "C9 KAG extra latency p50 <= 0.1s and p95 <= 0.25s",
+   true,
+   "p50 0.045s, p95 0.055s"
+  ],
+  [
+   "C10 ingest wall overhead <= 15%, SQLite growth <= 15%, peak RSS growth <= 20%",
+   true,
+   "wall -3.1%, SQLite +8.0%, RSS +1.4%"
+  ]
+ ],
+ "p_q": 0.0004024505615234375,
+ "p_c": 0.0016632080078125
+}

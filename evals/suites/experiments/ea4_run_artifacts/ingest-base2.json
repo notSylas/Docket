@@ -1,0 +1,15 @@
+{
+ "index": "base2",
+ "wall_s": 1431.9711511135101,
+ "cpu_user_s": 6798.88,
+ "cpu_sys_s": 1479.18,
+ "embed_s": 216.74227007599802,
+ "peak_rss_mb_parent": 1917.5390625,
+ "peak_rss_mb_children": 5920.63671875,
+ "vram_peak_gib": 3.5818710327148438,
+ "vram_base_gib": 3.5530662536621094,
+ "chunks": 7854,
+ "failures": [],
+ "sqlite_mb": 63.6640625,
+ "data_dir_mb": 166.84028434753418
+}

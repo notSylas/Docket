@@ -1,0 +1,34 @@
+{
+ "index": "kag2",
+ "wall_s": 1365.3100726604462,
+ "cpu_user_s": 6691.24,
+ "cpu_sys_s": 1336.6200000000001,
+ "embed_s": 216.90192847598337,
+ "peak_rss_mb_parent": 1921.3125,
+ "peak_rss_mb_children": 5938.515625,
+ "vram_peak_gib": 3.57568359375,
+ "vram_base_gib": 3.5289649963378906,
+ "chunks": 7854,
+ "failures": [],
+ "sqlite_mb": 68.76171875,
+ "data_dir_mb": 171.87740421295166,
+ "graph": {
+  "documents": 300,
+  "entities": 969,
+  "entity_edges": 1105,
+  "clause_edges": 12083,
+  "orphan_entities": 0,
+  "entity_edge_kinds": {
+   "span": 920,
+   "none": 185
+  },
+  "violations": {
+   "edge_chunk_missing": 0,
+   "edge_chunk_other_version": 0,
+   "span_out_of_range": 0,
+   "span_slice_empty": 0,
+   "clause_chunk_missing": 0,
+   "clause_chunk_other_version": 0
+  }
+ }
+}
