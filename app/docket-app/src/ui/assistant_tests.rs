@@ -186,7 +186,8 @@ fn provisional_output_has_no_citation_actions_and_final_result_preserves_metadat
     assert!(text.contains("Synthetic rates"));
     assert!(!text.contains("Provisional"));
     let copy = DocketApp::copy_answer(&r);
-    for actual in [&r.answer, &r.citations[0].label, &r.citations[0].chunk_id] {
+    assert!(!copy.contains(&r.citations[0].chunk_id));
+    for actual in [&r.answer, &r.citations[0].label] {
         assert!(copy.contains(actual));
     }
 }
@@ -202,12 +203,17 @@ fn empty_cached_excerpt_never_diagnoses_deletion_or_claims_rechecked_access() {
         result: r,
         wall_s: 0.1,
     });
-    a.open_cite = Some((0, 0));
+    let citation = match &a.messages[0] {
+        Message::Answer { result, .. } => result.citations[0].clone(),
+        _ => unreachable!(),
+    };
+    a.open_inspector(0, 0, citation, egui::Id::unique("test-citation"));
     draw(&mut a, &ctx, [1440.0, 900.0], vec![]);
     let text = draw(&mut a, &ctx, [1440.0, 900.0], vec![]);
     assert!(text.contains("Passage not available in this answer"));
     assert!(text.contains("Current access has not been rechecked"));
     assert!(!text.contains("no longer available"));
+    assert!(!text.contains("Passage ID:"));
 }
 
 #[test]

@@ -9,6 +9,7 @@
 //! without touching the protocol or daemon.
 
 mod backend;
+mod evidence;
 mod model;
 mod shell;
 mod status_view;

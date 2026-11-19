@@ -1,0 +1,29 @@
+from pathlib import Path
+from http.client import HTTPConnection
+import socket,json,time,sqlite3
+BASE=Path('/tmp/docket-c4-native');SOCK=str(BASE/'docketd.sock');ids=json.loads((BASE/'ids.json').read_text())
+def http(method,path,body=None):
+ c=HTTPConnection('localhost',timeout=8);c.connect=lambda:None;c.sock=socket.socket(socket.AF_UNIX);c.sock.settimeout(8);c.sock.connect(SOCK)
+ c.request(method,path,body=None if body is None else json.dumps(body),headers={'Content-Type':'application/json'});r=c.getresponse();data=r.read();c.close();return r.status,json.loads(data)
+def read(task,chunk=None):return http('POST','/v1/evidence/get',{'task_id':task,'chunk_id':chunk or ids['chunks'][1],'before':1,'after':1})[1]
+def change(table,ident,**vals):
+ c=sqlite3.connect(BASE/'lib.sqlite3');c.execute('UPDATE '+table+' SET '+','.join(k+'=?' for k in vals)+' WHERE id=?',(*vals.values(),ident));c.commit();c.close()
+def ready():
+ until=time.monotonic()+10
+ while time.monotonic()<until:
+  status=http('GET','/v1/status')[1]
+  if status['worker']['state']=='up' and not status['busy']:return status
+  time.sleep(.15)
+ raise AssertionError('worker did not recover')
+if __name__=='__main__':
+ task=http('GET','/v1/tasks')[1]['tasks'][0]['task_id'];(BASE/'task.json').write_text(json.dumps({'task_id':task}));checks=[]
+ v=read(task);assert v['outcome']=='ok';assert v['passage']['page_start']==2;assert len(v['context_before'])==1 and len(v['context_after'])==1
+ assert all(p['evidence_version_id']==v['passage']['evidence_version_id'] for p in v['context_before']+v['context_after']);checks.append('authorized actual reader + heading/page + same-version neighbours')
+ assert read(task,'not-a-cited-chunk')['outcome']=='not_cited';checks.append('not_cited does not reveal existence')
+ change('sources',ids['source'],status='REVOKED');assert read(task)['outcome']=='source_unavailable';change('sources',ids['source'],status='ACTIVE');checks.append('source_unavailable from real scratch lifecycle state')
+ change('evidence_versions',ids['version'],status='SUPERSEDED');assert read(task)['outcome']=='superseded';change('evidence_versions',ids['version'],status='READY');checks.append('superseded from real scratch lifecycle state')
+ c=sqlite3.connect(BASE/'lib.sqlite3');original=c.execute('SELECT text FROM chunks WHERE id=?',(ids['chunks'][1],)).fetchone()[0];c.close()
+ change('chunks',ids['chunks'][1],text='Changed synthetic wording.');assert read(task)['excerpt_matches_current_text'] is False;change('chunks',ids['chunks'][1],text=original);checks.append('changed text is textual consistency only')
+ before=ready()['worker']['restarts'];(BASE/'mode').write_text('delay');assert read(task)['outcome']=='timeout';time.sleep(1.1);(BASE/'mode').write_text('normal');assert read(task)['outcome']=='ok';assert ready()['worker']['restarts']==before;checks.append('soft evidence timeout, no worker restart, subsequent read succeeds')
+ new=http('POST','/v1/tasks',{'kind':'ask','question':'slow','stream':True})[1]['task_id'];time.sleep(.4);assert read(task)['outcome']=='busy';http('POST',f'/v1/tasks/{new}/cancel');ready();assert read(task)['outcome']=='ok';checks.append('real busy + R1 cancellation relaunch + finished-task grant survives worker restart')
+ (BASE/'api-checks.json').write_text(json.dumps({'passed':checks},indent=2));print('\n'.join('PASS '+x for x in checks))

@@ -1,0 +1,52 @@
+# Temporary C4 scratch harness. Not imported by the desktop or production worker.
+import sys,json,time,importlib.util
+from pathlib import Path
+from types import SimpleNamespace
+ROOT=Path('/home/pc/Desktop/Rajdeep_Dev/Local_Agent/.worktrees/ui-integration')
+sys.path.insert(0,str(ROOT/'backend/src'))
+from sqlalchemy import select
+from docket.core.db.engine import get_engine,get_session_factory
+from docket.core.db.models import Source,Chunk,SourceStatus,VersionStatus
+from docket.infra.retrieval.resolver import EvidenceResolver
+from docket.interfaces.worker import build_methods,serve
+from docket.services.query.service import Citation,QueryResult,QueryService
+from docket.services.query.scope import ResolvedScope,ScopeKind
+BASE=Path('/tmp/docket-c4-native');BASE.mkdir(exist_ok=True)
+if '--setup' in sys.argv:
+ spec=importlib.util.spec_from_file_location('scratch_lib',ROOT/'backend/tests/unit/test_evidence_get.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+ lib=m.Lib(BASE);sid=lib.source(str(BASE/'Synthetic-contracts'));vid=lib.version(sid,file_path=str(BASE/'synthetic-terms.pdf'))
+ ids=[]
+ for n,(heading,text) in enumerate([('1. Scope','Synthetic document. The service covers equipment rental only.'),('2. Payment terms','Payment is due within 30 days of the invoice date. This is synthetic review evidence.'),('3. Disputes','A disputed invoice must be raised within 10 days. Synthetic review evidence only.')]):
+  ids.append(lib.chunk(sid,vid,n,text,heading=heading,page_start=n+1,page_end=n+1))
+ (BASE/'ids.json').write_text(json.dumps(dict(source=sid,version=vid,chunks=ids)))
+ (BASE/'mode').write_text('normal');print('Created synthetic scratch SQLite evidence; no model or original documents.');sys.exit()
+ids=json.loads((BASE/'ids.json').read_text());engine=get_engine(BASE/'lib.sqlite3');factory=get_session_factory(engine);resolver=EvidenceResolver(factory)
+def sources():
+ with factory() as s:return list(s.scalars(select(Source)))
+ctx=SimpleNamespace(settings=SimpleNamespace(gen_model='synthetic-answer-stand-in',embed_model='not-used',sqlite_path=BASE/'lib.sqlite3',data_dir=BASE),engine=engine,session_factory=factory,resolver=resolver,source_manager=SimpleNamespace(list_sources=sources),readiness=SimpleNamespace(snapshot=lambda:SimpleNamespace(chunks=3),files_by_source=lambda:{ids['source']:1}),vector_writer=SimpleNamespace(table=object()))
+class SyntheticAnswer:
+ def ask(self,question,**kw):
+  if question=='slow':
+   kw.get('on_delta',lambda _:None)('Synthetic provisional answer.');time.sleep(5)
+  resolved=resolver.resolve_many([ids['chunks'][1],ids['chunks'][2]])
+  boundary=ResolvedScope(ScopeKind.SOURCE,'Synthetic contracts',1,(ids['version'],),False)
+  if kw.get('scope') is not None and kw['scope'].source_id!=ids['source']:resolved=[]
+  citations=[Citation(citation_label=p.citation_label,chunk_id=p.chunk_id,source_display_name=p.source_display_name) for p in resolved]
+  answer='Synthetic review answer: payment is due within 30 days '+(citations[0].citation_label if citations else '')+'.\n\nA dispute must be raised within 10 days '+(citations[1].citation_label if len(citations)>1 else '')+'.'
+  grants=QueryService._citation_grants(SimpleNamespace(_resolver=resolver),citations,boundary,[ids['version']])
+  return QueryResult(question=question,answer=answer,citations=citations,abstained=not bool(citations),validation_warnings=[],mode='synthetic-no-inference',evidence_grants=grants)
+methods=build_methods(ctx,lambda c,t:SyntheticAnswer())
+# Health is a synthetic fixture: no Ollama probe or model activity.
+health=json.loads((BASE/'health.json').read_text())
+def fixture_health(params,notify):
+ now=int(time.time()*1000);health['checked_at_ms']=now
+ for name in ['process','models','database','indexing']:health[name]['checked_at_ms']=now
+ return health
+methods['health']=fixture_health
+real_read=methods['evidence.get']
+def read(params,notify):
+ with (BASE/'reads.jsonl').open('a') as f:f.write(json.dumps(params)+'\n')
+ if (BASE/'mode').read_text()=='delay':time.sleep(1)
+ return real_read(params,notify)
+methods['evidence.get']=read
+serve(methods,sys.stdin,sys.stdout)
