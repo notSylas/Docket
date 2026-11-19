@@ -14,7 +14,7 @@ import sys
 from collections import Counter
 
 ALLOWED = {
-    "correct": {"yes", "no", ""},
+    "correct": {"yes", "no", "true", "false", "1", "0", "y", "n", ""},
     "answerable_check": {"yes", "no", "unsure"},
     "citation_support": {"all_supported", "partly", "none", "no_citations"},
     "contradiction": {"none", "answer_vs_passage", "between_passages", "unsure"},
@@ -22,7 +22,7 @@ ALLOWED = {
     "confidence": {"high", "medium", "low"},
 }
 FREE = {"supporting_evidence_ids", "missing_facts", "unsupported_claims", "notes"}
-FIXED = {"case", "item_id", "question", "question_answerable", "gold_facts", "answer"}
+JUDGMENT = {*ALLOWED, *FREE}
 
 
 def read(p):
@@ -39,21 +39,24 @@ def main() -> None:
     errs: list[str] = []
     if [r["item_id"] for r in got] != [r["item_id"] for r in orig]:
         sys.exit("item ids or order differ from the original packet; refusing")
+    fixed = [c for c in orig[0] if c not in JUDGMENT]   # works for the 20-case pilot sheet and the 80-item sheet
+    allowed = {f: ok for f, ok in ALLOWED.items() if f in orig[0]}
+    free = [f for f in FREE if f in orig[0]]
     for g, o in zip(got, orig):
-        for f in FIXED:
-            if g[f] != o[f]:
+        for f in fixed:
+            if g.get(f) != o.get(f):
                 errs.append(f"{g['item_id']}: fixed column '{f}' was edited")
-        bad = [f"{f}={g[f]!r}" for f, ok in ALLOWED.items() if g[f].strip() and g[f].strip().lower() not in ok]
+        bad = [f"{f}={g[f]!r}" for f, ok in allowed.items() if g[f].strip() and g[f].strip().lower() not in ok]
         if bad:
             errs.append(f"{g['item_id']}: invalid values {bad}")
             status["invalid"] += 1
             continue
-        filled = [f for f in (*ALLOWED, *FREE) if g[f].strip()]
+        filled = [f for f in (*allowed, *free) if g[f].strip()]
         if not filled:
             status["blank"] += 1
-        elif not g["correct"].strip() or not g["confidence"].strip():
+        elif not g["correct"].strip() or (("confidence" in g) and not g["confidence"].strip()):
             status["partial (missing correct or confidence)"] += 1
-        elif g["confidence"].strip().lower() == "low":
+        elif g.get("confidence", "").strip().lower() == "low":
             status["complete but low confidence (reported separately)"] += 1
         else:
             status["complete"] += 1
