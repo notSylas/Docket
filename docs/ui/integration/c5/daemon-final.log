@@ -1,0 +1,32 @@
+2026-11-19T16:52:54.934879Z  INFO docketd: listening socket=/tmp/docket-c5-native/s
+2026-11-19T16:52:54.935029Z  INFO docketd::worker: worker launched starts=1 generation=1
+2026-11-19T16:52:55.679951Z  INFO docketd::http: request request_id=6aff2966-000001 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:52:55.680414Z  INFO docketd::http: request request_id=6aff2966-000002 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:52:55.682140Z  INFO docketd::http: request request_id=6aff2966-000003 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:52:55.685651Z  INFO docketd::http: request request_id=6aff2966-000004 method=GET path=/v1/sources status=200 ms=0
+2026-11-19T16:52:57.685473Z  INFO docketd::http: request request_id=6aff2966-000005 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:52:59.686222Z  INFO docketd::http: request request_id=6aff2966-000006 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:01.687072Z  INFO docketd::http: request request_id=6aff2966-000007 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:03.687771Z  INFO docketd::http: request request_id=6aff2966-000008 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:05.688466Z  INFO docketd::http: request request_id=6aff2966-000009 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:05.689713Z  INFO docketd::http: request request_id=6aff2966-00000a method=GET path=/v1/sources status=200 ms=0
+2026-11-19T16:53:07.689355Z  INFO docketd::http: request request_id=6aff2966-00000b method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:09.690451Z  INFO docketd::http: request request_id=6aff2966-00000c method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:11.691361Z  INFO docketd::http: request request_id=6aff2966-00000d method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:13.692366Z  INFO docketd::http: request request_id=6aff2966-00000e method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:15.693267Z  INFO docketd::http: request request_id=6aff2966-00000f method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:15.695217Z  INFO docketd::http: request request_id=6aff2966-000010 method=GET path=/v1/sources status=200 ms=1
+2026-11-19T16:53:17.694325Z  INFO docketd::http: request request_id=6aff2966-000011 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:19.695150Z  INFO docketd::http: request request_id=6aff2966-000012 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:21.696134Z  INFO docketd::http: request request_id=6aff2966-000013 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:23.697015Z  INFO docketd::http: request request_id=6aff2966-000014 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:25.697840Z  INFO docketd::http: request request_id=6aff2966-000015 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:25.699006Z  INFO docketd::http: request request_id=6aff2966-000016 method=GET path=/v1/sources status=200 ms=0
+2026-11-19T16:53:27.698636Z  INFO docketd::http: request request_id=6aff2966-000017 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:29.699514Z  INFO docketd::http: request request_id=6aff2966-000018 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:31.700427Z  INFO docketd::http: request request_id=6aff2966-000019 method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:33.701475Z  INFO docketd::http: request request_id=6aff2966-00001a method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:35.702300Z  INFO docketd::http: request request_id=6aff2966-00001b method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:35.703765Z  INFO docketd::http: request request_id=6aff2966-00001c method=GET path=/v1/sources status=200 ms=0
+2026-11-19T16:53:37.703426Z  INFO docketd::http: request request_id=6aff2966-00001d method=GET path=/v1/status status=200 ms=0
+2026-11-19T16:53:38.971706Z  INFO docketd: stopped

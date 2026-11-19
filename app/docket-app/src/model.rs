@@ -1,6 +1,6 @@
 //! UI-independent logic: answer layout and state reduction. Unit-tested.
 
-use docket_proto::api::{AskResult, Citation, Phase, SourceInfo, StatusResponse, WorkerState};
+use docket_proto::api::{AskResult, Citation, Phase, StatusResponse, WorkerState};
 use docket_proto::task::{TaskEventBody, TaskState};
 
 #[derive(Debug, PartialEq, Eq)]
@@ -233,19 +233,6 @@ pub fn task_step(body: &TaskEventBody, last_error: &mut Option<String>) -> TaskS
         | TaskEventBody::WorkerTerminated { .. }
         | TaskEventBody::InferenceStopped { .. } => TaskStep::Skip,
     }
-}
-
-pub fn status_label(status: &str) -> &'static str {
-    match status {
-        "active" => "Ready",
-        "missing" => "Folder missing",
-        "revoked" => "Disconnected",
-        _ => "Unavailable",
-    }
-}
-
-pub fn source_ready(s: &SourceInfo) -> bool {
-    s.status == "active"
 }
 
 #[cfg(test)]

@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "original": {
+    "method": "query.ask",
+    "params": {
+      "question": "hang",
+      "scope": {
+        "source_id": "s1"
+      },
+      "stream": true
+    }
+  },
+  "next": {
+    "method": "query.ask",
+    "params": {
+      "question": "draft",
+      "scope": {
+        "source_id": "s2"
+      },
+      "stream": true
+    }
+  },
+  "note": "Two synthetic hang/cancel runs; first coordinate-based attempt did not change scope, second verified active-scope change."
+}
