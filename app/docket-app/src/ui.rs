@@ -7,6 +7,7 @@ use crate::status_view::{
 use crate::theme::{Theme, Tokens};
 use docket_proto::api::{AskResult, Citation, WorkerState};
 mod inspector;
+mod library;
 use eframe::egui::{self, Color32, RichText};
 use inspector::{Inspector, Load};
 use std::collections::BTreeMap;
@@ -25,6 +26,7 @@ struct SubmittedScope {
 
 pub struct DocketApp {
     shell: Shell,
+    library: library::LibraryState,
     backend: Backend,
     conn: Connection,
     src: SourcesState,
@@ -94,7 +96,16 @@ fn source_details(ui: &mut egui::Ui, sv: &SourceView, old: bool, t: Tokens) {
             r
         }
     };
-    ui.label(label(&sv.readiness).color(tone_color(sv.tone, t)));
+    let readiness = if old {
+        format!("Last reported: {}", sv.readiness)
+    } else {
+        sv.readiness.clone()
+    };
+    ui.label(label(&readiness).color(if old {
+        t.secondary
+    } else {
+        tone_color(sv.tone, t)
+    }));
     for a in &sv.anomalies {
         ui.add(egui::Label::new(RichText::new(a).small().color(t.warning)).wrap());
     }
@@ -142,6 +153,7 @@ impl DocketApp {
         backend.start();
         Self {
             shell: Shell::default(),
+            library: library::LibraryState::default(),
             backend,
             conn: Connection::default(),
             src: SourcesState::default(),
@@ -369,6 +381,8 @@ impl DocketApp {
             && self.src.age_ms(now).is_some()
             && !self.src.is_old(now)
             && !self.service_unavailable()
+            && self.conn.service_up
+            && self.conn.worker == Some(WorkerState::Up)
     }
 
     fn source_message(&self) -> Option<String> {
@@ -460,122 +474,6 @@ impl DocketApp {
             AskGate::Enabled => None,
             AskGate::Disabled(reason) => Some(reason),
         }
-    }
-
-    fn library(&mut self, ui: &mut egui::Ui) {
-        let t = self.shell.theme.tokens();
-        ui.add_space(4.0);
-        ui.horizontal(|ui| {
-            ui.heading("Library");
-            if ui.small_button("Refresh").clicked() {
-                self.backend.refresh_sources();
-            }
-        });
-        let all = self.scope.is_none();
-        if ui.selectable_label(all, "All sources").clicked() {
-            self.select_scope(None);
-        }
-        ui.separator();
-        let now = self.now_ms();
-        let v2 = self.view.v2;
-        if self.scope_unavailable() {
-            ui.add(egui::Label::new(RichText::new(SCOPE_UNAVAILABLE).color(t.warning)).wrap());
-        }
-        if let Some(note) = self.source_message() {
-            ui.add(egui::Label::new(RichText::new(note).small().color(t.secondary)).wrap());
-        }
-        if self.confirmed_empty_library() {
-            ui.label(RichText::new("Your library is empty").strong());
-            ui.add(
-                egui::Label::new(
-                    "Add a source using the docket command line, then refresh Library.",
-                )
-                .wrap(),
-            );
-            return;
-        }
-        if !v2 {
-            ui.label(
-                RichText::new("Legacy source details; indexing readiness is not reported.")
-                    .small()
-                    .weak(),
-            );
-        }
-        let old = self.src.is_old(now) || self.service_unavailable();
-        let sources = self.src.list.clone();
-        egui::ScrollArea::vertical()
-            .id_salt("live-library")
-            .show(ui, |ui| {
-                for s in &sources {
-                    let selected = self.scope.as_deref() == Some(s.id.as_str());
-                    let sv = status_view::source_view(s, v2);
-                    let ready = if v2 {
-                        sv.tone == Tone::Good
-                    } else {
-                        model::source_ready(s)
-                    };
-                    let resp = ui
-                        .scope(|ui| {
-                            ui.horizontal(|ui| {
-                                dot(
-                                    ui,
-                                    if v2 {
-                                        tone_color(sv.tone, t)
-                                    } else if ready {
-                                        t.accent
-                                    } else {
-                                        t.warning
-                                    },
-                                );
-                                ui.vertical(|ui| {
-                                    ui.label(RichText::new(&s.display_name).strong());
-                                    if v2 {
-                                        source_details(ui, &sv, old, t);
-                                    } else {
-                                        let detail = format!(
-                                            "{} · {} files",
-                                            model::status_label(&s.status),
-                                            s.files
-                                        );
-                                        ui.label(RichText::new(detail).small().weak());
-                                    }
-                                });
-                            });
-                        })
-                        .response
-                        .interact(egui::Sense::click());
-                    if selected {
-                        ui.painter().rect_stroke(
-                            resp.rect.expand(3.0),
-                            4.0,
-                            egui::Stroke::new(1.5, t.accent),
-                            egui::StrokeKind::Outside,
-                        );
-                    }
-                    // With status.v2 the tooltip carries the counting basis; an
-                    // absolute path never appears in status UI.
-                    let resp = if v2 {
-                        resp.on_hover_ui(|ui| {
-                            for l in &sv.tooltip {
-                                ui.label(l);
-                            }
-                            if sv.tooltip.is_empty() {
-                                ui.label("No counts reported.");
-                            }
-                        })
-                    } else {
-                        resp.on_hover_text(&s.path)
-                    };
-                    if resp.clicked() {
-                        self.select_scope(if selected && !self.scope_invalidated {
-                            None
-                        } else {
-                            Some(s.id.clone())
-                        });
-                    }
-                    ui.add_space(2.0);
-                }
-            });
     }
 
     fn status_line(&self, ui: &mut egui::Ui) {
@@ -1132,7 +1030,7 @@ impl DocketApp {
             .show(ui, |ui| {
                 egui::ScrollArea::vertical()
                     .id_salt("status-scroll")
-                    .max_height(88.0)
+                    .max_height(ui.available_height().max(0.0))
                     .show(ui, |ui| self.status_line(ui));
             });
         if !self.view.banners.is_empty() {
@@ -1222,6 +1120,7 @@ mod tests {
         src.apply(Ok(vec![source]), 0);
         DocketApp {
             shell: Shell::default(),
+            library: library::LibraryState::default(),
             backend: Backend::new(PathBuf::from("/nonexistent-c1-test-socket"), ctx.clone()),
             conn,
             src,
@@ -1380,3 +1279,6 @@ mod assistant_tests;
 
 #[cfg(test)]
 mod inspector_tests;
+
+#[cfg(test)]
+mod library_tests;

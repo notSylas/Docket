@@ -1,0 +1,16 @@
+{
+  "integration_branch": "codex/ui-integration",
+  "integration_head": "2211fd340449eefe4cd65f478c2206ddce4d7ae1",
+  "rust_app": "cc835fd668ebd9979dc9090c41010d0db602cded",
+  "changed_baseline_files": [
+    "app/docket-app/src/model.rs",
+    "app/docket-app/src/ui.rs"
+  ],
+  "prototype_files_compared": 680,
+  "prototype_changes": [],
+  "original_review_files": 101,
+  "original_review_changes": [],
+  "independent_evaluation_head_at_start": "4b2ec118dd358d83689cc6717185c225092ccc15",
+  "independent_evaluation_head_at_finish": "88301044b8cb9d66bbd33d7ab063c065ac44455e",
+  "independent_evaluation_app_or_api_changes": []
+}

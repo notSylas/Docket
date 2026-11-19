@@ -1,0 +1,49 @@
+{
+  "display": "X11 :0",
+  "renderer": "llvmpipe; LIBGL_ALWAYS_SOFTWARE=1",
+  "actual_binaries": [
+    "docket-app",
+    "docketd"
+  ],
+  "worker": "temporary copy of existing fake worker; synthetic source responses; request recording",
+  "real_python_evidence_worker_used": false,
+  "personal_library_used": false,
+  "inference_or_GPU_evaluation": false,
+  "socket": "/tmp/docket-c5-native/s",
+  "health_interval_ms_review_override": 2000,
+  "production_polling_or_timeout_changed": false,
+  "scope_verification": "real desktop -> Rust daemon -> synthetic JSON-RPC worker; active s1 preserved while next draft changed to s2",
+  "screenshots": [
+    "library-dark.png",
+    "library-dark-selected.png",
+    "library-light-selected.png",
+    "library-light-800.png",
+    "library-dark-640.png",
+    "library-dark-640-detail-actions.png",
+    "library-light-640-detail-actions.png",
+    "missing-selected-source.png",
+    "failed-refresh-retained.png",
+    "onboarding-dark.png",
+    "onboarding-light.png",
+    "onboarding-light-640.png",
+    "onboarding-light-640-scrolled.png",
+    "active-submitted-vs-next-scope.png",
+    "cancelled-draft-retained.png",
+    "next-question-scoped.png",
+    "evidence-cached-continuity.png",
+    "library-after-inspector.png",
+    "assistant-restored-after-library.png",
+    "service-unavailable-retained.png",
+    "service-unavailable-640.png"
+  ],
+  "final_stale_wording_captures": [
+    "failed-refresh-retained.png",
+    "service-unavailable-retained.png",
+    "service-unavailable-640.png"
+  ],
+  "cleanup": {
+    "owned_review_processes_remaining": [],
+    "review_socket_exists": false
+  },
+  "full_C6_acceptance_performed": false
+}
