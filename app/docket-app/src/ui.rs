@@ -5,8 +5,10 @@ use crate::status_view::{
     self, AskGate, Chip, SourceView, SourcesState, StatusModel, StatusView, Tone,
 };
 use crate::theme::{Theme, Tokens};
-use docket_proto::api::{AskResult, WorkerState};
+use docket_proto::api::{AskResult, Citation, WorkerState};
+mod inspector;
 use eframe::egui::{self, Color32, RichText};
+use inspector::{Inspector, Load};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -34,6 +36,9 @@ pub struct DocketApp {
     /// A successful snapshot invalidated the selection; explicit reselection required.
     scope_invalidated: bool,
     submitted_scopes: BTreeMap<usize, SubmittedScope>,
+    answer_tasks: BTreeMap<usize, String>,
+    evidence_available: bool,
+    inspector: Option<Inspector>,
     input: String,
     messages: Vec<Message>,
     asking: Option<(Pending, Instant)>,
@@ -146,6 +151,9 @@ impl DocketApp {
             scope: None,
             scope_invalidated: false,
             submitted_scopes: BTreeMap::new(),
+            answer_tasks: BTreeMap::new(),
+            evidence_available: false,
+            inspector: None,
             input: String::new(),
             messages: Vec::new(),
             asking: None,
@@ -178,7 +186,38 @@ impl DocketApp {
 
     fn apply_event(&mut self, ev: Event, now: u64) {
         match ev {
+            Event::Evidence { generation, result } => {
+                if let Some(i) = &mut self.inspector {
+                    if generation == i.generation && matches!(i.state, Load::Loading) {
+                        let recheck = matches!(
+                            result,
+                            Ok(docket_proto::evidence::EvidenceResponse::Unsupported
+                                | docket_proto::evidence::EvidenceResponse::WorkerUnavailable)
+                                | Err(crate::evidence::ReadError::ServiceUnavailable)
+                        );
+                        i.state = Load::Read(result);
+                        if recheck {
+                            self.backend.refresh_status();
+                        }
+                    }
+                }
+            }
             Event::Status(s) => {
+                let available = s.as_ref().is_ok_and(|s| s.has_capability("evidence.v1"));
+                if self.evidence_available && !available {
+                    self.backend.invalidate_evidence();
+                    if let Some(i) = &mut self.inspector {
+                        if matches!(
+                            i.state,
+                            Load::Loading
+                                | Load::Read(Ok(docket_proto::evidence::EvidenceResponse::Ok(_)))
+                        ) {
+                            i.state = Load::Cached;
+                        }
+                        i.generation = 0;
+                    }
+                }
+                self.evidence_available = available;
                 self.conn.apply_status(s.clone().map_err(|e| e.to_string()));
                 self.status.apply(s, now);
             }
@@ -216,6 +255,11 @@ impl DocketApp {
                 // server cancellation (the server may already have completed).
                 if let Some((pending, _)) = self.asking.take() {
                     self.last_latency = Some(wall);
+                    if !pending.stop_requested {
+                        if let Some(id) = pending.task_id {
+                            self.answer_tasks.insert(self.messages.len(), id);
+                        }
+                    }
                     self.messages.push(if pending.stop_requested {
                         Message::Discarded
                     } else {
@@ -282,7 +326,7 @@ impl DocketApp {
         self.asking = Some((Pending::new(), Instant::now()));
         self.active_tasks = self.conn.tasks_v1;
         self.stop_error = None;
-        self.open_cite = None;
+        self.close_inspector();
         Some((q, source_id))
     }
 
@@ -661,7 +705,7 @@ impl DocketApp {
         ui: &mut egui::Ui,
         idx: usize,
         n: usize,
-        title: &str,
+        citation: &Citation,
         inline: bool,
         t: Tokens,
     ) {
@@ -677,13 +721,24 @@ impl DocketApp {
                 .selected(open),
             )
         } else {
-            shell::citation_link(ui, n + 1, title, open, t)
+            shell::citation_link(
+                ui,
+                n + 1,
+                &citation.source_display_name,
+                open,
+                self.evidence_available && self.answer_tasks.contains_key(&idx),
+                t,
+            )
         };
-        if response
-            .on_hover_text(format!("Show answer-time excerpt: {title}"))
-            .clicked()
-        {
-            self.open_cite = if open { None } else { Some((idx, n)) };
+        let response = response.on_hover_text(
+            if self.evidence_available && self.answer_tasks.contains_key(&idx) {
+                "Inspect stored passage"
+            } else {
+                "Show answer-time excerpt only"
+            },
+        );
+        if response.clicked() {
+            self.open_inspector(idx, n, citation.clone(), response.id);
         }
     }
 
@@ -720,7 +775,7 @@ impl DocketApp {
                                         ui,
                                         idx,
                                         n,
-                                        &result.citations[ci].source_display_name,
+                                        &result.citations[ci],
                                         true,
                                         t,
                                     )
@@ -738,16 +793,13 @@ impl DocketApp {
         let references = result
             .citations
             .iter()
-            .map(|c| format!("{} {} · {}", c.label, c.source_display_name, c.chunk_id))
+            .map(|c| format!("{} {}", c.label, c.source_display_name))
             .collect::<Vec<_>>()
             .join("\n");
         if references.is_empty() {
             result.answer.clone()
         } else {
-            format!(
-                "{}\n\nSources (passage identifiers):\n{references}",
-                result.answer
-            )
+            format!("{}\n\nSources:\n{references}", result.answer)
         }
     }
 
@@ -784,39 +836,12 @@ impl DocketApp {
             ui.add_space(8.0);
             shell::caption(
                 ui,
-                format!(
-                    "Sources · {} · Select to show the answer-time excerpt",
-                    order.len()
-                ),
+                format!("Sources · {} · Select a citation to inspect", order.len()),
                 t,
             );
             for (n, ci) in order.iter().enumerate() {
                 ui.push_id(("source", idx, n), |ui| {
-                    self.citation_control(
-                        ui,
-                        idx,
-                        n,
-                        &result.citations[*ci].source_display_name,
-                        false,
-                        t,
-                    )
-                });
-            }
-        }
-        if let Some((mi, n)) = self.open_cite {
-            if let Some(&ci) = order.get(n).filter(|_| mi == idx) {
-                let c = &result.citations[ci];
-                // Keep the existing inline excerpt here; the contextual Inspector
-                // layout, resizing and focus restoration belong to C4.
-                egui::Frame::new().fill(t.evidence).inner_margin(12).corner_radius(6).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(RichText::new(&c.source_display_name).strong());
-                        if ui.small_button("Close excerpt").clicked() { self.open_cite = None; }
-                    });
-                    shell::caption(ui, format!("Passage ID: {}", c.chunk_id), t);
-                    shell::caption(ui, "Excerpt returned with this answer; up to 400 characters. Current access has not been rechecked.", t);
-                    shell::prose(ui, if c.excerpt.is_empty() { "Passage not available in this answer" } else { &c.excerpt }, t);
+                    self.citation_control(ui, idx, n, &result.citations[*ci], false, t)
                 });
             }
         }
@@ -1037,7 +1062,16 @@ impl DocketApp {
 }
 
 impl DocketApp {
+    fn backend_context(&self) -> egui::Context {
+        self.backend.context()
+    }
     fn shell_command(&mut self, command: Command, ctx: &egui::Context) {
+        if matches!(
+            command,
+            Command::Assistant | Command::Library | Command::FocusQuestion
+        ) {
+            self.close_inspector();
+        }
         self.shell.apply(command, ctx);
         match command {
             Command::FocusQuestion => self.focus_input = true,
@@ -1054,6 +1088,12 @@ impl DocketApp {
             self.asking.as_ref().is_some_and(|(p, _)| !p.stop_requested) && self.active_tasks;
         if let Some(command) = self.shell.shortcuts(&ctx, can_stop) {
             self.shell_command(command, &ctx);
+        }
+        if !self.shell.modal_open()
+            && self.inspector.is_some()
+            && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
+        {
+            self.close_inspector();
         }
         let t = self.shell.theme.tokens();
         let compact = Shell::compact(ctx.content_rect().width());
@@ -1117,7 +1157,24 @@ impl DocketApp {
         self.backend.set_asking(self.asking.is_some());
         ctx.request_repaint_after(std::time::Duration::from_secs(1));
         match self.shell.destination {
-            Destination::Assistant => self.chat(ui),
+            Destination::Assistant => {
+                if self.inspector.is_some() && ctx.content_rect().width() >= 1220.0 {
+                    let max = (ui.available_width() - 360.0).clamp(340.0, 480.0);
+                    egui::Panel::right("evidence-inspector")
+                        .default_size(384.0)
+                        .size_range(340.0..=max)
+                        .resizable(true)
+                        .frame(egui::Frame::new().fill(t.surface).inner_margin(16))
+                        .show(ui, |ui| self.inspector_view(ui));
+                    self.chat(ui);
+                } else if self.inspector.is_some() {
+                    egui::CentralPanel::default()
+                        .frame(egui::Frame::new().fill(t.surface).inner_margin(16))
+                        .show(ui, |ui| self.inspector_view(ui));
+                } else {
+                    self.chat(ui);
+                }
+            }
             Destination::Library => {
                 egui::CentralPanel::default()
                     .frame(egui::Frame::new().fill(t.canvas).inner_margin(if compact {
@@ -1174,6 +1231,9 @@ mod tests {
             scope: Some("test-source".into()),
             scope_invalidated: false,
             submitted_scopes: BTreeMap::new(),
+            answer_tasks: BTreeMap::new(),
+            evidence_available: false,
+            inspector: None,
             input: "Keep my draft".into(),
             messages: vec![Message::User("Keep my conversation".into())],
             asking: None,
@@ -1317,3 +1377,6 @@ mod state_bridge_tests;
 
 #[cfg(test)]
 mod assistant_tests;
+
+#[cfg(test)]
+mod inspector_tests;

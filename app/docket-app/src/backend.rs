@@ -24,6 +24,10 @@ const STATUS_EVERY: Duration = Duration::from_secs(2);
 const SOURCES_EVERY: Duration = Duration::from_secs(10);
 
 pub enum Event {
+    Evidence {
+        generation: u64,
+        result: crate::evidence::ReadResult,
+    },
     Status(Result<StatusResponse, FetchError>),
     Sources(Result<Vec<SourceInfo>, String>),
     Phase(Phase),
@@ -44,6 +48,7 @@ pub enum Event {
 }
 
 pub struct Backend {
+    evidence: crate::evidence::Reader,
     socket: PathBuf,
     tx: Sender<Event>,
     pub rx: Receiver<Event>,
@@ -117,6 +122,7 @@ impl Backend {
     pub fn new(socket: PathBuf, ctx: eframe::egui::Context) -> Self {
         let (tx, rx) = channel();
         Self {
+            evidence: crate::evidence::Reader::new(socket.clone(), tx.clone(), ctx.clone()),
             socket,
             tx,
             rx,
@@ -124,6 +130,23 @@ impl Backend {
             daemon: None,
             asking: Arc::new(AtomicBool::new(false)),
         }
+    }
+
+    pub fn context(&self) -> eframe::egui::Context {
+        self.ctx.clone()
+    }
+    pub fn read_evidence(&self, request: docket_proto::evidence::EvidenceRequest) -> u64 {
+        self.evidence.request(request)
+    }
+    pub fn invalidate_evidence(&self) {
+        self.evidence.invalidate();
+    }
+    /// Evidence capability failures require a fresh capability observation.
+    pub fn refresh_status(&self) {
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            send(&tx, &ctx, Event::Status(fetch_status(&socket)));
+        });
     }
 
     /// Tell the poller whether a question is running.

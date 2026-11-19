@@ -529,6 +529,7 @@ pub fn citation_link(
     number: usize,
     title: &str,
     selected: bool,
+    current: bool,
     t: Tokens,
 ) -> egui::Response {
     ui.scope(|ui| {
@@ -537,10 +538,12 @@ pub fn citation_link(
             [ui.available_width(), 42.0],
             egui::Button::new(RichText::new(format!("[{number}]  {title}")).color(t.accent))
                 .right_text(
-                    RichText::new(if selected {
+                    RichText::new(if !current {
+                        "Cached excerpt"
+                    } else if selected {
                         "Viewing passage"
                     } else {
-                        "Open passage"
+                        "Inspect passage"
                     })
                     .size(12.0)
                     .color(t.accent),

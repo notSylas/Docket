@@ -1,0 +1,9 @@
+{
+  "previous_ui_head": "5f2de60b28617114ad4c75f8e74020529be39f4d",
+  "synchronized_head": "5be01a640ca574a8c2d3e6de7a4166a524b062fe",
+  "method": "git merge --ff-only rust-app",
+  "untracked_files": 101,
+  "path_conflicts": [],
+  "new_commit_created": false,
+  "contract": "docs/api/evidence-api-contract.md"
+}

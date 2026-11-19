@@ -1,0 +1,11 @@
+{
+  "passed": [
+    "authorized actual reader + heading/page + same-version neighbours",
+    "not_cited does not reveal existence",
+    "source_unavailable from real scratch lifecycle state",
+    "superseded from real scratch lifecycle state",
+    "changed text is textual consistency only",
+    "soft evidence timeout, no worker restart, subsequent read succeeds",
+    "real busy + R1 cancellation relaunch + finished-task grant survives worker restart"
+  ]
+}

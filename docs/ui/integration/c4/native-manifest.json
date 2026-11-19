@@ -1,0 +1,29 @@
+{
+  "data_dir": "/tmp/docket-c4-native",
+  "socket": "/tmp/docket-c4-native/docketd.sock",
+  "real": [
+    "Rust daemon",
+    "desktop transport",
+    "Python build_methods/serve",
+    "EvidenceReader",
+    "EvidenceResolver",
+    "SQLAlchemy/SQLite synthetic evidence",
+    "QueryService._citation_grants"
+  ],
+  "stand_ins": [
+    "answer generation and retrieval",
+    "health response"
+  ],
+  "scratch_setup": "unit-test Lib schema/fixture builder, 1 source, 1 READY version, 3 chunks with recorded page/heading metadata",
+  "inference": false,
+  "personal_library": false,
+  "rendering": {
+    "LIBGL_ALWAYS_SOFTWARE": "1",
+    "GALLIUM_DRIVER": "llvmpipe"
+  },
+  "review_overrides": {
+    "DOCKET_EVIDENCE_TIMEOUT_MS": 500,
+    "DOCKET_HEALTH_INTERVAL_MS": 2000
+  },
+  "lifecycle_tests": "direct scratch-row status/text changes, restored after tests"
+}

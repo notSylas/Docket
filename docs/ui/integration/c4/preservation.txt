@@ -1,0 +1,9 @@
+PASS: all 101 original untracked files remain byte-identical at their original paths.
+Changed synchronized tracked files: app/docket-app/src/backend.rs, app/docket-app/src/main.rs, app/docket-app/src/shell.rs, app/docket-app/src/ui.rs, app/docket-app/src/ui/assistant_tests.rs
+PASS: Python, daemon, protocol/client crate, dependencies, migrations, model and R2a authority files are byte-identical to the synchronized base.
+Branch: codex/ui-integration
+UI HEAD: 5be01a640ca574a8c2d3e6de7a4166a524b062fe
+rust-app HEAD: 5be01a640ca574a8c2d3e6de7a4166a524b062fe
+Authoritative status: ?? docs/research/upgrade/23-next-generation-retrieval-assessment.md
+PASS: old-worker native log contains zero evidence/get calls.
+PASS: final host check found zero owned C4 review processes and no review socket.
