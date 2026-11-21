@@ -36,6 +36,8 @@ from typing import Collection, Iterable, Sequence
 
 from sqlalchemy import Engine, bindparam, text
 
+from docket.services.query.signals import verbatim_name_span
+
 logger = logging.getLogger(__name__)
 
 PARAMS_VERSION = "mb1-1"
@@ -115,17 +117,6 @@ def _bucket(n: int, keys: list[tuple[str, int]]) -> str:
 def _contig(seq: Sequence[str], sub: Sequence[str]) -> bool:
     n = len(sub)
     return n > 0 and any(list(seq[i:i + n]) == list(sub) for i in range(len(seq) - n + 1))
-
-
-def verbatim_name_span(question: str, file_name: str) -> tuple[int, int] | None:
-    """Span of the verbatim full file name (WITH its extension) inside `question`, case-insensitive, at
-    non-alphanumeric boundaries. Works for names with commas, parentheses and trailing dots. A name that is
-    a fragment of a longer quoted name is found only by the longer name's own match (see `longest_names`)."""
-    name = (file_name or "").strip()
-    if not name or "." not in name:
-        return None
-    m = re.search(rf"(?<![A-Za-z0-9_-]){re.escape(name)}(?![A-Za-z0-9])", question, re.I)
-    return m.span() if m else None
 
 
 def longest_names(question: str, names: Iterable[str]) -> list[str]:
