@@ -166,10 +166,11 @@ def test_explicit_scope_is_never_widened_by_a_mention(fx, flag):
 # ---- unchanged behaviour ----------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("flag", FLAGS)
-def test_two_available_named_files_are_not_refused_and_scope_is_unchanged(fx, flag):
+def test_two_available_named_files_are_not_refused_and_scope_to_their_union(fx, flag):
+    # M-B3: several available named files are one scope (their union); see test_multi_source_resolution.py.
     r = ask(fx.svc(flag), cmp(AVAILABLE, OTHER_AVAILABLE))
     assert searched(fx, r)
-    assert fx.spy.scopes()[0] is None                    # no scoping when several files are named (pre-existing)
+    assert all(set(s) <= {"ev_s1", "ev_s2"} for s in fx.spy.scopes())
 
 
 @pytest.mark.parametrize("flag", FLAGS)
@@ -224,11 +225,8 @@ def test_follow_up_that_carries_an_unavailable_file_from_the_conversation_is_ref
     assert r.abstained and r.abstention_reason == AbstentionReason.SOURCE_UNAVAILABLE.value
     assert fx.spy.calls == []
 
-# ---- documented limitation --------------------------------------------------------------------------------------
-
-@pytest.mark.xfail(strict=True, reason="a lone quoted file name that matches no file the library has ever held is answered "
-                   "from the rest of the library (no record exists to prove it was meant as a source); documented in mb2_report")
 def test_lone_unknown_file_name_is_not_answered_from_other_files(fx):
+    # M-B3: was the strict xfail of M-B2 (limitation L2).
     r = ask(fx.svc("off"), f'What does "{MISSING}" say about termination?')
     assert r.abstained and r.abstention_reason == AbstentionReason.SOURCE_UNAVAILABLE.value
 

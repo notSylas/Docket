@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Sequence
 
@@ -78,6 +79,12 @@ class QuerySignals:
     # M-B2 source completeness (filled by the service; defaults keep every other caller unchanged).
     named_gap: bool = False   # the question explicitly names a file that cannot be part of the answer
     named_groups: tuple[tuple[str, ...], ...] = ()  # version ids of each AVAILABLE explicitly named file
+    # M-B3 complete source set: the groups that DEFINE the scope (the question's own named files, else the follow-up
+    # rewrite's); two or more means the scope is their union and each one must be represented in the evidence.
+    named_scope: tuple[tuple[str, ...], ...] = ()
+    # M-B3: a named file name carried by distinct sources with DIFFERENT content: (variant version ids, ...) per
+    # such name. Byte-identical copies form one variant. The service refuses when the boundary cannot pick one.
+    named_variants: tuple[tuple[tuple[str, ...], ...], ...] = ()
 
     @property
     def scoped(self) -> bool:
@@ -153,8 +160,37 @@ def load_ineligible_names(engine: Engine) -> list[str]:
     return [Path(p).name for (p,) in rows if p]
 
 
+@lru_cache(maxsize=65536)
+def _stem_tokens_cached(stem: str) -> tuple[str, ...]:
+    return tuple(t for t in re.split(_SEPARATORS, stem.lower()) if t)
+
+
+def load_version_identity(engine: Engine, version_ids: Sequence[str]) -> dict[str, tuple[str, str]]:
+    """`{version id: (source id, content hash)}` for the given versions (one bounded query; used only for a file
+    name that more than one eligible version carries, to tell re-ingested/byte-identical copies from genuinely
+    different files that share a name)."""
+    ids = sorted(set(version_ids))
+    out: dict[str, tuple[str, str]] = {}
+    for i in range(0, len(ids), 400):
+        part = ids[i:i + 400]
+        ph = ",".join(f":v{j}" for j in range(len(part)))
+        with engine.connect() as conn:
+            rows = conn.execute(
+                text(f"SELECT id, source_id, content_hash FROM evidence_versions WHERE id IN ({ph})"),
+                {f"v{j}": v for j, v in enumerate(part)},
+            ).all()
+        out.update({vid: (sid, ch or vid) for vid, sid, ch in rows})
+    return out
+
+
 def _stem_tokens(stem: str) -> list[str]:
-    return [t for t in re.split(_SEPARATORS, stem.lower()) if t]
+    return list(_stem_tokens_cached(stem))
+
+
+@lru_cache(maxsize=65536)
+def _name_tokens(name: str) -> tuple[str, ...]:
+    """Stem tokens of a file name (cached: the same names are scanned for every question)."""
+    return _stem_tokens_cached(Path(name).stem)
 
 
 def _stem_pattern(tokens: Sequence[str]) -> str:
@@ -276,6 +312,39 @@ _QUOTED_FILE_RE = re.compile(
     re.IGNORECASE,
 )
 
+# A question can only EXPLICITLY name a file (see `_explicit_matches`, `verbatim_name_span`) if it carries a quote, a
+# file noun or something that looks like an extension. Without any of these no name can match, so the ineligible
+# names need not even be loaded (M-B3: bounded cost on the common question).
+_EXT_HINT_RE = re.compile(r"\.[A-Za-z0-9]{1,8}(?![A-Za-z0-9])")
+_OPEN_QUOTE_HINT_RE = re.compile(rf"(?<![A-Za-z0-9])[{_QUOTE_OPEN}]")        # an OPENING quote (a possessive `'s` is not one)
+_NOUN_HINT_RE = re.compile(r"(?<![A-Za-z0-9])(?:" + "|".join(_FILE_NOUNS) + r")s?(?![A-Za-z0-9])", re.IGNORECASE)
+_PROSE_WORDS = frozenset(
+    "the a an of to in for is are was were be this that it its and or on at by with from as not do does did can may must "
+    "should will would which what who whom how when where why if then than".split()
+)
+
+
+def may_name_a_file(question: str) -> bool:
+    """Cheap necessary condition for any explicit file reference (never a decision on its own)."""
+    return bool(_OPEN_QUOTE_HINT_RE.search(question) or _NOUN_HINT_RE.search(question) or _EXT_HINT_RE.search(question))
+
+
+def looks_like_file_name(quoted: str) -> bool:
+    """True when a quoted string that ends in a known extension is CONFIDENTLY a file name rather than quoted
+    prose: no sentence punctuation, at most 12 words, and either a name-like character (digit, `_`, `-`, `,`,
+    parentheses, an upper-case run or a camel-case join) or no lowercase prose words ("the", "of", "is", ...).
+    Heuristic, deliberately conservative in the direction of NOT refusing: `see the clause.pdf` is prose."""
+    q = quoted.strip()
+    if not q or any(c in q for c in "?!;:\n") or re.search(r"\.\s+\S", q):
+        return False
+    words = q.split()
+    if len(words) > 12:
+        return False
+    if re.search(r"[0-9_(),\-]", q) or re.search(r"[A-Z]{2,}", q) or re.search(r"[a-z][A-Z]", q):
+        return True
+    stem_words = re.split(r"[\s._-]+", Path(q).stem.lower())
+    return not any(w in _PROSE_WORDS for w in stem_words if w)
+
 
 @dataclass(frozen=True)
 class NamedSources:
@@ -291,13 +360,17 @@ def find_named_sources(
     question: str, eligible_names: Sequence[str], ineligible_names: Sequence[str]
 ) -> NamedSources:
     """Every explicitly named file, classified. A name that any eligible version carries is available even when an
-    older version of it is not (a re-ingested file); the longest name wins over a name contained in its span."""
+    older version of it is not (a re-ingested file); the longest name wins over a name contained in its span.
+
+    `unknown` lists quoted strings that CONFIDENTLY look like file names (`looks_like_file_name`) and that no version
+    ever carried. A one-word stem (`"budget.xlsx"`) counts only next to another named file, because a lone one-word
+    name is too often a generic example, not a source (the same MIN_STEM_TOKENS rule that stops it scoping)."""
     elig = {n.lower(): n for n in eligible_names}
     inel = {n.lower(): n for n in ineligible_names if n.lower() not in elig}
     ql = question.lower()
     spans: dict[str, tuple[int, int]] = {}
-    for key, name in [*elig.items(), *inel.items()]:
-        toks = _stem_tokens(Path(name).stem)
+    for key, name in (*elig.items(), *inel.items()):
+        toks = _name_tokens(name)
         if len(toks) < MIN_STEM_TOKENS or not all(t in ql for t in toks):
             continue                                   # cheap prefilter (every stem token present) before any regex
         span = _explicit_matches(question, name) or verbatim_name_span(question, name)
@@ -312,6 +385,10 @@ def find_named_sources(
     for m in _QUOTED_FILE_RE.finditer(question):
         quoted = m.group(1).strip().lower()
         if quoted in elig or quoted in inel or any(quoted in k or k in quoted for k in spans):
+            continue
+        if not looks_like_file_name(m.group(1)):
+            continue
+        if len(_stem_tokens(Path(quoted).stem)) < MIN_STEM_TOKENS and not keep:
             continue
         if quoted not in unknown:
             unknown.append(quoted)
