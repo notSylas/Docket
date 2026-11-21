@@ -187,6 +187,12 @@ def _stem_tokens(stem: str) -> list[str]:
     return list(_stem_tokens_cached(stem))
 
 
+@lru_cache(maxsize=65536)
+def _name_tokens(name: str) -> tuple[str, ...]:
+    """Stem tokens of a file name (cached: the same names are scanned for every question)."""
+    return _stem_tokens_cached(Path(name).stem)
+
+
 def _stem_pattern(tokens: Sequence[str]) -> str:
     return _SEPARATORS.join(re.escape(t) for t in tokens)
 
@@ -363,8 +369,8 @@ def find_named_sources(
     inel = {n.lower(): n for n in ineligible_names if n.lower() not in elig}
     ql = question.lower()
     spans: dict[str, tuple[int, int]] = {}
-    for key, name in [*elig.items(), *inel.items()]:
-        toks = _stem_tokens(Path(name).stem)
+    for key, name in (*elig.items(), *inel.items()):
+        toks = _name_tokens(name)
         if len(toks) < MIN_STEM_TOKENS or not all(t in ql for t in toks):
             continue                                   # cheap prefilter (every stem token present) before any regex
         span = _explicit_matches(question, name) or verbatim_name_span(question, name)
