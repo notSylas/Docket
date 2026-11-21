@@ -30,7 +30,7 @@ from typing import Any, Callable
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from pydantic import BaseModel
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 
 from docket.services.query.timing import phase, record_question, timed_phase
 from docket.services.agent.graph import build_investigation_agent
@@ -98,6 +98,8 @@ from docket.services.query.signals import (
     find_named_sources,
     load_eligible_files,
     load_ineligible_names,
+    load_version_identity,
+    may_name_a_file,
 )
 from docket.core.db.engine import get_session_factory
 from docket.infra.evidence.store import ContentAddressedStore
@@ -373,27 +375,138 @@ class QueryService:
                     signals, scope_version_ids=alt.scope_version_ids, scope_files=alt.scope_files
                 )
         if self._settings.query_scope_enabled:
-            # M-B2: classify every explicitly named file (question and rewrite) as available / unavailable / unknown.
-            ineligible = load_ineligible_names(self._engine)
-            names = [f.name for f in files]
-            by_name: dict[str, set[str]] = {}
-            for f in files:
-                by_name.setdefault(f.name.lower(), set()).add(f.version_id)
-            gap = False
-            groups: dict[str, set[str]] = {}
-            for text_ in dict.fromkeys(t for t in (question, standalone) if t):
-                ns = find_named_sources(text_, names, ineligible)
-                gap = gap or bool(ns.unavailable) or bool(ns.unknown and ns.available)
-                for n in ns.available:
-                    groups.setdefault(n, set()).update(by_name.get(n, ()))
-            signals = dataclass_replace(
-                signals, named_gap=gap, named_groups=tuple(tuple(sorted(g)) for _, g in sorted(groups.items()))
-            )
+            signals = self._classify_named_sources(signals, files, question, standalone)
         period = signals.has_period or any(
             has_period(text)
             for text in [standalone or "", *[f"{t.question} {t.answer}" for t in history or []]]
         )
         return dataclass_replace(signals, has_period=period)
+
+    def _classify_named_sources(
+        self, signals: QuerySignals, files: list, question: str, standalone: str | None
+    ) -> QuerySignals:
+        """M-B2/M-B3: classify every explicitly named file (question and rewrite) as available / unavailable /
+        unknown, then complete the source set.
+
+        - `named_gap`: an explicitly named file cannot be part of the answer (unavailable, or a quoted file name the
+          library never held): the caller abstains with SOURCE_UNAVAILABLE.
+        - Two or more AVAILABLE named files (taken from the question itself, else from the follow-up rewrite) become
+          ONE scope, their union, and `named_scope` lists each file's versions so the fast path can make sure every
+          one of them is represented in the evidence. A mention only narrows: nothing here adds a version outside the
+          eligible set, and the caller still intersects with the selected boundary.
+        - `named_variants`: a name carried by distinct sources with different content is not one document; the caller
+          refuses unless the boundary leaves a single variant. Byte-identical copies are one variant.
+        Questions that cannot name a file at all (no quote, file noun or extension) skip the extra query entirely."""
+        texts = [t for t in dict.fromkeys(x for x in (question, standalone) if x) if may_name_a_file(t)]
+        if not texts:
+            return signals
+        ineligible = load_ineligible_names(self._engine)
+        names = [f.name for f in files]
+        by_name: dict[str, set[str]] = {}
+        display: dict[str, str] = {}
+        for f in files:
+            by_name.setdefault(f.name.lower(), set()).add(f.version_id)
+            display.setdefault(f.name.lower(), f.name)
+        gap = False
+        groups: dict[str, set[str]] = {}
+        scope_keys: list[str] = []
+        for text_ in texts:
+            ns = find_named_sources(text_, names, ineligible)
+            gap = gap or bool(ns.unavailable) or bool(ns.unknown)
+            for n in ns.available:
+                groups.setdefault(n, set()).update(by_name.get(n, ()))
+            if not scope_keys and ns.available:
+                scope_keys = list(ns.available)          # the question's own names win over the rewrite's
+        variants: list[tuple[tuple[str, ...], ...]] = []
+        multi = [n for n in groups if len(groups[n]) > 1]
+        if multi:
+            ident = load_version_identity(self._engine, [v for n in multi for v in groups[n]])
+            for n in sorted(multi):
+                by_hash: dict[str, list[str]] = {}
+                sources: set[str] = set()
+                for v in sorted(groups[n]):
+                    sid, ch = ident.get(v, (v, v))
+                    sources.add(sid)
+                    by_hash.setdefault(ch, []).append(v)
+                if len(sources) > 1 and len(by_hash) > 1:
+                    variants.append(tuple(tuple(vs) for _, vs in sorted(by_hash.items())))
+        scope_groups = tuple(tuple(sorted(by_name.get(k, ()))) for k in sorted(scope_keys))
+        scope_ids, scope_files = signals.scope_version_ids, signals.scope_files
+        if len(scope_groups) >= 2 and not gap:
+            scope_ids = sorted({v for g in scope_groups for v in g})
+            scope_files = [display[k] for k in sorted(scope_keys)]
+        return dataclass_replace(
+            signals,
+            scope_version_ids=scope_ids,
+            scope_files=scope_files,
+            named_gap=gap,
+            named_groups=tuple(tuple(sorted(g)) for _, g in sorted(groups.items())),
+            named_scope=scope_groups if len(scope_groups) >= 2 and not gap else (),
+            named_variants=tuple(variants),
+        )
+
+    def _ensure_named_coverage(
+        self, question: str, standalone: str | None, ranked: list, signals: QuerySignals | None,
+        boundary: ResolvedScope | None,
+    ) -> list:
+        """M-B3: when the question names two or more available files, every one of them must be represented in the
+        evidence, not just the one that happens to rank best. The global scoped search already ran inside the union
+        of the named files; a file with fewer than `per_doc` chunks in it gets its own scoped search (inside that
+        file's versions only, intersected with the selected boundary) and the missing top chunks replace the
+        lowest-ranked chunks of over-represented files. Nothing outside the union can enter; nothing already
+        guaranteed is evicted. Costs one extra hybrid search per under-represented file."""
+        groups = [tuple(g) for g in getattr(signals, "named_scope", ())] if signals is not None else []
+        if len(groups) < 2:
+            return ranked
+        allowed = set(boundary.version_ids) if boundary is not None and boundary.version_ids is not None else None
+        if allowed is not None:
+            groups = [tuple(v for v in g if v in allowed) for g in groups]
+        groups = [g for g in groups if g]
+        if len(groups) < 2:
+            return ranked
+        limit = max(self._top_k, 1)
+        per_doc = max(1, min(2, limit // len(groups)))
+        with self._engine.connect() as conn:
+            ids = [rc.chunk_id for rc in ranked]
+            vid_of: dict[str, str] = {}
+            for i in range(0, len(ids), 400):
+                part = ids[i:i + 400]
+                rows = conn.execute(
+                    text("SELECT id, evidence_version_id FROM chunks WHERE id IN ("
+                         + ",".join(f":c{j}" for j in range(len(part))) + ")"),
+                    {f"c{j}": c for j, c in enumerate(part)},
+                ).all()
+                vid_of.update({c: v for c, v in rows})
+        group_of = {v: gi for gi, g in enumerate(groups) for v in g}
+        have: list[list] = [[] for _ in groups]
+        for rc in ranked:
+            gi = group_of.get(vid_of.get(rc.chunk_id, ""))
+            if gi is not None:
+                have[gi].append(rc)
+        present = {rc.chunk_id for rc in ranked}
+        injected: list = []
+        for gi, g in enumerate(groups):
+            if len(have[gi]) >= per_doc:
+                continue
+            for rc in self._hybrid(question, standalone, list(g), top_k=per_doc * 2):
+                if len(have[gi]) >= per_doc:
+                    break
+                if rc.chunk_id not in present:
+                    present.add(rc.chunk_id)
+                    have[gi].append(rc)
+                    injected.append(rc)
+        if not injected:
+            return ranked
+        protected = {rc.chunk_id for lst in have for rc in lst[:per_doc]}
+        keep = list(ranked)
+        over = len(keep) + len(injected) - limit
+        i = len(keep) - 1
+        while over > 0 and i >= 0:
+            if keep[i].chunk_id not in protected:
+                del keep[i]
+                over -= 1
+            i -= 1
+        return keep + injected
 
     def _get_agent(self) -> Any:
         if self._agent is None:
@@ -622,10 +735,15 @@ class QueryService:
             return False
         if getattr(signals, "named_gap", False):
             return True
+        allowed = set(boundary.version_ids) if boundary is not None and boundary.version_ids is not None else None
+        for variants in getattr(signals, "named_variants", ()):
+            # one name, several different files: unresolvable unless the selected scope leaves exactly one
+            live = [v for v in variants if allowed is None or set(v) & allowed]
+            if len(live) > 1:
+                return True
         groups = getattr(signals, "named_groups", ())
-        if boundary is None or boundary.version_ids is None or len(groups) < 2:
+        if allowed is None or len(groups) < 2:
             return False
-        allowed = set(boundary.version_ids)
         return any(not (set(g) & allowed) for g in groups)
 
     def _abstain_source_unavailable(
@@ -734,6 +852,7 @@ class QueryService:
         search_scope = scope_ids
         with phase("search"):
             ranked_chunks = self._hybrid(question, standalone, scope_ids)
+            ranked_chunks = self._ensure_named_coverage(question, standalone, ranked_chunks, signals, boundary)
         identity_on = doc_layer is not None and doc_layer.identity_on and not named_ids
         extra_scope = (
             doc_layer.routed_scope(route_decision, scope_ids)
