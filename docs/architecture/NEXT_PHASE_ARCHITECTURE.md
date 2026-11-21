@@ -42,6 +42,10 @@ KAG here means: entity extraction, entity resolution, typed relationships, docum
 | Measured | 89.7/93.1/93.1 at 12/50/200 clean contracts, 29 questions, wide intervals | plan, Update 2026-11-15 |
 | Limits | contract-shaped (CUAD names and preambles); the planner is a name-window match, not a logical form | `kag.py:298-317` |
 
+### 3.1a Experimental document-identity routing (`DOCKET_DOC_IDENTITY_ROUTING`, default off, M-B1)
+
+Experimental and **default off**; independent of KAG-lite (`DOCKET_KAG_SCOPING`) and of the existing `DOCKET_DOC_ROUTING`. When on, file name / title / date signals over the document layer add a soft scoped retrieval leg fused (RRF) with the global pool. Explicit source scope always wins, a mention never widens authorization, byte-identical copies stay distinct, and a quoted file that is revoked or superseded abstains with `SOURCE_UNAVAILABLE`. No clause retrieval (E-B2 Arm C is not implemented). Known open gap: a question naming one available and one revoked file is answered from the available one only (strict xfail in `backend/tests/unit/test_doc_identity_service_path.py`). Evidence and limits: `evals/suites/experiments/mb1_report.md`, `mb1b_report.md`. Not validated on PDFs, ambiguous handles or real documents.
+
 ### 3.2 Target KAG layers (none beyond layer 1-2 partial exist today)
 
 | Layer | Content | State |
