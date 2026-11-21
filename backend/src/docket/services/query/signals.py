@@ -175,7 +175,9 @@ def has_period(question: str) -> bool:
     return bool(fiscal_year_items(question) or _YEAR_RE.search(question) or _PERIOD_RE.search(question))
 
 
-def extract_signals(question: str, eligible_files: Sequence[EligibleFile]) -> QuerySignals:
+def extract_signals(
+    question: str, eligible_files: Sequence[EligibleFile], *, verbatim_names: bool = False
+) -> QuerySignals:
     """All deterministic signals for `question` against the eligible files.
 
     Scope rule: collect every file with an explicit reference; drop a candidate
@@ -198,6 +200,17 @@ def extract_signals(question: str, eligible_files: Sequence[EligibleFile]) -> Qu
     def contained(a: tuple[int, int], b: tuple[int, int]) -> bool:
         return b[0] <= a[0] and a[1] <= b[1] and a != b
 
+    if not spans and verbatim_names:
+        # E1b (M-B1, opt-in): the stem rules found nothing; accept the VERBATIM full file name with its
+        # extension (commas, parentheses and trailing dots included) at non-alphanumeric boundaries.
+        for key, name in display.items():
+            if len(_stem_tokens(Path(name).stem)) < MIN_STEM_TOKENS:
+                continue
+            m = re.search(
+                rf"(?<![A-Za-z0-9_-]){re.escape(name)}(?![A-Za-z0-9])", question, re.IGNORECASE
+            )
+            if m:
+                spans[key] = m.span()
     remaining = [k for k, sp in spans.items() if not any(contained(sp, o) for o in spans.values())]
     scope_ids: list[str] = []
     scope_files: list[str] = []

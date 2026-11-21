@@ -102,6 +102,7 @@ from docket.infra.evidence.store import ContentAddressedStore
 from docket.infra.evidence.workbook_reader import WorkbookReader
 from docket.infra.parsing.tokens import get_token_counter
 from docket.services.documents import kag as kag_graph, routing
+from docket.services.documents.layer import flag as flag_on
 from docket.infra.retrieval.hybrid import hybrid_search
 from docket.infra.retrieval.id_followup import followup_chunk_ids
 from docket.infra.retrieval.resolver import ChunkNotFoundError, EvidenceResolver, ResolvedEvidence
@@ -353,9 +354,11 @@ class QueryService:
         if not (self._settings.query_scope_enabled or self._settings.query_ambiguity_enabled):
             return None
         files = load_eligible_files(self._engine)
-        signals = extract_signals(question, files)
+        # E1b (verbatim full file name, punctuation-safe) only with the M-B1 flag on: flag off is unchanged.
+        verbatim = flag_on(getattr(self._settings, "doc_identity_routing", "off"))
+        signals = extract_signals(question, files, verbatim_names=verbatim)
         if not signals.scoped and standalone:
-            alt = extract_signals(standalone, files)
+            alt = extract_signals(standalone, files, verbatim_names=verbatim)
             if alt.scoped:
                 signals = dataclass_replace(
                     signals, scope_version_ids=alt.scope_version_ids, scope_files=alt.scope_files
@@ -663,7 +666,13 @@ class QueryService:
         search_scope = scope_ids
         with phase("search"):
             ranked_chunks = self._hybrid(question, standalone, scope_ids)
-        extra_scope = doc_layer.routed_scope(route_decision, scope_ids) if doc_layer is not None else None
+        identity_on = doc_layer is not None and doc_layer.identity_on and not named_ids
+        extra_scope = (
+            doc_layer.routed_scope(route_decision, scope_ids)
+            if doc_layer is not None and not identity_on else None
+        )
+        if identity_on:
+            ranked_chunks = self._identity_leg(doc_layer, question, standalone, scope_ids, ranked_chunks, doc_info)
         if extra_scope:
             # Additive: the global legs above are untouched; chunks of the one
             # named document are appended as extra candidates (never removed).
@@ -818,6 +827,43 @@ class QueryService:
             logger.warning("kag scoping failed; using the global pool", exc_info=True)
             return ranked_chunks, None
 
+    def _identity_leg(self, doc_layer, question, standalone, scope_ids, ranked_chunks, doc_info):
+        """M-B1 additive leg. The global pool is never reordered or shrunk except by the weighted fusion of at
+        most SCOPED_TOP_K scoped chunks; any doubt (no decision, error) returns `ranked_chunks` unchanged."""
+        from docket.infra.retrieval.hybrid import RankedChunk
+        from docket.services.documents import identity as ident
+
+        try:
+            with phase("doc_identity"):
+                dec = doc_layer.identity_route(question, scope_ids)
+            trace = dec.trace()
+            doc_info["identity"] = trace
+            if not dec.routed:
+                return ranked_chunks
+            allowed = list(dec.version_ids)
+            if scope_ids is not None:
+                allowed = [v for v in allowed if v in set(scope_ids)]        # explicit scope: intersect, never widen
+            if not allowed:
+                return ranked_chunks
+            with phase("search"):
+                scoped = self._hybrid(question, standalone, allowed, top_k=30)
+            ids = ident.dedupe_preferring(self._engine, [rc.chunk_id for rc in scoped], allowed)[: ident.SCOPED_TOP_K]
+            if not ids:
+                return ranked_chunks
+            have = {rc.chunk_id: rc for rc in list(ranked_chunks) + list(scoped)}
+            limit = max(len(ranked_chunks), self._top_k)
+            glob_ids = [rc.chunk_id for rc in ranked_chunks]
+            fused_all = ident.rrf_fuse(glob_ids, ids, limit * 3)
+            keep = set(ident.dedupe_preferring(self._engine, [c for c, _ in fused_all], allowed, only_preferred=True))
+            fused = [(c, sc) for c, sc in fused_all if c in keep][:limit]
+            trace["scoped_chunks"] = len(ids)
+            trace["fused_new"] = len({c for c, _ in fused} - set(glob_ids))
+            return [RankedChunk(chunk_id=c, score=sc, provisional=have[c].provisional) for c, sc in fused]
+        except Exception:  # noqa: BLE001
+            logger.warning("identity routing leg failed; using the global pool", exc_info=True)
+            doc_info["identity"] = {"mode": "none", "reason": "error"}
+            return ranked_chunks
+
     def _get_doc_layer(self):
         """The document layer, or None when every flag is off (the default)."""
         layer = getattr(self, "_doc_layer", None)
@@ -826,7 +872,7 @@ class QueryService:
 
             layer = DocumentLayer(self._engine, get_session_factory(self._engine), self._settings)
             self._doc_layer = layer
-        return layer if (layer.routing_on or layer.lookup_on or layer.family_on) else None
+        return layer if (layer.routing_on or layer.lookup_on or layer.family_on or layer.identity_on) else None
 
     def _hybrid(self, question: str, standalone: str | None, scope_ids: list[str] | None, top_k: int | None = None):
         return hybrid_search(
