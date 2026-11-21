@@ -1,0 +1,20 @@
+2026-11-21T12:02:13.000858Z  INFO docketd: listening socket=/tmp/docket-c6-native/s
+2026-11-21T12:02:13.000931Z  INFO docketd::worker: worker launched starts=1 generation=1
+2026-11-21T12:02:13.427564Z  INFO docketd::http: request request_id=6b018845-000001 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:15.428235Z  INFO docketd::http: request request_id=6b018845-000002 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:17.428972Z  INFO docketd::http: request request_id=6b018845-000003 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:19.429768Z  INFO docketd::http: request request_id=6b018845-000004 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:21.430600Z  INFO docketd::http: request request_id=6b018845-000005 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:23.431470Z  INFO docketd::http: request request_id=6b018845-000006 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:25.432320Z  INFO docketd::http: request request_id=6b018845-000007 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:27.433010Z  INFO docketd::http: request request_id=6b018845-000008 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:29.433662Z  INFO docketd::http: request request_id=6b018845-000009 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:31.434349Z  INFO docketd::http: request request_id=6b018845-00000a method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:33.435069Z  INFO docketd::http: request request_id=6b018845-00000b method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:35.435769Z  INFO docketd::http: request request_id=6b018845-00000c method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:37.436410Z  INFO docketd::http: request request_id=6b018845-00000d method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:39.437075Z  INFO docketd::http: request request_id=6b018845-00000e method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:41.437695Z  INFO docketd::http: request request_id=6b018845-00000f method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:43.438346Z  INFO docketd::http: request request_id=6b018845-000010 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:45.439089Z  INFO docketd::http: request request_id=6b018845-000011 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:47.931484Z  INFO docketd: stopped

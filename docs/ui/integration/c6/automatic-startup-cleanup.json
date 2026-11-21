@@ -1,0 +1,9 @@
+{
+  "app_pid": 228672,
+  "owned_daemon_children": [
+    "228740"
+  ],
+  "app_alive_after_native_close": false,
+  "daemon_alive_after_native_close": [],
+  "socket_exists": false
+}

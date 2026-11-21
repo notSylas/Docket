@@ -1,0 +1,10 @@
+{
+  "branch": "codex/ui-integration",
+  "head": "44ce287bffd41ae8e1fbf90cfe0fa34afb2a8295",
+  "rust_app": "c7bd5a31b0d1e06922d81f9d74daef57842f478f",
+  "status": " M app/docket-app/src/ui.rs\n?? app/docket-app/src/ui/acceptance_tests.rs\n?? app/docket-app/src/ui/fixtures/\n?? docs/ui-prototype/\n?? docs/ui/integration/C6_ACCEPTANCE.md\n?? docs/ui/integration/c6/\n",
+  "tracked_diff": " app/docket-app/src/ui.rs | 92 +++++++++++++++++++++++++++++++++++++++++++-----\n 1 file changed, 84 insertions(+), 8 deletions(-)\n",
+  "app_difference_to_rust_app": "",
+  "preserved_original_files": 858,
+  "report_links_checked": 72
+}

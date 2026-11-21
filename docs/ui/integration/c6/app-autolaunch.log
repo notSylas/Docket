@@ -1,0 +1,9 @@
+2026-11-21T12:02:48.980190Z  INFO docketd: listening socket=/tmp/docket-c6-native/s
+2026-11-21T12:02:48.980249Z  INFO docketd::worker: worker launched starts=1 generation=1
+2026-11-21T12:02:49.128850Z  INFO docketd::http: request request_id=6b018868-000001 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:49.129154Z  INFO docketd::http: request request_id=6b018868-000002 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:49.130040Z  INFO docketd::http: request request_id=6b018868-000003 method=GET path=/v1/sources status=200 ms=0
+2026-11-21T12:02:51.129967Z  INFO docketd::http: request request_id=6b018868-000004 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:53.130843Z  INFO docketd::http: request request_id=6b018868-000005 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:55.131946Z  INFO docketd::http: request request_id=6b018868-000006 method=GET path=/v1/status status=200 ms=0
+2026-11-21T12:02:55.812019Z  INFO docketd: stopped
