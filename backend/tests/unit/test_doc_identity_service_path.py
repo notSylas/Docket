@@ -84,13 +84,16 @@ def test_named_revoked_source_abstains_and_never_answers_from_its_identical_twin
     assert r.abstained and r.abstention_reason == AbstentionReason.SOURCE_UNAVAILABLE.value
     assert r.citations == [] and fx.gw.generate_calls == []           # the model was never called
     assert "zqquince" not in r.answer
-    assert trace(r)["reason"] == "named_source_unavailable"
+    assert fx.spy.calls == []                                         # M-B2: refused before any retrieval
 
 
-def test_flag_off_named_revoked_source_keeps_the_existing_baseline_behaviour(fx):
-    """Characterisation (pre-existing, unchanged by M-B1): with the flag off the baseline searches everything."""
+def test_flag_off_named_revoked_source_is_refused_too(fx):
+    """INTENTIONAL BEHAVIOUR CHANGE (M-B2). Before, with the flag off the baseline searched everything and answered
+    from other files (incl. the revoked file's identical twin). A question that explicitly names an unavailable file
+    is now refused with SOURCE_UNAVAILABLE for every flag value."""
     r = ask(fx.svc("off"), 'What does "QUINCE_08_08_2012-EX-9-DISTRIBUTION AGREEMENT.txt" say about termination?')
-    assert r.doc_layer is None and fx.spy.scopes() == [None] and fx.gw.generate_calls
+    assert r.abstained and r.abstention_reason == "SOURCE_UNAVAILABLE"
+    assert fx.spy.calls == [] and fx.gw.generate_calls == []
 
 
 # 3 -- superseded versions -----------------------------------------------------------------------------
@@ -266,8 +269,7 @@ def test_flag_off_never_touches_the_resolver_and_matches_the_baseline_calls(fx, 
     for name in ("IdentityIndex", "named_unavailable", "dedupe_preferring", "rrf_fuse"):
         monkeypatch.setattr(identity, name, forbidden)
     for q in ("Under the Supply Agreement dated March 3, 2019 with Orion Works, Inc., what is the governing law?",
-              "What does the Services Agreement say about termination?",
-              'What does "QUINCE_08_08_2012-EX-9-DISTRIBUTION AGREEMENT.txt" say?'):
+              "What does the Services Agreement say about termination?"):
         fx.spy.calls.clear()
         r = ask(fx.svc("off"), q)
         assert len(fx.spy.calls) == 1 and r.doc_layer is None
