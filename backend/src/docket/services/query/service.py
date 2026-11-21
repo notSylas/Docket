@@ -673,6 +673,18 @@ class QueryService:
         )
         if identity_on:
             ranked_chunks = self._identity_leg(doc_layer, question, standalone, scope_ids, ranked_chunks, doc_info)
+            if (doc_info.get("identity") or {}).get("reason") == "named_source_unavailable":
+                # The question quotes a file that exists only as a revoked/superseded/pending version: say so
+                # instead of answering from other documents (M-B1b). Flag-on only; closed abstention code.
+                return QueryResult(
+                    question=question,
+                    answer="A file you named is not available to search (it was removed, replaced by a newer "
+                    "version, or is not ready), so no other file was searched.",
+                    citations=[], abstained=True,
+                    validation_warnings=["the named file is not available"],
+                    mode=QueryMode.FAST.value, standalone_query=standalone, scoped_to=scoped_to,
+                    abstention_reason=AbstentionReason.SOURCE_UNAVAILABLE.value, doc_layer=doc_info,
+                )
         if extra_scope:
             # Additive: the global legs above are untouched; chunks of the one
             # named document are appended as extra candidates (never removed).
