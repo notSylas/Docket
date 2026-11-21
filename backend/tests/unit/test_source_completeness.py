@@ -214,6 +214,16 @@ def test_agent_path_unchanged_when_all_named_files_are_available(fx, flag):
 
 # ---- follow-up: a file named earlier in the conversation is still a named source ------------------------------------
 
+@pytest.mark.parametrize("flag", FLAGS)
+def test_follow_up_that_carries_an_unavailable_file_from_the_conversation_is_refused(fx, flag):
+    from docket.services.query.conversation import ConversationTurn
+
+    fx.gw.canned_response = f'What does "{REVOKED}" say about termination?'     # the standalone rewrite of the follow-up
+    r = fx.svc(flag).ask("And what about termination?", mode=QueryMode.FAST, history=[
+        ConversationTurn(question=f'Who are the parties in "{REVOKED}"?', answer="Quince Co. and Rowan.")])
+    assert r.abstained and r.abstention_reason == AbstentionReason.SOURCE_UNAVAILABLE.value
+    assert fx.spy.calls == []
+
 # ---- documented limitation --------------------------------------------------------------------------------------
 
 @pytest.mark.xfail(strict=True, reason="a lone quoted file name that matches no file the library has ever held is answered "
