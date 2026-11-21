@@ -1,0 +1,158 @@
+    Blocking waiting for file lock on build directory
+   Compiling getrandom v0.4.3
+   Compiling fastrand v2.5.0
+   Compiling docket-app v0.1.0 (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/.worktrees/ui-integration/app/docket-app)
+   Compiling tempfile v3.27.0
+   Compiling docketd v0.1.0 (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/.worktrees/ui-integration/app/docketd)
+   Compiling docket-proto v0.1.0 (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/.worktrees/ui-integration/app/docket-proto)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 28.00s
+     Running unittests src/main.rs (/tmp/docket-c6-target/debug/deps/docket_app-0d4345e110447b7f)
+
+running 89 tests
+test evidence::tests::all_typed_failures_and_unknown_outcomes_remain_non_success ... FAILED
+test evidence::tests::busy_can_recover_without_parallel_reads ... FAILED
+test evidence::tests::busy_retries_are_bounded_spaced_and_manual_after_exhaustion ... FAILED
+test evidence::tests::closed_selection_drops_reply_and_stops_busy_retry ... FAILED
+test evidence::tests::reject_oversized_invalid_and_cross_version_responses ... FAILED
+test evidence::tests::request_contains_only_task_chunk_and_fixed_bounds ... FAILED
+test evidence::tests::switching_discards_obsolete_response_and_sends_only_latest_selection ... FAILED
+test model::tests::longest_label_wins_at_same_position ... ok
+test model::tests::multibyte_deltas_concatenate_losslessly ... ok
+test model::tests::no_citations_is_plain_text ... ok
+test model::tests::numbers_by_first_appearance_and_keeps_unreferenced ... ok
+test model::tests::pending_accumulates_deltas_and_tracks_validation ... ok
+test model::tests::stop_discards_the_draft_and_cancels_once ... ok
+test model::tests::stopped_wording_never_claims_the_model_stopped ... ok
+test model::tests::task_events_reduce_to_ui_steps ... ok
+test shell::tests::appearance_and_modal_transitions_preserve_destination_and_focus_origin ... ok
+test shell::tests::commands_only_offer_stop_when_supported_and_filter_locally ... ok
+test status_view::tests::a_section_with_no_age_or_stale_flag_is_never_current ... ok
+test status_view::tests::abstention_reason_absent_is_not_recorded ... ok
+test status_view::tests::connected_healthy_has_separate_chips_not_one_ok ... ok
+test status_view::tests::database_states ... ok
+test status_view::tests::degraded_when_a_section_is_degraded_or_unavailable ... ok
+test status_view::tests::empty_ready_is_never_shown_as_ready_even_if_the_daemon_says_ready ... ok
+test status_view::tests::fmt_age_boundaries ... ok
+test status_view::tests::hostile_codes_and_paths_never_reach_rendered_strings ... ok
+test status_view::tests::index_dead_letters_interrupted_failed_and_unknown ... ok
+test status_view::tests::index_empty_ready_is_never_idle_fine ... ok
+test status_view::tests::index_zero_result_indexing_shows_progress_not_ready ... ok
+test status_view::tests::loading_before_first_status ... ok
+test status_view::tests::missing_sections_are_unknown_not_healthy ... ok
+test status_view::tests::model_states_installed_reachable_resident_are_separate_and_can_be_unknown ... ok
+test status_view::tests::no_poll_for_a_long_time_is_unavailable_even_without_an_error ... ok
+test status_view::tests::nothing_claims_read_only_enforcement ... ok
+test status_view::tests::old_daemon_without_status_v2_gets_the_legacy_ui ... ok
+test status_view::tests::partial_ingestion_and_skipped_by_code_breakdown ... ok
+test status_view::tests::reconciles_false_never_claims_reconciliation ... ok
+test status_view::tests::revoked_and_tombstoned_sources_are_not_ready_and_have_no_equation ... ok
+test status_view::tests::section_ages_grow_locally_between_polls ... ok
+test status_view::tests::source_list_keeps_last_good_and_shows_its_age ... ok
+test status_view::tests::source_ready_line_with_unknown_skipped_and_superseded_apart ... ok
+test status_view::tests::stale_sections_are_dimmed_with_age_and_make_it_degraded ... ok
+test status_view::tests::typed_failure_is_failed_and_never_shows_the_message ... ok
+test status_view::tests::unknown_counts_are_unknown_never_zero ... ok
+test status_view::tests::unreachable_keeps_last_good_forced_stale_with_age ... ok
+test status_view::tests::unsupported_formats_only_source_is_not_ready ... ok
+test status_view::tests::warnings_coverage_and_scope_come_only_from_fields ... ok
+test status_view::tests::worker_crash_and_restart_display ... ok
+test status_view::tests::worker_states_and_why_asking_is_off ... ok
+test status_view::tests::zero_result_indexing_is_not_ready ... ok
+test theme::tests::reading_status_and_focus_tokens_meet_contrast_targets ... ok
+test ui::acceptance_tests::palette_enter_and_arrow_navigation_work_with_search_focus ... ok
+test ui::acceptance_tests::stale_status_controls_keep_full_height_with_keyboard_age_disclosure ... ok
+test ui::acceptance_tests::status_scroll_viewport_never_outgrows_a_short_footer ... ok
+test ui::assistant_tests::completed_answer_is_not_relabelled_by_later_stop_or_terminal_events ... ok
+test ui::assistant_tests::composer_stays_editable_during_streaming_in_both_themes_and_all_sizes ... ok
+test ui::assistant_tests::confirmed_cancel_timeout_and_recovery_preserve_next_draft_and_scope ... ok
+test ui::assistant_tests::early_stop_discards_late_result_without_claiming_worker_termination ... ok
+test ui::assistant_tests::empty_cached_excerpt_never_diagnoses_deletion_or_claims_rechecked_access ... ok
+test ui::assistant_tests::late_cancel_failure_cannot_reset_a_new_tasks_stop_intent ... ok
+test ui::assistant_tests::long_next_draft_scrolls_without_hiding_stop_or_losing_text ... ok
+test ui::assistant_tests::provisional_output_has_no_citation_actions_and_final_result_preserves_metadata ... ok
+test ui::assistant_tests::request_transport_capability_does_not_follow_later_status_polls ... ok
+test ui::assistant_tests::shortcuts_do_not_submit_from_noncomposer_or_through_modal_and_escape_never_stops ... ok
+test ui::assistant_tests::stop_failed_keeps_task_retry_and_legitimate_result_path ... ok
+test ui::inspector_tests::absent_page_fields_and_null_consistency_do_not_invent_metadata ... ok
+test ui::inspector_tests::completed_task_id_is_kept_per_answer_and_legacy_cannot_mint_access ... ok
+test ui::inspector_tests::every_unavailable_outcome_is_distinct_and_retries_are_transient_only ... ok
+test ui::inspector_tests::inspector_renders_only_recorded_metadata_and_no_internal_identifiers ... ok
+test ui::inspector_tests::narrow_context_close_theme_and_navigation_keep_draft_scope_and_messages ... ok
+test ui::inspector_tests::repeated_citation_activation_is_idempotent_without_duplicate_reads ... ok
+test ui::inspector_tests::stale_responses_after_switch_close_and_capability_loss_cannot_publish_text ... ok
+test ui::library_tests::browsing_filters_themes_and_navigation_never_select_or_widen_scope ... ok
+test ui::library_tests::explicit_library_scope_during_active_ask_preserves_submission_and_next_draft ... ok
+test ui::library_tests::last_good_rows_survive_failed_refresh_and_inactive_source_never_becomes_ready ... ok
+test ui::library_tests::library_navigation_invalidates_inspector_without_losing_answer_or_draft ... ok
+test ui::library_tests::modern_readiness_uses_r2a_labels_without_fabricated_counts_or_actions ... ok
+test ui::library_tests::onboarding_requires_fresh_positive_empty_snapshot_and_available_worker ... ok
+test ui::state_bridge_tests::confirmed_empty_loading_failure_and_offline_are_distinct ... ok
+test ui::state_bridge_tests::disappeared_source_never_widens_and_reappearance_requires_explicit_selection ... ok
+test ui::state_bridge_tests::failed_refresh_keeps_last_good_source_data_and_receipt_age_even_on_legacy ... ok
+test ui::state_bridge_tests::hostile_source_diagnostics_and_abstention_codes_use_existing_closed_label_models ... ok
+test ui::state_bridge_tests::inactive_lifecycle_is_unavailable_but_unknown_or_partial_readiness_is_allowed ... ok
+test ui::state_bridge_tests::legacy_daemons_keep_fallback_and_apply_only_local_scope_and_empty_guards ... ok
+test ui::state_bridge_tests::navigation_and_theme_rendering_do_not_open_backend_connections ... FAILED
+test ui::state_bridge_tests::queued_autoask_does_not_consume_input_after_an_empty_snapshot ... ok
+test ui::state_bridge_tests::r2a_ask_reasons_and_locally_elapsed_status_staleness_remain_authoritative ... ok
+test ui::state_bridge_tests::submitted_scope_is_captured_for_dispatch_and_conversation_not_next_selection ... ok
+test ui::tests::both_themes_and_sizes_keep_real_status_library_and_draft ... ok
+test ui::tests::palette_navigation_theme_and_escape_do_not_submit_or_cancel ... ok
+
+failures:
+
+---- evidence::tests::all_typed_failures_and_unknown_outcomes_remain_non_success stdout ----
+
+thread 'evidence::tests::all_typed_failures_and_unknown_outcomes_remain_non_success' (1082) panicked at docket-app/src/evidence.rs:178:54:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- evidence::tests::busy_can_recover_without_parallel_reads stdout ----
+
+thread 'evidence::tests::busy_can_recover_without_parallel_reads' (1083) panicked at docket-app/src/evidence.rs:178:54:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- evidence::tests::busy_retries_are_bounded_spaced_and_manual_after_exhaustion stdout ----
+
+thread 'evidence::tests::busy_retries_are_bounded_spaced_and_manual_after_exhaustion' (1084) panicked at docket-app/src/evidence.rs:178:54:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- evidence::tests::closed_selection_drops_reply_and_stops_busy_retry stdout ----
+
+thread 'evidence::tests::closed_selection_drops_reply_and_stops_busy_retry' (1085) panicked at docket-app/src/evidence.rs:178:54:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- evidence::tests::reject_oversized_invalid_and_cross_version_responses stdout ----
+
+thread 'evidence::tests::reject_oversized_invalid_and_cross_version_responses' (1086) panicked at docket-app/src/evidence.rs:178:54:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- evidence::tests::request_contains_only_task_chunk_and_fixed_bounds stdout ----
+
+thread 'evidence::tests::request_contains_only_task_chunk_and_fixed_bounds' (1087) panicked at docket-app/src/evidence.rs:178:54:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- evidence::tests::switching_discards_obsolete_response_and_sends_only_latest_selection stdout ----
+
+thread 'evidence::tests::switching_discards_obsolete_response_and_sends_only_latest_selection' (1088) panicked at docket-app/src/evidence.rs:178:54:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+---- ui::state_bridge_tests::navigation_and_theme_rendering_do_not_open_backend_connections stdout ----
+
+thread 'ui::state_bridge_tests::navigation_and_theme_rendering_do_not_open_backend_connections' (1214) panicked at docket-app/src/ui/state_bridge_tests.rs:291:48:
+called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
+
+
+failures:
+    evidence::tests::all_typed_failures_and_unknown_outcomes_remain_non_success
+    evidence::tests::busy_can_recover_without_parallel_reads
+    evidence::tests::busy_retries_are_bounded_spaced_and_manual_after_exhaustion
+    evidence::tests::closed_selection_drops_reply_and_stops_busy_retry
+    evidence::tests::reject_oversized_invalid_and_cross_version_responses
+    evidence::tests::request_contains_only_task_chunk_and_fixed_bounds
+    evidence::tests::switching_discards_obsolete_response_and_sends_only_latest_selection
+    ui::state_bridge_tests::navigation_and_theme_rendering_do_not_open_backend_connections
+
+test result: FAILED. 81 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.61s
+
+error: test failed, to rerun pass `-p docket-app --bin docket-app`

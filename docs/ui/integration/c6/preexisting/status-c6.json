@@ -1,0 +1,100 @@
+{
+  "service": "ok",
+  "version": "0.1.0",
+  "worker": {
+    "state": "up",
+    "restarts": 0,
+    "model": "synthetic-no-inference",
+    "chunks": 3
+  },
+  "busy": false,
+  "capabilities": [
+    "tasks.v1",
+    "status.v2",
+    "evidence.v1"
+  ],
+  "health": {
+    "v": 1,
+    "worker_process": {
+      "state": "up",
+      "restarts": 0,
+      "crashes": 0,
+      "since_ms": 1082,
+      "responsiveness": "responsive",
+      "last_ok_age_ms": 847,
+      "checked_at_ms": 1795108772771
+    },
+    "refresh_interval_ms": 2000,
+    "stale_after_ms": 6000,
+    "refresh_skipped_busy": 0,
+    "process": {
+      "state": "ok",
+      "code": "ok",
+      "checked_at_ms": 1795108771923,
+      "age_ms": 848,
+      "stale": false,
+      "uptime_s": 5,
+      "protocol": 1,
+      "features": [
+        "health.v1"
+      ]
+    },
+    "database": {
+      "state": "ok",
+      "code": "ok",
+      "checked_at_ms": 1795108771923,
+      "age_ms": 848,
+      "stale": false,
+      "readable": "yes",
+      "revision": "0012_fake",
+      "at_head": "yes"
+    },
+    "models": {
+      "state": "ok",
+      "code": "ok",
+      "checked_at_ms": 1795108771923,
+      "age_ms": 848,
+      "stale": false,
+      "ollama": "yes",
+      "answer": {
+        "name": "fake-model",
+        "installed": "yes",
+        "reachable": "yes",
+        "resident": "yes",
+        "size_vram": 100
+      },
+      "embed": {
+        "name": "fake-embed",
+        "installed": "yes",
+        "reachable": "yes",
+        "resident": "no"
+      }
+    },
+    "indexing": {
+      "state": "ok",
+      "code": "ok",
+      "checked_at_ms": 1795108771923,
+      "age_ms": 848,
+      "stale": false,
+      "snapshot_ms": 1795108771923,
+      "versions": {
+        "known": true,
+        "unit": "current_version_per_file",
+        "total": 3,
+        "ready": 3,
+        "keyword_only": 0,
+        "empty_ready": 0,
+        "pending": 0,
+        "failed": 0,
+        "other": 0,
+        "reconciles": true
+      },
+      "dead_letters": 0,
+      "eta_s": {
+        "tier1": 0,
+        "tier2": 0
+      },
+      "writer": "free"
+    }
+  }
+}

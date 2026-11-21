@@ -1,0 +1,11 @@
+   Compiling docket-app v0.1.0 (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/.worktrees/ui-integration/app/docket-app)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.92s
+     Running unittests src/main.rs (/tmp/docket-c6-target/debug/deps/docket_app-cba7792daf531382)
+
+running 3 tests
+test ui::acceptance_tests::palette_enter_and_arrow_navigation_work_with_search_focus ... ok
+test ui::acceptance_tests::stale_status_controls_keep_full_height_in_both_themes ... ok
+test ui::acceptance_tests::status_scroll_viewport_never_outgrows_a_short_footer ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 86 filtered out; finished in 0.24s
+

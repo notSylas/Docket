@@ -1,0 +1,22 @@
+{
+  "branch": "codex/ui-integration",
+  "head": "44ce287bffd41ae8e1fbf90cfe0fa34afb2a8295",
+  "rust_app": "c7bd5a31b0d1e06922d81f9d74daef57842f478f",
+  "merge_base": "44ce287bffd41ae8e1fbf90cfe0fa34afb2a8295",
+  "owner_uid": 1000,
+  "uid": 1000,
+  "protected_app_diff": [
+    "app/docket-app/src/ui.rs"
+  ],
+  "runtime": {
+    "os": "Ubuntu 24.04.5 LTS",
+    "kernel": "Linux 6.8.0-146-generic x86_64 GNU/Linux",
+    "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+    "display": ":0",
+    "session_type": "x11",
+    "wayland_display": null,
+    "renderer_requested": "LIBGL_ALWAYS_SOFTWARE=1; GALLIUM_DRIVER=llvmpipe",
+    "target": "/tmp/docket-c6-target"
+  }
+}

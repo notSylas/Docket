@@ -1,0 +1,22 @@
+   Compiling docket-app v0.1.0 (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/.worktrees/ui-integration/app/docket-app)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.61s
+     Running unittests src/main.rs (/tmp/docket-c6-target/debug/deps/docket_app-cba7792daf531382)
+
+running 1 test
+test ui::acceptance_tests::stale_status_controls_keep_full_height_in_both_themes ... FAILED
+
+failures:
+
+---- ui::acceptance_tests::stale_status_controls_keep_full_height_in_both_themes stdout ----
+
+thread 'ui::acceptance_tests::stale_status_controls_keep_full_height_in_both_themes' (299) panicked at docket-app/src/ui/acceptance_tests.rs:54:29:
+status text "Database: readable (as of 0 s ago)": rect [[22.0 408.0] - [200.2 422.0]], clip [[0.0 339.0] - [640.0 414.0]]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    ui::acceptance_tests::stale_status_controls_keep_full_height_in_both_themes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 87 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `-p docket-app --bin docket-app`

@@ -69,8 +69,16 @@ fn tone_color(tone: Tone, t: Tokens) -> Color32 {
         Tone::Unknown => t.secondary,
     }
 }
+fn chip_label(chip: &Chip) -> String {
+    if chip.stale {
+        format!("{}: {} · old", chip.name, chip.value)
+    } else {
+        chip.display()
+    }
+}
+
 fn draw_chip(ui: &mut egui::Ui, chip: &Chip, t: Tokens) {
-    let label = RichText::new(chip.display())
+    let label = RichText::new(chip_label(chip))
         .size(12.0)
         .color(if chip.stale {
             t.secondary
@@ -81,6 +89,8 @@ fn draw_chip(ui: &mut egui::Ui, chip: &Chip, t: Tokens) {
     // control instead of squeezing its label into the remaining line width.
     ui.menu_button(if chip.stale { label.italics() } else { label }, |ui| {
         ui.set_max_width(320.0);
+        // Full age remains available by keyboard/click, not just hover.
+        ui.add(egui::Label::new(chip.display()).wrap());
         for line in &chip.tooltip {
             ui.add(egui::Label::new(line).wrap());
         }
@@ -526,14 +536,34 @@ impl DocketApp {
         ui.horizontal_wrapped(|ui| {
             for chip in &self.view.chips {
                 draw_chip(ui, chip, t);
-                ui.separator();
+                // A generic vertical separator fills the available row height.
+                // Bound it so wrapped rows cannot stretch and center labels
+                // outside this small status viewport.
+                let (r, _) = ui.allocate_exact_size(egui::vec2(8.0, 24.0), egui::Sense::hover());
+                ui.painter().line_segment(
+                    [
+                        r.center_top() + egui::vec2(0.0, 2.0),
+                        r.center_bottom() - egui::vec2(0.0, 2.0),
+                    ],
+                    egui::Stroke::new(1.0, t.border),
+                );
             }
             match self.last_latency {
                 Some(s) => ui.label(format!("Last answer: {s:.1} s")),
                 None => ui.label("Last answer: -"),
             };
             if !self.conn.note.is_empty() && self.conn.note.starts_with("could not stop") {
-                ui.separator();
+                // A generic vertical separator fills the available row height.
+                // Bound it so wrapped rows cannot stretch and center labels
+                // outside this small status viewport.
+                let (r, _) = ui.allocate_exact_size(egui::vec2(8.0, 24.0), egui::Sense::hover());
+                ui.painter().line_segment(
+                    [
+                        r.center_top() + egui::vec2(0.0, 2.0),
+                        r.center_bottom() - egui::vec2(0.0, 2.0),
+                    ],
+                    egui::Stroke::new(1.0, t.border),
+                );
                 ui.label(RichText::new(&self.conn.note).color(t.warning));
             }
         });
@@ -977,6 +1007,52 @@ impl DocketApp {
             _ => {}
         }
     }
+    fn status_scroll(&self, ui: &mut egui::Ui) -> egui::scroll_area::ScrollAreaOutput<()> {
+        // egui's default minimum scroll viewport is 64 points; our footer can
+        // be smaller. Explicitly allow it to fit its allocated panel.
+        egui::ScrollArea::vertical()
+            .id_salt("status-scroll")
+            .min_scrolled_height(0.0)
+            .auto_shrink([false, false])
+            .max_height(ui.available_height().max(0.0))
+            .show(ui, |ui| self.status_line(ui))
+    }
+
+    fn status_height(&self, ui: &egui::Ui) -> f32 {
+        if !self.view.v2 {
+            return 88.0_f32.min(ui.ctx().content_rect().height() * 0.25);
+        }
+        let available = (ui.available_width() - 48.0).max(100.0);
+        let mut used = 0.0;
+        let mut rows = 1;
+        let labels = self
+            .view
+            .chips
+            .iter()
+            .map(chip_label)
+            .chain(std::iter::once("Last answer: 999.9 s".into()));
+        for label in labels {
+            let width = ui
+                .painter()
+                .layout_no_wrap(
+                    label,
+                    egui::FontId::proportional(12.0),
+                    egui::Color32::WHITE,
+                )
+                .size()
+                .x
+                + 40.0;
+            if used > 0.0 && used + width > available {
+                rows += 1;
+                used = 0.0;
+            }
+            used += width;
+        }
+        (rows as f32 * 32.0 + 12.0)
+            .max(48.0)
+            .min((ui.ctx().content_rect().height() * 0.25).max(48.0))
+    }
+
     fn render(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         self.pump();
@@ -1020,7 +1096,7 @@ impl DocketApp {
             });
         // Bound auxiliary regions to keep existing Ask/Stop controls reachable.
         egui::Panel::bottom("status")
-            .exact_size(if compact { 88.0 } else { 48.0 })
+            .exact_size(self.status_height(ui))
             .resizable(false)
             .frame(
                 egui::Frame::new()
@@ -1028,10 +1104,7 @@ impl DocketApp {
                     .inner_margin(egui::Margin::symmetric(16, 6)),
             )
             .show(ui, |ui| {
-                egui::ScrollArea::vertical()
-                    .id_salt("status-scroll")
-                    .max_height(ui.available_height().max(0.0))
-                    .show(ui, |ui| self.status_line(ui));
+                self.status_scroll(ui);
             });
         if !self.view.banners.is_empty() {
             egui::Panel::top("banners")
@@ -1282,3 +1355,6 @@ mod inspector_tests;
 
 #[cfg(test)]
 mod library_tests;
+
+#[cfg(test)]
+mod acceptance_tests;

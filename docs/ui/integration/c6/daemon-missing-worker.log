@@ -1,0 +1,17 @@
+2026-11-21T11:59:44.289594Z  WARN docketd::worker: worker spawn failed error=No such file or directory (os error 2)
+2026-11-21T11:59:44.289618Z  INFO docketd: listening socket=/tmp/docket-c6-native/s
+2026-11-21T11:59:45.356890Z  INFO docketd::http: request request_id=6b0187b0-000001 method=GET path=/v1/status status=200 ms=0
+2026-11-21T11:59:45.357216Z  INFO docketd::http: request request_id=6b0187b0-000002 method=GET path=/v1/status status=200 ms=0
+2026-11-21T11:59:45.358909Z  INFO docketd::http: request request_id=6b0187b0-000003 method=GET path=/v1/status status=200 ms=0
+2026-11-21T11:59:45.362038Z  WARN docketd::worker: worker spawn failed error=No such file or directory (os error 2)
+2026-11-21T11:59:45.362095Z  WARN docketd::http: call failed request_id=6b0187b0-000004 code="worker_unavailable"
+2026-11-21T11:59:45.362123Z  INFO docketd::http: request request_id=6b0187b0-000004 method=GET path=/v1/sources status=503 ms=0
+2026-11-21T11:59:47.362162Z  INFO docketd::http: request request_id=6b0187b0-000005 method=GET path=/v1/status status=200 ms=0
+2026-11-21T11:59:47.362693Z  WARN docketd::worker: worker spawn failed error=No such file or directory (os error 2)
+2026-11-21T11:59:47.362762Z  WARN docketd::http: call failed request_id=6b0187b0-000006 code="worker_unavailable"
+2026-11-21T11:59:47.362799Z  INFO docketd::http: request request_id=6b0187b0-000006 method=GET path=/v1/sources status=503 ms=0
+2026-11-21T11:59:49.362967Z  INFO docketd::http: request request_id=6b0187b0-000007 method=GET path=/v1/status status=200 ms=0
+2026-11-21T11:59:49.363517Z  WARN docketd::worker: worker spawn failed error=No such file or directory (os error 2)
+2026-11-21T11:59:49.363562Z  WARN docketd::http: call failed request_id=6b0187b0-000008 code="worker_unavailable"
+2026-11-21T11:59:49.363589Z  INFO docketd::http: request request_id=6b0187b0-000008 method=GET path=/v1/sources status=503 ms=0
+2026-11-21T11:59:50.903201Z  INFO docketd: stopped

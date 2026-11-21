@@ -1,0 +1,9 @@
+{
+  "files_checked": 858,
+  "differences": [],
+  "repaired_own_gui_insertion": {
+    "path": "../ui-prototype/docs/ui-prototype/INTEGRATION_PLAN.md",
+    "inserted_text": "app",
+    "restored_exact_original_sha256": "6d50df74d3f32ee7db22e3a3cd8b058f06bcc1e4bd0b2806d30624ae8092f34c"
+  }
+}

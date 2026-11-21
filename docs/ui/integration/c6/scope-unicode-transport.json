@@ -1,0 +1,24 @@
+{
+  "active": {
+    "question": "hang",
+    "scope": {
+      "source_id": "s1"
+    },
+    "stream": true
+  },
+  "next": {
+    "question": "scoped next",
+    "scope": {
+      "source_id": "s2"
+    },
+    "stream": true
+  },
+  "unicode": {
+    "question": "unicode \u00e9",
+    "scope": {
+      "source_id": "s2"
+    },
+    "stream": true
+  },
+  "late_worker_emitted": "late result emitted"
+}
