@@ -115,8 +115,24 @@ def fx(migrated_sqlite_engine, tmp_path, monkeypatch):
             per_file[c.evidence_version_id] = max(per_file.get(c.evidence_version_id, 0), cost[c.chunk_id])
         return fixed + sum(sorted(per_file.values())[:keep]) + 2
 
+    def rank_union_first(service, order):
+        """Pin the global scoped result to `order` (best first) so the worst case is deterministic: one file's chunks
+        fill every slot, the other file only arrives through the coverage step (at the tail). Scoped single-file
+        legs stay real."""
+        from docket.infra.retrieval.hybrid import RankedChunk
+
+        real = service._hybrid
+
+        def pinned(question, standalone, scope_ids, top_k=None):
+            if scope_ids is not None and len(scope_ids) > 1:
+                return [RankedChunk(chunk_id=c, score=1.0 / (i + 1)) for i, c in enumerate(order)][: top_k or service._top_k]
+            return real(question, standalone, scope_ids, top_k)
+
+        service._hybrid = pinned
+        return service
+
     return SimpleNamespace(engine=migrated_sqlite_engine, sf=sf, gw=gw, spy=spy, svc=svc, add_unindexed=add_unindexed,
-                           tight_num_ctx=tight_num_ctx)
+                           tight_num_ctx=tight_num_ctx, rank_union_first=rank_union_first)
 
 
 def ask(svc, q, mode=QueryMode.FAST, **kw):
@@ -148,7 +164,9 @@ def assert_abstained(fx, r, reason, prefix):
 def test_two_documents_both_in_the_prompt_under_a_tight_context_budget(fx, flag):
     q = f'Compare "{A}" with "{B}": what is zqsone?'
     ids = ["ev_s1_0", "ev_s1_1", "ev_s2_0", "ev_s2_1"]
-    r = ask(fx.svc(flag, top_k=4, num_ctx=fx.tight_num_ctx(q, ids, keep=2), answer_token_reserve=0), q)
+    svc = fx.svc(flag, top_k=4, num_ctx=fx.tight_num_ctx(q, ids, keep=2), answer_token_reserve=0)
+    fx.rank_union_first(svc, ["ev_s1_0", "ev_s1_1", "ev_s2_0", "ev_s2_1"])        # TAMARIND outranks VETCH everywhere
+    r = ask(svc, q)
     assert_complete(fx, r, "TAMARIND", "VETCH")
 
 
@@ -156,7 +174,9 @@ def test_two_documents_both_in_the_prompt_under_a_tight_context_budget(fx, flag)
 def test_three_documents_all_in_the_prompt_under_a_tight_context_budget(fx, flag):
     q = f'Compare "{A}", "{B}" and "{C}": what is zqsone?'
     ids = ["ev_s1_0", "ev_s1_1", "ev_s2_0", "ev_s2_1", "ev_s3_0", "ev_s3_1"]
-    r = ask(fx.svc(flag, top_k=6, num_ctx=fx.tight_num_ctx(q, ids, keep=3), answer_token_reserve=0), q)
+    svc = fx.svc(flag, top_k=6, num_ctx=fx.tight_num_ctx(q, ids, keep=3), answer_token_reserve=0)
+    fx.rank_union_first(svc, ["ev_s1_0", "ev_s1_1", "ev_s2_0", "ev_s2_1", "ev_s3_0", "ev_s3_1"])
+    r = ask(svc, q)
     assert_complete(fx, r, "TAMARIND", "VETCH", "YARROW")
 
 
