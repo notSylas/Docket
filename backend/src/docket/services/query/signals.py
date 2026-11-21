@@ -295,8 +295,8 @@ def find_named_sources(
     spans: dict[str, tuple[int, int]] = {}
     for key, name in [*elig.items(), *inel.items()]:
         toks = _stem_tokens(Path(name).stem)
-        if len(toks) < MIN_STEM_TOKENS or max(toks, key=len) not in ql:
-            continue                                   # cheap prefilter before any regex work
+        if len(toks) < MIN_STEM_TOKENS or not all(t in ql for t in toks):
+            continue                                   # cheap prefilter (every stem token present) before any regex
         span = _explicit_matches(question, name) or verbatim_name_span(question, name)
         if span is not None:
             spans[key] = span
