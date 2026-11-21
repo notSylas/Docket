@@ -122,6 +122,29 @@ def score(gold, cs):
     return C2.metrics(gold, cs)
 
 
+def equivalent_names(engine) -> dict:
+    """file name (lower) -> set of file names with the SAME evidence content hash (byte-identical copies). Used only for the
+    content-equivalent sensitivity metric; identity decisions never use it."""
+    from sqlalchemy import text
+
+    groups: dict = {}
+    with engine.connect() as c:
+        for h, p in c.execute(text("SELECT content_hash, file_path FROM evidence_versions")):
+            groups.setdefault(h, set()).add(Path(p or "").name.lower())
+    return {n: g for g in groups.values() for n in g}
+
+
+def score_equivalent(gold, cs, eq):
+    """Same metric with a hit on a byte-identical copy of the gold document counted as a hit (sensitivity only)."""
+    gd = {d for _, d in gold}
+    remap = {}
+    for d in gd:
+        for n in eq.get(d, {d}):
+            remap[n] = d
+    cs2 = [dict(c, src=remap.get(Path(c["src"]).name.lower(), c["src"])) for c in cs]
+    return score(gold, cs2)
+
+
 def run_dev(out_path: str, limit: int | None = None) -> None:
     qs = load_questions("dev")[:limit]
     res = {"label": "post-fix DEVELOPMENT replay (E-A4 questions); not confirmation", "questions": []}
@@ -129,6 +152,7 @@ def run_dev(out_path: str, limit: int | None = None) -> None:
     for flag in ("off", "on"):
         arms[flag] = open_service("dev", flag)
     names = version_names(arms["off"][1].engine)
+    eq = equivalent_names(arms["off"][1].engine)
     arms["off"][2].embed("warm up")
     for i, q in enumerate(qs):
         rec = {k: q[k] for k in ("id", "style", "phrasing", "category", "format") if k in q}
@@ -138,7 +162,9 @@ def run_dev(out_path: str, limit: int | None = None) -> None:
             ranked, trace, tm = retrieve(svc, q["question"])
             cs = cands(ctx, ranked)
             m = score(q["gold"], cs)
+            me = score_equivalent(q["gold"], cs, eq)
             rec[flag] = {"metrics": {k: m[k] for k in ("all@12", "recall@12", "pool_all", "top1_gold_doc", "doc_missing_in_pool", "src_precision@12")},
+                         "equiv_all12": me["all@12"],
                          "trace": trace, "time": tm, "top12_src": [c["src"] for c in cs[:FINAL]], "ver12": [c["ver"] for c in cs[:FINAL]]}
             if trace and trace.get("version_ids"):
                 routed = [names.get(v, "") for v in trace["version_ids"]]
