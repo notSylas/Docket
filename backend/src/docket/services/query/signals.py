@@ -75,6 +75,9 @@ class QuerySignals:
     scope_files: list[str] = field(default_factory=list)  # human description of the scope
     has_period: bool = False
     number_forms: list[str] = field(default_factory=list)
+    # M-B2 source completeness (filled by the service; defaults keep every other caller unchanged).
+    named_gap: bool = False   # the question explicitly names a file that cannot be part of the answer
+    named_groups: tuple[tuple[str, ...], ...] = ()  # version ids of each AVAILABLE explicitly named file
 
     @property
     def scoped(self) -> bool:

@@ -26,7 +26,6 @@ import json
 import logging
 import re
 from dataclasses import replace as dataclass_replace
-from pathlib import Path
 from typing import Any, Callable
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
@@ -98,7 +97,6 @@ from docket.services.query.signals import (
     has_period,
     find_named_sources,
     load_eligible_files,
-    load_eligible_versions,
     load_ineligible_names,
 )
 from docket.core.db.engine import get_session_factory
@@ -374,6 +372,23 @@ class QueryService:
                 signals = dataclass_replace(
                     signals, scope_version_ids=alt.scope_version_ids, scope_files=alt.scope_files
                 )
+        if self._settings.query_scope_enabled:
+            # M-B2: classify every explicitly named file (question and rewrite) as available / unavailable / unknown.
+            ineligible = load_ineligible_names(self._engine)
+            names = [f.name for f in files]
+            by_name: dict[str, set[str]] = {}
+            for f in files:
+                by_name.setdefault(f.name.lower(), set()).add(f.version_id)
+            gap = False
+            groups: dict[str, set[str]] = {}
+            for text_ in dict.fromkeys(t for t in (question, standalone) if t):
+                ns = find_named_sources(text_, names, ineligible)
+                gap = gap or bool(ns.unavailable) or bool(ns.unknown and ns.available)
+                for n in ns.available:
+                    groups.setdefault(n, set()).update(by_name.get(n, ()))
+            signals = dataclass_replace(
+                signals, named_gap=gap, named_groups=tuple(tuple(sorted(g)) for _, g in sorted(groups.items()))
+            )
         period = signals.has_period or any(
             has_period(text)
             for text in [standalone or "", *[f"{t.question} {t.answer}" for t in history or []]]
@@ -590,9 +605,8 @@ class QueryService:
             return inside, not inside
         return list(boundary.version_ids), False
 
-    def _named_source_gap(
-        self, question: str, standalone: str | None, boundary: ResolvedScope | None
-    ) -> bool:
+    @staticmethod
+    def _named_source_gap(signals: QuerySignals | None, boundary: ResolvedScope | None) -> bool:
         """M-B2 source completeness. True when the question EXPLICITLY names a file that cannot be part of the
         answer, so answering from the rest would silently present a partial result as complete:
 
@@ -603,24 +617,16 @@ class QueryService:
 
         A single named file outside the selected scope keeps its own message (`_outside_message`). A file-name
         mention is an identity hint, never an authorization: nothing here can add a version to the scope. The
-        decision uses ids/names only inside this method; no name is ever echoed to the caller."""
-        if not self._settings.query_scope_enabled:
+        names were classified in `_query_signals`; no name is ever echoed to the caller."""
+        if signals is None:
             return False
-        versions = load_eligible_versions(self._engine)
-        eligible_names = [Path(v.path).name for v in versions]
-        ineligible = load_ineligible_names(self._engine)
-        allowed = None if boundary is None or boundary.version_ids is None else set(boundary.version_ids)
-        for text_ in dict.fromkeys(t for t in (question, standalone) if t):
-            ns = find_named_sources(text_, eligible_names, ineligible)
-            if ns.unavailable or (ns.unknown and ns.available):
-                return True
-            if allowed is not None and len(ns.available) >= 2:
-                by_name: dict[str, set[str]] = {}
-                for v in versions:
-                    by_name.setdefault(Path(v.path).name.lower(), set()).add(v.version_id)
-                if any(not (by_name.get(n, set()) & allowed) for n in ns.available):
-                    return True
-        return False
+        if getattr(signals, "named_gap", False):
+            return True
+        groups = getattr(signals, "named_groups", ())
+        if boundary is None or boundary.version_ids is None or len(groups) < 2:
+            return False
+        allowed = set(boundary.version_ids)
+        return any(not (set(g) & allowed) for g in groups)
 
     def _abstain_source_unavailable(
         self, question: str, mode: QueryMode, boundary: ResolvedScope | None, standalone: str | None
@@ -690,7 +696,7 @@ class QueryService:
             if signals is not None and self._settings.query_scope_enabled
             else []
         )
-        if self._named_source_gap(question, standalone, boundary):
+        if self._named_source_gap(signals, boundary):
             return self._abstain_source_unavailable(question, QueryMode.FAST, boundary, standalone)
         scope_ids, outside = self._combine_scope(named_ids, boundary)
         scoped_to = list(signals.scope_files) if named_ids and signals is not None else None
@@ -1294,7 +1300,7 @@ class QueryService:
             else []
         )
         scoped_to = list(signals.scope_files) if run.scope_ids and signals is not None else None
-        if self._named_source_gap(question, standalone, boundary):
+        if self._named_source_gap(signals, boundary):
             run.extra_queries = []
             run.scope_ids = []
             return self._abstain_source_unavailable(question, QueryMode.AGENT, boundary, standalone)
