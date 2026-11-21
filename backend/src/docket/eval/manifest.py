@@ -27,7 +27,7 @@ LANES = ("cpu", "gpu")
 
 # Settings that change what the pipeline does (read via getattr; absent = skipped).
 FLAG_SETTINGS = (
-    "doc_routing", "field_lookup", "family_latest", "kag_scoping", "documents_build",
+    "doc_routing", "field_lookup", "family_latest", "kag_scoping", "doc_identity_routing", "documents_build",
     "compute_stage_enabled", "retrieval_pool_k", "rewrite_enabled", "query_scope_enabled",
     "answer_think", "num_ctx", "reference_mode",
 )
