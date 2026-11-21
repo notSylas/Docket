@@ -120,6 +120,20 @@ SOURCE_UNAVAILABLE_MESSAGE = (
     "version, or is not ready), so no other file was searched."
 )
 
+# M-B4: refusals for a multi-file question whose answer context cannot hold every file the question names. Neither
+# message names a file (the files are authorized and typed by the user, but the text stays constant and reason-free).
+NO_COVERAGE_MESSAGE = (
+    "No comparison was made: at least one of the files you named has no searchable content for this question, "
+    "so an answer would not cover all of them."
+)
+TOO_MANY_SOURCES_MESSAGE = (
+    "Too many files were named to compare in one answer. Name fewer files, or ask about them one at a time."
+)
+CONTEXT_TOO_SMALL_MESSAGE = (
+    "The context window is too small to include evidence from every file you named, so no comparison was made. "
+    "Name fewer files, or ask about them one at a time."
+)
+
 # A rewrite longer than this is treated as a failure (a sane query is short).
 _MAX_REWRITE_CHARS = 300
 # A citation tag plus the blanks before it, so stripping leaves no stray gap.
@@ -746,6 +760,72 @@ class QueryService:
             return False
         return any(not (set(g) & allowed) for g in groups)
 
+    def _required_groups(self, signals: QuerySignals | None, boundary: ResolvedScope | None) -> list[tuple[str, ...]]:
+        """M-B4: the versions of each file the question itself names, when it names two or more available files
+        (`named_scope`, set only when no named file is unavailable). One tuple per file: a byte-identical twin has a
+        different name, so it is never part of another file's group and never a substitute. Intersected with the
+        selected boundary; a mention never adds a version, so this can only be a subset of what was already allowed."""
+        if signals is None or not self._settings.query_scope_enabled:
+            return []
+        groups = [tuple(g) for g in getattr(signals, "named_scope", ())]
+        if len(groups) < 2:
+            return []
+        allowed = set(boundary.version_ids) if boundary is not None and boundary.version_ids is not None else None
+        if allowed is not None:
+            groups = [tuple(v for v in g if v in allowed) for g in groups]
+        return [g for g in groups if g]
+
+    def _abstain_coverage(
+        self, question: str, mode: QueryMode, boundary: ResolvedScope | None, standalone: str | None,
+        signals: QuerySignals | None, message: str, reason: AbstentionReason, warning: str,
+    ) -> QueryResult:
+        """M-B4: a multi-file answer that cannot cover every named file is refused with a closed code and a constant
+        message that names nothing; no partial comparison is ever presented as complete."""
+        return QueryResult(
+            question=question, answer=message, citations=[], abstained=True, validation_warnings=[warning],
+            mode=mode.value, standalone_query=standalone,
+            scoped_to=list(signals.scope_files) if signals is not None and signals.scope_files else None,
+            scope_label=boundary.label if boundary is not None else None,
+            scope_file_count=boundary.file_count if boundary is not None else None,
+            abstention_reason=reason.value,
+        )
+
+    @staticmethod
+    def _represent_groups(groups: list[tuple[str, ...]], evidence: list) -> tuple[frozenset[str], list[int]]:
+        """(the best-ranked chunk id of each required file that is present, indices of files with no chunk)."""
+        group_of = {v: gi for gi, g in enumerate(groups) for v in g}
+        first: dict[int, str] = {}
+        for ev in evidence:
+            gi = group_of.get(ev.evidence_version_id)
+            if gi is not None and gi not in first:
+                first[gi] = ev.chunk_id
+        return frozenset(first.values()), [gi for gi in range(len(groups)) if gi not in first]
+
+    def _agent_cover_required(
+        self, question: str, standalone: str | None, resolved: list, groups: list[tuple[str, ...]]
+    ) -> tuple[list | None, bool]:
+        """M-B4, agent path. The evidence of an agent run is whatever it chose to read; for a question that names
+        several files every one of them must be represented. Files the agent never read get a bounded scoped search
+        (inside that file's authorized versions only: the same primitive and filters as the fast path) and are
+        added; the caller then re-writes the answer from the complete context. Returns (evidence, supplemented);
+        evidence is None when a required file has nothing retrievable."""
+        _, missing = self._represent_groups(groups, resolved)
+        if not missing:
+            return resolved, False
+        ids = [e.chunk_id for e in resolved]
+        for gi in missing:
+            got = [rc.chunk_id for rc in self._hybrid(question, standalone, list(groups[gi]), top_k=2)]
+            if not got:
+                return None, True
+            ids += [c for c in got if c not in ids]
+        try:
+            merged = self._resolver.resolve_many(ids)
+        except ChunkNotFoundError:
+            return None, True
+        if self._represent_groups(groups, merged)[1]:
+            return None, True
+        return merged, True
+
     def _abstain_source_unavailable(
         self, question: str, mode: QueryMode, boundary: ResolvedScope | None, standalone: str | None
     ) -> QueryResult:
@@ -826,6 +906,13 @@ class QueryService:
                 AbstentionReason.NO_EVIDENCE.value,
                 standalone=standalone, scoped_to=scoped_to,
                 warning="the named file is outside the selected scope",
+            )
+        required = self._required_groups(signals, boundary)
+        if len(required) > max(self._top_k, 1):
+            # M-B4: more files named than evidence slots; one chunk per file cannot be guaranteed.
+            return self._abstain_coverage(
+                question, QueryMode.FAST, boundary, standalone, signals, TOO_MANY_SOURCES_MESSAGE,
+                AbstentionReason.CONTEXT_BUDGET_EXCEEDED, "more files were named than the answer can cover",
             )
         doc_layer = self._get_doc_layer()
         doc_info: dict[str, Any] = {}
@@ -936,8 +1023,22 @@ class QueryService:
         # (best first), so dropping the tail drops the weakest chunks. Agent
         # chunks are in read order, not rank order, so the agent path has no
         # equivalent and relies on the agent's own bounded tool budget.
+        protected: frozenset[str] = frozenset()
+        if required:
+            # M-B4: every file the question names must be in the evidence the model sees.
+            protected, missing = self._represent_groups(required, resolved)
+            if missing:
+                return self._abstain_coverage(
+                    question, QueryMode.FAST, boundary, standalone, signals, NO_COVERAGE_MESSAGE,
+                    AbstentionReason.NO_EVIDENCE, "a named file has no retrievable evidence for this question",
+                )
         with phase("prompt_assembly"):
-            system, prompt, resolved, dropped = self._fit_prompt(question, history, resolved)
+            system, prompt, resolved, dropped = self._fit_prompt(question, history, resolved, protected)
+            if required and self._represent_groups(required, resolved)[1]:
+                return self._abstain_coverage(
+                    question, QueryMode.FAST, boundary, standalone, signals, CONTEXT_TOO_SMALL_MESSAGE,
+                    AbstentionReason.CONTEXT_BUDGET_EXCEEDED, "the context window cannot hold every named file",
+                )
 
             # Ambiguous period (doc 05 section 6): no file scope, no stated period,
             # and the chunks that will be shown come from same-sheet workbooks of
@@ -1290,6 +1391,7 @@ class QueryService:
         question: str,
         history: list[ConversationTurn] | None,
         resolved: list[ResolvedEvidence],
+        protected: frozenset[str] = frozenset(),
     ) -> tuple[str, str, list[ResolvedEvidence], list[str]]:
         """Build the fast-path prompt, dropping the lowest-ranked chunks (the
         tail of `resolved`, which is best-first) until system + history +
@@ -1318,10 +1420,25 @@ class QueryService:
         total += sum(costs)
         initial_total = total
         included = list(resolved)
-        while total > budget and len(included) > 1:
-            included.pop()
-            total -= costs[len(included)]
-        dropped = [chunk.chunk_id for chunk in resolved[len(included):]]
+        if protected:
+            # M-B4: the lowest-ranked chunk that is not protected goes first; a protected chunk (the one that
+            # represents a named file) is never dropped. The caller checks that the result still covers every file.
+            keep = list(zip(resolved, costs))
+            while total > budget:
+                idx = next((i for i in range(len(keep) - 1, -1, -1) if keep[i][0].chunk_id not in protected), None)
+                if idx is None:
+                    if len(keep) <= 1:
+                        break
+                    idx = len(keep) - 1       # even the protected chunks do not fit: the budget wins, the caller abstains
+                total -= keep.pop(idx)[1]
+            included = [c for c, _ in keep]
+            kept_ids = {c.chunk_id for c in included}
+            dropped = [chunk.chunk_id for chunk in resolved if chunk.chunk_id not in kept_ids]
+        else:
+            while total > budget and len(included) > 1:
+                included.pop()
+                total -= costs[len(included)]
+            dropped = [chunk.chunk_id for chunk in resolved[len(included):]]
         if dropped:
             logger.warning(
                 "prompt over token budget (%d > %d); dropped %d lowest-ranked chunk(s): %s",
@@ -1433,6 +1550,14 @@ class QueryService:
                 standalone=standalone, scoped_to=scoped_to,
                 warning="the named file is outside the selected scope",
             )
+        required = self._required_groups(signals, boundary)
+        if len(required) > max(self._top_k, 1):
+            run.extra_queries = []
+            run.scope_ids = []
+            return self._abstain_coverage(
+                question, QueryMode.AGENT, boundary, standalone, signals, TOO_MANY_SOURCES_MESSAGE,
+                AbstentionReason.CONTEXT_BUDGET_EXCEEDED, "more files were named than the answer can cover",
+            )
         if scope_sink is not None:
             scope_sink["ids"] = None if effective is None else list(effective)
         run.search_scope_ids = effective
@@ -1482,6 +1607,28 @@ class QueryService:
         if boundary is not None and boundary.version_ids is not None:
             # Belt and braces: the tools already refuse out-of-scope reads.
             resolved = [c for c in resolved if boundary.contains(c.evidence_version_id)]
+        regenerated: tuple[str, str] | None = None
+        if required:
+            # M-B4: the agent's evidence must represent every named file; add what it never read, rewrite the answer
+            # from the complete context, or refuse if a named file has nothing retrievable.
+            covered, supplemented = self._agent_cover_required(question, standalone, resolved, required)
+            if covered is None:
+                return self._abstain_coverage(
+                    question, QueryMode.AGENT, boundary, standalone, signals, NO_COVERAGE_MESSAGE,
+                    AbstentionReason.NO_EVIDENCE, "a named file has no retrievable evidence for this question",
+                )
+            if supplemented:
+                protected, _ = self._represent_groups(required, covered)
+                r_system, r_prompt, fitted, _dropped = self._fit_prompt(question, history, covered, protected)
+                if self._represent_groups(required, fitted)[1]:
+                    return self._abstain_coverage(
+                        question, QueryMode.AGENT, boundary, standalone, signals, CONTEXT_TOO_SMALL_MESSAGE,
+                        AbstentionReason.CONTEXT_BUDGET_EXCEEDED, "the context window cannot hold every named file",
+                    )
+                with phase("generation"):
+                    answer = self._generate_answer(r_system, r_prompt, None)
+                resolved = fitted
+                regenerated = (r_system, r_prompt)
         if self._trace_callback is not None:
             self._trace_callback({
                 "event": "agent_end",
@@ -1497,6 +1644,6 @@ class QueryService:
         return self._finalize_answer(
             question=question, answer=answer, resolved=resolved,
             mode=QueryMode.AGENT,
-            retry_system=SYSTEM_PROMPT,
-            retry_prompt=retry_prompt,
+            retry_system=regenerated[0] if regenerated else SYSTEM_PROMPT,
+            retry_prompt=regenerated[1] if regenerated else retry_prompt,
         ).model_copy(update={"standalone_query": standalone, "scoped_to": scoped_to})
