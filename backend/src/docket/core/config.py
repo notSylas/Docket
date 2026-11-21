@@ -204,9 +204,9 @@ class Settings(BaseSettings):
     # (file name / title / date / party signals over the document layer). Additive scoped
     # retrieval leg fused with the global pool; never exclusive; explicit file scope always
     # wins. Independent of `doc_routing` and `kag_scoping` (KAG-lite stays off unless set separately);
-    # no clause retrieval. Known open gap: a question naming one available and one revoked file is scoped to
-    # the available one silently (strict xfail in test_doc_identity_service_path.py). Not for production use
-    # until independently validated (see evals/suites/experiments/mb1b_report.md).
+    # no clause retrieval. (M-B2: a question that names an unavailable file next to an available one is now
+    # refused with SOURCE_UNAVAILABLE for ANY flag value, see services/query/service.py `_named_source_gap`.)
+    # Not for production use until independently validated (see evals/suites/experiments/mb1b_report.md).
     doc_identity_routing: str = "off"
 
     # Re-bracket citation labels the model copied without brackets (env

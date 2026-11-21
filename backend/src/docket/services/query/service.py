@@ -26,6 +26,7 @@ import json
 import logging
 import re
 from dataclasses import replace as dataclass_replace
+from pathlib import Path
 from typing import Any, Callable
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
@@ -95,7 +96,10 @@ from docket.services.query.signals import (
     detect_period_ambiguity,
     extract_signals,
     has_period,
+    find_named_sources,
     load_eligible_files,
+    load_eligible_versions,
+    load_ineligible_names,
 )
 from docket.core.db.engine import get_session_factory
 from docket.infra.evidence.store import ContentAddressedStore
@@ -108,6 +112,13 @@ from docket.infra.retrieval.id_followup import followup_chunk_ids
 from docket.infra.retrieval.resolver import ChunkNotFoundError, EvidenceResolver, ResolvedEvidence
 
 logger = logging.getLogger(__name__)
+
+# Shown when a question names a file that cannot be searched (M-B2; flag-independent). Names nothing: the same
+# text for a revoked, superseded, pending, unknown or out-of-scope file, so it cannot reveal which one it was.
+SOURCE_UNAVAILABLE_MESSAGE = (
+    "A file you named is not available to search (it was removed, replaced by a newer "
+    "version, or is not ready), so no other file was searched."
+)
 
 # A rewrite longer than this is treated as a failure (a sane query is short).
 _MAX_REWRITE_CHARS = 300
@@ -579,6 +590,55 @@ class QueryService:
             return inside, not inside
         return list(boundary.version_ids), False
 
+    def _named_source_gap(
+        self, question: str, standalone: str | None, boundary: ResolvedScope | None
+    ) -> bool:
+        """M-B2 source completeness. True when the question EXPLICITLY names a file that cannot be part of the
+        answer, so answering from the rest would silently present a partial result as complete:
+
+        - a named file that exists only as an ineligible version (revoked/removed source, superseded, pending,
+          failed), next to any other named file or alone: its byte-identical twin is never a substitute;
+        - a quoted file name that no version of the library carries, next to a file that exists;
+        - several named files of which at least one lies outside the caller's selected scope.
+
+        A single named file outside the selected scope keeps its own message (`_outside_message`). A file-name
+        mention is an identity hint, never an authorization: nothing here can add a version to the scope. The
+        decision uses ids/names only inside this method; no name is ever echoed to the caller."""
+        if not self._settings.query_scope_enabled:
+            return False
+        versions = load_eligible_versions(self._engine)
+        eligible_names = [Path(v.path).name for v in versions]
+        ineligible = load_ineligible_names(self._engine)
+        allowed = None if boundary is None or boundary.version_ids is None else set(boundary.version_ids)
+        for text_ in dict.fromkeys(t for t in (question, standalone) if t):
+            ns = find_named_sources(text_, eligible_names, ineligible)
+            if ns.unavailable or (ns.unknown and ns.available):
+                return True
+            if allowed is not None and len(ns.available) >= 2:
+                by_name: dict[str, set[str]] = {}
+                for v in versions:
+                    by_name.setdefault(Path(v.path).name.lower(), set()).add(v.version_id)
+                if any(not (by_name.get(n, set()) & allowed) for n in ns.available):
+                    return True
+        return False
+
+    def _abstain_source_unavailable(
+        self, question: str, mode: QueryMode, boundary: ResolvedScope | None, standalone: str | None
+    ) -> QueryResult:
+        """No search, no model call, a closed abstention code and a message that names nothing."""
+        return QueryResult(
+            question=question,
+            answer=SOURCE_UNAVAILABLE_MESSAGE,
+            citations=[],
+            abstained=True,
+            validation_warnings=["a named file is not available"],
+            mode=mode.value,
+            standalone_query=standalone,
+            scope_label=boundary.label if boundary is not None else None,
+            scope_file_count=boundary.file_count if boundary is not None else None,
+            abstention_reason=AbstentionReason.SOURCE_UNAVAILABLE.value,
+        )
+
     def _abstain_for_scope(
         self,
         question: str,
@@ -630,6 +690,8 @@ class QueryService:
             if signals is not None and self._settings.query_scope_enabled
             else []
         )
+        if self._named_source_gap(question, standalone, boundary):
+            return self._abstain_source_unavailable(question, QueryMode.FAST, boundary, standalone)
         scope_ids, outside = self._combine_scope(named_ids, boundary)
         scoped_to = list(signals.scope_files) if named_ids and signals is not None else None
         if scope_sink is not None and not outside:
@@ -678,8 +740,7 @@ class QueryService:
                 # instead of answering from other documents (M-B1b). Flag-on only; closed abstention code.
                 return QueryResult(
                     question=question,
-                    answer="A file you named is not available to search (it was removed, replaced by a newer "
-                    "version, or is not ready), so no other file was searched.",
+                    answer=SOURCE_UNAVAILABLE_MESSAGE,
                     citations=[], abstained=True,
                     validation_warnings=["the named file is not available"],
                     mode=QueryMode.FAST.value, standalone_query=standalone, scoped_to=scoped_to,
@@ -1233,6 +1294,10 @@ class QueryService:
             else []
         )
         scoped_to = list(signals.scope_files) if run.scope_ids and signals is not None else None
+        if self._named_source_gap(question, standalone, boundary):
+            run.extra_queries = []
+            run.scope_ids = []
+            return self._abstain_source_unavailable(question, QueryMode.AGENT, boundary, standalone)
         effective, outside = self._combine_scope(run.scope_ids, boundary)
         if outside and boundary is not None:
             run.extra_queries = []

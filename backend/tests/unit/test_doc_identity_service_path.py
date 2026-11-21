@@ -300,10 +300,9 @@ def test_citation_grants_are_derived_from_the_scope_not_from_routing(fx):
         assert not c.chunk_id.startswith(("ev_rev", "ev_sup", "ev_gold"))
 
 
-# 13 -- known limitation (documented, not fixed in M-B1b) -----------------------------------------------------
+# 13 -- partially named unavailable source (M-B1b limitation, fixed in M-B2) -----------------------------------------------------
 
-@pytest.mark.xfail(strict=True, reason="a question naming one available and one revoked file is scoped to the available "
-                   "one and answered without mentioning the revoked one (pre-existing explicit-scope behaviour, both flags)")
+# Fixed in M-B2 (was a strict xfail): refused for both flag values; full matrix in test_source_completeness.py.
 def test_partially_named_unavailable_source_should_not_be_silently_dropped(fx):
     r = ask(fx.svc("on"), 'Compare "QUINCE_08_08_2012-EX-9-DISTRIBUTION AGREEMENT.txt" with '
                           '"VETCH_07_02_2016-EX-7-SERVICES AGREEMENT.txt".')

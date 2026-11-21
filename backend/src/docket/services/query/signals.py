@@ -128,6 +128,28 @@ def load_eligible_files(engine: Engine) -> list[EligibleFile]:
     ]
 
 
+_INELIGIBLE_NAMES_SQL = text(
+    "SELECT DISTINCT COALESCE(evidence_versions.file_path, sources.path) "
+    "FROM evidence_versions JOIN sources ON sources.id = evidence_versions.source_id "
+    "WHERE NOT (sources.status = :active_status AND evidence_versions.status IN (:ready_status, :text_ready_status))"
+)
+
+
+def load_ineligible_names(engine: Engine) -> list[str]:
+    """File names of versions that can NOT be searched (revoked or removed source, superseded, pending or failed
+    version). Used only to recognise that a question names a file that is not available (M-B2); never a candidate."""
+    with engine.connect() as conn:
+        rows = conn.execute(
+            _INELIGIBLE_NAMES_SQL,
+            {
+                "active_status": SourceStatus.ACTIVE.name,
+                "ready_status": VersionStatus.READY.name,
+                "text_ready_status": VersionStatus.TEXT_READY.name,
+            },
+        ).all()
+    return [Path(p).name for (p,) in rows if p]
+
+
 def _stem_tokens(stem: str) -> list[str]:
     return [t for t in re.split(_SEPARATORS, stem.lower()) if t]
 
@@ -243,6 +265,57 @@ def extract_signals(
         scope_files=scope_files,
         has_period=has_period(question),
         number_forms=number_forms(question),
+    )
+
+
+_QUOTED_FILE_RE = re.compile(
+    rf"[{_QUOTE_OPEN}]\s*([^{_QUOTE_OPEN}{_QUOTE_CLOSE}\n]{{3,200}}?\.(?:txt|pdf|docx?|xlsx?|csv|pptx?|md|html?|eml|msg|rtf))\s*[{_QUOTE_CLOSE}]",
+    re.IGNORECASE,
+)
+
+
+@dataclass(frozen=True)
+class NamedSources:
+    """Files a question EXPLICITLY names (the same explicitness as `extract_signals`, plus the verbatim full file
+    name), by what they are today. Lower-cased names. A mention is an identity hint only."""
+
+    available: tuple[str, ...] = ()    # held by at least one eligible version
+    unavailable: tuple[str, ...] = ()  # held ONLY by ineligible versions (revoked, superseded, pending, failed)
+    unknown: tuple[str, ...] = ()      # a quoted file-like name that no version the library has ever held carries
+
+
+def find_named_sources(
+    question: str, eligible_names: Sequence[str], ineligible_names: Sequence[str]
+) -> NamedSources:
+    """Every explicitly named file, classified. A name that any eligible version carries is available even when an
+    older version of it is not (a re-ingested file); the longest name wins over a name contained in its span."""
+    elig = {n.lower(): n for n in eligible_names}
+    inel = {n.lower(): n for n in ineligible_names if n.lower() not in elig}
+    ql = question.lower()
+    spans: dict[str, tuple[int, int]] = {}
+    for key, name in [*elig.items(), *inel.items()]:
+        toks = _stem_tokens(Path(name).stem)
+        if len(toks) < MIN_STEM_TOKENS or max(toks, key=len) not in ql:
+            continue                                   # cheap prefilter before any regex work
+        span = _explicit_matches(question, name) or verbatim_name_span(question, name)
+        if span is not None:
+            spans[key] = span
+
+    def contained(a: tuple[int, int], b: tuple[int, int]) -> bool:
+        return b[0] <= a[0] and a[1] <= b[1] and a != b
+
+    keep = [k for k, sp in spans.items() if not any(contained(sp, o) for o in spans.values())]
+    unknown: list[str] = []
+    for m in _QUOTED_FILE_RE.finditer(question):
+        quoted = m.group(1).strip().lower()
+        if quoted in elig or quoted in inel or any(quoted in k or k in quoted for k in spans):
+            continue
+        if quoted not in unknown:
+            unknown.append(quoted)
+    return NamedSources(
+        available=tuple(sorted(k for k in keep if k in elig)),
+        unavailable=tuple(sorted(k for k in keep if k in inel)),
+        unknown=tuple(unknown),
     )
 
 
