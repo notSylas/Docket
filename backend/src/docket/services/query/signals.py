@@ -175,6 +175,29 @@ def has_period(question: str) -> bool:
     return bool(fiscal_year_items(question) or _YEAR_RE.search(question) or _PERIOD_RE.search(question))
 
 
+def verbatim_name_span(question: str, file_name: str) -> tuple[int, int] | None:
+    """Span of the VERBATIM full file name (with its extension) in `question`: case-insensitive, at non-alphanumeric
+    boundaries (a name preceded by `[A-Za-z0-9_-]` or followed by `[A-Za-z0-9]` is a fragment of a longer name).
+    Works for names with commas, parentheses and trailing dots. Plain substring search: no per-name regex compile."""
+    name = (file_name or "").strip()
+    if not name or "." not in name:
+        return None
+    ql, nl = question.lower(), name.lower()
+    if len(ql) != len(question):                      # exotic case folding changed the length: positions unreliable
+        return None
+    start = 0
+    while True:
+        i = ql.find(nl, start)
+        if i < 0:
+            return None
+        j = i + len(nl)
+        left_ok = i == 0 or not (ql[i - 1] in "_-" or (ql[i - 1].isascii() and ql[i - 1].isalnum()))
+        right_ok = j == len(ql) or not (ql[j].isascii() and ql[j].isalnum())
+        if left_ok and right_ok:
+            return i, j
+        start = i + 1
+
+
 def extract_signals(
     question: str, eligible_files: Sequence[EligibleFile], *, verbatim_names: bool = False
 ) -> QuerySignals:
@@ -206,11 +229,9 @@ def extract_signals(
         for key, name in display.items():
             if len(_stem_tokens(Path(name).stem)) < MIN_STEM_TOKENS:
                 continue
-            m = re.search(
-                rf"(?<![A-Za-z0-9_-]){re.escape(name)}(?![A-Za-z0-9])", question, re.IGNORECASE
-            )
-            if m:
-                spans[key] = m.span()
+            sp = verbatim_name_span(question, name)
+            if sp is not None:
+                spans[key] = sp
     remaining = [k for k, sp in spans.items() if not any(contained(sp, o) for o in spans.values())]
     scope_ids: list[str] = []
     scope_files: list[str] = []

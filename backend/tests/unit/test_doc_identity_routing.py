@@ -174,7 +174,7 @@ def test_punctuated_filenames_resolve_verbatim_and_only_with_flag(lib):
 
 
 def verbatim_ok(name, q):
-    return identity.verbatim_name_span(q, name) is not None
+    return __import__("docket.services.query.signals", fromlist=["x"]).verbatim_name_span(q, name) is not None
 
 
 # 3 -- byte-identical documents stay distinct, canonical choice deterministic -----------------------
