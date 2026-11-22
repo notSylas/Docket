@@ -169,7 +169,7 @@ impl ImportFlow {
     fn ensure_listing(&mut self) {
         if self.dir.is_none() {
             #[cfg(debug_assertions)]
-            let start = std::env::var_os("DOCKET_APP_IMPORT_DIR");
+            let start = hook_var_os!("DOCKET_APP_IMPORT_DIR");
             #[cfg(not(debug_assertions))]
             let start: Option<std::ffi::OsString> = None;
             let home = start

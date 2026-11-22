@@ -50,22 +50,22 @@ impl AutoImport {
     #[cfg(debug_assertions)]
     fn from_env() -> Self {
         Self {
-            paths: std::env::var("DOCKET_APP_AUTOIMPORT").ok().map(|v| {
+            paths: hook_var!("DOCKET_APP_AUTOIMPORT").ok().map(|v| {
                 v.split(':')
                     .filter(|p| !p.is_empty())
                     .map(PathBuf::from)
                     .collect()
             }),
-            cancel_after: std::env::var("DOCKET_APP_AUTOCANCEL")
+            cancel_after: hook_var!("DOCKET_APP_AUTOCANCEL")
                 .ok()
                 .and_then(|v| v.parse().ok())
                 .map(std::time::Duration::from_secs_f64),
-            retry_marker: std::env::var_os("DOCKET_APP_AUTORETRY").map(PathBuf::from),
-            search: std::env::var("DOCKET_APP_AUTOSEARCH").ok(),
-            page: std::env::var("DOCKET_APP_AUTOPAGE")
+            retry_marker: hook_var_os!("DOCKET_APP_AUTORETRY").map(PathBuf::from),
+            search: hook_var!("DOCKET_APP_AUTOSEARCH").ok(),
+            page: hook_var!("DOCKET_APP_AUTOPAGE")
                 .ok()
                 .and_then(|v| v.parse().ok()),
-            select: std::env::var("DOCKET_APP_AUTOSELECT").ok().map(|v| {
+            select: hook_var!("DOCKET_APP_AUTOSELECT").ok().map(|v| {
                 v.split(':')
                     .filter(|p| !p.is_empty())
                     .map(String::from)
@@ -275,7 +275,7 @@ fn answer_meta_lines(ui: &mut egui::Ui, m: &status_view::AnswerMeta, t: Tokens) 
 impl DocketApp {
     pub fn new(cc: &eframe::CreationContext<'_>, socket: PathBuf) -> Self {
         // Presentation-only start-up overrides for screenshots and smoke tests; never persisted.
-        let theme = match std::env::var("DOCKET_APP_THEME").ok().as_deref() {
+        let theme = match hook_var!("DOCKET_APP_THEME").ok().as_deref() {
             Some("porcelain") => Theme::Porcelain,
             Some(_) => Theme::Obsidian,
             None => Theme::load(),
@@ -283,12 +283,12 @@ impl DocketApp {
         theme.apply(&cc.egui_ctx);
         let mut shell = Shell::default();
         shell.theme = theme;
-        if std::env::var("DOCKET_APP_VIEW").as_deref() == Ok("library") {
+        if hook_var!("DOCKET_APP_VIEW").as_deref() == Ok("library") {
             shell.destination = Destination::Library;
         }
         #[cfg(debug_assertions)]
-        if std::env::var("DOCKET_APP_VIEW").as_deref() == Ok("import")
-            || std::env::var_os("DOCKET_APP_AUTOIMPORT").is_some()
+        if hook_var!("DOCKET_APP_VIEW").as_deref() == Ok("import")
+            || hook_var_os!("DOCKET_APP_AUTOIMPORT").is_some()
         {
             shell.destination = Destination::Import;
         }
@@ -317,16 +317,16 @@ impl DocketApp {
             stop_error: None,
             open_cite: None,
             focus_input: true,
-            auto_ask: std::env::var("DOCKET_APP_AUTOASK")
+            auto_ask: hook_var!("DOCKET_APP_AUTOASK")
                 .ok()
                 .filter(|q| !q.trim().is_empty()),
-            auto_cite: std::env::var("DOCKET_APP_AUTOCITE").is_ok(),
-            auto_cite_nth: std::env::var("DOCKET_APP_AUTOCITE")
+            auto_cite: hook_var!("DOCKET_APP_AUTOCITE").is_ok(),
+            auto_cite_nth: hook_var!("DOCKET_APP_AUTOCITE")
                 .ok()
                 .and_then(|v| v.parse().ok())
                 .unwrap_or(0),
-            shot: std::env::var("DOCKET_APP_SHOT").ok().map(|p| {
-                let after = std::env::var("DOCKET_APP_SHOT_AFTER")
+            shot: hook_var!("DOCKET_APP_SHOT").ok().map(|p| {
+                let after = hook_var!("DOCKET_APP_SHOT_AFTER")
                     .ok()
                     .and_then(|v| v.parse().ok())
                     .unwrap_or(8.0);
@@ -366,7 +366,7 @@ impl DocketApp {
     #[cfg(debug_assertions)]
     fn force_evidence_state_for_screenshots(&mut self) {
         use docket_proto::evidence::EvidenceResponse as R;
-        let Ok(mode) = std::env::var("DOCKET_APP_FORCE_EVIDENCE") else {
+        let Ok(mode) = hook_var!("DOCKET_APP_FORCE_EVIDENCE") else {
             return;
         };
         let state = match mode.as_str() {

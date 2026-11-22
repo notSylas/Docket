@@ -8,6 +8,35 @@
 //! only talks to `backend.rs` and `model.rs`, so the toolkit can be swapped
 //! without touching the protocol or daemon.
 
+/// Presentation and acceptance-run hooks (`DOCKET_APP_*`) exist only in debug builds. In a release
+/// build these macros expand to "not set" and the variable names are not compiled in at all.
+#[allow(unused_macros)]
+macro_rules! hook_var {
+    ($name:literal) => {{
+        #[cfg(debug_assertions)]
+        {
+            std::env::var($name)
+        }
+        #[cfg(not(debug_assertions))]
+        {
+            Err::<String, std::env::VarError>(std::env::VarError::NotPresent)
+        }
+    }};
+}
+#[allow(unused_macros)]
+macro_rules! hook_var_os {
+    ($name:literal) => {{
+        #[cfg(debug_assertions)]
+        {
+            std::env::var_os($name)
+        }
+        #[cfg(not(debug_assertions))]
+        {
+            None::<std::ffi::OsString>
+        }
+    }};
+}
+
 mod backend;
 mod components;
 mod evidence;
@@ -19,7 +48,7 @@ mod ui;
 
 /// `DOCKET_APP_SIZE=WIDTHxHEIGHT` overrides the first window size (screenshots and layout checks only).
 fn initial_size() -> [f32; 2] {
-    std::env::var("DOCKET_APP_SIZE")
+    hook_var!("DOCKET_APP_SIZE")
         .ok()
         .and_then(|v| {
             let (w, h) = v.split_once('x')?;
