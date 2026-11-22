@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Builds the Docket developer-preview archive from the CURRENT checkout.
+#   OUT=/path/to/outdir  PIP=/path/to/pip  HF_SRC=~/.cache/huggingface/hub  ./packaging/build-dev-preview.sh
+# Requires: cargo (release build), a pip able to build the backend wheel and download the
+# pinned requirements (network or a warm pip cache), and the Docling model cache.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OUT="${OUT:?set OUT}"; PIP="${PIP:?set PIP}"; HF_SRC="${HF_SRC:-$HOME/.cache/huggingface/hub}"
+SHA="$(git -C "$ROOT" rev-parse --short=12 HEAD)"
+if [ -n "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ]; then echo "error: tracked files are modified; commit first." >&2; exit 1; fi
+NAME="docket-dev-preview-0.1.0+$SHA-linux-x86_64"
+STAGE="$OUT/$NAME"; rm -rf "$STAGE"; mkdir -p "$STAGE"/{bin,wheelhouse,models/hf}
+
+( cd "$ROOT/app" && cargo build --release --workspace --locked )
+install -m 0755 "$ROOT/app/target/release/docket-app" "$ROOT/app/target/release/docketd" "$STAGE/bin/"
+strip "$STAGE/bin/docket-app" "$STAGE/bin/docketd" 2>/dev/null || true
+
+"$PIP" wheel --quiet --no-deps -w "$STAGE/wheelhouse" "$ROOT/backend"
+"$PIP" download --quiet --no-deps -d "$STAGE/wheelhouse" -r "$ROOT/packaging/requirements-lock.txt"
+cp "$ROOT/packaging/requirements-lock.txt" "$ROOT/packaging/install.sh" "$ROOT/packaging/README-INSTALL.md" \
+   "$ROOT/packaging/KNOWN-LIMITATIONS.md" "$STAGE/"
+# Document-analysis model assets (dereferenced so the cache is relocatable).
+for m in models--docling-project--docling-layout-heron models--docling-project--docling-models; do
+  mkdir -p "$STAGE/models/hf/hub"; cp -aL "$HF_SRC/$m" "$STAGE/models/hf/hub/"
+done
+
+python3 - "$STAGE" "$SHA" "$ROOT" <<'PY'
+import hashlib, json, os, subprocess, sys
+stage, sha, root = sys.argv[1], sys.argv[2], sys.argv[3]
+def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True).stdout.strip()
+files = {}
+for d, _, fs in os.walk(stage):
+    for f in sorted(fs):
+        p = os.path.join(d, f); r = os.path.relpath(p, stage)
+        if r in ("MANIFEST.json", "SHA256SUMS"): continue
+        h = hashlib.sha256()
+        with open(p, "rb") as fh:
+            for b in iter(lambda: fh.read(1 << 20), b""): h.update(b)
+        files[r] = h.hexdigest()
+manifest = {
+    "name": "docket-dev-preview", "version": "0.1.0", "commit": sh("git -C %s rev-parse HEAD" % root),
+    "short_commit": sha, "target": "linux-x86_64 (Ubuntu 24.04)",
+    "rustc": sh("rustc --version"), "cargo": sh("cargo --version"), "python_required": "3.12",
+    "built_with_python": sh("python3 --version"),
+    "egui_eframe": "0.37.0", "shadcn_egui": "=0.8.0",
+    "ollama_models_required": ["qwen3:14b", "qwen3-embedding:0.6b"],
+    "bundled": ["docket-app (release)", "docketd (release)", "python wheelhouse (pinned: requirements-lock.txt)", "docling layout and table-structure models"],
+    "not_bundled": ["ollama", "ollama models", "python3.12 interpreter", "libreoffice"],
+    "debug_hooks": "compiled out (release build; verified by the build qualification)",
+    "files": files,
+}
+json.dump(manifest, open(os.path.join(stage, "MANIFEST.json"), "w"), indent=1, sort_keys=True)
+PY
+( cd "$STAGE" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS )
+( cd "$OUT" && tar -cf "$NAME.tar" "$NAME" && sha256sum "$NAME.tar" > "$NAME.tar.sha256" )
+echo "$OUT/$NAME.tar"; cat "$OUT/$NAME.tar.sha256"
