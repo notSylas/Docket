@@ -4,6 +4,8 @@ use eframe::egui::{self, RichText};
 
 pub const NAV_WIDTH: f32 = 216.0;
 pub const GUTTER: i8 = 24;
+/// Reading column cap (about 80 characters at the reading size) for conversation and answers.
+pub const READING_WIDTH: f32 = 720.0;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum Destination {
@@ -248,6 +250,7 @@ impl Shell {
         let mut execute = None;
         if self.palette_open {
             let modal = egui::Modal::new(egui::Id::unique("command-palette"))
+                .backdrop_color(t.scrim)
                 .frame(modal_frame(t))
                 .show(ctx, |ui| {
                     ui.set_width((ctx.content_rect().width() - 96.0).min(540.0));
@@ -317,6 +320,7 @@ impl Shell {
             }
         } else if self.settings_open {
             let modal = egui::Modal::new(egui::Id::unique("appearance-settings"))
+                .backdrop_color(t.scrim)
                 .frame(modal_frame(t)).show(ctx, |ui| {
                     ui.set_width((ctx.content_rect().width() - 96.0).min(500.0));
                     ui.heading("Settings");
@@ -481,11 +485,14 @@ pub fn citation_link(
     current: bool,
     t: Tokens,
 ) -> egui::Response {
-    ui.scope(|ui| {
-        ui.visuals_mut().widgets.inactive.weak_bg_fill = t.surface_secondary;
-        ui.add_sized(
-            [ui.available_width(), 42.0],
-            egui::Button::new(RichText::new(format!("[{number}]  {title}")).color(t.accent))
+    let response = ui
+        .scope(|ui| {
+            ui.visuals_mut().widgets.inactive.weak_bg_fill = t.surface_secondary;
+            ui.add_sized(
+                [ui.available_width(), 42.0],
+                egui::Button::new(
+                    RichText::new(format!("      [{number}]  {title}")).color(t.accent),
+                )
                 .right_text(
                     RichText::new(if !current {
                         "Cached excerpt"
@@ -494,14 +501,21 @@ pub fn citation_link(
                     } else {
                         "Inspect passage"
                     })
-                    .size(12.0)
-                    .color(t.accent),
+                    .size(crate::theme::ty::CAPTION)
+                    .color(if current { t.accent } else { t.secondary }),
                 )
                 .selected(selected)
                 .wrap(),
-        )
-    })
-    .inner
+            )
+        })
+        .inner;
+    icon(
+        ui.painter(),
+        response.rect.left_center() + egui::vec2(20.0, 0.0),
+        Icon::Document,
+        if current { t.accent } else { t.secondary },
+    );
+    response
 }
 
 pub fn response_heading(ui: &mut egui::Ui, status: &str, t: Tokens) {

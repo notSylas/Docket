@@ -6,15 +6,9 @@
 use crate::theme::Tokens;
 use eframe::egui::{self, Color32, RichText};
 
-/// 4-point spacing scale.
-pub mod space {
-    pub const XS: f32 = 4.0;
-    pub const SM: f32 = 8.0;
-    pub const MD: f32 = 12.0;
-    pub const LG: f32 = 16.0;
-}
-pub const RADIUS_CARD: u8 = 12;
-pub const RADIUS_CONTROL: u8 = 8;
+pub use crate::theme::space;
+pub const RADIUS_CARD: u8 = crate::theme::radius::MD;
+pub const RADIUS_CONTROL: u8 = crate::theme::radius::SM;
 
 /// A raised surface: fill, hairline border, soft shadow.
 pub fn card(t: Tokens) -> egui::Frame {
@@ -27,7 +21,7 @@ pub fn card(t: Tokens) -> egui::Frame {
             offset: [0, 1],
             blur: 6,
             spread: 0,
-            color: Color32::from_black_alpha(if t.is_dark { 70 } else { 18 }),
+            color: t.shadow,
         })
 }
 
@@ -45,7 +39,8 @@ pub fn card_selected(t: Tokens, selected: bool) -> egui::Frame {
 
 /// Tinted background for a status color; contrast of `color` text on it is checked in tests.
 pub fn tint(color: Color32, t: Tokens) -> Color32 {
-    let a = if t.is_dark { 36 } else { 14 };
+    let _ = t; // one alpha for both themes: the lowest that keeps status text above 4.5:1 on every surface
+    let a = 14;
     Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), a)
 }
 
@@ -129,4 +124,23 @@ pub fn button_sm(ui: &mut egui::Ui, label: &str, variant: Variant) -> egui::Resp
 }
 pub fn spinner(ui: &mut egui::Ui) {
     ui.add(shadcn_egui::components::spinner::Spinner::new());
+}
+
+/// Loading placeholder: calm opacity pulse (no layout shift). Honors a reduced-motion request by holding still.
+pub fn skeleton(ui: &mut egui::Ui, lines: usize, t: Tokens) {
+    let reduced = ui.style().animation_time <= 0.0; // egui has no OS reduced-motion flag; a zero animation time is the opt-out
+    let phase = if reduced {
+        0.5
+    } else {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(60));
+        (ui.input(|i| i.time) * 1.6).sin() as f32 * 0.5 + 0.5
+    };
+    let color = t.surface_secondary.gamma_multiply(0.55 + 0.45 * phase);
+    for i in 0..lines {
+        let w = ui.available_width() * if i + 1 == lines { 0.6 } else { 1.0 };
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(w, 12.0), egui::Sense::hover());
+        ui.painter().rect_filled(rect, 4, color);
+        ui.add_space(space::XS);
+    }
 }

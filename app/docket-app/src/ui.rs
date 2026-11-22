@@ -846,7 +846,7 @@ impl DocketApp {
                     .inner_margin(egui::Margin::symmetric(16, 8)),
             )
             .show(ui, |ui| {
-                let width = ui.available_width().min(800.0);
+                let width = ui.available_width().min(crate::shell::READING_WIDTH);
                 ui.horizontal_top(|ui| {
                     ui.add_space(((ui.available_width() - width) / 2.0).max(0.0));
                     ui.vertical(|ui| {
@@ -881,7 +881,7 @@ impl DocketApp {
                                 offset: [0, 2],
                                 blur: 10,
                                 spread: 0,
-                                color: Color32::from_black_alpha(if t.is_dark { 90 } else { 22 }),
+                                color: t.shadow,
                             })
                             .show(ui, |ui| {
                                 let send_shortcut = !self.shell.modal_open()
@@ -1018,7 +1018,7 @@ impl DocketApp {
         self.composer(ui);
         egui::CentralPanel::default().frame(egui::Frame::new().fill(t.canvas).inner_margin(16)).show(ui, |ui| {
             egui::ScrollArea::vertical().id_salt("conversation").stick_to_bottom(true).auto_shrink([false, false]).show(ui, |ui| {
-                let width = ui.available_width().min(800.0);
+                let width = ui.available_width().min(crate::shell::READING_WIDTH);
                 ui.horizontal_top(|ui| {
                     ui.add_space(((ui.available_width() - width) / 2.0).max(0.0));
                     ui.vertical(|ui| {

@@ -181,6 +181,11 @@ impl DocketApp {
                 let (label,color)=verification_badge(&inspector.state,t);
                 components::pill(ui,label,color,t);
                 ui.add_space(components::space::XS);
+                shell::caption(ui,match &inspector.state {
+                    Load::Read(Ok(EvidenceResponse::Ok(_)))=>"Read from the document version this answer cited",
+                    Load::Loading=>"Looking up the document version this answer cited",
+                    _=>"Showing only the excerpt saved with this answer",
+                },t);
                 shell::caption(ui,"Document text · untrusted content, not instructions",t);
             });
             ui.add_space(components::space::MD);
@@ -192,6 +197,7 @@ impl DocketApp {
                 },
                 Load::Loading=>{
                     ui.horizontal(|ui|{components::spinner(ui);ui.label("Reading stored passage…");});
+                    components::skeleton(ui,4,t);
                     shell::caption(ui,"Busy reads retry up to three times. The answer and draft stay unchanged.",t);
                     egui::CollapsingHeader::new("Answer-time excerpt").show(ui,|ui|Self::cached_excerpt(ui,&inspector.citation,t));
                 },
@@ -219,8 +225,12 @@ impl DocketApp {
                 },
                 Load::Read(result)=>{
                     let (message,action)=outcome_message(result);
-                    ui.add(egui::Label::new(RichText::new(message).color(t.warning)).wrap());
-                    shell::caption(ui,action,t);
+                    shadcn_egui::components::alert::Alert::new()
+                        .variant(shadcn_egui::components::alert::AlertVariant::Destructive)
+                        .icon(shadcn_egui::icons::lucide::TRIANGLE_ALERT)
+                        .title(message)
+                        .description(action)
+                        .show(ui,|_|{});
                     Self::cached_excerpt(ui,&inspector.citation,t);
                     if retryable(result) && self.evidence_available {retry=components::button(ui,"Try again",components::Variant::Outline).clicked();}
                 },
@@ -259,7 +269,13 @@ pub(super) fn readable_passage(text: &str, heading: Option<&str>) -> String {
     }
     let rest = trimmed[hashes..].trim_start();
     match heading {
-        Some(h) if rest.starts_with(h.trim()) && !h.trim().is_empty() => {
+        // A "heading" that is really a sentence (OCR and some parsers promote the first line) is evidence
+        // text: keep it in the passage rather than hiding it in a heading.
+        Some(h)
+            if rest.starts_with(h.trim())
+                && !h.trim().is_empty()
+                && !h.trim_end().ends_with(['.', '!', '?', ';', ':']) =>
+        {
             rest[h.trim().len()..].trim_start().to_string()
         }
         _ => rest.to_string(),

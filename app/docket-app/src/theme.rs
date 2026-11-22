@@ -38,7 +38,50 @@ pub struct Tokens {
     /// Raised card surface and its hairline border.
     pub card: Color32,
     pub card_border: Color32,
+    #[cfg_attr(not(test), allow(dead_code))]
+    // checked by tests; widgets read the palette, not the mode
     pub is_dark: bool,
+    /// MediFlow `bg.raised`: dialogs, menus, composer.
+    pub raised: Color32,
+    /// MediFlow `border.strong`: separators that must be seen.
+    pub border_strong: Color32,
+    /// Filled destructive controls (white text on it is contrast-tested); `danger` is the text color.
+    pub danger_fill: Color32,
+    pub shadow: Color32,
+    pub scrim: Color32,
+}
+
+/// Named spacing scale (points).
+#[allow(dead_code)] // a named scale: members exist for use as screens adopt them
+pub mod space {
+    pub const XS: f32 = 4.0;
+    pub const SM: f32 = 8.0;
+    pub const MD: f32 = 12.0;
+    pub const LG: f32 = 16.0;
+    pub const XL: f32 = 24.0;
+}
+/// Named radius scale (points), after MediFlow `radius {sm 8, md 12, lg 16}`.
+#[allow(dead_code)] // a named scale: members exist for use as screens adopt them
+pub mod radius {
+    pub const SM: u8 = 8;
+    pub const MD: u8 = 12;
+    pub const LG: u8 = 16;
+}
+/// Named type scale (points). One family, weights by role; reading text is larger than UI text.
+#[allow(dead_code)] // a named scale: members exist for use as screens adopt them
+pub mod ty {
+    pub const CAPTION: f32 = 12.0;
+    pub const LABEL: f32 = 13.0;
+    pub const UI: f32 = 14.0;
+    pub const BODY: f32 = 15.0;
+    pub const READING: f32 = 16.0;
+    pub const TITLE: f32 = 20.0;
+    pub const HEADING: f32 = 24.0;
+}
+
+fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
+    let m = |x: u8, y: u8| (f32::from(x) * (1.0 - t) + f32::from(y) * t).round() as u8;
+    Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
 }
 fn rgb(hex: u32) -> Color32 {
     Color32::from_rgb((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
@@ -102,68 +145,119 @@ impl Theme {
     }
     pub fn tokens(self) -> Tokens {
         match self {
-            Self::Obsidian => Tokens {
-                canvas: rgb(0x0a0a0b),
-                nav: rgb(0x0f0f11),
-                surface: rgb(0x151517),
-                surface_secondary: rgb(0x1e1e21),
-                selection: rgb(0x172240),
-                hover: rgb(0x1f1f23),
-                pressed: rgb(0x2a2a30),
-                text: rgb(0xfafafa),
-                secondary: rgb(0xa1a1aa),
-                disabled: rgb(0x8b8b94),
-                border: rgb(0x2a2a2f),
-                control: rgb(0x7c7c86),
-                accent: rgb(0x8ab0ff),
-                on_accent: rgb(0x0a1330),
-                accent_hover: rgb(0xa8c4ff),
-                accent_pressed: rgb(0x6b96f2),
-                focus: rgb(0x93b8ff),
-                success: rgb(0x6fd3a0),
-                warning: rgb(0xe8c477),
-                danger: rgb(0xf28b8b),
-                info: rgb(0x8ab0ff),
-                evidence: rgb(0x141d33),
-                card: rgb(0x151517),
-                card_border: rgb(0x2a2a2f),
-                is_dark: true,
-            },
-            Self::Porcelain => Tokens {
-                canvas: rgb(0xfafafa),
-                nav: rgb(0xf4f4f5),
-                surface: rgb(0xffffff),
-                surface_secondary: rgb(0xf4f4f5),
-                selection: rgb(0xe8efff),
-                hover: rgb(0xf0f0f2),
-                pressed: rgb(0xe4e4e7),
-                text: rgb(0x09090b),
-                secondary: rgb(0x52525b),
-                disabled: rgb(0x5a5a66),
-                border: rgb(0xe4e4e7),
-                control: rgb(0x71717a),
-                accent: rgb(0x1d4ed8),
-                on_accent: rgb(0xffffff),
-                accent_hover: rgb(0x1e40af),
-                accent_pressed: rgb(0x1e3a8a),
-                focus: rgb(0x2563eb),
-                success: rgb(0x166534),
-                warning: rgb(0x7a4f0c),
-                danger: rgb(0xb91c1c),
-                info: rgb(0x1d4ed8),
-                evidence: rgb(0xeaf0ff),
-                card: rgb(0xffffff),
-                card_border: rgb(0xe4e4e7),
-                is_dark: false,
-            },
+            Self::Obsidian => {
+                // MediFlow audit 2.7 dark values; derived steps are mixes of those values only.
+                let (canvas, surface, raised) = (rgb(0x14161c), rgb(0x1e2129), rgb(0x262a35));
+                let accent = rgb(0x6b97ff);
+                Tokens {
+                    canvas,
+                    nav: canvas,
+                    surface,
+                    surface_secondary: raised,
+                    selection: mix(surface, accent, 0.20),
+                    hover: mix(surface, raised, 0.6),
+                    pressed: mix(raised, accent, 0.18),
+                    text: rgb(0xffffff),
+                    secondary: rgb(0xa9afbd),
+                    // audit tertiary #8E8D8D measures 4.33:1 on raised (< 4.5); lightened to #9A9999
+                    disabled: rgb(0x9a9999),
+                    border: rgb(0x2b2f3a),
+                    control: rgb(0x7c8396),
+                    accent,
+                    on_accent: rgb(0x0b0c10),
+                    accent_hover: mix(accent, rgb(0xffffff), 0.18),
+                    accent_pressed: mix(accent, rgb(0x000000), 0.12),
+                    focus: accent,
+                    success: rgb(0x45d67f),
+                    warning: rgb(0xf0b84a),
+                    danger: rgb(0xff6369),
+                    info: accent,
+                    evidence: mix(surface, accent, 0.12),
+                    card: surface,
+                    card_border: rgb(0x2b2f3a),
+                    is_dark: true,
+                    raised,
+                    border_strong: rgb(0x3a3f4d),
+                    danger_fill: rgb(0xc4262c),
+                    shadow: Color32::from_black_alpha(110),
+                    scrim: Color32::from_black_alpha(171),
+                }
+            }
+            Self::Porcelain => {
+                // MediFlow audit 2.7 light values. `raised` is white in the audit, so the secondary surface is
+                // a mix of canvas and border to keep a visible hierarchy.
+                let (canvas, surface, border) = (rgb(0xf4f6fb), rgb(0xffffff), rgb(0xe6e9f2));
+                let accent = rgb(0x1f5fff);
+                Tokens {
+                    canvas,
+                    nav: canvas,
+                    surface,
+                    surface_secondary: mix(canvas, border, 0.25),
+                    selection: mix(surface, accent, 0.10),
+                    hover: mix(canvas, border, 0.6),
+                    pressed: mix(border, accent, 0.12),
+                    text: rgb(0x10131a),
+                    secondary: rgb(0x5b6478),
+                    disabled: rgb(0x6b6969),
+                    border,
+                    control: rgb(0x6b7488),
+                    accent,
+                    on_accent: rgb(0xffffff),
+                    accent_hover: mix(accent, rgb(0x000000), 0.12),
+                    accent_pressed: mix(accent, rgb(0x000000), 0.24),
+                    focus: accent,
+                    // audit #0A8F3F measures 4.19:1 on white (< 4.5) as text; darkened to #087A35
+                    success: rgb(0x087a35),
+                    warning: rgb(0x8a5a00),
+                    // audit #D61E24 is 4.52:1 on the secondary surface and fails on its own tint; darkened 10%
+                    danger: mix(rgb(0xd61e24), rgb(0x000000), 0.10),
+                    info: mix(accent, rgb(0x000000), 0.12),
+                    evidence: mix(surface, accent, 0.07),
+                    card: surface,
+                    card_border: border,
+                    is_dark: false,
+                    raised: surface,
+                    border_strong: rgb(0xcbcbcb),
+                    danger_fill: rgb(0xd2281b),
+                    shadow: Color32::from_black_alpha(26),
+                    scrim: Color32::from_black_alpha(173),
+                }
+            }
         }
     }
-    /// The shadcn look (Nova style, neutral base, blue theme color, Inter, Lucide) for every `shadcn_egui` component.
-    fn shadcn() -> shadcn_egui::Preset {
-        shadcn_egui::Preset::default().theme_color(shadcn_egui::ThemeColor::Blue)
+    /// shadcn-egui palette built from Docket's tokens, so every `shadcn_egui` component draws in the same colors.
+    fn shadcn_palette(self) -> shadcn_egui::Palette {
+        let t = self.tokens();
+        let mut p = match self {
+            Self::Obsidian => shadcn_egui::Palette::dark(),
+            Self::Porcelain => shadcn_egui::Palette::light(),
+        };
+        p.background = t.canvas;
+        p.foreground = t.text;
+        p.card = t.card;
+        p.card_foreground = t.text;
+        p.popover = t.raised;
+        p.popover_foreground = t.text;
+        p.primary = t.accent;
+        p.primary_foreground = t.on_accent;
+        p.secondary = t.surface_secondary;
+        p.secondary_foreground = t.text;
+        p.muted = t.surface_secondary;
+        p.muted_foreground = t.secondary;
+        p.accent = t.hover;
+        p.accent_foreground = t.text;
+        p.destructive = t.danger_fill;
+        p.destructive_foreground = Color32::WHITE;
+        p.border = t.border;
+        p.input = t.border_strong;
+        p.ring = t.focus;
+        p
     }
     pub fn apply(self, ctx: &egui::Context) {
-        Self::shadcn().apply(ctx);
+        let mut shadcn = shadcn_egui::Preset::default().theme();
+        shadcn.light = Self::Porcelain.shadcn_palette();
+        shadcn.dark = Self::Obsidian.shadcn_palette();
+        shadcn.apply(ctx);
         ctx.set_theme(match self {
             Self::Obsidian => egui::Theme::Dark,
             Self::Porcelain => egui::Theme::Light,
@@ -180,14 +274,14 @@ impl Theme {
         v.faint_bg_color = t.surface_secondary;
         v.hyperlink_color = t.accent;
         v.selection.bg_fill = t.selection;
-        v.selection.stroke = Stroke::new(1.0, t.text);
+        v.selection.stroke = Stroke::new(2.0, t.focus);
         v.window_stroke = Stroke::new(1.0, t.border);
         v.window_corner_radius = egui::CornerRadius::same(14);
         v.window_shadow = egui::Shadow {
             offset: [0, 8],
             blur: 24,
             spread: 0,
-            color: Color32::from_black_alpha(if t.is_dark { 110 } else { 38 }),
+            color: t.shadow,
         };
         v.popup_shadow = v.window_shadow;
         v.widgets.noninteractive.bg_fill = t.surface;
@@ -306,7 +400,8 @@ mod tests {
 
     fn over(fg: Color32, bg: Color32) -> Color32 {
         let a = f64::from(fg.a()) / 255.0;
-        let mix = |f: u8, b: u8| (f64::from(f) * a + f64::from(b) * (1.0 - a)).round() as u8;
+        // egui colors are premultiplied: source-over is fg + bg * (1 - alpha)
+        let mix = |f: u8, b: u8| (f64::from(f) + f64::from(b) * (1.0 - a)).round().min(255.0) as u8;
         Color32::from_rgb(
             mix(fg.r(), bg.r()),
             mix(fg.g(), bg.g()),
@@ -346,5 +441,27 @@ mod tests {
         std::fs::write(&file, "neon\u{0}").unwrap();
         assert_eq!(Theme::load_from(&file), Theme::Obsidian, "unknown value");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn filled_destructive_and_primary_controls_keep_readable_labels() {
+        for theme in [Theme::Obsidian, Theme::Porcelain] {
+            let t = theme.tokens();
+            assert!(
+                ratio(Color32::WHITE, t.danger_fill) >= 4.5,
+                "{theme:?}: white on destructive fill"
+            );
+            assert!(
+                ratio(t.on_accent, t.accent) >= 4.5,
+                "{theme:?}: primary label"
+            );
+            for surface in [t.canvas, t.surface, t.raised, t.surface_secondary] {
+                assert!(ratio(t.danger, surface) >= 4.5, "{theme:?}: danger text");
+            }
+            assert!(
+                ratio(t.border_strong, t.surface) >= 1.2,
+                "{theme:?}: strong border visible"
+            );
+        }
     }
 }
