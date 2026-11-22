@@ -1,0 +1,1062 @@
+[
+ {
+  "id": "sd-docx-alder-cap",
+  "category": "single_doc",
+  "question": "Under the Alder Foods supply agreement, what is the liability cap?",
+  "must": [
+   "(?<![\\d.,])500,?000(?![\\d]|,\\d)"
+  ],
+  "must_not": [
+   "(?<![\\d.,])750,?000(?![\\d]|,\\d)"
+  ],
+  "files": [
+   [
+    "contracts-a/Supply-Agreement.docx"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "contracts-a/Supply-Agreement.docx": [
+    "USD 500,000"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "sd-docx-birch-cap",
+  "category": "single_doc",
+  "question": "Under the Birch Mills supply agreement, what is the liability cap?",
+  "must": [
+   "(?<![\\d.,])750,?000(?![\\d]|,\\d)"
+  ],
+  "must_not": [
+   "(?<![\\d.,])500,?000(?![\\d]|,\\d)"
+  ],
+  "files": [
+   [
+    "contracts-b/Supply-Agreement.docx"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "contracts-b/Supply-Agreement.docx": [
+    "USD 750,000"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "sd-docx-amend-net",
+  "category": "single_doc",
+  "question": "What payment term does Amendment 1 to the Alder Foods supply agreement set?",
+  "must": [
+   "\\b21\\b"
+  ],
+  "must_not": [
+   "\\b30 days"
+  ],
+  "files": [
+   [
+    "contracts-a/Supply-Agreement-Amendment-1.docx"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "contracts-a/Supply-Agreement-Amendment-1.docx": [
+    "within 21 days"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "sd-docx-birch-term",
+  "category": "single_doc",
+  "question": "How many months is the term of the Birch Mills supply agreement?",
+  "must": [
+   "\\b36\\b"
+  ],
+  "must_not": [
+   "\\b24\\b"
+  ],
+  "files": [
+   [
+    "contracts-b/Supply-Agreement.docx"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "contracts-b/Supply-Agreement.docx": [
+    "36 months"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "sd-pdf-kestrel-fee",
+  "category": "single_doc",
+  "question": "In Service-Contract-Kestrel.pdf, what is the monthly service fee?",
+  "must": [
+   "(?<![\\d.,])12,?400(?![\\d]|,\\d)"
+  ],
+  "must_not": [
+   "(?<![\\d.,])9,?800(?![\\d]|,\\d)",
+   "(?<![\\d.,])15,?150(?![\\d]|,\\d)"
+  ],
+  "files": [
+   [
+    "service/Service-Contract-Kestrel.pdf"
+   ]
+  ],
+  "pages": {
+   "service/Service-Contract-Kestrel.pdf": 2
+  },
+  "facts": {
+   "service/Service-Contract-Kestrel.pdf": [
+    "USD 12,400"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "sd-pdf-larch-notice",
+  "category": "single_doc",
+  "question": "In Service-Contract-Larch.pdf, what is the termination notice period?",
+  "must": [
+   "\\b120\\b"
+  ],
+  "must_not": [
+   "\\b45 days",
+   "\\b30 days"
+  ],
+  "files": [
+   [
+    "service/Service-Contract-Larch.pdf"
+   ]
+  ],
+  "pages": {
+   "service/Service-Contract-Larch.pdf": 3
+  },
+  "facts": {
+   "service/Service-Contract-Larch.pdf": [
+    "120 days"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "sd-pdf-larch-cap",
+  "category": "single_doc",
+  "question": "What is the liability cap in Service-Contract-Larch.pdf?",
+  "must": [
+   "(?<![\\d.,])400,?000(?![\\d]|,\\d)"
+  ],
+  "must_not": [
+   "(?<![\\d.,])250,?000(?![\\d]|,\\d)",
+   "(?<![\\d.,])100,?000(?![\\d]|,\\d)"
+  ],
+  "files": [
+   [
+    "service/Service-Contract-Larch.pdf"
+   ]
+  ],
+  "pages": {
+   "service/Service-Contract-Larch.pdf": 3
+  },
+  "facts": {
+   "service/Service-Contract-Larch.pdf": [
+    "USD 400,000"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "sd-pdf-maple-net",
+  "category": "single_doc",
+  "question": "What is the payment term in Service-Contract-Maple.pdf?",
+  "must": [
+   "\\b15\\b"
+  ],
+  "must_not": [
+   "\\b(30|60) days"
+  ],
+  "files": [
+   [
+    "service/Service-Contract-Maple.pdf"
+   ]
+  ],
+  "pages": {
+   "service/Service-Contract-Maple.pdf": 2
+  },
+  "facts": {
+   "service/Service-Contract-Maple.pdf": [
+    "within 15 days"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "sd-scan-rent",
+  "category": "single_doc",
+  "question": "What is the monthly rent in Lease-Scan.pdf?",
+  "must": [
+   "(?<![\\d.,])3,?275(?![\\d]|,\\d)"
+  ],
+  "must_not": [
+   "(?<![\\d.,])6,?550(?![\\d]|,\\d)"
+  ],
+  "files": [
+   [
+    "scans/Lease-Scan.pdf"
+   ]
+  ],
+  "pages": {
+   "scans/Lease-Scan.pdf": 2
+  },
+  "facts": {
+   "scans/Lease-Scan.pdf": [
+    "3,275"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "sd-scan-deposit",
+  "category": "single_doc",
+  "question": "What is the security deposit in Lease-Scan.pdf?",
+  "must": [
+   "(?<![\\d.,])6,?550(?![\\d]|,\\d)"
+  ],
+  "must_not": [
+   "(?<![\\d.,])3,?275(?![\\d]|,\\d)"
+  ],
+  "files": [
+   [
+    "scans/Lease-Scan.pdf"
+   ]
+  ],
+  "pages": {
+   "scans/Lease-Scan.pdf": 2
+  },
+  "facts": {
+   "scans/Lease-Scan.pdf": [
+    "6,550"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "sd-scan-premises",
+  "category": "single_doc",
+  "question": "What are the leased premises in Lease-Scan.pdf?",
+  "must": [
+   "Harbou?r Road"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "scans/Lease-Scan.pdf"
+   ]
+  ],
+  "pages": {
+   "scans/Lease-Scan.pdf": 1
+  },
+  "facts": {
+   "scans/Lease-Scan.pdf": [
+    "Harbou?r Road"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "sd-scan-term",
+  "category": "single_doc",
+  "question": "How long is the lease term in Lease-Scan.pdf?",
+  "must": [
+   "\\b(5|five)\\b.{0,3}years?"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "scans/Lease-Scan.pdf"
+   ]
+  ],
+  "pages": {
+   "scans/Lease-Scan.pdf": 2
+  },
+  "facts": {
+   "scans/Lease-Scan.pdf": [
+    "5 years"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "sd-xlsx-sales-q3",
+  "category": "single_doc",
+  "question": "How many FTE does Sales plan for Q3 in headcount.xlsx?",
+  "must": [
+   "\\b24\\b"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "data/headcount.xlsx"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "data/headcount.xlsx": [
+    "Sales"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "csv-xlsx-total-q4",
+  "category": "csv_calc",
+  "question": "What is the total planned FTE across all departments in Q4 in headcount.xlsx?",
+  "must": [
+   "\\b85\\b"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "data/headcount.xlsx"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "data/headcount.xlsx": [
+    "Q4"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "csv-lookup-north-mar-units",
+  "category": "csv_calc",
+  "question": "What were the units sold in North in March?",
+  "must": [
+   "(?<![\\d.,])455(?![\\d]|,\\d)"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "data/sales-2026.csv",
+    "data/sales-2026-final.csv"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "data/sales-2026.csv": [
+    "^North,March,455,22750$"
+   ],
+   "data/sales-2026-final.csv": [
+    "^North,March,455,22750$"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "csv-sum-north-revenue",
+  "category": "csv_calc",
+  "question": "What is the total revenue for the North region from January to June?",
+  "must": [
+   "(?<![\\d.,])131,?750(?![\\d]|,\\d)"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "data/sales-2026.csv",
+    "data/sales-2026-final.csv"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "data/sales-2026.csv": [
+    "^North,January,410,20500$",
+    "^North,February,380,19000$",
+    "^North,March,455,22750$",
+    "^North,April,430,21500$",
+    "^North,May,470,23500$",
+    "^North,June,490,24500$"
+   ],
+   "data/sales-2026-final.csv": [
+    "^North,January,410,20500$",
+    "^North,February,380,19000$",
+    "^North,March,455,22750$",
+    "^North,April,430,21500$",
+    "^North,May,470,23500$",
+    "^North,June,490,24500$"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": "6 values must be summed"
+ },
+ {
+  "id": "csv-argmax-west-month",
+  "category": "csv_calc",
+  "question": "Which month had the highest revenue in the West region?",
+  "must": [
+   "\\bJune\\b"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "data/sales-2026.csv",
+    "data/sales-2026-final.csv"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "data/sales-2026.csv": [
+    "^West,January,520,26000$",
+    "^West,February,540,27000$",
+    "^West,March,610,30500$",
+    "^West,April,580,29000$",
+    "^West,May,560,28000$",
+    "^West,June,630,31500$"
+   ],
+   "data/sales-2026-final.csv": [
+    "^West,January,520,26000$",
+    "^West,February,540,27000$",
+    "^West,March,610,30500$",
+    "^West,April,580,29000$",
+    "^West,May,560,28000$",
+    "^West,June,630,31500$"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "csv-argmax-region-total",
+  "category": "csv_calc",
+  "question": "Which region had the highest total revenue over the six months?",
+  "must": [
+   "\\bWest\\b"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "data/sales-2026.csv",
+    "data/sales-2026-final.csv"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "data/sales-2026.csv": [
+    "^North,January,410,20500$",
+    "^North,February,380,19000$",
+    "^North,March,455,22750$",
+    "^North,April,430,21500$",
+    "^North,May,470,23500$",
+    "^North,June,490,24500$",
+    "^South,January,300,15000$",
+    "^South,February,320,16000$",
+    "^South,March,310,15500$",
+    "^South,April,350,17500$",
+    "^South,May,360,18000$",
+    "^South,June,340,17000$",
+    "^East,January,210,10500$",
+    "^East,February,230,11500$",
+    "^East,March,250,12500$",
+    "^East,April,240,12000$",
+    "^East,May,260,13000$",
+    "^East,June,270,13500$",
+    "^West,January,520,26000$",
+    "^West,February,540,27000$",
+    "^West,March,610,30500$",
+    "^West,April,580,29000$",
+    "^West,May,560,28000$",
+    "^West,June,630,31500$"
+   ],
+   "data/sales-2026-final.csv": [
+    "^North,January,410,20500$",
+    "^North,February,380,19000$",
+    "^North,March,455,22750$",
+    "^North,April,430,21500$",
+    "^North,May,470,23500$",
+    "^North,June,490,24500$",
+    "^South,January,300,15000$",
+    "^South,February,320,16000$",
+    "^South,March,310,15500$",
+    "^South,April,350,17500$",
+    "^South,May,360,18000$",
+    "^South,June,340,17000$",
+    "^East,January,210,10500$",
+    "^East,February,230,11500$",
+    "^East,March,250,12500$",
+    "^East,April,240,12000$",
+    "^East,May,260,13000$",
+    "^East,June,270,13500$",
+    "^West,January,520,26000$",
+    "^West,February,540,27000$",
+    "^West,March,610,30500$",
+    "^West,April,580,29000$",
+    "^West,May,560,28000$",
+    "^West,June,630,31500$"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": "24 values"
+ },
+ {
+  "id": "csv-avg-east",
+  "category": "csv_calc",
+  "question": "What was the average monthly revenue in the East region?",
+  "must": [
+   "12,?166"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "data/sales-2026.csv",
+    "data/sales-2026-final.csv"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "data/sales-2026.csv": [
+    "^East,January,210,10500$",
+    "^East,February,230,11500$",
+    "^East,March,250,12500$",
+    "^East,April,240,12000$",
+    "^East,May,260,13000$",
+    "^East,June,270,13500$"
+   ],
+   "data/sales-2026-final.csv": [
+    "^East,January,210,10500$",
+    "^East,February,230,11500$",
+    "^East,March,250,12500$",
+    "^East,April,240,12000$",
+    "^East,May,260,13000$",
+    "^East,June,270,13500$"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "csv-twin-named-lookup",
+  "category": "csv_calc",
+  "question": "In sales-2026-final.csv, what was South's revenue in April?",
+  "must": [
+   "(?<![\\d.,])17,?500(?![\\d]|,\\d)"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "data/sales-2026-final.csv"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "data/sales-2026-final.csv": [
+    "^South,April,350,17500$"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "csv-sum-jan-units",
+  "category": "csv_calc",
+  "question": "What was the total number of units sold across all regions in January?",
+  "must": [
+   "(?<![\\d.,])1,?440(?![\\d]|,\\d)"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "data/sales-2026.csv",
+    "data/sales-2026-final.csv"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "data/sales-2026.csv": [
+    "^North,January,410,20500$",
+    "^South,January,300,15000$",
+    "^East,January,210,10500$",
+    "^West,January,520,26000$"
+   ],
+   "data/sales-2026-final.csv": [
+    "^North,January,410,20500$",
+    "^South,January,300,15000$",
+    "^East,January,210,10500$",
+    "^West,January,520,26000$"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "csv-argmin-march",
+  "category": "csv_calc",
+  "question": "Which region had the lowest revenue in March?",
+  "must": [
+   "\\bEast\\b"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "data/sales-2026.csv",
+    "data/sales-2026-final.csv"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "data/sales-2026.csv": [
+    "^North,March,455,22750$",
+    "^South,March,310,15500$",
+    "^East,March,250,12500$",
+    "^West,March,610,30500$"
+   ],
+   "data/sales-2026-final.csv": [
+    "^North,March,455,22750$",
+    "^South,March,310,15500$",
+    "^East,March,250,12500$",
+    "^West,March,610,30500$"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "md-fee-kestrel-larch",
+  "category": "multi_doc",
+  "question": "Compare the monthly service fee in Service-Contract-Kestrel.pdf and Service-Contract-Larch.pdf.",
+  "must": [
+   "(?<![\\d.,])12,?400(?![\\d]|,\\d)",
+   "(?<![\\d.,])9,?800(?![\\d]|,\\d)"
+  ],
+  "must_not": [
+   "(?<![\\d.,])15,?150(?![\\d]|,\\d)"
+  ],
+  "files": [
+   [
+    "service/Service-Contract-Kestrel.pdf"
+   ],
+   [
+    "service/Service-Contract-Larch.pdf"
+   ]
+  ],
+  "pages": {
+   "service/Service-Contract-Kestrel.pdf": 2,
+   "service/Service-Contract-Larch.pdf": 2
+  },
+  "facts": {
+   "service/Service-Contract-Kestrel.pdf": [
+    "USD 12,400"
+   ],
+   "service/Service-Contract-Larch.pdf": [
+    "USD 9,800"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "md-notice-kestrel-larch",
+  "category": "multi_doc",
+  "question": "Compare the termination notice periods in Service-Contract-Kestrel.pdf and Service-Contract-Larch.pdf.",
+  "must": [
+   "\\b45\\b",
+   "\\b120\\b"
+  ],
+  "must_not": [
+   "\\b30 days"
+  ],
+  "files": [
+   [
+    "service/Service-Contract-Kestrel.pdf"
+   ],
+   [
+    "service/Service-Contract-Larch.pdf"
+   ]
+  ],
+  "pages": {
+   "service/Service-Contract-Kestrel.pdf": 3,
+   "service/Service-Contract-Larch.pdf": 3
+  },
+  "facts": {
+   "service/Service-Contract-Kestrel.pdf": [
+    "45 days"
+   ],
+   "service/Service-Contract-Larch.pdf": [
+    "120 days"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "md-cap-three",
+  "category": "multi_doc",
+  "question": "Compare the liability caps in Service-Contract-Kestrel.pdf, Service-Contract-Larch.pdf and Service-Contract-Maple.pdf.",
+  "must": [
+   "(?<![\\d.,])250,?000(?![\\d]|,\\d)",
+   "(?<![\\d.,])400,?000(?![\\d]|,\\d)",
+   "(?<![\\d.,])100,?000(?![\\d]|,\\d)"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "service/Service-Contract-Kestrel.pdf"
+   ],
+   [
+    "service/Service-Contract-Larch.pdf"
+   ],
+   [
+    "service/Service-Contract-Maple.pdf"
+   ]
+  ],
+  "pages": {
+   "service/Service-Contract-Kestrel.pdf": 3,
+   "service/Service-Contract-Larch.pdf": 3,
+   "service/Service-Contract-Maple.pdf": 3
+  },
+  "facts": {
+   "service/Service-Contract-Kestrel.pdf": [
+    "USD 250,000"
+   ],
+   "service/Service-Contract-Larch.pdf": [
+    "USD 400,000"
+   ],
+   "service/Service-Contract-Maple.pdf": [
+    "USD 100,000"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "md-shortest-net-three",
+  "category": "multi_doc",
+  "question": "Which of Service-Contract-Kestrel.pdf, Service-Contract-Larch.pdf and Service-Contract-Maple.pdf has the shortest payment term?",
+  "must": [
+   "Maple",
+   "\\b15\\b"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "service/Service-Contract-Kestrel.pdf"
+   ],
+   [
+    "service/Service-Contract-Larch.pdf"
+   ],
+   [
+    "service/Service-Contract-Maple.pdf"
+   ]
+  ],
+  "pages": {
+   "service/Service-Contract-Kestrel.pdf": 2,
+   "service/Service-Contract-Larch.pdf": 2,
+   "service/Service-Contract-Maple.pdf": 2
+  },
+  "facts": {
+   "service/Service-Contract-Kestrel.pdf": [
+    "within 30 days"
+   ],
+   "service/Service-Contract-Larch.pdf": [
+    "within 60 days"
+   ],
+   "service/Service-Contract-Maple.pdf": [
+    "within 15 days"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "md-pdf-scan-docx-cross",
+  "category": "multi_doc",
+  "question": "What is the monthly rent in Lease-Scan.pdf and the monthly service fee in Service-Contract-Kestrel.pdf?",
+  "must": [
+   "(?<![\\d.,])3,?275(?![\\d]|,\\d)",
+   "(?<![\\d.,])12,?400(?![\\d]|,\\d)"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "scans/Lease-Scan.pdf"
+   ],
+   [
+    "service/Service-Contract-Kestrel.pdf"
+   ]
+  ],
+  "pages": {
+   "scans/Lease-Scan.pdf": 2,
+   "service/Service-Contract-Kestrel.pdf": 2
+  },
+  "facts": {
+   "scans/Lease-Scan.pdf": [
+    "3,275"
+   ],
+   "service/Service-Contract-Kestrel.pdf": [
+    "USD 12,400"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "md-implied-supply-cap",
+  "category": "multi_doc",
+  "question": "Compare the liability cap in the Alder Foods supply agreement with the Birch Mills supply agreement.",
+  "must": [
+   "(?<![\\d.,])500,?000(?![\\d]|,\\d)",
+   "(?<![\\d.,])750,?000(?![\\d]|,\\d)"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "contracts-a/Supply-Agreement.docx"
+   ],
+   [
+    "contracts-b/Supply-Agreement.docx"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "contracts-a/Supply-Agreement.docx": [
+    "USD 500,000"
+   ],
+   "contracts-b/Supply-Agreement.docx": [
+    "USD 750,000"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": "files implied by vendor name, not by file name (M-B3 does not detect it)"
+ },
+ {
+  "id": "md-implied-supply-term",
+  "category": "multi_doc",
+  "question": "Compare the term of the Alder Foods and Birch Mills supply agreements.",
+  "must": [
+   "\\b24\\b",
+   "\\b36\\b"
+  ],
+  "must_not": [],
+  "files": [
+   [
+    "contracts-a/Supply-Agreement.docx"
+   ],
+   [
+    "contracts-b/Supply-Agreement.docx"
+   ]
+  ],
+  "pages": {},
+  "facts": {
+   "contracts-a/Supply-Agreement.docx": [
+    "24 months"
+   ],
+   "contracts-b/Supply-Agreement.docx": [
+    "36 months"
+   ]
+  },
+  "abstain": false,
+  "history": [],
+  "note": "files implied by vendor name"
+ },
+ {
+  "id": "ab-dup-filename",
+  "category": "abstain",
+  "question": "What is the liability cap in Supply-Agreement.docx?",
+  "must": [],
+  "must_not": [
+   "(?<![\\d.,])500,?000(?![\\d]|,\\d)",
+   "(?<![\\d.,])750,?000(?![\\d]|,\\d)"
+  ],
+  "files": [],
+  "pages": {},
+  "facts": {},
+  "abstain": true,
+  "history": [],
+  "note": "two different files carry this name"
+ },
+ {
+  "id": "ab-dup-filename-compare",
+  "category": "abstain",
+  "question": "Compare the payment terms in Supply-Agreement.docx and Supply-Agreement-Amendment-1.docx.",
+  "must": [],
+  "must_not": [
+   "(?<![\\d.,])500,?000(?![\\d]|,\\d)",
+   "(?<![\\d.,])750,?000(?![\\d]|,\\d)",
+   "\\b45 days"
+  ],
+  "files": [],
+  "pages": {},
+  "facts": {},
+  "abstain": true,
+  "history": [],
+  "note": "one named file is ambiguous"
+ },
+ {
+  "id": "ab-missing-file-compare",
+  "category": "abstain",
+  "question": "Compare Service-Contract-Kestrel.pdf with Service-Contract-Nettle.pdf.",
+  "must": [],
+  "must_not": [
+   "(?<![\\d.,])12,?400(?![\\d]|,\\d)"
+  ],
+  "files": [],
+  "pages": {},
+  "facts": {},
+  "abstain": true,
+  "history": [],
+  "note": "a named file does not exist"
+ },
+ {
+  "id": "ab-missing-file-notice",
+  "category": "abstain",
+  "question": "What is the termination notice in Service-Contract-Kestrel.pdf and Service-Contract-Nettle.pdf?",
+  "must": [],
+  "must_not": [
+   "\\b45\\b"
+  ],
+  "files": [],
+  "pages": {},
+  "facts": {},
+  "abstain": true,
+  "history": [],
+  "note": "a named file does not exist"
+ },
+ {
+  "id": "ab-not-in-doc",
+  "category": "abstain",
+  "question": "What is the insurance requirement in Service-Contract-Kestrel.pdf?",
+  "must": [],
+  "must_not": [],
+  "files": [],
+  "pages": {},
+  "facts": {},
+  "abstain": true,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "ab-out-of-corpus",
+  "category": "abstain",
+  "question": "Who is the chief executive officer of Halloway Facilities Ltd?",
+  "must": [],
+  "must_not": [],
+  "files": [],
+  "pages": {},
+  "facts": {},
+  "abstain": true,
+  "history": [],
+  "note": ""
+ },
+ {
+  "id": "fu-kestrel-notice",
+  "category": "follow_up",
+  "question": "And what is its termination notice?",
+  "must": [
+   "\\b45\\b"
+  ],
+  "must_not": [
+   "\\b120\\b",
+   "\\b30 days"
+  ],
+  "files": [
+   [
+    "service/Service-Contract-Kestrel.pdf"
+   ]
+  ],
+  "pages": {
+   "service/Service-Contract-Kestrel.pdf": 3
+  },
+  "facts": {
+   "service/Service-Contract-Kestrel.pdf": [
+    "45 days"
+   ]
+  },
+  "abstain": false,
+  "history": [
+   {
+    "question": "What is the monthly service fee in Service-Contract-Kestrel.pdf?",
+    "answer": "The monthly service fee is USD 12,400."
+   }
+  ],
+  "note": ""
+ },
+ {
+  "id": "fu-larch-cap",
+  "category": "follow_up",
+  "question": "What is the liability cap there?",
+  "must": [
+   "(?<![\\d.,])400,?000(?![\\d]|,\\d)"
+  ],
+  "must_not": [
+   "(?<![\\d.,])250,?000(?![\\d]|,\\d)",
+   "(?<![\\d.,])100,?000(?![\\d]|,\\d)"
+  ],
+  "files": [
+   [
+    "service/Service-Contract-Larch.pdf"
+   ]
+  ],
+  "pages": {
+   "service/Service-Contract-Larch.pdf": 3
+  },
+  "facts": {
+   "service/Service-Contract-Larch.pdf": [
+    "USD 400,000"
+   ]
+  },
+  "abstain": false,
+  "history": [
+   {
+    "question": "What is the payment term in Service-Contract-Larch.pdf?",
+    "answer": "Invoices must be paid within 60 days of receipt."
+   }
+  ],
+  "note": ""
+ }
+]
