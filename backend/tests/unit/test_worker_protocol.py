@@ -81,7 +81,7 @@ def test_ask_streams_phases_then_result():
     r = final["result"]
     assert r["abstained"] is False and "2,650" in r["answer"]
     assert r["citations"] == [{"label": "[a.txt#1]", "source_display_name": "a.txt",
-                               "chunk_id": "c1", "excerpt": "Crane day rate 2,650"}]
+                               "chunk_id": "c1", "excerpt": "Crane day rate\n2,650"}]
     assert r["timings"]["by_phase"]["generation"] == 1.235
     assert "scope" not in svc.calls[0][1]
 

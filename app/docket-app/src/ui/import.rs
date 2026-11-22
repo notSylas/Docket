@@ -601,7 +601,12 @@ impl DocketApp {
                         }
                         ui.label(RichText::new(title).strong().color(tone_color(t, tone)));
                     });
-                    shell::caption(ui, format!("{} of {} files processed", s.done, s.total), t);
+                    let finished = s
+                        .files
+                        .iter()
+                        .filter(|f| !matches!(f.state, FS::Queued | FS::Processing | FS::Cancelled))
+                        .count();
+                    shell::caption(ui, format!("{finished} of {} files processed", s.total), t);
                     if s.state.is_terminal() {
                         ui.label(summary(s));
                     }
