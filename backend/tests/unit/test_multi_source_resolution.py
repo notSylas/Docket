@@ -277,6 +277,49 @@ def test_one_word_unknown_name_counts_only_next_to_another_named_file():
     assert find_named_sources(f'Compare "budget.xlsx" with "{here}".', [here], []).unknown == ("budget.xlsx",)
 
 
+@pytest.mark.parametrize("flag", FLAGS)
+@pytest.mark.parametrize("missing", ["NEVERINGESTED_01_01_2020-EX-1.txt", "Never-Ingested-Lease.pdf"])
+def test_unquoted_missing_file_next_to_an_available_one_is_refused(fx, flag, missing):
+    """RR-ABS-1: `Compare A with <missing file>` typed without quotes must not be answered from A alone."""
+    assert_refused(fx, ask(fx.svc(flag), f"What is the termination notice in {A} and {missing}?"))
+    fx.spy.calls.clear()
+    assert_refused(fx, ask(fx.svc(flag), f"Compare {A} with {B} and {missing}."))
+
+
+def test_unquoted_missing_file_is_refused_on_the_agent_path_too(fx):
+    q = f"What is the termination notice in {A} and Never-Ingested-Lease.pdf?"
+    assert_refused(fx, ask(fx.svc("off"), q, mode=QueryMode.AGENT))
+
+
+@pytest.mark.parametrize("scope", [None, QueryScope.for_folder("/lib")])
+def test_unquoted_missing_file_refusal_does_not_depend_on_or_widen_the_scope(fx, scope):
+    """The refusal text is the constant neutral one under any selected scope; no file is searched."""
+    r = ask(fx.svc("off"), f"Compare {A} with Never-Ingested-Lease.pdf.", scope=scope)
+    assert_refused(fx, r)
+    assert "NEVER" not in r.answer.upper().replace("NOT AVAILABLE", "")
+
+
+@pytest.mark.parametrize("q", [
+    f"What is the termination notice in {A}, e.g. notes.txt or README.md?",       # no -/_/digit stem: prose
+    f"Compare {A} and {B}. Version v2.0 of the process applies.",                  # dotted number, not a file
+    f"What does {A} say about invoices sent to billing@example.com?",             # e-mail address
+])
+def test_filename_like_prose_is_not_refused(fx, q):
+    assert_processed(fx, ask(fx.svc("off"), q))
+
+
+def test_unquoted_name_detection_is_conservative():
+    from docket.services.query.signals import find_named_sources
+
+    here = "Service-Contract-Kestrel.pdf"
+    two = [here, "Service-Contract-Larch.pdf"]
+    assert find_named_sources("What is in Service-Contract-Nettle.pdf?", [here], []).unknown == ()   # alone: unchanged
+    assert find_named_sources(f"Compare {here} with Service-Contract-Nettle.pdf.", [here], []).unknown == (
+        "service-contract-nettle.pdf",)
+    assert find_named_sources(f"Compare {two[0]} and {two[1]}.", two, []).unknown == ()
+    assert find_named_sources(f"Summarize {here}, e.g. notes.txt.", [here], []).unknown == ()        # no -/_/digit
+
+
 # ---- 4. duplicates and identical content ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("flag", FLAGS)
