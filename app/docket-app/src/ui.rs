@@ -882,30 +882,44 @@ impl DocketApp {
         idx: usize,
         n: usize,
         citation: &Citation,
-        inline: bool,
+        inline_at: Option<(usize, usize)>,
         t: Tokens,
     ) {
         let open = self.open_cite == Some((idx, n));
-        let response = if inline {
-            ui.add(
-                egui::Button::new(
-                    RichText::new(format!("[{}]", n + 1))
-                        .size(13.0)
-                        .color(t.accent),
-                )
-                .fill(t.selection)
-                .selected(open),
+        // Citation identity must survive side-panel changes and text wrapping.
+        // Inline occurrences are distinct even when they cite the same passage.
+        let response = ui
+            .scope_builder(
+                egui::UiBuilder::new().scope_id(egui::Id::unique((
+                    "answer-citation",
+                    idx,
+                    n,
+                    inline_at,
+                ))),
+                |ui| {
+                    if inline_at.is_some() {
+                        ui.add(
+                            egui::Button::new(
+                                RichText::new(format!("[{}]", n + 1))
+                                    .size(13.0)
+                                    .color(t.accent),
+                            )
+                            .fill(t.selection)
+                            .selected(open),
+                        )
+                    } else {
+                        shell::citation_link(
+                            ui,
+                            n + 1,
+                            &citation.source_display_name,
+                            open,
+                            self.evidence_available && self.answer_tasks.contains_key(&idx),
+                            t,
+                        )
+                    }
+                },
             )
-        } else {
-            shell::citation_link(
-                ui,
-                n + 1,
-                &citation.source_display_name,
-                open,
-                self.evidence_available && self.answer_tasks.contains_key(&idx),
-                t,
-            )
-        };
+            .inner;
         let response = response.on_hover_text(
             if self.evidence_available && self.answer_tasks.contains_key(&idx) {
                 "Inspect stored passage"
@@ -952,7 +966,7 @@ impl DocketApp {
                                         idx,
                                         n,
                                         &result.citations[ci],
-                                        true,
+                                        Some((pi, si)),
                                         t,
                                     )
                                 });
@@ -1022,7 +1036,7 @@ impl DocketApp {
             );
             for (n, ci) in order.iter().enumerate() {
                 ui.push_id(("source", idx, n), |ui| {
-                    self.citation_control(ui, idx, n, &result.citations[*ci], false, t)
+                    self.citation_control(ui, idx, n, &result.citations[*ci], None, t)
                 });
             }
         }

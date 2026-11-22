@@ -417,7 +417,12 @@ fn comparison_completeness_notes_name_the_documents_and_stay_quiet_when_verified
 
 #[test]
 fn closing_a_real_citation_restores_its_focus_and_tab_keeps_the_selected_documents() {
-    for size in [[1280.0, 1000.0], [720.0, 1000.0]] {
+    for (open_size, size) in [
+        ([1280.0, 1000.0], [1280.0, 1000.0]),
+        ([720.0, 1000.0], [720.0, 1000.0]),
+        ([1280.0, 1000.0], [720.0, 1000.0]),
+        ([720.0, 1000.0], [1280.0, 1000.0]),
+    ] {
         let ctx = egui::Context::default();
         ctx.enable_accesskit();
         let mut a = app(&ctx);
@@ -447,8 +452,8 @@ fn closing_a_real_citation_restores_its_focus_and_tab_keeps_the_selected_documen
                 .sel_status
                 .insert(id, Some(docket_proto::documents::DocumentStatus::Ready));
         }
-        pass(&mut a, &ctx, size, vec![]);
-        let out = pass(&mut a, &ctx, size, vec![]);
+        pass(&mut a, &ctx, open_size, vec![]);
+        let out = pass(&mut a, &ctx, open_size, vec![]);
         let update = out.platform_output.accesskit_update.unwrap();
         let bounds = update
             .nodes
@@ -468,7 +473,7 @@ fn closing_a_real_citation_restores_its_focus_and_tab_keeps_the_selected_documen
             pass(
                 &mut a,
                 &ctx,
-                size,
+                open_size,
                 vec![
                     egui::Event::PointerMoved(pos),
                     egui::Event::PointerButton {
@@ -485,6 +490,7 @@ fn closing_a_real_citation_restores_its_focus_and_tab_keeps_the_selected_documen
             .as_ref()
             .expect("citation opens Inspector")
             .origin;
+        pass(&mut a, &ctx, open_size, vec![]);
         pass(&mut a, &ctx, size, vec![]);
         pass(&mut a, &ctx, size, vec![]);
         pass(
