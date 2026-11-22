@@ -236,7 +236,7 @@ for line in sys.stdin:
         if EVIDENCE:
             pong.setdefault("features", []).append("evidence.v1")
         if DOCUMENTS:
-            pong.setdefault("features", []).append("documents.v1")
+            pong.setdefault("features", []).extend(["documents.v1", "documents.search.v1"])
         send({"jsonrpc": "2.0", "id": i, "result": pong})
     elif method == "health" and HEALTH:
         if HEALTH_NEVER or (NEVER_AFTER is not None and health_calls() > NEVER_AFTER):
@@ -259,7 +259,7 @@ for line in sys.stdin:
              "source_name": "Docs", "source_status": "active", "status": "failed", "version_status": "failed",
              "error": "Could not be read", "chunks": 0},
         ]
-        send({"jsonrpc": "2.0", "id": i, "result": {"documents": docs, "total": 2, "has_more": False, "echo": params}})
+        send({"jsonrpc": "2.0", "id": i, "result": {"documents": docs, "total": 2, "library_total": 2, "has_more": False, "echo": params}})
     elif method == "evidence.get" and EVIDENCE:
         evidence_get(i, params)
     elif method == "query.ask":

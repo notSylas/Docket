@@ -39,6 +39,8 @@ const EVIDENCE_FEATURE: &str = "evidence.v1";
 const IMPORT_FEATURE: &str = "import.v1";
 /// Worker feature (and client capability) for `GET /v1/documents`.
 const DOCUMENTS_FEATURE: &str = "documents.v1";
+/// The worker also pages, searches and fetches by id (`query`, `ids`, `library_total`).
+const DOCUMENTS_SEARCH_FEATURE: &str = "documents.search.v1";
 /// A valid evidence request is two ids of at most 200 chars plus two digits.
 const MAX_EVIDENCE_BODY: usize = 8 * 1024;
 const MAX_EVIDENCE_ID_CHARS: usize = 200;
@@ -224,7 +226,9 @@ async fn status(State(st): State<AppState>) -> Json<StatusResponse> {
     }
     if st.tasks_enabled {
         capabilities.push(IMPORT_FEATURE.to_string());
-        if meta.features.iter().any(|f| f == DOCUMENTS_FEATURE) {
+        if meta.features.iter().any(|f| f == DOCUMENTS_FEATURE)
+            && meta.features.iter().any(|f| f == DOCUMENTS_SEARCH_FEATURE)
+        {
             capabilities.push(DOCUMENTS_FEATURE.to_string());
         }
     }
