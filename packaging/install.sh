@@ -19,8 +19,11 @@ mkdir -p "$PREFIX/bin" "$PREFIX/models"
 "$PY" -m venv "$PREFIX/venv"
 "$PREFIX/venv/bin/pip" install --quiet --no-index --find-links "$HERE/wheelhouse" \
   -r "$HERE/requirements-lock.txt" docket
+# OCR models into the environment so nothing is fetched from the network on first use.
+OCRDIR="$("$PREFIX/venv/bin/python" -c 'import rapidocr, os; print(os.path.join(os.path.dirname(rapidocr.__file__), "models"))')"
+mkdir -p "$OCRDIR"; cp -a "$HERE/models/rapidocr/." "$OCRDIR/"
 install -m 0755 "$HERE/bin/docketd" "$HERE/bin/docket-app" "$PREFIX/bin/"
-cp -a "$HERE/models/." "$PREFIX/models/"
+cp -a "$HERE/models/hf" "$PREFIX/models/"
 cp "$HERE/MANIFEST.json" "$HERE/README-INSTALL.md" "$HERE/KNOWN-LIMITATIONS.md" "$PREFIX/"
 
 # Launchers carry the whole environment so nothing depends on the shell or the source tree.

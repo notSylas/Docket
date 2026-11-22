@@ -6,10 +6,11 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${OUT:?set OUT}"; PIP="${PIP:?set PIP}"; HF_SRC="${HF_SRC:-$HOME/.cache/huggingface/hub}"
+RAPIDOCR_MODELS="${RAPIDOCR_MODELS:?set RAPIDOCR_MODELS to a rapidocr/models directory that already holds the OCR models}"
 SHA="$(git -C "$ROOT" rev-parse --short=12 HEAD)"
 if [ -n "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ]; then echo "error: tracked files are modified; commit first." >&2; exit 1; fi
 NAME="docket-dev-preview-0.1.0+$SHA-linux-x86_64"
-STAGE="$OUT/$NAME"; rm -rf "$STAGE"; mkdir -p "$STAGE"/{bin,wheelhouse,models/hf}
+STAGE="$OUT/$NAME"; rm -rf "$STAGE"; mkdir -p "$STAGE"/{bin,wheelhouse,models/hf,models/rapidocr}
 
 ( cd "$ROOT/app" && cargo build --release --workspace --locked )
 install -m 0755 "$ROOT/app/target/release/docket-app" "$ROOT/app/target/release/docketd" "$STAGE/bin/"
@@ -20,7 +21,11 @@ strip "$STAGE/bin/docket-app" "$STAGE/bin/docketd" 2>/dev/null || true
 cp "$ROOT/packaging/requirements-lock.txt" "$ROOT/packaging/install.sh" "$ROOT/packaging/README-INSTALL.md" \
    "$ROOT/packaging/KNOWN-LIMITATIONS.md" "$STAGE/"
 # Document-analysis model assets (dereferenced so the cache is relocatable).
-for m in models--docling-project--docling-layout-heron models--docling-project--docling-models; do
+# RapidOCR downloads its OCR models on first use unless they are present: ship them.
+for f in PP-OCRv6_det_small.pth PP-OCRv6_rec_small.pth ch_ptocr_mobile_v2.0_cls_mobile.pth ppocrv6_dict.txt; do
+  cp "$RAPIDOCR_MODELS/$f" "$STAGE/models/rapidocr/"
+done
+for m in models--docling-project--docling-layout-heron models--docling-project--docling-models models--Qwen--Qwen3-Embedding-0.6B; do
   mkdir -p "$STAGE/models/hf/hub"; cp -aL "$HF_SRC/$m" "$STAGE/models/hf/hub/"
 done
 
@@ -44,7 +49,7 @@ manifest = {
     "built_with_python": sh("python3 --version"),
     "egui_eframe": "0.37.0", "shadcn_egui": "=0.8.0",
     "ollama_models_required": ["qwen3:14b", "qwen3-embedding:0.6b"],
-    "bundled": ["docket-app (release)", "docketd (release)", "python wheelhouse (pinned: requirements-lock.txt)", "docling layout and table-structure models"],
+    "bundled": ["docket-app (release)", "docketd (release)", "python wheelhouse (pinned: requirements-lock.txt)", "docling layout and table-structure models", "RapidOCR OCR models", "Qwen3-Embedding tokenizer files"],
     "not_bundled": ["ollama", "ollama models", "python3.12 interpreter", "libreoffice"],
     "debug_hooks": "compiled out (release build; verified by the build qualification)",
     "files": files,
