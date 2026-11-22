@@ -39,6 +39,7 @@ fn base_config(dir: &Path, cmd: Vec<String>) -> Config {
         socket: dir.join("rt").join("docket").join("docketd.sock"),
         socket_is_default: true,
         worker_cmd: cmd,
+        import_cmd: vec![],
         data_dir: None,
         ask_timeout: Duration::from_secs(10),
         call_timeout: Duration::from_secs(5),
@@ -2546,4 +2547,160 @@ fn evidence_timeout_env_is_bounded() {
         let log = std::fs::read_to_string(&p.log).unwrap();
         assert!(log.contains("DOCKET_EVIDENCE_TIMEOUT_MS"), "{log}");
     }
+}
+
+// ---------------------------------------------------------------------------
+// Native import (`/v1/imports`), driven by fake `import-run` shell scripts.
+// ---------------------------------------------------------------------------
+
+fn import_script(dir: &Path, body: &str) -> Vec<String> {
+    let p = dir.join("import.sh");
+    std::fs::write(&p, format!("#!/bin/sh\n{body}\n")).unwrap();
+    vec!["/bin/sh".into(), p.display().to_string()]
+}
+
+async fn start_import_daemon(body: &'static str) -> Daemon {
+    let dir = tempfile::tempdir().unwrap();
+    let mut cfg = base_config(dir.path(), fake_cmd(dir.path(), &[]));
+    cfg.import_cmd = import_script(dir.path(), body);
+    Daemon::start_cfg(dir, cfg).await
+}
+
+async fn import_post(d: &Daemon, path: &str, body: &str) -> (u16, String) {
+    let (s, p, b) = (d.sock.clone(), path.to_string(), body.to_string());
+    tokio::task::spawn_blocking(move || {
+        let r = client::post_json(&s, &p, &b, None, T).unwrap();
+        (r.status, r.text().unwrap())
+    })
+    .await
+    .unwrap()
+}
+
+async fn import_get(d: &Daemon, id: &str) -> docket_proto::import::ImportStatus {
+    let (s, p) = (d.sock.clone(), format!("/v1/imports/{id}"));
+    tokio::task::spawn_blocking(move || {
+        let r = client::get(&s, &p, T).unwrap();
+        serde_json::from_str(&r.text().unwrap()).unwrap()
+    })
+    .await
+    .unwrap()
+}
+
+async fn import_wait(d: &Daemon, id: &str) -> docket_proto::import::ImportStatus {
+    let t0 = Instant::now();
+    loop {
+        let s = import_get(d, id).await;
+        if s.state.is_terminal() {
+            return s;
+        }
+        assert!(t0.elapsed() < T, "import never finished: {s:?}");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}
+
+fn import_id(body: &str) -> String {
+    serde_json::from_str::<docket_proto::import::ImportCreated>(body)
+        .unwrap()
+        .import_id
+}
+
+const PARTIAL_SCRIPT: &str = r#"
+echo '{"event":"validated","files":[{"name":"a.txt","status":"accepted"},{"name":"b.exe","status":"rejected","reason":"unsupported_type","message":"Unsupported file type"},{"name":"c.txt","status":"accepted"}]}'
+echo '{"event":"file","phase":"start","index":1,"total":2,"name":"a.txt"}'
+echo '{"event":"file","phase":"done","index":1,"total":2,"name":"a.txt","status":"ingested","chunks":3}'
+echo '{"event":"file","phase":"start","index":2,"total":2,"name":"c.txt"}'
+echo '{"event":"file","phase":"done","index":2,"total":2,"name":"c.txt","status":"failed","reason":"read_failed","message":"Could not be read"}'
+echo '{"event":"finished","status":"partial","source_id":"src_1"}'
+"#;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn import_partial_success_reports_each_file_and_advertises_the_capability() {
+    use docket_proto::import::{ImportFileState as F, ImportState};
+    let mut d = start_import_daemon(PARTIAL_SCRIPT).await;
+    assert!(d.status().await.capabilities.contains(&"import.v1".to_string()));
+    let (code, body) = import_post(
+        &d,
+        "/v1/imports",
+        r#"{"paths":["/tmp/a.txt","/tmp/b.exe","/tmp/c.txt"]}"#,
+    )
+    .await;
+    assert_eq!(code, 202, "{body}");
+    let s = import_wait(&d, &import_id(&body)).await;
+    assert_eq!(s.state, ImportState::Partial);
+    let states: Vec<_> = s.files.iter().map(|f| f.state).collect();
+    assert_eq!(states, [F::Ingested, F::Rejected, F::Failed]);
+    assert_eq!((s.done, s.total), (3, 3));
+    assert_eq!(s.source_id.as_deref(), Some("src_1"));
+    assert_eq!(s.files[0].chunks, 3);
+    assert!(!serde_json::to_string(&s).unwrap().contains("/tmp/"));
+    d.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn import_rejects_bad_requests_and_unknown_ids() {
+    let mut d = start_import_daemon(PARTIAL_SCRIPT).await;
+    let many: Vec<String> = (0..201).map(|i| format!("/tmp/f{i}.txt")).collect();
+    for body in [
+        r#"{"paths":[]}"#.to_string(),
+        r#"{"paths":["relative.txt"]}"#.to_string(),
+        r#"{"paths":["/tmp/a\u0000b"]}"#.to_string(),
+        serde_json::json!({ "paths": many }).to_string(),
+    ] {
+        assert_eq!(import_post(&d, "/v1/imports", &body).await.0, 400, "{body}");
+    }
+    assert_eq!(import_post(&d, "/v1/imports", "not json").await.0, 400);
+    assert_eq!(d.get("/v1/imports/nope").await.0, 404);
+    assert_eq!(import_post(&d, "/v1/imports/nope/cancel", "{}").await.0, 404);
+    d.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn import_allows_one_at_a_time_and_cancel_stops_it() {
+    use docket_proto::import::ImportState;
+    let mut d = start_import_daemon(
+        r#"
+trap 'echo "{\"event\":\"finished\",\"status\":\"cancelled\"}"; exit 130' TERM
+echo '{"event":"validated","files":[{"name":"a.txt","status":"accepted"}]}'
+echo '{"event":"file","phase":"start","index":1,"total":1,"name":"a.txt"}'
+sleep 30 &
+wait
+"#,
+    )
+    .await;
+    let (code, body) = import_post(&d, "/v1/imports", r#"{"paths":["/tmp/a.txt"]}"#).await;
+    assert_eq!(code, 202);
+    let id = import_id(&body);
+    let t0 = Instant::now();
+    while import_get(&d, &id).await.files.is_empty() {
+        assert!(t0.elapsed() < T);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let (busy, _) = import_post(&d, "/v1/imports", r#"{"paths":["/tmp/b.txt"]}"#).await;
+    assert_eq!(busy, 409);
+    let (c, b) = import_post(&d, &format!("/v1/imports/{id}/cancel"), "{}").await;
+    assert_eq!(c, 200, "{b}");
+    let s = import_wait(&d, &id).await;
+    assert_eq!(s.state, ImportState::Cancelled);
+    // The slot is free again.
+    let (again, _) = import_post(&d, "/v1/imports", r#"{"paths":["/tmp/b.txt"]}"#).await;
+    assert_eq!(again, 202);
+    d.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn import_process_dying_without_a_result_is_reported_failed_not_hung() {
+    use docket_proto::import::{ImportFileState, ImportState};
+    let mut d = start_import_daemon(
+        r#"
+echo '{"event":"validated","files":[{"name":"a.txt","status":"accepted"}]}'
+exit 1
+"#,
+    )
+    .await;
+    let (_, body) = import_post(&d, "/v1/imports", r#"{"paths":["/tmp/a.txt"]}"#).await;
+    let s = import_wait(&d, &import_id(&body)).await;
+    assert_eq!(s.state, ImportState::Failed);
+    assert!(s.message.as_deref().unwrap_or("").contains("stopped unexpectedly"));
+    assert_eq!(s.files[0].state, ImportFileState::Failed);
+    d.stop().await;
 }

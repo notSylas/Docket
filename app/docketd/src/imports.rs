@@ -1,0 +1,472 @@
+//! Native document import: spawn `docket import-run` (one subprocess per
+//! import, so the question-answering worker is never blocked), read its
+//! JSON-lines events and expose them as a pollable status.
+//!
+//! The subprocess reuses the ingestion pipeline; this module only validates the
+//! request shape, supervises the process and translates events. Absolute paths
+//! go to the subprocess through a private manifest file and never come back.
+
+use crate::config::Config;
+use docket_proto::import::{
+    ImportFile, ImportFileState, ImportState, ImportStatus, MAX_IMPORT_FILES, MAX_IMPORT_PATH_BYTES,
+};
+use serde::Deserialize;
+use std::collections::{HashMap, VecDeque};
+use std::path::PathBuf;
+use std::process::Stdio;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::process::Command;
+use tracing::{info, warn};
+
+const RETAINED: usize = 16;
+const KILL_AFTER: Duration = Duration::from_secs(15);
+const MAX_EVENT_BYTES: usize = 64 * 1024;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum StartError {
+    /// Another import is still running.
+    Busy,
+    /// The request is malformed (one fixed message, no value echoed).
+    Invalid,
+    /// The import process could not be started.
+    Spawn,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum CancelOutcome {
+    NotFound,
+    Accepted,
+    Already(ImportState),
+}
+
+struct Job {
+    status: ImportStatus,
+    pid: Option<u32>,
+    cancel: bool,
+    /// Indices into `status.files` of the accepted files, in processing order.
+    accepted: Vec<usize>,
+}
+
+#[derive(Default)]
+struct Inner {
+    active: Option<String>,
+    jobs: HashMap<String, Job>,
+    order: VecDeque<String>,
+    next: u64,
+}
+
+#[derive(Clone)]
+pub struct Imports {
+    inner: Arc<Mutex<Inner>>,
+    cfg: Arc<Config>,
+    boot: u64,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "event", rename_all = "snake_case")]
+enum Event {
+    Validated {
+        files: Vec<EvFile>,
+    },
+    File {
+        phase: String,
+        index: usize,
+        #[serde(default)]
+        status: Option<String>,
+        #[serde(default)]
+        reason: Option<String>,
+        #[serde(default)]
+        message: Option<String>,
+        #[serde(default)]
+        chunks: u64,
+    },
+    Finished {
+        status: String,
+        #[serde(default)]
+        source_id: Option<String>,
+    },
+    Error {
+        #[serde(default)]
+        message: Option<String>,
+    },
+}
+
+#[derive(Deserialize)]
+struct EvFile {
+    name: String,
+    status: String,
+    #[serde(default)]
+    reason: Option<String>,
+    #[serde(default)]
+    message: Option<String>,
+}
+
+/// Names are shown to people; keep them short and free of control characters.
+fn clean(s: &str, max: usize) -> String {
+    s.chars()
+        .filter(|c| !c.is_control())
+        .take(max)
+        .collect::<String>()
+}
+
+fn valid_path(p: &str) -> bool {
+    !p.is_empty()
+        && p.len() <= MAX_IMPORT_PATH_BYTES
+        && !p.contains('\0')
+        && std::path::Path::new(p).is_absolute()
+}
+
+impl Imports {
+    pub fn new(cfg: &Config, boot: u64) -> Self {
+        Self {
+            inner: Arc::default(),
+            cfg: Arc::new(cfg.clone()),
+            boot,
+        }
+    }
+
+    pub fn status(&self, id: &str) -> Option<ImportStatus> {
+        self.inner
+            .lock()
+            .ok()?
+            .jobs
+            .get(id)
+            .map(|j| j.status.clone())
+    }
+
+    /// Validate the request shape and start the subprocess.
+    pub async fn start(&self, paths: Vec<String>) -> Result<String, StartError> {
+        if paths.is_empty() || paths.len() > MAX_IMPORT_FILES || !paths.iter().all(|p| valid_path(p))
+        {
+            return Err(StartError::Invalid);
+        }
+        let id = {
+            let mut g = self.inner.lock().map_err(|_| StartError::Spawn)?;
+            if g.active.is_some() {
+                return Err(StartError::Busy);
+            }
+            g.next += 1;
+            let id = format!("imp_{:08x}_{:04x}", self.boot, g.next);
+            g.active = Some(id.clone());
+            g.jobs.insert(
+                id.clone(),
+                Job {
+                    status: ImportStatus {
+                        import_id: id.clone(),
+                        state: ImportState::Validating,
+                        files: vec![],
+                        source_id: None,
+                        message: None,
+                        done: 0,
+                        total: paths.len() as u64,
+                    },
+                    pid: None,
+                    cancel: false,
+                    accepted: vec![],
+                },
+            );
+            g.order.push_back(id.clone());
+            while g.order.len() > RETAINED {
+                if let Some(old) = g.order.pop_front() {
+                    if g.active.as_deref() != Some(&old) {
+                        g.jobs.remove(&old);
+                    }
+                }
+            }
+            id
+        };
+        match self.spawn(&id, &paths).await {
+            Ok(()) => Ok(id),
+            Err(e) => {
+                self.fail(&id, "The import could not be started.");
+                Err(e)
+            }
+        }
+    }
+
+    async fn spawn(&self, id: &str, paths: &[String]) -> Result<(), StartError> {
+        let manifest = write_manifest(id, paths).map_err(|_| StartError::Spawn)?;
+        let Some((exe, args)) = self.cfg.import_cmd.split_first() else {
+            return Err(StartError::Spawn);
+        };
+        let mut cmd = Command::new(exe);
+        cmd.args(args)
+            .arg("--manifest")
+            .arg(&manifest)
+            .process_group(0)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true);
+        if let Some(d) = &self.cfg.data_dir {
+            cmd.env("DOCKET_DATA_DIR", d);
+        }
+        let mut child = cmd.spawn().map_err(|e| {
+            warn!(target: "docketd::import", error = %e, "import spawn failed");
+            let _ = std::fs::remove_file(&manifest);
+            StartError::Spawn
+        })?;
+        let pid = child.id();
+        if let Ok(mut g) = self.inner.lock() {
+            if let Some(j) = g.jobs.get_mut(id) {
+                j.pid = pid;
+            }
+        }
+        let stdout = child.stdout.take();
+        let stderr = child.stderr.take();
+        let this = self.clone();
+        let id = id.to_string();
+        tokio::spawn(async move {
+            if let Some(err) = stderr {
+                tokio::spawn(async move {
+                    let mut r = BufReader::new(err).lines();
+                    while let Ok(Some(line)) = r.next_line().await {
+                        info!(target: "import", "{line}");
+                    }
+                });
+            }
+            let mut finished = false;
+            if let Some(out) = stdout {
+                let mut r = BufReader::new(out);
+                let mut buf = Vec::new();
+                loop {
+                    buf.clear();
+                    match r.read_until(b'\n', &mut buf).await {
+                        Ok(0) | Err(_) => break,
+                        Ok(_) if buf.len() > MAX_EVENT_BYTES => continue,
+                        Ok(_) => {
+                            if let Ok(ev) = serde_json::from_slice::<Event>(&buf) {
+                                finished |= this.apply(&id, ev);
+                            }
+                        }
+                    }
+                }
+            }
+            let code = child.wait().await.ok().and_then(|s| s.code());
+            let _ = std::fs::remove_file(&manifest);
+            this.conclude(&id, finished, code);
+        });
+        Ok(())
+    }
+
+    fn fail(&self, id: &str, message: &str) {
+        if let Ok(mut g) = self.inner.lock() {
+            if let Some(j) = g.jobs.get_mut(id) {
+                j.status.state = ImportState::Failed;
+                j.status.message = Some(message.into());
+            }
+            if g.active.as_deref() == Some(id) {
+                g.active = None;
+            }
+        }
+    }
+
+    /// Apply one event; returns true when it was the final one.
+    fn apply(&self, id: &str, ev: Event) -> bool {
+        let Ok(mut g) = self.inner.lock() else {
+            return false;
+        };
+        let Some(job) = g.jobs.get_mut(id) else {
+            return false;
+        };
+        match ev {
+            Event::Validated { files } => {
+                job.status.files = files
+                    .into_iter()
+                    .map(|f| {
+                        let rejected = f.status != "accepted";
+                        ImportFile {
+                            name: clean(&f.name, 200),
+                            state: if rejected {
+                                ImportFileState::Rejected
+                            } else {
+                                ImportFileState::Queued
+                            },
+                            reason: f.reason.map(|r| clean(&r, 64)),
+                            message: f.message.map(|m| clean(&m, 300)),
+                            chunks: 0,
+                        }
+                    })
+                    .collect();
+                job.accepted = job
+                    .status
+                    .files
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, f)| f.state == ImportFileState::Queued)
+                    .map(|(i, _)| i)
+                    .collect();
+                job.status.total = job.status.files.len() as u64;
+                job.status.done = job.status.total - job.accepted.len() as u64;
+                if !job.cancel {
+                    job.status.state = ImportState::Ingesting;
+                }
+                false
+            }
+            Event::File {
+                phase,
+                index,
+                status,
+                reason,
+                message,
+                chunks,
+            } => {
+                let Some(&slot) = index.checked_sub(1).and_then(|i| job.accepted.get(i)) else {
+                    return false;
+                };
+                let f = &mut job.status.files[slot];
+                if phase == "start" {
+                    f.state = ImportFileState::Processing;
+                } else {
+                    f.state = match status.as_deref() {
+                        Some("ingested") => ImportFileState::Ingested,
+                        Some("unchanged") => ImportFileState::Unchanged,
+                        Some("skipped") => ImportFileState::Skipped,
+                        _ => ImportFileState::Failed,
+                    };
+                    f.reason = reason.map(|r| clean(&r, 64));
+                    f.message = message.map(|m| clean(&m, 300));
+                    f.chunks = chunks;
+                    job.status.done += 1;
+                }
+                false
+            }
+            Event::Finished { status, source_id } => {
+                job.status.source_id = source_id.map(|s| clean(&s, 100));
+                job.status.state = match status.as_str() {
+                    "succeeded" => ImportState::Succeeded,
+                    "partial" => ImportState::Partial,
+                    "cancelled" => ImportState::Cancelled,
+                    _ => ImportState::Failed,
+                };
+                true
+            }
+            Event::Error { message } => {
+                job.status.state = ImportState::Failed;
+                job.status.message = Some(
+                    message
+                        .map(|m| clean(&m, 300))
+                        .unwrap_or_else(|| "The import failed.".into()),
+                );
+                false
+            }
+        }
+    }
+
+    /// The subprocess ended. If it never sent a final event, say what happened.
+    fn conclude(&self, id: &str, finished: bool, code: Option<i32>) {
+        let Ok(mut g) = self.inner.lock() else { return };
+        if let Some(job) = g.jobs.get_mut(id) {
+            if !finished {
+                if job.cancel {
+                    job.status.state = ImportState::Cancelled;
+                } else if !job.status.state.is_terminal() {
+                    job.status.state = ImportState::Failed;
+                    job.status.message = Some(
+                        "The import stopped unexpectedly. Files already indexed are kept; try again."
+                            .into(),
+                    );
+                }
+            }
+            for f in &mut job.status.files {
+                if matches!(
+                    f.state,
+                    ImportFileState::Queued | ImportFileState::Processing
+                ) && job.status.state.is_terminal()
+                {
+                    f.state = ImportFileState::Failed;
+                    f.message = Some(if job.cancel {
+                        "Not imported: the import was cancelled.".into()
+                    } else {
+                        "Not imported: the import stopped before this file.".into()
+                    });
+                    f.reason = Some("not_processed".into());
+                }
+            }
+            job.pid = None;
+            info!(target: "docketd::import", state = ?job.status.state, ?code, "import finished");
+        }
+        if g.active.as_deref() == Some(id) {
+            g.active = None;
+        }
+    }
+
+    pub fn cancel(&self, id: &str) -> CancelOutcome {
+        let pid = {
+            let Ok(mut g) = self.inner.lock() else {
+                return CancelOutcome::NotFound;
+            };
+            let Some(job) = g.jobs.get_mut(id) else {
+                return CancelOutcome::NotFound;
+            };
+            if job.status.state.is_terminal() {
+                return CancelOutcome::Already(job.status.state);
+            }
+            if job.status.state == ImportState::Cancelling {
+                return CancelOutcome::Already(ImportState::Cancelling);
+            }
+            job.cancel = true;
+            job.status.state = ImportState::Cancelling;
+            job.pid
+        };
+        signal_group(pid, libc::SIGTERM);
+        let this = self.clone();
+        let id = id.to_string();
+        tokio::spawn(async move {
+            tokio::time::sleep(KILL_AFTER).await;
+            let pid = this
+                .inner
+                .lock()
+                .ok()
+                .and_then(|g| g.jobs.get(&id).and_then(|j| j.pid));
+            signal_group(pid, libc::SIGKILL);
+        });
+        CancelOutcome::Accepted
+    }
+
+    /// Stop whatever is running (daemon shutdown).
+    pub fn cancel_all(&self) {
+        let ids: Vec<String> = self
+            .inner
+            .lock()
+            .map(|g| g.active.iter().cloned().collect())
+            .unwrap_or_default();
+        for id in ids {
+            let _ = self.cancel(&id);
+        }
+    }
+}
+
+fn signal_group(pid: Option<u32>, sig: i32) {
+    if let Some(pid) = pid.and_then(|p| i32::try_from(p).ok()).filter(|p| *p > 1) {
+        // SAFETY: kill(2) on a process group this module created.
+        unsafe {
+            libc::kill(-pid, sig);
+        }
+    }
+}
+
+/// A private (0600) manifest in the temp directory; removed when the import ends.
+fn write_manifest(id: &str, paths: &[String]) -> std::io::Result<PathBuf> {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let seq = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let file = std::env::temp_dir().join(format!(
+        "docketd-{id}-{}-{seq}-{nanos:x}.json",
+        std::process::id()
+    ));
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&file)?;
+    f.write_all(serde_json::json!({ "paths": paths }).to_string().as_bytes())?;
+    Ok(file)
+}

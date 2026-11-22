@@ -11,6 +11,7 @@
 pub mod api;
 pub mod client;
 pub mod evidence;
+pub mod import;
 pub mod rpc;
 pub mod status;
 pub mod task;

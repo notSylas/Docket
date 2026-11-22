@@ -12,6 +12,8 @@ pub struct Config {
     pub socket_is_default: bool,
     /// Worker command and arguments (split on whitespace).
     pub worker_cmd: Vec<String>,
+    /// Command that imports chosen files (`docket import-run`); `--manifest FILE` is appended.
+    pub import_cmd: Vec<String>,
     /// Passed to the worker as `DOCKET_DATA_DIR` when set.
     pub data_dir: Option<PathBuf>,
     /// Limit for one `query.ask`.
@@ -85,6 +87,7 @@ fn env_usize(name: &str, default: usize) -> usize {
 
 impl Config {
     /// Variables: `DOCKET_WORKER_CMD` (default `docket worker`),
+    /// `DOCKET_IMPORT_CMD` (default: the worker command with `worker` replaced by `import-run`),
     /// `DOCKET_DATA_DIR`, `DOCKET_SOCKET` (override), `XDG_RUNTIME_DIR`,
     /// plus millisecond tuning knobs `DOCKET_ASK_TIMEOUT_MS`,
     /// `DOCKET_CALL_TIMEOUT_MS`, `DOCKET_STARTUP_TIMEOUT_MS`,
@@ -105,12 +108,24 @@ impl Config {
         if worker_cmd.is_empty() {
             return Err("DOCKET_WORKER_CMD is empty".into());
         }
+        let import_cmd: Vec<String> = match std::env::var("DOCKET_IMPORT_CMD") {
+            Ok(c) => c.split_whitespace().map(String::from).collect(),
+            Err(_) => {
+                let mut c = worker_cmd.clone();
+                match c.last_mut() {
+                    Some(last) if last == "worker" => *last = "import-run".into(),
+                    _ => c.push("import-run".into()),
+                }
+                c
+            }
+        };
         let evidence_timeout = env_ms_bounded("DOCKET_EVIDENCE_TIMEOUT_MS", 3_000, 100, 60_000)?;
         let health_interval = env_ms("DOCKET_HEALTH_INTERVAL_MS", 15_000);
         Ok(Self {
             socket,
             socket_is_default,
             worker_cmd,
+            import_cmd,
             data_dir: std::env::var_os("DOCKET_DATA_DIR").map(PathBuf::from),
             ask_timeout: env_ms("DOCKET_ASK_TIMEOUT_MS", 300_000),
             call_timeout: env_ms("DOCKET_CALL_TIMEOUT_MS", 15_000),

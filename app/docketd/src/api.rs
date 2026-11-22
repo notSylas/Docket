@@ -2,6 +2,7 @@
 
 use crate::config::Config;
 use crate::health::{self, HealthCache};
+use crate::imports::{self, Imports};
 use crate::tasks::{CancelOutcome, Grant, GrantLookup, Pull, Registry, SubmitError, Tasks};
 use crate::worker::{CallError, CallOpts, WorkerHandle};
 use axum::body::Bytes;
@@ -34,6 +35,8 @@ const MAX_BODY: usize = 64 * 1024;
 const MAX_QUESTION_CHARS: usize = 8_000;
 /// Worker feature (and client capability) for `POST /v1/evidence/get`.
 const EVIDENCE_FEATURE: &str = "evidence.v1";
+/// Capability for `POST /v1/imports` (native document import).
+const IMPORT_FEATURE: &str = "import.v1";
 /// A valid evidence request is two ids of at most 200 chars plus two digits.
 const MAX_EVIDENCE_BODY: usize = 8 * 1024;
 const MAX_EVIDENCE_ID_CHARS: usize = 200;
@@ -52,6 +55,7 @@ pub struct AppState {
     boot: u64,
     cfg: Arc<Config>,
     health: HealthCache,
+    imports: Imports,
 }
 
 impl AppState {
@@ -73,6 +77,7 @@ impl AppState {
             boot,
             cfg: Arc::new(cfg.clone()),
             health: HealthCache::default(),
+            imports: Imports::new(cfg, boot),
         }
     }
 
@@ -89,6 +94,10 @@ impl AppState {
             self.health.clone(),
             shutdown,
         ))
+    }
+
+    pub fn imports(&self) -> Imports {
+        self.imports.clone()
     }
 
     pub fn registry(&self) -> Arc<Registry> {
@@ -110,7 +119,10 @@ pub fn router(state: AppState) -> Router {
             .route("/v1/tasks", post(create_task).get(list_tasks))
             .route("/v1/tasks/{id}/events", get(task_events))
             .route("/v1/tasks/{id}/cancel", post(cancel_task))
-            .route("/v1/evidence/get", post(evidence_get));
+            .route("/v1/evidence/get", post(evidence_get))
+            .route("/v1/imports", post(create_import))
+            .route("/v1/imports/{id}", get(get_import))
+            .route("/v1/imports/{id}/cancel", post(cancel_import));
     }
     r.layer(DefaultBodyLimit::max(MAX_BODY))
         .layer(middleware::from_fn_with_state(state.clone(), request_id))
@@ -206,6 +218,9 @@ async fn status(State(st): State<AppState>) -> Json<StatusResponse> {
     }
     if st.tasks_enabled && meta.features.iter().any(|f| f == EVIDENCE_FEATURE) {
         capabilities.push(EVIDENCE_FEATURE.to_string());
+    }
+    if st.tasks_enabled {
+        capabilities.push(IMPORT_FEATURE.to_string());
     }
     Json(StatusResponse {
         service: "ok".into(),
@@ -880,4 +895,80 @@ mod evidence_tests {
             EvidenceResponse::WorkerUnavailable
         );
     }
+}
+
+// ---------------------------------------------------------------------------
+// POST /v1/imports, GET /v1/imports/{id}, POST /v1/imports/{id}/cancel
+// ---------------------------------------------------------------------------
+
+async fn create_import(
+    State(st): State<AppState>,
+    Extension(rid): Extension<RequestId>,
+    body: Bytes,
+) -> Response {
+    let Ok(req) = serde_json::from_slice::<docket_proto::import::ImportRequest>(&body) else {
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "bad_request",
+            "body must be {\"paths\": [absolute file paths]}",
+            &rid.0,
+        );
+    };
+    match st.imports.start(req.paths).await {
+        Ok(id) => (
+            StatusCode::ACCEPTED,
+            Json(docket_proto::import::ImportCreated { import_id: id }),
+        )
+            .into_response(),
+        Err(imports::StartError::Invalid) => api_error(
+            StatusCode::BAD_REQUEST,
+            "bad_request",
+            "choose between 1 and 200 files, each given as an absolute path",
+            &rid.0,
+        ),
+        Err(imports::StartError::Busy) => api_error(
+            StatusCode::CONFLICT,
+            "import_busy",
+            "another import is still running",
+            &rid.0,
+        ),
+        Err(imports::StartError::Spawn) => api_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "import_unavailable",
+            "the import could not be started",
+            &rid.0,
+        ),
+    }
+}
+
+async fn get_import(
+    State(st): State<AppState>,
+    Extension(rid): Extension<RequestId>,
+    Path(id): Path<String>,
+) -> Response {
+    match st.imports.status(&id) {
+        Some(s) => Json(s).into_response(),
+        None => api_error(StatusCode::NOT_FOUND, "not_found", "no such import", &rid.0),
+    }
+}
+
+async fn cancel_import(
+    State(st): State<AppState>,
+    Extension(rid): Extension<RequestId>,
+    Path(id): Path<String>,
+) -> Response {
+    use docket_proto::import::{ImportCancelResponse, ImportState};
+    let (accepted, state) = match st.imports.cancel(&id) {
+        imports::CancelOutcome::NotFound => {
+            return api_error(StatusCode::NOT_FOUND, "not_found", "no such import", &rid.0)
+        }
+        imports::CancelOutcome::Accepted => (true, ImportState::Cancelling),
+        imports::CancelOutcome::Already(s) => (false, s),
+    };
+    Json(ImportCancelResponse {
+        import_id: id,
+        state,
+        accepted,
+    })
+    .into_response()
 }

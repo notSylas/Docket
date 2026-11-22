@@ -4,6 +4,7 @@
 pub mod api;
 pub mod config;
 pub mod health;
+pub mod imports;
 pub mod socket;
 pub mod tasks;
 pub mod worker;
@@ -24,6 +25,7 @@ pub async fn serve(
     let state = api::AppState::new(&cfg, handle);
     let health = state.spawn_health(&cfg, stop_rx.clone());
     let registry = state.registry();
+    let imports = state.imports();
     let app = api::router(state);
     info!(target: "docketd", socket = %cfg.socket.display(), "listening");
     // On shutdown, cancel running tasks first (the worker is still supervised,
@@ -32,6 +34,7 @@ pub async fn serve(
     let shutdown = async move {
         shutdown.await;
         registry.cancel_all(docket_proto::task::CancelSource::Shutdown);
+        imports.cancel_all();
         registry
             .wait_all_finished(std::time::Duration::from_secs(10))
             .await;
