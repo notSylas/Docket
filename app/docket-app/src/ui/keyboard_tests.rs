@@ -224,3 +224,32 @@ fn enter_and_space_activate_the_focused_close_button() {
         assert!(closed_at.is_some(), "{activation:?} never activated Close");
     }
 }
+
+#[test]
+fn refusal_sentence_is_shown_once_and_nav_has_no_placeholder_destinations() {
+    let ctx = egui::Context::default();
+    Theme::Obsidian.apply(&ctx);
+    let mut a = app(&ctx);
+    a.messages = vec![
+        Message::User("Q".into()),
+        Message::Answer {
+            result: AskResult {
+                answer: "I don't know based on the available evidence.".into(),
+                abstained: true,
+                ..Default::default()
+            },
+            wall_s: 1.0,
+        },
+    ];
+    let text = super::tests::draw(&mut a, &ctx, [1280.0, 860.0], vec![]);
+    let text = super::tests::draw(&mut a, &ctx, [1280.0, 860.0], vec![]).max(text);
+    assert_eq!(
+        text.matches("I don't know based on the available evidence.")
+            .count(),
+        1,
+        "{text}"
+    );
+    for word in ["Planned", "Knowledge", "Investigations", "Activity"] {
+        assert!(!text.contains(word), "{word} must not appear: {text}");
+    }
+}

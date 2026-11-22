@@ -808,10 +808,14 @@ impl DocketApp {
         ui.add_space(12.0);
         let (_, order) = model::layout(&result.answer, &result.citations);
         if result.abstained {
-            ui.label(
-                RichText::new("I don't know based on the available evidence.").color(t.warning),
-            );
-            shell::prose(ui, &result.answer, t);
+            const STANDARD: &str = "I don't know based on the available evidence.";
+            if result.answer.trim().is_empty() || result.answer.trim() == STANDARD {
+                // The service's refusal is the standard sentence: say it once.
+                ui.label(RichText::new(STANDARD).color(t.warning));
+            } else {
+                ui.label(RichText::new(STANDARD).color(t.warning));
+                shell::prose(ui, &result.answer, t);
+            }
         } else {
             self.cited_prose(ui, idx, result, &order, t);
         }

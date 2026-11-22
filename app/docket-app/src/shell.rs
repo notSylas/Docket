@@ -172,14 +172,6 @@ impl Shell {
                     command = Some(cmd);
                 }
             }
-            ui.add_space(12.0);
-            for (name, glyph) in [
-                ("Knowledge", Icon::Library),
-                ("Investigations", Icon::Search),
-                ("Activity", Icon::Document),
-            ] {
-                planned_row(ui, name, glyph, t);
-            }
             ui.add_space(24.0);
             if row_button(ui, "Settings", "", self.settings_open, Icon::Settings, t).clicked() {
                 command = Some(Command::Settings);
@@ -351,8 +343,21 @@ pub fn caption(ui: &mut egui::Ui, text: impl Into<String>, t: Tokens) {
     ui.label(RichText::new(text.into()).size(13.0).color(t.secondary));
 }
 
-pub fn primary(ui: &mut egui::Ui, title: &str, enabled: bool, _t: Tokens) -> egui::Response {
-    ui.add_enabled(enabled, shadcn_egui::components::button::Button::new(title))
+pub fn primary(ui: &mut egui::Ui, title: &str, enabled: bool, t: Tokens) -> egui::Response {
+    if enabled {
+        return ui.add(shadcn_egui::components::button::Button::new(title));
+    }
+    // A disabled primary action stays legible: quiet outline in the secondary text
+    // color (4.5:1 or better) instead of a faded accent fill. It cannot be activated.
+    let response = ui.add(
+        egui::Button::new(RichText::new(title).color(t.secondary))
+            .fill(t.surface_secondary)
+            .stroke(egui::Stroke::new(1.0, t.border))
+            .corner_radius(crate::theme::radius::MD)
+            .sense(egui::Sense::hover()),
+    );
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, false, title));
+    response
 }
 
 #[derive(Clone, Copy)]
@@ -422,36 +427,6 @@ pub fn input_frame(t: Tokens) -> egui::Frame {
         .stroke(egui::Stroke::new(1.0, t.control))
         .corner_radius(6)
         .inner_margin(egui::Margin::symmetric(12, 8))
-}
-
-/// Planned destinations are readable labels, not actionable buttons.
-pub fn planned_row(ui: &mut egui::Ui, label: &str, glyph: Icon, t: Tokens) {
-    let (rect, response) =
-        ui.allocate_exact_size(egui::vec2(ui.available_width(), 38.0), egui::Sense::hover());
-    response.widget_info(|| {
-        egui::WidgetInfo::labeled(egui::Role::Label, true, format!("{label} (planned)"))
-    });
-    icon(
-        ui.painter(),
-        rect.left_center() + egui::vec2(18.0, 0.0),
-        glyph,
-        t.disabled,
-    );
-    ui.painter().text(
-        rect.left_center() + egui::vec2(32.0, 0.0),
-        egui::Align2::LEFT_CENTER,
-        label,
-        egui::FontId::proportional(14.0),
-        t.disabled,
-    );
-    ui.painter().text(
-        rect.right_center(),
-        egui::Align2::RIGHT_CENTER,
-        "Planned",
-        egui::FontId::proportional(10.0),
-        t.disabled,
-    );
-    response.on_hover_text("Planned destination");
 }
 
 pub fn modal_frame(t: Tokens) -> egui::Frame {

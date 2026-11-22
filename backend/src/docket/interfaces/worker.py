@@ -69,6 +69,15 @@ PROTOCOL_VERSION = 1
 FEATURES = ["health.v1", "sources.counts.v1", "ask.meta.v1", "evidence.v1"]
 EXCERPT_CHARS = 400
 
+def excerpt_text(text: object) -> str:
+    """The cached answer-time excerpt: line structure kept (a CSV header and row,
+    a list), runs of spaces collapsed, blank lines dropped, bounded. The
+    evidence reader's comparison normalises both sides, so this never changes
+    what counts as a textual match."""
+    lines = [" ".join(line.split()) for line in str(text).splitlines()]
+    return "\n".join(line for line in lines if line)[:EXCERPT_CHARS]
+
+
 Notify = Callable[[str, dict], None]
 Method = Callable[[dict, Notify], Any]
 
@@ -234,8 +243,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
             text = context.resolver.resolve(chunk_id).text
         except Exception:  # noqa: BLE001 -- an unresolvable chunk still has a label
             return ""
-        text = " ".join(str(text).split())
-        return text[:EXCERPT_CHARS]
+        return excerpt_text(text)
 
     def query_ask(params: dict, notify: Notify) -> dict:
         question = params.get("question")
