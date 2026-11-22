@@ -9,6 +9,7 @@
 //! without touching the protocol or daemon.
 
 mod backend;
+mod components;
 mod evidence;
 mod model;
 mod shell;
@@ -16,10 +17,21 @@ mod status_view;
 mod theme;
 mod ui;
 
+/// `DOCKET_APP_SIZE=WIDTHxHEIGHT` overrides the first window size (screenshots and layout checks only).
+fn initial_size() -> [f32; 2] {
+    std::env::var("DOCKET_APP_SIZE")
+        .ok()
+        .and_then(|v| {
+            let (w, h) = v.split_once('x')?;
+            Some([w.parse().ok()?, h.parse().ok()?])
+        })
+        .unwrap_or([1440.0, 900.0])
+}
+
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
-            .with_inner_size([1440.0, 900.0])
+            .with_inner_size(initial_size())
             .with_min_inner_size([640.0, 420.0])
             .with_app_id("docket")
             .with_title("Docket"),

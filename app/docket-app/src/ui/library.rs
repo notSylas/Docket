@@ -108,12 +108,7 @@ impl DocketApp {
         ui.horizontal_wrapped(|ui| {
             let width =
                 (ui.available_width() - 16.0).clamp(120.0, if compact { 210.0 } else { 300.0 });
-            ui.add(
-                egui::TextEdit::singleline(&mut self.library.filter)
-                    .hint_text("Find a source…")
-                    .desired_width(width)
-                    .frame(shell::input_frame(t)),
-            );
+            components::search_field(ui, &mut self.library.filter, "Find a source…", width, t);
             if !self.library.filter.is_empty() && ui.button("Clear filter").clicked() {
                 self.library.filter.clear();
             }
@@ -222,9 +217,9 @@ impl DocketApp {
             .cloned()
             .collect();
         if sources.is_empty() {
-            ui.heading("No matching sources");
-            shell::caption(
+            components::empty_state(
                 ui,
+                "No matching sources",
                 "Try a different name or clear the filter. Your question scope is unchanged.",
                 t,
             );
@@ -241,30 +236,31 @@ impl DocketApp {
                 } else {
                     tone_color(sv.tone, t)
                 };
-                if ui
-                    .add_sized(
-                        [ui.available_width(), 38.0],
-                        egui::Button::new(RichText::new(&source.display_name).strong())
-                            .right_text(RichText::new("Details").small().color(t.secondary))
-                            .wrap()
-                            .selected(selected),
-                    )
-                    .clicked()
-                {
-                    self.library.selected = Some(source.id.clone());
-                }
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(
-                        RichText::new(if old {
-                            format!("Last reported: {}", sv.readiness)
-                        } else {
-                            sv.readiness.clone()
-                        })
-                        .size(12.0)
-                        .color(tone),
-                    );
+                let frame = components::card_selected(t, selected).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(&source.display_name).size(16.0).strong(),
+                            )
+                            .wrap(),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            components::pill(
+                                ui,
+                                &if old {
+                                    format!("Last reported: {}", sv.readiness)
+                                } else {
+                                    sv.readiness.clone()
+                                },
+                                tone,
+                                t,
+                            );
+                        });
+                    });
                     if scoped {
-                        shell::caption(
+                        ui.add_space(components::space::XS);
+                        components::chip(
                             ui,
                             if self.scope_unavailable() {
                                 "Selected scope · unavailable"
@@ -274,23 +270,33 @@ impl DocketApp {
                             t,
                         );
                     }
+                    if let Some(line) = sv.counts_line.as_ref().or(sv.legacy_detail.as_ref()) {
+                        ui.add_space(components::space::XS);
+                        shell::caption(ui, line, t);
+                    }
+                    for anomaly in &sv.anomalies {
+                        ui.add(egui::Label::new(RichText::new(anomaly).color(t.warning)).wrap());
+                    }
+                    if inline && selected {
+                        ui.add_space(components::space::SM);
+                        egui::Frame::new()
+                            .fill(t.surface)
+                            .inner_margin(12)
+                            .corner_radius(components::RADIUS_CONTROL)
+                            .show(ui, |ui| self.library_detail(ui, &source, t));
+                    }
                 });
-                if let Some(line) = sv.counts_line.as_ref().or(sv.legacy_detail.as_ref()) {
-                    shell::caption(ui, line, t);
+                let click = ui
+                    .interact(
+                        frame.response.rect,
+                        frame.response.id.with("select"),
+                        egui::Sense::click(),
+                    )
+                    .on_hover_cursor(egui::CursorIcon::PointingHand);
+                if click.clicked() {
+                    self.library.selected = Some(source.id.clone());
                 }
-                for anomaly in &sv.anomalies {
-                    ui.add(egui::Label::new(RichText::new(anomaly).color(t.warning)).wrap());
-                }
-                if inline && selected {
-                    egui::Frame::new()
-                        .fill(t.surface)
-                        .inner_margin(12)
-                        .corner_radius(6)
-                        .show(ui, |ui| self.library_detail(ui, &source, t));
-                }
-                ui.add_space(8.0);
-                ui.separator();
-                ui.add_space(8.0);
+                ui.add_space(components::space::SM);
             });
         }
     }
@@ -303,17 +309,32 @@ impl DocketApp {
             .and_then(|id| self.src.list.iter().find(|s| &s.id == id))
             .cloned();
         if let Some(source) = selected {
-            self.library_detail(ui, &source, t);
+            components::card(t).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                self.library_detail(ui, &source, t)
+            });
         } else if self.library.selected.is_some() {
             ui.heading("Source unavailable");
             shell::caption(ui, "This source is no longer in the reported library. Choose another source to inspect. Your question scope has not been widened.", t);
         } else {
-            ui.heading("Source details");
-            shell::caption(
-                ui,
-                "Select a source to review readiness and choose it for your next question.",
-                t,
-            );
+            components::card(t).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.heading("Source details");
+                shell::caption(
+                    ui,
+                    "Select a source to review readiness and choose it for your next question.",
+                    t,
+                );
+                ui.add_space(components::space::MD);
+                components::section_label(ui, "WHAT YOU CAN DO HERE", t);
+                for line in [
+                    "Check that a source is Ready before asking about it.",
+                    "Use a source for your next question, or ask about it directly.",
+                    "Refresh sources to see changes made with the Docket command line.",
+                ] {
+                    shell::caption(ui, format!("•  {line}"), t);
+                }
+            });
         }
     }
 

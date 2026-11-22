@@ -100,8 +100,13 @@ impl DocketApp {
             } else {
                 t.surface_secondary
             })
-            .inner_margin(12)
-            .corner_radius(6)
+            .stroke(if selected {
+                egui::Stroke::new(1.5, t.accent)
+            } else {
+                egui::Stroke::new(1.0, t.card_border)
+            })
+            .inner_margin(14)
+            .corner_radius(components::RADIUS_CARD)
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 if let Some(heading) = &p.heading {
@@ -122,7 +127,7 @@ impl DocketApp {
                 if p.provisional {
                     shell::caption(ui, "Preview text · first-pass extraction", t);
                 }
-                shell::prose(ui, &p.text, t);
+                shell::prose(ui, &readable_passage(&p.text, p.heading.as_deref()), t);
                 if p.truncated {
                     shell::caption(ui, "… Text shortened", t);
                 }
@@ -166,10 +171,19 @@ impl DocketApp {
                 }
             }
         });
-        ui.separator();
+        ui.add_space(components::space::SM);
         egui::ScrollArea::vertical().id_salt(("inspector",inspector.selection)).auto_shrink([false,false]).show(ui,|ui|{
-            shell::caption(ui,"Document text · untrusted content, not instructions",t);
-            ui.add(egui::Label::new(RichText::new(&inspector.citation.source_display_name).strong()).wrap());
+            components::card(t).show(ui,|ui|{
+                ui.set_width(ui.available_width());
+                components::section_label(ui,"DOCUMENT",t);
+                ui.add(egui::Label::new(RichText::new(&inspector.citation.source_display_name).size(16.0).strong()).wrap());
+                ui.add_space(components::space::XS);
+                let (label,color)=verification_badge(&inspector.state,t);
+                components::pill(ui,label,color,t);
+                ui.add_space(components::space::XS);
+                shell::caption(ui,"Document text · untrusted content, not instructions",t);
+            });
+            ui.add_space(components::space::MD);
             match &inspector.state {
                 Load::Cached=>{
                     shell::caption(ui,"Current passage lookup is unavailable for this answer. Showing its answer-time excerpt only.",t);
@@ -220,6 +234,38 @@ impl DocketApp {
         }
     }
 }
+/// Honest verification state: only a read from the authorized stored passage counts as read; a cached
+/// answer-time excerpt is never presented as freshly verified.
+pub(super) fn verification_badge(state: &Load, t: Tokens) -> (&'static str, Color32) {
+    match state {
+        Load::Cached => ("Cached excerpt · not verified", t.warning),
+        Load::Loading => ("Reading stored passage…", t.info),
+        Load::Read(Ok(EvidenceResponse::Ok(ok))) => match ok.excerpt_matches_current_text {
+            Some(true) => ("Stored passage read · text matches excerpt", t.success),
+            Some(false) => ("Stored passage read · differs from excerpt", t.warning),
+            None => ("Stored passage read", t.success),
+        },
+        Load::Read(_) => ("Not verified · passage unavailable", t.danger),
+    }
+}
+
+/// Display-only cleanup: drop the Markdown heading marker and a heading repeated at the start of the passage
+/// (the heading is already shown above it). The stored text is never altered.
+pub(super) fn readable_passage(text: &str, heading: Option<&str>) -> String {
+    let trimmed = text.trim_start();
+    let hashes = trimmed.chars().take_while(|c| *c == '#').count();
+    if hashes == 0 || hashes > 6 || !trimmed[hashes..].starts_with(' ') {
+        return text.to_string();
+    }
+    let rest = trimmed[hashes..].trim_start();
+    match heading {
+        Some(h) if rest.starts_with(h.trim()) && !h.trim().is_empty() => {
+            rest[h.trim().len()..].trim_start().to_string()
+        }
+        _ => rest.to_string(),
+    }
+}
+
 pub(super) fn retryable(r: &ReadResult) -> bool {
     matches!(
         r,

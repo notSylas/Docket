@@ -1,4 +1,5 @@
 use crate::backend::{Backend, Event};
+use crate::components;
 use crate::model::{self, Connection, Message, Pending, Segment};
 use crate::shell::{self, Command, Destination, Shell};
 use crate::status_view::{
@@ -53,6 +54,10 @@ pub struct DocketApp {
     focus_input: bool,
     /// `DOCKET_APP_AUTOASK`: ask once as soon as the service is ready (smoke tests).
     auto_ask: Option<String>,
+    /// `DOCKET_APP_AUTOCITE`: open the first citation of the first answer (screenshots, smoke tests).
+    auto_cite: bool,
+    /// `DOCKET_APP_SHOT=file.ppm` (+ `DOCKET_APP_SHOT_AFTER` seconds): write this window's own framebuffer, then exit.
+    shot: Option<(PathBuf, f64, bool)>,
 }
 
 fn dot(ui: &mut egui::Ui, color: Color32) {
@@ -78,7 +83,9 @@ fn chip_label(chip: &Chip) -> String {
 }
 
 fn draw_chip(ui: &mut egui::Ui, chip: &Chip, t: Tokens) {
-    let label = RichText::new(chip_label(chip))
+    // The tone marker is part of the label, so the chip stays one control that wraps as a unit and the
+    // state is never conveyed by color alone (the words carry it).
+    let label = RichText::new(format!("\u{2022} {}", chip_label(chip)))
         .size(12.0)
         .color(if chip.stale {
             t.secondary
@@ -158,11 +165,22 @@ fn answer_meta_lines(ui: &mut egui::Ui, m: &status_view::AnswerMeta, t: Tokens) 
 
 impl DocketApp {
     pub fn new(cc: &eframe::CreationContext<'_>, socket: PathBuf) -> Self {
-        Theme::Obsidian.apply(&cc.egui_ctx);
+        // Presentation-only start-up overrides for screenshots and smoke tests; never persisted.
+        let theme = match std::env::var("DOCKET_APP_THEME").ok().as_deref() {
+            Some("porcelain") => Theme::Porcelain,
+            Some(_) => Theme::Obsidian,
+            None => Theme::load(),
+        };
+        theme.apply(&cc.egui_ctx);
+        let mut shell = Shell::default();
+        shell.theme = theme;
+        if std::env::var("DOCKET_APP_VIEW").as_deref() == Ok("library") {
+            shell.destination = Destination::Library;
+        }
         let mut backend = Backend::new(socket, cc.egui_ctx.clone());
         backend.start();
         Self {
-            shell: Shell::default(),
+            shell,
             library: library::LibraryState::default(),
             backend,
             conn: Connection::default(),
@@ -187,6 +205,14 @@ impl DocketApp {
             auto_ask: std::env::var("DOCKET_APP_AUTOASK")
                 .ok()
                 .filter(|q| !q.trim().is_empty()),
+            auto_cite: std::env::var("DOCKET_APP_AUTOCITE").is_ok(),
+            shot: std::env::var("DOCKET_APP_SHOT").ok().map(|p| {
+                let after = std::env::var("DOCKET_APP_SHOT_AFTER")
+                    .ok()
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or(8.0);
+                (PathBuf::from(p), after, false)
+            }),
         }
     }
 
@@ -536,17 +562,7 @@ impl DocketApp {
         ui.horizontal_wrapped(|ui| {
             for chip in &self.view.chips {
                 draw_chip(ui, chip, t);
-                // A generic vertical separator fills the available row height.
-                // Bound it so wrapped rows cannot stretch and center labels
-                // outside this small status viewport.
-                let (r, _) = ui.allocate_exact_size(egui::vec2(8.0, 24.0), egui::Sense::hover());
-                ui.painter().line_segment(
-                    [
-                        r.center_top() + egui::vec2(0.0, 2.0),
-                        r.center_bottom() - egui::vec2(0.0, 2.0),
-                    ],
-                    egui::Stroke::new(1.0, t.border),
-                );
+                ui.add_space(6.0);
             }
             match self.last_latency {
                 Some(s) => ui.label(format!("Last answer: {s:.1} s")),
@@ -839,8 +855,14 @@ impl DocketApp {
                                 if focused { 2.0 } else { 1.0 },
                                 if focused { t.focus } else { t.control },
                             ))
-                            .corner_radius(12)
-                            .inner_margin(10)
+                            .corner_radius(14)
+                            .inner_margin(12)
+                            .shadow(egui::Shadow {
+                                offset: [0, 2],
+                                blur: 10,
+                                spread: 0,
+                                color: Color32::from_black_alpha(if t.is_dark { 90 } else { 22 }),
+                            })
                             .show(ui, |ui| {
                                 let send_shortcut = !self.shell.modal_open()
                                     && ui.ctx().memory(|m| {
@@ -875,17 +897,28 @@ impl DocketApp {
                                 }
                                 ui.horizontal(|ui| {
                                     let scope = format!("Next scope: {}", self.scope_name());
-                                    let label = ui.add_sized(
-                                        [(ui.available_width() - 80.0).max(40.0), 20.0],
-                                        egui::Label::new(
-                                            RichText::new(&scope).small().color(t.secondary),
-                                        )
-                                        .truncate(),
+                                    ui.with_layout(
+                                        egui::Layout::right_to_left(egui::Align::Center),
+                                        |ui| {
+                                            if ui.small_button("Change").clicked() {
+                                                self.shell_command(Command::Library, ui.ctx());
+                                            }
+                                            ui.with_layout(
+                                                egui::Layout::left_to_right(egui::Align::Center),
+                                                |ui| {
+                                                    let label = ui.add(
+                                                        egui::Label::new(
+                                                            RichText::new(&scope)
+                                                                .small()
+                                                                .color(t.secondary),
+                                                        )
+                                                        .truncate(),
+                                                    );
+                                                    label.on_hover_text(scope);
+                                                },
+                                            );
+                                        },
                                     );
-                                    label.on_hover_text(scope);
-                                    if ui.small_button("Change").clicked() {
-                                        self.shell_command(Command::Library, ui.ctx());
-                                    }
                                 });
                                 ui.horizontal(|ui| {
                                     let label = if pending && !self.active_tasks {
@@ -958,16 +991,33 @@ impl DocketApp {
                         ui.set_width(width);
                         if self.messages.is_empty() && self.asking.is_none() {
                             ui.add_space(24.0);
-                            ui.heading("A question is a good place to start.");
-                            ui.add_space(8.0);
-                            shell::prose(ui, "Ask across your sources, then follow the citations to the excerpts returned with your answer.", t);
-                            if ui.button("Browse Library").clicked() { self.shell_command(Command::Library, ui.ctx()); }
+                            components::card(t).show(ui, |ui| {
+                                ui.set_width(ui.available_width());
+                                ui.add_space(components::space::SM);
+                                ui.heading("A question is a good place to start.");
+                                ui.add_space(8.0);
+                                shell::prose(ui, "Ask across your sources, then follow the citations to the excerpts returned with your answer.", t);
+                                ui.add_space(components::space::MD);
+                                ui.horizontal_wrapped(|ui| {
+                                    if shell::primary(ui, "Browse Library", true, t).clicked() { self.shell_command(Command::Library, ui.ctx()); }
+                                    shell::caption(ui, format!("Asking: {}", self.scope_name()), t);
+                                });
+                                ui.add_space(components::space::LG);
+                                components::section_label(ui, "TRY ASKING (fills the box; nothing is sent)", t);
+                                ui.add_space(components::space::XS);
+                                for example in ["Summarize the key terms of a contract in my library", "Compare the payment terms in two documents", "Find a specific figure and show where it comes from"] {
+                                    if ui.add(egui::Button::new(RichText::new(example).color(t.accent)).wrap()).clicked() {
+                                        self.input = example.to_string();
+                                        self.focus_input = true;
+                                    }
+                                }
+                            });
                         }
                         let msgs = std::mem::take(&mut self.messages);
                         for (i, message) in msgs.iter().enumerate() {
                             ui.push_id(("message", i), |ui| match message {
                                 Message::User(q) => self.question_view(ui, i, q, t),
-                                Message::Answer { result, wall_s } => self.answer_card(ui, i, result, *wall_s),
+                                Message::Answer { result, wall_s } => { let t = self.shell.theme.tokens(); components::card(t).show(ui, |ui| { ui.set_width(ui.available_width()); self.answer_card(ui, i, result, *wall_s) }); },
                                 Message::Cancelled => { shell::response_heading(ui, "Stopped", t); shell::caption(ui, model::STOPPED_TITLE, t); shell::caption(ui, model::STOPPED_NOTE, t); }
                                 Message::Discarded => { shell::response_heading(ui, "Response discarded after Stop", t); shell::caption(ui, "The answer completed before cancellation was confirmed. Its text was discarded. Docket cannot confirm that the language model stopped generating.", t); }
                                 Message::Error(error) => { shell::response_heading(ui, "Answer unavailable", t); ui.add(egui::Label::new(RichText::new(error).color(t.danger)).wrap()); shell::caption(ui, "Your next draft is kept. Review the local service or edit your question, then try again.", t); }
@@ -1068,6 +1118,37 @@ impl DocketApp {
             && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
         {
             self.close_inspector();
+        }
+        if let Some((path, after, requested)) = &mut self.shot {
+            if !*requested && self.epoch.elapsed().as_secs_f64() >= *after {
+                *requested = true;
+                let path = path.clone();
+                ctx.request_screenshot(move |img| {
+                    use std::io::Write;
+                    let [w, h] = img.size;
+                    let mut out = format!("P6\n{w} {h}\n255\n").into_bytes();
+                    for px in &img.pixels {
+                        out.extend_from_slice(&[px.r(), px.g(), px.b()]);
+                    }
+                    if let Ok(mut f) = std::fs::File::create(&path) {
+                        let _ = f.write_all(&out);
+                    }
+                    std::process::exit(0);
+                });
+            }
+            ctx.request_repaint_after(std::time::Duration::from_millis(250));
+        }
+        if self.auto_cite && self.inspector.is_none() {
+            let first = self.messages.iter().enumerate().find_map(|(i, m)| match m {
+                Message::Answer { result, .. } if !result.citations.is_empty() => {
+                    Some((i, result.citations[0].clone()))
+                }
+                _ => None,
+            });
+            if let Some((i, citation)) = first {
+                self.auto_cite = false;
+                self.open_inspector(i, 0, citation, egui::Id::NULL);
+            }
         }
         let t = self.shell.theme.tokens();
         let compact = Shell::compact(ctx.content_rect().width());
@@ -1215,6 +1296,8 @@ mod tests {
             open_cite: None,
             focus_input: false,
             auto_ask: None,
+            auto_cite: false,
+            shot: None,
         }
     }
     pub(super) fn draw(

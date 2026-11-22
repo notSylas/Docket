@@ -98,6 +98,7 @@ impl Shell {
             Command::Library => self.destination = Destination::Library,
             Command::Theme => {
                 self.theme = self.theme.other();
+                self.theme.save();
                 self.theme.apply(ctx);
             }
             Command::Settings => self.open(ctx, false),
@@ -145,6 +146,9 @@ impl Shell {
         let t = self.theme.tokens();
         let mut command = None;
         egui::ScrollArea::vertical().show(ui, |ui| {
+            // Navigation rows are quiet: selection and hover carry state, not a border on every row.
+            ui.visuals_mut().widgets.inactive.bg_stroke = egui::Stroke::NONE;
+            ui.visuals_mut().widgets.inactive.weak_bg_fill = egui::Color32::TRANSPARENT;
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 let (r, _) = ui.allocate_exact_size(egui::vec2(30.0, 32.0), egui::Sense::hover());
@@ -316,11 +320,11 @@ impl Shell {
                         for theme in [Theme::Obsidian, Theme::Porcelain] {
                             if ui.add_sized([ui.available_width(), 48.0], egui::Button::new(theme.name())
                                 .right_text(if self.theme == theme { "Selected" } else { "" }).selected(self.theme == theme)).clicked() {
-                                self.theme = theme; theme.apply(ctx);
+                                self.theme = theme; theme.save(); theme.apply(ctx);
                             }
                         }
                         ui.add_space(12.0);
-                        caption(ui, "Theme applies to this window. It is not saved after restart.", t);
+                        caption(ui, "Your choice is remembered on this computer and used the next time Docket opens.", t);
                         ui.separator();
                         caption(ui, "Ctrl K · Commands\nCtrl 1 / Ctrl 2 · Assistant / Library\nCtrl Shift T · Switch theme\nCtrl Shift X · Stop (when supported)\nEnter · New line\nCtrl Enter · Ask from composer\nEsc · Close dialog", t);
                     });

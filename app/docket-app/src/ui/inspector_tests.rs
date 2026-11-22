@@ -211,3 +211,43 @@ fn repeated_citation_activation_is_idempotent_without_duplicate_reads() {
     assert_eq!(i.generation, 42);
     assert!(matches!(i.state, Load::Loading));
 }
+
+#[test]
+fn passage_display_drops_markdown_marker_and_repeated_heading_only() {
+    use super::inspector::readable_passage;
+    assert_eq!(
+        readable_passage(
+            "## Fees and payment The monthly fee is USD 12,400.",
+            Some("Fees and payment")
+        ),
+        "The monthly fee is USD 12,400."
+    );
+    assert_eq!(
+        readable_passage("## Other title Body", Some("Fees")),
+        "Other title Body"
+    );
+    assert_eq!(
+        readable_passage("Plain text # not a heading", None),
+        "Plain text # not a heading"
+    );
+    assert_eq!(readable_passage("#hashtag stays", None), "#hashtag stays");
+    assert_eq!(readable_passage("####### seven", None), "####### seven");
+}
+
+#[test]
+fn cached_or_failed_evidence_never_reads_as_verified() {
+    use super::inspector::{verification_badge, Load};
+    for theme in [
+        crate::theme::Theme::Obsidian,
+        crate::theme::Theme::Porcelain,
+    ] {
+        let t = theme.tokens();
+        let (cached, color) = verification_badge(&Load::Cached, t);
+        assert!(cached.contains("not verified") && color == t.warning);
+        let (loading, _) = verification_badge(&Load::Loading, t);
+        assert!(!loading.to_lowercase().contains("verified"));
+        let (failed, color) =
+            verification_badge(&Load::Read(Err(crate::evidence::ReadError::Timeout)), t);
+        assert!(failed.starts_with("Not verified") && color == t.danger);
+    }
+}

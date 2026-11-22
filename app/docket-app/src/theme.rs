@@ -32,11 +32,59 @@ pub struct Tokens {
     pub danger: Color32,
     pub info: Color32,
     pub evidence: Color32,
+    /// Raised card surface and its hairline border.
+    pub card: Color32,
+    pub card_border: Color32,
+    pub is_dark: bool,
 }
 fn rgb(hex: u32) -> Color32 {
     Color32::from_rgb((hex >> 16) as u8, (hex >> 8) as u8, hex as u8)
 }
 impl Theme {
+    fn key(self) -> &'static str {
+        match self {
+            Self::Obsidian => "obsidian",
+            Self::Porcelain => "porcelain",
+        }
+    }
+    /// Where the remembered appearance lives: `DOCKET_UI_PREFS`, else the user config directory. Presentation only.
+    fn pref_path() -> Option<std::path::PathBuf> {
+        if let Some(p) = std::env::var_os("DOCKET_UI_PREFS") {
+            return Some(p.into());
+        }
+        let base = std::env::var_os("XDG_CONFIG_HOME")
+            .map(std::path::PathBuf::from)
+            .or_else(|| {
+                std::env::var_os("HOME").map(|h| std::path::Path::new(&h).join(".config"))
+            })?;
+        Some(base.join("docket").join("ui-theme"))
+    }
+    pub fn load_from(path: &std::path::Path) -> Self {
+        match std::fs::read_to_string(path).ok().as_deref().map(str::trim) {
+            Some("porcelain") => Self::Porcelain,
+            _ => Self::Obsidian,
+        }
+    }
+    pub fn save_to(self, path: &std::path::Path) {
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(path, self.key());
+    }
+    /// The theme the user last chose (Obsidian when nothing valid is stored).
+    pub fn load() -> Self {
+        Self::pref_path().map_or(Self::Obsidian, |p| Self::load_from(&p))
+    }
+    /// Remember the user's explicit choice; best effort, never blocks the UI.
+    pub fn save(self) {
+        // Unit tests drive theme switches through the shell; they must never write the user's real settings.
+        if cfg!(test) {
+            return;
+        }
+        if let Some(p) = Self::pref_path() {
+            self.save_to(&p);
+        }
+    }
     pub fn name(self) -> &'static str {
         match self {
             Self::Obsidian => "Obsidian & Silver",
@@ -52,52 +100,58 @@ impl Theme {
     pub fn tokens(self) -> Tokens {
         match self {
             Self::Obsidian => Tokens {
-                canvas: rgb(0x14181e),
-                nav: rgb(0x0e1218),
-                surface: rgb(0x1b2129),
-                surface_secondary: rgb(0x202833),
-                selection: rgb(0x293b4d),
-                hover: rgb(0x252f3b),
-                pressed: rgb(0x304257),
-                text: rgb(0xe8edf4),
-                secondary: rgb(0xa8b4c3),
-                disabled: rgb(0x8998aa),
-                border: rgb(0x303a47),
-                control: rgb(0x7d8fa5),
-                accent: rgb(0xadc6e1),
-                on_accent: rgb(0x142232),
-                accent_hover: rgb(0xc3d6ea),
-                accent_pressed: rgb(0x91b1d3),
-                focus: rgb(0xa7c9f0),
-                success: rgb(0xa4cbb9),
-                warning: rgb(0xe0c18d),
-                danger: rgb(0xf0aaaa),
-                info: rgb(0xadc6e1),
-                evidence: rgb(0x263c50),
+                canvas: rgb(0x0f1217),
+                nav: rgb(0x0b0e12),
+                surface: rgb(0x151a21),
+                surface_secondary: rgb(0x1b212a),
+                selection: rgb(0x1f2c44),
+                hover: rgb(0x222a35),
+                pressed: rgb(0x2b3a55),
+                text: rgb(0xedf1f7),
+                secondary: rgb(0xa9b5c6),
+                disabled: rgb(0x8d9bae),
+                border: rgb(0x2a313c),
+                control: rgb(0x7f90a8),
+                accent: rgb(0x8fb0ff),
+                on_accent: rgb(0x0c1830),
+                accent_hover: rgb(0xa9c2ff),
+                accent_pressed: rgb(0x7599f0),
+                focus: rgb(0x9ec0ff),
+                success: rgb(0x7fd1a8),
+                warning: rgb(0xe5c07b),
+                danger: rgb(0xf29b9b),
+                info: rgb(0x8fb0ff),
+                evidence: rgb(0x1b2a45),
+                card: rgb(0x181d25),
+                card_border: rgb(0x2a313c),
+                is_dark: true,
             },
             Self::Porcelain => Tokens {
-                canvas: rgb(0xfafbfc),
-                nav: rgb(0xf0f3f5),
+                canvas: rgb(0xf6f7f9),
+                nav: rgb(0xeceff3),
                 surface: rgb(0xffffff),
-                surface_secondary: rgb(0xedf1f4),
-                selection: rgb(0xdce9eb),
-                hover: rgb(0xe7edf1),
-                pressed: rgb(0xd6e2e7),
-                text: rgb(0x18232e),
-                secondary: rgb(0x516272),
-                disabled: rgb(0x586a78),
-                border: rgb(0xd7dfe6),
-                control: rgb(0x718493),
-                accent: rgb(0x245f64),
+                surface_secondary: rgb(0xeff1f5),
+                selection: rgb(0xe4ecff),
+                hover: rgb(0xe8ecf3),
+                pressed: rgb(0xd8e1f5),
+                text: rgb(0x151a22),
+                secondary: rgb(0x4b5667),
+                disabled: rgb(0x56627a),
+                border: rgb(0xdfe3ea),
+                control: rgb(0x6b7a90),
+                accent: rgb(0x2850c8),
                 on_accent: rgb(0xffffff),
-                accent_hover: rgb(0x1c5359),
-                accent_pressed: rgb(0x18464c),
-                focus: rgb(0x225f8e),
-                success: rgb(0x2f6653),
-                warning: rgb(0x79551c),
-                danger: rgb(0x9d3e45),
-                info: rgb(0x365e85),
-                evidence: rgb(0xdeecee),
+                accent_hover: rgb(0x2043a8),
+                accent_pressed: rgb(0x1a3787),
+                focus: rgb(0x2a5bd7),
+                success: rgb(0x23704d),
+                warning: rgb(0x7a5410),
+                danger: rgb(0xa1323c),
+                info: rgb(0x2f5aa8),
+                evidence: rgb(0xe8eefc),
+                card: rgb(0xffffff),
+                card_border: rgb(0xdfe3ea),
+                is_dark: false,
             },
         }
     }
@@ -116,14 +170,21 @@ impl Theme {
         v.selection.bg_fill = t.selection;
         v.selection.stroke = Stroke::new(1.0, t.text);
         v.window_stroke = Stroke::new(1.0, t.border);
-        v.window_corner_radius = egui::CornerRadius::same(10);
+        v.window_corner_radius = egui::CornerRadius::same(14);
+        v.window_shadow = egui::Shadow {
+            offset: [0, 8],
+            blur: 24,
+            spread: 0,
+            color: Color32::from_black_alpha(if t.is_dark { 110 } else { 38 }),
+        };
+        v.popup_shadow = v.window_shadow;
         v.widgets.noninteractive.bg_fill = t.surface;
         v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, t.secondary);
         v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, t.border);
         v.widgets.inactive.bg_fill = t.surface_secondary;
         v.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
         v.widgets.inactive.fg_stroke = Stroke::new(1.0, t.text);
-        v.widgets.inactive.bg_stroke = Stroke::NONE;
+        v.widgets.inactive.bg_stroke = Stroke::new(1.0, t.border);
         v.widgets.hovered.bg_fill = t.hover;
         v.widgets.hovered.weak_bg_fill = t.hover;
         v.widgets.hovered.fg_stroke = Stroke::new(1.0, t.text);
@@ -138,7 +199,7 @@ impl Theme {
             &mut v.widgets.active,
             &mut v.widgets.noninteractive,
         ] {
-            w.corner_radius = egui::CornerRadius::same(6);
+            w.corner_radius = egui::CornerRadius::same(8);
         }
         ctx.set_visuals(v);
         ctx.global_style_mut(|s| {
@@ -163,6 +224,7 @@ impl Theme {
             ]
             .into();
             s.spacing.item_spacing = egui::vec2(8.0, 8.0);
+            s.spacing.menu_margin = egui::Margin::same(8);
             s.spacing.button_padding = egui::vec2(12.0, 8.0);
             s.spacing.interact_size.y = 36.0;
             s.spacing.window_margin = egui::Margin::same(24);
@@ -228,5 +290,49 @@ mod tests {
                 assert!(ratio(t.on_accent, bg) >= 4.5);
             }
         }
+    }
+
+    fn over(fg: Color32, bg: Color32) -> Color32 {
+        let a = f64::from(fg.a()) / 255.0;
+        let mix = |f: u8, b: u8| (f64::from(f) * a + f64::from(b) * (1.0 - a)).round() as u8;
+        Color32::from_rgb(
+            mix(fg.r(), bg.r()),
+            mix(fg.g(), bg.g()),
+            mix(fg.b(), bg.b()),
+        )
+    }
+    #[test]
+    fn status_pills_stay_readable_on_their_tinted_background_and_cards_are_distinct() {
+        for theme in [Theme::Obsidian, Theme::Porcelain] {
+            let t = theme.tokens();
+            for surface in [t.card, t.surface, t.surface_secondary, t.canvas] {
+                for color in [t.success, t.warning, t.danger, t.info, t.secondary] {
+                    let bg = over(crate::components::tint(color, t), surface);
+                    assert!(
+                        ratio(color, bg) >= 4.5,
+                        "{theme:?}: pill {color:?} on {bg:?}"
+                    );
+                }
+            }
+            assert!(
+                ratio(t.card_border, t.canvas) >= 1.1,
+                "{theme:?}: card edge visible"
+            );
+            assert_eq!(t.is_dark, theme == Theme::Obsidian);
+        }
+    }
+
+    #[test]
+    fn remembered_theme_round_trips_and_bad_or_missing_files_fall_back() {
+        let dir = std::env::temp_dir().join(format!("docket-theme-test-{}", std::process::id()));
+        let file = dir.join("nested").join("ui-theme");
+        assert_eq!(Theme::load_from(&file), Theme::Obsidian, "missing file");
+        Theme::Porcelain.save_to(&file);
+        assert_eq!(Theme::load_from(&file), Theme::Porcelain);
+        Theme::Obsidian.save_to(&file);
+        assert_eq!(Theme::load_from(&file), Theme::Obsidian);
+        std::fs::write(&file, "neon\u{0}").unwrap();
+        assert_eq!(Theme::load_from(&file), Theme::Obsidian, "unknown value");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -47,7 +47,13 @@ fn stale_status_controls_keep_full_height_in_both_themes() {
                         egui::epaint::Shape::Text(t)
                             if ["Service:", "Worker:", "Model:", "Index:", "Database:"]
                                 .iter()
-                                .any(|p| t.galley.job.text.starts_with(p)) =>
+                                .any(|p| {
+                                    t.galley
+                                        .job
+                                        .text
+                                        .trim_start_matches("\u{2022} ")
+                                        .starts_with(p)
+                                }) =>
                         {
                             let rect = t.galley.rect.translate(t.pos.to_vec2());
                             rows.push(rect.top());
