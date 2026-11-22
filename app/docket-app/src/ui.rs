@@ -7,6 +7,7 @@ use crate::status_view::{
 };
 use crate::theme::{Theme, Tokens};
 use docket_proto::api::{AskResult, Citation, WorkerState};
+mod documents;
 mod import;
 mod inspector;
 mod library;
@@ -24,6 +25,8 @@ const SCOPE_UNAVAILABLE: &str =
 struct SubmittedScope {
     source_id: Option<String>,
     label: String,
+    /// Explicit document selection sent with the question (empty = none).
+    documents: Vec<String>,
 }
 
 /// Acceptance-run hooks for the import flow. Always empty in release builds.
@@ -34,6 +37,8 @@ struct AutoImport {
     retry_marker: Option<PathBuf>,
     started: Option<Instant>,
     retried: bool,
+    /// `DOCKET_APP_AUTOSELECT=name[@source]:name...` (debug builds): select documents once listed.
+    select: Option<Vec<String>>,
 }
 
 impl AutoImport {
@@ -51,6 +56,12 @@ impl AutoImport {
                 .and_then(|v| v.parse().ok())
                 .map(std::time::Duration::from_secs_f64),
             retry_marker: std::env::var_os("DOCKET_APP_AUTORETRY").map(PathBuf::from),
+            select: std::env::var("DOCKET_APP_AUTOSELECT").ok().map(|v| {
+                v.split(':')
+                    .filter(|p| !p.is_empty())
+                    .map(String::from)
+                    .collect()
+            }),
             ..Self::default()
         }
     }
@@ -95,6 +106,8 @@ pub struct DocketApp {
     shot: Option<(PathBuf, f64, bool)>,
     import: import::ImportFlow,
     import_available: bool,
+    docs: documents::DocumentsState,
+    documents_available: bool,
     /// Debug builds only (`DOCKET_APP_AUTOIMPORT`, `_AUTOCANCEL`, `_AUTORETRY`): drive the import flow for acceptance runs.
     auto_import: AutoImport,
 }
@@ -260,6 +273,8 @@ impl DocketApp {
             }),
             import: import::ImportFlow::default(),
             import_available: false,
+            docs: documents::DocumentsState::default(),
+            documents_available: false,
             auto_import: AutoImport::from_env(),
         }
     }
@@ -343,6 +358,12 @@ impl DocketApp {
                     }
                 }
                 self.import_available = s.as_ref().is_ok_and(|s| s.has_capability("import.v1"));
+                let docs_cap = s.as_ref().is_ok_and(|s| s.has_capability("documents.v1"));
+                if docs_cap && !self.documents_available {
+                    self.docs.loading = true;
+                    self.backend.refresh_documents();
+                }
+                self.documents_available = docs_cap;
                 self.evidence_available = available;
                 self.conn.apply_status(s.clone().map_err(|e| e.to_string()));
                 self.status.apply(s, now);
@@ -359,12 +380,16 @@ impl DocketApp {
                     }
                 }
                 self.src.apply(Ok(s), now);
+                if self.documents_available && self.asking.is_none() {
+                    self.backend.refresh_documents();
+                }
             }
             Event::Sources(Err(_)) => {
                 // Transport errors may contain paths or arbitrary messages.
                 // SourcesState retains last-good data and supplies safe age text.
                 self.src.apply(Err(()), now);
             }
+            Event::Documents(r) => self.docs.apply(r, now),
             Event::ImportStarted(Ok(id)) => {
                 self.import.stage = import::Stage::Running(id);
             }
@@ -377,6 +402,7 @@ impl DocketApp {
                 if s.state.is_terminal() {
                     self.import.stage = import::Stage::Finished;
                     self.backend.refresh_sources();
+                    self.backend.refresh_documents();
                 }
                 self.import.status = Some(s);
             }
@@ -452,14 +478,32 @@ impl DocketApp {
         if q.is_empty() || !self.can_ask() || self.shell.modal_open() {
             return None;
         }
+        let documents = self.docs.selected.clone();
         let submitted = SubmittedScope {
-            source_id: self.scope.clone(),
-            label: self
-                .scope
-                .as_ref()
-                .and_then(|id| self.src.list.iter().find(|s| &s.id == id))
-                .map(|s| s.display_name.clone())
-                .unwrap_or_else(|| "All sources".into()),
+            source_id: if documents.is_empty() {
+                self.scope.clone()
+            } else {
+                None
+            },
+            label: if documents.is_empty() {
+                self.scope
+                    .as_ref()
+                    .and_then(|id| self.src.list.iter().find(|s| &s.id == id))
+                    .map(|s| s.display_name.clone())
+                    .unwrap_or_else(|| "All sources".into())
+            } else {
+                format!(
+                    "{} selected document{}: {}",
+                    documents.len(),
+                    if documents.len() == 1 { "" } else { "s" },
+                    documents
+                        .iter()
+                        .map(|d| self.docs.short_label(d))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            },
+            documents,
         };
         let source_id = submitted.source_id.clone();
         self.submitted_scopes.insert(self.messages.len(), submitted);
@@ -473,8 +517,10 @@ impl DocketApp {
     }
 
     fn submit(&mut self) {
+        let documents = self.docs.selected.clone();
         if let Some((question, scope)) = self.begin_question() {
-            self.backend.ask(question, scope, self.active_tasks);
+            self.backend
+                .ask(question, scope, documents, self.active_tasks);
         }
     }
 
@@ -574,8 +620,11 @@ impl DocketApp {
                 .into(),
             );
         }
-        if self.scope_unavailable() {
+        if self.scope_unavailable() && self.docs.selected.is_empty() {
             return AskGate::Disabled(SCOPE_UNAVAILABLE.into());
+        }
+        if let Some(reason) = self.documents_gate() {
+            return AskGate::Disabled(reason);
         }
         // Keep a last-known empty library blocked even after a failed refresh,
         // without treating that old snapshot as first-run onboarding.
@@ -936,7 +985,10 @@ impl DocketApp {
             .or_else(|| self.ask_off_reason())
             .or_else(|| self.scope_unavailable().then(|| SCOPE_UNAVAILABLE.into()));
         egui::Panel::bottom("composer")
-            .exact_size(if reason.is_some() { 180.0 } else { 150.0 })
+            .exact_size(
+                (if reason.is_some() { 180.0 } else { 150.0 })
+                    + if self.docs.selected.is_empty() { 0.0 } else { 62.0 },
+            )
             .resizable(false)
             .frame(
                 egui::Frame::new()
@@ -1018,9 +1070,20 @@ impl DocketApp {
                                     response.request_focus();
                                     self.focus_input = false;
                                 }
+                                self.selection_bar(ui, t);
                                 ui.horizontal(|ui| {
                                     let scope = format!("Next scope: {}", self.scope_name());
-                                    if self.scope_unavailable() {
+                                    if !self.docs.selected.is_empty() {
+                                        shell::caption(ui, "Scope: selected documents only (not all sources)", t);
+                                        ui.with_layout(
+                                            egui::Layout::right_to_left(egui::Align::Center),
+                                            |ui| {
+                                                if components::button_sm(ui, "Library", components::Variant::Ghost).clicked() {
+                                                    self.shell_command(Command::Library, ui.ctx());
+                                                }
+                                            },
+                                        );
+                                    } else if self.scope_unavailable() {
                                         // The remembered source is gone: say so and send the user to the Library.
                                         ui.with_layout(
                                             egui::Layout::right_to_left(egui::Align::Center),
@@ -1347,6 +1410,7 @@ impl DocketApp {
         self.import_accept_drops(&ctx);
         self.import_tick(&ctx);
         self.import_auto(&ctx);
+        self.docs_auto_select();
         self.backend.set_asking(self.asking.is_some());
         ctx.request_repaint_after(std::time::Duration::from_secs(1));
         match self.shell.destination {
@@ -1450,6 +1514,8 @@ mod tests {
             shot: None,
             import: import::ImportFlow::default(),
             import_available: false,
+            docs: documents::DocumentsState::default(),
+            documents_available: false,
             auto_import: AutoImport::default(),
         }
     }

@@ -301,3 +301,65 @@ fn import_screen_controls_are_named_and_reachable_by_tab() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn library_documents_and_selection_controls_are_named_and_reachable_by_tab() {
+    use docket_proto::documents::DocumentsResponse;
+    let docs: Vec<docket_proto::documents::DocumentInfo> = (0..4)
+        .map(|i| {
+            serde_json::from_value(
+                json!({"document_id": format!("d{i}"), "name": format!("file{i}.txt"),
+                "source_id": "s", "source_name": "Imported", "status": "ready", "chunks": 1}),
+            )
+            .unwrap()
+        })
+        .collect();
+    for theme in [Theme::Obsidian, Theme::Porcelain] {
+        for size in [[1280.0, 860.0], [720.0, 800.0]] {
+            let ctx = egui::Context::default();
+            theme.apply(&ctx);
+            ctx.enable_accesskit();
+            let mut a = app(&ctx);
+            a.shell.theme = theme;
+            a.documents_available = true;
+            a.apply_event(
+                crate::backend::Event::Documents(Ok(DocumentsResponse {
+                    total: 4,
+                    has_more: false,
+                    documents: docs.clone(),
+                })),
+                10,
+            );
+            a.docs.selected = vec!["d0".into(), "d1".into()];
+            for dest in [Destination::Library, Destination::Assistant] {
+                a.shell.destination = dest;
+                pass(&mut a, &ctx, size, vec![]);
+                let out = pass(&mut a, &ctx, size, vec![]);
+                let named = focusable(&out);
+                assert!(named.len() >= 6, "{theme:?} {size:?} {dest:?}: {named:?}");
+                assert!(
+                    named.iter().all(|(_, n)| !n.trim().is_empty()),
+                    "{theme:?} {size:?} {dest:?}: unnamed control in {named:?}"
+                );
+                let mut stops = std::collections::HashSet::new();
+                for _ in 0..40 {
+                    pass(
+                        &mut a,
+                        &ctx,
+                        size,
+                        vec![key(egui::Key::Tab, egui::Modifiers::NONE)],
+                    );
+                    pass(&mut a, &ctx, size, vec![]);
+                    if let Some(id) = ctx.memory(|m| m.focused()) {
+                        stops.insert(id);
+                    }
+                }
+                assert!(
+                    stops.len() >= 6,
+                    "{theme:?} {size:?} {dest:?}: Tab reached {}",
+                    stops.len()
+                );
+            }
+        }
+    }
+}

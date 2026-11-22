@@ -105,7 +105,8 @@ fn submitted_scope_is_captured_for_dispatch_and_conversation_not_next_selection(
         a.submitted_scopes[&index],
         SubmittedScope {
             source_id: Some("a".into()),
-            label: "Source a".into()
+            label: "Source a".into(),
+            documents: vec![]
         }
     );
     assert!(a.asking.is_some());

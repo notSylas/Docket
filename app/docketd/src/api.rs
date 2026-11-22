@@ -37,6 +37,8 @@ const MAX_QUESTION_CHARS: usize = 8_000;
 const EVIDENCE_FEATURE: &str = "evidence.v1";
 /// Capability for `POST /v1/imports` (native document import).
 const IMPORT_FEATURE: &str = "import.v1";
+/// Worker feature (and client capability) for `GET /v1/documents`.
+const DOCUMENTS_FEATURE: &str = "documents.v1";
 /// A valid evidence request is two ids of at most 200 chars plus two digits.
 const MAX_EVIDENCE_BODY: usize = 8 * 1024;
 const MAX_EVIDENCE_ID_CHARS: usize = 200;
@@ -112,6 +114,7 @@ pub fn router(state: AppState) -> Router {
     let mut r = Router::new()
         .route("/v1/status", get(status))
         .route("/v1/sources", get(sources))
+        .route("/v1/documents", get(documents))
         .route("/v1/ask", post(ask));
     // `DOCKET_TASKS=off` leaves these routes (and the capability) out entirely.
     if state.tasks_enabled {
@@ -221,6 +224,9 @@ async fn status(State(st): State<AppState>) -> Json<StatusResponse> {
     }
     if st.tasks_enabled {
         capabilities.push(IMPORT_FEATURE.to_string());
+        if meta.features.iter().any(|f| f == DOCUMENTS_FEATURE) {
+            capabilities.push(DOCUMENTS_FEATURE.to_string());
+        }
     }
     Json(StatusResponse {
         service: "ok".into(),
@@ -283,6 +289,16 @@ fn parse_ask(body: &Bytes) -> Result<AskRequest, &'static str> {
     }
     if req.question.chars().count() > MAX_QUESTION_CHARS {
         return Err("question is too long");
+    }
+    if let Some(sc) = &req.scope {
+        if let Some(docs) = &sc.documents {
+            if !docket_proto::documents::valid_scope_documents(docs)
+                || sc.source_id.is_some()
+                || sc.folder.is_some()
+            {
+                return Err("scope.documents must be 1 to 50 document ids and cannot be combined with another scope");
+            }
+        }
     }
     Ok(req)
 }
@@ -751,6 +767,87 @@ async fn evidence_get(
         .await;
     // f. Map.
     evidence_reply(map_evidence_result(res, &grant, &sent))
+}
+
+// ---------------------------------------------------------------------------
+// GET /v1/documents?source_id=&limit=&offset=
+// ---------------------------------------------------------------------------
+
+const MAX_DOCUMENT_PAGE: u64 = 500;
+
+/// Parse `source_id`, `limit` and `offset`; anything else is ignored. Values are
+/// validated, never echoed.
+fn documents_params(query: Option<&str>) -> Result<Value, &'static str> {
+    let mut out = serde_json::Map::new();
+    for pair in query.unwrap_or("").split('&').filter(|p| !p.is_empty()) {
+        let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
+        match k {
+            "source_id" => {
+                if v.is_empty()
+                    || v.len() > 200
+                    || !v
+                        .chars()
+                        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+                {
+                    return Err("source_id is not valid");
+                }
+                out.insert("source_id".into(), Value::String(v.into()));
+            }
+            "limit" | "offset" => {
+                let n: u64 = v.parse().map_err(|_| "limit and offset must be numbers")?;
+                if k == "limit" && !(1..=MAX_DOCUMENT_PAGE).contains(&n) {
+                    return Err("limit must be 1 to 500");
+                }
+                out.insert(k.into(), Value::from(n));
+            }
+            _ => {}
+        }
+    }
+    Ok(Value::Object(out))
+}
+
+async fn documents(
+    State(st): State<AppState>,
+    Extension(rid): Extension<RequestId>,
+    req: Request,
+) -> Response {
+    let params = match documents_params(req.uri().query()) {
+        Ok(p) => p,
+        Err(m) => return api_error(StatusCode::BAD_REQUEST, "bad_request", m, &rid.0),
+    };
+    if !st
+        .worker
+        .meta()
+        .features
+        .iter()
+        .any(|f| f == DOCUMENTS_FEATURE)
+    {
+        return api_error(
+            StatusCode::NOT_FOUND,
+            "unsupported",
+            "this worker does not list documents",
+            &rid.0,
+        );
+    }
+    match st
+        .worker
+        .call("documents.list", params, CallOpts::timeout(st.call_timeout))
+        .await
+    {
+        Ok(v) => match serde_json::from_value::<docket_proto::documents::DocumentsResponse>(v) {
+            Ok(r) => Json(r).into_response(),
+            Err(_) => api_error(
+                StatusCode::BAD_GATEWAY,
+                "bad_worker_reply",
+                "the worker sent an unexpected reply",
+                &rid.0,
+            ),
+        },
+        Err(e) => {
+            let (status, body) = call_error(e, &rid.0);
+            (status, Json(ApiError { error: body })).into_response()
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------

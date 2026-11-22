@@ -10,6 +10,7 @@
 
 pub mod api;
 pub mod client;
+pub mod documents;
 pub mod evidence;
 pub mod import;
 pub mod rpc;

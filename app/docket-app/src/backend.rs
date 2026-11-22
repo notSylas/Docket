@@ -38,6 +38,7 @@ pub enum Event {
     DaemonStarted(Result<(), String>),
     /// The daemon accepted an import (its id) or refused it (a plain message).
     ImportStarted(Result<String, String>),
+    Documents(Result<docket_proto::documents::DocumentsResponse, String>),
     ImportStatus(Result<docket_proto::import::ImportStatus, String>),
     /// The daemon accepted the question as a task (needed to stop it).
     TaskStarted(String),
@@ -103,6 +104,22 @@ fn fetch_sources(socket: &Path) -> Result<Vec<SourceInfo>, String> {
     serde_json::from_str::<SourcesResponse>(&body)
         .map(|s| s.sources)
         .map_err(|e| e.to_string())
+}
+
+/// The request scope: explicit documents win over a source, never combined.
+fn scope_for(source_id: Option<String>, documents: Vec<String>) -> Option<Scope> {
+    if !documents.is_empty() {
+        return Some(Scope {
+            source_id: None,
+            folder: None,
+            documents: Some(documents),
+        });
+    }
+    source_id.map(|id| Scope {
+        source_id: Some(id),
+        folder: None,
+        documents: None,
+    })
 }
 
 /// Where to find the daemon binary: `DOCKETD_BIN`, next to this executable, or PATH.
@@ -305,6 +322,26 @@ impl Backend {
         });
     }
 
+    /// Read the document-level library (first page of up to 500 documents).
+    pub fn refresh_documents(&self) {
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            let res = client::get(&socket, "/v1/documents?limit=500", SHORT)
+                .map_err(|_| "Could not reach the local service.".to_string())
+                .and_then(|r| {
+                    let code = r.status;
+                    let text = r.text().unwrap_or_default();
+                    if code == 200 {
+                        serde_json::from_str(&text)
+                            .map_err(|_| "The service answered unexpectedly.".to_string())
+                    } else {
+                        Err(http_error(&text, code))
+                    }
+                });
+            send(&tx, &ctx, Event::Documents(res));
+        });
+    }
+
     pub fn refresh_sources(&self) {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
         std::thread::spawn(move || {
@@ -344,25 +381,28 @@ impl Backend {
 
     /// Ask a question. With `use_tasks` (the daemon advertises `tasks.v1`) it
     /// runs as a task so it can be stopped; otherwise the plain `/v1/ask`.
-    pub fn ask(&self, question: String, source_id: Option<String>, use_tasks: bool) {
+    pub fn ask(
+        &self,
+        question: String,
+        source_id: Option<String>,
+        documents: Vec<String>,
+        use_tasks: bool,
+    ) {
         if use_tasks {
-            self.ask_task(question, source_id);
+            self.ask_task(question, source_id, documents);
         } else {
-            self.ask_legacy(question, source_id);
+            self.ask_legacy(question, source_id, documents);
         }
     }
 
-    fn ask_task(&self, question: String, source_id: Option<String>) {
+    fn ask_task(&self, question: String, source_id: Option<String>, documents: Vec<String>) {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
         std::thread::spawn(move || {
             let t0 = Instant::now();
             let req = CreateTaskRequest {
                 kind: TaskKind::Ask,
                 question,
-                scope: source_id.map(|id| Scope {
-                    source_id: Some(id),
-                    folder: None,
-                }),
+                scope: scope_for(source_id, documents),
                 stream: true,
                 deadline_ms: None,
             };
@@ -425,16 +465,13 @@ impl Backend {
         });
     }
 
-    fn ask_legacy(&self, question: String, source_id: Option<String>) {
+    fn ask_legacy(&self, question: String, source_id: Option<String>, documents: Vec<String>) {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
         std::thread::spawn(move || {
             let t0 = Instant::now();
             let req = AskRequest {
                 question,
-                scope: source_id.map(|id| Scope {
-                    source_id: Some(id),
-                    folder: None,
-                }),
+                scope: scope_for(source_id, documents),
                 stream: true,
             };
             let body = serde_json::to_string(&req).unwrap_or_default();

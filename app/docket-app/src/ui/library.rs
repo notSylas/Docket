@@ -7,6 +7,8 @@ pub(super) struct LibraryState {
     pub(super) filter: String,
     /// Browsing details never changes the next question's authorization scope.
     pub(super) selected: Option<String>,
+    /// Show the source cards instead of the document list (default: documents when the service supports them).
+    pub(super) sources_view: bool,
 }
 
 impl DocketApp {
@@ -56,6 +58,27 @@ impl DocketApp {
                 self.shell_command(Command::Import, ui.ctx());
             }
         });
+        if self.documents_available {
+            ui.horizontal(|ui| {
+                if ui
+                    .selectable_label(!self.library.sources_view, "Documents")
+                    .clicked()
+                {
+                    self.library.sources_view = false;
+                }
+                if ui
+                    .selectable_label(self.library.sources_view, "Sources")
+                    .clicked()
+                {
+                    self.library.sources_view = true;
+                }
+            });
+            if !self.library.sources_view {
+                ui.add_space(8.0);
+                self.library_documents(ui, t, compact);
+                return;
+            }
+        }
         if !compact {
             shell::caption(ui, "Your sources, organized for understanding.", t);
         }

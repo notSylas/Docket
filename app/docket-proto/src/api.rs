@@ -47,6 +47,10 @@ pub struct Scope {
     pub source_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub folder: Option<String>,
+    /// Explicit document selection (`documents.v1`): the backend resolves each
+    /// stable document id to its current version and refuses if any is unavailable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub documents: Option<Vec<String>>,
 }
 
 /// Body of `POST /v1/ask` and params of the worker's `query.ask`.
@@ -341,6 +345,7 @@ mod tests {
             scope: Some(Scope {
                 source_id: Some("s".into()),
                 folder: None,
+                documents: None,
             }),
             stream: false,
         };
