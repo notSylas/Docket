@@ -39,6 +39,8 @@ pub enum Event {
     /// The daemon accepted an import (its id) or refused it (a plain message).
     ImportStarted(Result<String, String>),
     Documents(Result<docket_proto::documents::DocumentsResponse, String>),
+    /// Latest status of the selected documents (`ids=`), independent of the page shown.
+    SelectedDocuments(Result<docket_proto::documents::DocumentsResponse, String>),
     ImportStatus(Result<docket_proto::import::ImportStatus, String>),
     /// The daemon accepted the question as a task (needed to stop it).
     TaskStarted(String),
@@ -104,6 +106,19 @@ fn fetch_sources(socket: &Path) -> Result<Vec<SourceInfo>, String> {
     serde_json::from_str::<SourcesResponse>(&body)
         .map(|s| s.sources)
         .map_err(|e| e.to_string())
+}
+
+/// Percent-encode a search text for a query string (unreserved characters pass through).
+fn percent_encode(text: &str) -> String {
+    let mut out = String::new();
+    for b in text.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }
 
 /// The request scope: explicit documents win over a source, never combined.
@@ -322,23 +337,54 @@ impl Backend {
         });
     }
 
-    /// Read the document-level library (first page of up to 500 documents).
-    pub fn refresh_documents(&self) {
+    fn fetch_documents(
+        socket: &Path,
+        path: &str,
+    ) -> Result<docket_proto::documents::DocumentsResponse, String> {
+        client::get(socket, path, SHORT)
+            .map_err(|_| "Could not reach the local service.".to_string())
+            .and_then(|r| {
+                let code = r.status;
+                let text = r.text().unwrap_or_default();
+                if code == 200 {
+                    serde_json::from_str(&text)
+                        .map_err(|_| "The service answered unexpectedly.".to_string())
+                } else {
+                    Err(http_error(&text, code))
+                }
+            })
+    }
+
+    /// One page of the document-level library, searched and ordered by the service.
+    pub fn refresh_documents(&self, query: &str, offset: u64, limit: u64) {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        let mut path = format!("/v1/documents?limit={limit}&offset={offset}");
+        if !query.is_empty() {
+            path.push_str("&query=");
+            path.push_str(&percent_encode(query));
+        }
         std::thread::spawn(move || {
-            let res = client::get(&socket, "/v1/documents?limit=500", SHORT)
-                .map_err(|_| "Could not reach the local service.".to_string())
-                .and_then(|r| {
-                    let code = r.status;
-                    let text = r.text().unwrap_or_default();
-                    if code == 200 {
-                        serde_json::from_str(&text)
-                            .map_err(|_| "The service answered unexpectedly.".to_string())
-                    } else {
-                        Err(http_error(&text, code))
-                    }
-                });
-            send(&tx, &ctx, Event::Documents(res));
+            send(
+                &tx,
+                &ctx,
+                Event::Documents(Self::fetch_documents(&socket, &path)),
+            );
+        });
+    }
+
+    /// The current status of specific documents (the selection), wherever they sit in the library.
+    pub fn refresh_selected_documents(&self, ids: &[String]) {
+        if ids.is_empty() {
+            return;
+        }
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        let path = format!("/v1/documents?ids={}", ids.join(","));
+        std::thread::spawn(move || {
+            send(
+                &tx,
+                &ctx,
+                Event::SelectedDocuments(Self::fetch_documents(&socket, &path)),
+            );
         });
     }
 

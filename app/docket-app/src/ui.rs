@@ -39,6 +39,8 @@ struct AutoImport {
     retried: bool,
     /// `DOCKET_APP_AUTOSELECT=name[@source]:name...` (debug builds): select documents once listed.
     select: Option<Vec<String>>,
+    /// `DOCKET_APP_AUTOSEARCH=text` (debug builds): put this in the Library search box.
+    search: Option<String>,
 }
 
 impl AutoImport {
@@ -56,6 +58,7 @@ impl AutoImport {
                 .and_then(|v| v.parse().ok())
                 .map(std::time::Duration::from_secs_f64),
             retry_marker: std::env::var_os("DOCKET_APP_AUTORETRY").map(PathBuf::from),
+            search: std::env::var("DOCKET_APP_AUTOSEARCH").ok(),
             select: std::env::var("DOCKET_APP_AUTOSELECT").ok().map(|v| {
                 v.split(':')
                     .filter(|p| !p.is_empty())
@@ -205,6 +208,52 @@ fn source_details(ui: &mut egui::Ui, sv: &SourceView, old: bool, t: Tokens) {
                     }
                 });
         }
+    }
+}
+
+/// A plain note when a multi-document comparison may leave out what a selected document says.
+fn completeness_note(ui: &mut egui::Ui, result: &AskResult, t: Tokens) {
+    let Some(c) = &result.completeness else {
+        return;
+    };
+    let names = |status: &str| {
+        c.documents
+            .iter()
+            .filter(|d| d.status == status)
+            .map(|d| d.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    match c.status.as_str() {
+        "incomplete" => {
+            let list = names("incomplete");
+            let tail = if list.is_empty() {
+                String::new()
+            } else {
+                format!(" Check {list}.")
+            };
+            ui.add(
+                egui::Label::new(
+                    RichText::new(format!(
+                        "This comparison may be incomplete: the answer leaves out facts that a selected document contains.{tail}"
+                    ))
+                    .small()
+                    .color(t.warning),
+                )
+                .wrap(),
+            );
+        }
+        "unverified" => {
+            ui.add(
+                egui::Label::new(
+                    RichText::new("Completeness of this comparison could not be verified.")
+                        .small()
+                        .weak(),
+                )
+                .wrap(),
+            );
+        }
+        _ => {}
     }
 }
 
@@ -366,8 +415,7 @@ impl DocketApp {
                 self.import_available = s.as_ref().is_ok_and(|s| s.has_capability("import.v1"));
                 let docs_cap = s.as_ref().is_ok_and(|s| s.has_capability("documents.v1"));
                 if docs_cap && !self.documents_available {
-                    self.docs.loading = true;
-                    self.backend.refresh_documents();
+                    self.docs.refresh_due = true;
                 }
                 self.documents_available = docs_cap;
                 self.evidence_available = available;
@@ -387,7 +435,8 @@ impl DocketApp {
                 }
                 self.src.apply(Ok(s), now);
                 if self.documents_available && self.asking.is_none() {
-                    self.backend.refresh_documents();
+                    self.docs.refresh_due = true;
+                    self.docs.sel_refresh_due = true;
                 }
             }
             Event::Sources(Err(_)) => {
@@ -396,6 +445,7 @@ impl DocketApp {
                 self.src.apply(Err(()), now);
             }
             Event::Documents(r) => self.docs.apply(r, now),
+            Event::SelectedDocuments(r) => self.docs.apply_selected(r),
             Event::ImportStarted(Ok(id)) => {
                 self.import.stage = import::Stage::Running(id);
             }
@@ -408,7 +458,8 @@ impl DocketApp {
                 if s.state.is_terminal() {
                     self.import.stage = import::Stage::Finished;
                     self.backend.refresh_sources();
-                    self.backend.refresh_documents();
+                    self.docs.refresh_due = true;
+                    self.docs.sel_refresh_due = true;
                 }
                 self.import.status = Some(s);
             }
@@ -939,6 +990,7 @@ impl DocketApp {
         } else {
             self.cited_prose(ui, idx, result, &order, t);
         }
+        completeness_note(ui, result, t);
         // Render only closed labels supplied by the existing R2a metadata model.
         if self.view.v2 {
             let meta = status_view::answer_meta(result);
@@ -1415,9 +1467,19 @@ impl DocketApp {
                         .show(ui, |ui| self.banners(ui));
                 });
         }
+        self.shell.trail = match self.shell.destination {
+            Destination::Assistant => "Current conversation",
+            Destination::Import => "Add files",
+            Destination::Library if self.documents_available && !self.library.sources_view => {
+                "Documents"
+            }
+            Destination::Library => "Sources",
+        }
+        .into();
         self.import_accept_drops(&ctx);
         self.import_tick(&ctx);
         self.import_auto(&ctx);
+        self.docs_pump(&ctx);
         self.docs_auto_select();
         self.backend.set_asking(self.asking.is_some());
         ctx.request_repaint_after(std::time::Duration::from_secs(1));

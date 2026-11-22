@@ -775,8 +775,33 @@ async fn evidence_get(
 
 const MAX_DOCUMENT_PAGE: u64 = 500;
 
-/// Parse `source_id`, `limit` and `offset`; anything else is ignored. Values are
-/// validated, never echoed.
+/// Percent-decode a query value (`+` is a space). Invalid escapes or non-UTF-8 are refused.
+fn percent_decode(v: &str) -> Option<String> {
+    let bytes = v.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'%' => {
+                let hex = std::str::from_utf8(bytes.get(i + 1..i + 3)?).ok()?;
+                out.push(u8::from_str_radix(hex, 16).ok()?);
+                i += 3;
+            }
+            b'+' => {
+                out.push(b' ');
+                i += 1;
+            }
+            b => {
+                out.push(b);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+/// Parse `source_id`, `limit`, `offset`, `query` and `ids`; anything else is
+/// ignored. Values are validated, never echoed.
 fn documents_params(query: Option<&str>) -> Result<Value, &'static str> {
     let mut out = serde_json::Map::new();
     for pair in query.unwrap_or("").split('&').filter(|p| !p.is_empty()) {
@@ -799,6 +824,30 @@ fn documents_params(query: Option<&str>) -> Result<Value, &'static str> {
                     return Err("limit must be 1 to 500");
                 }
                 out.insert(k.into(), Value::from(n));
+            }
+            "query" => {
+                let text = percent_decode(v).ok_or("query is not valid text")?;
+                let text = text.trim().to_string();
+                if text.chars().count() > docket_proto::documents::MAX_DOCUMENT_QUERY_CHARS
+                    || text.chars().any(|c| c.is_control())
+                {
+                    return Err("query is too long or contains control characters");
+                }
+                if !text.is_empty() {
+                    out.insert("query".into(), Value::String(text));
+                }
+            }
+            "ids" => {
+                let ids: Vec<String> = v.split(',').map(String::from).collect();
+                if !docket_proto::documents::valid_scope_documents(&ids)
+                    || !ids.iter().all(|i| {
+                        i.chars()
+                            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+                    })
+                {
+                    return Err("ids must be 1 to 50 document ids");
+                }
+                out.insert("ids".into(), serde_json::json!(ids));
             }
             _ => {}
         }

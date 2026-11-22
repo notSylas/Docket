@@ -2930,3 +2930,40 @@ async fn daemon_asks_the_backend_to_recover_interrupted_imports_once_at_start() 
     assert_eq!(code, 202);
     d.stop().await;
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn documents_search_text_and_id_lists_are_decoded_validated_and_forwarded() {
+    let mut d = Daemon::start(&["--documents"]).await;
+    for ok in [
+        "/v1/documents?query=lease%20a",
+        "/v1/documents?query=lease+a&limit=50&offset=100",
+        "/v1/documents?query=%C3%A9t%C3%A9",
+        "/v1/documents?query=",
+        "/v1/documents?ids=doc_a,doc_b",
+    ] {
+        assert_eq!(d.get(ok).await.0, 200, "{ok}");
+    }
+    for bad in [
+        "/v1/documents?query=%ZZ",
+        "/v1/documents?query=%FF",
+        "/v1/documents?query=a%00b",
+        "/v1/documents?query=a%0Ab",
+        "/v1/documents?ids=",
+        "/v1/documents?ids=a%2Fb",
+        "/v1/documents?ids=a,,b",
+    ] {
+        let (code, body) = d.get(bad).await;
+        assert_eq!(code, 400, "{bad}");
+        assert!(!body.contains("%FF") && !body.contains("%ZZ"), "{body}");
+    }
+    let long = "a".repeat(201);
+    let path: &'static str = Box::leak(format!("/v1/documents?query={long}").into_boxed_str());
+    assert_eq!(d.get(path).await.0, 400);
+    let many = (0..51)
+        .map(|i| format!("doc_{i}"))
+        .collect::<Vec<_>>()
+        .join(",");
+    let path: &'static str = Box::leak(format!("/v1/documents?ids={many}").into_boxed_str());
+    assert_eq!(d.get(path).await.0, 400);
+    d.stop().await;
+}

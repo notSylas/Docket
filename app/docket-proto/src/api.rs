@@ -113,6 +113,25 @@ pub struct AskResult {
     /// Closed-code form of the engine's validation warnings.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub warning_codes: Vec<String>,
+    /// Answer-level completeness of an explicit multi-document comparison.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub completeness: Option<Box<Completeness>>,
+}
+
+/// Whether the answer states what each required document says about the question.
+/// Names are display names only; `status` is `verified`, `incomplete` or `unverified`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Completeness {
+    pub status: String,
+    #[serde(default)]
+    pub documents: Vec<CompletenessDoc>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompletenessDoc {
+    pub name: String,
+    /// `complete`, `incomplete` or `unverified`.
+    pub status: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

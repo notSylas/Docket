@@ -63,6 +63,8 @@ impl Command {
 pub struct Shell {
     pub theme: Theme,
     pub destination: Destination,
+    /// What the header shows after the destination name (set by the app each frame).
+    pub trail: String,
     palette_open: bool,
     settings_open: bool,
     query: String,
@@ -218,15 +220,7 @@ impl Shell {
                 }
             } else {
                 ui.label(RichText::new(self.destination.name()).strong());
-                caption(
-                    ui,
-                    if self.destination == Destination::Assistant {
-                        "/  Current conversation"
-                    } else {
-                        "/  Sources"
-                    },
-                    t,
-                );
+                caption(ui, format!("/  {}", self.trail), t);
             }
         });
         command

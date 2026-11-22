@@ -325,12 +325,14 @@ fn library_documents_and_selection_controls_are_named_and_reachable_by_tab() {
             a.apply_event(
                 crate::backend::Event::Documents(Ok(DocumentsResponse {
                     total: 4,
+                    library_total: 4,
                     has_more: false,
                     documents: docs.clone(),
                 })),
                 10,
             );
-            a.docs.selected = vec!["d0".into(), "d1".into()];
+            a.docs.toggle("d0");
+            a.docs.toggle("d1");
             for dest in [Destination::Library, Destination::Assistant] {
                 a.shell.destination = dest;
                 pass(&mut a, &ctx, size, vec![]);
@@ -362,4 +364,53 @@ fn library_documents_and_selection_controls_are_named_and_reachable_by_tab() {
             }
         }
     }
+}
+
+#[test]
+fn comparison_completeness_notes_name_the_documents_and_stay_quiet_when_verified() {
+    use docket_proto::api::{Completeness, CompletenessDoc};
+    let render = |status: &str, docs: Vec<(&str, &str)>| {
+        let ctx = egui::Context::default();
+        Theme::Obsidian.apply(&ctx);
+        let mut a = app(&ctx);
+        a.messages = vec![
+            Message::User("Compare".into()),
+            Message::Answer {
+                result: AskResult {
+                    answer: "B is higher.".into(),
+                    completeness: Some(Box::new(Completeness {
+                        status: status.into(),
+                        documents: docs
+                            .into_iter()
+                            .map(|(n, s)| CompletenessDoc {
+                                name: n.into(),
+                                status: s.into(),
+                            })
+                            .collect(),
+                    })),
+                    ..Default::default()
+                },
+                wall_s: 1.0,
+            },
+        ];
+        let t = super::tests::draw(&mut a, &ctx, [1280.0, 860.0], vec![]);
+        format!(
+            "{t}{}",
+            super::tests::draw(&mut a, &ctx, [1280.0, 860.0], vec![])
+        )
+    };
+    let inc = render(
+        "incomplete",
+        vec![("lease-a.txt", "incomplete"), ("lease-b.txt", "complete")],
+    );
+    assert!(
+        inc.contains("may be incomplete") && inc.contains("Check lease-a.txt."),
+        "{inc}"
+    );
+    assert!(render("unverified", vec![]).contains("could not be verified"));
+    let ok = render("verified", vec![("lease-a.txt", "complete")]);
+    assert!(
+        !ok.contains("incomplete") && !ok.contains("could not be verified"),
+        "{ok}"
+    );
 }

@@ -1,8 +1,14 @@
 //! Document-level Library and explicit document selection. Facts come from the
-//! service (`GET /v1/documents`); selection is only a request: the backend
-//! resolves each document id and refuses the question if any is unavailable.
+//! service (`GET /v1/documents`, paged and searched on the server); selection is
+//! only a request: the backend resolves each document id and refuses the
+//! question if any is unavailable.
 use super::*;
 use docket_proto::documents::{DocumentInfo, DocumentStatus, DocumentsResponse};
+
+/// Documents per page in the Library.
+pub(super) const PAGE_SIZE: u64 = 50;
+/// A search is sent after the text has been still for this long.
+const SEARCH_DEBOUNCE_MS: u64 = 300;
 
 /// Display facts kept for a selected document even if it later disappears.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -14,37 +20,66 @@ pub(super) struct DocLabel {
 
 #[derive(Default)]
 pub(super) struct DocumentsState {
+    /// The current page, already filtered and ordered by the service.
     pub list: Vec<DocumentInfo>,
+    /// Documents matching the search.
     pub total: u64,
+    /// Every authorized document, ignoring the search.
+    pub library_total: u64,
     pub has_more: bool,
-    /// When the last good list arrived (ms since app start); None = never.
+    /// When the last good page arrived (ms since app start); None = never.
     pub loaded_ms: Option<u64>,
     pub error: Option<String>,
+    /// A page request is in flight (one at a time, so answers cannot arrive out of order).
     pub loading: bool,
     pub search: String,
-    /// Ordered selection of stable document ids.
+    /// The search text and page the shown list answers.
+    pub applied_query: String,
+    pub applied_page: u64,
+    pub applied_query_next: String,
+    pub applied_page_next: u64,
+    pub page: u64,
+    pub search_edit_ms: u64,
+    pub refresh_due: bool,
+    /// Ordered selection of stable document ids (survives paging, searching and navigation).
     pub selected: Vec<String>,
     pub labels: std::collections::BTreeMap<String, DocLabel>,
+    /// Latest known status of each selected document; `None` = the service no longer lists it.
+    pub sel_status: std::collections::BTreeMap<String, Option<DocumentStatus>>,
+    pub sel_in_flight: bool,
+    pub sel_refresh_due: bool,
+    pub sel_error: Option<String>,
 }
 
 impl DocumentsState {
+    fn learn(&mut self, docs: &[DocumentInfo]) {
+        for d in docs {
+            self.labels.insert(
+                d.document_id.clone(),
+                DocLabel {
+                    name: d.name.clone(),
+                    dir: d.relative_dir.clone(),
+                    source: d.source_name.clone(),
+                },
+            );
+            if self.is_selected(&d.document_id) {
+                self.sel_status
+                    .insert(d.document_id.clone(), Some(d.status));
+            }
+        }
+    }
+
     pub fn apply(&mut self, r: Result<DocumentsResponse, String>, now_ms: u64) {
         self.loading = false;
         match r {
             Ok(r) => {
-                for d in &r.documents {
-                    self.labels.insert(
-                        d.document_id.clone(),
-                        DocLabel {
-                            name: d.name.clone(),
-                            dir: d.relative_dir.clone(),
-                            source: d.source_name.clone(),
-                        },
-                    );
-                }
+                self.learn(&r.documents);
                 self.total = r.total;
+                self.library_total = r.library_total.max(r.total);
                 self.has_more = r.has_more;
                 self.list = r.documents;
+                self.applied_query = self.applied_query_next.clone();
+                self.applied_page = self.applied_page_next;
                 self.loaded_ms = Some(now_ms);
                 self.error = None;
             }
@@ -53,11 +88,35 @@ impl DocumentsState {
         }
     }
 
+    /// The answer for `ids=` of the selection: the authority on whether each is still ready.
+    pub fn apply_selected(&mut self, r: Result<DocumentsResponse, String>) {
+        self.sel_in_flight = false;
+        match r {
+            Ok(r) => {
+                self.learn(&r.documents);
+                let found: std::collections::BTreeSet<&str> =
+                    r.documents.iter().map(|d| d.document_id.as_str()).collect();
+                for id in self.selected.clone() {
+                    if !found.contains(id.as_str()) {
+                        self.sel_status.insert(id, None);
+                    }
+                }
+                self.sel_error = None;
+            }
+            Err(e) => self.sel_error = Some(e),
+        }
+    }
+
     pub fn status_of(&self, id: &str) -> Option<DocumentStatus> {
-        self.list
-            .iter()
-            .find(|d| d.document_id == id)
-            .map(|d| d.status)
+        // The service's answer about a selected document wins (`None` = no longer listed).
+        match self.sel_status.get(id) {
+            Some(known) => *known,
+            None => self
+                .list
+                .iter()
+                .find(|d| d.document_id == id)
+                .map(|d| d.status),
+        }
     }
 
     pub fn is_selected(&self, id: &str) -> bool {
@@ -67,16 +126,26 @@ impl DocumentsState {
     pub fn toggle(&mut self, id: &str) {
         if let Some(i) = self.selected.iter().position(|s| s == id) {
             self.selected.remove(i);
+            self.sel_status.remove(id);
         } else if self.selected.len() < docket_proto::documents::MAX_SCOPE_DOCUMENTS {
             self.selected.push(id.to_string());
+            if let Some(d) = self.list.iter().find(|d| d.document_id == id) {
+                self.sel_status.insert(id.to_string(), Some(d.status));
+            }
         }
     }
 
     pub fn remove(&mut self, id: &str) {
         self.selected.retain(|s| s != id);
+        self.sel_status.remove(id);
     }
 
-    /// Selected ids that are not currently ready (absent, processing, failed, unavailable).
+    pub fn clear(&mut self) {
+        self.selected.clear();
+        self.sel_status.clear();
+    }
+
+    /// Selected ids that are not known to be ready (processing, failed, unavailable, gone, or not yet checked).
     pub fn unavailable_selected(&self) -> Vec<String> {
         self.selected
             .iter()
@@ -85,30 +154,19 @@ impl DocumentsState {
             .collect()
     }
 
-    /// Documents matching the search box (name, folder, source, type).
+    /// The page as the service returned it.
     pub fn visible(&self) -> Vec<&DocumentInfo> {
-        let q = self.search.trim().to_lowercase();
-        self.list
-            .iter()
-            .filter(|d| {
-                q.is_empty()
-                    || [&d.name, &d.relative_dir, &d.source_name, &d.file_type]
-                        .iter()
-                        .any(|f| f.to_lowercase().contains(&q))
-            })
-            .collect()
+        self.list.iter().collect()
     }
 
-    /// Whether another listed document shares this display name (so the folder or source must be shown).
+    /// Whether another known document shares this display name (so the folder or source must be shown).
     pub fn name_is_ambiguous(&self, id: &str) -> bool {
         let Some(l) = self.labels.get(id) else {
             return false;
         };
-        self.list
+        self.labels
             .iter()
-            .filter(|d| d.name == l.name && d.document_id != id)
-            .count()
-            > 0
+            .any(|(other, o)| other != id && o.name == l.name)
     }
 
     /// Short label for chips and captions.
@@ -121,6 +179,19 @@ impl DocumentsState {
             Some(l) => l.name.clone(),
             None => "Unknown document".into(),
         }
+    }
+
+    /// 1-based inclusive range shown, e.g. (51, 100).
+    pub fn shown_range(&self) -> (u64, u64) {
+        if self.list.is_empty() {
+            return (0, 0);
+        }
+        let first = self.applied_page * PAGE_SIZE + 1;
+        (first, first + self.list.len() as u64 - 1)
+    }
+
+    pub fn last_page(&self) -> u64 {
+        self.total.saturating_sub(1) / PAGE_SIZE
     }
 }
 
@@ -154,7 +225,17 @@ pub(super) fn indexed_text(ts: &str) -> String {
 impl DocketApp {
     /// Acceptance-run driver (debug builds; inert unless `DOCKET_APP_AUTOSELECT` is set).
     pub(super) fn docs_auto_select(&mut self) {
-        if self.docs.loaded_ms.is_none() || self.auto_import.select.is_none() {
+        #[cfg(debug_assertions)]
+        if let Some(q) = self.auto_import.search.take() {
+            self.docs.search = q;
+            self.docs.search_edit_ms = 0;
+        }
+        if self.docs.loaded_ms.is_none()
+            || self.auto_import.select.is_none()
+            || self.docs.loading
+            || self.docs.applied_query != self.docs.search.trim()
+            || self.auto_import.search.is_some()
+        {
             return;
         }
         let wanted = self.auto_import.select.take().unwrap_or_default();
@@ -180,6 +261,39 @@ impl DocketApp {
         }
     }
 
+    /// Sends the page and selection requests that are due, one of each at a time.
+    pub(super) fn docs_pump(&mut self, ctx: &egui::Context) {
+        if !self.documents_available {
+            return;
+        }
+        let now = self.now_ms();
+        let q = self.docs.search.trim().to_string();
+        let query_changed = q != self.docs.applied_query;
+        let page_changed = self.docs.page != self.docs.applied_page;
+        let debounced = now.saturating_sub(self.docs.search_edit_ms) >= SEARCH_DEBOUNCE_MS;
+        if query_changed && !debounced {
+            ctx.request_repaint_after(std::time::Duration::from_millis(120));
+        }
+        let first = self.docs.loaded_ms.is_none() && self.docs.error.is_none();
+        let want = !self.docs.loading
+            && (first || page_changed || (query_changed && debounced) || self.docs.refresh_due);
+        if want {
+            self.docs.loading = true;
+            self.docs.refresh_due = false;
+            // The answer will describe exactly this query and page.
+            self.docs.applied_query_next = q.clone();
+            self.docs.applied_page_next = self.docs.page;
+            self.backend
+                .refresh_documents(&q, self.docs.page * PAGE_SIZE, PAGE_SIZE);
+        }
+        if !self.docs.selected.is_empty() && !self.docs.sel_in_flight && self.docs.sel_refresh_due {
+            self.docs.sel_in_flight = true;
+            self.docs.sel_refresh_due = false;
+            self.backend
+                .refresh_selected_documents(&self.docs.selected.clone());
+        }
+    }
+
     pub(super) fn documents_gate(&self) -> Option<String> {
         if self.docs.selected.is_empty() {
             return None;
@@ -187,8 +301,13 @@ impl DocketApp {
         if !self.documents_available {
             return Some("Document selection needs an updated local service.".into());
         }
-        if self.docs.loaded_ms.is_none() {
-            return Some("Loading your documents before asking.".into());
+        if self
+            .docs
+            .selected
+            .iter()
+            .any(|id| !self.docs.sel_status.contains_key(id))
+        {
+            return Some("Checking the selected documents before asking.".into());
         }
         let n = self.docs.unavailable_selected().len();
         if n > 0 {
@@ -272,31 +391,48 @@ impl DocketApp {
     }
 
     pub(super) fn library_documents(&mut self, ui: &mut egui::Ui, t: Tokens, compact: bool) {
-        // Toolbar: search, selection actions.
+        let now = self.now_ms();
+        // Toolbar: server-side search, refresh.
         ui.horizontal_wrapped(|ui| {
             let r = ui.add(
                 egui::TextEdit::singleline(&mut self.docs.search)
-                    .hint_text("Search documents")
+                    .hint_text("Search all documents")
                     .desired_width(260.0),
             );
             ui.ctx()
                 .accesskit_node_builder(r.id, |n| n.set_label("Search documents"));
+            if r.changed() {
+                self.docs.search_edit_ms = now;
+                self.docs.page = 0;
+            }
             if components::button(ui, "Refresh", components::Variant::Outline).clicked() {
-                self.docs.loading = true;
-                self.backend.refresh_documents();
+                self.docs.refresh_due = true;
+                self.docs.sel_refresh_due = true;
+                self.docs.error = None;
             }
         });
         let n = self.docs.selected.len();
+        let (from, to) = self.docs.shown_range();
         ui.horizontal_wrapped(|ui| {
-            shell::caption(
-                ui,
+            let counts = if self.docs.list.is_empty() {
                 format!(
-                    "{n} selected · {} document{}",
-                    self.docs.total,
-                    if self.docs.total == 1 { "" } else { "s" }
-                ),
-                t,
-            );
+                    "{} document{} in the library",
+                    self.docs.library_total,
+                    if self.docs.library_total == 1 {
+                        ""
+                    } else {
+                        "s"
+                    }
+                )
+            } else if self.docs.applied_query.is_empty() {
+                format!("Showing {from}–{to} of {}", self.docs.total)
+            } else {
+                format!(
+                    "Showing {from}–{to} of {} matching · {} in the library",
+                    self.docs.total, self.docs.library_total
+                )
+            };
+            shell::caption(ui, format!("{n} selected · {counts}"), t);
             if components::button_sm(ui, "Select all shown", components::Variant::Outline).clicked()
             {
                 let ids: Vec<String> = self
@@ -316,7 +452,7 @@ impl DocketApp {
                 && components::button_sm(ui, "Clear selection", components::Variant::Ghost)
                     .clicked()
             {
-                self.docs.selected.clear();
+                self.docs.clear();
             }
             let label = if n == 0 {
                 "Ask about selected".to_string()
@@ -351,23 +487,32 @@ impl DocketApp {
             components::skeleton(ui, 4, t);
             return;
         }
-        if self.docs.list.is_empty() && self.docs.loaded_ms.is_some() {
-            components::empty_state(
-                ui,
-                "No documents yet",
-                "Import files to see each document here, then select some to ask about.",
-                t,
-            );
-            if shell::primary(ui, "Import documents", true, t).clicked() {
-                self.shell_command(Command::Import, ui.ctx());
+        if self.docs.loaded_ms.is_some() && self.docs.list.is_empty() {
+            if self.docs.library_total == 0 && self.docs.applied_query.is_empty() {
+                components::empty_state(
+                    ui,
+                    "No documents yet",
+                    "Import files to see each document here, then select some to ask about.",
+                    t,
+                );
+                if shell::primary(ui, "Import documents", true, t).clicked() {
+                    self.shell_command(Command::Import, ui.ctx());
+                }
+            } else if !self.docs.applied_query.is_empty() {
+                shell::caption(
+                    ui,
+                    format!(
+                        "No documents match “{}”. {} in the library.",
+                        self.docs.applied_query, self.docs.library_total
+                    ),
+                    t,
+                );
+            } else {
+                shell::caption(ui, "This page is empty. Go back to the first page.", t);
             }
             return;
         }
         let visible: Vec<DocumentInfo> = self.docs.visible().into_iter().cloned().collect();
-        if visible.is_empty() {
-            shell::caption(ui, "No documents match your search.", t);
-            return;
-        }
         egui::ScrollArea::vertical()
             .id_salt("library-documents")
             .max_height(if compact { 480.0 } else { f32::INFINITY })
@@ -424,13 +569,28 @@ impl DocketApp {
                     });
                     ui.add_space(components::space::XS);
                 }
-                if self.docs.has_more {
-                    shell::caption(
-                        ui,
-                        "Showing the first documents only. Use search to narrow the list.",
-                        t,
-                    );
-                }
+                ui.horizontal_wrapped(|ui| {
+                    let last = self.docs.last_page();
+                    if self.docs.page > 0
+                        && components::button(ui, "Previous page", components::Variant::Outline)
+                            .clicked()
+                    {
+                        self.docs.page -= 1;
+                    }
+                    if self.docs.page < last
+                        && components::button(ui, "Next page", components::Variant::Outline)
+                            .clicked()
+                    {
+                        self.docs.page += 1;
+                    }
+                    if self.docs.total > PAGE_SIZE {
+                        shell::caption(
+                            ui,
+                            format!("Page {} of {}", self.docs.applied_page + 1, last + 1),
+                            t,
+                        );
+                    }
+                });
             });
     }
 }
@@ -455,6 +615,7 @@ mod tests {
     fn list(docs: Vec<DocumentInfo>) -> DocumentsResponse {
         DocumentsResponse {
             total: docs.len() as u64,
+            library_total: docs.len() as u64,
             has_more: false,
             documents: docs,
         }
@@ -495,22 +656,74 @@ mod tests {
         );
     }
 
+    fn select(a: &mut DocketApp, ids: &[&str]) {
+        a.docs.clear();
+        for id in ids {
+            a.docs.toggle(id);
+            a.docs.sel_status.entry((*id).to_string()).or_insert(None);
+        }
+    }
+
     #[test]
-    fn search_matches_name_folder_source_and_type_case_insensitively() {
+    fn page_ranges_and_last_page_follow_the_servers_totals() {
+        let mut s = DocumentsState::default();
+        assert_eq!(s.shown_range(), (0, 0));
+        s.list = (0..50)
+            .map(|i| doc(&format!("d{i}"), "a.txt", "", "S", "ready"))
+            .collect();
+        s.total = 120;
+        s.applied_page = 2;
+        assert_eq!(s.shown_range(), (101, 150));
+        assert_eq!(s.last_page(), 2);
+        s.total = 100;
+        assert_eq!(s.last_page(), 1, "exactly two pages");
+        s.total = 0;
+        assert_eq!(s.last_page(), 0);
+    }
+
+    #[test]
+    fn selection_keeps_status_and_names_across_pages_and_searches() {
         let ctx = egui::Context::default();
         let mut a = ready_app(&ctx);
-        for (q, n) in [
-            ("LEASE", 1),
-            ("work", 1),
-            ("md", 1),
-            ("notes", 2),
-            ("pdf", 1),
-            ("", 5),
-            ("nope", 0),
-        ] {
-            a.docs.search = q.into();
-            assert_eq!(a.docs.visible().len(), n, "{q}");
-        }
+        select(&mut a, &["d1", "d2"]);
+        // The user pages/searches: the new page does not list d1 or d2.
+        a.docs.loading = true;
+        a.docs.applied_query_next = "zzz".into();
+        a.apply_event(
+            Event::Documents(Ok(list(vec![doc("d9", "other.txt", "", "S", "ready")]))),
+            5000,
+        );
+        assert_eq!(
+            a.docs.selected,
+            ["d1", "d2"],
+            "selection survives a page/search change"
+        );
+        assert_eq!(
+            a.docs.short_label("d1"),
+            "lease-a.txt",
+            "names are remembered"
+        );
+        assert!(
+            a.docs.unavailable_selected().is_empty(),
+            "known status is kept until the service says otherwise"
+        );
+        a.apply_event(
+            Event::SelectedDocuments(Ok(list(vec![doc(
+                "d1",
+                "lease-a.txt",
+                "",
+                "Imported",
+                "failed",
+            )]))),
+            6000,
+        );
+        assert_eq!(a.docs.status_of("d1"), Some(DocumentStatus::Failed));
+        assert_eq!(a.docs.status_of("d2"), None);
+        assert_eq!(a.docs.unavailable_selected(), ["d1", "d2"]);
+        assert!(a
+            .documents_gate()
+            .unwrap()
+            .contains("2 selected documents are not available"));
     }
 
     #[test]
@@ -526,21 +739,25 @@ mod tests {
     fn asking_is_blocked_with_a_reason_when_a_selected_document_is_not_ready_or_gone() {
         let ctx = egui::Context::default();
         let mut a = ready_app(&ctx);
-        a.docs.selected = vec!["d1".into(), "d2".into()];
+        select(&mut a, &["d1", "d2"]);
         assert!(a.documents_gate().is_none());
-        a.docs.selected.push("d5".into());
+        a.docs.toggle("d5");
         assert!(a
             .documents_gate()
             .unwrap()
             .contains("1 selected document is not available"));
-        a.docs.selected = vec!["d1".into(), "gone".into()];
+        select(&mut a, &["d1", "gone"]);
         assert!(
             a.documents_gate().is_some(),
             "a vanished document never silently drops out"
         );
+        // Not yet checked is also blocked (never assumed ready).
+        a.docs.selected = vec!["d1".into(), "unchecked".into()];
+        assert!(a.documents_gate().unwrap().contains("Checking"));
         // A refresh that no longer lists a selected document marks it unavailable but keeps its name.
+        select(&mut a, &["d1", "d2"]);
         a.apply_event(
-            Event::Documents(Ok(list(vec![doc(
+            Event::SelectedDocuments(Ok(list(vec![doc(
                 "d2",
                 "handbook.md",
                 "",
@@ -549,7 +766,6 @@ mod tests {
             )]))),
             2000,
         );
-        a.docs.selected = vec!["d1".into(), "d2".into()];
         assert_eq!(a.docs.unavailable_selected(), ["d1"]);
         assert_eq!(a.docs.short_label("d1"), "lease-a.txt");
         // Without the service capability there is no document scope at all.
@@ -575,7 +791,7 @@ mod tests {
     fn question_carries_the_selection_and_it_survives_navigation() {
         let ctx = egui::Context::default();
         let mut a = ready_app(&ctx);
-        a.docs.selected = vec!["d1".into(), "d2".into()];
+        select(&mut a, &["d1", "d2"]);
         a.shell.destination = Destination::Library;
         a.shell.destination = Destination::Assistant;
         assert_eq!(
@@ -607,13 +823,13 @@ mod tests {
                 let mut a = ready_app(&ctx);
                 a.shell.theme = theme;
                 a.shell.destination = Destination::Library;
-                a.docs.selected = vec!["d1".into(), "d2".into()];
+                select(&mut a, &["d1", "d2"]);
                 let text = draw(&mut a, &ctx, size, vec![]);
-                let text = draw(&mut a, &ctx, size, vec![]).max(text);
+                let text = format!("{text}{}", draw(&mut a, &ctx, size, vec![]));
                 for want in [
                     "Documents",
                     "Sources",
-                    "2 selected · 5 documents",
+                    "2 selected · Showing 1–5 of 5",
                     "Ask about selected (2)",
                     "lease-a.txt",
                     "handbook.md",
@@ -630,21 +846,25 @@ mod tests {
         let ctx = egui::Context::default();
         let mut a = app(&ctx);
         a.documents_available = true;
+        a.docs.loading = true; // a request is in flight; the test service is not reachable
         a.shell.destination = Destination::Library;
         let t = draw(&mut a, &ctx, [1280.0, 860.0], vec![]);
-        assert!(draw(&mut a, &ctx, [1280.0, 860.0], vec![])
-            .max(t)
-            .contains("Loading documents"));
+        assert!(
+            format!("{t}{}", draw(&mut a, &ctx, [1280.0, 860.0], vec![]))
+                .contains("Loading documents")
+        );
         a.apply_event(Event::Documents(Err("boom".into())), 100);
         let t = draw(&mut a, &ctx, [1280.0, 860.0], vec![]);
-        assert!(draw(&mut a, &ctx, [1280.0, 860.0], vec![])
-            .max(t)
-            .contains("Could not load documents"));
+        assert!(
+            format!("{t}{}", draw(&mut a, &ctx, [1280.0, 860.0], vec![]))
+                .contains("Could not load documents")
+        );
         a.apply_event(Event::Documents(Ok(list(vec![]))), 200);
         let t = draw(&mut a, &ctx, [1280.0, 860.0], vec![]);
-        assert!(draw(&mut a, &ctx, [1280.0, 860.0], vec![])
-            .max(t)
-            .contains("No documents yet"));
+        assert!(
+            format!("{t}{}", draw(&mut a, &ctx, [1280.0, 860.0], vec![]))
+                .contains("No documents yet")
+        );
     }
 
     #[test]
@@ -654,11 +874,11 @@ mod tests {
         a.select_scope(None);
         a.shell.destination = Destination::Assistant;
         let t = draw(&mut a, &ctx, [1280.0, 860.0], vec![]);
-        let none = draw(&mut a, &ctx, [1280.0, 860.0], vec![]).max(t);
+        let none = format!("{t}{}", draw(&mut a, &ctx, [1280.0, 860.0], vec![]));
         assert!(none.contains("All sources") && !none.contains("selected documents only"));
-        a.docs.selected = vec!["d1".into(), "d3".into(), "d4".into()];
+        select(&mut a, &["d1", "d3", "d4"]);
         let t = draw(&mut a, &ctx, [1280.0, 860.0], vec![]);
-        let some = draw(&mut a, &ctx, [1280.0, 860.0], vec![]).max(t);
+        let some = format!("{t}{}", draw(&mut a, &ctx, [1280.0, 860.0], vec![]));
         for want in [
             "Asking only in 3 selected documents",
             "lease-a.txt",

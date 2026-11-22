@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 
 /// At most this many document ids in one question scope.
 pub const MAX_SCOPE_DOCUMENTS: usize = 50;
+/// Longest search text accepted by the daemon.
+pub const MAX_DOCUMENT_QUERY_CHARS: usize = 200;
 /// Longest accepted document id (they are short opaque handles).
 pub const MAX_DOCUMENT_ID_CHARS: usize = 100;
 
@@ -55,8 +57,12 @@ pub struct DocumentInfo {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DocumentsResponse {
     pub documents: Vec<DocumentInfo>,
+    /// Documents matching the search (all of them when there is none).
     #[serde(default)]
     pub total: u64,
+    /// Every authorized document, ignoring the search (tells "no documents" from "no matches").
+    #[serde(default)]
+    pub library_total: u64,
     #[serde(default)]
     pub has_more: bool,
 }
