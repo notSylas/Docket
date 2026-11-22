@@ -825,6 +825,13 @@ impl DocketApp {
     }
 
     fn scope_name(&self) -> String {
+        let selected = self.docs.selected.len();
+        if selected > 0 {
+            return format!(
+                "{selected} selected document{}",
+                if selected == 1 { "" } else { "s" }
+            );
+        }
         if self.scope_unavailable() {
             return "Selected source unavailable".into();
         }
@@ -1663,6 +1670,37 @@ mod tests {
         }
         text
     }
+    #[test]
+    fn empty_assistant_names_the_selected_document_scope_before_submission() {
+        let ctx = egui::Context::default();
+        let mut a = app(&ctx);
+        a.messages.clear();
+        a.scope = None;
+        a.docs.selected = vec!["first".into(), "second".into()];
+        for id in a.docs.selected.clone() {
+            a.docs
+                .sel_status
+                .insert(id, Some(docket_proto::documents::DocumentStatus::Ready));
+        }
+        assert_eq!(a.scope_name(), "2 selected documents");
+        draw(&mut a, &ctx, [1280.0, 1000.0], vec![]);
+        let text = draw(&mut a, &ctx, [1280.0, 1000.0], vec![]);
+        assert!(text.contains("Asking: 2 selected documents"), "{text}");
+        assert!(!text.contains("Asking: All sources"), "{text}");
+        a.scope = Some("unavailable-source".into());
+        assert_eq!(
+            a.scope_name(),
+            "2 selected documents",
+            "explicit documents take precedence over a remembered source"
+        );
+        a.docs.selected.pop();
+        assert_eq!(a.scope_name(), "1 selected document");
+        a.docs.clear();
+        assert_eq!(a.scope_name(), "Selected source unavailable");
+        a.scope = None;
+        assert_eq!(a.scope_name(), "All sources");
+    }
+
     #[test]
     fn both_themes_and_sizes_keep_real_status_library_and_draft() {
         for theme in [Theme::Obsidian, Theme::Porcelain] {
