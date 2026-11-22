@@ -449,6 +449,42 @@ def settle_interrupted(context, source_id: str, folder: Path) -> int:
     return settled
 
 
+def recover_managed(context) -> tuple[str, int]:
+    """Startup reconciliation of an interrupted managed import (`import-run
+    --recover-only`). Returns `(status, recovered)`.
+
+    Takes the import lock NON-BLOCKING: when another importer holds it (an
+    import is running, or an orphaned importer is still alive) nothing is
+    touched and the result is `("busy", 0)`. Otherwise nothing is running, so
+    stale copies are removed and PENDING versions of managed files become
+    FAILED exactly as `run_import` does at its start (`("ok", n)`). Never
+    creates the managed folder or source; READY/SUPERSEDED/TEXT_READY
+    versions, their chunks and every imported file are left alone."""
+    folder = Path(context.settings.data_dir) / MANAGED_DIRNAME
+    if not folder.is_dir():
+        return "ok", 0
+    try:
+        lock_fd = _acquire_import_lock(folder)
+    except ImportBusyError:
+        return "busy", 0
+    try:
+        source = None
+        for candidate in context.source_manager.list_sources():
+            if (
+                candidate.source_type == "local_folder"
+                and candidate.status == SourceStatus.ACTIVE
+                and Path(candidate.path) == folder
+            ):
+                source = candidate
+                break
+        if source is None:
+            return "ok", 0
+        _cleanup_stale_tmp(folder)
+        return "ok", settle_interrupted(context, source.id, folder)
+    finally:
+        _release_import_lock(lock_fd)
+
+
 def _version_state(context, source_id: str, path: Path) -> tuple[bool, int]:
     """(a READY version exists for this managed file, its chunk count)."""
     try:

@@ -13,6 +13,10 @@ Methods: ``ping``, ``status``, ``health``, ``sources.list``, ``query.ask``,
 timestamp from a dedicated read-only SQLite connection and GET-only local
 Ollama probes (no migration, write, model load or inference). Counts and codes
 only: never paths, document text or error messages.
+``documents.list`` (feature ``documents.v1``; read-only) lists documents, one per
+(source, file path), with a stable ``document_id``; ``query.ask`` also accepts
+``scope: {"documents": [ids]}`` (feature ``scope.documents.v1``; 1..50 ids, the
+backend refuses the question when any selected document is unavailable).
 ``query.ask`` emits ``progress`` notifications (no ``id``) with a ``phase`` of
 ``retrieving``, ``reading`` or ``answering`` before the final response.
 
@@ -66,7 +70,7 @@ SERVER_ERROR = -32000
 
 PROTOCOL_VERSION = 1
 # Additive capabilities advertised by `ping`; the protocol version is unchanged.
-FEATURES = ["health.v1", "sources.counts.v1", "ask.meta.v1", "evidence.v1"]
+FEATURES = ["health.v1", "sources.counts.v1", "ask.meta.v1", "evidence.v1", "documents.v1", "scope.documents.v1"]
 EXCERPT_CHARS = 400
 
 def excerpt_text(text: object) -> str:
@@ -256,6 +260,17 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
 
             if isinstance(scope_param, str):
                 scope = QueryScope.for_source(scope_param)
+            elif isinstance(scope_param, dict) and "documents" in scope_param:
+                ids = scope_param["documents"]
+                if (
+                    not isinstance(ids, list)
+                    or not ids
+                    or not all(isinstance(i, str) and i and len(i) <= 200 and "\0" not in i for i in ids)
+                    or len(ids) > 500
+                    or len(set(ids)) > 50
+                ):
+                    raise RpcError(INVALID_PARAMS, "scope.documents must be 1..50 document id strings")
+                scope = QueryScope.for_documents(ids)
             elif isinstance(scope_param, dict) and scope_param.get("source_id"):
                 scope = QueryScope.for_source(str(scope_param["source_id"]))
             elif isinstance(scope_param, dict) and scope_param.get("folder"):
@@ -349,7 +364,29 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
         except Exception:  # noqa: BLE001 -- never let content reach messages or logs
             raise RpcError(SERVER_ERROR, "evidence read failed", "EvidenceReadFailed") from None
 
+    def documents_list(params: dict, _notify: Notify) -> dict:
+        from docket.services.sources.documents import DEFAULT_LIMIT, MAX_LIMIT, list_documents
+
+        def _int(name: str, default: int, low: int, high: int | None) -> int:
+            value = params.get(name)
+            if value is None:
+                return default
+            if isinstance(value, bool) or not isinstance(value, int) or value < low or (high and value > high):
+                raise RpcError(INVALID_PARAMS, f"{name} is out of range")
+            return value
+
+        source_id = params.get("source_id")
+        if source_id is not None and (not isinstance(source_id, str) or not source_id or len(source_id) > 200):
+            raise RpcError(INVALID_PARAMS, "source_id must be a non-empty string")
+        limit = _int("limit", DEFAULT_LIMIT, 1, MAX_LIMIT)
+        offset = _int("offset", 0, 0, None)
+        try:
+            return list_documents(context.session_factory, source_id=source_id, limit=limit, offset=offset)
+        except Exception:  # noqa: BLE001 -- never let paths or content reach messages
+            raise RpcError(SERVER_ERROR, "document listing failed", "DocumentsListFailed") from None
+
     return {
+        "documents.list": documents_list,
         "ping": ping,
         "status": status,
         "health": health,

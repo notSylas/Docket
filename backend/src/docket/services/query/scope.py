@@ -37,6 +37,10 @@ class ScopeKind(StrEnum):
     EVERYTHING = "everything"
     FOLDER = "folder"
     SOURCE = "source"
+    DOCUMENTS = "documents"
+
+
+MAX_SCOPE_DOCUMENTS = 50
 
 
 @dataclass(frozen=True)
@@ -45,6 +49,7 @@ class QueryScope:
     folder: str | None = None  # kind == FOLDER: a directory (or a single file) path
     source_id: str | None = None  # kind == SOURCE
     label: str = "All sources"  # human label shown in headers and details
+    documents: tuple[str, ...] = ()  # kind == DOCUMENTS: stable document ids (documents.document_id_for)
 
     @classmethod
     def everything(cls, label: str = "All sources") -> QueryScope:
@@ -58,6 +63,17 @@ class QueryScope:
     @classmethod
     def for_source(cls, source_id: str, label: str | None = None) -> QueryScope:
         return cls(ScopeKind.SOURCE, source_id=source_id, label=label or source_id)
+
+    @classmethod
+    def for_documents(cls, ids, label: str | None = None) -> QueryScope:
+        """A scope of 1..50 selected documents (duplicates collapsed, order kept)."""
+        if isinstance(ids, (str, bytes)) or not all(isinstance(i, str) and i for i in ids):
+            raise ValueError("document ids must be non-empty strings")
+        unique = tuple(dict.fromkeys(ids))
+        if not 1 <= len(unique) <= MAX_SCOPE_DOCUMENTS:
+            raise ValueError(f"select between 1 and {MAX_SCOPE_DOCUMENTS} documents")
+        noun = "selected document" if len(unique) == 1 else "selected documents"
+        return cls(ScopeKind.DOCUMENTS, documents=unique, label=label or f"{len(unique)} {noun}")
 
 
 @dataclass(frozen=True)
@@ -73,6 +89,9 @@ class ResolvedScope:
     empty: bool
     # Why an empty scope is empty (AbstentionReason value); None when not empty.
     reason: str | None = None
+    # DOCUMENTS only: one tuple of version ids per selected document (every
+    # selected document is represented in the answer's evidence); () otherwise.
+    groups: tuple[tuple[str, ...], ...] = ()
 
     @property
     def unrestricted(self) -> bool:
@@ -141,6 +160,22 @@ def resolve(engine: Engine, scope: QueryScope) -> ResolvedScope:
             reason=None if ids else AbstentionReason.NO_EVIDENCE.value,
         )
 
+    if scope.kind == ScopeKind.DOCUMENTS:
+        from docket.core.db.engine import get_session_factory
+        from docket.services.sources.documents import available_version_ids
+
+        groups, available = available_version_ids(get_session_factory(engine), scope.documents)
+        if not scope.documents or available < len(scope.documents):
+            # Any unavailable document makes the whole scope unavailable: never widen, never drop one silently.
+            return ResolvedScope(
+                kind=scope.kind, label=scope.label, file_count=available, version_ids=(), empty=True,
+                reason=AbstentionReason.SOURCE_UNAVAILABLE.value,
+            )
+        ids = tuple(v for g in groups for v in g)
+        return ResolvedScope(
+            kind=scope.kind, label=scope.label, file_count=len(groups), version_ids=ids, empty=False, groups=groups,
+        )
+
     raise ValueError(f"unknown scope kind: {scope.kind!r}")  # pragma: no cover
 
 
@@ -157,6 +192,8 @@ def _source_reason(engine: Engine, source_id: str | None) -> str:
 
 
 def empty_scope_message(scope: ResolvedScope) -> str:
+    if scope.kind == ScopeKind.DOCUMENTS and scope.reason == AbstentionReason.SOURCE_UNAVAILABLE.value:
+        return "One or more of the selected documents are not available. Remove them or choose again."
     if scope.reason == AbstentionReason.SOURCE_UNAVAILABLE.value:
         return f"{scope.label} is not available right now, so nothing in it was searched."
     return f"Nothing is indexed in {scope.label} yet."

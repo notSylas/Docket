@@ -854,7 +854,15 @@ def sources_prune(
 
 @app.command("import-run", hidden=True)
 def import_run(
-    manifest: Path = typer.Option(..., "--manifest", help="JSON file: {\"paths\": [absolute files]}."),
+    manifest: Path | None = typer.Option(
+        None, "--manifest", help="JSON file: {\"paths\": [absolute files]}."
+    ),
+    recover_only: bool = typer.Option(
+        False,
+        "--recover-only",
+        hidden=True,
+        help="Settle an interrupted managed import (no manifest): emits one recovery event.",
+    ),
 ) -> None:
     """Import chosen files into the managed library source (used by the desktop app).
 
@@ -865,6 +873,16 @@ def import_run(
     from docket.services.ingestion import importer
 
     emit = importer.make_emitter(importer.reserve_stdout())
+    if recover_only:
+        try:
+            status, recovered = importer.recover_managed(build_context())
+        except (WriterLockBusyError, LibraryReplacedError):
+            status, recovered = "busy", 0
+        emit({"event": "recovery", "status": status, "recovered": recovered})
+        raise typer.Exit(code=0)
+    if manifest is None:
+        emit({"event": "error", "message": "--manifest is required"})
+        raise typer.Exit(code=2)
     try:
         paths = importer.read_manifest(manifest)
     except importer.ManifestError as exc:

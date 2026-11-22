@@ -456,7 +456,7 @@ def test_old_worker_compat_and_features():
     assert ping["features"][:3] == ["health.v1", "sources.counts.v1", "ask.meta.v1"]
     assert ping["features"] == FEATURES and "evidence.v1" in ping["features"]
     assert set(build_methods(ctx, lambda c, t: None)) == {
-        "ping", "status", "health", "sources.list", "query.ask", "evidence.get"}
+        "ping", "status", "health", "sources.list", "query.ask", "evidence.get", "documents.list"}
     # An old worker lacks the method: handle_line answers METHOD_NOT_FOUND.
     # The daemon decides `unsupported` from ping features, not from this error.
     old = {k: v for k, v in build_methods(ctx, lambda c, t: None).items() if k != "evidence.get"}

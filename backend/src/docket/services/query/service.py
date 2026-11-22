@@ -86,6 +86,7 @@ from docket.services.query.prompts import (
 from docket.services.query.scope import (
     QueryScope,
     ResolvedScope,
+    ScopeKind,
     empty_scope_message,
     resolve as resolve_scope,
 )
@@ -471,6 +472,8 @@ class QueryService:
         guaranteed is evicted. Costs one extra hybrid search per under-represented file."""
         groups = [tuple(g) for g in getattr(signals, "named_scope", ())] if signals is not None else []
         if len(groups) < 2:
+            groups = self._document_groups(signals, boundary)
+        if len(groups) < 2:
             return ranked
         allowed = set(boundary.version_ids) if boundary is not None and boundary.version_ids is not None else None
         if allowed is not None:
@@ -760,16 +763,31 @@ class QueryService:
             return False
         return any(not (set(g) & allowed) for g in groups)
 
+    def _document_groups(self, signals: QuerySignals | None, boundary: ResolvedScope | None) -> list[tuple[str, ...]]:
+        """Selected-document coverage: with a DOCUMENTS scope of two or more documents, each selected document is a
+        required group, driven by the same M-B3/M-B4 machinery as named files. Empty when the question itself names
+        files (the named files narrow the selection and keep their own groups) or for any other kind of scope, so a
+        question without a document selection behaves exactly as before."""
+        if boundary is None or getattr(boundary, "kind", None) != ScopeKind.DOCUMENTS:
+            return []
+        groups = [tuple(g) for g in getattr(boundary, "groups", ()) if g]
+        if len(groups) < 2:
+            return []
+        if signals is not None and self._settings.query_scope_enabled and signals.scope_version_ids:
+            return []
+        return groups
+
     def _required_groups(self, signals: QuerySignals | None, boundary: ResolvedScope | None) -> list[tuple[str, ...]]:
         """M-B4: the versions of each file the question itself names, when it names two or more available files
         (`named_scope`, set only when no named file is unavailable). One tuple per file: a byte-identical twin has a
         different name, so it is never part of another file's group and never a substitute. Intersected with the
         selected boundary; a mention never adds a version, so this can only be a subset of what was already allowed."""
+        doc_groups = self._document_groups(signals, boundary)
         if signals is None or not self._settings.query_scope_enabled:
-            return []
+            return doc_groups
         groups = [tuple(g) for g in getattr(signals, "named_scope", ())]
         if len(groups) < 2:
-            return []
+            return doc_groups
         allowed = set(boundary.version_ids) if boundary is not None and boundary.version_ids is not None else None
         if allowed is not None:
             groups = [tuple(v for v in g if v in allowed) for g in groups]

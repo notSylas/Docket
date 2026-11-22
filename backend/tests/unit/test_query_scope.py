@@ -401,7 +401,7 @@ def test_old_run_records_without_scope_fields_still_load() -> None:
 
 
 def test_scope_kind_values() -> None:
-    assert {k.value for k in ScopeKind} == {"everything", "folder", "source"}
+    assert {k.value for k in ScopeKind} == {"everything", "folder", "source", "documents"}
 
 
 # ---------------------------------------------------------------------------
