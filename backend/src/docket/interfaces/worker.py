@@ -14,7 +14,8 @@ timestamp from a dedicated read-only SQLite connection and GET-only local
 Ollama probes (no migration, write, model load or inference). Counts and codes
 only: never paths, document text or error messages.
 ``documents.list`` (feature ``documents.v1``; read-only) lists documents, one per
-(source, file path), with a stable ``document_id``; ``query.ask`` also accepts
+(source, file path), with a stable ``document_id``; optional ``query``, ``ids`` and
+paging (feature ``documents.search.v1``; see ``docket.services.sources.documents``); ``query.ask`` also accepts
 ``scope: {"documents": [ids]}`` (feature ``scope.documents.v1``; 1..50 ids, the
 backend refuses the question when any selected document is unavailable).
 ``query.ask`` emits ``progress`` notifications (no ``id``) with a ``phase`` of
@@ -70,7 +71,7 @@ SERVER_ERROR = -32000
 
 PROTOCOL_VERSION = 1
 # Additive capabilities advertised by `ping`; the protocol version is unchanged.
-FEATURES = ["health.v1", "sources.counts.v1", "ask.meta.v1", "evidence.v1", "documents.v1", "scope.documents.v1"]
+FEATURES = ["health.v1", "sources.counts.v1", "ask.meta.v1", "evidence.v1", "documents.v1", "documents.search.v1", "scope.documents.v1"]
 EXCERPT_CHARS = 400
 
 def excerpt_text(text: object) -> str:
@@ -365,7 +366,9 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
             raise RpcError(SERVER_ERROR, "evidence read failed", "EvidenceReadFailed") from None
 
     def documents_list(params: dict, _notify: Notify) -> dict:
-        from docket.services.sources.documents import DEFAULT_LIMIT, MAX_LIMIT, list_documents
+        from docket.services.sources.documents import (
+            DEFAULT_LIMIT, MAX_IDS, MAX_LIMIT, MAX_QUERY, list_documents,
+        )
 
         def _int(name: str, default: int, low: int, high: int | None) -> int:
             value = params.get(name)
@@ -380,8 +383,20 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
             raise RpcError(INVALID_PARAMS, "source_id must be a non-empty string")
         limit = _int("limit", DEFAULT_LIMIT, 1, MAX_LIMIT)
         offset = _int("offset", 0, 0, None)
+        query = params.get("query")
+        if query is not None and (not isinstance(query, str) or len(query) > MAX_QUERY or "\0" in query):
+            raise RpcError(INVALID_PARAMS, "query must be a string of at most 200 characters")
+        ids = params.get("ids")
+        if ids is not None and (
+            not isinstance(ids, list)
+            or not 1 <= len(ids) <= MAX_IDS
+            or not all(isinstance(i, str) and 0 < len(i) <= 200 and "\0" not in i for i in ids)
+        ):
+            raise RpcError(INVALID_PARAMS, "ids must be 1..50 document id strings")
         try:
-            return list_documents(context.session_factory, source_id=source_id, limit=limit, offset=offset)
+            return list_documents(
+                context.session_factory, source_id=source_id, limit=limit, offset=offset, query=query, ids=ids
+            )
         except Exception:  # noqa: BLE001 -- never let paths or content reach messages
             raise RpcError(SERVER_ERROR, "document listing failed", "DocumentsListFailed") from None
 

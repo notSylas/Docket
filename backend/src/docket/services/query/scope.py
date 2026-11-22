@@ -41,6 +41,7 @@ class ScopeKind(StrEnum):
 
 
 MAX_SCOPE_DOCUMENTS = 50
+MAX_DOCUMENT_ID_LENGTH = 200
 
 
 @dataclass(frozen=True)
@@ -67,7 +68,9 @@ class QueryScope:
     @classmethod
     def for_documents(cls, ids, label: str | None = None) -> QueryScope:
         """A scope of 1..50 selected documents (duplicates collapsed, order kept)."""
-        if isinstance(ids, (str, bytes)) or not all(isinstance(i, str) and i for i in ids):
+        if not isinstance(ids, (list, tuple)) or len(ids) > 10 * MAX_SCOPE_DOCUMENTS or not all(
+            isinstance(i, str) and 0 < len(i) <= MAX_DOCUMENT_ID_LENGTH and "\0" not in i for i in ids
+        ):
             raise ValueError("document ids must be non-empty strings")
         unique = tuple(dict.fromkeys(ids))
         if not 1 <= len(unique) <= MAX_SCOPE_DOCUMENTS:
