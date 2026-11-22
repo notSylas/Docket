@@ -852,6 +852,42 @@ def sources_prune(
         typer.echo("Dry run: nothing changed. Re-run with --apply to remove them from the index.")
 
 
+@app.command("import-run", hidden=True)
+def import_run(
+    manifest: Path = typer.Option(..., "--manifest", help="JSON file: {\"paths\": [absolute files]}."),
+) -> None:
+    """Import chosen files into the managed library source (used by the desktop app).
+
+    Writes one JSON event per line to stdout."""
+    import signal
+
+    from docket.core.writer_lock import LibraryReplacedError
+    from docket.services.ingestion import importer
+
+    emit = importer.make_emitter(importer.reserve_stdout())
+    try:
+        paths = importer.read_manifest(manifest)
+    except importer.ManifestError as exc:
+        emit({"event": "error", "message": str(exc)})
+        raise typer.Exit(code=2) from None
+
+    def _terminate(signum, frame):  # noqa: ARG001
+        raise KeyboardInterrupt
+
+    previous = signal.signal(signal.SIGTERM, _terminate)
+    try:
+        context = build_context()
+        importer.run_import(context, paths, emit)
+    except KeyboardInterrupt:
+        raise typer.Exit(code=130) from None
+    except (WriterLockBusyError, LibraryReplacedError) as exc:
+        message = getattr(exc, "ui_message", None) or str(exc)
+        emit({"event": "error", "code": "library_busy", "message": message})
+        raise typer.Exit(code=3) from None
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
 # -- ingest --------------------------------------------------------------
 
 
