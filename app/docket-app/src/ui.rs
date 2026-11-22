@@ -102,6 +102,8 @@ pub struct DocketApp {
     auto_ask: Option<String>,
     /// `DOCKET_APP_AUTOCITE`: open the first citation of the first answer (screenshots, smoke tests).
     auto_cite: bool,
+    /// Which citation `DOCKET_APP_AUTOCITE` opens (its numeric value, default the first).
+    auto_cite_nth: usize,
     /// `DOCKET_APP_SHOT=file.ppm` (+ `DOCKET_APP_SHOT_AFTER` seconds): write this window's own framebuffer, then exit.
     shot: Option<(PathBuf, f64, bool)>,
     import: import::ImportFlow,
@@ -264,6 +266,10 @@ impl DocketApp {
                 .ok()
                 .filter(|q| !q.trim().is_empty()),
             auto_cite: std::env::var("DOCKET_APP_AUTOCITE").is_ok(),
+            auto_cite_nth: std::env::var("DOCKET_APP_AUTOCITE")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(0),
             shot: std::env::var("DOCKET_APP_SHOT").ok().map(|p| {
                 let after = std::env::var("DOCKET_APP_SHOT_AFTER")
                     .ok()
@@ -1339,15 +1345,17 @@ impl DocketApp {
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
         }
         if self.auto_cite && self.inspector.is_none() {
+            let nth = self.auto_cite_nth;
             let first = self.messages.iter().enumerate().find_map(|(i, m)| match m {
                 Message::Answer { result, .. } if !result.citations.is_empty() => {
-                    Some((i, result.citations[0].clone()))
+                    let n = nth.min(result.citations.len() - 1);
+                    Some((i, n, result.citations[n].clone()))
                 }
                 _ => None,
             });
-            if let Some((i, citation)) = first {
+            if let Some((i, n, citation)) = first {
                 self.auto_cite = false;
-                self.open_inspector(i, 0, citation, egui::Id::NULL);
+                self.open_inspector(i, n, citation, egui::Id::NULL);
                 self.force_evidence_state_for_screenshots();
             }
         }
@@ -1511,6 +1519,7 @@ mod tests {
             focus_input: false,
             auto_ask: None,
             auto_cite: false,
+            auto_cite_nth: 0,
             shot: None,
             import: import::ImportFlow::default(),
             import_available: false,

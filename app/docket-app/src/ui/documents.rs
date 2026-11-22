@@ -408,7 +408,11 @@ impl DocketApp {
                             meta.push(format!("Indexed {}", indexed_text(ts)));
                         }
                         if d.chunks > 0 {
-                            meta.push(format!("{} passages", d.chunks));
+                            meta.push(format!(
+                                "{} passage{}",
+                                d.chunks,
+                                if d.chunks == 1 { "" } else { "s" }
+                            ));
                         }
                         if !meta.is_empty() {
                             shell::caption(ui, meta.join(" · "), t);
