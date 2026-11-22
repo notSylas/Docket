@@ -232,6 +232,30 @@ impl DocketApp {
         }
     }
 
+    /// `DOCKET_APP_FORCE_EVIDENCE=cached|loading|timeout|revoked|superseded|notfound`:
+    /// presentation-only hook for acceptance screenshots. It can only produce
+    /// non-verified states, never a successful read, and cancels the real read.
+    fn force_evidence_state_for_screenshots(&mut self) {
+        use docket_proto::evidence::EvidenceResponse as R;
+        let Ok(mode) = std::env::var("DOCKET_APP_FORCE_EVIDENCE") else {
+            return;
+        };
+        let state = match mode.as_str() {
+            "cached" => Load::Cached,
+            "loading" => Load::Loading,
+            "timeout" => Load::Read(Ok(R::Timeout)),
+            "revoked" => Load::Read(Ok(R::SourceUnavailable)),
+            "superseded" => Load::Read(Ok(R::Superseded)),
+            "notfound" => Load::Read(Ok(R::NotFound)),
+            _ => return,
+        };
+        self.backend.invalidate_evidence();
+        if let Some(i) = &mut self.inspector {
+            i.generation = 0;
+            i.state = state;
+        }
+    }
+
     fn apply_event(&mut self, ev: Event, now: u64) {
         match ev {
             Event::Evidence { generation, result } => {
@@ -897,7 +921,7 @@ impl DocketApp {
                                     .min_scrolled_height(40.0)
                                     .auto_shrink([false, false])
                                     .show(ui, |ui| {
-                                        ui.add(
+                                        let r = ui.add(
                                             egui::TextEdit::multiline(&mut self.input)
                                                 .id(egui::Id::unique("question-input"))
                                                 .hint_text(if pending {
@@ -908,7 +932,12 @@ impl DocketApp {
                                                 .frame(egui::Frame::NONE)
                                                 .desired_rows(2)
                                                 .margin(0),
-                                        )
+                                        );
+                                        // A placeholder is not a name; give assistive technology one.
+                                        ui.ctx().accesskit_node_builder(r.id, |n| {
+                                            n.set_label("Question for your library");
+                                        });
+                                        r
                                     })
                                     .inner;
                                 if self.focus_input && !self.shell.modal_open() {
@@ -1182,6 +1211,7 @@ impl DocketApp {
             if let Some((i, citation)) = first {
                 self.auto_cite = false;
                 self.open_inspector(i, 0, citation, egui::Id::NULL);
+                self.force_evidence_state_for_screenshots();
             }
         }
         let t = self.shell.theme.tokens();
@@ -1475,3 +1505,6 @@ mod library_tests;
 
 #[cfg(test)]
 mod acceptance_tests;
+
+#[cfg(test)]
+mod keyboard_tests;

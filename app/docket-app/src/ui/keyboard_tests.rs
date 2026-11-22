@@ -1,0 +1,226 @@
+//! Keyboard traversal and accessibility-tree checks (automated; not a screen-reader session).
+use super::tests::app;
+use super::*;
+use docket_proto::evidence::{EvidenceOk, EvidenceResponse};
+use serde_json::json;
+
+fn key(key: egui::Key, modifiers: egui::Modifiers) -> egui::Event {
+    egui::Event::Key {
+        key,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers,
+    }
+}
+
+fn pass(
+    a: &mut DocketApp,
+    ctx: &egui::Context,
+    size: [f32; 2],
+    events: Vec<egui::Event>,
+) -> egui::FullOutput {
+    let mut out = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(size[0], size[1]),
+            )),
+            events,
+            ..Default::default()
+        },
+        |ui| a.render(ui),
+    );
+    out.textures_delta.clear();
+    out
+}
+
+fn read_ok() -> EvidenceOk {
+    serde_json::from_value(json!({"passage":{"chunk_id":"c","source_id":"s","evidence_version_id":"v","source_display_name":"report.txt","ordinal":1,"heading":"Heading","location":"report.txt > Record 4","text":"region,month,units\nNorth,March,455"},"context_before":[],"context_after":[],"untrusted_content":true,"excerpt_matches_current_text":true,"notice":"n"})).unwrap()
+}
+
+fn with_inspector(ctx: &egui::Context) -> DocketApp {
+    let mut a = app(ctx);
+    a.messages = vec![
+        Message::User("Question".into()),
+        Message::Answer {
+            result: Default::default(),
+            wall_s: 1.0,
+        },
+    ];
+    a.input.clear();
+    a.open_inspector(
+        0,
+        0,
+        Citation {
+            label: "[1]".into(),
+            source_display_name: "report.txt".into(),
+            excerpt: "Excerpt".into(),
+            ..Default::default()
+        },
+        egui::Id::unique("origin"),
+    );
+    if let Some(i) = &mut a.inspector {
+        i.generation = 0;
+        i.state = inspector::Load::Read(Ok(EvidenceResponse::Ok(Box::new(read_ok()))));
+    }
+    a
+}
+
+/// Names of every accessibility node that can take focus; empty names are failures.
+fn focusable(out: &egui::FullOutput) -> Vec<(String, String)> {
+    let Some(update) = &out.platform_output.accesskit_update else {
+        return vec![];
+    };
+    update
+        .nodes
+        .iter()
+        .filter(|(_, n)| n.supports_action(egui::accesskit::Action::Focus))
+        .map(|(_, n)| {
+            (
+                format!("{:?}", n.role()),
+                n.label().or_else(|| n.value()).unwrap_or("").to_string(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn tab_walks_every_control_forward_and_shift_tab_walks_back_in_both_themes_and_widths() {
+    for theme in [Theme::Obsidian, Theme::Porcelain] {
+        for size in [[1280.0, 860.0], [720.0, 800.0]] {
+            let ctx = egui::Context::default();
+            theme.apply(&ctx);
+            ctx.enable_accesskit();
+            let mut a = with_inspector(&ctx);
+            a.shell.theme = theme;
+            a.shell.destination = Destination::Assistant;
+            pass(&mut a, &ctx, size, vec![]);
+            pass(&mut a, &ctx, size, vec![]);
+            let mut forward = vec![];
+            for _ in 0..40 {
+                pass(
+                    &mut a,
+                    &ctx,
+                    size,
+                    vec![key(egui::Key::Tab, egui::Modifiers::NONE)],
+                );
+                forward.push(ctx.memory(|m| m.focused()));
+            }
+            let distinct: std::collections::HashSet<_> = forward.iter().flatten().collect();
+            assert!(
+                distinct.len() >= 6,
+                "{theme:?} {size:?}: Tab reaches only {} controls",
+                distinct.len()
+            );
+            // Tab cycles; it never gets trapped on one control.
+            assert!(forward.windows(2).any(|w| w[0] != w[1]));
+            let at = ctx.memory(|m| m.focused());
+            pass(
+                &mut a,
+                &ctx,
+                size,
+                vec![key(egui::Key::Tab, egui::Modifiers::SHIFT)],
+            );
+            pass(&mut a, &ctx, size, vec![]);
+            let back = ctx.memory(|m| m.focused());
+            eprintln!("BACK {:?} -> {:?}", at.is_some(), back.is_some());
+            assert_ne!(at, back, "{theme:?} {size:?}: Shift+Tab must move focus");
+            pass(
+                &mut a,
+                &ctx,
+                size,
+                vec![key(egui::Key::Tab, egui::Modifiers::NONE)],
+            );
+            assert_eq!(
+                ctx.memory(|m| m.focused()),
+                at,
+                "{theme:?} {size:?}: Tab after Shift+Tab returns to the same control"
+            );
+        }
+    }
+}
+
+#[test]
+fn every_focusable_control_has_an_accessible_name() {
+    let mut unnamed = vec![];
+    let mut count = 0;
+    for theme in [Theme::Obsidian, Theme::Porcelain] {
+        let ctx = egui::Context::default();
+        theme.apply(&ctx);
+        ctx.enable_accesskit();
+        let mut a = with_inspector(&ctx);
+        a.shell.theme = theme;
+        pass(&mut a, &ctx, [1280.0, 860.0], vec![]);
+        let out = pass(&mut a, &ctx, [1280.0, 860.0], vec![]);
+        for (role, name) in focusable(&out) {
+            count += 1;
+            if name.trim().is_empty() {
+                unnamed.push(role);
+            }
+        }
+    }
+    assert!(count >= 10, "accessibility tree was not produced: {count}");
+    assert!(
+        unnamed.is_empty(),
+        "focusable nodes without a name: {unnamed:?}"
+    );
+}
+
+#[test]
+fn escape_closes_the_inspector_and_returns_to_the_answer_without_touching_the_draft() {
+    let ctx = egui::Context::default();
+    Theme::Obsidian.apply(&ctx);
+    let mut a = with_inspector(&ctx);
+    a.input = "Draft stays".into();
+    pass(&mut a, &ctx, [1280.0, 860.0], vec![]);
+    assert!(a.inspector.is_some());
+    pass(
+        &mut a,
+        &ctx,
+        [1280.0, 860.0],
+        vec![key(egui::Key::Escape, egui::Modifiers::NONE)],
+    );
+    assert!(a.inspector.is_none(), "Escape closes the inspector");
+    assert_eq!(a.input, "Draft stays");
+    assert_eq!(a.messages.len(), 2, "the answer is still there");
+}
+
+#[test]
+fn enter_and_space_activate_the_focused_close_button() {
+    for activation in [egui::Key::Space, egui::Key::Enter] {
+        let ctx = egui::Context::default();
+        Theme::Obsidian.apply(&ctx);
+        let mut a = with_inspector(&ctx);
+        let size = [1280.0, 860.0];
+        pass(&mut a, &ctx, size, vec![]);
+        let mut closed_at = None;
+        for step in 0..40 {
+            pass(
+                &mut a,
+                &ctx,
+                size,
+                vec![key(egui::Key::Tab, egui::Modifiers::NONE)],
+            );
+            pass(&mut a, &ctx, size, vec![]);
+            // Only keys on a focused button can close it; the composer is skipped
+            // because Space and Enter there type text.
+            let on_text = ctx.memory(|m| m.focused()) == Some(egui::Id::unique("question-input"));
+            if on_text {
+                continue;
+            }
+            pass(
+                &mut a,
+                &ctx,
+                size,
+                vec![key(activation, egui::Modifiers::NONE)],
+            );
+            pass(&mut a, &ctx, size, vec![]);
+            if a.inspector.is_none() {
+                closed_at = Some(step);
+                break;
+            }
+        }
+        assert!(closed_at.is_some(), "{activation:?} never activated Close");
+    }
+}

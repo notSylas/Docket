@@ -154,9 +154,10 @@ impl Theme {
                     nav: canvas,
                     surface,
                     surface_secondary: raised,
-                    selection: mix(surface, accent, 0.20),
+                    // selection/pressed tints kept light enough for accent text (checked by test)
+                    selection: mix(surface, accent, 0.14),
                     hover: mix(surface, raised, 0.6),
-                    pressed: mix(raised, accent, 0.18),
+                    pressed: mix(raised, accent, 0.05),
                     text: rgb(0xffffff),
                     secondary: rgb(0xa9afbd),
                     // audit tertiary #8E8D8D measures 4.33:1 on raised (< 4.5); lightened to #9A9999
@@ -193,9 +194,9 @@ impl Theme {
                     nav: canvas,
                     surface,
                     surface_secondary: mix(canvas, border, 0.25),
-                    selection: mix(surface, accent, 0.10),
-                    hover: mix(canvas, border, 0.6),
-                    pressed: mix(border, accent, 0.12),
+                    selection: mix(surface, accent, 0.06),
+                    hover: mix(canvas, border, 0.25),
+                    pressed: mix(canvas, border, 0.32),
                     text: rgb(0x10131a),
                     secondary: rgb(0x5b6478),
                     disabled: rgb(0x6b6969),
@@ -396,6 +397,41 @@ mod tests {
                 assert!(ratio(t.on_accent, bg) >= 4.5);
             }
         }
+    }
+
+    #[test]
+    fn interactive_states_keep_text_accent_and_focus_ring_distinguishable() {
+        let mut failures = vec![];
+        for theme in [Theme::Obsidian, Theme::Porcelain] {
+            let t = theme.tokens();
+            let states = [
+                ("hover", t.hover),
+                ("pressed", t.pressed),
+                ("selected", t.selection),
+                ("evidence", t.evidence),
+                ("card", t.card),
+                ("raised", t.raised),
+            ];
+            for (name, bg) in states {
+                for (what, fg, min) in [
+                    ("secondary", t.secondary, 4.5),
+                    ("accent", t.accent, 4.5),
+                    ("focus ring", t.focus, 3.0),
+                ] {
+                    let r = ratio(fg, bg);
+                    if r < min {
+                        failures.push(format!("{theme:?}: {what} on {name} = {r:.2} (< {min})"));
+                    }
+                }
+            }
+            // Disabled text is exempt from WCAG, but must stay legible on every surface.
+            for bg in [t.canvas, t.surface, t.raised, t.card] {
+                if ratio(t.disabled, bg) < 3.0 {
+                    failures.push(format!("{theme:?}: disabled on {bg:?}"));
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{failures:#?}");
     }
 
     fn over(fg: Color32, bg: Color32) -> Color32 {
