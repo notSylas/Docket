@@ -34,7 +34,7 @@ pub async fn serve(
     let shutdown = async move {
         shutdown.await;
         registry.cancel_all(docket_proto::task::CancelSource::Shutdown);
-        imports.cancel_all();
+        imports.shutdown(std::time::Duration::from_secs(10)).await;
         registry
             .wait_all_finished(std::time::Duration::from_secs(10))
             .await;

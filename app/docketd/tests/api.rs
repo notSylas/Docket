@@ -2718,6 +2718,88 @@ exit 1
         .unwrap_or("")
         .contains("stopped unexpectedly"));
     assert_eq!(s.files[0].state, ImportFileState::Cancelled);
-    assert_eq!(s.files[0].reason.as_deref(), Some("not_processed"));
+    assert_eq!(s.files[0].reason.as_deref(), Some("not_confirmed"));
+    d.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn import_reports_cancelled_and_committed_files_distinctly_from_the_events() {
+    use docket_proto::import::{ImportFileState as F, ImportState};
+    let mut d = start_import_daemon(
+        r#"
+echo '{"event":"validated","files":[{"name":"a.txt","status":"accepted"},{"name":"b.txt","status":"accepted"},{"name":"c.txt","status":"accepted"}]}'
+echo '{"event":"file","phase":"done","index":1,"total":3,"name":"a.txt","status":"ingested","chunks":2}'
+echo '{"event":"file","phase":"done","index":2,"total":3,"name":"b.txt","status":"cancelled","reason":"interrupted","message":"Stopped while reading this file; nothing was kept. You can retry."}'
+echo '{"event":"file","phase":"done","index":3,"total":3,"name":"c.txt","status":"cancelled","reason":"not_started","message":"Not imported: the import was cancelled before this file started."}'
+echo '{"event":"finished","status":"cancelled","source_id":"src_1"}'
+"#,
+    )
+    .await;
+    let (_, body) = import_post(
+        &d,
+        "/v1/imports",
+        r#"{"paths":["/tmp/a.txt","/tmp/b.txt","/tmp/c.txt"]}"#,
+    )
+    .await;
+    let s = import_wait(&d, &import_id(&body)).await;
+    assert_eq!(s.state, ImportState::Cancelled);
+    let st: Vec<_> = s.files.iter().map(|f| f.state).collect();
+    assert_eq!(st, [F::Ingested, F::Cancelled, F::Cancelled]);
+    assert_eq!(s.files[1].reason.as_deref(), Some("interrupted"));
+    assert_eq!(s.files[2].reason.as_deref(), Some("not_started"));
+    assert_eq!(
+        s.files[0].chunks, 2,
+        "a committed file is never reported as not imported"
+    );
+    d.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn daemon_shutdown_ends_a_stubborn_import_process_group() {
+    let pidfile = tempfile::tempdir().unwrap();
+    let pid_path = pidfile.path().join("import.pid");
+    let script: &'static str = Box::leak(
+        format!(
+            "trap '' TERM\necho $$ > {}\necho '{{\"event\":\"validated\",\"files\":[{{\"name\":\"a.txt\",\"status\":\"accepted\"}}]}}'\nsleep 60 &\nwait\n",
+            pid_path.display()
+        )
+        .into_boxed_str(),
+    );
+    let mut d = start_import_daemon(script).await;
+    let (code, _) = import_post(&d, "/v1/imports", r#"{"paths":["/tmp/a.txt"]}"#).await;
+    assert_eq!(code, 202);
+    let t0 = Instant::now();
+    while !pid_path.exists() {
+        assert!(t0.elapsed() < T);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let pid: i32 = std::fs::read_to_string(&pid_path)
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
+    d.stop().await;
+    // SAFETY: kill(2) with signal 0 only probes for existence.
+    let t1 = Instant::now();
+    while unsafe { libc::kill(pid, 0) } == 0 {
+        assert!(
+            t1.elapsed() < Duration::from_secs(5),
+            "import process survived shutdown"
+        );
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn import_refuses_oversized_bodies_and_overlong_paths_without_starting_anything() {
+    let mut d = start_import_daemon(PARTIAL_SCRIPT).await;
+    let long = format!("/tmp/{}", "a".repeat(5000));
+    let (c, _) = import_post(&d, "/v1/imports", &serde_json::json!({ "paths": [long] }).to_string()).await;
+    assert_eq!(c, 400);
+    let huge = serde_json::json!({ "paths": vec!["/tmp/a.txt"; 20_000] }).to_string();
+    let (c, _) = import_post(&d, "/v1/imports", &huge).await;
+    assert_eq!(c, 413);
+    // Nothing was started: a valid import is accepted right after.
+    assert_eq!(import_post(&d, "/v1/imports", r#"{"paths":["/tmp/a.txt"]}"#).await.0, 202);
     d.stop().await;
 }

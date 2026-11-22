@@ -326,6 +326,7 @@ impl Imports {
                         Some("ingested") => ImportFileState::Ingested,
                         Some("unchanged") => ImportFileState::Unchanged,
                         Some("skipped") => ImportFileState::Skipped,
+                        Some("cancelled") => ImportFileState::Cancelled,
                         _ => ImportFileState::Failed,
                     };
                     f.reason = reason.map(|r| clean(&r, 64));
@@ -419,6 +420,33 @@ impl Imports {
         CancelOutcome::Accepted
     }
 
+    /// Daemon shutdown: ask a running import to stop, give it `grace`, then kill
+    /// its whole process group (parse workers included). The next import
+    /// settles anything left half-done.
+    pub async fn shutdown(&self, grace: Duration) {
+        self.cancel_all();
+        let t0 = std::time::Instant::now();
+        loop {
+            let (active, pid) = {
+                let Ok(g) = self.inner.lock() else { return };
+                let pid = g
+                    .active
+                    .as_ref()
+                    .and_then(|id| g.jobs.get(id))
+                    .and_then(|j| j.pid);
+                (g.active.is_some(), pid)
+            };
+            if !active {
+                return;
+            }
+            if t0.elapsed() >= grace {
+                signal_group(pid, libc::SIGKILL);
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    }
+
     /// Stop whatever is running (daemon shutdown).
     pub fn cancel_all(&self) {
         let ids: Vec<String> = self
@@ -444,7 +472,7 @@ fn settle_unfinished(status: &mut ImportStatus, cancelled: bool) {
                 if cancelled {
                     "cancelled"
                 } else {
-                    "not_processed"
+                    "not_confirmed"
                 }
                 .into(),
             );
@@ -452,7 +480,7 @@ fn settle_unfinished(status: &mut ImportStatus, cancelled: bool) {
                 if cancelled {
                     "Not imported: the import was cancelled."
                 } else {
-                    "Not imported: the import stopped before this file."
+                    "Not confirmed: the import stopped before this file was reported. Check the Library, or import it again."
                 }
                 .into(),
             );
