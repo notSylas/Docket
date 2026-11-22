@@ -51,6 +51,7 @@ from docket.infra.inference.gateway import (
 )
 from docket.services.query.classifier import HeuristicQueryClassifier, QueryClassifier, QueryMode
 from docket.services.query.trust import AbstentionReason
+from docket.services.query.completeness import check_completeness, repair_instruction
 from docket.services.query.conversation import ConversationTurn, format_history_block, trim_history
 from docket.services.query.citations import (
     CITATION_TAG_PATTERN,
@@ -209,6 +210,9 @@ class QueryResult(BaseModel):
     # Document layer record (None unless a DOCKET_DOC_ROUTING/FIELD_LOOKUP/
     # FAMILY_LATEST flag did something): {"routed": [...], "lookup": field, ...}.
     doc_layer: dict[str, Any] | None = None
+    # Answer-level completeness of an explicit multi-document comparison (None = not applicable): {"status":
+    # "verified"|"incomplete"|"unverified", "documents": [{"name", "status"}]}. See `query.completeness`.
+    completeness: dict[str, Any] | None = None
 
 
 # Tools whose successful results make chunks citable on the agent path.
@@ -1091,7 +1095,7 @@ class QueryService:
         result = self._finalize_answer(
             question=question, answer=answer, resolved=resolved,
             mode=QueryMode.FAST, retry_system=system, retry_prompt=prompt,
-            dropped_chunk_ids=dropped,
+            dropped_chunk_ids=dropped, required=required,
         )
         if family_note and not result.abstained:
             result = result.model_copy(update={"answer": f"{result.answer}\n\n{family_note}"})
@@ -1469,6 +1473,8 @@ class QueryService:
         self, *, question: str, answer: str, resolved: list[ResolvedEvidence],
         mode: QueryMode, retry_system: str, retry_prompt: str,
         dropped_chunk_ids: list[str] | None = None,
+        required: list[tuple[str, ...]] | None = None,
+        allow_citation_retry: bool = True,
     ) -> QueryResult:
         """Allow one citation repair, then fail closed on invalid attribution.
 
@@ -1482,7 +1488,7 @@ class QueryService:
         invalid = bool(answer.strip()) and not validation.is_abstention and (
             validation.uncited or bool(validation.unknown_citations)
         )
-        if invalid and resolved:
+        if invalid and resolved and allow_citation_retry:
             with phase("generation"):
                 answer = self._gateway.generate(
                     system=retry_system,
@@ -1524,11 +1530,53 @@ class QueryService:
             for chunk in resolved
             if chunk.citation_label in validation.cited_labels
         ]
-        return QueryResult(
+        result = QueryResult(
             question=question, answer=answer, citations=citations,
             abstained=validation.is_abstention, validation_warnings=warnings,
             mode=mode.value, dropped_chunk_ids=list(dropped_chunk_ids or []),
         )
+        if required and len(required) >= 2 and not result.abstained and not warnings:
+            result = self._completeness_pass(
+                result, question=question, resolved=resolved, required=required,
+                retry_system=retry_system, retry_prompt=retry_prompt, mode=mode,
+                dropped_chunk_ids=dropped_chunk_ids,
+            )
+        return result
+
+    def _completeness_pass(
+        self, result: QueryResult, *, question: str, resolved: list[ResolvedEvidence],
+        required: list[tuple[str, ...]], retry_system: str, retry_prompt: str, mode: QueryMode,
+        dropped_chunk_ids: list[str] | None,
+    ) -> QueryResult:
+        """Answer-level completeness for an explicit multi-document question (see `query.completeness`). The answer
+        was already validated. One bounded repair generation (same authorized context, evidence sentences quoted by
+        document name) when a document has a deterministic omission; the repaired answer replaces the original only
+        if it validates through the normal path and omits less. Never raises; never alters citations of the kept answer."""
+        try:
+            report = check_completeness(question, result.answer, resolved, required)
+        except Exception:  # noqa: BLE001 - a checker fault must never break an answer
+            logger.exception("completeness check failed")
+            return result
+        if report is None:
+            return result
+        if report.incomplete:
+            try:
+                with phase("generation"):
+                    repaired = self._gateway.generate(
+                        system=retry_system, prompt=retry_prompt + repair_instruction(report), **self._answer_opts(),
+                    )
+                candidate = self._finalize_answer(
+                    question=question, answer=repaired, resolved=resolved, mode=mode,
+                    retry_system=retry_system, retry_prompt=retry_prompt,
+                    dropped_chunk_ids=dropped_chunk_ids, allow_citation_retry=False,
+                )
+                if not candidate.abstained and not candidate.validation_warnings:
+                    again = check_completeness(question, candidate.answer, resolved, required)
+                    if again is not None and again.weight() < report.weight():
+                        result, report = candidate, again
+            except Exception:  # noqa: BLE001 - repair is best effort: keep the validated answer
+                logger.warning("completeness repair failed; keeping the validated answer", exc_info=True)
+        return result.model_copy(update={"completeness": report.metadata()})
 
     def _ask_agent(
         self,
@@ -1664,4 +1712,5 @@ class QueryService:
             mode=QueryMode.AGENT,
             retry_system=regenerated[0] if regenerated else SYSTEM_PROMPT,
             retry_prompt=regenerated[1] if regenerated else retry_prompt,
+            required=required,
         ).model_copy(update={"standalone_query": standalone, "scoped_to": scoped_to})

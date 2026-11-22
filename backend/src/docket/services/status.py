@@ -559,6 +559,13 @@ def ask_metadata(result: Any) -> dict:
     count = getattr(result, "scope_file_count", None)
     if isinstance(count, int) and not isinstance(count, bool) and count >= 0:
         meta["scope_file_count"] = count
+    comp = getattr(result, "completeness", None)
+    if isinstance(comp, dict) and comp.get("status") in ("verified", "incomplete", "unverified"):
+        docs = []
+        for d in comp.get("documents") or []:
+            if isinstance(d, dict) and isinstance(d.get("name"), str) and d.get("status") in ("complete", "incomplete", "unverified"):
+                docs.append({"name": d["name"][:200], "status": d["status"]})
+        meta["completeness"] = {"status": comp["status"], "documents": docs}
     codes: list[str] = []
     for w in getattr(result, "validation_warnings", None) or []:
         text = str(w)
