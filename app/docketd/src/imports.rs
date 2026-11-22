@@ -136,6 +136,51 @@ impl Imports {
             .map(|j| j.status.clone())
     }
 
+    /// Once at daemon start: ask the backend to settle versions a killed import
+    /// left PENDING. The backend holds the managed folder's import lock while it
+    /// does so, so an import that is actually running (even an orphan of a crashed
+    /// daemon) is never touched. Failures only log; nothing here blocks start-up.
+    pub async fn recover_on_start(&self) {
+        let Some((exe, args)) = self.cfg.import_cmd.split_first() else {
+            return;
+        };
+        let mut cmd = Command::new(exe);
+        cmd.args(args)
+            .arg("--recover-only")
+            .process_group(0)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .kill_on_drop(true);
+        if let Some(d) = &self.cfg.data_dir {
+            cmd.env("DOCKET_DATA_DIR", d);
+        }
+        let Ok(mut child) = cmd.spawn() else {
+            warn!(target: "docketd::import", "recovery could not start");
+            return;
+        };
+        let Some(out) = child.stdout.take() else {
+            return;
+        };
+        let run = async {
+            let mut lines = BufReader::new(out).lines();
+            while let Ok(Some(line)) = lines.next_line().await {
+                if let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) {
+                    if v["event"] == "recovery" {
+                        info!(target: "docketd::import", status = %v["status"], recovered = %v["recovered"], "startup recovery");
+                    }
+                }
+            }
+            let _ = child.wait().await;
+        };
+        if tokio::time::timeout(Duration::from_secs(120), run)
+            .await
+            .is_err()
+        {
+            warn!(target: "docketd::import", "startup recovery timed out");
+        }
+    }
+
     /// Validate the request shape and start the subprocess.
     pub async fn start(&self, paths: Vec<String>) -> Result<String, StartError> {
         if paths.is_empty()

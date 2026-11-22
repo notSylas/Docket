@@ -32,6 +32,7 @@ HOSTILE = "/home/alice/payroll-SECRET-9917.xlsx"
 # --- evidence (R2b-1b-iii). `--evidence` advertises the `evidence.v1` feature;
 # `--grants` makes query.ask citations carry source/version metadata.
 EVIDENCE = "--evidence" in args
+DOCUMENTS = "--documents" in args
 GRANTS = "--grants" in args
 EVIDENCE_DELAY = float(opt("--evidence-delay") or 1.0)  # seconds for `slow*` chunks
 SECRET = "SECRET-TEXT-7731"  # distinctive text the daemon must never log
@@ -234,6 +235,8 @@ for line in sys.stdin:
             pong["features"] = ["health.v1", "sources.counts.v1", "ask.meta.v1"]
         if EVIDENCE:
             pong.setdefault("features", []).append("evidence.v1")
+        if DOCUMENTS:
+            pong.setdefault("features", []).append("documents.v1")
         send({"jsonrpc": "2.0", "id": i, "result": pong})
     elif method == "health" and HEALTH:
         if HEALTH_NEVER or (NEVER_AFTER is not None and health_calls() > NEVER_AFTER):
@@ -247,6 +250,16 @@ for line in sys.stdin:
         if HEALTH:
             src.update(source_status())
         send({"jsonrpc": "2.0", "id": i, "result": {"sources": [src]}})
+    elif method == "documents.list" and DOCUMENTS:
+        docs = [
+            {"document_id": "doc_a", "name": "a.txt", "file_type": "txt", "relative_dir": "", "source_id": "s1",
+             "source_name": "Docs", "source_status": "active", "status": "ready", "version_status": "ready",
+             "indexed_at": "2026-11-23T10:00:00+00:00", "chunks": 2},
+            {"document_id": "doc_b", "name": "b.pdf", "file_type": "pdf", "relative_dir": "sub", "source_id": "s1",
+             "source_name": "Docs", "source_status": "active", "status": "failed", "version_status": "failed",
+             "error": "Could not be read", "chunks": 0},
+        ]
+        send({"jsonrpc": "2.0", "id": i, "result": {"documents": docs, "total": 2, "has_more": False, "echo": params}})
     elif method == "evidence.get" and EVIDENCE:
         evidence_get(i, params)
     elif method == "query.ask":
@@ -255,6 +268,9 @@ for line in sys.stdin:
             if q.startswith("citeslow"):
                 time.sleep(1.0)
             send({"jsonrpc": "2.0", "id": i, "result": cite_result(q)})
+        elif q == "scope?":
+            send({"jsonrpc": "2.0", "id": i, "result": {"answer": json.dumps(params.get("scope"), sort_keys=True),
+                                                         "abstained": False, "citations": [], "timings": {"total_s": 0.0}}})
         elif q == "crash":
             progress(i, "retrieving")
             os._exit(1)

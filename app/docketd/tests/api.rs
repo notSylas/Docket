@@ -2760,7 +2760,7 @@ async fn daemon_shutdown_ends_a_stubborn_import_process_group() {
     let pid_path = pidfile.path().join("import.pid");
     let script: &'static str = Box::leak(
         format!(
-            "trap '' TERM\necho $$ > {}\necho '{{\"event\":\"validated\",\"files\":[{{\"name\":\"a.txt\",\"status\":\"accepted\"}}]}}'\nsleep 60 &\nwait\n",
+            "[ \"$1\" = \"--recover-only\" ] && exit 0\ntrap '' TERM\necho $$ > {}\necho '{{\"event\":\"validated\",\"files\":[{{\"name\":\"a.txt\",\"status\":\"accepted\"}}]}}'\nsleep 60 &\nwait\n",
             pid_path.display()
         )
         .into_boxed_str(),
@@ -2818,5 +2818,115 @@ async fn import_refuses_oversized_bodies_and_overlong_paths_without_starting_any
             .0,
         202
     );
+    d.stop().await;
+}
+
+// ---------------------------------------------------------------------------
+// Document-level library (`GET /v1/documents`) and document-scoped questions.
+// ---------------------------------------------------------------------------
+
+#[tokio::test(flavor = "multi_thread")]
+async fn documents_are_listed_typed_and_advertised_only_when_the_worker_supports_them() {
+    let mut off = Daemon::start(&[]).await;
+    assert!(!off
+        .status()
+        .await
+        .capabilities
+        .contains(&"documents.v1".to_string()));
+    assert_eq!(off.get("/v1/documents").await.0, 404);
+    off.stop().await;
+
+    let mut d = Daemon::start(&["--documents"]).await;
+    assert!(d
+        .status()
+        .await
+        .capabilities
+        .contains(&"documents.v1".to_string()));
+    let (code, body) = d.get("/v1/documents?limit=10&offset=0").await;
+    assert_eq!(code, 200, "{body}");
+    let r: docket_proto::documents::DocumentsResponse = serde_json::from_str(&body).unwrap();
+    assert_eq!(r.total, 2);
+    assert_eq!(r.documents[0].name, "a.txt");
+    assert_eq!(
+        r.documents[1].status,
+        docket_proto::documents::DocumentStatus::Failed
+    );
+    assert_eq!(r.documents[1].error.as_deref(), Some("Could not be read"));
+    assert!(!body.contains("echo"), "only typed fields pass through");
+    d.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn documents_query_parameters_are_validated_and_never_echoed() {
+    let mut d = Daemon::start(&["--documents"]).await;
+    for bad in [
+        "/v1/documents?limit=0",
+        "/v1/documents?limit=501",
+        "/v1/documents?limit=abc",
+        "/v1/documents?offset=-1",
+        "/v1/documents?source_id=a%2Fb",
+        "/v1/documents?source_id=",
+    ] {
+        let (code, body) = d.get(bad).await;
+        assert_eq!(code, 400, "{bad}");
+        assert!(!body.contains("abc"), "{body}");
+    }
+    assert_eq!(d.get("/v1/documents?source_id=s1&limit=500").await.0, 200);
+    d.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn question_scope_documents_reach_the_worker_and_bad_scopes_are_refused() {
+    let mut d = Daemon::start(&["--documents"]).await;
+    let ok = serde_json::json!({"question":"scope?","scope":{"documents":["doc_a","doc_b"]}})
+        .to_string();
+    let (code, body) = d.post(&ok, None).await.into_status_body();
+    assert_eq!(code, 200, "{body}");
+    assert!(body.contains("doc_a") && body.contains("doc_b"), "{body}");
+    let mut too_many = vec![];
+    for i in 0..51 {
+        too_many.push(format!("doc_{i}"));
+    }
+    for scope in [
+        serde_json::json!({"documents": []}),
+        serde_json::json!({"documents": ["a"], "source_id": "s1"}),
+        serde_json::json!({"documents": ["a"], "folder": "/x"}),
+        serde_json::json!({"documents": too_many}),
+        serde_json::json!({"documents": [""]}),
+    ] {
+        let body = serde_json::json!({"question":"q","scope":scope}).to_string();
+        assert_eq!(
+            d.post(&body, None).await.into_status_body().0,
+            400,
+            "{body}"
+        );
+    }
+    d.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn daemon_asks_the_backend_to_recover_interrupted_imports_once_at_start() {
+    let log = tempfile::tempdir().unwrap();
+    let log_path = log.path().join("args.log");
+    let script: &'static str = Box::leak(
+        format!(
+            "echo \"$@\" >> {}\nif [ \"$1\" = \"--recover-only\" ]; then echo '{{\"event\":\"recovery\",\"status\":\"ok\",\"recovered\":2}}'; fi\n",
+            log_path.display()
+        )
+        .into_boxed_str(),
+    );
+    let mut d = start_import_daemon(script).await;
+    let t0 = Instant::now();
+    while !log_path.exists() {
+        assert!(t0.elapsed() < T, "recovery was never requested");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let text = std::fs::read_to_string(&log_path).unwrap();
+    assert_eq!(text.lines().count(), 1, "{text}");
+    assert_eq!(text.trim(), "--recover-only");
+    // The daemon still works and imports are accepted afterwards.
+    let (code, _) = import_post(&d, "/v1/imports", r#"{"paths":["/tmp/a.txt"]}"#).await;
+    assert_eq!(code, 202);
     d.stop().await;
 }
