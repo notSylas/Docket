@@ -45,6 +45,8 @@ struct Job {
     status: ImportStatus,
     pid: Option<u32>,
     cancel: bool,
+    /// Final subprocess report, held until the child exits and the slot is free.
+    outcome: Option<ImportState>,
     /// Indices into `status.files` of the accepted files, in processing order.
     accepted: Vec<usize>,
 }
@@ -211,6 +213,7 @@ impl Imports {
                     },
                     pid: None,
                     cancel: false,
+                    outcome: None,
                     accepted: vec![],
                 },
             );
@@ -383,18 +386,16 @@ impl Imports {
             }
             Event::Finished { status, source_id } => {
                 job.status.source_id = source_id.map(|s| clean(&s, 100));
-                job.status.state = match status.as_str() {
+                job.outcome = Some(match status.as_str() {
                     "succeeded" => ImportState::Succeeded,
                     "partial" => ImportState::Partial,
                     "cancelled" => ImportState::Cancelled,
                     _ => ImportState::Failed,
-                };
-                let cancelled = job.cancel || job.status.state == ImportState::Cancelled;
-                settle_unfinished(&mut job.status, cancelled);
+                });
                 true
             }
             Event::Error { message } => {
-                job.status.state = ImportState::Failed;
+                job.outcome = Some(ImportState::Failed);
                 job.status.message = Some(
                     message
                         .map(|m| clean(&m, 300))
@@ -409,6 +410,11 @@ impl Imports {
     fn conclude(&self, id: &str, finished: bool, code: Option<i32>) {
         let Ok(mut g) = self.inner.lock() else { return };
         if let Some(job) = g.jobs.get_mut(id) {
+            // Publish terminal status in the same critical section that frees
+            // the active slot, after the child released its writer lock.
+            if let Some(outcome) = job.outcome.take() {
+                job.status.state = outcome;
+            }
             if !finished {
                 if job.cancel {
                     job.status.state = ImportState::Cancelled;

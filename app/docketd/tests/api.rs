@@ -2217,9 +2217,13 @@ async fn worker_crash_during_reads_is_worker_unavailable_and_recovers() {
 async fn ask_cancelled_around_reads_never_strands_them() {
     let mut d = Daemon::start(EV).await;
     let t = d.done_task("cite c1").await;
-    let st = d.new_task("stream_stall", false).await;
-    d.wait_task(&st, "running", |x| x.state == TaskState::Running)
-        .await;
+    let st = d.new_task("stream_stall", true).await;
+    // Running is published before dispatch. Wait for the fake worker's first
+    // delta so cancellation actually exercises replacement of an active call.
+    d.wait_task(&st, "first worker delta", |x| {
+        x.state == TaskState::Running && x.last_seq >= 6
+    })
+    .await;
     assert_eq!(d.ev(&t, "c1").await, r#"{"outcome":"busy"}"#);
     let pid = d.pid();
     d.cancel_task(&st).await;
@@ -2657,6 +2661,56 @@ async fn import_rejects_bad_requests_and_unknown_ids() {
     assert_eq!(
         import_post(&d, "/v1/imports/nope/cancel", "{}").await.0,
         404
+    );
+    d.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn import_terminal_status_waits_for_process_exit_and_a_free_slot() {
+    let dir = tempfile::tempdir().unwrap();
+    let ready = dir.path().join("finished-event");
+    let release = dir.path().join("release-child");
+    let script = format!(
+        "echo '{{\"event\":\"validated\",\"files\":[{{\"name\":\"a.txt\",\"status\":\"accepted\"}}]}}'\n\
+         echo '{{\"event\":\"finished\",\"status\":\"succeeded\"}}'\n\
+         touch '{}'\nwhile [ ! -f '{}' ]; do sleep 0.01; done",
+        ready.display(), release.display()
+    );
+    let mut cfg = base_config(dir.path(), fake_cmd(dir.path(), &[]));
+    cfg.import_cmd = import_script(dir.path(), &script);
+    let mut d = Daemon::start_cfg(dir, cfg).await;
+    let (code, body) = import_post(&d, "/v1/imports", r#"{"paths":["/tmp/a.txt"]}"#).await;
+    assert_eq!(code, 202);
+    let id = import_id(&body);
+    let started = Instant::now();
+    while !ready.exists() {
+        assert!(started.elapsed() < T);
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    // Let the daemon consume the already-written final event. The child is
+    // deliberately still alive, so it can still hold the library writer lock.
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    assert!(
+        !import_get(&d, &id).await.state.is_terminal(),
+        "do not advertise completion while the slot is still busy"
+    );
+    assert_eq!(
+        import_post(&d, "/v1/imports", r#"{"paths":["/tmp/b.txt"]}"#)
+            .await
+            .0,
+        409
+    );
+    std::fs::write(release, b"exit").unwrap();
+    assert_eq!(
+        import_wait(&d, &id).await.state,
+        docket_proto::import::ImportState::Succeeded
+    );
+    assert_eq!(
+        import_post(&d, "/v1/imports", r#"{"paths":["/tmp/b.txt"]}"#)
+            .await
+            .0,
+        202,
+        "terminal means a new import can start immediately"
     );
     d.stop().await;
 }
