@@ -41,6 +41,9 @@ struct AutoImport {
     select: Option<Vec<String>>,
     /// `DOCKET_APP_AUTOSEARCH=text` (debug builds): put this in the Library search box.
     search: Option<String>,
+    /// `DOCKET_APP_AUTOPAGE=n` (debug builds): open this Library page (0-based).
+    #[cfg_attr(not(debug_assertions), allow(dead_code))]
+    page: Option<u64>,
 }
 
 impl AutoImport {
@@ -59,6 +62,9 @@ impl AutoImport {
                 .map(std::time::Duration::from_secs_f64),
             retry_marker: std::env::var_os("DOCKET_APP_AUTORETRY").map(PathBuf::from),
             search: std::env::var("DOCKET_APP_AUTOSEARCH").ok(),
+            page: std::env::var("DOCKET_APP_AUTOPAGE")
+                .ok()
+                .and_then(|v| v.parse().ok()),
             select: std::env::var("DOCKET_APP_AUTOSELECT").ok().map(|v| {
                 v.split(':')
                     .filter(|p| !p.is_empty())

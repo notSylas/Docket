@@ -226,6 +226,10 @@ impl DocketApp {
     /// Acceptance-run driver (debug builds; inert unless `DOCKET_APP_AUTOSELECT` is set).
     pub(super) fn docs_auto_select(&mut self) {
         #[cfg(debug_assertions)]
+        if let Some(n) = self.auto_import.page.take() {
+            self.docs.page = n;
+        }
+        #[cfg(debug_assertions)]
         if let Some(q) = self.auto_import.search.take() {
             self.docs.search = q;
             self.docs.search_edit_ms = 0;
