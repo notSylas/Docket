@@ -871,21 +871,36 @@ def import_run(
         emit({"event": "error", "message": str(exc)})
         raise typer.Exit(code=2) from None
 
-    def _terminate(signum, frame):  # noqa: ARG001
+    def _hard_interrupt(signum, frame):  # noqa: ARG001
         raise KeyboardInterrupt
 
+    def _terminate(signum, frame):  # noqa: ARG001
+        # Cooperative: stop at the next file boundary; if a file is still
+        # being read after the grace period, interrupt it hard.
+        importer.request_cancel()
+        try:
+            signal.setitimer(signal.ITIMER_REAL, importer.cancel_grace_seconds())
+        except (ValueError, OSError):
+            raise KeyboardInterrupt from None
+
     previous = signal.signal(signal.SIGTERM, _terminate)
+    previous_alarm = signal.signal(signal.SIGALRM, _hard_interrupt)
     try:
         context = build_context()
         importer.run_import(context, paths, emit)
     except KeyboardInterrupt:
         raise typer.Exit(code=130) from None
+    except importer.ImportBusyError as exc:
+        emit({"event": "error", "code": "import_busy", "message": str(exc)})
+        raise typer.Exit(code=3) from None
     except (WriterLockBusyError, LibraryReplacedError) as exc:
         message = getattr(exc, "ui_message", None) or str(exc)
         emit({"event": "error", "code": "library_busy", "message": message})
         raise typer.Exit(code=3) from None
     finally:
+        importer.disarm_hard_interrupt()
         signal.signal(signal.SIGTERM, previous)
+        signal.signal(signal.SIGALRM, previous_alarm)
 
 
 # -- ingest --------------------------------------------------------------

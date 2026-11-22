@@ -11,17 +11,23 @@ never absolute paths or document text.
 
 from __future__ import annotations
 
+import errno
+import fcntl
 import hashlib
+import itertools
 import json
 import os
 import re
 import shutil
+import signal
+import stat as _stat
 import sys
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, IO
 
-from docket.core.db.models import SourceStatus
+from docket.core.db.models import EvidenceVersion, SourceStatus, VersionStatus
 from docket.services.ingestion import skips
 from docket.services.ingestion.failure import condense_error, plain_failure_reason
 from docket.services.ingestion.pipeline import DISCOVERABLE_EXTENSIONS
@@ -36,6 +42,16 @@ NOT_FOUND = "not_found"
 NOT_A_FILE = "not_a_file"
 UNREADABLE = "unreadable"
 COPY_FAILED = "copy_failed"
+NO_SPACE = "no_space"
+
+LOCK_FILENAME = ".import.lock"
+TMP_PREFIX = ".import-"
+TMP_SUFFIX = ".tmp"
+INTERRUPTED_REASON = "Import interrupted before this file finished"
+# Seconds between a cancel request (SIGTERM) and the hard interrupt.
+CANCEL_GRACE_SECONDS = 8.0
+CANCEL_GRACE_ENV = "DOCKET_IMPORT_CANCEL_GRACE"
+_COPY_BLOCK = 1 << 20
 
 _LOCAL_REASONS = {
     EMPTY_FILE: "The file is empty",
@@ -43,7 +59,12 @@ _LOCAL_REASONS = {
     NOT_A_FILE: "Not a regular file",
     UNREADABLE: "The file cannot be read (check its permissions)",
     COPY_FAILED: "Could not be copied into the library",
+    NO_SPACE: "Not enough disk space to import this file",
 }
+_CHANGED_MESSAGE = "The file changed while it was being copied; try again"
+_CANCEL_INTERRUPTED = "Stopped while reading this file; nothing was kept. You can retry."
+_CANCEL_NOT_STARTED = "Not imported: the import was cancelled before this file started."
+_DUPLICATE_MESSAGE = "Same content as another selected file"
 
 _FALLBACK_MESSAGE = "Could not be read"
 _BAD_NAME_CHARS = re.compile(r'[\x00-\x1f\x7f/\\<>:"|?*]')
@@ -56,6 +77,93 @@ class ManifestError(ValueError):
     """The manifest is not usable (the CLI exits 2)."""
 
 
+class ImportCancelled(KeyboardInterrupt):
+    """Cooperative cancel: raised at a file boundary once a cancel was requested."""
+
+
+class ImportBusyError(RuntimeError):
+    """Another import holds the managed folder's import lock (the CLI exits 3)."""
+
+
+class CopyChangedError(OSError):
+    """The source file changed while it was being copied."""
+
+    def __init__(self) -> None:
+        super().__init__("changed during copy")
+
+
+_CANCEL = threading.Event()
+
+
+def request_cancel() -> None:
+    _CANCEL.set()
+
+
+def reset_cancel() -> None:
+    _CANCEL.clear()
+
+
+def cancel_requested() -> bool:
+    return _CANCEL.is_set()
+
+
+def _check_cancel() -> None:
+    if _CANCEL.is_set():
+        raise ImportCancelled
+
+
+def cancel_grace_seconds() -> float:
+    try:
+        value = float(os.environ.get(CANCEL_GRACE_ENV, ""))
+        return value if value >= 0 else CANCEL_GRACE_SECONDS
+    except ValueError:
+        return CANCEL_GRACE_SECONDS
+
+
+def disarm_hard_interrupt() -> None:
+    try:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+    except (ValueError, AttributeError, OSError):
+        pass  # not the main thread / unsupported platform
+
+
+_lock_fds: set[int] = set()
+
+
+def _close_lock_fds_in_child() -> None:
+    # A forked child must not keep the parent's flock alive after it exits.
+    for fd in list(_lock_fds):
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+    _lock_fds.clear()
+
+
+os.register_at_fork(after_in_child=_close_lock_fds_in_child)
+
+
+def _acquire_import_lock(folder: Path) -> int:
+    fd = os.open(folder / LOCK_FILENAME, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError as exc:
+        os.close(fd)
+        if exc.errno in (errno.EWOULDBLOCK, errno.EAGAIN, errno.EACCES):
+            raise ImportBusyError("Another import is already running") from None
+        raise
+    _lock_fds.add(fd)
+    return fd
+
+
+def _release_import_lock(fd: int) -> None:
+    _lock_fds.discard(fd)
+    try:
+        os.close(fd)  # closing drops the flock; the file itself is permanent
+    except OSError:
+        pass
+
+
 def reason_message(code: str) -> str:
     return _LOCAL_REASONS.get(code) or skips.reason_text(code)
 
@@ -66,7 +174,11 @@ def read_manifest(manifest: Path) -> list[Path]:
     except (OSError, ValueError) as exc:
         raise ManifestError("The manifest could not be read as JSON") from exc
     paths = data.get("paths") if isinstance(data, dict) else None
-    if not isinstance(paths, list) or not all(isinstance(p, str) and p for p in paths):
+    if (
+        not isinstance(paths, list)
+        or not paths
+        or not all(isinstance(p, str) and p and "\x00" not in p for p in paths)
+    ):
         raise ManifestError('The manifest must be {"paths": ["/absolute/file", ...]}')
     if len(paths) > MAX_PATHS:
         raise ManifestError(f"The manifest lists more than {MAX_PATHS} files")
@@ -109,7 +221,11 @@ def safe_name(name: str) -> str:
     stem = base[: len(base) - len(suffix)] if suffix else base
     stem = _BAD_NAME_CHARS.sub("_", stem).strip().lstrip(".").strip() or "document"
     suffix = _BAD_NAME_CHARS.sub("_", suffix)[:20]
-    return stem[: max(1, MAX_NAME_LEN - len(suffix))] + suffix
+    stem = stem[: max(1, MAX_NAME_LEN - len(suffix))]
+    # Filesystems limit bytes (255), not characters: keep room for " (n)".
+    while len((stem + suffix).encode("utf-8")) > MAX_NAME_LEN and len(stem) > 1:
+        stem = stem[:-1]
+    return stem + suffix
 
 
 def _scrub(text: str) -> str:
@@ -152,15 +268,16 @@ def validate(paths: list[Path], max_bytes: int) -> list[_Candidate]:
         except OSError:
             cand.reason = NOT_FOUND
             continue
-        import stat as _stat
-
         if not _stat.S_ISREG(st.st_mode):
             cand.reason = NOT_A_FILE
         elif not os.access(resolved, os.R_OK):
             cand.reason = UNREADABLE
         elif st.st_size == 0:
             cand.reason = EMPTY_FILE
-        elif path.suffix.lower() not in DISCOVERABLE_EXTENSIONS:
+        elif (
+            path.suffix.lower() not in DISCOVERABLE_EXTENSIONS
+            or resolved.suffix.lower() != path.suffix.lower()
+        ):
             cand.reason = skips.UNSUPPORTED_TYPE
         elif max_bytes and max_bytes > 0 and st.st_size > max_bytes:
             cand.reason = skips.TOO_LARGE
@@ -186,33 +303,174 @@ def _managed_source(context, folder: Path):
     return manager.register_source(folder, display_name=MANAGED_DISPLAY_NAME)
 
 
-def _copy_into(folder: Path, src: Path, name: str) -> Path:
-    """Copy `src` to `folder/<name>` (or a ' (n)' variant when different
-    content already uses the name). Skips the copy when identical bytes are
-    already there. Always returns the managed path."""
-    digest = _sha256(src)
-    clean = safe_name(name)
-    suffix = Path(clean).suffix
-    stem = clean[: len(clean) - len(suffix)] if suffix else clean
-    n = 1
-    while True:
-        label = clean if n == 1 else f"{stem} ({n}){suffix}"
-        target = folder / label
-        if target.resolve().parent != folder.resolve():
-            raise OSError("unsafe target")
-        if not target.exists():
-            break
-        if target.is_file() and _sha256(target) == digest:
-            return target
-        n += 1
-    tmp = folder / f".import-{os.getpid()}-{digest[:12]}.tmp"
+_tmp_counter = itertools.count(1)
+
+
+def _is_plain_file(path: Path) -> bool:
     try:
-        shutil.copyfile(src, tmp)
-        os.replace(tmp, target)
+        return _stat.S_ISREG(os.lstat(path).st_mode)
+    except OSError:
+        return False
+
+
+def _publish_no_overwrite(tmp: Path, target: Path) -> None:
+    """Make `tmp`'s bytes appear at `target` without ever replacing anything.
+    Raises FileExistsError when the name is taken."""
+    try:
+        os.link(tmp, target)
+        return
+    except FileExistsError:
+        raise
+    except OSError as exc:
+        if exc.errno not in (errno.EPERM, errno.ENOTSUP, errno.EOPNOTSUPP, errno.EMLINK, errno.EXDEV):
+            raise
+    # No hard links on this filesystem: exclusive-create and copy instead.
+    fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        with os.fdopen(fd, "wb") as out, open(tmp, "rb") as inp:
+            shutil.copyfileobj(inp, out, _COPY_BLOCK)
+    except BaseException:
+        target.unlink(missing_ok=True)  # we created it a moment ago
+        raise
+
+
+def _copy_into(
+    folder: Path, src: Path, name: str, by_digest: dict[str, Path] | None = None
+) -> Path:
+    """Copy `src` into `folder` under a safe name (a ' (n)' variant when
+    different content already uses the name) and return the managed path.
+
+    The source is streamed once into a private temp file while hashed; the
+    final name is picked from the digest and published with a no-overwrite
+    link, so an existing imported document is never replaced. `by_digest`
+    (one import run) maps content to the managed file already chosen for it,
+    so differently named files with identical bytes share one document."""
+    _check_cancel()
+    tmp = folder / f"{TMP_PREFIX}{os.getpid()}-{next(_tmp_counter)}{TMP_SUFFIX}"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        digest = hashlib.sha256()
+        copied = 0
+        with os.fdopen(fd, "wb") as out, open(src, "rb") as inp:
+            before = os.fstat(inp.fileno())
+            while True:
+                block = inp.read(_COPY_BLOCK)
+                if not block:
+                    break
+                digest.update(block)
+                out.write(block)
+                copied += len(block)
+                _check_cancel()
+            out.flush()
+            after = os.fstat(inp.fileno())
+        path_after = os.stat(src)
+        if (
+            (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns)
+            or (before.st_size, before.st_mtime_ns) != (path_after.st_size, path_after.st_mtime_ns)
+            or copied != before.st_size
+        ):
+            raise CopyChangedError
+        hexdigest = digest.hexdigest()
+        if by_digest is not None and hexdigest in by_digest:
+            return by_digest[hexdigest]
+
+        clean = safe_name(name)
+        suffix = Path(clean).suffix
+        stem = clean[: len(clean) - len(suffix)] if suffix else clean
+        folder_real = folder.resolve()
+        n = 1
+        while True:
+            label = clean if n == 1 else f"{stem} ({n}){suffix}"
+            target = folder / label
+            if target.parent.resolve() != folder_real:
+                raise OSError("unsafe target")
+            if os.path.lexists(target):
+                if _is_plain_file(target) and _sha256(target) == hexdigest:
+                    if by_digest is not None:
+                        by_digest[hexdigest] = target
+                    return target
+                n += 1
+                continue
+            try:
+                _publish_no_overwrite(tmp, target)
+            except FileExistsError:
+                continue  # raced: re-check this name (same bytes?) before moving on
+            if by_digest is not None:
+                by_digest[hexdigest] = target
+            return target
     finally:
-        if tmp.exists():
-            tmp.unlink(missing_ok=True)
-    return target
+        tmp.unlink(missing_ok=True)
+
+
+def _copy_failure(exc: OSError) -> tuple[str, str]:
+    if isinstance(exc, CopyChangedError):
+        return COPY_FAILED, _CHANGED_MESSAGE
+    if exc.errno in (errno.ENOSPC, errno.EDQUOT):
+        return NO_SPACE, reason_message(NO_SPACE)
+    return COPY_FAILED, reason_message(COPY_FAILED)
+
+
+def _cleanup_stale_tmp(folder: Path) -> None:
+    for entry in folder.iterdir():
+        if entry.name.startswith(TMP_PREFIX) and entry.name.endswith(TMP_SUFFIX):
+            try:
+                entry.unlink()  # removes a symlink itself, never its target
+            except OSError:
+                pass
+
+
+def settle_interrupted(context, source_id: str, folder: Path) -> int:
+    """Mark every PENDING version of managed files FAILED (clearing any
+    partial units/chunks first) so a retry re-drives it. READY, SUPERSEDED and
+    TEXT_READY versions and every file on disk are left alone. Returns the
+    number settled."""
+    prefix = str(folder) + os.sep
+    with context.session_factory() as session:
+        pending = [
+            v.id
+            for v in session.query(EvidenceVersion).filter(
+                EvidenceVersion.source_id == source_id,
+                EvidenceVersion.status == VersionStatus.PENDING,
+            )
+            if v.file_path and v.file_path.startswith(prefix)
+        ]
+    settled = 0
+    pipeline = context.pipeline
+    with pipeline._writer_lock.hold("settling an interrupted import"):
+        for version_id in pending:
+            try:
+                pipeline._clear_version_chunks(version_id)
+                context.evidence_manager.mark_version_status(
+                    version_id, VersionStatus.FAILED, failure_reason=INTERRUPTED_REASON
+                )
+                settled += 1
+            except Exception:  # noqa: BLE001 -- stays PENDING; settled by the next import
+                continue
+    return settled
+
+
+def _version_state(context, source_id: str, path: Path) -> tuple[bool, int]:
+    """(a READY version exists for this managed file, its chunk count)."""
+    try:
+        with context.session_factory() as session:
+            row = (
+                session.query(EvidenceVersion.id)
+                .filter(
+                    EvidenceVersion.source_id == source_id,
+                    EvidenceVersion.file_path == str(path),
+                    EvidenceVersion.status == VersionStatus.READY,
+                )
+                .first()
+            )
+        if row is None:
+            return False, 0
+        try:
+            chunks = len(context.pipeline._chunk_writer.chunk_ids_for_version(row[0]))
+        except Exception:  # noqa: BLE001
+            chunks = 0
+        return True, chunks
+    except Exception:  # noqa: BLE001
+        return False, 0
 
 
 def run_import(context, paths: list[Path], emit: Emit) -> dict[str, Any]:
@@ -231,7 +489,7 @@ def run_import(context, paths: list[Path], emit: Emit) -> dict[str, Any]:
         ],
     })
     accepted = [c for c in cands if c.reason is None]
-    counts = {"ingested": 0, "unchanged": 0, "failed": 0, "skipped": 0}
+    counts = {"ingested": 0, "unchanged": 0, "failed": 0, "skipped": 0, "cancelled": 0}
     final: dict[str, Any] = {
         "event": "finished",
         "status": "failed",
@@ -254,39 +512,64 @@ def run_import(context, paths: list[Path], emit: Emit) -> dict[str, Any]:
     if not accepted:
         return finish("failed")
 
+    total = len(accepted)
+    folder: Path | None = None
+    source = None
+    lock_fd: int | None = None
+    info: dict[str, tuple[int, str]] = {}  # managed path -> (index, display name)
+    dups: list[tuple[int, str, str]] = []  # (index, name, primary managed path)
+    started: set[str] = set()
+    seen: set[str] = set()
+    finalized: set[int] = set()
+    outcome: dict[str, str] = {}  # managed path -> final status
+
+    def done(index, name, status, reason=None, message=None, chunks=0) -> None:
+        counts[status] += 1
+        finalized.add(index)
+        emit(_file_event("done", index, total, name, status, reason, message, chunks))
+
     try:
         folder = Path(context.settings.data_dir) / MANAGED_DIRNAME
         folder.mkdir(parents=True, exist_ok=True)
         os.chmod(folder, 0o700)
+        lock_fd = _acquire_import_lock(folder)
         source = _managed_source(context, folder)
         final["source_id"] = source.id
-        total = len(accepted)
+        # Recovery from an earlier crash / SIGKILL: stale copies and versions
+        # left PENDING for managed files.
+        _cleanup_stale_tmp(folder)
+        settle_interrupted(context, source.id, folder)
+
         to_ingest: list[Path] = []
-        info: dict[str, tuple[int, str]] = {}
+        by_digest: dict[str, Path] = {}
         for index, cand in enumerate(accepted, start=1):
+            _check_cancel()
             try:
-                target = _copy_into(folder, cand.source, cand.name)
-            except OSError:
+                target = _copy_into(folder, cand.source, cand.name, by_digest)
+            except OSError as exc:
+                code, message = _copy_failure(exc)
                 emit(_file_event("start", index, total, cand.name))
-                counts["failed"] += 1
-                emit(_file_event("done", index, total, cand.name, "failed", COPY_FAILED,
-                                 reason_message(COPY_FAILED)))
+                done(index, cand.name, "failed", code, message)
+                continue
+            key = str(target)
+            if key in info:
+                dups.append((index, cand.name, key))
                 continue
             to_ingest.append(target)
-            info[str(target)] = (index, cand.name)
-
-        seen: set[str] = set()
+            info[key] = (index, cand.name)
 
         def progress(event) -> None:
             index, name = info.get(str(event.path), (event.index, event.path.name))
+            key = str(event.path)
             if event.kind == "start":
+                _check_cancel()
+                started.add(key)
                 emit(_file_event("start", index, total, name))
                 return
-            seen.add(str(event.path))
-            res = event.result
-            status, reason, message, chunks = _result_fields(res, name)
-            counts[status] += 1
-            emit(_file_event("done", index, total, name, status, reason, message, chunks))
+            seen.add(key)
+            status, reason, message, chunks = _result_fields(event.result, name)
+            outcome[key] = status
+            done(index, name, status, reason, message, chunks)
 
         if to_ingest:
             try:
@@ -300,15 +583,39 @@ def run_import(context, paths: list[Path], emit: Emit) -> dict[str, Any]:
                     raise
                 for key, (index, name) in info.items():
                     if key not in seen:
-                        counts["failed"] += 1
-                        emit(_file_event("done", index, total, name, "failed", skips.READ_FAILED,
-                                         failure_message(exc, name)))
+                        outcome[key] = "failed"
+                        done(index, name, "failed", skips.READ_FAILED, failure_message(exc, name))
+        for index, name, key in dups:
+            emit(_file_event("start", index, total, name))
+            if outcome.get(key) in ("ingested", "unchanged"):
+                done(index, name, "unchanged", None, _DUPLICATE_MESSAGE)
+            else:
+                done(index, name, "failed", skips.READ_FAILED, _FALLBACK_MESSAGE)
     except KeyboardInterrupt:
+        disarm_hard_interrupt()
         try:
+            if source is not None and folder is not None:
+                settle_interrupted(context, source.id, folder)
+            in_flight = {info[k][0]: k for k in started - seen}
+            for index, cand in enumerate(accepted, start=1):
+                if index in finalized:
+                    continue
+                if index in in_flight and source is not None:
+                    key = in_flight[index]
+                    committed, chunks = _version_state(context, source.id, Path(key))
+                    if committed:
+                        done(index, cand.name, "ingested", None, None, chunks)
+                        continue
+                    done(index, cand.name, "cancelled", "interrupted", _CANCEL_INTERRUPTED)
+                else:
+                    done(index, cand.name, "cancelled", "not_started", _CANCEL_NOT_STARTED)
             finish("cancelled")
         except Exception:  # noqa: BLE001
             pass
         raise
+    finally:
+        if lock_fd is not None:
+            _release_import_lock(lock_fd)
     return finish()
 
 

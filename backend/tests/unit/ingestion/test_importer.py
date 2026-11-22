@@ -98,7 +98,7 @@ def test_idempotent_and_source_reused(ctx, src_dir):
     assert second["unchanged"] == 1 and second["status"] == "succeeded"
     assert second["source_id"] == first["source_id"]
     assert len(_sources(ctx)) == 1
-    assert sorted(p.name for p in _managed(ctx).iterdir()) == ["a.txt"]
+    assert sorted(p.name for p in _managed(ctx).iterdir() if not p.name.startswith(".")) == ["a.txt"]
 
 
 def test_name_collision_gets_suffix(ctx, src_dir):
@@ -107,7 +107,7 @@ def test_name_collision_gets_suffix(ctx, src_dir):
     a.write_text("first\n"); b.write_text("second\n")
     _run(ctx, [a]); final, _ = _run(ctx, [b])
     assert final["ingested"] == 1
-    assert sorted(p.name for p in _managed(ctx).iterdir()) == ["n (2).txt", "n.txt"]
+    assert sorted(p.name for p in _managed(ctx).iterdir() if not p.name.startswith(".")) == ["n (2).txt", "n.txt"]
     assert (_managed(ctx) / "n.txt").read_text() == "first\n"
 
 
