@@ -202,10 +202,15 @@ impl Shell {
                         command = Some(cmd);
                     }
                 }
-                if ui.button("Commands").on_hover_text("Ctrl K").clicked() {
+                if crate::components::button(ui, "Commands", crate::components::Variant::Outline)
+                    .on_hover_text("Ctrl K")
+                    .clicked()
+                {
                     self.open(ui.ctx(), true);
                 }
-                if ui.button("Settings").clicked() {
+                if crate::components::button(ui, "Settings", crate::components::Variant::Outline)
+                    .clicked()
+                {
                     command = Some(Command::Settings);
                 }
             } else {
@@ -328,7 +333,7 @@ impl Shell {
                         ui.separator();
                         caption(ui, "Ctrl K · Commands\nCtrl 1 / Ctrl 2 · Assistant / Library\nCtrl Shift T · Switch theme\nCtrl Shift X · Stop (when supported)\nEnter · New line\nCtrl Enter · Ask from composer\nEsc · Close dialog", t);
                     });
-                    if ui.button("Done").clicked() { self.close(ctx); }
+                    if crate::components::button(ui, "Done", crate::components::Variant::Default).clicked() { self.close(ctx); }
                 });
             if modal.should_close() {
                 self.close(ctx);
@@ -342,21 +347,8 @@ pub fn caption(ui: &mut egui::Ui, text: impl Into<String>, t: Tokens) {
     ui.label(RichText::new(text.into()).size(13.0).color(t.secondary));
 }
 
-pub fn primary(ui: &mut egui::Ui, title: &str, enabled: bool, t: Tokens) -> egui::Response {
-    ui.scope(|ui| {
-        let v = ui.visuals_mut();
-        v.widgets.inactive.weak_bg_fill = t.accent;
-        v.widgets.inactive.bg_fill = t.accent;
-        v.widgets.hovered.weak_bg_fill = t.accent_hover;
-        v.widgets.hovered.bg_fill = t.accent_hover;
-        v.widgets.active.weak_bg_fill = t.accent_pressed;
-        v.widgets.active.bg_fill = t.accent_pressed;
-        ui.add_enabled(
-            enabled,
-            egui::Button::new(RichText::new(title).color(t.on_accent)),
-        )
-    })
-    .inner
+pub fn primary(ui: &mut egui::Ui, title: &str, enabled: bool, _t: Tokens) -> egui::Response {
+    ui.add_enabled(enabled, shadcn_egui::components::button::Button::new(title))
 }
 
 #[derive(Clone, Copy)]
@@ -368,65 +360,18 @@ pub enum Icon {
     Document,
 }
 
-/// Small geometric icon set painted in logical points; no platform glyph fallback.
+/// Lucide icons (via shadcn-egui), painted at 16 points.
 pub fn icon(p: &egui::Painter, center: egui::Pos2, icon: Icon, color: egui::Color32) {
+    use shadcn_egui::icons::lucide;
     let r = egui::Rect::from_center_size(center, egui::vec2(16.0, 16.0));
-    let stroke = egui::Stroke::new(1.35, color);
-    match icon {
-        Icon::Search => {
-            p.circle_stroke(center - egui::vec2(2.0, 2.0), 5.0, stroke);
-            p.line_segment([center + egui::vec2(2.0, 2.0), r.right_bottom()], stroke);
-        }
-        Icon::Assistant => {
-            p.rect_stroke(
-                r.shrink2(egui::vec2(0.0, 2.0)),
-                3,
-                stroke,
-                egui::StrokeKind::Inside,
-            );
-            p.line_segment(
-                [r.left_bottom(), r.left_bottom() - egui::vec2(-4.0, 4.0)],
-                stroke,
-            );
-            p.line_segment(
-                [
-                    center - egui::vec2(4.0, 1.0),
-                    center + egui::vec2(4.0, -1.0),
-                ],
-                stroke,
-            );
-        }
-        Icon::Library => {
-            for x in [-5.0, 0.0, 5.0] {
-                p.line_segment(
-                    [center + egui::vec2(x, -6.0), center + egui::vec2(x, 6.0)],
-                    stroke,
-                );
-            }
-            p.line_segment([r.left_bottom(), r.right_bottom()], stroke);
-        }
-        Icon::Settings => {
-            p.circle_stroke(center, 6.0, stroke);
-            p.circle_stroke(center, 2.0, stroke);
-            for d in [egui::vec2(0.0, 8.0), egui::vec2(8.0, 0.0)] {
-                p.line_segment([center - d, center + d], stroke);
-            }
-        }
-        Icon::Document => {
-            p.rect_stroke(
-                r.shrink2(egui::vec2(2.0, 0.0)),
-                2,
-                stroke,
-                egui::StrokeKind::Inside,
-            );
-            for y in [-3.0, 1.0, 5.0] {
-                p.line_segment(
-                    [center + egui::vec2(-3.0, y), center + egui::vec2(3.0, y)],
-                    stroke,
-                );
-            }
-        }
-    }
+    let glyph = match icon {
+        Icon::Search => lucide::SEARCH,
+        Icon::Assistant => lucide::MESSAGE_SQUARE,
+        Icon::Library => lucide::LIBRARY,
+        Icon::Settings => lucide::SETTINGS,
+        Icon::Document => lucide::FILE_TEXT,
+    };
+    shadcn_egui::components::icon::paint_icon(p, r, &glyph, color, 2.0);
 }
 
 pub fn row_button(

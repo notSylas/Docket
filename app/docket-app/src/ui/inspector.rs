@@ -148,7 +148,7 @@ impl DocketApp {
         }
         ui.horizontal_wrapped(|ui| {
             ui.heading("Evidence Inspector");
-            let button = ui.button("Close · Esc");
+            let button = components::button(ui, "Close · Esc", components::Variant::Outline);
             if inspector.focus {
                 button.request_focus();
                 inspector.focus = false;
@@ -188,10 +188,10 @@ impl DocketApp {
                 Load::Cached=>{
                     shell::caption(ui,"Current passage lookup is unavailable for this answer. Showing its answer-time excerpt only.",t);
                     Self::cached_excerpt(ui,&inspector.citation,t);
-                    if self.evidence_available && inspector.task.is_some(){retry=ui.button("Read current passage").clicked();}
+                    if self.evidence_available && inspector.task.is_some(){retry=components::button(ui,"Read current passage",components::Variant::Outline).clicked();}
                 },
                 Load::Loading=>{
-                    ui.horizontal(|ui|{ui.spinner();ui.label("Reading stored passage…");});
+                    ui.horizontal(|ui|{components::spinner(ui);ui.label("Reading stored passage…");});
                     shell::caption(ui,"Busy reads retry up to three times. The answer and draft stay unchanged.",t);
                     egui::CollapsingHeader::new("Answer-time excerpt").show(ui,|ui|Self::cached_excerpt(ui,&inspector.citation,t));
                 },
@@ -215,14 +215,14 @@ impl DocketApp {
                     }
                     if ok.context_truncated {shell::caption(ui,"… Neighbouring text shortened",t);}
                     egui::CollapsingHeader::new("Answer-time excerpt").show(ui,|ui|Self::cached_excerpt(ui,&inspector.citation,t));
-                    retry=ui.button("Refresh passage").clicked();
+                    retry=components::button(ui,"Refresh passage",components::Variant::Outline).clicked();
                 },
                 Load::Read(result)=>{
                     let (message,action)=outcome_message(result);
                     ui.add(egui::Label::new(RichText::new(message).color(t.warning)).wrap());
                     shell::caption(ui,action,t);
                     Self::cached_excerpt(ui,&inspector.citation,t);
-                    if retryable(result) && self.evidence_available {retry=ui.button("Try again").clicked();}
+                    if retryable(result) && self.evidence_available {retry=components::button(ui,"Try again",components::Variant::Outline).clicked();}
                 },
             }
         });

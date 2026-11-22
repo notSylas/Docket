@@ -49,7 +49,7 @@ impl DocketApp {
         let t = self.shell.theme.tokens();
         ui.horizontal_wrapped(|ui| {
             ui.heading("Library");
-            if ui.button("Refresh sources").clicked() {
+            if components::button(ui, "Refresh sources", components::Variant::Outline).clicked() {
                 self.backend.refresh_sources();
             }
         });
@@ -69,7 +69,10 @@ impl DocketApp {
                 format!("Next question scope: {}", self.scope_label()),
                 t,
             );
-            if !compact && ui.button("Return to Assistant").clicked() {
+            if !compact
+                && components::button(ui, "Return to Assistant", components::Variant::Ghost)
+                    .clicked()
+            {
                 let ctx = self.backend_context();
                 self.shell_command(Command::Assistant, &ctx);
             }
@@ -108,8 +111,14 @@ impl DocketApp {
         ui.horizontal_wrapped(|ui| {
             let width =
                 (ui.available_width() - 16.0).clamp(120.0, if compact { 210.0 } else { 300.0 });
-            components::search_field(ui, &mut self.library.filter, "Find a source…", width, t);
-            if !self.library.filter.is_empty() && ui.button("Clear filter").clicked() {
+            ui.add(
+                shadcn_egui::components::input::Input::new(&mut self.library.filter)
+                    .hint("Find a source…")
+                    .max_width(width),
+            );
+            if !self.library.filter.is_empty()
+                && components::button(ui, "Clear filter", components::Variant::Ghost).clicked()
+            {
                 self.library.filter.clear();
             }
             if compact {

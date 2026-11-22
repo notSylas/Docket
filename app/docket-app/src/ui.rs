@@ -586,17 +586,35 @@ impl DocketApp {
     }
 
     fn banners(&self, ui: &mut egui::Ui) {
-        let t = self.shell.theme.tokens();
+        use shadcn_egui::components::alert::{Alert, AlertVariant};
+        use shadcn_egui::icons::lucide;
         for b in &self.view.banners {
-            let c = tone_color(b.tone, t);
-            egui::Frame::group(ui.style())
-                .fill(c.gamma_multiply(0.10))
-                .stroke(egui::Stroke::new(1.0, c))
-                .show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.label(RichText::new(&b.text).color(c));
-                });
+            Alert::new()
+                .variant(if matches!(b.tone, Tone::Bad) {
+                    AlertVariant::Destructive
+                } else {
+                    AlertVariant::Default
+                })
+                .icon(if matches!(b.tone, Tone::Bad | Tone::Warn) {
+                    lucide::TRIANGLE_ALERT
+                } else {
+                    lucide::INFO
+                })
+                .description(b.text.clone())
+                .show(ui, |_| {});
         }
+    }
+
+    /// Composer choices: "All sources" first, then every active source; the index of the current scope.
+    fn scope_options(&self) -> (Vec<String>, Vec<Option<String>>, usize) {
+        let mut labels = vec!["All sources".to_string()];
+        let mut ids: Vec<Option<String>> = vec![None];
+        for s in self.src.list.iter().filter(|s| s.status == "active") {
+            labels.push(s.display_name.clone());
+            ids.push(Some(s.id.clone()));
+        }
+        let current = ids.iter().position(|i| *i == self.scope).unwrap_or(0);
+        (labels, ids, current)
     }
 
     fn scope_name(&self) -> String {
@@ -790,7 +808,9 @@ impl DocketApp {
             }
         }
         ui.add_space(8.0);
-        if ui.button("Copy answer with sources").clicked() {
+        if components::button(ui, "Copy answer with sources", components::Variant::Outline)
+            .clicked()
+        {
             ui.ctx().copy_text(Self::copy_answer(result));
         }
         egui::CollapsingHeader::new("Answer details")
@@ -897,28 +917,45 @@ impl DocketApp {
                                 }
                                 ui.horizontal(|ui| {
                                     let scope = format!("Next scope: {}", self.scope_name());
-                                    ui.with_layout(
-                                        egui::Layout::right_to_left(egui::Align::Center),
-                                        |ui| {
-                                            if ui.small_button("Change").clicked() {
-                                                self.shell_command(Command::Library, ui.ctx());
-                                            }
-                                            ui.with_layout(
-                                                egui::Layout::left_to_right(egui::Align::Center),
-                                                |ui| {
-                                                    let label = ui.add(
-                                                        egui::Label::new(
-                                                            RichText::new(&scope)
-                                                                .small()
-                                                                .color(t.secondary),
-                                                        )
-                                                        .truncate(),
-                                                    );
-                                                    label.on_hover_text(scope);
-                                                },
-                                            );
-                                        },
-                                    );
+                                    if self.scope_unavailable() {
+                                        // The remembered source is gone: say so and send the user to the Library.
+                                        ui.with_layout(
+                                            egui::Layout::right_to_left(egui::Align::Center),
+                                            |ui| {
+                                                if components::button_sm(ui, "Change", components::Variant::Outline).clicked() {
+                                                    self.shell_command(Command::Library, ui.ctx());
+                                                }
+                                                ui.with_layout(
+                                                    egui::Layout::left_to_right(egui::Align::Center),
+                                                    |ui| {
+                                                        ui.add(egui::Label::new(RichText::new(&scope).small().color(t.warning)).truncate())
+                                                            .on_hover_text(scope);
+                                                    },
+                                                );
+                                            },
+                                        );
+                                    } else {
+                                        // Source selection is visible and one step away: choose it here, no Library detour.
+                                        let (labels, ids, mut current) = self.scope_options();
+                                        let before = current;
+                                        shell::caption(ui, "Ask in", t);
+                                        let opts: Vec<&str> = labels.iter().map(String::as_str).collect();
+                                        ui.add(
+                                            shadcn_egui::components::select::Select::new("composer-scope", &mut current, &opts)
+                                                .width(240.0),
+                                        );
+                                        if current != before {
+                                            self.select_scope(ids.get(current).cloned().flatten());
+                                        }
+                                        ui.with_layout(
+                                            egui::Layout::right_to_left(egui::Align::Center),
+                                            |ui| {
+                                                if components::button_sm(ui, "Library", components::Variant::Ghost).clicked() {
+                                                    self.shell_command(Command::Library, ui.ctx());
+                                                }
+                                            },
+                                        );
+                                    }
                                 });
                                 ui.horizontal(|ui| {
                                     let label = if pending && !self.active_tasks {
@@ -943,15 +980,12 @@ impl DocketApp {
                                                 if ui
                                                     .add_enabled(
                                                         !stopping,
-                                                        egui::Button::new(
-                                                            RichText::new(if stopping {
-                                                                "Stopping…"
-                                                            } else {
-                                                                "Stop · Ctrl Shift X"
-                                                            })
-                                                            .color(t.danger),
-                                                        )
-                                                        .fill(t.surface_secondary),
+                                                        shadcn_egui::components::button::Button::new(if stopping {
+                                                            "Stopping…"
+                                                        } else {
+                                                            "Stop · Ctrl Shift X"
+                                                        })
+                                                        .variant(shadcn_egui::components::button::ButtonVariant::Destructive),
                                                     )
                                                     .clicked()
                                                 {
@@ -1028,7 +1062,7 @@ impl DocketApp {
                         if let Some((pending, since)) = &self.asking {
                             shell::response_heading(ui, if pending.stop_requested { "Stopping · partial text discarded" } else if pending.is_validating() { "Draft · checking citations" } else { "Draft · citations not checked" }, t);
                             ui.add_space(8.0);
-                            ui.horizontal(|ui| { ui.spinner(); shell::caption(ui, format!("{} · {:.0} s", if pending.stop_requested { "Stopping…" } else { pending.phase.label() }, since.elapsed().as_secs_f32()), t); });
+                            ui.horizontal(|ui| { components::spinner(ui); shell::caption(ui, format!("{} · {:.0} s", if pending.stop_requested { "Stopping…" } else { pending.phase.label() }, since.elapsed().as_secs_f32()), t); });
                             if pending.is_draft() && !pending.stop_requested { ui.scope(|ui| { ui.visuals_mut().override_text_color = Some(t.secondary); shell::prose(ui, &pending.text, Tokens { text: t.secondary, ..t }); }); }
                             ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
                         }

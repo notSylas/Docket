@@ -82,42 +82,6 @@ pub fn section_label(ui: &mut egui::Ui, text: &str, t: Tokens) {
     ui.label(RichText::new(text).size(12.0).strong().color(t.secondary));
 }
 
-/// Search field with a painted magnifier. Returns the text edit response.
-pub fn search_field(
-    ui: &mut egui::Ui,
-    text: &mut String,
-    hint: &str,
-    width: f32,
-    t: Tokens,
-) -> egui::Response {
-    let inner = egui::Frame::new()
-        .fill(t.surface)
-        .stroke(egui::Stroke::new(1.0, t.card_border))
-        .corner_radius(RADIUS_CONTROL)
-        .inner_margin(egui::Margin::symmetric(10, 4))
-        .show(ui, |ui| {
-            ui.horizontal(|ui| {
-                let (rect, _) =
-                    ui.allocate_exact_size(egui::vec2(16.0, 16.0), egui::Sense::hover());
-                let c = rect.center() - egui::vec2(1.5, 1.5);
-                ui.painter()
-                    .circle_stroke(c, 5.0, egui::Stroke::new(1.5, t.control));
-                ui.painter().line_segment(
-                    [c + egui::vec2(3.6, 3.6), c + egui::vec2(7.0, 7.0)],
-                    egui::Stroke::new(1.5, t.control),
-                );
-                ui.add(
-                    egui::TextEdit::singleline(text)
-                        .hint_text(hint)
-                        .desired_width((width - 56.0).max(80.0))
-                        .frame(egui::Frame::NONE),
-                )
-            })
-            .inner
-        });
-    inner.inner
-}
-
 /// Centered, calm empty state inside a card.
 pub fn empty_state(ui: &mut egui::Ui, title: &str, body: &str, t: Tokens) {
     card(t).show(ui, |ui| {
@@ -130,4 +94,39 @@ pub fn empty_state(ui: &mut egui::Ui, title: &str, body: &str, t: Tokens) {
             ui.add_space(space::MD);
         });
     });
+}
+
+/// shadcn button variants used by Docket (see `shadcn_egui::components::button`).
+#[derive(Clone, Copy)]
+pub enum Variant {
+    Default,
+    Outline,
+    Secondary,
+    Ghost,
+    Destructive,
+}
+impl From<Variant> for shadcn_egui::components::button::ButtonVariant {
+    fn from(v: Variant) -> Self {
+        use shadcn_egui::components::button::ButtonVariant as B;
+        match v {
+            Variant::Default => B::Default,
+            Variant::Outline => B::Outline,
+            Variant::Secondary => B::Secondary,
+            Variant::Ghost => B::Ghost,
+            Variant::Destructive => B::Destructive,
+        }
+    }
+}
+pub fn button(ui: &mut egui::Ui, label: &str, variant: Variant) -> egui::Response {
+    ui.add(shadcn_egui::components::button::Button::new(label).variant(variant))
+}
+pub fn button_sm(ui: &mut egui::Ui, label: &str, variant: Variant) -> egui::Response {
+    ui.add(
+        shadcn_egui::components::button::Button::new(label)
+            .variant(variant)
+            .size(shadcn_egui::components::button::ButtonSize::Sm),
+    )
+}
+pub fn spinner(ui: &mut egui::Ui) {
+    ui.add(shadcn_egui::components::spinner::Spinner::new());
 }

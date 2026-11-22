@@ -193,3 +193,50 @@ fn modern_readiness_uses_r2a_labels_without_fabricated_counts_or_actions() {
     assert!(out.contains("Library status unavailable"));
     assert!(!out.contains("Your library is empty"));
 }
+
+#[test]
+fn composer_scope_choices_list_only_active_sources_and_track_the_current_scope() {
+    let ctx = egui::Context::default();
+    let mut a = app(&ctx);
+    let mut revoked = source("c", "ready");
+    revoked.status = "revoked".into();
+    a.apply_event(
+        Event::Sources(Ok(vec![
+            source("a", "ready"),
+            source("b", "ready"),
+            revoked,
+        ])),
+        a.now_ms(),
+    );
+    let (labels, ids, current) = a.scope_options();
+    assert_eq!(labels, ["All sources", "Contracts a", "Contracts b"]);
+    assert_eq!(ids, [None, Some("a".into()), Some("b".into())]);
+    assert_eq!(current, 0, "no scope selected means All sources");
+    a.select_scope(Some("b".into()));
+    assert_eq!(a.scope_options().2, 2);
+    // A revoked source is never offered, and never silently becomes "All sources".
+    a.select_scope(Some("c".into()));
+    assert!(a.scope_unavailable());
+}
+
+#[test]
+fn choosing_a_scope_in_the_composer_never_submits_and_keeps_library_browsing_separate() {
+    let ctx = egui::Context::default();
+    let mut a = app(&ctx);
+    online(&mut a, "up");
+    a.apply_event(Event::Sources(Ok(vec![source("a", "ready")])), a.now_ms());
+    a.library.selected = Some("a".into());
+    let (before, asking) = (a.messages.len(), a.asking.is_some());
+    a.select_scope(Some("a".into()));
+    assert!(
+        a.asking.is_some() == asking && a.messages.len() == before,
+        "selecting a scope sends nothing"
+    );
+    a.select_scope(None);
+    assert_eq!(
+        a.library.selected.as_deref(),
+        Some("a"),
+        "browsing selection is independent"
+    );
+    assert!(a.asking.is_some() == asking && a.messages.len() == before);
+}
