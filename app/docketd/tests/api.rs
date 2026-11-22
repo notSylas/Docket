@@ -2794,12 +2794,29 @@ async fn daemon_shutdown_ends_a_stubborn_import_process_group() {
 async fn import_refuses_oversized_bodies_and_overlong_paths_without_starting_anything() {
     let mut d = start_import_daemon(PARTIAL_SCRIPT).await;
     let long = format!("/tmp/{}", "a".repeat(5000));
-    let (c, _) = import_post(&d, "/v1/imports", &serde_json::json!({ "paths": [long] }).to_string()).await;
+    let (c, _) = import_post(
+        &d,
+        "/v1/imports",
+        &serde_json::json!({ "paths": [long] }).to_string(),
+    )
+    .await;
     assert_eq!(c, 400);
     let huge = serde_json::json!({ "paths": vec!["/tmp/a.txt"; 20_000] }).to_string();
-    let (c, _) = import_post(&d, "/v1/imports", &huge).await;
-    assert_eq!(c, 413);
+    // The server may answer 413 or close the connection while the body is still
+    // being sent; either way the request is refused.
+    let (sock, body) = (d.sock.clone(), huge);
+    let outcome = tokio::task::spawn_blocking(move || {
+        client::post_json(&sock, "/v1/imports", &body, None, T).map(|r| r.status)
+    })
+    .await
+    .unwrap();
+    assert!(matches!(outcome, Ok(413) | Err(_)), "{outcome:?}");
     // Nothing was started: a valid import is accepted right after.
-    assert_eq!(import_post(&d, "/v1/imports", r#"{"paths":["/tmp/a.txt"]}"#).await.0, 202);
+    assert_eq!(
+        import_post(&d, "/v1/imports", r#"{"paths":["/tmp/a.txt"]}"#)
+            .await
+            .0,
+        202
+    );
     d.stop().await;
 }
