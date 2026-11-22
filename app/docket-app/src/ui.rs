@@ -235,6 +235,11 @@ impl DocketApp {
     /// `DOCKET_APP_FORCE_EVIDENCE=cached|loading|timeout|revoked|superseded|notfound`:
     /// presentation-only hook for acceptance screenshots. It can only produce
     /// non-verified states, never a successful read, and cancels the real read.
+    /// Compiled out of release builds (`debug_assertions` off).
+    #[cfg(not(debug_assertions))]
+    fn force_evidence_state_for_screenshots(&mut self) {}
+
+    #[cfg(debug_assertions)]
     fn force_evidence_state_for_screenshots(&mut self) {
         use docket_proto::evidence::EvidenceResponse as R;
         let Ok(mode) = std::env::var("DOCKET_APP_FORCE_EVIDENCE") else {
