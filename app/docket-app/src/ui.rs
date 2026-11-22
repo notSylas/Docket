@@ -295,7 +295,7 @@ impl DocketApp {
             self.apply_event(ev, now);
         }
         // Process the latest source/status events before any automatic ask.
-        if self.auto_ask.is_some() && self.can_ask() {
+        if self.auto_ask.is_some() && self.can_ask() && self.auto_import.select.is_none() {
             self.input = self.auto_ask.take().unwrap_or_default();
             self.submit();
         }
