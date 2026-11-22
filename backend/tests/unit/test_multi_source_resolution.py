@@ -286,6 +286,28 @@ def test_unquoted_missing_file_next_to_an_available_one_is_refused(fx, flag, mis
     assert_refused(fx, ask(fx.svc(flag), f"Compare {A} with {B} and {missing}."))
 
 
+def test_unquoted_missing_file_is_refused_on_the_agent_path_too(fx):
+    q = f"What is the termination notice in {A} and Never-Ingested-Lease.pdf?"
+    assert_refused(fx, ask(fx.svc("off"), q, mode=QueryMode.AGENT))
+
+
+@pytest.mark.parametrize("scope", [None, QueryScope.for_folder("/lib")])
+def test_unquoted_missing_file_refusal_does_not_depend_on_or_widen_the_scope(fx, scope):
+    """The refusal text is the constant neutral one under any selected scope; no file is searched."""
+    r = ask(fx.svc("off"), f"Compare {A} with Never-Ingested-Lease.pdf.", scope=scope)
+    assert_refused(fx, r)
+    assert "NEVER" not in r.answer.upper().replace("NOT AVAILABLE", "")
+
+
+@pytest.mark.parametrize("q", [
+    f"What is the termination notice in {A}, e.g. notes.txt or README.md?",       # no -/_/digit stem: prose
+    f"Compare {A} and {B}. Version v2.0 of the process applies.",                  # dotted number, not a file
+    f"What does {A} say about invoices sent to billing@example.com?",             # e-mail address
+])
+def test_filename_like_prose_is_not_refused(fx, q):
+    assert_processed(fx, ask(fx.svc("off"), q))
+
+
 def test_unquoted_name_detection_is_conservative():
     from docket.services.query.signals import find_named_sources
 

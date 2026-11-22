@@ -134,6 +134,18 @@ CONTEXT_TOO_SMALL_MESSAGE = (
     "Name fewer files, or ask about them one at a time."
 )
 
+# RR-CSV-2: a total / average / count / ranking over a CSV file needs every row; retrieval only ever supplies a sample.
+CSV_PARTIAL_AGGREGATE_MESSAGE = (
+    "This question needs a total, average, count or comparison across many rows of a CSV file, but only part of the "
+    "file could be read, so a figure could not be supported. Ask about specific rows, or compute it in a spreadsheet."
+)
+_AGGREGATE_EXTRA_RE = re.compile(
+    r"\b(?:highest|lowest|largest|smallest|biggest|greatest|least|most|best|worst|top\s+\d+|rank(?:ed|ing)?|"
+    r"how many|number of|count of|per\s+\w+|each\s+\w+|across|overall|all\s+(?:the\s+)?(?:rows|regions|months|"
+    r"records|entries|items|customers|products))\b",
+    re.IGNORECASE,
+)
+
 # A rewrite longer than this is treated as a failure (a sane query is short).
 _MAX_REWRITE_CHARS = 300
 # A citation tag plus the blanks before it, so stripping leaves no stray gap.
@@ -826,6 +838,40 @@ class QueryService:
             return None, True
         return merged, True
 
+    def _csv_partial_aggregate(self, question: str, standalone: str | None, resolved: list) -> bool:
+        """RR-CSV-2: True when the question asks for an aggregate (sum, average, count, ranking) and the evidence holds
+        only SOME of the records of a CSV file it draws on. A figure computed from a sample is a wrong answer that looks
+        complete, so the caller abstains. No arithmetic is attempted here: the calculator reads workbook cells only,
+        so there is no deterministic CSV path yet. Files whose every record is in the evidence are left alone, and
+        so is every non-aggregate (row lookup) question. A legacy cell-level CSV version is always partial."""
+        if not resolved or not looks_computational(question, standalone) and not (
+            _AGGREGATE_EXTRA_RE.search(question) or (standalone and _AGGREGATE_EXTRA_RE.search(standalone))
+        ):
+            return False
+        have: dict[str, set[str]] = {}
+        for ev in resolved:
+            have.setdefault(ev.evidence_version_id, set()).add(ev.chunk_id)
+        versions = list(have)
+        try:
+            with self._engine.connect() as conn:
+                for i in range(0, len(versions), 400):
+                    part = versions[i:i + 400]
+                    rows = conn.execute(
+                        text("SELECT c.evidence_version_id, c.id FROM chunks c JOIN evidence_units u "
+                             "ON u.id = c.evidence_unit_id WHERE u.unit_kind IN ('csv_row', 'csv_cell') "
+                             "AND c.evidence_version_id IN ("
+                             + ",".join(f":v{j}" for j in range(len(part))) + ")"),
+                        {f"v{j}": v for j, v in enumerate(part)},
+                    ).all()
+                    totals: dict[str, set[str]] = {}
+                    for vid, cid in rows:
+                        totals.setdefault(vid, set()).add(cid)
+                    if any(not ids <= have[vid] for vid, ids in totals.items()):
+                        return True
+        except Exception:  # noqa: BLE001 - an unreadable table must not turn into an unsupported total
+            logger.warning("csv aggregate guard could not read chunk metadata", exc_info=True)
+        return False
+
     def _abstain_source_unavailable(
         self, question: str, mode: QueryMode, boundary: ResolvedScope | None, standalone: str | None
     ) -> QueryResult:
@@ -1023,6 +1069,11 @@ class QueryService:
         # (best first), so dropping the tail drops the weakest chunks. Agent
         # chunks are in read order, not rank order, so the agent path has no
         # equivalent and relies on the agent's own bounded tool budget.
+        if self._csv_partial_aggregate(question, standalone, resolved):
+            return self._abstain_coverage(
+                question, QueryMode.FAST, boundary, standalone, signals, CSV_PARTIAL_AGGREGATE_MESSAGE,
+                AbstentionReason.INSUFFICIENT_SUPPORT, "an aggregate over a CSV file needs rows that were not retrieved",
+            )
         protected: frozenset[str] = frozenset()
         if required:
             # M-B4: every file the question names must be in the evidence the model sees.
@@ -1607,6 +1658,11 @@ class QueryService:
         if boundary is not None and boundary.version_ids is not None:
             # Belt and braces: the tools already refuse out-of-scope reads.
             resolved = [c for c in resolved if boundary.contains(c.evidence_version_id)]
+        if self._csv_partial_aggregate(question, standalone, resolved):
+            return self._abstain_coverage(
+                question, QueryMode.AGENT, boundary, standalone, signals, CSV_PARTIAL_AGGREGATE_MESSAGE,
+                AbstentionReason.INSUFFICIENT_SUPPORT, "an aggregate over a CSV file needs rows that were not read",
+            )
         regenerated: tuple[str, str] | None = None
         if required:
             # M-B4: the agent's evidence must represent every named file; add what it never read, rewrite the answer
