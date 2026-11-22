@@ -380,7 +380,7 @@ impl DocketApp {
             .id_salt("import-scroll")
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                ui.set_max_width(shell::READING_WIDTH.max(ui.available_width().min(960.0)));
+                ui.set_max_width(ui.available_width().min(960.0));
                 ui.heading("Import documents");
                 shell::caption(
                     ui,
