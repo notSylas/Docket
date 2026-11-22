@@ -9,17 +9,38 @@ OUT="${OUT:?set OUT}"; PIP="${PIP:?set PIP}"; HF_SRC="${HF_SRC:-$HOME/.cache/hug
 RAPIDOCR_MODELS="${RAPIDOCR_MODELS:?set RAPIDOCR_MODELS to a rapidocr/models directory that already holds the OCR models}"
 SHA="$(git -C "$ROOT" rev-parse --short=12 HEAD)"
 if [ -n "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ]; then echo "error: tracked files are modified; commit first." >&2; exit 1; fi
-NAME="docket-dev-preview-0.1.0+$SHA-linux-x86_64"
-STAGE="$OUT/$NAME"; rm -rf "$STAGE"; mkdir -p "$STAGE"/{bin,wheelhouse,models/hf,models/rapidocr}
+LOCK="${LOCK:-$ROOT/packaging/requirements-lock.txt}"
+EXTRA_WHEELS="${EXTRA_WHEELS:-}"   # optional directory of wheels to add (for example CPU-only torch)
+NAME="${NAME_PREFIX:-docket-dev-preview}-0.1.0+$SHA-linux-x86_64"
+mkdir -p "$OUT"
+STAGE="$OUT/$NAME"
+if [ -e "$STAGE" ] || [ -e "$OUT/$NAME.tar" ]; then
+  echo "error: candidate already exists: $STAGE; choose a new output directory or name." >&2; exit 1
+fi
+mkdir "$STAGE"
+mkdir -p "$STAGE"/{bin,wheelhouse,models/hf,models/rapidocr}
 
 ( cd "$ROOT/app" && cargo build --release --workspace --locked )
 install -m 0755 "$ROOT/app/target/release/docket-app" "$ROOT/app/target/release/docketd" "$STAGE/bin/"
 strip "$STAGE/bin/docket-app" "$STAGE/bin/docketd" 2>/dev/null || true
 
 "$PIP" wheel --quiet --no-deps -w "$STAGE/wheelhouse" "$ROOT/backend"
-"$PIP" download --quiet --no-deps -d "$STAGE/wheelhouse" -r "$ROOT/packaging/requirements-lock.txt"
-cp "$ROOT/packaging/requirements-lock.txt" "$ROOT/packaging/install.sh" "$ROOT/packaging/README-INSTALL.md" \
+# Resolve every pinned requirement, including the exact CPU local versions.
+# A local wheel source is optional; never copy arbitrary wheels into the bundle.
+wheel_args=()
+if [ -n "$EXTRA_WHEELS" ]; then wheel_args+=(--find-links "$EXTRA_WHEELS"); fi
+if [ -n "${WHEEL_SOURCE:-}" ]; then wheel_args+=(--no-index --find-links "$WHEEL_SOURCE"); fi
+"$PIP" wheel --quiet --no-deps "${wheel_args[@]}" -w "$STAGE/wheelhouse" -r "$LOCK"
+python3 "$ROOT/packaging/verify-wheelhouse.py" "$LOCK" "$STAGE/wheelhouse"
+# Resolve in isolation: an installed development package must never satisfy a dependency.
+"$PIP" install --dry-run --ignore-installed --no-index --only-binary=:all: \
+  --find-links "$STAGE/wheelhouse" -r "$LOCK" docket > "$STAGE/dependency-resolution.txt"
+cp "$LOCK" "$STAGE/requirements-lock.txt"
+cp "$ROOT/packaging/install.sh" "$ROOT/packaging/README-INSTALL.md" \
    "$ROOT/packaging/KNOWN-LIMITATIONS.md" "$STAGE/"
+if grep -q '^torch==.*+cpu$' "$LOCK"; then
+  cp "$ROOT/packaging/KNOWN-LIMITATIONS-CPU.md" "$STAGE/KNOWN-LIMITATIONS.md"
+fi
 # Document-analysis model assets (dereferenced so the cache is relocatable).
 # RapidOCR downloads its OCR models on first use unless they are present: ship them.
 for f in PP-OCRv6_det_small.pth PP-OCRv6_rec_small.pth ch_ptocr_mobile_v2.0_cls_mobile.pth ppocrv6_dict.txt; do
@@ -32,7 +53,7 @@ done
 python3 - "$STAGE" "$SHA" "$ROOT" <<'PY'
 import hashlib, json, os, subprocess, sys
 stage, sha, root = sys.argv[1], sys.argv[2], sys.argv[3]
-def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True).stdout.strip()
+def sh(c): return subprocess.run(c, check=True, capture_output=True, text=True).stdout.strip()
 files = {}
 for d, _, fs in os.walk(stage):
     for f in sorted(fs):
@@ -43,14 +64,16 @@ for d, _, fs in os.walk(stage):
             for b in iter(lambda: fh.read(1 << 20), b""): h.update(b)
         files[r] = h.hexdigest()
 manifest = {
-    "name": "docket-dev-preview", "version": "0.1.0", "commit": sh("git -C %s rev-parse HEAD" % root),
+    "name": "docket-dev-preview", "version": "0.1.0", "commit": sh(["git", "-C", root, "rev-parse", "HEAD"]),
     "short_commit": sha, "target": "linux-x86_64 (Ubuntu 24.04)",
-    "rustc": sh("rustc --version"), "cargo": sh("cargo --version"), "python_required": "3.12",
-    "built_with_python": sh("python3 --version"),
+    "rustc": sh(["rustc", "--version"]), "cargo": sh(["cargo", "--version"]), "python_required": "3.12",
+    "built_with_python": sh(["python3", "--version"]),
     "egui_eframe": "0.37.0", "shadcn_egui": "=0.8.0",
     "ollama_models_required": ["qwen3:14b", "qwen3-embedding:0.6b"],
     "bundled": ["docket-app (release)", "docketd (release)", "python wheelhouse (pinned: requirements-lock.txt)", "docling layout and table-structure models", "RapidOCR OCR models", "Qwen3-Embedding tokenizer files"],
     "not_bundled": ["ollama", "ollama models", "python3.12 interpreter", "libreoffice"],
+    "dependency_lock_sha256": files["requirements-lock.txt"],
+    "cpu_only": "torch==2.14.0+cpu" in open(os.path.join(stage, "requirements-lock.txt")).read(),
     "debug_hooks": "compiled out (release build; verified by the build qualification)",
     "files": files,
 }

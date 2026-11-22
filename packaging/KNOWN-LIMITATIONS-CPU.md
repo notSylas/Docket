@@ -1,0 +1,12 @@
+# Known limitations (developer preview)
+
+- Ollama and its two models are prerequisites and are not bundled.
+- Ubuntu 24.04 x86_64 only; X11/Wayland desktop required. No installer UI, no desktop launcher entry, no auto-update, no code signing.
+- CPU-only PyTorch and Torchvision are bundled. Document analysis runs on CPU; Ollama is a separate prerequisite.
+- Human keyboard-only and screen-reader validation has NOT been performed (automated keyboard/accessibility-tree checks only).
+- Native file picker is an in-app browser; folders cannot be dropped.
+- Document selection is not saved across restarts; at most 50 documents per question; document list pages are 50.
+- Comparison completeness is a lexical/numeric check with one repair attempt; it can miss meaning errors and can over- or under-flag.
+- Import copies files into Docket's folder; no per-document delete/retry buttons.
+- Large PDFs/scans are slow on CPU (analysis models run in-process).
+- Not security-audited for untrusted multi-user machines: the local service listens only on a user-private Unix socket.

@@ -332,6 +332,30 @@ pub struct StatusModel {
 }
 
 impl StatusModel {
+    pub fn is_connecting(&self) -> bool {
+        self.last_good.is_none() && self.error.is_none()
+    }
+
+    /// A current snapshot for Setup; retained data is never current after a failed poll.
+    pub fn snapshot(&self, now_ms: u64) -> Option<StatusResponse> {
+        let since = now_ms.saturating_sub(self.received_ms);
+        if self.error.is_some() || since > STATUS_STALE_LOCAL_MS {
+            return None;
+        }
+        let mut snapshot = self.last_good.clone()?;
+        if let Some(health) = snapshot.health.as_mut() {
+            if let Some(models) = health.sections.models.as_mut() {
+                if models
+                    .age_ms
+                    .is_none_or(|age| age.saturating_add(since) > health.stale_after_ms)
+                {
+                    models.stale = Some(true);
+                }
+            }
+        }
+        Some(snapshot)
+    }
+
     pub fn apply(&mut self, r: Result<StatusResponse, FetchError>, now_ms: u64) {
         match r {
             Ok(s) => {

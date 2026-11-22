@@ -13,6 +13,7 @@ pub enum Destination {
     Assistant,
     Library,
     Import,
+    Setup,
 }
 impl Destination {
     pub fn name(self) -> &'static str {
@@ -20,6 +21,7 @@ impl Destination {
             Self::Assistant => "Assistant",
             Self::Library => "Library",
             Self::Import => "Import",
+            Self::Setup => "Setup",
         }
     }
 }
@@ -29,6 +31,7 @@ pub enum Command {
     Assistant,
     Library,
     Import,
+    Setup,
     FocusQuestion,
     Theme,
     Settings,
@@ -40,6 +43,7 @@ impl Command {
             Self::Assistant => "Go to Assistant",
             Self::Library => "Go to Library",
             Self::Import => "Import documents",
+            Self::Setup => "Check setup",
             Self::FocusQuestion => "Focus question",
             Self::Theme => "Switch theme",
             Self::Settings => "Appearance settings",
@@ -51,6 +55,7 @@ impl Command {
             Self::Assistant => "Ctrl 1",
             Self::Library => "Ctrl 2",
             Self::Import => "Ctrl 3",
+            Self::Setup => "Ctrl 4",
             Self::FocusQuestion => "Assistant",
             Self::Theme => "Ctrl Shift T",
             Self::Settings => "Appearance",
@@ -106,6 +111,7 @@ impl Shell {
             }
             Command::Library => self.destination = Destination::Library,
             Command::Import => self.destination = Destination::Import,
+            Command::Setup => self.destination = Destination::Setup,
             Command::Theme => {
                 self.theme = self.theme.other();
                 self.theme.save();
@@ -134,6 +140,7 @@ impl Shell {
             (egui::Key::Num1, egui::Modifiers::CTRL, Command::Assistant),
             (egui::Key::Num2, egui::Modifiers::CTRL, Command::Library),
             (egui::Key::Num3, egui::Modifiers::CTRL, Command::Import),
+            (egui::Key::Num4, egui::Modifiers::CTRL, Command::Setup),
             (
                 egui::Key::T,
                 egui::Modifiers::CTRL | egui::Modifiers::SHIFT,
@@ -177,6 +184,7 @@ impl Shell {
                 (Destination::Assistant, Icon::Assistant, Command::Assistant),
                 (Destination::Library, Icon::Library, Command::Library),
                 (Destination::Import, Icon::Upload, Command::Import),
+                (Destination::Setup, Icon::Check, Command::Setup),
             ] {
                 if row_button(ui, dest.name(), "", self.destination == dest, glyph, t).clicked() {
                     command = Some(cmd);
@@ -199,6 +207,7 @@ impl Shell {
                     (Destination::Assistant, Command::Assistant),
                     (Destination::Library, Command::Library),
                     (Destination::Import, Command::Import),
+                    (Destination::Setup, Command::Setup),
                 ] {
                     if ui
                         .selectable_label(self.destination == dest, dest.name())
@@ -230,6 +239,7 @@ impl Shell {
             Command::Assistant,
             Command::Library,
             Command::Import,
+            Command::Setup,
             Command::FocusQuestion,
             Command::Theme,
             Command::Settings,
@@ -372,6 +382,7 @@ pub enum Icon {
     Settings,
     Document,
     Upload,
+    Check,
 }
 
 /// Lucide icons (via shadcn-egui), painted at 16 points.
@@ -385,6 +396,7 @@ pub fn icon(p: &egui::Painter, center: egui::Pos2, icon: Icon, color: egui::Colo
         Icon::Settings => lucide::SETTINGS,
         Icon::Document => lucide::FILE_TEXT,
         Icon::Upload => lucide::FILE_UP,
+        Icon::Check => lucide::CIRCLE_CHECK,
     };
     shadcn_egui::components::icon::paint_icon(p, r, &glyph, color, 2.0);
 }

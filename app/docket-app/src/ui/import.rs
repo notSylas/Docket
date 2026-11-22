@@ -353,7 +353,10 @@ impl DocketApp {
     }
 
     pub(super) fn import_start_selected(&mut self, paths: Vec<PathBuf>) {
-        if paths.is_empty() || !self.import_available {
+        if paths.is_empty()
+            || !self.import_available
+            || self.readiness().import_blocked_reason().is_some()
+        {
             return;
         }
         self.import.error = None;
@@ -552,6 +555,7 @@ impl DocketApp {
                 self.import.selected.remove(i);
             }
             ui.add_space(components::space::SM);
+            let blocked = self.readiness().import_blocked_reason();
             ui.horizontal(|ui| {
                 let n = self.import.selected.len();
                 let label = match n {
@@ -559,7 +563,14 @@ impl DocketApp {
                     1 => "Import 1 file".to_string(),
                     n => format!("Import {n} files"),
                 };
-                if shell::primary(ui, &label, n > 0 && self.import_available, t).clicked() {
+                if shell::primary(
+                    ui,
+                    &label,
+                    n > 0 && self.import_available && blocked.is_none(),
+                    t,
+                )
+                .clicked()
+                {
                     let paths = self.import.selected.clone();
                     self.import_start_selected(paths);
                 }
@@ -570,6 +581,9 @@ impl DocketApp {
                     self.import.selected.clear();
                 }
             });
+            if let Some(reason) = blocked {
+                ui.add(egui::Label::new(RichText::new(reason).small().color(t.warning)).wrap());
+            }
         });
     }
 

@@ -11,6 +11,7 @@ mod documents;
 mod import;
 mod inspector;
 mod library;
+mod setup;
 use eframe::egui::{self, Color32, RichText};
 use inspector::{Inspector, Load};
 use std::collections::BTreeMap;
@@ -1310,7 +1311,11 @@ impl DocketApp {
     fn shell_command(&mut self, command: Command, ctx: &egui::Context) {
         if matches!(
             command,
-            Command::Assistant | Command::Library | Command::Import | Command::FocusQuestion
+            Command::Assistant
+                | Command::Library
+                | Command::Import
+                | Command::Setup
+                | Command::FocusQuestion
         ) {
             self.close_inspector();
         }
@@ -1454,6 +1459,16 @@ impl DocketApp {
             .show(ui, |ui| {
                 self.status_scroll(ui);
             });
+        if self.shell.destination != Destination::Setup && self.readiness().blocking() {
+            egui::Panel::top("setup-banner")
+                .resizable(false)
+                .frame(
+                    egui::Frame::new()
+                        .fill(t.canvas)
+                        .inner_margin(egui::Margin::symmetric(16, 8)),
+                )
+                .show(ui, |ui| self.setup_banner(ui, t));
+        }
         if !self.view.banners.is_empty() {
             egui::Panel::top("banners")
                 .exact_size(
@@ -1476,6 +1491,7 @@ impl DocketApp {
         self.shell.trail = match self.shell.destination {
             Destination::Assistant => "Current conversation",
             Destination::Import => "Add files",
+            Destination::Setup => "What Docket needs",
             Destination::Library if self.documents_available && !self.library.sources_view => {
                 "Documents"
             }
@@ -1507,6 +1523,15 @@ impl DocketApp {
                 } else {
                     self.chat(ui);
                 }
+            }
+            Destination::Setup => {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::new().fill(t.canvas).inner_margin(if compact {
+                        16
+                    } else {
+                        shell::GUTTER
+                    }))
+                    .show(ui, |ui| self.setup_view(ui));
             }
             Destination::Import => {
                 egui::CentralPanel::default()
