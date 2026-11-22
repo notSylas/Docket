@@ -753,6 +753,82 @@ async fn evidence_get(
     evidence_reply(map_evidence_result(res, &grant, &sent))
 }
 
+// ---------------------------------------------------------------------------
+// POST /v1/imports, GET /v1/imports/{id}, POST /v1/imports/{id}/cancel
+// ---------------------------------------------------------------------------
+
+async fn create_import(
+    State(st): State<AppState>,
+    Extension(rid): Extension<RequestId>,
+    body: Bytes,
+) -> Response {
+    let Ok(req) = serde_json::from_slice::<docket_proto::import::ImportRequest>(&body) else {
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "bad_request",
+            "body must be {\"paths\": [absolute file paths]}",
+            &rid.0,
+        );
+    };
+    match st.imports.start(req.paths).await {
+        Ok(id) => (
+            StatusCode::ACCEPTED,
+            Json(docket_proto::import::ImportCreated { import_id: id }),
+        )
+            .into_response(),
+        Err(imports::StartError::Invalid) => api_error(
+            StatusCode::BAD_REQUEST,
+            "bad_request",
+            "choose between 1 and 200 files, each given as an absolute path",
+            &rid.0,
+        ),
+        Err(imports::StartError::Busy) => api_error(
+            StatusCode::CONFLICT,
+            "import_busy",
+            "another import is still running",
+            &rid.0,
+        ),
+        Err(imports::StartError::Spawn) => api_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "import_unavailable",
+            "the import could not be started",
+            &rid.0,
+        ),
+    }
+}
+
+async fn get_import(
+    State(st): State<AppState>,
+    Extension(rid): Extension<RequestId>,
+    Path(id): Path<String>,
+) -> Response {
+    match st.imports.status(&id) {
+        Some(s) => Json(s).into_response(),
+        None => api_error(StatusCode::NOT_FOUND, "not_found", "no such import", &rid.0),
+    }
+}
+
+async fn cancel_import(
+    State(st): State<AppState>,
+    Extension(rid): Extension<RequestId>,
+    Path(id): Path<String>,
+) -> Response {
+    use docket_proto::import::{ImportCancelResponse, ImportState};
+    let (accepted, state) = match st.imports.cancel(&id) {
+        imports::CancelOutcome::NotFound => {
+            return api_error(StatusCode::NOT_FOUND, "not_found", "no such import", &rid.0)
+        }
+        imports::CancelOutcome::Accepted => (true, ImportState::Cancelling),
+        imports::CancelOutcome::Already(s) => (false, s),
+    };
+    Json(ImportCancelResponse {
+        import_id: id,
+        state,
+        accepted,
+    })
+    .into_response()
+}
+
 #[cfg(test)]
 mod evidence_tests {
     use super::*;
@@ -895,80 +971,4 @@ mod evidence_tests {
             EvidenceResponse::WorkerUnavailable
         );
     }
-}
-
-// ---------------------------------------------------------------------------
-// POST /v1/imports, GET /v1/imports/{id}, POST /v1/imports/{id}/cancel
-// ---------------------------------------------------------------------------
-
-async fn create_import(
-    State(st): State<AppState>,
-    Extension(rid): Extension<RequestId>,
-    body: Bytes,
-) -> Response {
-    let Ok(req) = serde_json::from_slice::<docket_proto::import::ImportRequest>(&body) else {
-        return api_error(
-            StatusCode::BAD_REQUEST,
-            "bad_request",
-            "body must be {\"paths\": [absolute file paths]}",
-            &rid.0,
-        );
-    };
-    match st.imports.start(req.paths).await {
-        Ok(id) => (
-            StatusCode::ACCEPTED,
-            Json(docket_proto::import::ImportCreated { import_id: id }),
-        )
-            .into_response(),
-        Err(imports::StartError::Invalid) => api_error(
-            StatusCode::BAD_REQUEST,
-            "bad_request",
-            "choose between 1 and 200 files, each given as an absolute path",
-            &rid.0,
-        ),
-        Err(imports::StartError::Busy) => api_error(
-            StatusCode::CONFLICT,
-            "import_busy",
-            "another import is still running",
-            &rid.0,
-        ),
-        Err(imports::StartError::Spawn) => api_error(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "import_unavailable",
-            "the import could not be started",
-            &rid.0,
-        ),
-    }
-}
-
-async fn get_import(
-    State(st): State<AppState>,
-    Extension(rid): Extension<RequestId>,
-    Path(id): Path<String>,
-) -> Response {
-    match st.imports.status(&id) {
-        Some(s) => Json(s).into_response(),
-        None => api_error(StatusCode::NOT_FOUND, "not_found", "no such import", &rid.0),
-    }
-}
-
-async fn cancel_import(
-    State(st): State<AppState>,
-    Extension(rid): Extension<RequestId>,
-    Path(id): Path<String>,
-) -> Response {
-    use docket_proto::import::{ImportCancelResponse, ImportState};
-    let (accepted, state) = match st.imports.cancel(&id) {
-        imports::CancelOutcome::NotFound => {
-            return api_error(StatusCode::NOT_FOUND, "not_found", "no such import", &rid.0)
-        }
-        imports::CancelOutcome::Accepted => (true, ImportState::Cancelling),
-        imports::CancelOutcome::Already(s) => (false, s),
-    };
-    Json(ImportCancelResponse {
-        import_id: id,
-        state,
-        accepted,
-    })
-    .into_response()
 }

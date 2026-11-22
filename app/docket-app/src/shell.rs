@@ -12,12 +12,14 @@ pub enum Destination {
     #[default]
     Assistant,
     Library,
+    Import,
 }
 impl Destination {
     pub fn name(self) -> &'static str {
         match self {
             Self::Assistant => "Assistant",
             Self::Library => "Library",
+            Self::Import => "Import",
         }
     }
 }
@@ -26,6 +28,7 @@ impl Destination {
 pub enum Command {
     Assistant,
     Library,
+    Import,
     FocusQuestion,
     Theme,
     Settings,
@@ -36,6 +39,7 @@ impl Command {
         match self {
             Self::Assistant => "Go to Assistant",
             Self::Library => "Go to Library",
+            Self::Import => "Import documents",
             Self::FocusQuestion => "Focus question",
             Self::Theme => "Switch theme",
             Self::Settings => "Appearance settings",
@@ -46,6 +50,7 @@ impl Command {
         match self {
             Self::Assistant => "Ctrl 1",
             Self::Library => "Ctrl 2",
+            Self::Import => "Ctrl 3",
             Self::FocusQuestion => "Assistant",
             Self::Theme => "Ctrl Shift T",
             Self::Settings => "Appearance",
@@ -98,6 +103,7 @@ impl Shell {
                 self.destination = Destination::Assistant
             }
             Command::Library => self.destination = Destination::Library,
+            Command::Import => self.destination = Destination::Import,
             Command::Theme => {
                 self.theme = self.theme.other();
                 self.theme.save();
@@ -125,6 +131,7 @@ impl Shell {
         for (key, modifiers, cmd) in [
             (egui::Key::Num1, egui::Modifiers::CTRL, Command::Assistant),
             (egui::Key::Num2, egui::Modifiers::CTRL, Command::Library),
+            (egui::Key::Num3, egui::Modifiers::CTRL, Command::Import),
             (
                 egui::Key::T,
                 egui::Modifiers::CTRL | egui::Modifiers::SHIFT,
@@ -167,6 +174,7 @@ impl Shell {
             for (dest, glyph, cmd) in [
                 (Destination::Assistant, Icon::Assistant, Command::Assistant),
                 (Destination::Library, Icon::Library, Command::Library),
+                (Destination::Import, Icon::Upload, Command::Import),
             ] {
                 if row_button(ui, dest.name(), "", self.destination == dest, glyph, t).clicked() {
                     command = Some(cmd);
@@ -188,6 +196,7 @@ impl Shell {
                 for (dest, cmd) in [
                     (Destination::Assistant, Command::Assistant),
                     (Destination::Library, Command::Library),
+                    (Destination::Import, Command::Import),
                 ] {
                     if ui
                         .selectable_label(self.destination == dest, dest.name())
@@ -226,6 +235,7 @@ impl Shell {
         let mut commands = vec![
             Command::Assistant,
             Command::Library,
+            Command::Import,
             Command::FocusQuestion,
             Command::Theme,
             Command::Settings,
@@ -367,6 +377,7 @@ pub enum Icon {
     Search,
     Settings,
     Document,
+    Upload,
 }
 
 /// Lucide icons (via shadcn-egui), painted at 16 points.
@@ -379,6 +390,7 @@ pub fn icon(p: &egui::Painter, center: egui::Pos2, icon: Icon, color: egui::Colo
         Icon::Library => lucide::LIBRARY,
         Icon::Settings => lucide::SETTINGS,
         Icon::Document => lucide::FILE_TEXT,
+        Icon::Upload => lucide::FILE_UP,
     };
     shadcn_egui::components::icon::paint_icon(p, r, &glyph, color, 2.0);
 }

@@ -7,6 +7,7 @@ use crate::status_view::{
 };
 use crate::theme::{Theme, Tokens};
 use docket_proto::api::{AskResult, Citation, WorkerState};
+mod import;
 mod inspector;
 mod library;
 use eframe::egui::{self, Color32, RichText};
@@ -23,6 +24,40 @@ const SCOPE_UNAVAILABLE: &str =
 struct SubmittedScope {
     source_id: Option<String>,
     label: String,
+}
+
+/// Acceptance-run hooks for the import flow. Always empty in release builds.
+#[derive(Default)]
+struct AutoImport {
+    paths: Option<Vec<PathBuf>>,
+    cancel_after: Option<std::time::Duration>,
+    retry_marker: Option<PathBuf>,
+    started: Option<Instant>,
+    retried: bool,
+}
+
+impl AutoImport {
+    #[cfg(debug_assertions)]
+    fn from_env() -> Self {
+        Self {
+            paths: std::env::var("DOCKET_APP_AUTOIMPORT").ok().map(|v| {
+                v.split(':')
+                    .filter(|p| !p.is_empty())
+                    .map(PathBuf::from)
+                    .collect()
+            }),
+            cancel_after: std::env::var("DOCKET_APP_AUTOCANCEL")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .map(std::time::Duration::from_secs_f64),
+            retry_marker: std::env::var_os("DOCKET_APP_AUTORETRY").map(PathBuf::from),
+            ..Self::default()
+        }
+    }
+    #[cfg(not(debug_assertions))]
+    fn from_env() -> Self {
+        Self::default()
+    }
 }
 
 pub struct DocketApp {
@@ -58,6 +93,10 @@ pub struct DocketApp {
     auto_cite: bool,
     /// `DOCKET_APP_SHOT=file.ppm` (+ `DOCKET_APP_SHOT_AFTER` seconds): write this window's own framebuffer, then exit.
     shot: Option<(PathBuf, f64, bool)>,
+    import: import::ImportFlow,
+    import_available: bool,
+    /// Debug builds only (`DOCKET_APP_AUTOIMPORT`, `_AUTOCANCEL`, `_AUTORETRY`): drive the import flow for acceptance runs.
+    auto_import: AutoImport,
 }
 
 fn dot(ui: &mut egui::Ui, color: Color32) {
@@ -177,6 +216,12 @@ impl DocketApp {
         if std::env::var("DOCKET_APP_VIEW").as_deref() == Ok("library") {
             shell.destination = Destination::Library;
         }
+        #[cfg(debug_assertions)]
+        if std::env::var("DOCKET_APP_VIEW").as_deref() == Ok("import")
+            || std::env::var_os("DOCKET_APP_AUTOIMPORT").is_some()
+        {
+            shell.destination = Destination::Import;
+        }
         let mut backend = Backend::new(socket, cc.egui_ctx.clone());
         backend.start();
         Self {
@@ -213,6 +258,9 @@ impl DocketApp {
                     .unwrap_or(8.0);
                 (PathBuf::from(p), after, false)
             }),
+            import: import::ImportFlow::default(),
+            import_available: false,
+            auto_import: AutoImport::from_env(),
         }
     }
 
@@ -294,6 +342,7 @@ impl DocketApp {
                         i.generation = 0;
                     }
                 }
+                self.import_available = s.as_ref().is_ok_and(|s| s.has_capability("import.v1"));
                 self.evidence_available = available;
                 self.conn.apply_status(s.clone().map_err(|e| e.to_string()));
                 self.status.apply(s, now);
@@ -316,6 +365,22 @@ impl DocketApp {
                 // SourcesState retains last-good data and supplies safe age text.
                 self.src.apply(Err(()), now);
             }
+            Event::ImportStarted(Ok(id)) => {
+                self.import.stage = import::Stage::Running(id);
+            }
+            Event::ImportStarted(Err(message)) => {
+                self.import.stage = import::Stage::Choose;
+                self.import.error = Some(message);
+            }
+            Event::ImportStatus(Ok(s)) => {
+                self.import.poll_in_flight = false;
+                if s.state.is_terminal() {
+                    self.import.stage = import::Stage::Finished;
+                    self.backend.refresh_sources();
+                }
+                self.import.status = Some(s);
+            }
+            Event::ImportStatus(Err(message)) => self.import.note_poll_failure(message),
             Event::Phase(p) => {
                 if let Some((cur, _)) = &mut self.asking {
                     cur.set_phase(p);
@@ -1118,7 +1183,7 @@ impl DocketApp {
     fn shell_command(&mut self, command: Command, ctx: &egui::Context) {
         if matches!(
             command,
-            Command::Assistant | Command::Library | Command::FocusQuestion
+            Command::Assistant | Command::Library | Command::Import | Command::FocusQuestion
         ) {
             self.close_inspector();
         }
@@ -1279,6 +1344,9 @@ impl DocketApp {
                         .show(ui, |ui| self.banners(ui));
                 });
         }
+        self.import_accept_drops(&ctx);
+        self.import_tick(&ctx);
+        self.import_auto(&ctx);
         self.backend.set_asking(self.asking.is_some());
         ctx.request_repaint_after(std::time::Duration::from_secs(1));
         match self.shell.destination {
@@ -1299,6 +1367,15 @@ impl DocketApp {
                 } else {
                     self.chat(ui);
                 }
+            }
+            Destination::Import => {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::new().fill(t.canvas).inner_margin(if compact {
+                        16
+                    } else {
+                        shell::GUTTER
+                    }))
+                    .show(ui, |ui| self.import_view(ui));
             }
             Destination::Library => {
                 egui::CentralPanel::default()
@@ -1371,6 +1448,9 @@ mod tests {
             auto_ask: None,
             auto_cite: false,
             shot: None,
+            import: import::ImportFlow::default(),
+            import_available: false,
+            auto_import: AutoImport::default(),
         }
     }
     pub(super) fn draw(

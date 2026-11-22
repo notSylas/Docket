@@ -33,7 +33,7 @@ fn onboarding_requires_fresh_positive_empty_snapshot_and_available_worker() {
         assert!(a.confirmed_empty_library());
         let out = text(&mut a, &ctx, [1440.0, 900.0]);
         assert!(out.contains("Your library is empty"));
-        assert!(out.contains("local Docket CLI"));
+        assert!(out.contains("Add your first documents"));
         assert!(!out.contains("Explore sample"));
         assert!(!out.contains("SECRET"));
         online(&mut a, "down");

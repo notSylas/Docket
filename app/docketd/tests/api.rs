@@ -2617,7 +2617,11 @@ echo '{"event":"finished","status":"partial","source_id":"src_1"}'
 async fn import_partial_success_reports_each_file_and_advertises_the_capability() {
     use docket_proto::import::{ImportFileState as F, ImportState};
     let mut d = start_import_daemon(PARTIAL_SCRIPT).await;
-    assert!(d.status().await.capabilities.contains(&"import.v1".to_string()));
+    assert!(d
+        .status()
+        .await
+        .capabilities
+        .contains(&"import.v1".to_string()));
     let (code, body) = import_post(
         &d,
         "/v1/imports",
@@ -2650,7 +2654,10 @@ async fn import_rejects_bad_requests_and_unknown_ids() {
     }
     assert_eq!(import_post(&d, "/v1/imports", "not json").await.0, 400);
     assert_eq!(d.get("/v1/imports/nope").await.0, 404);
-    assert_eq!(import_post(&d, "/v1/imports/nope/cancel", "{}").await.0, 404);
+    assert_eq!(
+        import_post(&d, "/v1/imports/nope/cancel", "{}").await.0,
+        404
+    );
     d.stop().await;
 }
 
@@ -2681,6 +2688,11 @@ wait
     assert_eq!(c, 200, "{b}");
     let s = import_wait(&d, &id).await;
     assert_eq!(s.state, ImportState::Cancelled);
+    assert_eq!(
+        s.files[0].state,
+        docket_proto::import::ImportFileState::Cancelled
+    );
+    assert_eq!((s.done, s.total), (1, 1));
     // The slot is free again.
     let (again, _) = import_post(&d, "/v1/imports", r#"{"paths":["/tmp/b.txt"]}"#).await;
     assert_eq!(again, 202);
@@ -2700,7 +2712,12 @@ exit 1
     let (_, body) = import_post(&d, "/v1/imports", r#"{"paths":["/tmp/a.txt"]}"#).await;
     let s = import_wait(&d, &import_id(&body)).await;
     assert_eq!(s.state, ImportState::Failed);
-    assert!(s.message.as_deref().unwrap_or("").contains("stopped unexpectedly"));
-    assert_eq!(s.files[0].state, ImportFileState::Failed);
+    assert!(s
+        .message
+        .as_deref()
+        .unwrap_or("")
+        .contains("stopped unexpectedly"));
+    assert_eq!(s.files[0].state, ImportFileState::Cancelled);
+    assert_eq!(s.files[0].reason.as_deref(), Some("not_processed"));
     d.stop().await;
 }

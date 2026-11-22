@@ -36,6 +36,9 @@ pub enum Event {
     Answer(Box<AskResult>, f64),
     AskFailed(String),
     DaemonStarted(Result<(), String>),
+    /// The daemon accepted an import (its id) or refused it (a plain message).
+    ImportStarted(Result<String, String>),
+    ImportStatus(Result<docket_proto::import::ImportStatus, String>),
     /// The daemon accepted the question as a task (needed to stop it).
     TaskStarted(String),
     /// The question was stopped; the partial text is gone.
@@ -233,6 +236,72 @@ impl Backend {
                 }
                 std::thread::sleep(STATUS_EVERY);
             }
+        });
+    }
+
+    /// Start importing the chosen files (absolute paths; sent only to the local daemon).
+    pub fn import_start(&self, paths: Vec<String>) {
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            let body = serde_json::to_vec(&docket_proto::import::ImportRequest { paths })
+                .unwrap_or_default();
+            let res = client::request(
+                &socket,
+                "POST",
+                "/v1/imports",
+                &[("Content-Type", "application/json")],
+                Some(&body),
+                Some(SHORT),
+            )
+            .map_err(|_| "Could not reach the local service.".to_string())
+            .and_then(|r| {
+                let code = r.status;
+                let text = r.text().unwrap_or_default();
+                if code == 202 {
+                    serde_json::from_str::<docket_proto::import::ImportCreated>(&text)
+                        .map(|c| c.import_id)
+                        .map_err(|_| "The service answered unexpectedly.".to_string())
+                } else {
+                    Err(http_error(&text, code))
+                }
+            });
+            send(&tx, &ctx, Event::ImportStarted(res));
+        });
+    }
+
+    pub fn import_poll(&self, id: String) {
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            let res = client::get(&socket, &format!("/v1/imports/{id}"), SHORT)
+                .map_err(|_| "Could not reach the local service.".to_string())
+                .and_then(|r| {
+                    let code = r.status;
+                    let text = r.text().unwrap_or_default();
+                    if code == 200 {
+                        serde_json::from_str(&text)
+                            .map_err(|_| "The service answered unexpectedly.".to_string())
+                    } else {
+                        Err(http_error(&text, code))
+                    }
+                });
+            send(&tx, &ctx, Event::ImportStatus(res));
+        });
+    }
+
+    pub fn import_cancel(&self, id: String) {
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            let _ = client::request(
+                &socket,
+                "POST",
+                &format!("/v1/imports/{id}/cancel"),
+                &[],
+                None,
+                Some(SHORT),
+            );
+            // The next poll reports "cancelling" or the final state.
+            ctx.request_repaint();
+            drop(tx);
         });
     }
 

@@ -52,6 +52,9 @@ impl DocketApp {
             if components::button(ui, "Refresh sources", components::Variant::Outline).clicked() {
                 self.backend.refresh_sources();
             }
+            if components::button(ui, "Import documents", components::Variant::Outline).clicked() {
+                self.shell_command(Command::Import, ui.ctx());
+            }
         });
         if !compact {
             shell::caption(ui, "Your sources, organized for understanding.", t);
@@ -159,7 +162,7 @@ impl DocketApp {
         }
     }
 
-    fn library_onboarding(&self, ui: &mut egui::Ui, t: Tokens) {
+    fn library_onboarding(&mut self, ui: &mut egui::Ui, t: Tokens) {
         ui.add_space(16.0);
         ui.heading("Your library is empty");
         shell::prose(ui, "Make room for what you know.", t);
@@ -195,9 +198,16 @@ impl DocketApp {
             });
             ui.add_space(12.0);
         }
-        egui::Frame::new().fill(t.surface).inner_margin(16).corner_radius(6).show(ui, |ui| {
-            ui.label(RichText::new("Source setup uses the local Docket CLI").strong());
-            shell::caption(ui, "This desktop version can refresh and inspect source status. Adding or indexing a source is not available here yet. After setup in the CLI, use Refresh sources above.", t);
+        components::card(t).show(ui, |ui| {
+            ui.label(RichText::new("Add your first documents").strong());
+            shell::caption(ui, "Choose files on this computer. Docket indexes them locally and your originals are never changed.", t);
+            ui.add_space(8.0);
+            if shell::primary(ui, "Import documents", self.import_available, t).clicked() {
+                self.shell_command(Command::Import, ui.ctx());
+            }
+            if !self.import_available {
+                shell::caption(ui, "Importing needs the local service to be running and up to date.", t);
+            }
         });
     }
 

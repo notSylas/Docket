@@ -61,6 +61,8 @@ pub enum ImportFileState {
     Skipped,
     /// Not accepted by validation.
     Rejected,
+    /// The import was cancelled or stopped before this file was reached.
+    Cancelled,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

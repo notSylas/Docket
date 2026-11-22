@@ -253,3 +253,51 @@ fn refusal_sentence_is_shown_once_and_nav_has_no_placeholder_destinations() {
         assert!(!text.contains(word), "{word} must not appear: {text}");
     }
 }
+
+#[test]
+fn import_screen_controls_are_named_and_reachable_by_tab() {
+    let dir = std::env::temp_dir().join(format!("docket-kb-import-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("sub")).unwrap();
+    std::fs::write(dir.join("a.txt"), "x").unwrap();
+    std::fs::write(dir.join("b.pdf"), "x").unwrap();
+    for theme in [Theme::Obsidian, Theme::Porcelain] {
+        for size in [[1280.0, 860.0], [720.0, 800.0]] {
+            let ctx = egui::Context::default();
+            theme.apply(&ctx);
+            ctx.enable_accesskit();
+            let mut a = app(&ctx);
+            a.shell.theme = theme;
+            a.shell.destination = Destination::Import;
+            a.import_available = true;
+            a.import.go(dir.clone());
+            pass(&mut a, &ctx, size, vec![]);
+            let out = pass(&mut a, &ctx, size, vec![]);
+            let named = focusable(&out);
+            assert!(named.len() >= 6, "{theme:?} {size:?}: {named:?}");
+            assert!(
+                named.iter().all(|(_, n)| !n.trim().is_empty()),
+                "{theme:?} {size:?}: unnamed control in {named:?}"
+            );
+            let mut stops = std::collections::HashSet::new();
+            for _ in 0..30 {
+                pass(
+                    &mut a,
+                    &ctx,
+                    size,
+                    vec![key(egui::Key::Tab, egui::Modifiers::NONE)],
+                );
+                pass(&mut a, &ctx, size, vec![]);
+                if let Some(id) = ctx.memory(|m| m.focused()) {
+                    stops.insert(id);
+                }
+            }
+            assert!(
+                stops.len() >= 6,
+                "{theme:?} {size:?}: Tab reached {}",
+                stops.len()
+            );
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

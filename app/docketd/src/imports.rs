@@ -138,7 +138,9 @@ impl Imports {
 
     /// Validate the request shape and start the subprocess.
     pub async fn start(&self, paths: Vec<String>) -> Result<String, StartError> {
-        if paths.is_empty() || paths.len() > MAX_IMPORT_FILES || !paths.iter().all(|p| valid_path(p))
+        if paths.is_empty()
+            || paths.len() > MAX_IMPORT_FILES
+            || !paths.iter().all(|p| valid_path(p))
         {
             return Err(StartError::Invalid);
         }
@@ -341,6 +343,8 @@ impl Imports {
                     "cancelled" => ImportState::Cancelled,
                     _ => ImportState::Failed,
                 };
+                let cancelled = job.cancel || job.status.state == ImportState::Cancelled;
+                settle_unfinished(&mut job.status, cancelled);
                 true
             }
             Event::Error { message } => {
@@ -370,20 +374,9 @@ impl Imports {
                     );
                 }
             }
-            for f in &mut job.status.files {
-                if matches!(
-                    f.state,
-                    ImportFileState::Queued | ImportFileState::Processing
-                ) && job.status.state.is_terminal()
-                {
-                    f.state = ImportFileState::Failed;
-                    f.message = Some(if job.cancel {
-                        "Not imported: the import was cancelled.".into()
-                    } else {
-                        "Not imported: the import stopped before this file.".into()
-                    });
-                    f.reason = Some("not_processed".into());
-                }
+            if job.status.state.is_terminal() {
+                let cancelled = job.cancel || job.status.state == ImportState::Cancelled;
+                settle_unfinished(&mut job.status, cancelled);
             }
             job.pid = None;
             info!(target: "docketd::import", state = ?job.status.state, ?code, "import finished");
@@ -435,6 +428,35 @@ impl Imports {
             .unwrap_or_default();
         for id in ids {
             let _ = self.cancel(&id);
+        }
+    }
+}
+
+/// Files still waiting or running when an import ends were not imported.
+fn settle_unfinished(status: &mut ImportStatus, cancelled: bool) {
+    for f in &mut status.files {
+        if matches!(
+            f.state,
+            ImportFileState::Queued | ImportFileState::Processing
+        ) {
+            f.state = ImportFileState::Cancelled;
+            f.reason = Some(
+                if cancelled {
+                    "cancelled"
+                } else {
+                    "not_processed"
+                }
+                .into(),
+            );
+            f.message = Some(
+                if cancelled {
+                    "Not imported: the import was cancelled."
+                } else {
+                    "Not imported: the import stopped before this file."
+                }
+                .into(),
+            );
+            status.done += 1;
         }
     }
 }
