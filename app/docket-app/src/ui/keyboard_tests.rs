@@ -414,3 +414,113 @@ fn comparison_completeness_notes_name_the_documents_and_stay_quiet_when_verified
         "{ok}"
     );
 }
+
+#[test]
+fn closing_a_real_citation_restores_its_focus_and_tab_keeps_the_selected_documents() {
+    for size in [[1280.0, 1000.0], [720.0, 1000.0]] {
+        let ctx = egui::Context::default();
+        ctx.enable_accesskit();
+        let mut a = app(&ctx);
+        a.input = "Draft stays".into();
+        a.messages = vec![Message::Answer {
+            result: AskResult {
+                answer: "Two contracts.".into(),
+                citations: vec![
+                    Citation {
+                        label: "[1]".into(),
+                        source_display_name: "first.txt".into(),
+                        ..Default::default()
+                    },
+                    Citation {
+                        label: "[2]".into(),
+                        source_display_name: "second.txt".into(),
+                        ..Default::default()
+                    },
+                ],
+                ..Default::default()
+            },
+            wall_s: 1.0,
+        }];
+        a.docs.selected = vec!["first".into(), "second".into()];
+        for id in a.docs.selected.clone() {
+            a.docs
+                .sel_status
+                .insert(id, Some(docket_proto::documents::DocumentStatus::Ready));
+        }
+        pass(&mut a, &ctx, size, vec![]);
+        let out = pass(&mut a, &ctx, size, vec![]);
+        let update = out.platform_output.accesskit_update.unwrap();
+        let bounds = update
+            .nodes
+            .iter()
+            .find_map(|(_, node)| {
+                (node.role() == egui::accesskit::Role::Button
+                    && node.label().is_some_and(|n| n.contains("first.txt")))
+                .then(|| node.bounds())
+                .flatten()
+            })
+            .expect("first real citation button");
+        let pos = egui::pos2(
+            ((bounds.x0 + bounds.x1) / 2.0) as f32,
+            ((bounds.y0 + bounds.y1) / 2.0) as f32,
+        );
+        for pressed in [true, false] {
+            pass(
+                &mut a,
+                &ctx,
+                size,
+                vec![
+                    egui::Event::PointerMoved(pos),
+                    egui::Event::PointerButton {
+                        pos,
+                        button: egui::PointerButton::Primary,
+                        pressed,
+                        modifiers: egui::Modifiers::NONE,
+                    },
+                ],
+            );
+        }
+        let origin = a
+            .inspector
+            .as_ref()
+            .expect("citation opens Inspector")
+            .origin;
+        pass(&mut a, &ctx, size, vec![]);
+        pass(&mut a, &ctx, size, vec![]);
+        pass(
+            &mut a,
+            &ctx,
+            size,
+            vec![key(egui::Key::Escape, egui::Modifiers::NONE)],
+        );
+        pass(&mut a, &ctx, size, vec![]);
+        assert!(a.inspector.is_none());
+        assert_eq!(
+            ctx.memory(|m| m.focused()),
+            Some(origin),
+            "{size:?}: return to the citation even when it was absent from the Inspector layout"
+        );
+        pass(
+            &mut a,
+            &ctx,
+            size,
+            vec![key(egui::Key::Tab, egui::Modifiers::NONE)],
+        );
+        pass(
+            &mut a,
+            &ctx,
+            size,
+            vec![key(egui::Key::Enter, egui::Modifiers::NONE)],
+        );
+        pass(&mut a, &ctx, size, vec![]);
+        assert_eq!(
+            a.inspector
+                .as_ref()
+                .map(|i| i.citation.source_display_name.as_str()),
+            Some("second.txt"),
+            "{size:?}: Tab/Enter opens the next citation"
+        );
+        assert_eq!(a.docs.selected, ["first", "second"]);
+        assert_eq!(a.input, "Draft stays");
+    }
+}

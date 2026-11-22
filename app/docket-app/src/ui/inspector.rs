@@ -67,7 +67,10 @@ impl DocketApp {
         self.backend.invalidate_evidence();
         if let Some(i) = self.inspector.take() {
             let ctx = self.backend_context();
-            let origin = if ctx.read_response(i.origin).is_some() {
+            // The citation may be absent from the Inspector layout, especially
+            // at narrow widths. Its original ID returns with the answer in this
+            // frame; checking the previous frame would wrongly focus the draft.
+            let origin = if i.origin != egui::Id::NULL {
                 i.origin
             } else {
                 egui::Id::unique("question-input")
