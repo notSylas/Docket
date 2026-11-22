@@ -1,11 +1,22 @@
-"""Answer-level completeness check for explicit multi-document comparisons (`query.completeness`).
+"""M-B4: a multi-document answer must never present a partial comparison as complete.
 
-Real `QueryService` over a scratch SQLite + FTS5 + LanceDB library; generation is a scripted fake (no Ollama).
-Answers use `<<name>>` placeholders that are replaced by the citation label of that document found in the prompt."""
+M-B3 made a question that names several available files search inside their union and guaranteed each file a chunk in
+the candidate list. What was still open (see `evals/suites/experiments/mb4_report.md`):
+
+* FAST path: the guaranteed chunks sit at the tail of the candidate list, and the token-budget fit drops the tail
+  first, so a required file could vanish from the prompt after the coverage step;
+* FAST path: a required file with no retrievable evidence (not indexed yet, revoked/superseded mid-query) was silently
+  dropped, and the answer was written from the other file(s);
+* AGENT path: the evidence is whatever the agent chose to read; nothing checked that each required file was read.
+
+Policy under test: the FINAL answer context (what the model sees) must hold at least one chunk of every required file
+(the authorized versions of the files the question itself names, never a twin), or the query abstains with a closed
+code and a message that names nothing. Evidence presence is not answer correctness: nothing here judges the answer.
+
+Through the real `QueryService` (scratch SQLite + FTS5 + LanceDB, fake generation); flags off and `doc_identity_routing=on`."""
 from __future__ import annotations
 
-import random
-import re
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -15,314 +26,359 @@ from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import SourceStatus, VersionStatus
 from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
 from docket.infra.inference.gateway import FakeInferenceGateway
+from docket.infra.parsing.tokens import get_token_counter
 from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.interfaces.worker import FEATURES  # noqa: F401  (worker imports must keep working)
-from docket.services.query import completeness as comp
+from docket.services.documents import builder
+from docket.services.query import service as service_module
+from docket.services.query.citations import build_context_block
 from docket.services.query.classifier import QueryMode
-from docket.services.query.scope import QueryScope
+from docket.services.query.conversation import ConversationTurn
+from docket.services.query.prompts import SYSTEM_PROMPT
 from docket.services.query.service import QueryService
-from docket.services.sources.documents import document_id_for
-from docket.services.status import ask_metadata
+from docket.services.query.trust import AbstentionReason
 
+from _doc_identity_library import Spy, build_library
 from test_hybrid_retrieval import _insert_metadata
 
-LABEL = re.compile(r"^\[([^\]\n#]+) #[^\]\n]+\]$", re.M)
+A = "TAMARIND_07_01_2016-EX-6-SERVICES AGREEMENT.txt"        # ev_s1  src_a  marker zqsone
+B = "VETCH_07_02_2016-EX-7-SERVICES AGREEMENT.txt"          # ev_s2  src_a  marker zqstwo
+C = "YARROW_07_03_2016-EX-8-SERVICES AGREEMENT.txt"         # ev_s3  src_a  marker zqsthree
+H1 = "HAZELNUT_01_10_2020-EX-1-SERVICES AGREEMENT.txt"      # ev_h1  src_b
+ORION = "ORION_03_03_2019-EX-1-SUPPLY AGREEMENT.txt"        # ev_o   (byte-identical twin ev_o1, "(1)")
+ORION_TWIN = "ORION_03_03_2019-EX-1-SUPPLY AGREEMENT(1).txt"
+REVOKED = "QUINCE_08_08_2012-EX-9-DISTRIBUTION AGREEMENT.txt"
+UNINDEXED = "NOINDEX_01_01_2020-EX-1-LEASE AGREEMENT.txt"
+FLAGS = ("off", "on")
+NO_COVERAGE_PREFIX = "No comparison was made"
+TOO_MANY_PREFIX = "Too many files were named"
+CONTEXT_PREFIX = "The context window"
+SOURCE_PREFIX = "A file you named is not available to search"
+NE = AbstentionReason.NO_EVIDENCE
+CB = AbstentionReason.CONTEXT_BUDGET_EXCEEDED
 
 
-class Scripted(FakeInferenceGateway):
-    def __init__(self, *answers):
-        super().__init__()
-        self.answers = list(answers)
+def cmp(*names, tail="on termination"):
+    return "Compare " + " with ".join(f'"{n}"' for n in names) + f" {tail}."
 
-    def generate(self, *, system, prompt, **opts):
-        super().generate(system=system, prompt=prompt, **opts)
-        labels = {m.group(1): m.group(0) for m in LABEL.finditer(prompt)}
-        raw = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
-        return re.sub(r"<<([^>]+)>>", lambda m: labels.get(m.group(1), "[nolabel #x]"), raw)
+
+class ReadingAgent:
+    """A scripted agent: reads the given chunk ids with real `read_evidence` tool messages, then answers."""
+
+    def __init__(self, chunk_ids=(), answer="agent answer"):
+        self.chunk_ids, self.answer = list(chunk_ids), answer
+        self.calls = 0
+
+    def invoke(self, state, config=None):
+        from langchain_core.messages import AIMessage, ToolMessage
+
+        self.calls += 1
+        msgs: list = []
+        for i, cid in enumerate(self.chunk_ids):
+            msgs.append(AIMessage(content="", tool_calls=[{"name": "read_evidence", "args": {"chunk_id": cid}, "id": f"t{i}"}]))
+            msgs.append(ToolMessage(content=json.dumps({"chunk_id": cid, "text": "x"}), tool_call_id=f"t{i}"))
+        msgs.append(AIMessage(content=self.answer))
+        return {"messages": msgs, "iterations": 1, "tool_calls_made": len(self.chunk_ids), "blocked_calls": []}
 
 
 @pytest.fixture
-def lib(migrated_sqlite_engine, tmp_path):
-    engine = migrated_sqlite_engine
-    sf = get_session_factory(engine)
-    writer = LanceIndexWriter(tmp_path / "lancedb")
-    holder = SimpleNamespace(table=None, n=0)
-    emb = FakeInferenceGateway()
-
-    def add(name, body):
-        holder.n += 1
-        vid, sid = f"ev_{holder.n}", f"src_{holder.n}"
-        recs = [ChunkRecord(chunk_id=f"{vid}_0", source_id=sid, evidence_version_id=vid, evidence_unit_id=f"eu_{vid}",
-                            chunk_recipe_id="rcp_1", ordinal=0, heading=None, text=body, content_hash=f"h_{vid}")]
-        _insert_metadata(engine, recs, status=SourceStatus.ACTIVE, version_status=VersionStatus.READY)
-        with engine.begin() as c:
-            c.execute(text("UPDATE sources SET path='/lib' WHERE id=:s"), {"s": sid})
-            c.execute(text("UPDATE evidence_versions SET file_path=:p WHERE id=:i"), {"p": f"/lib/{name}", "i": vid})
-        FtsIndexWriter(engine).upsert(recs, embeddings=None)
-        writer.upsert(recs, embeddings=[emb.embed(body)])
-        holder.table = writer._open_table()
-        return document_id_for(sid, f"/lib/{name}")
+def fx(migrated_sqlite_engine, tmp_path, monkeypatch):
+    gw = FakeInferenceGateway(canned_response="The answer is in the text [x].")
+    holder = SimpleNamespace(table=build_library(migrated_sqlite_engine, tmp_path, gw))
+    spy = Spy(monkeypatch)
+    sf = get_session_factory(migrated_sqlite_engine)
+
+    def svc(flag="off", agent=None, top_k=8, **kw):
+        return QueryService(engine=migrated_sqlite_engine, table=holder.table, gateway=gw, resolver=EvidenceResolver(sf),
+                            top_k=top_k, settings=Settings(doc_identity_routing=flag, **kw), agent=agent)
+
+    def add_unindexed(name, vid, sid="src_a", folder="/lib"):
+        """A READY, ACTIVE file whose chunks exist in the database but are in neither index (nothing retrievable)."""
+        recs = [ChunkRecord(chunk_id=f"{vid}_0", source_id=sid, evidence_version_id=vid, evidence_unit_id=f"eu_{vid}_0",
+                            chunk_recipe_id="rcp_1", ordinal=0, heading=None, text="Lease. zqnoindex", content_hash=f"h_{vid}_0")]
+        _insert_metadata(migrated_sqlite_engine, recs, status=SourceStatus.ACTIVE, version_status=VersionStatus.READY)
+        with migrated_sqlite_engine.begin() as c:
+            c.execute(text("UPDATE evidence_versions SET file_path=:p WHERE id=:i"), {"p": f"{folder}/{name}", "i": vid})
+        builder.build_all(sf)
+
+    def tight_num_ctx(question, chunk_ids, keep):
+        """num_ctx (reserve 0) that fits the fixed prompt plus: keep>=2 files -> the dearest chunk of each of the first
+        `keep` files (one chunk per file, any choice fits, but not every chunk); keep==1 -> a single cheapest chunk."""
+        ev = EvidenceResolver(sf).resolve_many(chunk_ids)
+        counter = get_token_counter()
+        fixed = counter.count(SYSTEM_PROMPT) + counter.count(f"Context:\n{build_context_block([])}\n\nQuestion: {question}\n\nAnswer:")
+        cost = {c.chunk_id: counter.count(build_context_block([c])) + 1 for c in ev}
+        if keep == 1:
+            return fixed + min(cost.values()) + 2
+        per_file: dict[str, int] = {}
+        for c in ev:
+            per_file[c.evidence_version_id] = max(per_file.get(c.evidence_version_id, 0), cost[c.chunk_id])
+        return fixed + sum(sorted(per_file.values())[:keep]) + 2
+
+    def rank_union_first(service, order):
+        """Pin the global scoped result to `order` (best first) so the worst case is deterministic: one file's chunks
+        fill every slot, the other file only arrives through the coverage step (at the tail). Scoped single-file
+        legs stay real."""
+        from docket.infra.retrieval.hybrid import RankedChunk
+
+        real = service._hybrid
+
+        def pinned(question, standalone, scope_ids, top_k=None):
+            if scope_ids is not None and len(scope_ids) > 1:
+                return [RankedChunk(chunk_id=c, score=1.0 / (i + 1)) for i, c in enumerate(order)][: top_k or service._top_k]
+            return real(question, standalone, scope_ids, top_k)
+
+        service._hybrid = pinned
+        return service
+
+    return SimpleNamespace(engine=migrated_sqlite_engine, sf=sf, gw=gw, spy=spy, svc=svc, add_unindexed=add_unindexed,
+                           tight_num_ctx=tight_num_ctx, rank_union_first=rank_union_first)
+
+
+def ask(svc, q, mode=QueryMode.FAST, **kw):
+    return svc.ask(q, mode=mode, **kw)
+
+
+def last_context(fx):
+    """The evidence block of the last prompt the model saw (not the question, which may repeat file names)."""
+    return fx.gw.generate_calls[-1]["prompt"].split("\n\nQuestion:")[0]
+
+
+def assert_complete(fx, r, *tokens):
+    """Not abstained for coverage reasons, and every required file's text is in what the model saw."""
+    assert r.abstention_reason not in (NE.value, CB.value, AbstentionReason.SOURCE_UNAVAILABLE.value), r.answer
+    assert fx.gw.generate_calls, "the model was never called"
+    p = last_context(fx)
+    assert all(t in p for t in tokens), (tokens, p[:500])
+
+
+def assert_abstained(fx, r, reason, prefix):
+    assert r.abstained and r.abstention_reason == reason.value
+    assert r.answer.startswith(prefix) and r.citations == []
+    assert fx.gw.generate_calls == []                                # no model call: nothing partial was written
+
+
+# ---- FAST path: the final prompt holds every required file ----------------------------------------------------------
+
+@pytest.mark.parametrize("flag", FLAGS)
+def test_two_documents_both_in_the_prompt_under_a_tight_context_budget(fx, flag):
+    q = f'Compare "{A}" with "{B}": what is zqsone?'
+    ids = ["ev_s1_0", "ev_s1_1", "ev_s2_0", "ev_s2_1"]
+    svc = fx.svc(flag, top_k=4, num_ctx=fx.tight_num_ctx(q, ids, keep=2), answer_token_reserve=0)
+    fx.rank_union_first(svc, ["ev_s1_0", "ev_s1_1", "ev_s2_0", "ev_s2_1"])        # TAMARIND outranks VETCH everywhere
+    r = ask(svc, q)
+    assert_complete(fx, r, "TAMARIND", "VETCH")
 
-    def ask(gw, ids, question, mode=QueryMode.FAST, scope=True, agent=None):
-        svc = QueryService(engine=engine, table=holder.table, gateway=gw, resolver=EvidenceResolver(sf), top_k=8,
-                           settings=Settings(), agent=agent)
-        sc = QueryScope.for_documents(ids) if scope else None
-        return svc.ask(question, mode=mode, scope=sc)
-
-    return SimpleNamespace(add=add, ask=ask)
-
-
-LEASE_A = "Lease A. The monthly rent is USD 3,275. The security deposit is one month of rent. The tenant must give 60 days notice of termination."
-LEASE_B = "Lease B. The monthly rent is USD 4,100. The security deposit is two months of rent. The tenant must give 30 days notice of termination."
-QRENT = "Which agreement has the higher monthly rent, and what is the notice period in each?"
-FULL = ("<<lease-b.txt>> Lease B has the higher rent, USD 4,100. <<lease-a.txt>> Lease A rent is USD 3,275. "
-        "<<lease-a.txt>> Notice is 60 days in A. <<lease-b.txt>> Notice is 30 days in B.")
-MISSING_A_RENT = ("Lease B has the higher monthly rent of USD 4,100 <<lease-b.txt>>. Lease A needs 60 days notice <<lease-a.txt>>, "
-                  "Lease B needs 30 days notice <<lease-b.txt>>.")
-
-
-def two_leases(lib):
-    return lib.add("lease-a.txt", LEASE_A), lib.add("lease-b.txt", LEASE_B)
-
-
-def names(r):
-    return {d["name"]: d["status"] for d in r.completeness["documents"]}
-
-
-# ---- repair flow -------------------------------------------------------------------------------------------------
-
-def test_complete_answer_is_verified_without_repair(lib):
-    gw = Scripted(FULL)
-    r = lib.ask(gw, list(two_leases(lib)), QRENT)
-    assert names(r) == {"lease-a.txt": "complete", "lease-b.txt": "complete"}
-    assert r.completeness["status"] == "verified" and len(gw.generate_calls) == 1
-
-
-def test_citing_both_but_omitting_a_figure_triggers_one_repair_then_verified(lib):
-    gw = Scripted(MISSING_A_RENT, FULL)
-    r = lib.ask(gw, list(two_leases(lib)), QRENT)
-    assert len(gw.generate_calls) == 2
-    assert r.completeness["status"] == "verified" and "3,275" in r.answer
-    repair = gw.generate_calls[1]["prompt"]
-    assert 'Document "lease-a.txt"' in repair and "The monthly rent is USD 3,275." in repair
-    assert 'Document "lease-b.txt"' not in repair
-    assert {c.source_display_name for c in r.citations} == {"lease-a.txt", "lease-b.txt"}
-
-
-def test_still_incomplete_keeps_answer_flags_and_makes_no_third_call(lib):
-    gw = Scripted(MISSING_A_RENT, MISSING_A_RENT)
-    r = lib.ask(gw, list(two_leases(lib)), QRENT)
-    assert len(gw.generate_calls) == 2
-    assert r.completeness["status"] == "incomplete" and names(r)["lease-a.txt"] == "incomplete"
-    assert names(r)["lease-b.txt"] == "complete"
-    assert "3,275" not in r.answer and not r.abstained and r.citations
 
+@pytest.mark.parametrize("flag", FLAGS)
+def test_three_documents_all_in_the_prompt_under_a_tight_context_budget(fx, flag):
+    q = f'Compare "{A}", "{B}" and "{C}": what is zqsone?'
+    ids = ["ev_s1_0", "ev_s1_1", "ev_s2_0", "ev_s2_1", "ev_s3_0", "ev_s3_1"]
+    svc = fx.svc(flag, top_k=6, num_ctx=fx.tight_num_ctx(q, ids, keep=3), answer_token_reserve=0)
+    fx.rank_union_first(svc, ["ev_s1_0", "ev_s1_1", "ev_s2_0", "ev_s2_1", "ev_s3_0", "ev_s3_1"])
+    r = ask(svc, q)
+    assert_complete(fx, r, "TAMARIND", "VETCH", "YARROW")
 
-def test_repair_with_invalid_citations_is_discarded(lib):
-    gw = Scripted(MISSING_A_RENT, "Lease A rent is USD 3,275 [bogus #nope].")
-    r = lib.ask(gw, list(two_leases(lib)), QRENT)
-    assert len(gw.generate_calls) == 2
-    assert r.completeness["status"] == "incomplete" and r.answer.startswith("Lease B has the higher")
-    assert not r.validation_warnings
-
 
-def test_repair_failure_keeps_answer(lib):
-    class Boom(Scripted):
-        def generate(self, **kw):
-            if self.generate_calls:
-                raise RuntimeError("model down")
-            return super().generate(**kw)
-
-    r = lib.ask(Boom(MISSING_A_RENT), list(two_leases(lib)), QRENT)
-    assert r.completeness["status"] == "incomplete" and not r.abstained and "4,100" in r.answer
-
-
-def test_repair_prompt_stays_inside_selected_documents(lib):
-    a, b = two_leases(lib)
-    lib.add("lease-c.txt", "Lease C. The monthly rent is USD 9,999. The tenant must give 10 days notice zqcee.")
-    gw = Scripted(MISSING_A_RENT, FULL)
-    lib.ask(gw, [a, b], QRENT)
-    for call in gw.generate_calls:
-        assert "9,999" not in call["prompt"] and "zqcee" not in call["prompt"] and "lease-c" not in call["prompt"]
-    assert gw.generate_calls[1]["prompt"].startswith(gw.generate_calls[0]["prompt"])
+@pytest.mark.parametrize("flag", FLAGS)
+def test_context_too_small_for_one_chunk_per_file_abstains_instead_of_dropping_a_file(fx, flag):
+    q = f'Compare "{A}", "{B}" and "{C}": what is zqsone?'
+    ids = ["ev_s1_0", "ev_s1_1", "ev_s2_0", "ev_s2_1", "ev_s3_0", "ev_s3_1"]
+    r = ask(fx.svc(flag, top_k=6, num_ctx=fx.tight_num_ctx(q, ids, keep=1), answer_token_reserve=0), q)
+    assert_abstained(fx, r, CB, CONTEXT_PREFIX)
 
 
-def test_agent_path_goes_through_the_check(lib):
-    from langchain_core.messages import AIMessage
+@pytest.mark.parametrize("flag", FLAGS)
+def test_more_named_files_than_top_k_abstains_before_any_search(fx, flag):
+    r = ask(fx.svc(flag, top_k=2), cmp(A, B, C))
+    assert_abstained(fx, r, CB, TOO_MANY_PREFIX)
+    assert fx.spy.calls == []
+    assert A not in r.answer and B not in r.answer and C not in r.answer           # names nothing
 
-    a, b = two_leases(lib)
 
-    class Agent:
-        def invoke(self, state, config=None):
-            return {"messages": [AIMessage(content="x")], "iterations": 1, "tool_calls_made": 0, "blocked_calls": []}
+@pytest.mark.parametrize("flag", FLAGS)
+def test_exactly_top_k_named_files_is_supported(fx, flag):
+    r = ask(fx.svc(flag, top_k=3), cmp(A, B, C))
+    assert_complete(fx, r, "TAMARIND", "VETCH", "YARROW")
 
-    gw = Scripted(MISSING_A_RENT, FULL)
-    r = lib.ask(gw, [a, b], QRENT, mode=QueryMode.AGENT, agent=Agent())
-    assert r.completeness is not None and r.completeness["status"] == "verified"
-    assert len(gw.generate_calls) >= 2 and "3,275" in r.answer
 
+# ---- FAST path: a required file with nothing retrievable ------------------------------------------------------------
 
-# ---- non-applicable paths are untouched --------------------------------------------------------------------------
+@pytest.mark.parametrize("flag", FLAGS)
+def test_named_file_without_retrievable_evidence_abstains_not_a_partial_comparison(fx, flag):
+    fx.add_unindexed(UNINDEXED, "ev_ni")
+    r = ask(fx.svc(flag), cmp(A, UNINDEXED))
+    assert_abstained(fx, r, NE, NO_COVERAGE_PREFIX)
+    assert UNINDEXED not in r.answer and A not in r.answer
 
-def test_single_document_and_unscoped_are_unaffected(lib):
-    a, b = two_leases(lib)
-    ans = "Lease B has the higher monthly rent of USD 4,100 <<lease-b.txt>>."
-    g1 = Scripted(ans)
-    r1 = lib.ask(g1, [b], QRENT)
-    g2 = Scripted(ans)
-    r2 = lib.ask(g2, [], QRENT, scope=False)
-    for r, g in ((r1, g1), (r2, g2)):
-        assert r.completeness is None and len(g.generate_calls) == 1
-        assert "completeness" not in ask_metadata(r)
-        assert "completeness" in r.model_dump() and r.model_dump()["completeness"] is None
-    assert r1.answer.startswith("Lease B has the higher monthly rent of USD 4,100 [lease-b.txt #") and len(r1.citations) == 1
-    assert r1.model_dump()["completeness"] is None
 
+@pytest.mark.parametrize("flag", FLAGS)
+def test_required_file_revoked_after_resolution_abstains(fx, flag, monkeypatch):
+    svc = fx.svc(flag)
+    real = svc._query_signals
 
-def test_named_files_in_question_apply_without_scope(lib):
-    two_leases(lib)
-    gw = Scripted(MISSING_A_RENT, FULL)
-    r = lib.ask(gw, [], f'Compare "lease-a.txt" and "lease-b.txt": {QRENT}', scope=False)
-    assert r.completeness is not None and r.completeness["status"] == "verified" and len(gw.generate_calls) == 2
+    def revoke_after(*a, **k):
+        sig = real(*a, **k)
+        with fx.engine.begin() as c:
+            c.execute(text("UPDATE sources SET status='REVOKED' WHERE id='src_b'"))
+        return sig
 
+    monkeypatch.setattr(svc, "_query_signals", revoke_after)
+    r = ask(svc, cmp(A, H1))
+    assert_abstained(fx, r, NE, NO_COVERAGE_PREFIX)
 
-# ---- metadata ----------------------------------------------------------------------------------------------------
 
-def test_metadata_contract_display_names_only(lib):
-    r = lib.ask(Scripted(MISSING_A_RENT, MISSING_A_RENT), list(two_leases(lib)), QRENT)
-    meta = ask_metadata(r)["completeness"]
-    assert meta == {"status": "incomplete", "documents": [{"name": "lease-a.txt", "status": "incomplete"},
-                                                          {"name": "lease-b.txt", "status": "complete"}]}
-    blob = repr(meta)
-    assert "3,275" not in blob and "/lib" not in blob and "ev_" not in blob and "doc_" not in blob
+@pytest.mark.parametrize("flag", FLAGS)
+def test_required_file_superseded_after_resolution_abstains(fx, flag, monkeypatch):
+    svc = fx.svc(flag)
+    real = svc._query_signals
 
+    def supersede_after(*a, **k):
+        sig = real(*a, **k)
+        with fx.engine.begin() as c:
+            c.execute(text("UPDATE evidence_versions SET status='SUPERSEDED' WHERE id='ev_s2'"))
+        return sig
 
-# ---- pure logic: different domains, formats, three docs, unverified ------------------------------------------------
+    monkeypatch.setattr(svc, "_query_signals", supersede_after)
+    r = ask(svc, cmp(A, B))
+    assert_abstained(fx, r, NE, NO_COVERAGE_PREFIX)
 
-def mk(name, body, label=None):
-    return SimpleNamespace(evidence_version_id=f"v_{name}", text=body, source_display_name=name,
-                           citation_label=label or f"[{name} #c_{name}]")
 
+@pytest.mark.parametrize("flag", FLAGS)
+def test_a_revoked_named_file_is_still_refused_up_front(fx, flag):
+    r = ask(fx.svc(flag), cmp(A, REVOKED))
+    assert r.abstained and r.abstention_reason == AbstentionReason.SOURCE_UNAVAILABLE.value
+    assert r.answer.startswith(SOURCE_PREFIX) and fx.spy.calls == [] and fx.gw.generate_calls == []
 
-def run(question, answer, docs):
-    ev = [mk(n, b) for n, b in docs]
-    groups = [(e.evidence_version_id,) for e in ev]
-    return comp.check_completeness(question, answer, ev, groups)
 
+# ---- duplicate-content documents ---------------------------------------------------------------------------------------
 
-def st(rep):
-    return {d.name: d.status for d in rep.documents}
-
-
-def test_warranty_periods_and_prices_other_documents():
-    docs = [("phone.pdf", "The warranty period is 24 months. The price is $1,299.50. Shipping is free."),
-            ("laptop.pdf", "The warranty period is 36 months. The price is $2,150. Shipping costs $45.")]
-    q = "Compare the warranty period and the price of the two products."
-    ok = "Phone: 24 months warranty [phone.pdf #c_phone.pdf], price $1299.50. Laptop: 36 months, 2,150 dollars [laptop.pdf #c_laptop.pdf]."
-    assert comp.check_completeness and run(q, ok, docs).status == "verified"
-    bad = "Phone has 24 months warranty and costs $1,299.50 [phone.pdf #c_phone.pdf]. Laptop has 36 months warranty [laptop.pdf #c_laptop.pdf]."
-    rep = run(q, bad, docs)
-    assert rep.status == "incomplete" and st(rep) == {"phone.pdf": "complete", "laptop.pdf": "incomplete"}
-    assert rep.documents[1].missing == ["The price is $2,150."]
-
-
-def test_dates_percentages_headcounts_and_word_numbers():
-    docs = [("q1.txt", "The audit finished on 14 March 2024. Headcount is 120 employees. Churn was 4.5%."),
-            ("q2.txt", "The audit finished on 2 June 2024. Headcount is five hundred employees. Churn was 7%.")]
-    q = "When did each audit finish, what was the headcount and the churn?"
-    full = ("q1: 14 March 2024, 120 staff, 4.5 percent [q1.txt #c_q1.txt]. "
-            "q2: June 2, 2024, 500 staff, 7 percent [q2.txt #c_q2.txt].")
-    assert run(q, full, docs).status == "verified"
-    no_head = ("q1: 14 March 2024, 120 staff, 4.5 percent [q1.txt #c_q1.txt]. q2: 2 June 2024, 7% churn [q2.txt #c_q2.txt].")
-    rep = run(q, no_head, docs)
-    assert rep.status == "incomplete" and any("five hundred" in s for s in rep.documents[1].missing)
-
-
-def test_number_format_equivalences():
-    docs = [("a.txt", "The fee is USD 3,275. The term is sixty days."), ("b.txt", "The fee is USD 4,100. The term is 30 days.")]
-    q = "What is the fee and the term in each?"
-    for a_fee, a_term in (("3275", "60 days"), ("USD 3,275", "sixty days"), ("$3,275.00", "60-day")):
-        ans = f"A: fee {a_fee}, term {a_term} [a.txt #c_a.txt]. B: fee 4100, term thirty days [b.txt #c_b.txt]."
-        assert run(q, ans, docs).status == "verified", (a_fee, a_term)
-    assert run("What is the fee?", "A fee 3.275 million [a.txt #c_a.txt]; B 4,100 [b.txt #c_b.txt]", docs).status == "incomplete"
-
-
-def test_scaled_numbers():
-    docs = [("a.txt", "Revenue was $3.2 million."), ("b.txt", "Revenue was $5 million.")]
-    ans = "A revenue 3,200,000 [a.txt #c_a.txt]; B revenue $5M [b.txt #c_b.txt]."
-    assert run("What was the revenue of each?", ans, docs).status == "verified"
-
-
-def test_irrelevant_extra_figures_do_not_trigger():
-    docs = [("a.txt", LEASE_A), ("b.txt", LEASE_B)]
-    ans = "A rent 3,275 notice 60 days [a.txt #c_a.txt]; B rent 4,100 notice 30 days [b.txt #c_b.txt]."
-    rep = run(QRENT, ans, docs)
-    assert rep.status == "verified"          # deposits (one / two months) are not asked for and not required
-
-
-def test_prose_facts_without_numbers():
-    docs = [("a.txt", "Termination requires written notice delivered by registered post. The tenant keeps the garden."),
-            ("b.txt", "Termination requires notice delivered by courier. Pets are allowed.")]
-    q = "How must termination notice be delivered in each?"
-    assert run(q, "A: by registered post [a.txt #c_a.txt]. B: by courier [b.txt #c_b.txt].", docs).status == "verified"
-    rep = run(q, "A: by registered post [a.txt #c_a.txt]. B: in writing [b.txt #c_b.txt].", docs)
-    assert rep.status == "incomplete" and st(rep) == {"a.txt": "complete", "b.txt": "incomplete"}
-
-
-def test_no_relevant_sentence_is_unverified_not_incomplete():
-    docs = [("a.txt", "The monthly rent is USD 3,275."), ("b.txt", "The garden is large and the building has a lift.")]
-    rep = run("What is the monthly rent?", "A rent is 3,275 [a.txt #c_a.txt]. B says nothing [b.txt #c_b.txt].", docs)
-    assert st(rep) == {"a.txt": "complete", "b.txt": "unverified"} and rep.status == "unverified"
-
-
-def test_three_documents_and_reordering():
-    docs = [("x.txt", "Capacity is 40 seats."), ("y.txt", "Capacity is 55 seats."), ("z.txt", "Capacity is 70 seats.")]
-    q = "What is the capacity of each venue?"
-    ans = "x: 40 [x.txt #c_x.txt], y: 55 [y.txt #c_y.txt], z: seventy [z.txt #c_z.txt]"
-    assert run(q, ans, docs).status == "verified"
-    assert run(q, ans, list(reversed(docs))).status == "verified"
-    rep = run(q, "x: 40 [x.txt #c_x.txt], z: 70 [z.txt #c_z.txt]", docs)
-    assert rep.status == "incomplete" and st(rep) == {"x.txt": "complete", "y.txt": "incomplete", "z.txt": "complete"}
-    rep2 = run(q, "x: 40 [x.txt #c_x.txt], z: 70 [z.txt #c_z.txt]", list(reversed(docs)))
-    assert st(rep2) == st(rep)
-
-
-def test_shared_number_needs_attribution_to_its_document():
-    docs = [("a.txt", "The notice period is 30 days."), ("b.txt", "The notice period is 30 days.")]
-    q = "What is the notice period in each?"
-    both = "A needs 30 days [a.txt #c_a.txt]. B needs 30 days [b.txt #c_b.txt]."
-    assert run(q, both, docs).status == "verified"
-    only_b = "B needs 30 days [b.txt #c_b.txt]. A is also mentioned [a.txt #c_a.txt]."
-    assert st(run(q, only_b, docs)) == {"a.txt": "incomplete", "b.txt": "complete"}
-
-
-def test_citation_alone_is_not_proof_and_fewer_than_two_groups_is_not_applicable():
-    docs = [("a.txt", "The fee is 10."), ("b.txt", "The fee is 20.")]
-    assert run("What is the fee?", "See [a.txt #c_a.txt] and [b.txt #c_b.txt].", docs).status == "incomplete"
-    ev = [mk("a.txt", "The fee is 10.")]
-    assert comp.check_completeness("What is the fee?", "x", ev, [(ev[0].evidence_version_id,)]) is None
-
-
-def test_property_logic_is_not_example_specific():
-    rng = random.Random(7)
-    nouns = ["voltage", "capacity", "latency", "payload", "warranty", "tariff", "quota", "depth"]
-    fillers = ["The unit was inspected on site.", "Colour options include red.", "Packaging is recyclable material."]
-    for trial in range(60):
-        term = rng.choice(nouns)
-        vals = rng.sample(range(11, 9999), 3)
-        fmt = rng.choice(["{:,}", "{}", "USD {:,}"])
-        docs = [(f"doc{i}.txt", " ".join(rng.sample(fillers, 2) + [f"The {term} is {fmt.format(v)} units."]))
-                for i, v in enumerate(vals)]
-        q = f"What is the {term} of each document?"
-        cites = [f"[doc{i}.txt #c_doc{i}.txt]" for i in range(3)]
-        drop = rng.choice([None, 0, 1, 2])
-        parts = [f"doc{i} {term} {vals[i]} {cites[i]}" for i in range(3) if i != drop]
-        rep = run(q, ". ".join(parts) + ".", docs)
-        if drop is None:
-            assert rep.status == "verified", (trial, docs)
-        else:
-            assert rep.status == "incomplete" and st(rep)[f"doc{drop}.txt"] == "incomplete"
-            assert sum(s == "incomplete" for s in st(rep).values()) == 1
+@pytest.mark.parametrize("flag", FLAGS)
+def test_a_byte_identical_twin_is_never_required_or_substituted(fx, flag):
+    r = ask(fx.svc(flag), cmp(ORION, A, tail="on governing law"))
+    assert_complete(fx, r, "ORION", "TAMARIND")
+    union = {"ev_o", "ev_s1"}
+    assert all(set(s) <= union for s in fx.spy.scopes()), fx.spy.scopes()           # the "(1)" twin ev_o1 never enters
+
+
+@pytest.mark.parametrize("flag", FLAGS)
+def test_a_named_twin_is_required_in_its_own_right(fx, flag):
+    r = ask(fx.svc(flag, top_k=2), cmp(ORION, ORION_TWIN, tail="on governing law"))
+    assert r.abstention_reason != SOURCE_PREFIX
+    assert {v for s in fx.spy.scopes() for v in s} <= {"ev_o", "ev_o1"}
+
+
+# ---- AGENT path ------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("flag", FLAGS)
+def test_agent_that_read_only_one_document_gets_the_other_required_file_added(fx, flag):
+    agent = ReadingAgent(["ev_s1_1"])
+    r = ask(fx.svc(flag, agent=agent), cmp(A, B), mode=QueryMode.AGENT)
+    assert agent.calls == 1
+    assert_complete(fx, r, "TAMARIND", "VETCH")                       # the answer is written from both files
+    assert all(set(s) <= {"ev_s1", "ev_s2"} for s in fx.spy.scopes()), fx.spy.scopes()
+
+
+@pytest.mark.parametrize("flag", FLAGS)
+def test_agent_that_read_nothing_still_gets_every_required_file(fx, flag):
+    r = ask(fx.svc(flag, agent=ReadingAgent([])), cmp(A, B, C), mode=QueryMode.AGENT)
+    assert_complete(fx, r, "TAMARIND", "VETCH", "YARROW")
+
+
+@pytest.mark.parametrize("flag", FLAGS)
+def test_agent_that_read_every_required_file_is_left_alone(fx, flag):
+    agent = ReadingAgent(["ev_s1_1", "ev_s2_1"], answer="Both are fine [x].")
+    ask(fx.svc(flag, agent=agent), cmp(A, B), mode=QueryMode.AGENT)
+    assert fx.spy.calls == []                                         # no supplementary retrieval
+    assert agent.calls == 1
+
+
+@pytest.mark.parametrize("flag", FLAGS)
+def test_agent_path_named_file_without_retrievable_evidence_abstains(fx, flag):
+    fx.add_unindexed(UNINDEXED, "ev_ni")
+    r = ask(fx.svc(flag, agent=ReadingAgent(["ev_s1_1"])), cmp(A, UNINDEXED), mode=QueryMode.AGENT)
+    assert r.abstained and r.abstention_reason == NE.value
+    assert r.answer.startswith(NO_COVERAGE_PREFIX) and r.citations == []
+
+
+@pytest.mark.parametrize("flag", FLAGS)
+def test_agent_path_too_many_named_files_abstains_before_the_agent_runs(fx, flag):
+    agent = ReadingAgent([])
+    r = ask(fx.svc(flag, agent=agent, top_k=2), cmp(A, B, C), mode=QueryMode.AGENT)
+    assert agent.calls == 0
+    assert r.abstained and r.abstention_reason == CB.value and r.answer.startswith(TOO_MANY_PREFIX)
+
+
+@pytest.mark.parametrize("flag", FLAGS)
+def test_agent_path_twin_is_not_substituted(fx, flag):
+    r = ask(fx.svc(flag, agent=ReadingAgent([])), cmp(ORION, A, tail="on governing law"), mode=QueryMode.AGENT)
+    assert_complete(fx, r, "ORION", "TAMARIND")
+    assert all(set(s) <= {"ev_o", "ev_s1"} for s in fx.spy.scopes()), fx.spy.scopes()
+
+
+@pytest.mark.parametrize("flag", FLAGS)
+def test_agent_path_a_single_named_file_is_untouched(fx, flag):
+    agent = ReadingAgent([])
+    ask(fx.svc(flag, agent=agent), f'In "{A}" what is the governing law?', mode=QueryMode.AGENT)
+    assert fx.spy.calls == [] and agent.calls == 1
+
+
+# ---- follow-ups ------------------------------------------------------------------------------------------------------
+
+def _history(*names):
+    return [ConversationTurn(question="Compare " + " and ".join(f'"{n}"' for n in names) + ".", answer="They differ.")]
+
+
+@pytest.mark.parametrize("flag", FLAGS)
+def test_follow_up_naming_two_files_keeps_both_in_the_prompt(fx, flag):
+    fx.gw.canned_response = f'Compare "{A}" with "{B}": what is zqsone?'
+    r = fx.svc(flag, top_k=4).ask("And on termination?", mode=QueryMode.FAST, history=_history(A, B))
+    assert not r.abstained or r.abstention_reason not in (NE.value, CB.value)
+    p = last_context(fx)
+    assert "TAMARIND" in p and "VETCH" in p
+
+
+@pytest.mark.parametrize("flag", FLAGS)
+def test_follow_up_naming_more_files_than_top_k_abstains(fx, flag):
+    fx.gw.canned_response = cmp(A, B, C)
+    r = fx.svc(flag, top_k=2).ask("And on termination?", mode=QueryMode.FAST, history=_history(A, B))
+    assert r.abstained and r.abstention_reason == CB.value
+    assert fx.spy.calls == []
+
+
+# ---- unit: the budget fit never drops a protected chunk; no protection = unchanged ------------------------------------
+
+def _ev(i, n=300):
+    from docket.infra.retrieval.resolver import ResolvedEvidence
+
+    return ResolvedEvidence(chunk_id=f"c{i}", text="word " * n, source_display_name=f"f{i}.txt", evidence_version_id=f"v{i}",
+                            heading=None, citation_label=f"[f{i}.txt #{i}]")
+
+
+def _budget_svc(num_ctx):
+    return QueryService(engine=None, table=None, gateway=FakeInferenceGateway(), resolver=None, top_k=8,
+                        settings=Settings(num_ctx=num_ctx, answer_token_reserve=0))
+
+
+def test_fit_prompt_without_protection_drops_the_tail_exactly_as_before():
+    chunks = [_ev(i) for i in range(5)]
+    _, _, inc, dropped = _budget_svc(1400)._fit_prompt("q?", None, chunks)
+    assert [c.chunk_id for c in inc] == [c.chunk_id for c in chunks[:len(inc)]]
+    assert dropped == [c.chunk_id for c in chunks[len(inc):]] and dropped
+
+
+def test_fit_prompt_with_protection_keeps_the_protected_tail_chunk():
+    chunks = [_ev(i) for i in range(5)]
+    svc = _budget_svc(1400)
+    _, _, plain, _ = svc._fit_prompt("q?", None, chunks)
+    assert "c4" not in {c.chunk_id for c in plain}
+    _, _, inc, dropped = svc._fit_prompt("q?", None, chunks, protected=frozenset({"c4"}))
+    ids = [c.chunk_id for c in inc]
+    assert "c4" in ids and ids == sorted(ids) and "c4" not in dropped
+    assert len(ids) == len(plain)                                      # same budget, same number of chunks
+
+
+def test_routing_flags_still_default_to_off():
+    s = Settings()
+    assert (s.kag_scoping, s.doc_routing, s.doc_identity_routing) == ("off", "off", "off")
+    assert hasattr(service_module, "SOURCE_UNAVAILABLE_MESSAGE")
