@@ -126,12 +126,44 @@ def _lines(text: str, markdown: bool) -> list[TextBlock]:
     return blocks
 
 
+class _RecordLines:
+    """Line iterator that remembers the physical lines `csv.reader` consumed for the current record, so a record's
+    raw text (quotes, delimiters and embedded newlines exactly as written) can be recovered."""
+
+    def __init__(self, text: str):
+        self._lines = iter(io.StringIO(text, newline=""))
+        self.taken: list[str] = []
+
+    def __iter__(self):
+        return self
+
+    def __next__(self) -> str:
+        line = next(self._lines)
+        self.taken.append(line)
+        return line
+
+    def take(self) -> str:
+        raw = "".join(self.taken).rstrip("\r\n")
+        self.taken.clear()
+        return raw
+
+
 def _csv_blocks(text: str, *, has_header: bool | None = None) -> list[TextBlock]:
+    """One block per data record (a "row"), not one per cell.
+
+    A cell on its own ("455") carries no column and no row, so a question such as "units in North in March" could
+    only retrieve unrelated cell fragments (release-readiness finding RR-CSV-1). The block text is the header record
+    followed by the record, both exactly as written in the file (two exact substrings, never a rewritten
+    "name: value" form); a headerless file has just the record. The locator keeps the record number (header record
+    included), the column names and the delimiter."""
     try:
         dialect = csv.Sniffer().sniff(text[:65536], delimiters=",;\t|")
     except csv.Error:
         dialect = csv.excel
-    rows = list(csv.reader(io.StringIO(text, newline=""), dialect, strict=True))
+    lines = _RecordLines(text)
+    rows: list[tuple[list[str], str]] = []
+    for row in csv.reader(lines, dialect, strict=True):
+        rows.append((row, lines.take()))
     if not rows:
         return []
     if has_header is None:
@@ -142,20 +174,23 @@ def _csv_blocks(text: str, *, has_header: bool | None = None) -> list[TextBlock]
         # All-text, rectangular CSV is ambiguous: use named first-row
         # columns, recording the decision. Callers can explicitly opt out.
         if not has_header and len(rows) > 1:
-            has_header = all(c.strip() and not re.fullmatch(r"[+\-\d., ]+", c) for c in rows[0])
-    headers = rows[0] if has_header else []
+            has_header = all(c.strip() and not re.fullmatch(r"[+\-\d., ]+", c) for c in rows[0][0])
+    headers = rows[0][0] if has_header else []
+    header_raw = rows[0][1] if has_header else ""
+    names = [h.strip() for h in headers]
     blocks = []
-    for record, row in enumerate(rows, 1):
-        for column, value in enumerate(row, 1):
-            if not value.strip():
-                continue
-            name = headers[column - 1] if column <= len(headers) and headers[column - 1] else f"Column {column}"
-            blocks.append(TextBlock(value, {
-                "record": record, "column": column, "column_name": name,
-                "delimiter": dialect.delimiter, "has_header": bool(has_header),
-                "is_header": bool(has_header and record == 1),
-                "heading_path": [f"Record {record}", name],
-            }, "csv_cell"))
+    for record, (row, raw) in enumerate(rows, 1):
+        if not any(v.strip() for v in row):
+            continue
+        is_header = bool(has_header and record == 1)
+        if is_header and len(rows) > 1:
+            continue                  # the header is repeated inside every record block
+        body = f"{header_raw}\n{raw}" if has_header and not is_header else raw
+        blocks.append(TextBlock(body, {
+            "record": record, "column_names": names, "delimiter": dialect.delimiter,
+            "has_header": bool(has_header), "is_header": is_header,
+            "heading_path": [f"Record {record}"],
+        }, "csv_row"))
     return blocks
 
 
@@ -219,7 +254,7 @@ class _VisibleHTML(HTMLParser):
 
 class TextFamilyParser:
     parser_name = "offline-text"
-    parser_version = "1"
+    parser_version = "2"
 
     def parse(self, source_id: str, path: Path, *, csv_has_header: bool | None = None) -> ParsedText:
         from docket.infra.parsing.filecheck import check_file_signature

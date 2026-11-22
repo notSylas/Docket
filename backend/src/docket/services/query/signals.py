@@ -315,6 +315,12 @@ _QUOTED_FILE_RE = re.compile(
 # A question can only EXPLICITLY name a file (see `_explicit_matches`, `verbatim_name_span`) if it carries a quote, a
 # file noun or something that looks like an extension. Without any of these no name can match, so the ineligible
 # names need not even be loaded (M-B3: bounded cost on the common question).
+# RR-ABS-1: a file name typed WITHOUT quotes (`Compare Kestrel.pdf with Nettle.pdf`). Only a hyphenated / underscored /
+# digit-bearing / upper-case name counts (see `looks_like_file_name`), and only next to a file that exists.
+_BARE_FILE_RE = re.compile(
+    r"(?<![\w./\\-])([A-Za-z0-9][\w-]*(?:[.][\w-]+)*\.(?:txt|pdf|docx?|xlsx?|csv|pptx?|md|html?|eml|msg|rtf))(?![\w-])",
+    re.IGNORECASE,
+)
 _EXT_HINT_RE = re.compile(r"\.[A-Za-z0-9]{1,8}(?![A-Za-z0-9])")
 _OPEN_QUOTE_HINT_RE = re.compile(rf"(?<![A-Za-z0-9])[{_QUOTE_OPEN}]")        # an OPENING quote (a possessive `'s` is not one)
 _NOUN_HINT_RE = re.compile(r"(?<![A-Za-z0-9])(?:" + "|".join(_FILE_NOUNS) + r")s?(?![A-Za-z0-9])", re.IGNORECASE)
@@ -392,6 +398,13 @@ def find_named_sources(
             continue
         if quoted not in unknown:
             unknown.append(quoted)
+    if keep:
+        for m in _BARE_FILE_RE.finditer(question):
+            bare = m.group(1).strip().lower()
+            if bare in elig or bare in inel or bare in unknown or any(bare in k or k in bare for k in spans):
+                continue
+            if re.search(r"[-_0-9]", bare) and looks_like_file_name(m.group(1)):
+                unknown.append(bare)
     return NamedSources(
         available=tuple(sorted(k for k in keep if k in elig)),
         unavailable=tuple(sorted(k for k in keep if k in inel)),

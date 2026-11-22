@@ -40,28 +40,48 @@ def test_encodings(data, encoding, lossy, expected):
     ('name,note\nAda,-1+2\n', "-1+2", "note"),
 ])
 def test_csv_cells(tmp_path, text, value, column):
+    """RR-CSV-1: one block per record, holding the header record and the record exactly as written."""
     path = tmp_path / "table.csv"
     original = text.encode()
     path.write_bytes(original)
     parsed = TextFamilyParser().parse("source", path)
-    block = next(b for b in parsed.blocks if b.text == value)
-    assert block.locator["record"] == 2
-    assert block.locator["column_name"] == column
+    block = next(b for b in parsed.blocks if b.locator["record"] == 2)
+    assert value in block.text or value.replace('"', '""') in block.text   # raw record keeps CSV quoting
+    assert column in block.locator["column_names"]
+    assert block.text.split("\n", 1)[0] == text.split("\n", 1)[0].rstrip("\r")   # header record, verbatim
+    assert block.text.endswith(text.split("\n", 1)[1].rstrip("\r\n"))              # record, verbatim
     assert path.read_bytes() == original
     units, chunks = chunk_text(parsed)
-    assert any(c.text == value for c in chunks)
+    assert any(value in c.text or value.replace('"', '""') in c.text for c in chunks)
     assert all(json.loads(u.locator_json)["decoded_text_version"] == 1 for u in units)
+
+
+def test_csv_one_block_per_record_with_header_and_columns_together(tmp_path):
+    path = tmp_path / "sales.csv"
+    path.write_text("region,month,units\nNorth,March,455\nSouth,March,310\n")
+    blocks = TextFamilyParser().parse("s", path).blocks
+    assert [b.text for b in blocks] == [
+        "region,month,units\nNorth,March,455", "region,month,units\nSouth,March,310"]
+    assert [b.locator["record"] for b in blocks] == [2, 3]
+    assert blocks[0].locator["column_names"] == ["region", "month", "units"]
+    assert all(b.kind == "csv_row" for b in blocks)
+
+
+def test_csv_header_only_file_keeps_its_header(tmp_path):
+    path = tmp_path / "empty.csv"
+    path.write_text("region,month,units\n")
+    blocks = TextFamilyParser().parse("s", path, csv_has_header=True).blocks
+    assert [b.text for b in blocks] == ["region,month,units"]
 
 
 def test_csv_headerless_duplicate_and_ragged_columns(tmp_path):
     path = tmp_path / "table.csv"
     path.write_text("0012,0034\n0056,0078,0090\n")
     blocks = TextFamilyParser().parse("source", path, csv_has_header=False).blocks
-    assert [(b.text, b.locator["column"]) for b in blocks] == [
-        ("0012", 1), ("0034", 2), ("0056", 1), ("0078", 2), ("0090", 3)]
+    assert [(b.text, b.locator["record"]) for b in blocks] == [("0012,0034", 1), ("0056,0078,0090", 2)]
     path.write_text("name,name\na,b\n")
     blocks = TextFamilyParser().parse("s", path, csv_has_header=True).blocks
-    assert [b.locator["column"] for b in blocks if b.locator["record"] == 2] == [1, 2]
+    assert [(b.text, b.locator["record"]) for b in blocks] == [("name,name\na,b", 2)]
 
 
 def test_html_never_fetches_or_exposes_active_content(tmp_path, monkeypatch):

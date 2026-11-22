@@ -141,8 +141,9 @@ def format_location(
             text += f", range {_clean(locator['range'])}"
         return text + part
     if "record" in locator:
-        return (f"Location: {_clean(file_name)} > Record {_clean(locator['record'])}, "
-                f"column {_clean(locator.get('column_name', locator.get('column')))}" + part)
+        column = locator.get("column_name", locator.get("column"))
+        where = f"Location: {_clean(file_name)} > Record {_clean(locator['record'])}"
+        return where + (f", column {_clean(column)}" if column is not None else "") + part
     if "line_start" in locator or "block" in locator:
         trail = locator.get("heading_path", [])
         text = f"Location: {_clean(file_name)}"

@@ -12,7 +12,7 @@ from docket.services.sources.scan import scan_folder
 @pytest.mark.parametrize("suffix,content,quote,location", [
     (".txt", "Shipping reserve is 420 rupees.\n", "Shipping reserve", "lines 1-1"),
     (".md", "# Shipping\n## Reserve\nReserve is 420 rupees.\n", "Reserve is", "Shipping > Reserve"),
-    (".csv", 'code,reserve\n0012,"1,23,456"\n', "1,23,456", "Record 2, column reserve"),
+    (".csv", 'code,reserve\n0012,"1,23,456"\n', "1,23,456", "Record 2"),
     (".html", "<h1>Shipping</h1><p>Reserve is 420 rupees.</p>", "Reserve is", "visible block 2"),
     (".htm", "<p>Reserve is 420 rupees.</p>", "Reserve is", "visible block 1"),
 ])
