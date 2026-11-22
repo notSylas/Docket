@@ -34,7 +34,7 @@ def verify(lock, wheelhouse):
         if path.suffix != ".whl":
             raise ValueError(f"non-wheel artifact: {path.name}")
         with zipfile.ZipFile(path) as wheel:
-            metadata = [n for n in wheel.namelist() if n.endswith(".dist-info/METADATA")]
+            metadata = [n for n in wheel.namelist() if n.endswith(".dist-info/METADATA") and n.count("/") == 1]
             if len(metadata) != 1:
                 raise ValueError(f"invalid wheel metadata: {path.name}")
             meta = email.message_from_bytes(wheel.read(metadata[0]))

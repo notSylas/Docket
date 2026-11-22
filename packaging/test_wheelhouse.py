@@ -29,6 +29,11 @@ class WheelhouseTests(unittest.TestCase):
     def test_cpu_pair(self):
         self.assertEqual(module.verify(self.lock, self.wh), 3)
 
+    def test_vendored_metadata_is_not_a_second_distribution(self):
+        with zipfile.ZipFile(next(self.wh.glob("docket*.whl")), "a") as z:
+            z.writestr("docket/_vendor/helper.dist-info/METADATA", "Name: helper\nVersion: 1\n")
+        self.assertEqual(module.verify(self.lock, self.wh), 3)
+
     def test_gpu_wheel(self):
         self.wheel("nvidia-cublas", "13")
         with self.assertRaisesRegex(ValueError, "GPU wheel"):
