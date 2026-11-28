@@ -28,6 +28,17 @@ def parser() -> DoclingParser:
     return DoclingParser()
 
 
+def test_pdf_tables_use_the_accurate_model(parser: DoclingParser) -> None:
+    """The release archive ships only the "accurate" TableFormer weights
+    (packaging/build-dev-preview.sh); selecting another mode needs them back."""
+    from docling.datamodel.base_models import InputFormat
+    from docling.datamodel.pipeline_options import TableFormerMode
+
+    options = parser._converter.format_to_options[InputFormat.PDF].pipeline_options
+    assert options.do_table_structure
+    assert options.table_structure_options.mode == TableFormerMode.ACCURATE
+
+
 def test_parse_directory_raises_parse_error_not_raw_docling_exception(
     parser: DoclingParser, tmp_path: Path
 ) -> None:

@@ -50,3 +50,19 @@ chmod 0755 "$PREFIX/bin/docket-desktop" "$PREFIX/bin/docket"
 echo "Installed to $PREFIX"
 echo "Run:  $PREFIX/bin/docket-desktop     (needs Ollama with the models listed in README-INSTALL.md)"
 echo "Check: $PREFIX/bin/docket doctor"
+
+# The desktop app loads these at run time, so a missing one only shows up when it
+# fails to start. Report them; installing system packages stays with the user.
+LDCONFIG="$(command -v ldconfig || echo /sbin/ldconfig)"
+if libs="$("$LDCONFIG" -p 2>/dev/null)" && [ -n "$libs" ]; then
+  missing=()
+  for pair in libX11.so.6:libx11-6 libX11-xcb.so.1:libx11-xcb1 libXcursor.so.1:libxcursor1 \
+              libXi.so.6:libxi6 libxkbcommon.so.0:libxkbcommon0 libxkbcommon-x11.so.0:libxkbcommon-x11-0 \
+              libEGL.so.1:libegl1 libGL.so.1:libgl1; do
+    case "$libs" in *"${pair%%:*} "*) ;; *) missing+=("${pair##*:}") ;; esac
+  done
+  if [ "${#missing[@]}" -gt 0 ]; then
+    echo "warning: the desktop app needs system libraries that were not found. Install them with:"
+    echo "  sudo apt install ${missing[*]}"
+  fi
+fi
