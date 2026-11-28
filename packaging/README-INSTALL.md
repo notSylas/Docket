@@ -27,11 +27,11 @@ Import documents from the Import screen (Ctrl+3), browse them in Library, select
 ## Developer Preview 2 CPU build
 The CPU candidate uses `requirements-lock-cpu.txt` at build time (copied into the
 archive as `requirements-lock.txt`). Torch 2.14.0+cpu and Torchvision 0.29.0+cpu
-replace the CUDA builds. NVIDIA, CUDA and Triton wheels are excluded. The layout,
-accurate table-structure, RapidOCR and embedding tokenizer assets are bundled;
-the unused "fast" table model and build/test tools are not. Setup (Ctrl+4)
-shows service, worker, Ollama and model readiness. Copy commands are manual;
-Docket never downloads Ollama or its models automatically.
+replace the CUDA builds. NVIDIA, CUDA and Triton wheels are excluded; all layout,
+table, RapidOCR and embedding tokenizer assets remain bundled, and build/test
+tools are not. Setup (Ctrl+4) shows service, worker, Ollama and model readiness.
+Copy commands are manual; Docket never downloads Ollama or its models
+automatically.
 
 All preview versions share the default prefix. To keep an earlier preview
 installed, pass a new one: `./install.sh ~/.local/share/docket-preview-2.1`.

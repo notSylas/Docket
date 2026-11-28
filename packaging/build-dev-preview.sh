@@ -49,18 +49,9 @@ done
 for m in models--docling-project--docling-layout-heron models--docling-project--docling-models models--Qwen--Qwen3-Embedding-0.6B; do
   mkdir -p "$STAGE/models/hf/hub"; cp -aL "$HF_SRC/$m" "$STAGE/models/hf/hub/"
 done
-# Docket uses Docling's default TableFormer mode ("accurate"; pinned by a backend
-# test), so the "fast" weights are never loaded. cp -a keeps the cache's blob and
-# snapshot copies as hard links, so every link to each file has to go.
-TABLES="$STAGE/models/hf/hub/models--docling-project--docling-models"
-for d in "$TABLES"/snapshots/*/model_artifacts/tableformer; do
-  [ -s "$d/accurate/tableformer_accurate.safetensors" ] \
-    || { echo "error: accurate table model missing under $d" >&2; exit 1; }
-  if [ -d "$d/fast" ]; then
-    for f in "$d"/fast/*; do find "$TABLES" -samefile "$f" -delete; done
-    rmdir "$d/fast"
-  fi
-done
+# Keep each Hugging Face snapshot complete, including TableFormer "fast", which the
+# app never loads: Docling requests the whole repository, and offline the snapshot
+# check rejects a partial one, so every PDF fails to parse without it.
 
 python3 - "$STAGE" "$SHA" "$ROOT" <<'PY'
 import hashlib, json, os, subprocess, sys
@@ -82,7 +73,7 @@ manifest = {
     "built_with_python": sh(["python3", "--version"]),
     "egui_eframe": "0.37.0", "shadcn_egui": "=0.8.0",
     "ollama_models_required": ["qwen3:14b", "qwen3-embedding:0.6b"],
-    "bundled": ["docket-app (release)", "docketd (release)", "python wheelhouse (pinned: requirements-lock.txt)", "docling layout and table-structure (accurate mode) models","RapidOCR OCR models", "Qwen3-Embedding tokenizer files"],
+    "bundled": ["docket-app (release)", "docketd (release)", "python wheelhouse (pinned: requirements-lock.txt)", "docling layout and table-structure models","RapidOCR OCR models", "Qwen3-Embedding tokenizer files"],
     "not_bundled": ["ollama", "ollama models", "python3.12 interpreter", "libreoffice"],
     "dependency_lock_sha256": files["requirements-lock.txt"],
     "cpu_only": "torch==2.14.0+cpu" in open(os.path.join(stage, "requirements-lock.txt")).read(),
