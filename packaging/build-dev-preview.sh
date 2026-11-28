@@ -73,7 +73,7 @@ manifest = {
     "built_with_python": sh(["python3", "--version"]),
     "egui_eframe": "0.37.0", "shadcn_egui": "=0.8.0",
     "ollama_models_required": ["qwen3:14b", "qwen3-embedding:0.6b"],
-    "bundled": ["docket-app (release)", "docketd (release)", "python wheelhouse (pinned: requirements-lock.txt)", "docling layout and table-structure models","RapidOCR OCR models", "Qwen3-Embedding tokenizer files"],
+    "bundled": ["docket-app (release)", "docketd (release)", "python wheelhouse (pinned: requirements-lock.txt)", "docling layout and table-structure models", "RapidOCR OCR models", "Qwen3-Embedding tokenizer files"],
     "not_bundled": ["ollama", "ollama models", "python3.12 interpreter", "libreoffice"],
     "dependency_lock_sha256": files["requirements-lock.txt"],
     "cpu_only": "torch==2.14.0+cpu" in open(os.path.join(stage, "requirements-lock.txt")).read(),
