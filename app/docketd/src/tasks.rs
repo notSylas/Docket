@@ -932,6 +932,7 @@ mod tests {
             source_id: src.map(Into::into),
             evidence_version_id: ver.map(Into::into),
             resolved_chunk_id: None,
+            csv: None,
         }
     }
 

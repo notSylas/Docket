@@ -2,7 +2,7 @@ use super::*;
 use crate::evidence::{ReadError, ReadResult};
 use docket_proto::{
     api::Citation,
-    evidence::{EvidenceRequest, EvidenceResponse, Passage},
+    evidence::{CsvEvidence, EvidenceRequest, EvidenceResponse, Passage},
 };
 
 pub(super) enum Load {
@@ -81,6 +81,9 @@ impl DocketApp {
     }
     fn cached_excerpt(ui: &mut egui::Ui, c: &Citation, t: Tokens) {
         ui.label(RichText::new("Answer-time excerpt").strong());
+        if let Some(csv) = &c.csv {
+            csv_caption(ui, csv, t);
+        }
         shell::caption(
             ui,
             "Cached with this answer; up to 400 characters. Current access has not been rechecked.",
@@ -126,6 +129,9 @@ impl DocketApp {
                     shell::caption(ui, page, t);
                 } else if let Some(end) = p.page_end {
                     shell::caption(ui, format!("Recorded ending page {end}"), t);
+                }
+                if let Some(csv) = &p.csv {
+                    csv_caption(ui, csv, t);
                 }
                 if p.provisional {
                     shell::caption(ui, "Preview text · first-pass extraction", t);
@@ -253,6 +259,15 @@ pub(super) fn verification_badge(state: &Load, t: Tokens) -> (&'static str, Colo
     match state {
         Load::Cached => ("Cached excerpt · not verified", t.warning),
         Load::Loading => ("Reading stored passage…", t.info),
+        Load::Read(Ok(EvidenceResponse::Ok(ok)))
+            if ok
+                .passage
+                .csv
+                .as_ref()
+                .is_some_and(|c| c.representation == "row_part") =>
+        {
+            ("Stored passage read · partial row only", t.warning)
+        }
         Load::Read(Ok(EvidenceResponse::Ok(ok))) => match ok.excerpt_matches_current_text {
             Some(true) => ("Stored passage read · text matches excerpt", t.success),
             Some(false) => ("Stored passage read · differs from excerpt", t.warning),
@@ -306,11 +321,57 @@ pub(super) fn checked_for(citation: &Citation, result: ReadResult) -> ReadResult
         .evidence_version_id
         .as_ref()
         .is_none_or(|id| *id == passage.evidence_version_id);
-    if same_chunk && same_source && same_version {
+    // A CSV citation is only satisfied by the same record in the same form: a
+    // cell is never shown as a row, nor a part as the whole record.
+    let same_csv = citation.csv.as_ref().is_none_or(|cited| {
+        passage.csv.as_ref().is_some_and(|got| {
+            got.record == cited.record
+                && got.representation == cited.representation
+                && got.part == cited.part
+        })
+    });
+    if same_chunk && same_source && same_version && same_csv {
         result
     } else {
         Err(ReadError::InvalidResponse)
     }
+}
+/// How a CSV passage is described, and whether it is less than a whole row.
+pub(super) fn csv_note(csv: &CsvEvidence) -> (String, bool) {
+    let record = csv.record;
+    match csv.representation.as_str() {
+        "row" => (format!("CSV record {record} · complete row"), false),
+        "row_part" => {
+            let part = match (csv.part, csv.parts) {
+                (Some(part), Some(parts)) => format!(" · part {part} of {parts}"),
+                _ => String::new(),
+            };
+            (
+                format!("Partial CSV row · record {record}{part}. This is not the whole record."),
+                true,
+            )
+        }
+        "cell" => {
+            let column = csv
+                .column_names
+                .first()
+                .filter(|name| !name.is_empty())
+                .map_or_else(String::new, |name| format!(", column {name}"));
+            (
+                format!("Single CSV cell · record {record}{column}. The rest of the row is not shown."),
+                true,
+            )
+        }
+        _ => (
+            format!("CSV record {record} in a form this version does not recognise. It may be incomplete."),
+            true,
+        ),
+    }
+}
+fn csv_caption(ui: &mut egui::Ui, csv: &CsvEvidence, t: Tokens) {
+    let (note, incomplete) = csv_note(csv);
+    let color = if incomplete { t.warning } else { t.secondary };
+    ui.add(egui::Label::new(RichText::new(note).color(color)).wrap());
 }
 pub(super) fn retryable(r: &ReadResult) -> bool {
     matches!(

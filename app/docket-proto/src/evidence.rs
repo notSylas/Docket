@@ -19,6 +19,25 @@ pub struct EvidenceRequest {
     pub after: Option<u8>,
 }
 
+/// What a CSV passage is. Absent for other documents and from older workers,
+/// whose CSV text is then shown as ordinary evidence, never as a verified row.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CsvEvidence {
+    /// `row` (a complete record), `row_part` or `cell`; anything else is unknown.
+    pub representation: String,
+    /// Record number in the file, counting the header record.
+    pub record: u64,
+    #[serde(default)]
+    pub column_names: Vec<String>,
+    /// Cells only: the 1-based column.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub column: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub part: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parts: Option<u64>,
+}
+
 /// One passage (the cited chunk or a neighbour).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Passage {
@@ -43,6 +62,8 @@ pub struct Passage {
     pub page_end: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replaced_from: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub csv: Option<CsvEvidence>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

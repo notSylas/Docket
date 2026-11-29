@@ -54,6 +54,8 @@ class ResolvedEvidence:
     # True when the chunk is a Tier-1 provisional one (its file is keyword-only
     # so far); the answer layer may state that coverage.
     provisional: bool = False
+    # CSV chunks only: what the text is (see `csv_descriptor`).
+    csv: dict | None = None
 
 
 class ChunkNotFoundError(Exception):
@@ -85,6 +87,37 @@ def _citation_label(source_display_name: str, chunk_id: str) -> str:
 def _clean(value: object) -> str:
     """One line, with no characters that could form a citation tag."""
     return " ".join(str(value).replace("[", "(").replace("]", ")").replace("#", "").split())
+
+
+#: Bounds on the column names carried in a CSV description.
+CSV_MAX_COLUMNS = 100
+CSV_MAX_NAME_CHARS = 100
+
+
+def csv_descriptor(unit_kind: str | None, locator_json: str | None) -> dict | None:
+    """What a CSV chunk is, from its stored locator: one cell, a complete row,
+    or part of a row. A row is complete only when the parser recorded that it
+    is; anything else is reported as a part. `None` for other chunks."""
+    if unit_kind not in ("csv_row", "csv_cell"):
+        return None
+    try:
+        locator = json.loads(locator_json or "{}")
+    except ValueError:
+        return None
+    record = locator.get("record") if isinstance(locator, dict) else None
+    if not isinstance(record, int):
+        return None
+    if unit_kind == "csv_cell":
+        names = [locator.get("column_name")]
+        out: dict = {"representation": "cell", "record": record, "column": locator.get("column")}
+    else:
+        names = locator.get("column_names") or []
+        complete = locator.get("row_complete") is True
+        out = {"representation": "row" if complete else "row_part", "record": record}
+        if not complete and isinstance(locator.get("part"), int):
+            out.update(part=locator["part"], parts=locator.get("of"))
+    out["column_names"] = [str(n or "")[:CSV_MAX_NAME_CHARS] for n in names[:CSV_MAX_COLUMNS]]
+    return out
 
 
 def format_location(
@@ -141,8 +174,12 @@ def format_location(
             text += f", range {_clean(locator['range'])}"
         return text + part
     if "record" in locator:
-        return (f"Location: {_clean(file_name)} > Record {_clean(locator['record'])}, "
-                f"column {_clean(locator.get('column_name', locator.get('column')))}" + part)
+        column = locator.get("column_name", locator.get("column"))
+        where = f"Location: {_clean(file_name)} > Record {_clean(locator['record'])}"
+        if column is not None:
+            where += f", column {_clean(column)}"
+        partial = " (partial row)" if locator.get("row_complete") is False else ""
+        return where + part + partial
     if "line_start" in locator or "block" in locator:
         trail = locator.get("heading_path", [])
         text = f"Location: {_clean(file_name)}"
@@ -292,6 +329,7 @@ class EvidenceResolver:
                     context=context,
                     provisional=bool(chunk.provisional),
                     formula_regions=json.loads(evidence_version.formula_regions_json or "[]"),
+                    csv=csv_descriptor(unit.unit_kind, unit.locator_json),
                     location=format_location(
                         file_name=source_display_name,
                         heading=chunk.heading,

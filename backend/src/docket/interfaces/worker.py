@@ -250,6 +250,12 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
             return ""
         return excerpt_text(text)
 
+    def _csv(chunk_id: str) -> dict | None:
+        try:
+            return context.resolver.resolve(chunk_id).csv
+        except Exception:  # noqa: BLE001 -- an unresolvable chunk still has a label
+            return None
+
     def query_ask(params: dict, notify: Notify) -> dict:
         question = params.get("question")
         if not isinstance(question, str) or not question.strip():
@@ -339,6 +345,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
                     "excerpt": _excerpt(c.chunk_id),
                     **({"note": notes[c.chunk_id]} if c.chunk_id in notes else {}),
                     **grant_fields(c.chunk_id),
+                    **({"csv": d} if isinstance(d := _csv(c.chunk_id), dict) else {}),
                 }
                 for c in result.citations
             ],

@@ -81,6 +81,9 @@ pub struct Citation {
     /// Only for alias remaps: the chunk id the citation was resolved to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolved_chunk_id: Option<String>,
+    /// CSV citations only: what the cited text was when the answer was made.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub csv: Option<crate::evidence::CsvEvidence>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

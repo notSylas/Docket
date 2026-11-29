@@ -136,6 +136,7 @@ fn library_navigation_invalidates_inspector_without_losing_answer_or_draft() {
         source_id: None,
         evidence_version_id: None,
         resolved_chunk_id: None,
+        csv: None,
     };
     a.open_inspector(0, 0, citation, egui::Id::unique("origin"));
     let draft = a.input.clone();

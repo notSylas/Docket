@@ -12,6 +12,7 @@ fn cite(id: &str) -> Citation {
         source_id: None,
         evidence_version_id: None,
         resolved_chunk_id: None,
+        csv: None,
     }
 }
 fn ok() -> EvidenceOk {
@@ -314,4 +315,77 @@ fn a_reply_for_another_passage_source_or_version_is_never_shown() {
         read(cite("PREVIEW_ID"), replaced),
         Ok(EvidenceResponse::Ok(_))
     ));
+}
+
+#[test]
+fn csv_passages_say_whether_they_are_a_row_a_part_or_a_cell() {
+    use crate::evidence::ReadError;
+    use docket_proto::evidence::CsvEvidence;
+    let csv = |representation: &str, part: Option<u64>| CsvEvidence {
+        representation: representation.into(),
+        record: 4,
+        column_names: vec!["units".into()],
+        column: None,
+        part,
+        parts: part.map(|_| 16),
+    };
+    let (row, incomplete) = inspector::csv_note(&csv("row", None));
+    assert!(row.contains("record 4") && row.contains("complete row") && !incomplete);
+    for (descriptor, words) in [
+        (
+            csv("row_part", Some(2)),
+            "part 2 of 16. This is not the whole record",
+        ),
+        (csv("cell", None), "Single CSV cell"),
+        (csv("something_new", None), "does not recognise"),
+    ] {
+        let (note, incomplete) = inspector::csv_note(&descriptor);
+        assert!(note.contains(words) && incomplete, "{note}");
+    }
+    // A part is never badged as a plain verified read.
+    let mut reply = ok();
+    reply.excerpt_matches_current_text = Some(true);
+    reply.passage.csv = Some(csv("row_part", Some(2)));
+    let tokens = crate::theme::Theme::default().tokens();
+    let state = Load::Read(Ok(EvidenceResponse::Ok(Box::new(reply.clone()))));
+    assert_eq!(
+        inspector::verification_badge(&state, tokens).0,
+        "Stored passage read · partial row only"
+    );
+    // The citation's CSV description must be met by the reply.
+    let check = |cited: Option<CsvEvidence>, got: Option<CsvEvidence>| {
+        let mut reply = ok();
+        reply.passage.csv = got;
+        let citation = Citation {
+            csv: cited,
+            ..cite("INTERNAL_CHUNK")
+        };
+        inspector::checked_for(&citation, Ok(EvidenceResponse::Ok(Box::new(reply))))
+    };
+    assert!(check(Some(csv("row", None)), Some(csv("row", None))).is_ok());
+    assert!(check(None, None).is_ok()); // older worker: ordinary evidence
+    for got in [
+        None,
+        Some(csv("cell", None)),
+        Some(csv("row_part", Some(2))),
+    ] {
+        assert_eq!(
+            check(Some(csv("row", None)), got),
+            Err(ReadError::InvalidResponse)
+        );
+    }
+    let mut other_record = csv("row", None);
+    other_record.record = 5;
+    assert_eq!(
+        check(Some(csv("row", None)), Some(other_record)),
+        Err(ReadError::InvalidResponse)
+    );
+}
+#[test]
+fn csv_description_survives_the_wire() {
+    let json = r#"{"label":"[a]","source_display_name":"a.csv","chunk_id":"c","csv":{"representation":"row_part","record":2,"column_names":["a","a"],"part":1,"parts":3}}"#;
+    let citation: Citation = serde_json::from_str(json).unwrap();
+    let round: Citation = serde_json::from_str(&serde_json::to_string(&citation).unwrap()).unwrap();
+    assert_eq!(round, citation);
+    assert_eq!(round.csv.unwrap().column_names, ["a", "a"]);
 }
