@@ -1,12 +1,26 @@
-# Known limitations (developer preview)
+# Known limitations (Developer Preview 3, internal)
 
-- Ollama and its two models are prerequisites and are not bundled.
-- Ubuntu 24.04 x86_64 only; X11/Wayland desktop required. No installer UI, no desktop launcher entry, no auto-update, no code signing.
-- CPU-only PyTorch and Torchvision are bundled. Document analysis runs on CPU; Ollama is a separate prerequisite.
-- Human keyboard-only and screen-reader validation has NOT been performed (automated keyboard/accessibility-tree checks only).
-- Native file picker is an in-app browser; folders cannot be dropped.
-- Document selection is not saved across restarts; at most 50 documents per question; document list pages are 50.
+## Check answers against the source
+- Answers can be wrong or incomplete even when they carry a citation that opens correctly. In testing on public contracts about 7 of 10 answers were correct, including some confidently wrong ones. Open the cited passage and read it.
+- Clauses in long documents are sometimes not found, so Docket says it does not know.
+- CSV files are indexed one cell at a time: questions that need two values from one row usually fail. Large CSV files are slow and memory-hungry (20,000 rows took about 14 minutes and 9 GB).
+- Tables that continue onto another PDF page lose their column headings.
 - Comparison completeness is a lexical/numeric check with one repair attempt; it can miss meaning errors and can over- or under-flag.
-- Import copies files into Docket's folder; no per-document delete/retry buttons.
-- Large PDFs/scans are slow on CPU (analysis models run in-process).
+
+## Managing documents
+- Imported documents cannot be removed or revoked.
+- Importing a revised file adds a second document named "name (2)"; both stay current.
+- Documents imported with an earlier preview keep their old PDF page numbers. Re-importing an unchanged file does not read it again, and `--rechunk` does not select it. Use a new library folder to get corrected pages.
+- Import copies files into Docket's folder; no per-document delete or retry buttons. Document selection is not saved across restarts; at most 50 documents per question; document list pages are 50.
+- Evidence for answers older than the last 16 questions cannot be re-read; the saved excerpt is shown.
+
+## Resources and formats
+- Very large PDFs need several GB of memory. With little free memory PDFs are parsed one at a time, which is slower, and a PDF that crashes or hangs the parser can then stop the rest of that import.
+- Large PDFs and scans are slow on CPU. .rtf and legacy Office files need LibreOffice.
+
+## Platform
+- Ollama and its two models are prerequisites and are not bundled.
+- Ubuntu 24.04 x86_64 only; X11/Wayland desktop required. No installer UI, desktop menu entry, auto-update or code signing.
+- Human keyboard-only and screen-reader validation has NOT been performed (automated checks only).
+- The native file picker is an in-app browser; folders cannot be dropped.
 - Not security-audited for untrusted multi-user machines: the local service listens only on a user-private Unix socket.
