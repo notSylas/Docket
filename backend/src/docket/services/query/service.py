@@ -1211,6 +1211,11 @@ class QueryService:
                 if self._settings.retrieval_pool_k is not None
                 else {}
             ),
+            **(
+                {"vector_reserve": self._settings.retrieval_vector_reserve}
+                if self._settings.retrieval_vector_reserve
+                else {}
+            ),
         )
 
     def _get_workbook_reader(self) -> WorkbookReader:

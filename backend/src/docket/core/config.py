@@ -214,6 +214,11 @@ class Settings(BaseSettings):
     # (experiment E4: pool 30 / send 12 raises all-spans recall).
     retrieval_pool_k: int | None = 30
 
+    # Places among the passages sent that are held for the best semantic hits
+    # (env DOCKET_RETRIEVAL_VECTOR_RESERVE). 0 (default) is plain fusion.
+    # Experimental: improves passage recall; answer quality not yet established.
+    retrieval_vector_reserve: int = 0
+
     # Qwen3-Embedding recommended query format, applied to QUERY embeddings
     # only (documents unchanged, no reindex). Env DOCKET_EMBED_QUERY_INSTRUCT.
     embed_query_instruct: bool = False

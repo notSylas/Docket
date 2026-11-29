@@ -53,6 +53,7 @@ def make_search_knowledge_tool(
     extra_queries_provider: Callable[[], list[str] | None] | None = None,
     scope_provider: Callable[[], list[str] | None] | None = None,
     pool_k: int | None = None,
+    vector_reserve: int = 0,
 ) -> BaseTool:
     """Build a `search_knowledge` tool bound to a specific engine/table/gateway.
 
@@ -97,6 +98,7 @@ def make_search_knowledge_tool(
             **({"extra_queries": list(extra)} if extra else {}),
             **({"scope_version_ids": list(scope)} if scope is not None else {}),
             **({"pool_k": pool_k} if pool_k is not None else {}),
+            **({"vector_reserve": vector_reserve} if vector_reserve else {}),
         )
         return json.dumps({"results": [{"chunk_id": rc.chunk_id, "score": rc.score} for rc in ranked]})
 

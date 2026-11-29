@@ -256,6 +256,7 @@ def build_investigation_agent(
         page_table=page_table, extra_queries_provider=extra_queries_provider,
         scope_provider=scope_provider,
         pool_k=settings.retrieval_pool_k,
+        vector_reserve=settings.retrieval_vector_reserve,
     )
     read_evidence = make_read_evidence_tool(resolver=resolver, boundary_provider=boundary_provider)
     reader = WorkbookReader(

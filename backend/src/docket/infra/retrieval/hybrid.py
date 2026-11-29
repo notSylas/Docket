@@ -657,6 +657,7 @@ def hybrid_search(
     extra_queries: list[str] | None = None,
     scope_version_ids: list[str] | None = None,
     pool_k: int | None = None,
+    vector_reserve: int = 0,
 ) -> list[RankedChunk]:
     """Run lexical and semantic search (each requesting `top_k` results) and
     fuse them via Reciprocal Rank Fusion, returning the top `top_k` fused
@@ -692,7 +693,13 @@ def hybrid_search(
 
     `pool_k` (default `None`) decouples the per-leg request size from the fused
     cut: when given, every leg requests `pool_k` results and the RRF-fused list
-    is still cut to `top_k`. `None` keeps every leg at `top_k` (unchanged)."""
+    is still cut to `top_k`. `None` keeps every leg at `top_k` (unchanged).
+
+    `vector_reserve` (default 0, off) holds that many of the `top_k` places for
+    the best semantic hits the first `top_k - vector_reserve` fused results do
+    not already include. Without it a passage only the semantic leg finds can
+    be pushed out by passages that both legs rank moderately, e.g. every passage
+    repeating the party names a question mentions."""
     leg_k = pool_k if pool_k is not None else top_k
     scope_kw: dict[str, Any] = (
         {"scope_version_ids": list(scope_version_ids)} if scope_version_ids is not None else {}
@@ -702,15 +709,37 @@ def hybrid_search(
         if extra.strip() and extra.strip() not in {q.strip() for q in queries}:
             queries.append(extra)
     ranked_lists: list[list[str]] = []
+    vector_lists: list[list[str]] = []
     for q in queries:
         ranked_lists.append(fts_search(engine, q, leg_k, **scope_kw))
-        ranked_lists.append(vector_search(table, engine, gateway, q, leg_k, manifest_guard, **scope_kw))
+        vector_lists.append(vector_search(table, engine, gateway, q, leg_k, manifest_guard, **scope_kw))
+        ranked_lists.append(vector_lists[-1])
         if page_table is not None:
             ranked_lists.append(
                 visual_search(page_table, engine, gateway, q, leg_k, manifest_guard, **scope_kw)
             )
-    fused = reciprocal_rank_fusion(ranked_lists)[:top_k]
-    return flag_provisional(engine, fused)
+    fused = reciprocal_rank_fusion(ranked_lists)
+    return flag_provisional(engine, _cut(fused, vector_lists, top_k, vector_reserve))
+
+
+def _cut(
+    fused: list[RankedChunk], vector_lists: list[list[str]], top_k: int, vector_reserve: int
+) -> list[RankedChunk]:
+    """The first `top_k` fused results, with the last `vector_reserve` places
+    given to the best semantic hits not already among those before them."""
+    if vector_reserve <= 0:
+        return fused[:top_k]
+    kept = [rc.chunk_id for rc in fused[: max(top_k - vector_reserve, 0)]]
+    # Each query's best hit before any query's second best; fused order fills
+    # whatever the semantic lists cannot.
+    by_rank = [ids[i] for i in range(max(map(len, vector_lists), default=0)) for ids in vector_lists if i < len(ids)]
+    for chunk_id in [*by_rank, *(rc.chunk_id for rc in fused)]:
+        if len(kept) >= top_k:
+            break
+        if chunk_id not in kept:
+            kept.append(chunk_id)
+    found = {rc.chunk_id: rc for rc in fused}
+    return [found[chunk_id] for chunk_id in kept]
 
 
 _PROVISIONAL_SQL = text(
