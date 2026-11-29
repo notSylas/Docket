@@ -9,6 +9,7 @@ first use, ~seconds) but still fully local and deterministic.
 from __future__ import annotations
 
 import re
+import types
 from pathlib import Path
 
 import pytest
@@ -432,3 +433,102 @@ def test_skip_ocr_flag_selects_no_ocr_converter(tmp_path):
     parser._skip_ocr_with_text_layer = False
     parser.parse("s", text_pdf)
     assert used[-1] == ("ocr", "t.pdf")
+
+
+def _paged_document():
+    """A real DoclingDocument: short heading and line on page 1, a table alone on
+    page 2, only short lines on page 3, prose on page 5 (page 4 has nothing)."""
+    from docling_core.types.doc import (
+        BoundingBox, DocItemLabel, DoclingDocument, ProvenanceItem, Size, TableCell, TableData,
+    )
+
+    document = DoclingDocument(name="paged")
+    for number in range(1, 6):
+        document.add_page(page_no=number, size=Size(width=612, height=792))
+
+    def at(page, length=1):
+        return ProvenanceItem(page_no=page, bbox=BoundingBox(l=0, t=0, r=1, b=1), charspan=(0, length))
+
+    document.add_heading(text="Parts", level=1, prov=at(1))
+    document.add_text(label=DocItemLabel.PARAGRAPH, text="Stock: 4", prov=at(1))
+    rows = [["Part", "Stock"], ["FV-4088", "36"]]
+    cells = [
+        TableCell(text=value, start_row_offset_idx=r, end_row_offset_idx=r + 1,
+                  start_col_offset_idx=c, end_col_offset_idx=c + 1)
+        for r, row in enumerate(rows) for c, value in enumerate(row)
+    ]
+    document.add_table(data=TableData(table_cells=cells, num_rows=2, num_cols=2), prov=at(2))
+    document.add_heading(text="Vote", level=1, prov=at(3))
+    document.add_text(label=DocItemLabel.PARAGRAPH, text="7 for, 2 against", prov=at(3))
+    document.add_heading(text="Next", level=1, prov=at(5))
+    document.add_text(label=DocItemLabel.PARAGRAPH, text="The next meeting is on 30 June.", prov=at(5))
+    return document
+
+
+def test_paged_markdown_records_the_page_of_first_page_text_tables_and_short_lines():
+    from docket.core.config import settings
+    from docket.infra.parsing.chunker import chunk_document
+    from docket.infra.parsing.docling_wrapper import _paged_markdown
+    from docket.infra.parsing.recipes import docling_recipe
+
+    document = _paged_document()
+    annotated = _paged_markdown(document)
+    assert re.findall(r"<!--PAGE:(\d+)-->", annotated) == ["1", "2", "3", "5"]
+    # Only markers are added: the words are those of the plain export.
+    assert re.sub(r"<!--PAGE:\d+-->", " ", annotated).split() == document.export_to_markdown().split()
+
+    _, chunks = chunk_document(annotated, docling_recipe(settings, "docling", "test"))
+    pages = {word: (c.page_start, c.page_end) for word in ("Stock: 4", "FV-4088", "7 for", "30 June") for c in chunks if word in c.text}
+    assert pages["Stock: 4"][0] == 1
+    assert pages["FV-4088"][1] == 2
+    assert pages["7 for"] == (3, 3)
+    assert pages["30 June"] == (5, 5)
+
+
+def test_paged_markdown_is_unavailable_without_page_information():
+    from docket.infra.parsing.docling_wrapper import _paged_markdown
+
+    assert _paged_markdown(types.SimpleNamespace(texts=[])) is None
+    from docling_core.types.doc import DoclingDocument
+
+    assert _paged_markdown(DoclingDocument(name="empty")) is None
+
+
+def test_parse_uses_the_exporters_page_breaks(tmp_path):
+    from docket.infra.parsing.docling_wrapper import DoclingParser
+
+    pdf = tmp_path / "parts.pdf"
+    pdf.write_bytes(b"%PDF-1.4\n")
+    parser = object.__new__(DoclingParser)
+    result = types.SimpleNamespace(document=_paged_document())
+    parser._converter = types.SimpleNamespace(convert=lambda path, **_: result)
+    parser._parser_name, parser._parser_version = "docling", "test"
+    parser._generate_page_images = False
+
+    marked = parser.parse("s", pdf).text_with_page_markers
+    # Nothing here is long enough to anchor by text, and one page is only a table.
+    assert re.findall(r"<!--PAGE:(\d+)-->", marked) == ["1", "2", "3", "5"]
+
+
+def test_paged_markdown_marks_where_a_paragraph_runs_onto_the_next_page():
+    from docling_core.types.doc import BoundingBox, DocItemLabel, DoclingDocument, ProvenanceItem, Size
+
+    from docket.core.config import settings
+    from docket.infra.parsing.chunker import chunk_document
+    from docket.infra.parsing.docling_wrapper import _paged_markdown
+    from docket.infra.parsing.recipes import docling_recipe
+
+    first = "Each Party will notify the other of its members. "
+    second = "The committee meets quarterly and decides by consensus."
+    document = DoclingDocument(name="span")
+    for number in (1, 2):
+        document.add_page(page_no=number, size=Size(width=612, height=792))
+    box = BoundingBox(l=0, t=0, r=1, b=1)
+    item = document.add_text(label=DocItemLabel.PARAGRAPH, text=first + second,
+                             prov=ProvenanceItem(page_no=1, bbox=box, charspan=(0, len(first) - 1)))
+    item.prov.append(ProvenanceItem(page_no=2, bbox=box, charspan=(len(first), len(first + second))))
+
+    annotated = _paged_markdown(document)
+    assert f"members. <!--PAGE:2-->The committee" in annotated
+    _, chunks = chunk_document(annotated, docling_recipe(settings, "docling", "test"))
+    assert [(c.text, c.page_start, c.page_end) for c in chunks] == [(first + second, 1, 2)]

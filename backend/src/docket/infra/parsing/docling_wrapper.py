@@ -251,6 +251,75 @@ def _insert_page_markers(markdown: str, document: object) -> str:
     return result
 
 
+_PAGE_BREAK = "<!--DOCKET-PAGE-BREAK-->"
+#: Words used to find where a paragraph starts, or resumes on a later page.
+_CONTINUATION_WORDS = 8
+
+
+def _mark_continuations(part: str, item: object) -> str:
+    """Add a page marker inside ``part`` where ``item`` (one paragraph) runs on
+    to a later page, using the character offsets Docling records per page. A
+    place that cannot be found exactly is left unmarked."""
+    text = getattr(item, "text", "") or ""
+    provenance = item.prov
+
+    def find(offset: int, after: int) -> re.Match[str] | None:
+        words = " ".join(text[offset:].split()[:_CONTINUATION_WORDS])
+        return _anchor_pattern(words).search(part, after) if words else None
+
+    start = find(0, 0)
+    position = start.start() if start else 0
+    page = provenance[0].page_no
+    for span in provenance[1:]:
+        offsets = getattr(span, "charspan", None)
+        if span.page_no <= page or not offsets or not 0 < offsets[0] < len(text):
+            continue
+        match = find(offsets[0], position + 1)
+        if match is None:
+            continue
+        marker = _page_marker(span.page_no)
+        part = part[: match.start()] + marker + part[match.start():]
+        position, page = match.start() + len(marker), span.page_no
+    return part
+
+
+
+def _paged_markdown(document: object) -> str | None:
+    """The markdown export with a ``<!--PAGE:N-->`` line before the content of
+    each page, built from Docling's own page breaks. Unlike matching item text
+    (``_insert_page_markers``), this also covers the first page, tables, and
+    pages holding only short lines.
+
+    The exporter starts a new page whenever the next item's page number is
+    higher than any before it; the same walk over the items gives the numbers of
+    those pages. Returns ``None`` (the caller falls back) when the document has
+    no page information or the two do not line up."""
+    iterate = getattr(document, "iterate_items", None)
+    if iterate is None:
+        return None
+    pages: list[int] = []
+    spanning: list[tuple[int, object]] = []  # (index of its first page, item)
+    for item, _level in iterate(with_groups=True):
+        provenance = getattr(item, "prov", None)
+        page_no = getattr(provenance[0], "page_no", None) if provenance else None
+        if page_no is None:
+            continue
+        if not pages or page_no > pages[-1]:
+            pages.append(page_no)
+        if len(provenance) > 1 and page_no in pages:
+            spanning.append((pages.index(page_no), item))
+    if not pages:
+        return None
+    parts = document.export_to_markdown(page_break_placeholder=_PAGE_BREAK).split(_PAGE_BREAK)
+    if len(parts) != len(pages):
+        return None
+    for index, item in spanning:
+        parts[index] = _mark_continuations(parts[index], item)
+    return "\n\n".join(
+        f"{_page_marker(page_no)}\n\n{part.strip(chr(10))}" for page_no, part in zip(pages, parts)
+    )
+
+
 def pdf_has_text_layer(path, *, min_chars: int = 40, min_fraction: float = 0.9) -> bool:
     """True when at least `min_fraction` of the PDF's pages carry a real text
     layer (>= `min_chars` extractable characters). Any failure (pypdfium2
@@ -371,7 +440,9 @@ class DoclingParser:
             # before (unaffected by marker insertion): no regression for
             # any existing caller.
             text = unescape_markdown(markdown)
-            annotated_markdown = _insert_page_markers(markdown, result.document)
+            annotated_markdown = _paged_markdown(result.document)
+            if annotated_markdown is None:
+                annotated_markdown = _insert_page_markers(markdown, result.document)
             text_with_page_markers = unescape_markdown(annotated_markdown)
             formula_regions = _formula_regions(result.document)
             page_images = _page_images(result.document) if getattr(self, "_generate_page_images", True) else {}
