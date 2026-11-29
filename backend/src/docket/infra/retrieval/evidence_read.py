@@ -80,7 +80,9 @@ def _basename(path: str | None) -> str:
 
 
 def _normalise(text: str) -> str:
-    return " ".join(str(text).split())[:EXCERPT_CHARS]
+    # The excerpt was cut before this normalisation, so a cut that fell on a space
+    # has already lost it; drop it from the stored text too.
+    return " ".join(str(text).split())[:EXCERPT_CHARS].rstrip()
 
 
 def _cut(text: str, limit: int) -> tuple[str, bool]:

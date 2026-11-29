@@ -339,6 +339,19 @@ def test_excerpt_consistency(lib):
     assert ok(lib, ids[0], [ver], answer_excerpt=None)["excerpt_matches_current_text"] is None
 
 
+@pytest.mark.parametrize("shift", range(8))
+def test_excerpt_of_unchanged_text_matches_wherever_the_cut_falls(lib, shift):
+    # Lines, blank lines and runs of spaces, with the 400-character cut moved across
+    # a word, a space and a line break.
+    text = "x" * shift + "\n\n## Survey   Birch\n" + "Western field note: see  table.\n\n" * 30
+    _, ver, ids = seed(lib, texts=(text,))
+    excerpt = worker.excerpt_text(text)
+    assert ok(lib, ids[0], [ver], answer_excerpt=excerpt)["excerpt_matches_current_text"] is True
+    changed = excerpt.replace("Birch", "Alder")
+    assert ok(lib, ids[0], [ver], answer_excerpt=changed)["excerpt_matches_current_text"] is False
+    assert ok(lib, ids[0], [ver], answer_excerpt=excerpt[:-40])["excerpt_matches_current_text"] is False
+
+
 def test_malformed_requests(lib):
     _, ver, ids = seed(lib)
     good = {"chunk_id": ids[0], "allowed_version_ids": [ver]}
