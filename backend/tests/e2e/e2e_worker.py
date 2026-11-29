@@ -168,7 +168,7 @@ def main() -> None:
     context = AppContext()  # real settings from DOCKET_DATA_DIR, real alembic migration
     context.__dict__["vector_writer"] = SimpleNamespace(table="STUB")  # no LanceDB
     pidfile = os.environ.get("E2E_PIDFILE")
-    if pidfile:
+    if pidfile and not sys.argv[1:]:  # not the daemon's one-off `import-run` calls
         with open(pidfile, "w") as f:
             f.write(str(os.getpid()))
 
