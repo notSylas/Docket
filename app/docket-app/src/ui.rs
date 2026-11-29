@@ -391,6 +391,7 @@ impl DocketApp {
             Event::Evidence { generation, result } => {
                 if let Some(i) = &mut self.inspector {
                     if generation == i.generation && matches!(i.state, Load::Loading) {
+                        let result = inspector::checked_for(&i.citation, result);
                         let recheck = matches!(
                             result,
                             Ok(docket_proto::evidence::EvidenceResponse::Unsupported

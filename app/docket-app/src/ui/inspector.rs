@@ -285,6 +285,33 @@ pub(super) fn readable_passage(text: &str, heading: Option<&str>) -> String {
     }
 }
 
+/// A reply is shown only when its passage is the one this citation names: the
+/// cited chunk (or the one the service resolved or replaced it with), from the
+/// citation's source and document version. The service enforces this too; a
+/// reply that does not match is never presented as the cited evidence.
+pub(super) fn checked_for(citation: &Citation, result: ReadResult) -> ReadResult {
+    let Ok(EvidenceResponse::Ok(ok)) = &result else {
+        return result;
+    };
+    let passage = &ok.passage;
+    let cited =
+        |id: &str| id == citation.chunk_id || citation.resolved_chunk_id.as_deref() == Some(id);
+    let same_chunk =
+        cited(&passage.chunk_id) || passage.replaced_from.as_deref().is_some_and(cited);
+    let same_source = citation
+        .source_id
+        .as_ref()
+        .is_none_or(|id| *id == passage.source_id);
+    let same_version = citation
+        .evidence_version_id
+        .as_ref()
+        .is_none_or(|id| *id == passage.evidence_version_id);
+    if same_chunk && same_source && same_version {
+        result
+    } else {
+        Err(ReadError::InvalidResponse)
+    }
+}
 pub(super) fn retryable(r: &ReadResult) -> bool {
     matches!(
         r,
