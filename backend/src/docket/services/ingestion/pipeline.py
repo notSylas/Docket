@@ -178,7 +178,9 @@ from docket.infra.parsing.recipes import (
     FAMILY_PPTX,
     FAMILY_XLSX,
     FAMILY_TEXT,
+    FAMILY_CSV,
     FAMILY_MAIL,
+    csv_recipe as build_csv_recipe,
     mail_recipe as build_mail_recipe,
     ChunkRecipe,
     pptx_recipe as build_pptx_recipe,
@@ -435,6 +437,8 @@ class IngestionPipeline:
                 self._settings, self._mail_parser.parser_name, self._mail_parser.parser_version),
             FAMILY_TEXT: text_recipe or build_text_recipe(
                 self._settings, self._text_parser.parser_name, self._text_parser.parser_version),
+            FAMILY_CSV: build_csv_recipe(
+                self._settings, self._text_parser.parser_name, self._text_parser.parser_version),
             FAMILY_DOCLING: chunk_recipe,
             FAMILY_XLSX: xlsx_recipe
             if xlsx_recipe is not None
@@ -650,7 +654,7 @@ class IngestionPipeline:
     def _parse_for_family(self, family: str, source_id: str, path: Path):
         if family == FAMILY_MAIL:
             return self._mail_parser.parse(source_id, path)
-        if family == FAMILY_TEXT:
+        if family in (FAMILY_TEXT, FAMILY_CSV):
             return self._text_parser.parse(source_id, path)
         if family == FAMILY_XLSX:
             return self._parse_file(self._xlsx_parser.parse, source_id, path)
@@ -669,7 +673,7 @@ class IngestionPipeline:
             manifest = store.read_manifest(original_hash)
             manifest["mail"] = {"messages_read": len(parsed.messages), "partial_notice": parsed.notice, "decoded_text_version": 1}
             store.write_manifest(original_hash, manifest)
-        elif family == FAMILY_TEXT:
+        elif family in (FAMILY_TEXT, FAMILY_CSV):
             # The version's original-object manifest also records decoding
             # for empty documents, which have no evidence-unit locators.
             import hashlib
@@ -1040,7 +1044,7 @@ class IngestionPipeline:
             return FileIngestResult(path=path, status="unchanged")
         try:
             parsed = self._text_parser.parse(source_id, path)
-            records = self._chunk_and_index_version(FAMILY_TEXT, source_id, version.id, parsed)
+            records = self._chunk_and_index_version(recipe_family(str(path)), source_id, version.id, parsed)
         except Exception as exc:
             self._evidence_manager.mark_version_status(
                 version.id, VersionStatus.FAILED, failure_reason=condense_error(exc))
@@ -1090,6 +1094,7 @@ class IngestionPipeline:
         return {
             FAMILY_MAIL: self._mail_parser,
             FAMILY_TEXT: self._text_parser,
+            FAMILY_CSV: self._text_parser,
             FAMILY_XLSX: self._xlsx_parser,
             FAMILY_PPTX: self._pptx_parser,
         }.get(family, self._parser)
@@ -1169,7 +1174,7 @@ class IngestionPipeline:
         else:
             parsed = None
             recipe = self._recipes[family]
-        if family == FAMILY_TEXT:
+        if family in (FAMILY_TEXT, FAMILY_CSV):
             check_file_signature(path)
         parser = self._family_parser(family)
         snapshot = self._mail_parser.snapshot(path) if family == FAMILY_MAIL else None

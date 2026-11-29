@@ -50,6 +50,10 @@ FAMILY_DOCLING = "docling"
 FAMILY_XLSX = "xlsx"
 FAMILY_PPTX = "pptx"
 FAMILY_TEXT = "text"
+# CSV rows are indexed one per record. A family of its own, so the change never
+# reports plain text, Markdown or HTML as stale.
+FAMILY_CSV = "csv"
+CSV_SPLITTER = "csv_row_v1"
 FAMILY_MAIL = "mail"
 
 
@@ -61,6 +65,8 @@ def recipe_family(file_path: str | None) -> str:
 
     if suffix in {".eml", ".mbox"}:
         return FAMILY_MAIL
+    if suffix == ".csv":
+        return FAMILY_CSV
     if suffix in TEXT_EXTENSIONS:
         return FAMILY_TEXT
     if suffix in {".xlsx", ".xls"}:
@@ -113,6 +119,14 @@ def text_recipe(settings, parser_name: str, parser_version: str) -> ChunkRecipe:
 
     return ChunkRecipe(0, 0,
         f"text_exact_v1:max_tokens={settings.chunk_max_tokens}:decoded_v={DECODED_TEXT_VERSION}",
+        parser_name, parser_version)
+
+
+def csv_recipe(settings, parser_name: str, parser_version: str) -> ChunkRecipe:
+    from docket.infra.parsing.text_family import DECODED_TEXT_VERSION
+
+    return ChunkRecipe(0, 0,
+        f"{CSV_SPLITTER}:max_tokens={settings.chunk_max_tokens}:decoded_v={DECODED_TEXT_VERSION}",
         parser_name, parser_version)
 
 

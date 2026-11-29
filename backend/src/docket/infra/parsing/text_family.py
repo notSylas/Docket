@@ -126,12 +126,43 @@ def _lines(text: str, markdown: bool) -> list[TextBlock]:
     return blocks
 
 
+class _RecordLines:
+    """Line iterator that remembers the physical lines `csv.reader` consumed for
+    the current record, so a record's raw text (quotes, delimiters and embedded
+    newlines exactly as written) can be recovered."""
+
+    def __init__(self, text: str):
+        self._lines = iter(io.StringIO(text, newline=""))
+        self.taken: list[str] = []
+
+    def __iter__(self):
+        return self
+
+    def __next__(self) -> str:
+        line = next(self._lines)
+        self.taken.append(line)
+        return line
+
+    def take(self) -> str:
+        raw = "".join(self.taken).rstrip("\r\n")
+        self.taken.clear()
+        return raw
+
+
 def _csv_blocks(text: str, *, has_header: bool | None = None) -> list[TextBlock]:
+    """One block per data record (a "row"), not one per cell: a cell alone
+    carries neither its column nor its row. The block text is the header record
+    followed by the record, both exactly as written; a headerless file has just
+    the record. The locator keeps the record number (header included), the
+    column names and where the record starts within the block."""
     try:
         dialect = csv.Sniffer().sniff(text[:65536], delimiters=",;\t|")
     except csv.Error:
         dialect = csv.excel
-    rows = list(csv.reader(io.StringIO(text, newline=""), dialect, strict=True))
+    lines = _RecordLines(text)
+    rows: list[tuple[list[str], str]] = []
+    for row in csv.reader(lines, dialect, strict=True):
+        rows.append((row, lines.take()))
     if not rows:
         return []
     if has_header is None:
@@ -142,21 +173,53 @@ def _csv_blocks(text: str, *, has_header: bool | None = None) -> list[TextBlock]
         # All-text, rectangular CSV is ambiguous: use named first-row
         # columns, recording the decision. Callers can explicitly opt out.
         if not has_header and len(rows) > 1:
-            has_header = all(c.strip() and not re.fullmatch(r"[+\-\d., ]+", c) for c in rows[0])
-    headers = rows[0] if has_header else []
+            has_header = all(c.strip() and not re.fullmatch(r"[+\-\d., ]+", c) for c in rows[0][0])
+    headers, header_raw = rows[0] if has_header else ([], "")
+    names = [h.strip() for h in headers]
     blocks = []
-    for record, row in enumerate(rows, 1):
-        for column, value in enumerate(row, 1):
-            if not value.strip():
-                continue
-            name = headers[column - 1] if column <= len(headers) and headers[column - 1] else f"Column {column}"
-            blocks.append(TextBlock(value, {
-                "record": record, "column": column, "column_name": name,
-                "delimiter": dialect.delimiter, "has_header": bool(has_header),
-                "is_header": bool(has_header and record == 1),
-                "heading_path": [f"Record {record}", name],
-            }, "csv_cell"))
+    for record, (row, raw) in enumerate(rows, 1):
+        if not any(v.strip() for v in row):
+            continue
+        is_header = bool(has_header and record == 1)
+        if is_header and len(rows) > 1:
+            continue  # the header is repeated inside every record block
+        prefix = f"{header_raw}\n" if has_header and not is_header else ""
+        blocks.append(TextBlock(prefix + raw, {
+            "record": record, "column_names": names, "delimiter": dialect.delimiter,
+            "has_header": bool(has_header), "is_header": is_header,
+            "heading_path": [f"Record {record}"], "record_offset": len(prefix),
+        }, "csv_row"))
     return blocks
+
+
+def _csv_row_parts(block: TextBlock, counter, cap: int) -> list[tuple[str, dict]]:
+    """``(text, locator extras)`` for one record: the whole row when it fits,
+    otherwise parts that each say they are partial. Every part repeats the header
+    when the header takes at most half the budget."""
+    offset = block.locator["record_offset"]
+    if counter.count(block.text) <= cap:
+        return [(block.text, {"row_complete": True})]
+    header, record = block.text[:offset], block.text[offset:]
+    prefix = header if header and counter.count(header) <= cap // 2 else ""
+    room = max(1, cap - counter.count(prefix)) if prefix else cap
+    pieces, start = [], 0
+    while start < len(record):
+        end = _longest_fit(record, start, counter, room)
+        while end - start > 1 and counter.count(prefix + record[start:end]) > cap:
+            end = start + max(1, (end - start) * 9 // 10)
+        if end < len(record):
+            boundary = max(record.rfind(mark, start, end) for mark in ("\n", " ", block.locator["delimiter"]))
+            if boundary > start:
+                end = boundary + 1
+        pieces.append((start, end))
+        start = end
+    return [
+        (prefix + record[a:b], {
+            "row_complete": False, "part": number, "of": len(pieces),
+            "header_repeated": bool(prefix), "record_char_start": a, "record_char_end": b,
+        })
+        for number, (a, b) in enumerate(pieces, 1)
+    ]
 
 
 class _VisibleHTML(HTMLParser):
@@ -278,6 +341,16 @@ def chunk_text(parsed: ParsedText, *, counter=None, max_tokens: int | None = Non
     cap = max_tokens or settings.chunk_max_tokens
     units, chunks = [], []
     for block in parsed.blocks:
+        if block.kind == "csv_row":
+            base = {k: v for k, v in block.locator.items() if k != "record_offset"}
+            heading = base["heading_path"][-1]
+            for text, extras in _csv_row_parts(block, counter, cap):
+                digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+                index = len(units)
+                units.append(EvidenceUnitDraft(index, heading, text, digest, unit_kind=block.kind,
+                             locator_json=json.dumps({**base, **extras}, sort_keys=True)))
+                chunks.append(ChunkDraft(index, index, heading, text, digest))
+            continue
         start = 0
         lines_before = 0  # newlines in block.text[:start]
         while start < len(block.text):
