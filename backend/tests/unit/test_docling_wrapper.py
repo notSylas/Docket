@@ -29,6 +29,15 @@ def parser() -> DoclingParser:
     return DoclingParser()
 
 
+def test_pdf_page_queue_is_bounded(parser: DoclingParser) -> None:
+    from docling.datamodel.base_models import InputFormat
+
+    from docket.infra.parsing.docling_wrapper import PDF_PAGE_QUEUE
+
+    options = parser._converter.format_to_options[InputFormat.PDF].pipeline_options
+    assert options.queue_max_size == PDF_PAGE_QUEUE <= 16
+
+
 def test_parse_directory_raises_parse_error_not_raw_docling_exception(
     parser: DoclingParser, tmp_path: Path
 ) -> None:

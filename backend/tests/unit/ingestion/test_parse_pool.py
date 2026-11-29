@@ -235,3 +235,38 @@ def test_close_while_worker_busy(tmp_path):
     p.close()
     assert time.time() - t0 < 20
     assert not _children()
+
+
+@pytest.mark.parametrize("available_gib,limit,expected", [
+    (30, None, 4), (22, None, 4), (16, None, 3), (11, None, 2), (6, None, 1), (1, None, 1),
+    (30, (10, 1), 1), (30, (16, 2), 2), (30, ("max", 1), 4),
+])
+def test_default_workers_follow_available_memory_and_cgroup_limit(
+    tmp_path, monkeypatch, available_gib, limit, expected
+):
+    from docket.core import config
+
+    meminfo = tmp_path / "meminfo"
+    meminfo.write_text(f"MemTotal: 99999999 kB\nMemAvailable: {available_gib * 1024 * 1024} kB\n")
+    if limit:
+        maximum, used = limit
+        (tmp_path / "memory.max").write_text("max\n" if maximum == "max" else f"{maximum * 2**30}\n")
+        (tmp_path / "memory.current").write_text(f"{used * 2**30}\n")
+        (tmp_path / "memory.stat").write_text("anon 1\ninactive_file 0\n")
+    real = config.available_memory_bytes
+    monkeypatch.setattr(config, "available_memory_bytes", lambda: real(meminfo, tmp_path))
+    monkeypatch.setattr(config.os, "cpu_count", lambda: 32)
+    monkeypatch.delenv("DOCKET_PARSE_WORKERS", raising=False)
+    assert config.default_parse_workers() == expected
+    assert Settings().parse_workers == expected
+
+
+def test_parse_workers_setting_overrides_the_memory_default(monkeypatch):
+    monkeypatch.setenv("DOCKET_PARSE_WORKERS", "3")
+    assert Settings().parse_workers == 3
+
+
+def test_memory_is_unknown_without_proc_or_cgroup(tmp_path):
+    from docket.core.config import available_memory_bytes
+
+    assert available_memory_bytes(tmp_path / "none", tmp_path / "none") is None

@@ -1,7 +1,49 @@
 import os
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+#: Memory a PDF parse worker can need on a long document, and what to leave for
+#: the rest of the import.
+PARSE_WORKER_BYTES = 9 * 2**29  # 4.5 GiB
+PARSE_RESERVE_BYTES = 2 * 2**30
+
+
+def available_memory_bytes(
+    meminfo: Path = Path("/proc/meminfo"), cgroup: Path = Path("/sys/fs/cgroup")
+) -> int | None:
+    """Memory this process can still use: the system's available memory, or less
+    under a cgroup limit. `None` when neither can be read (not Linux)."""
+    found: list[int] = []
+    try:
+        for line in Path(meminfo).read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                found.append(int(line.split()[1]) * 1024)
+    except (OSError, ValueError, IndexError):
+        pass
+    try:
+        limit = (Path(cgroup) / "memory.max").read_text().strip()
+        if limit != "max":
+            used = int((Path(cgroup) / "memory.current").read_text())
+            stat = dict(
+                line.split() for line in (Path(cgroup) / "memory.stat").read_text().splitlines()
+            )
+            # File cache that can be dropped is not really in use.
+            found.append(int(limit) - used + int(stat.get("inactive_file", 0)))
+    except (OSError, ValueError):
+        pass
+    return max(0, min(found)) if found else None
+
+
+def default_parse_workers() -> int:
+    """Up to 4 parse workers by processor count, fewer when memory is short: four
+    workers on long PDFs were killed for lack of memory under a 10 GiB limit."""
+    by_cpu = max(1, min(4, (os.cpu_count() or 4) // 4))
+    free = available_memory_bytes()
+    if free is None:
+        return by_cpu
+    return max(1, min(by_cpu, (free - PARSE_RESERVE_BYTES) // PARSE_WORKER_BYTES))
 
 
 class Settings(BaseSettings):
@@ -41,7 +83,7 @@ class Settings(BaseSettings):
     # Parse worker pool (heavy Docling parser only). 1 = sequential, in-process.
     # DOCKET_PARSE_WORKERS / DOCKET_PARSE_TIMEOUT_S / DOCKET_MAX_FILE_BYTES /
     # DOCKET_PARSE_MAX_PAGES (0 = no page cap).
-    parse_workers: int = max(1, min(4, (os.cpu_count() or 4) // 4))
+    parse_workers: int = Field(default_factory=default_parse_workers)
     parse_timeout_s: float = 600.0
     max_file_bytes: int = 512 * 1024 * 1024
     parse_max_pages: int = 0

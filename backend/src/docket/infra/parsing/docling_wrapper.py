@@ -33,6 +33,11 @@ _PAGE_MARKER_RE = re.compile(r"<!--PAGE:(\d+)-->")
 # that could silently drift out of sync with the real render call.
 PAGE_IMAGES_SCALE = 2.0
 
+# Pages Docling may hold between its processing stages. Its default of 100 lets
+# memory grow with document length (a 136-page PDF peaked at 7.0 GiB; at 12 pages
+# 4.9 GiB, with the same output and about 4% more time).
+PDF_PAGE_QUEUE = 12
+
 
 def _page_marker(page_no: int) -> str:
     return f"<!--PAGE:{page_no}-->"
@@ -380,6 +385,7 @@ class DoclingParser:
             do_formula_enrichment=False,
             generate_page_images=generate_page_images,
             images_scale=PAGE_IMAGES_SCALE,
+            queue_max_size=PDF_PAGE_QUEUE,
         )
         self._generate_page_images = generate_page_images
         self._max_pages = max_pages

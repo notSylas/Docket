@@ -28,13 +28,10 @@ from concurrent.futures import Future
 from pathlib import Path
 from typing import Any, Callable
 
+from docket.core.config import default_parse_workers
 from docket.infra.parsing.docling_wrapper import ParseError
 
 logger = logging.getLogger(__name__)
-
-
-def default_parse_workers() -> int:
-    return max(1, min(4, (os.cpu_count() or 4) // 4))
 
 
 def _worker_main(conn, factory) -> None:
