@@ -51,6 +51,7 @@ from docket.infra.inference.gateway import (
 )
 from docket.services.query.classifier import HeuristicQueryClassifier, QueryClassifier, QueryMode
 from docket.services.query.trust import AbstentionReason
+from docket.services.query import named_document
 from docket.services.query.completeness import check_completeness, repair_instruction
 from docket.services.query.conversation import ConversationTurn, format_history_block, trim_history
 from docket.services.query.citations import (
@@ -120,6 +121,16 @@ logger = logging.getLogger(__name__)
 SOURCE_UNAVAILABLE_MESSAGE = (
     "A file you named is not available to search (it was removed, replaced by a newer "
     "version, or is not ready), so no other file was searched."
+)
+
+# Named-document-first (experimental): constant text that names nothing, so it cannot reveal whether a document
+# exists outside what the caller may search.
+UNKNOWN_DOCUMENT_MESSAGE = (
+    "Your question names a document or party that none of the documents available to this question mentions, "
+    "so no other document was searched."
+)
+AMBIGUOUS_DOCUMENT_MESSAGE = (
+    "More than one document fits the name in your question. Select the document you mean and ask again."
 )
 
 # M-B4: refusals for a multi-file question whose answer context cannot hold every file the question names. Neither
@@ -936,8 +947,18 @@ class QueryService:
                 question, QueryMode.FAST, boundary, standalone, signals, TOO_MANY_SOURCES_MESSAGE,
                 AbstentionReason.CONTEXT_BUDGET_EXCEEDED, "more files were named than the answer can cover",
             )
-        doc_layer = self._get_doc_layer()
+        named = None if named_ids else self._named_document(question, standalone, scope_ids)
+        if named is not None and named.status != "resolved":
+            return self._refuse_named_document(question, QueryMode.FAST, boundary, standalone, named)
+        doc_layer = self._get_doc_layer() if named is None else None
         doc_info: dict[str, Any] = {}
+        if named is not None:
+            # Narrow to the named document: same filters, same grants, smaller set.
+            scope_ids = list(named.version_ids)
+            scoped_to = list(named.file_names)
+            if scope_sink is not None:
+                scope_sink["ids"] = list(scope_ids)
+            doc_info["named_document"] = {"status": "resolved", "version_ids": scope_ids}
         route_decision = None
         if doc_layer is not None and not named_ids:
             with phase("doc_route"):
@@ -960,8 +981,15 @@ class QueryService:
                 )
         search_scope = scope_ids
         with phase("search"):
-            ranked_chunks = self._hybrid(question, standalone, scope_ids)
+            if named is None:
+                ranked_chunks = self._hybrid(question, standalone, scope_ids)
+            else:
+                ranked_chunks = self._hybrid(named.query, None, scope_ids)
             ranked_chunks = self._ensure_named_coverage(question, standalone, ranked_chunks, signals, boundary)
+        if named is not None and ranked_chunks:
+            # The prompt keeps the full question; the opening passage says which
+            # document and parties the clauses belong to.
+            ranked_chunks = self._add_openings(ranked_chunks, list(scope_ids[:1]))
         identity_on = doc_layer is not None and doc_layer.identity_on and not named_ids
         extra_scope = (
             doc_layer.routed_scope(route_decision, scope_ids)
@@ -992,7 +1020,7 @@ class QueryService:
         kag_plan = None
         if not named_ids and ranked_chunks and self._kag_on():
             ranked_chunks, kag_plan = self._kag_scope(question, standalone, scope_ids, ranked_chunks, doc_info)
-        if not ranked_chunks and named_ids:
+        if not ranked_chunks and (named_ids or named is not None):
             # The named file yields nothing retrievable: say so; never widen the
             # search to other files behind the user's back.
             names = ", ".join(scoped_to or [])
@@ -1035,7 +1063,15 @@ class QueryService:
                 scoped_to=scoped_to,
             )
         if self._settings.id_followup:
-            resolved = self._append_id_followups(question, resolved, search_scope)
+            resolved = self._append_id_followups(
+                question, resolved, search_scope if named is None else scope_ids
+            )
+        if self._settings.document_openings > 0 and named is None:
+            seen = list(dict.fromkeys(e.evidence_version_id for e in resolved))[: self._settings.document_openings]
+            have = [rc for rc in ranked_chunks if rc.chunk_id in {e.chunk_id for e in resolved}]
+            extra = self._add_openings(have, seen)[len(have):]
+            if extra:
+                resolved = list(resolved) + self._resolver.resolve_many([rc.chunk_id for rc in extra])
         family_note = None
         if doc_layer is not None:
             resolved, family_note = doc_layer.family_filter(resolved)
@@ -1106,6 +1142,64 @@ class QueryService:
             "ambiguity": ambiguity.to_dict() if ambiguity is not None else None,
             "compute": compute_record,
         })
+
+    # -- named-document-first (experimental, default off) --------------------
+
+    def _named_document(
+        self, question: str, standalone: str | None, scope_ids: list[str] | None
+    ) -> named_document.Resolution | None:
+        """None when the experiment is off or no document is clearly named (and on
+        any failure): the caller then behaves exactly as without it. Only the
+        versions in `scope_ids` (else every eligible one) are candidates, so a
+        result can narrow the scope and never widen it."""
+        if not flag_on(self._settings.named_document_first):
+            return None
+        try:
+            with phase("doc_identity"):
+                found = named_document.resolve_in_library(self._engine, question, scope_ids)
+                if found.status == "none" and standalone:
+                    found = named_document.resolve_in_library(self._engine, standalone, scope_ids)
+        except Exception:  # noqa: BLE001
+            logger.warning("named-document resolution failed; searching as usual", exc_info=True)
+            return None
+        if scope_ids is not None and not set(found.version_ids) <= set(scope_ids):
+            logger.warning("named-document resolution left the scope; ignored")
+            return None
+        return None if found.status == "none" else found
+
+    def _refuse_named_document(
+        self, question: str, mode: QueryMode, boundary: ResolvedScope | None, standalone: str | None,
+        found: named_document.Resolution,
+    ) -> QueryResult:
+        """No search, no model call, a message that names nothing."""
+        ambiguous = found.status == "ambiguous"
+        return QueryResult(
+            question=question,
+            answer=AMBIGUOUS_DOCUMENT_MESSAGE if ambiguous else UNKNOWN_DOCUMENT_MESSAGE,
+            citations=[],
+            abstained=True,
+            validation_warnings=[found.reason],
+            mode=mode.value,
+            standalone_query=standalone,
+            scope_label=boundary.label if boundary is not None else None,
+            scope_file_count=boundary.file_count if boundary is not None else None,
+            abstention_reason=(
+                AbstentionReason.NO_EVIDENCE if ambiguous else AbstentionReason.SOURCE_UNAVAILABLE
+            ).value,
+            doc_layer={"named_document": {"status": found.status}},
+        )
+
+    def _add_openings(self, ranked: list, version_ids: list[str]) -> list:
+        """`ranked` plus the opening passage of each given version it lacks."""
+        from docket.infra.retrieval.hybrid import RankedChunk
+
+        openings = named_document.opening_chunk_ids(self._engine, version_ids) if version_ids else {}
+        have = {rc.chunk_id for rc in ranked}
+        return list(ranked) + [
+            RankedChunk(chunk_id=openings[v], score=0.0)
+            for v in version_ids
+            if v in openings and openings[v] not in have
+        ]
 
     def _kag_on(self) -> bool:
         return str(getattr(self._settings, "kag_scoping", "off")).lower() in ("on", "1", "true", "yes")
@@ -1617,6 +1711,16 @@ class QueryService:
                 warning="the named file is outside the selected scope",
             )
         required = self._required_groups(signals, boundary)
+        named = None if run.scope_ids else self._named_document(question, standalone, effective)
+        if named is not None:
+            if named.status != "resolved":
+                run.extra_queries = []
+                return self._refuse_named_document(question, QueryMode.AGENT, boundary, standalone, named)
+            # Every search and read of this run stays inside the named document.
+            effective = list(named.version_ids)
+            run.scope_ids = list(named.version_ids)
+            run.extra_queries = [named.query]
+            scoped_to = list(named.file_names)
         if len(required) > max(self._top_k, 1):
             run.extra_queries = []
             run.scope_ids = []
@@ -1632,6 +1736,8 @@ class QueryService:
             if boundary is not None and boundary.version_ids is not None
             else None
         )
+        if named is not None:
+            run.boundary_ids = list(named.version_ids)
 
         with phase("prompt_assembly"):
             system_prompt = AGENT_SYSTEM_PROMPT_WITH_HISTORY if history else AGENT_SYSTEM_PROMPT
@@ -1673,6 +1779,8 @@ class QueryService:
         if boundary is not None and boundary.version_ids is not None:
             # Belt and braces: the tools already refuse out-of-scope reads.
             resolved = [c for c in resolved if boundary.contains(c.evidence_version_id)]
+        if named is not None:
+            resolved = [c for c in resolved if c.evidence_version_id in named.version_ids]
         regenerated: tuple[str, str] | None = None
         if required:
             # M-B4: the agent's evidence must represent every named file; add what it never read, rewrite the answer

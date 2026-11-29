@@ -251,6 +251,16 @@ class Settings(BaseSettings):
     # Not for production use until independently validated (see evals/suites/experiments/mb1b_report.md).
     doc_identity_routing: str = "off"
 
+    # EXPERIMENTAL, DEFAULT OFF (env DOCKET_NAMED_DOCUMENT_FIRST=on). When the
+    # question names exactly one document the caller may search, retrieval runs
+    # inside it with the name removed from the search query; a named item found
+    # nowhere, or two documents fitting equally, is refused instead of answered
+    # from other documents. See `services/query/named_document.py`.
+    named_document_first: str = "off"
+    # EXPERIMENTAL, DEFAULT 0 (env DOCKET_DOCUMENT_OPENINGS): also send the
+    # opening passage (title, parties) of up to this many retrieved documents.
+    document_openings: int = 0
+
     # Re-bracket citation labels the model copied without brackets (env
     # DOCKET_BARE_CITATION_REPAIR=0 disables). Exact-label only; see
     # citations.repair_bare_citations.
