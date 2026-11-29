@@ -7,12 +7,19 @@ untouched whenever that geometry does not settle the answer.
    order (a row's first printed cell ends up in the last column) while their
    bounding boxes stay correct.
 2. Continuation headings. A table that runs onto the next page is returned as
-   a separate table with no column headings, or with a wrapped fragment of the
-   previous page's last row marked as the heading.
+   a separate table with no column headings, or with a data row or a wrapped
+   fragment of the previous page's last row marked as the heading. Headings are
+   carried over only when the next page's columns sit in the same places and
+   hold the same kinds of value. A different table with no heading of its own,
+   the same column positions and the same kinds of value, starting at the head
+   of the next page with nothing before it, cannot be told apart from a
+   continuation.
 """
 
 from __future__ import annotations
 
+import re
+from collections import Counter
 from statistics import median
 from typing import Any
 
@@ -124,7 +131,52 @@ def _is_fragment(cells: list[Any], num_cols: int) -> bool:
     return sum(bool(_text(c)) for c in cells) * 2 < num_cols
 
 
+def _kind(text: str) -> str:
+    """The kind of value a cell holds, ignoring what it says."""
+    if re.fullmatch(r"[-+]?[\d,]+", text):
+        return "whole number"
+    if re.fullmatch(r"[-+]?[\d,]*\.\d+", text):
+        return "decimal"
+    if re.fullmatch(r"[-+]?[\d,.]+\s?%", text):
+        return "percentage"
+    return "mixed" if any(c.isdigit() for c in text) else "words"
+
+
+def _column_kinds(rows: list[list[Any]], num_cols: int) -> list[Counter]:
+    kinds = [Counter() for _ in range(num_cols)]
+    for cells in rows:
+        if _is_fragment(cells, num_cols):
+            continue
+        for cell in cells:
+            if _text(cell) and cell.start_col_offset_idx < num_cols:
+                kinds[cell.start_col_offset_idx][_kind(_text(cell))] += 1
+    return kinds
+
+
+def _reads_as_data(cells: list[Any], body: list[Counter]) -> bool:
+    """Every value in the row is of a kind its column already holds."""
+    filled = [c for c in cells if _text(c)]
+    return bool(filled) and all(
+        c.start_col_offset_idx < len(body) and _kind(_text(c)) in body[c.start_col_offset_idx] for c in filled
+    )
+
+
+def _heading_of(table: Any) -> list[Any] | None:
+    """The table's own heading row, if it has one that can be trusted: a single,
+    fully labelled first row that does not read like the rows under it (the
+    parser sometimes marks a data row as a heading)."""
+    num_cols = table.data.num_cols
+    rows = _rows(table)
+    labels = rows.get(0, [])
+    if _heading_rows(table) != [0] or len(labels) != num_cols or not _unmerged(labels) or not all(map(_text, labels)):
+        return None
+    body = _column_kinds([cells for index, cells in rows.items() if index], num_cols)
+    return None if _reads_as_data(labels, body) else labels
+
+
 def _continues(document: Any, previous: Any, table: Any) -> bool:
+    """``table`` starts at the head of the page after ``previous`` ends at the
+    foot of one, with the same columns in the same places."""
     if len(previous.prov) != 1 or len(table.prov) != 1:
         return False
     before, after = previous.prov[0], table.prov[0]
@@ -137,7 +189,6 @@ def _continues(document: Any, previous: Any, table: Any) -> bool:
         return False
     if head.t > pages[after.page_no].size.height * _PAGE_EDGE_FRACTION:
         return False
-    # Same columns in the same places.
     num_cols = table.data.num_cols
     first = _column_extents(list(_rows(previous).values()), num_cols)
     second = _column_extents(list(_rows(table).values()), num_cols)
@@ -151,28 +202,45 @@ def _carry_headings(document: Any) -> int:
 
     carried = 0
     previous = None
+    labels: list[Any] | None = None  # the heading in force for the running table
     for item, _level in document.iterate_items():
         if not isinstance(item, TableItem):
             previous = None  # anything in between ends the continuation
             continue
-        if previous is not None and item.data.num_cols > 1 and _continues(document, previous, item):
-            carried += _prepend_heading(previous, item)
+        if previous is not None and labels is not None and _continues(document, previous, item):
+            outcome = _prepend_heading(labels, previous, item)
+            if outcome is None:  # not the same table after all
+                labels = _heading_of(item)
+            else:
+                carried += outcome
+        else:
+            labels = _heading_of(item)
         previous = item
     return carried
 
 
-def _prepend_heading(previous: Any, table: Any) -> int:
+def _prepend_heading(labels: list[Any], previous: Any, table: Any) -> int | None:
+    """1 if ``labels`` were added to ``table``, 0 if it already shows them,
+    None if ``table`` does not carry on from ``previous``."""
     num_cols = table.data.num_cols
-    source_rows = _rows(previous)
-    heading = _heading_rows(previous)
-    # Only a simple, single, fully labelled heading row is carried over.
-    labels = source_rows.get(0, [])
-    if heading != [0] or len(labels) != num_cols or not _unmerged(labels) or not all(map(_text, labels)):
-        return 0
+    if len(labels) != num_cols:
+        return None
     rows = _rows(table)
-    own = _heading_rows(table)
-    if own and not (own == [0] and _is_fragment(rows[0], num_cols)):
-        return 0  # the table has headings of its own
+    first = rows.get(0, [])
+    wording = [_text(c) for c in first]
+    if wording == [_text(c) for c in labels]:
+        return 0
+    before = _column_kinds(
+        [c for c in _rows(previous).values() if [_text(x) for x in c] != [_text(x) for x in labels]], num_cols
+    )
+    fragment = _is_fragment(first, num_cols)
+    flagged = _heading_rows(table)
+    if flagged and not (flagged == [0] and (fragment or _reads_as_data(first, before))):
+        return None  # headings of its own
+    # The same kinds of value, column by column, as on the page before.
+    after = _column_kinds(list(rows.values()), num_cols)
+    if any(new and new.most_common(1)[0][0] not in old for old, new in zip(before, after)):
+        return None
     for cell in table.data.table_cells:
         cell.column_header = False
         cell.start_row_offset_idx += 1

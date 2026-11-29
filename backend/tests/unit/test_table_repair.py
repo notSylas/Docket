@@ -152,3 +152,41 @@ def test_headings_do_not_cross_unrelated_tables():
         _document(first, (2, 730, 60, shifted)),  # columns elsewhere
     ):
         assert repair_tables(doc)["headings_carried"] == 0
+
+
+def _marked_data(row, texts):
+    """A data row the parser wrongly flagged as a heading."""
+    return [_cell(row, c, t, header=True) for c, t in enumerate(texts)]
+
+
+def test_a_data_row_marked_as_heading_is_neither_kept_as_one_nor_carried_on():
+    page2 = [_marked_data(0, ["FV-2", "19", "B2"]), _plain(1, ["FV-3", "26", "B3"])]
+    doc = _split(page2, third=[_plain(0, ["FV-4", "33", "B4"])])
+    doc.tables[1].prov[0].bbox.b = 60
+
+    assert repair_tables(doc)["headings_carried"] == 2
+
+    assert _grid(doc.tables[1]) == [HEADER, ["FV-2", "19", "B2"], ["FV-3", "26", "B3"]]
+    assert _grid(doc.tables[2]) == [HEADER, ["FV-4", "33", "B4"]]
+    assert not any(c.column_header for c in doc.tables[1].data.grid[1])
+
+
+def test_a_headingless_table_holding_other_kinds_of_value_is_not_given_headings():
+    doc = _split([_plain(0, ["Aldwick", "19.50", "open"]), _plain(1, ["Corvale", "7.25", "shut"])])
+
+    assert repair_tables(doc)["headings_carried"] == 0
+    assert _grid(doc.tables[1])[0] == ["Aldwick", "19.50", "open"]
+
+
+def test_a_repeated_heading_is_not_added_twice():
+    doc = _split([_header(), _plain(1, ["FV-2", "19", "B2"])])
+
+    assert repair_tables(doc)["headings_carried"] == 0
+    assert _grid(doc.tables[1]) == [HEADER, ["FV-2", "19", "B2"]]
+
+
+def test_a_first_row_that_reads_like_its_own_data_is_never_a_source_of_headings():
+    first = (1, 700, 60, [_marked_data(0, ["FV-0", "5", "B0"]), _plain(1, ["FV-1", "12", "B1"])])
+    doc = _document(first, (2, 730, 60, [_plain(0, ["FV-2", "19", "B2"])]))
+
+    assert repair_tables(doc)["headings_carried"] == 0

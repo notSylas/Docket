@@ -372,6 +372,7 @@ class DoclingParser:
         generate_page_images: bool = True,
         max_pages: int = 0,
         skip_ocr_with_text_layer: bool = False,
+        repair_pdf_tables: bool = True,
     ) -> None:
         from docling.document_converter import DocumentConverter, PdfFormatOption
         from docling.datamodel.base_models import InputFormat
@@ -392,6 +393,7 @@ class DoclingParser:
             queue_max_size=PDF_PAGE_QUEUE,
         )
         self._generate_page_images = generate_page_images
+        self._repair_pdf_tables = repair_pdf_tables
         self._max_pages = max_pages
         self._converter = DocumentConverter(
             format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
@@ -442,9 +444,10 @@ class DoclingParser:
                 result = converter.convert(str(path), max_num_pages=max_pages)
             else:
                 result = converter.convert(str(path))
-            repaired = repair_tables(result.document)
-            if any(repaired.values()):
-                logger.info("Repaired tables in %s: %s", path.name, repaired)
+            if getattr(self, "_repair_pdf_tables", False) and Path(path).suffix.lower() == ".pdf":
+                repaired = repair_tables(result.document)
+                if any(repaired.values()):
+                    logger.info("Repaired tables in %s: %s", path.name, repaired)
             markdown = result.document.export_to_markdown()
             # Marker insertion runs on the raw (still-escaped) markdown --
             # see `_insert_page_markers`'s docstring for why -- then

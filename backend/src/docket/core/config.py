@@ -90,6 +90,10 @@ class Settings(BaseSettings):
     # Experimental: convert PDFs that already have a text layer with Docling's
     # OCR disabled (DOCKET_PDF_SKIP_OCR_WITH_TEXT_LAYER=true). Off by default.
     pdf_skip_ocr_with_text_layer: bool = False
+    # Repair PDF tables the parser returns with misordered cells or without their
+    # headings on later pages (env DOCKET_PDF_TABLE_REPAIR=0 disables). Applies
+    # when a PDF is read; documents already indexed are never re-read for it.
+    pdf_table_repair: bool = True
     # Reuse the parsed units/chunks/vectors of an identical READY file
     # instead of parsing it again (DOCKET_REUSE_DUPLICATE_CONTENT=false disables).
     reuse_duplicate_content: bool = True

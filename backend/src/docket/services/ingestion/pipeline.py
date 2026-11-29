@@ -183,6 +183,7 @@ from docket.infra.parsing.recipes import (
     ChunkRecipe,
     pptx_recipe as build_pptx_recipe,
     recipe_family,
+    repaired_pdf_recipe,
     DEFAULT_SPLITTER,
     xlsx_recipe as build_xlsx_recipe,
     text_recipe as build_text_recipe,
@@ -532,6 +533,28 @@ class IngestionPipeline:
             ):
                 pool.submit(source_id, path)
 
+    def _recipe_for(self, family: str, path: Path | str | None) -> ChunkRecipe:
+        """The current recipe for a file of `family` at `path`."""
+        if (
+            family == FAMILY_DOCLING
+            and path is not None
+            and Path(path).suffix.lower() == ".pdf"
+            and self._settings.pdf_table_repair
+        ):
+            return repaired_pdf_recipe(self._recipes[family])
+        return self._recipes[family]
+
+    def _current_recipe_ids(self, file_path: str | None) -> list[set[str]]:
+        """Chunk-recipe sets that count as up to date for a file. A PDF read
+        with or without the table repair is current: changing the repair never
+        offers an indexed document for re-preparation."""
+        family = recipe_family(file_path)
+        recipe = self._recipes[family]
+        ids = [{recipe.id}]
+        if family == FAMILY_DOCLING and file_path and Path(file_path).suffix.lower() == ".pdf":
+            ids.append({repaired_pdf_recipe(recipe).id})
+        return ids
+
     def _try_clone_duplicate(self, source_id: str, path: Path, evidence_version) -> int | None:
         """If another READY version holds identical bytes (a copy under a
         different path), clone its parsed units/chunks (and reuse its vectors
@@ -548,7 +571,7 @@ class IngestionPipeline:
             return None
         if s.visual_index_enabled or s.formula_transcription_enabled:
             return None
-        recipe = self._recipes[FAMILY_DOCLING]
+        recipe = self._recipe_for(FAMILY_DOCLING, path)
         donor_id = self._chunk_writer.find_clone_donor(
             content_hash=evidence_version.content_hash,
             exclude_version_id=evidence_version.id,
@@ -720,7 +743,7 @@ class IngestionPipeline:
         instead: vectors are appended first, then ONE SQLite transaction swaps
         the provisional chunks and their FTS rows for the full ones and flips
         the version to READY (see `ChunkWriter.replace_version_content`)."""
-        recipe = self._recipes[family]
+        recipe = self._recipe_for(family, getattr(parsed, "source_path", None))
         units, chunks = self._chunk_family(family, evidence_version_id, parsed, recipe)
         if self._version_status(evidence_version_id) == VersionStatus.TEXT_READY:
             return self._upgrade_text_ready(source_id, evidence_version_id, units, chunks, recipe)
@@ -1276,9 +1299,8 @@ class IngestionPipeline:
             if version.status == VersionStatus.FAILED:
                 candidates.append(RechunkCandidate(version.id, path, "failed"))
                 continue
-            current_id = self._recipes[recipe_family(version.file_path)].id
             stamped = recipe_ids.get(version.id, set())
-            if stamped and stamped != {current_id}:
+            if stamped and stamped not in self._current_recipe_ids(version.file_path):
                 candidates.append(RechunkCandidate(version.id, path, "stale"))
             else:
                 up_to_date += 1
