@@ -8,6 +8,7 @@ later checkpoint's concern -- this module just makes that possible).
 
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -15,6 +16,9 @@ from importlib.metadata import version
 
 from docket.infra.parsing.filecheck import check_file_signature
 from docket.infra.parsing.normalize import unescape_markdown
+from docket.infra.parsing.table_repair import repair_tables
+
+logger = logging.getLogger(__name__)
 
 # Inline, invisible page-boundary sentinel inserted into markdown at points
 # where Docling's page number changes (see `_insert_page_markers`).
@@ -438,6 +442,9 @@ class DoclingParser:
                 result = converter.convert(str(path), max_num_pages=max_pages)
             else:
                 result = converter.convert(str(path))
+            repaired = repair_tables(result.document)
+            if any(repaired.values()):
+                logger.info("Repaired tables in %s: %s", path.name, repaired)
             markdown = result.document.export_to_markdown()
             # Marker insertion runs on the raw (still-escaped) markdown --
             # see `_insert_page_markers`'s docstring for why -- then
