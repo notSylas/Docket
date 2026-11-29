@@ -112,3 +112,59 @@ def test_chunk_quotes_are_exact_substrings(tmp_path, suffix, text):
         assert any(b.text[loc["char_start"]:loc["char_end"]] == chunk.text for b in candidates)
         assert len(chunk.text) <= 15
     assert path.read_bytes() == text.encode()
+
+
+class _JitterCounter:
+    """About 3 characters per token, not strictly monotonic, like a real tokenizer.
+    Records how much text it was asked to tokenize."""
+
+    def __init__(self):
+        self.seen = 0
+
+    def count(self, text):
+        self.seen += len(text)
+        return len(text) // 3 + (2 if len(text) % 7 == 0 else 0)
+
+
+def _log_text(lines):
+    return "".join(f"2027-03-15 02:00 node-{i % 50:02d} heartbeat {i} completed, queue depth {i % 17}.\n" for i in range(lines))
+
+
+def test_chunking_a_large_plain_text_file_tokenizes_linear_work(tmp_path):
+    path = tmp_path / "journal.log.txt"
+    path.write_text(_log_text(4000))
+    parsed = TextFamilyParser().parse("s", path)
+    counter = _JitterCounter()
+    _, chunks = chunk_text(parsed, counter=counter, max_tokens=200)
+    size = len(parsed.decoded.text)
+    assert len(chunks) > 300
+    # Counting the whole remainder per chunk tokenized thousands of times the file size.
+    assert counter.seen < 60 * size, counter.seen / size
+
+
+@pytest.mark.parametrize("cap", [1, 7, 64, 200])
+def test_chunk_boundaries_match_a_search_over_the_whole_remainder(tmp_path, cap):
+    path = tmp_path / "mixed.txt"
+    path.write_text(_log_text(120) + "x" * 4000 + "\n\n" + "short\n" * 50 + "tail without newline")
+    parsed = TextFamilyParser().parse("s", path)
+    text = parsed.blocks[0].text
+    counter, expected, start = _JitterCounter(), [], 0
+    while start < len(text):
+        end = len(text)
+        if counter.count(text[start:end]) > cap:
+            low, high = start + 1, end
+            while low < high:
+                mid = (low + high + 1) // 2
+                if counter.count(text[start:mid]) <= cap:
+                    low = mid
+                else:
+                    high = mid - 1
+            end = low
+            boundary = max(text.rfind("\n", start, end), text.rfind(" ", start, end))
+            if boundary > start:
+                end = boundary + 1
+        if text[start:end].strip():
+            expected.append((text[start:end], 1 + text[:start].count("\n")))
+        start = end
+    units, _ = chunk_text(parsed, counter=_JitterCounter(), max_tokens=cap)
+    assert [(u.text, json.loads(u.locator_json)["line_start"]) for u in units] == expected

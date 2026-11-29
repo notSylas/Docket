@@ -243,6 +243,35 @@ class TextFamilyParser:
         return ParsedText(decoded, blocks)
 
 
+def _longest_fit(text: str, start: int, counter, cap: int) -> int:
+    """End of the slice from `start` that a binary search finds to fit `cap`
+    tokens (at least one character).
+
+    A plain-text file is one block, so counting the whole remainder at every step
+    made large files take quadratic time. A growing probe first finds a position
+    that is far over the cap (twice over, as token counts are only roughly
+    monotonic); positions from there on are known not to fit and are never
+    tokenized. The search steps are otherwise the same as over the whole
+    remainder, so the chunk boundaries do not change."""
+    size, step = len(text), max(cap, 1)
+    while True:
+        limit = min(start + step, size)
+        tokens = counter.count(text[start:limit])
+        if limit == size and tokens <= cap:
+            return size
+        if limit == size or tokens > 2 * cap:
+            break
+        step *= 2
+    low, high = start + 1, size
+    while low < high:
+        mid = (low + high + 1) // 2
+        if mid < limit and counter.count(text[start:mid]) <= cap:
+            low = mid
+        else:
+            high = mid - 1
+    return low
+
+
 def chunk_text(parsed: ParsedText, *, counter=None, max_tokens: int | None = None):
     """Cut exact substrings, including whitespace, rather than normalizing quotes."""
     counter = counter or get_token_counter()
@@ -250,17 +279,10 @@ def chunk_text(parsed: ParsedText, *, counter=None, max_tokens: int | None = Non
     units, chunks = [], []
     for block in parsed.blocks:
         start = 0
+        lines_before = 0  # newlines in block.text[:start]
         while start < len(block.text):
-            end = len(block.text)
-            if counter.count(block.text[start:end]) > cap:
-                low, high = start + 1, end
-                while low < high:
-                    mid = (low + high + 1) // 2
-                    if counter.count(block.text[start:mid]) <= cap:
-                        low = mid
-                    else:
-                        high = mid - 1
-                end = low
+            end = _longest_fit(block.text, start, counter, cap)
+            if end < len(block.text):
                 # Prefer a line/word boundary, preserving it in this slice.
                 boundary = max(block.text.rfind("\n", start, end), block.text.rfind(" ", start, end))
                 if boundary > start:
@@ -269,7 +291,7 @@ def chunk_text(parsed: ParsedText, *, counter=None, max_tokens: int | None = Non
             if text.strip():
                 locator = dict(block.locator, char_start=start, char_end=end)
                 if "line_start" in locator:
-                    locator["line_start"] += block.text[:start].count("\n")
+                    locator["line_start"] += lines_before
                     locator["line_end"] = locator["line_start"] + text.rstrip("\r\n").count("\n")
                 digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
                 trail = locator["heading_path"]
@@ -278,5 +300,6 @@ def chunk_text(parsed: ParsedText, *, counter=None, max_tokens: int | None = Non
                 units.append(EvidenceUnitDraft(index, heading, text, digest,
                              unit_kind=block.kind, locator_json=json.dumps(locator, sort_keys=True)))
                 chunks.append(ChunkDraft(index, index, heading, text, digest))
+            lines_before += text.count("\n")
             start = end
     return units, chunks
