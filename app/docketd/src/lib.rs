@@ -28,7 +28,12 @@ pub async fn serve(
     let imports = state.imports();
     {
         let recover = imports.clone();
-        tokio::spawn(async move { recover.recover_on_start().await });
+        // Taken here, before the first request can be served.
+        let held = recover.hold_for_recovery();
+        tokio::spawn(async move {
+            recover.recover_on_start().await;
+            drop(held);
+        });
     }
     let app = api::router(state);
     info!(target: "docketd", socket = %cfg.socket.display(), "listening");

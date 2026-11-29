@@ -2720,6 +2720,7 @@ async fn import_allows_one_at_a_time_and_cancel_stops_it() {
     use docket_proto::import::ImportState;
     let mut d = start_import_daemon(
         r#"
+[ "$1" = "--recover-only" ] && exit 0
 trap 'echo "{\"event\":\"finished\",\"status\":\"cancelled\"}"; exit 130' TERM
 echo '{"event":"validated","files":[{"name":"a.txt","status":"accepted"}]}'
 echo '{"event":"file","phase":"start","index":1,"total":1,"name":"a.txt"}'
@@ -2982,6 +2983,61 @@ async fn daemon_asks_the_backend_to_recover_interrupted_imports_once_at_start() 
     // The daemon still works and imports are accepted afterwards.
     let (code, _) = import_post(&d, "/v1/imports", r#"{"paths":["/tmp/a.txt"]}"#).await;
     assert_eq!(code, 202);
+    d.stop().await;
+}
+
+/// Like the real backend: recovery holds the import lock for a while, and an
+/// import started meanwhile is refused with exit code 3.
+fn slow_recovery_script(dir: &Path) -> String {
+    let (done, log) = (dir.join("recovered"), dir.join("args.log"));
+    format!(
+        "echo \"$1\" >> '{log}'\n\
+         if [ \"$1\" = \"--recover-only\" ]; then sleep 1; touch '{done}'; exit 0; fi\n\
+         if [ ! -f '{done}' ]; then echo '{{\"event\":\"error\",\"code\":\"import_busy\",\"message\":\"Another import is already running\"}}'; exit 3; fi\n\
+         echo '{{\"event\":\"validated\",\"files\":[{{\"name\":\"a.txt\",\"status\":\"accepted\"}}]}}'\n\
+         echo '{{\"event\":\"file\",\"phase\":\"done\",\"index\":1,\"total\":1,\"name\":\"a.txt\",\"status\":\"ingested\",\"chunks\":1}}'\n\
+         echo '{{\"event\":\"finished\",\"status\":\"succeeded\"}}'",
+        log = log.display(),
+        done = done.display()
+    )
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn import_sent_during_startup_recovery_runs_after_it() {
+    use docket_proto::import::ImportState;
+    let dir = tempfile::tempdir().unwrap();
+    let mut cfg = base_config(dir.path(), fake_cmd(dir.path(), &[]));
+    cfg.import_cmd = import_script(dir.path(), &slow_recovery_script(dir.path()));
+    let mut d = Daemon::start_cfg(dir, cfg).await;
+    let (code, body) = import_post(&d, "/v1/imports", r#"{"paths":["/tmp/a.txt"]}"#).await;
+    assert_eq!(code, 202, "{body}");
+    // The slot is taken while it waits.
+    assert_eq!(
+        import_post(&d, "/v1/imports", r#"{"paths":["/tmp/b.txt"]}"#)
+            .await
+            .0,
+        409
+    );
+    let s = import_wait(&d, &import_id(&body)).await;
+    assert_eq!(s.state, ImportState::Succeeded, "{s:?}");
+    d.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn import_cancelled_during_startup_recovery_never_starts() {
+    use docket_proto::import::ImportState;
+    let dir = tempfile::tempdir().unwrap();
+    let log = dir.path().join("args.log");
+    let mut cfg = base_config(dir.path(), fake_cmd(dir.path(), &[]));
+    cfg.import_cmd = import_script(dir.path(), &slow_recovery_script(dir.path()));
+    let mut d = Daemon::start_cfg(dir, cfg).await;
+    let (code, body) = import_post(&d, "/v1/imports", r#"{"paths":["/tmp/a.txt"]}"#).await;
+    assert_eq!(code, 202, "{body}");
+    let id = import_id(&body);
+    import_post(&d, &format!("/v1/imports/{id}/cancel"), "{}").await;
+    let s = import_wait(&d, &id).await;
+    assert_eq!(s.state, ImportState::Cancelled, "{s:?}");
+    assert_eq!(std::fs::read_to_string(&log).unwrap(), "--recover-only\n");
     d.stop().await;
 }
 

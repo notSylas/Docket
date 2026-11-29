@@ -64,6 +64,9 @@ pub struct Imports {
     inner: Arc<Mutex<Inner>>,
     cfg: Arc<Config>,
     boot: u64,
+    /// Held while startup recovery runs: the backend takes the import lock then,
+    /// so an import started alongside it would be refused as "already running".
+    recovery: Arc<tokio::sync::Mutex<()>>,
 }
 
 #[derive(Deserialize)]
@@ -126,7 +129,14 @@ impl Imports {
             inner: Arc::default(),
             cfg: Arc::new(cfg.clone()),
             boot,
+            recovery: Arc::default(),
         }
+    }
+
+    /// Taken before startup recovery is scheduled, and released when it ends.
+    /// Imports accepted in between start once it has been released.
+    pub fn hold_for_recovery(&self) -> Option<tokio::sync::OwnedMutexGuard<()>> {
+        self.recovery.clone().try_lock_owned().ok()
     }
 
     pub fn status(&self, id: &str) -> Option<ImportStatus> {
@@ -227,13 +237,34 @@ impl Imports {
             }
             id
         };
-        match self.spawn(&id, &paths).await {
-            Ok(()) => Ok(id),
-            Err(e) => {
-                self.fail(&id, "The import could not be started.");
-                Err(e)
-            }
+        if self.recovery.try_lock().is_ok() {
+            return match self.spawn(&id, &paths).await {
+                Ok(()) => Ok(id),
+                Err(e) => {
+                    self.fail(&id, "The import could not be started.");
+                    Err(e)
+                }
+            };
         }
+        // Accept now (it holds the one import slot) and start after recovery.
+        let (this, waiting) = (self.clone(), id.clone());
+        tokio::spawn(async move {
+            drop(this.recovery.lock().await);
+            if this.cancel_requested(&waiting) {
+                this.conclude(&waiting, false, None);
+            } else if this.spawn(&waiting, &paths).await.is_err() {
+                this.fail(&waiting, "The import could not be started.");
+            }
+        });
+        Ok(id)
+    }
+
+    fn cancel_requested(&self, id: &str) -> bool {
+        self.inner
+            .lock()
+            .ok()
+            .and_then(|g| g.jobs.get(id).map(|j| j.cancel))
+            .unwrap_or(false)
     }
 
     async fn spawn(&self, id: &str, paths: &[String]) -> Result<(), StartError> {
@@ -263,6 +294,10 @@ impl Imports {
             if let Some(j) = g.jobs.get_mut(id) {
                 j.pid = pid;
             }
+        }
+        // A cancel that arrived before the process existed had nothing to signal.
+        if self.cancel_requested(id) {
+            signal_group(pid, libc::SIGTERM);
         }
         let stdout = child.stdout.take();
         let stderr = child.stderr.take();
