@@ -69,6 +69,14 @@ def test_the_named_document_is_searched_alone_with_the_rest_of_the_question(fx):
     assert all(g.evidence_version_id == "ev_p" for g in r.evidence_grants)
 
 
+def test_both_searches_with_the_short_and_the_full_question(fx):
+    ask(fx.svc("both"), ASHWORTH)
+
+    assert fx.spy.scopes() == [["ev_p"]]
+    assert fx.spy.calls[0]["query"] == "which law governs the agreement?"
+    assert fx.spy.calls[0]["extra_queries"] == [ASHWORTH]
+
+
 def test_a_party_only_in_a_superseded_version_is_refused_without_search_or_model(fx):
     r = ask(fx.svc(), "Under the Distribution Agreement with Rowan Holdings, when may a party terminate?")
 

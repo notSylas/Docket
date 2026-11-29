@@ -255,7 +255,8 @@ class Settings(BaseSettings):
     # question names exactly one document the caller may search, retrieval runs
     # inside it with the name removed from the search query; a named item found
     # nowhere, or two documents fitting equally, is refused instead of answered
-    # from other documents. See `services/query/named_document.py`.
+    # from other documents. "both" also searches with the full question and fuses
+    # the two. See `services/query/named_document.py`.
     named_document_first: str = "off"
     # EXPERIMENTAL, DEFAULT 0 (env DOCKET_DOCUMENT_OPENINGS): also send the
     # opening passage (title, parties) of up to this many retrieved documents.

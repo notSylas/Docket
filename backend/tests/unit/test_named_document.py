@@ -37,12 +37,33 @@ def test_title_and_party_name_one_document_and_leave_the_question_behind():
     assert r.query == "which state's law governs the agreement?"
 
 
+def test_a_single_name_is_not_a_document_reference():
+    for question in (
+        "Under the contract with Umbrella Group Inc, what is the liability cap?",
+        "Which is higher, the Harbor Street warehouse rent or the forklift lease?",
+    ):
+        assert resolve(question).status == "none"
+
+
+def test_a_question_naming_things_in_two_documents_is_not_ambiguous():
+    r = resolve("Compare Acme Corporation under its Supply Agreement with Bolt Industries under its Supply Agreement.")
+    assert r.status in ("none", "ambiguous") and r.version_ids == ()
+    LIBRARY.update(dock=("lease a.docx", "Lease for Dock Four at Pier Road."), mill=("lease b.docx", "Lease for Annex Nine at Mill Lane."))
+    BODIES.update(dock="Rent.", mill="Rent.")
+    try:
+        r = resolve("Compare the rent for Dock Four at Pier Road and Annex Nine at Mill Lane.", ("dock", "mill"))
+        assert r.status == "none"
+    finally:
+        for k in ("dock", "mill"):
+            del LIBRARY[k], BODIES[k]
+
+
 @pytest.mark.parametrize("question", [
-    "What does the Hosting Agreement with Umbrella Group, Inc. cap liability at?",
-    "Under the contract with Umbrella Group Inc, what is the liability cap?",
+    "Does an Acme Corporation employee need a receipt for a GBP 15 taxi fare?",
+    "Under the Supply Agreement with Acme Corporation, is part FV-4047 covered?",
 ])
-def test_a_party_alone_is_enough_when_only_one_document_has_it(question):
-    assert resolve(question).version_ids == ("v-host",)
+def test_amounts_and_codes_are_not_read_as_missing_parties(question):
+    assert resolve(question).status != "unknown"
 
 
 def test_two_documents_that_fit_equally_are_not_chosen_between():
@@ -101,6 +122,11 @@ def test_joined_names_are_read_separately():
     assert resolve("What is the output of Aldwick and Brenmoor?").status == "none"
     kept = [n.tokens for n in nd.question_names("Under the Commercialization And License Agreement, who pays?")]
     assert kept == [("commercialization", "and", "license", "agreement")]
+
+
+def test_a_joined_pair_with_a_short_second_name_is_not_reported_missing():
+    r = resolve("Compare the Harbor Street warehouse and Annex 9, please.")
+    assert r.status != "unknown"
 
 
 def test_the_search_query_keeps_the_question_when_little_would_remain():

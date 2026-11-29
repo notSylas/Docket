@@ -984,7 +984,8 @@ class QueryService:
             if named is None:
                 ranked_chunks = self._hybrid(question, standalone, scope_ids)
             else:
-                ranked_chunks = self._hybrid(named.query, None, scope_ids)
+                both = str(self._settings.named_document_first).lower() == "both"
+                ranked_chunks = self._hybrid(named.query, question if both else None, scope_ids)
             ranked_chunks = self._ensure_named_coverage(question, standalone, ranked_chunks, signals, boundary)
         if named is not None and ranked_chunks:
             # The prompt keeps the full question; the opening passage says which
@@ -1152,7 +1153,8 @@ class QueryService:
         any failure): the caller then behaves exactly as without it. Only the
         versions in `scope_ids` (else every eligible one) are candidates, so a
         result can narrow the scope and never widen it."""
-        if not flag_on(self._settings.named_document_first):
+        mode = str(self._settings.named_document_first).lower()
+        if not (flag_on(mode) or mode == "both"):
             return None
         try:
             with phase("doc_identity"):

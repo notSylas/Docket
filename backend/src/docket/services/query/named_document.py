@@ -16,8 +16,9 @@ search. It has no list of document types or subjects. It works from:
 
 Outcomes
 --------
-resolved   one document (all byte-identical copies) is named; search inside it.
-ambiguous  two or more different documents fit two or more of the names equally.
+resolved   one document (all byte-identical copies) matches at least two of the
+           names, such as its title and a party; search inside it.
+ambiguous  two or more different documents match the same two or more names.
 unknown    the question names something no searchable document contains, in the
            same breath as names that do match; answering would mean substituting
            another document.
@@ -90,8 +91,9 @@ class Name:
     def usable(self) -> bool:
         """Two words or more, or one word written as an acronym-like name. A
         single ordinary capitalised word (a place, a month) never names a
-        document."""
-        return len(self.tokens) >= 2 or (self.all_caps and len(self.tokens[0]) >= 4)
+        document, and neither does an amount or a code ("GBP 15", "FV-4047")."""
+        lettered = sum(any(c.isalpha() for c in t) for t in self.tokens)
+        return lettered >= 2 or (len(self.tokens) == 1 and self.all_caps and len(self.tokens[0]) >= 4)
 
 
 def _name(words: Sequence[tuple[str, int, int, bool]]) -> Name | None:
@@ -216,7 +218,7 @@ def resolve(
             if more := anywhere(prefix):
                 everywhere |= more
                 break
-        if len(name.parts()) > 1 and not any(_contains(c.identity, name.tokens) for c in candidates) and not anywhere(name.tokens):
+        if name.parts() and not any(_contains(c.identity, name.tokens) for c in candidates) and not anywhere(name.tokens):
             pending[:0] = name.parts()
             continue
         if not everywhere:
@@ -235,17 +237,19 @@ def resolve(
         return Resolution("none", reason="no document's name or opening has these names")
     best = max(scores.values())
     top = sorted(key for key, score in scores.items() if score >= best - 1e-9)
+    # One name is not a document reference: a place or a company is mentioned by
+    # documents that are not the one asked about.
+    if len(matched[top[0]]) < 2:
+        return Resolution("none", reason="only one name points to a document")
     if len(top) > 1:
-        shared = min(len(matched[key]) for key in top)
-        if shared >= 2:
+        same = {frozenset(name.tokens for name, _length in matched[key]) for key in top}
+        if len(same) == 1:
             return Resolution("ambiguous", reason=f"{len(top)} documents fit equally")
-        return Resolution("none", reason="the name is shared by several documents")
+        return Resolution("none", reason="the question names several documents")
     key = top[0]
     if any(key not in holding for _name, holding in found):
         return Resolution("none", reason="the question also names something outside that document")
     hits = matched[key]
-    if len(hits) == 1 and found and any(holding != {key} for name, holding in found if name == hits[0][0]):
-        return Resolution("none", reason="one name that other documents also mention")
     document = next(c for c in candidates if c.key == key)
     return Resolution(
         "resolved",
