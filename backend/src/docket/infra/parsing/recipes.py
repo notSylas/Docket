@@ -10,7 +10,7 @@ any DB row exists.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from docket.core.db.identity import compute_recipe_id
@@ -79,6 +79,17 @@ def docling_recipe(settings, parser_name: str, parser_version: str) -> ChunkReci
         parser_name=parser_name,
         parser_version=parser_version,
     )
+
+
+#: Marks PDF chunks read with the table repair (`table_repair`). Bump the number
+#: when the repair changes what it produces.
+PDF_TABLE_REPAIR = ":pdf_tables=1"
+
+
+def repaired_pdf_recipe(base: ChunkRecipe) -> ChunkRecipe:
+    """The Docling recipe for a PDF read with the table repair. A PDF indexed
+    with `base` stays current: the repair never makes it stale."""
+    return replace(base, splitter=base.splitter + PDF_TABLE_REPAIR)
 
 
 def xlsx_recipe(settings, parser_name: str, parser_version: str) -> ChunkRecipe:
