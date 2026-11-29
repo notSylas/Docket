@@ -251,3 +251,67 @@ fn cached_or_failed_evidence_never_reads_as_verified() {
         assert!(failed.starts_with("Not verified") && color == t.danger);
     }
 }
+
+#[test]
+fn a_reply_for_another_passage_source_or_version_is_never_shown() {
+    use crate::evidence::ReadError;
+    let read = |citation: Citation, reply: EvidenceOk| {
+        let ctx = egui::Context::default();
+        let mut a = app(&ctx);
+        a.messages.clear();
+        a.open_inspector(0, 0, citation, egui::Id::unique("origin"));
+        let i = a.inspector.as_mut().unwrap();
+        i.generation = 7;
+        i.state = Load::Loading;
+        a.apply_event(
+            Event::Evidence {
+                generation: 7,
+                result: Ok(EvidenceResponse::Ok(Box::new(reply))),
+            },
+            0,
+        );
+        match a.inspector.unwrap().state {
+            Load::Read(r) => r,
+            _ => panic!("the reply was not applied"),
+        }
+    };
+    let bound = || Citation {
+        source_id: Some("INTERNAL_SOURCE".into()),
+        evidence_version_id: Some("INTERNAL_VERSION".into()),
+        ..cite("INTERNAL_CHUNK")
+    };
+    assert!(matches!(read(bound(), ok()), Ok(EvidenceResponse::Ok(_))));
+    // Older workers name no source or version: the chunk id is still checked.
+    assert!(matches!(
+        read(cite("INTERNAL_CHUNK"), ok()),
+        Ok(EvidenceResponse::Ok(_))
+    ));
+    for citation in [
+        cite("SELECTED_OTHER_CHUNK"),
+        Citation {
+            source_id: Some("OTHER_SOURCE".into()),
+            ..bound()
+        },
+        Citation {
+            evidence_version_id: Some("OTHER_VERSION".into()),
+            ..bound()
+        },
+    ] {
+        assert!(matches!(
+            read(citation, ok()),
+            Err(ReadError::InvalidResponse)
+        ));
+    }
+    // The two documented ways the passage may carry another chunk id.
+    let resolved = Citation {
+        resolved_chunk_id: Some("INTERNAL_CHUNK".into()),
+        ..cite("OLD_ID")
+    };
+    assert!(matches!(read(resolved, ok()), Ok(EvidenceResponse::Ok(_))));
+    let mut replaced = ok();
+    replaced.passage.replaced_from = Some("PREVIEW_ID".into());
+    assert!(matches!(
+        read(cite("PREVIEW_ID"), replaced),
+        Ok(EvidenceResponse::Ok(_))
+    ));
+}
