@@ -281,13 +281,21 @@ fn a_reply_for_another_passage_source_or_version_is_never_shown() {
         ..cite("INTERNAL_CHUNK")
     };
     assert!(matches!(read(bound(), ok()), Ok(EvidenceResponse::Ok(_))));
-    // Older workers name no source or version: the chunk id is still checked.
-    assert!(matches!(
-        read(cite("INTERNAL_CHUNK"), ok()),
-        Ok(EvidenceResponse::Ok(_))
-    ));
     for citation in [
-        cite("SELECTED_OTHER_CHUNK"),
+        // A citation without a source or version is never granted by the service.
+        cite("INTERNAL_CHUNK"),
+        Citation {
+            source_id: None,
+            ..bound()
+        },
+        Citation {
+            evidence_version_id: None,
+            ..bound()
+        },
+        Citation {
+            chunk_id: "SELECTED_OTHER_CHUNK".into(),
+            ..bound()
+        },
         Citation {
             source_id: Some("OTHER_SOURCE".into()),
             ..bound()
@@ -302,16 +310,74 @@ fn a_reply_for_another_passage_source_or_version_is_never_shown() {
             Err(ReadError::InvalidResponse)
         ));
     }
+    // A neighbouring passage from another source or version spoils the reply.
+    for (field, value) in [("source", "OTHER_SOURCE"), ("version", "OTHER_VERSION")] {
+        let mut reply = ok();
+        let neighbour = &mut reply.context_before[0];
+        match field {
+            "source" => neighbour.source_id = value.into(),
+            _ => neighbour.evidence_version_id = value.into(),
+        }
+        assert!(matches!(
+            read(bound(), reply),
+            Err(ReadError::InvalidResponse)
+        ));
+    }
     // The two documented ways the passage may carry another chunk id.
     let resolved = Citation {
+        chunk_id: "OLD_ID".into(),
         resolved_chunk_id: Some("INTERNAL_CHUNK".into()),
-        ..cite("OLD_ID")
+        ..bound()
     };
     assert!(matches!(read(resolved, ok()), Ok(EvidenceResponse::Ok(_))));
     let mut replaced = ok();
     replaced.passage.replaced_from = Some("PREVIEW_ID".into());
+    let preview = Citation {
+        chunk_id: "PREVIEW_ID".into(),
+        ..bound()
+    };
     assert!(matches!(
-        read(cite("PREVIEW_ID"), replaced),
+        read(preview, replaced),
         Ok(EvidenceResponse::Ok(_))
+    ));
+}
+
+#[test]
+fn a_late_reply_for_the_previous_citation_cannot_appear_under_the_new_one() {
+    use crate::evidence::ReadError;
+    let ctx = egui::Context::default();
+    let mut a = app(&ctx);
+    a.messages.clear();
+    let bound = |id: &str| Citation {
+        source_id: Some("INTERNAL_SOURCE".into()),
+        evidence_version_id: Some("INTERNAL_VERSION".into()),
+        ..cite(id)
+    };
+    a.open_inspector(0, 0, bound("INTERNAL_CHUNK"), egui::Id::unique("first"));
+    a.open_inspector(0, 1, bound("SECOND_CHUNK"), egui::Id::unique("second"));
+    let i = a.inspector.as_mut().unwrap();
+    i.generation = 9;
+    i.state = Load::Loading;
+    // The first read finishes late: dropped by generation, leaving the new read pending.
+    let first = || Ok(EvidenceResponse::Ok(Box::new(ok())));
+    a.apply_event(
+        Event::Evidence {
+            generation: 8,
+            result: first(),
+        },
+        0,
+    );
+    assert!(matches!(a.inspector.as_ref().unwrap().state, Load::Loading));
+    // Even delivered under the current generation, it is not the cited passage.
+    a.apply_event(
+        Event::Evidence {
+            generation: 9,
+            result: first(),
+        },
+        0,
+    );
+    assert!(matches!(
+        a.inspector.as_ref().unwrap().state,
+        Load::Read(Err(ReadError::InvalidResponse))
     ));
 }

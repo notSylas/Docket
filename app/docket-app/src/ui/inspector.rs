@@ -287,8 +287,11 @@ pub(super) fn readable_passage(text: &str, heading: Option<&str>) -> String {
 
 /// A reply is shown only when its passage is the one this citation names: the
 /// cited chunk (or the one the service resolved or replaced it with), from the
-/// citation's source and document version. The service enforces this too; a
-/// reply that does not match is never presented as the cited evidence.
+/// citation's source and document version, and every neighbouring passage comes
+/// from that same source and version. A citation that names no source or version
+/// can never have been granted, so no passage can be shown for it. The service
+/// enforces all of this too; a reply that does not match is never presented as
+/// the cited evidence.
 pub(super) fn checked_for(citation: &Citation, result: ReadResult) -> ReadResult {
     let Ok(EvidenceResponse::Ok(ok)) = &result else {
         return result;
@@ -298,15 +301,16 @@ pub(super) fn checked_for(citation: &Citation, result: ReadResult) -> ReadResult
         |id: &str| id == citation.chunk_id || citation.resolved_chunk_id.as_deref() == Some(id);
     let same_chunk =
         cited(&passage.chunk_id) || passage.replaced_from.as_deref().is_some_and(cited);
-    let same_source = citation
-        .source_id
-        .as_ref()
-        .is_none_or(|id| *id == passage.source_id);
-    let same_version = citation
-        .evidence_version_id
-        .as_ref()
-        .is_none_or(|id| *id == passage.evidence_version_id);
-    if same_chunk && same_source && same_version {
+    let from_cited_document = ok
+        .context_before
+        .iter()
+        .chain(&ok.context_after)
+        .chain([passage])
+        .all(|p| {
+            citation.source_id.as_deref() == Some(p.source_id.as_str())
+                && citation.evidence_version_id.as_deref() == Some(p.evidence_version_id.as_str())
+        });
+    if same_chunk && from_cited_document {
         result
     } else {
         Err(ReadError::InvalidResponse)

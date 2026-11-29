@@ -240,3 +240,62 @@ def test_sqlite_writer_lock_and_checkpoint_effect_on_reads_and_asks(base, lib, d
     # observed worst case must stay inside the configured bound (it is far below it in WAL mode)
     for k in ("writer_held", "checkpoint_waiting_on_writer", "checkpoint_blocked_by_reader"):
         assert res[k]["ask_ms"] < BUSY_TIMEOUT_MS and res[k]["reads_ms"]["max"] < BUSY_TIMEOUT_MS, k
+
+
+def test_concurrent_reads_keep_identity_while_one_source_is_revoked(base, lib, daemon):
+    """Three answers, eight readers, one source revoked mid-way: every successful read
+    is the passage, source and version its own task cited; nothing crosses tasks; a read
+    started after the revocation never returns the revoked text."""
+    from docket.services.sources.manager import SourceManager
+
+    cited = {}
+    for word in ("ember", "fjord", "grove"):
+        src, ver, ids = lib.doc(f"/lib/{word}/{word}.txt", [f"{word}zero text", f"{word}one text", f"{word}two text"])
+        t = daemon.ask(f"{word}one")
+        assert [c["chunk_id"] for c in t.citations] == [ids[1]]
+        cited[word] = (t.id, ids[1], src, ver)
+    revoked_at = []
+    seen, errors = [], []
+    stop = threading.Event()
+    names = list(cited)
+
+    def client(n):
+        k = 0
+        while not stop.is_set() and k < 400:
+            word = names[(n + k) % 3]
+            other = names[(n + k + 1) % 3]
+            task, chunk, src, ver = cited[word]
+            try:
+                started = time.monotonic()
+                r = daemon.evidence(task, chunk)
+                cross = daemon.evidence(task, cited[other][1])
+                assert cross == {"outcome": "not_cited"}, cross
+                if r["outcome"] == "ok":
+                    for p in [r["passage"], *r["context_before"], *r["context_after"]]:
+                        assert (p["source_id"], p["evidence_version_id"]) == (src, ver), (word, p)
+                        assert p["text"].startswith(word), (word, p["text"])
+                    assert r["passage"]["chunk_id"] == chunk
+                    if word == "fjord" and revoked_at:
+                        assert started < revoked_at[0], "revoked text returned by a later read"
+                else:
+                    assert word == "fjord" and r == {"outcome": "source_unavailable"}, (word, r)
+                seen.append((word, r["outcome"]))
+            except Exception as exc:  # noqa: BLE001
+                errors.append(repr(exc))
+                stop.set()
+            k += 1
+
+    threads = [threading.Thread(target=client, args=(n,)) for n in range(8)]
+    [x.start() for x in threads]
+    while len(seen) < 150 and not stop.is_set():
+        time.sleep(0.01)
+    SourceManager(lib.factory).deactivate_source(cited["fjord"][2], reason="user_disconnected")
+    revoked_at.append(time.monotonic())
+    after = len(seen)
+    while len(seen) < after + 300 and not stop.is_set() and any(x.is_alive() for x in threads):
+        time.sleep(0.01)
+    stop.set()
+    [x.join() for x in threads]
+    assert not errors, errors[:3]
+    assert ("fjord", "ok") in seen and ("fjord", "source_unavailable") in seen
+    assert {("ember", "ok"), ("grove", "ok")} <= set(seen)
