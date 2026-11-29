@@ -24,21 +24,34 @@ Your library lives in `~/.local/share/docket` (override with `DOCKET_DATA_DIR`).
 ## Use
 Import documents from the Import screen (Ctrl+3), browse them in Library, select documents and ask in the Assistant. The first PDF/Office import loads document-analysis models and takes longer.
 
-## Developer Preview 3
+## Developer Preview 4
 CPU build: Torch 2.14.0+cpu and Torchvision 0.29.0+cpu; NVIDIA, CUDA and Triton
 wheels are excluded. All layout, table, RapidOCR and embedding tokenizer assets
 are bundled. Setup (Ctrl+4) shows service, worker, Ollama and model readiness.
 Copy commands are manual; Docket never downloads Ollama or its models
 automatically.
 
-Changes since Preview 2.1: imports work immediately after start-up; PDF citations
-carry the correct page; unchanged passages are no longer reported as differing
-from the excerpt; large text files import much faster; PDF imports use less
-memory. Read KNOWN-LIMITATIONS.md before relying on any answer.
+Changes since Preview 3:
+- The Evidence Inspector shows a passage only when it matches the citation's
+  passage, document and document version.
+- PDF tables: cells the parser numbered out of order are put back in their
+  columns, and a table that continues onto later pages gets its column headings.
+
+## Documents already in your library
+They are not re-read, changed or offered for re-preparation, so their tables
+stay as they were. The improvements apply to PDFs imported or changed from now
+on. Importing an unchanged file again does nothing. To get the new table reading
+for existing files, import them into a new library folder (see below).
+Setting `DOCKET_PDF_TABLE_REPAIR=0` turns the table repair off for new imports.
+
+## Going back to an earlier preview
+Earlier previews open a library that holds Preview 4 documents and can search
+and cite them. They list the PDFs imported by Preview 4 as prepared with a
+different recipe; do not run the re-preparation they offer unless you want those
+PDFs read again without the table repair.
 
 All preview versions share the default install prefix and library. To keep an
 earlier preview installed, pass a new prefix:
-`./install.sh ~/.local/share/docket-preview-3`. To try this preview without
-touching an existing library, and to get corrected PDF page numbers, start it on
-a new library folder:
-`DOCKET_DATA_DIR=~/docket-preview-3-library ~/.local/share/docket-preview-3/bin/docket-desktop`
+`./install.sh ~/.local/share/docket-preview-4`. To try this preview without
+touching an existing library, start it on a new library folder:
+`DOCKET_DATA_DIR=~/docket-preview-4-library ~/.local/share/docket-preview-4/bin/docket-desktop`
