@@ -10,9 +10,12 @@ as the parser returned it:
 
 * it sits on one unrotated page and has no merged cells;
 * every printed word falls inside one column;
-* the line spacing shows which row every printed line belongs to: rows start
-  where the first column is filled and are evenly spaced, and a wrapped line
-  sits closer to the line above it than two rows ever do;
+* the first column holds identifiers of one shape (``AB-1234``, a date), so a
+  line that fills it starts a row; text that merely wraps there cannot pass for
+  one;
+* the line spacing shows which row every printed line belongs to: rows are
+  evenly spaced, and a wrapped line sits closer to the line above it than two
+  rows ever do;
 * the characters on the page are exactly the characters the parser put in the
   table, so nothing is added, dropped or re-read -- only filed differently;
 * most rows the parser built are reproduced exactly by one printed line.
@@ -23,6 +26,7 @@ Scanned pages have no text layer and are never changed.
 from __future__ import annotations
 
 import logging
+import re
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -168,6 +172,8 @@ def refile(table: Any, glyphs: list[Glyph], page_height: float) -> int:
         return _kept("it is not clear which row each printed line belongs to")
     if len(rows) < _MIN_ROWS:
         return _kept("the table is very short")
+    if not _keyed([" ".join(word.text for word in grid[row[0]][0]) for row in rows if grid[row[0]][0]]):
+        return _kept("its first column does not hold identifiers of one shape")
     heading = [_joined(grid[:heading_lines], num_cols)] if head else []
     grid = heading + [_joined([grid[i] for i in row], num_cols) for row in rows]
     texts = [[" ".join(w.text for w in cell) for cell in row] for row in grid]
@@ -222,6 +228,13 @@ def _rows_of_lines(grid: list[list[list[Word]]], centres: list[float], first: in
     if within and max(within) * _WRAP_CLEARANCE > min(between):
         return None
     return rows
+
+
+def _keyed(firsts: list[str]) -> bool:
+    """Every row's first cell is an identifier of the same shape: letters and
+    digits in the same pattern, with at least one digit."""
+    shapes = {re.sub(r"[^\W\d_]+", "a", re.sub(r"\d+", "9", value)) for value in firsts}
+    return len(shapes) == 1 and "9" in next(iter(shapes))
 
 
 def _joined(lines: list[list[list[Word]]], num_cols: int) -> list[list[Word]]:

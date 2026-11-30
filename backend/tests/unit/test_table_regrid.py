@@ -139,6 +139,25 @@ def test_a_word_across_two_columns_keeps_the_table():
     assert refile(_table(broken), wide, PAGE) == 0
 
 
+def test_text_wrapping_in_the_first_column_is_never_split_into_rows():
+    """Evenly spaced lines of a wrapped label look exactly like rows."""
+    labels = [["Item", "Value", ""], ["Quantity", "2", ""], ["Tunnels to be set up at", "1", ""],
+              ["the data centre", "", ""], ["Failover", "Yes", ""], ["Memory", "8 GB", ""], ["Disk", "73 GB", ""]]
+    parsed = [*labels[:2], ["Tunnels to be set up at the data centre", "1", ""], *labels[4:]]
+    assert refile(_table(parsed), _printed(labels), PAGE) == 0
+
+
+@pytest.mark.parametrize("keys", [
+    ["Aldwick", "Corvale", "Fernby", "Gorsey", "Halmere", "Jarnby"],      # words: could be wrapped text
+    ["JB-1", "JB-2", "revision two", "JB-4", "JB-5", "JB-6"],             # one line is not a key
+    ["JB-1", "JB-2", "2027-01-01", "JB-4", "JB-5", "JB-6"],               # mixed shapes
+])
+def test_without_identifiers_of_one_shape_the_table_is_left_alone(keys):
+    rows = [[key, *row[1:]] for key, row in zip(keys, ROWS)]
+    broken = [rows[0][:2] + [rows[1][2]], rows[1][:2] + [rows[0][2]], *rows[2:]]
+    assert refile(_table([HEADER, *broken]), _printed([HEADER, *rows]), PAGE) == 0
+
+
 def test_merged_cells_keep_the_table():
     table = _table([HEADER, ["JB-1", "Aldwick", "22"], ["JB-2", "Corvale", "11"], *ROWS[2:]])
     table.data.table_cells[4].col_span = 2
