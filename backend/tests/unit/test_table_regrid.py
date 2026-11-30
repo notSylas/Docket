@@ -158,6 +158,32 @@ def test_without_identifiers_of_one_shape_the_table_is_left_alone(keys):
     assert refile(_table([HEADER, *broken]), _printed([HEADER, *rows]), PAGE) == 0
 
 
+def _narrow_spaced(spaced):
+    """"Aldwick Lane" printed with a space too narrow to show as a gap."""
+    rows = [["JB-1", "Aldwick Lane", "11"], *ROWS[1:]]
+    glyphs = _printed([HEADER, *rows])
+    top = 100 + PITCH
+    second = [g for g in glyphs if g.top == top and LEFT[1] + 8 * CHAR <= g.left < LEFT[2]]
+    for index, g in enumerate(glyphs):
+        if g in second:
+            glyphs[index] = Glyph(g.text, g.left - 5, g.top, g.right - 5, g.bottom, spaced and g == second[0])
+    broken = [["JB-1", "Aldwick Lane", "22"], ["JB-2", "Corvale", "11"], *ROWS[2:]]
+    return glyphs, rows, _table([HEADER, *broken])
+
+
+def test_a_narrow_space_in_the_text_layer_still_separates_words():
+    glyphs, rows, table = _narrow_spaced(spaced=True)
+    assert refile(table, glyphs, PAGE) == 1
+    assert _grid(table) == [HEADER, *rows]
+
+
+def test_a_table_is_kept_rather_than_rebuilt_with_words_run_together():
+    glyphs, _, table = _narrow_spaced(spaced=False)
+    before = table.data.table_cells
+    assert refile(table, glyphs, PAGE) == 0
+    assert table.data.table_cells is before
+
+
 def test_merged_cells_keep_the_table():
     table = _table([HEADER, ["JB-1", "Aldwick", "22"], ["JB-2", "Corvale", "11"], *ROWS[2:]])
     table.data.table_cells[4].col_span = 2

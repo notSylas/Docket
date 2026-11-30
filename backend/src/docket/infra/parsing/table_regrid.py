@@ -17,7 +17,8 @@ as the parser returned it:
   evenly spaced, and a wrapped line sits closer to the line above it than two
   rows ever do;
 * the characters on the page are exactly the characters the parser put in the
-  table, so nothing is added, dropped or re-read -- only filed differently;
+  table, and they make up exactly the same words, so nothing is added, dropped,
+  joined or re-read -- only filed differently;
 * most rows the parser built are reproduced exactly by one printed line.
 
 Scanned pages have no text layer and are never changed.
@@ -55,13 +56,15 @@ _MARGIN = 2.0
 
 @dataclass(frozen=True)
 class Glyph:
-    """One printed character; coordinates from the top left of the page."""
+    """One printed character; coordinates from the top left of the page.
+    ``spaced`` says the text layer has whitespace just before it."""
 
     text: str
     left: float
     top: float
     right: float
     bottom: float
+    spaced: bool = False
 
 
 @dataclass
@@ -119,14 +122,17 @@ def _glyphs(page: Any, page_height: float, box: tuple[float, float, float, float
     textpage = page.get_textpage()
     try:
         out = []
+        spaced = False
         for index in range(textpage.count_chars()):
             char = textpage.get_text_range(index, 1)
             if not char or not char.strip():
+                spaced = spaced or char.isspace()
                 continue
             x0, y0, x1, y1 = textpage.get_charbox(index, loose=True)
             y_top, y_bottom = page_height - y1, page_height - y0
             if left <= (x0 + x1) / 2 <= right and top <= (y_top + y_bottom) / 2 <= bottom:
-                out.append(Glyph(char, x0, y_top, x1, y_bottom))
+                out.append(Glyph(char, x0, y_top, x1, y_bottom, spaced))
+            spaced = False
         return out
     finally:
         textpage.close()
@@ -184,6 +190,8 @@ def refile(table: Any, glyphs: list[Glyph], page_height: float) -> int:
         return _kept("too few parsed rows match a printed line")
     if [_squash(row) for row in texts] == [_squash(row) for row in parsed]:
         return 0
+    if _tokens(value for row in texts for value in row) != _tokens(c.text for c in cells):
+        return _kept("the printed words differ from the parsed words")
     _replace_cells(table, grid, head, page_height)
     return 1
 
@@ -250,6 +258,10 @@ def _characters(texts: Any) -> Counter:
     return Counter(ch for text in texts for ch in text if not ch.isspace())
 
 
+def _tokens(texts: Any) -> Counter:
+    return Counter(token for text in texts for token in text.split())
+
+
 def _squash(row: list[str]) -> tuple[str, ...]:
     return tuple("".join(value.split()) for value in row)
 
@@ -303,8 +315,9 @@ def _lines(glyphs: list[Glyph]) -> list[list[Glyph]]:
 
 
 def _words(line: list[Glyph], bounds: list[float]) -> list[Word]:
-    """Characters joined into words. Spaces carry no glyph here, so a gap
-    between boxes -- or a column boundary inside a gap -- ends a word."""
+    """Characters joined into words. A word ends at whitespace in the text
+    layer, at a gap between boxes, or at a column boundary inside a gap. Narrow
+    spaces can be smaller than any safe gap, so both signals are needed."""
     height = median(g.bottom - g.top for g in line)
     words: list[Word] = []
     for glyph in line:
@@ -312,7 +325,7 @@ def _words(line: list[Glyph], bounds: list[float]) -> list[Word]:
         if last is not None:
             gap = glyph.left - last.right
             parted = any(last.right <= bound <= glyph.left for bound in bounds)
-            if gap < _WORD_GAP * height and not parted:
+            if not glyph.spaced and gap < _WORD_GAP * height and not parted:
                 last.text += glyph.text
                 last.right = max(last.right, glyph.right)
                 last.top, last.bottom = min(last.top, glyph.top), max(last.bottom, glyph.bottom)
