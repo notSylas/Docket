@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import shutil
 
+import pytest
 from sqlalchemy import select
 
 from docket.core.config import Settings
 from docket.core.db.models import Chunk, ChunkRecipe as RecipeRow, EvidenceVersion, VersionStatus
 from docket.infra.parsing.docling_wrapper import ParsedDocument
-from docket.infra.parsing.recipes import PDF_TABLE_REPAIR
+from docket.infra.parsing import recipes
+from docket.infra.parsing.recipes import PDF_TABLE_REPAIR, PDF_TABLE_REPAIR_PAST
 from docket.services.sources.manager import SourceManager
 from conftest import _write_docx
 from test_page_images_optional import _pipeline
@@ -117,6 +119,30 @@ def test_turning_the_repair_off_again_keeps_repaired_documents(migrated_sqlite_e
     _pdf(folder / "later.pdf", "gamma register")
     back.run_ingestion_for_source(source.id)
     assert not any(repaired for *_rest, repaired in _library(sf)["later.pdf"])
+
+
+@pytest.mark.parametrize("mark", PDF_TABLE_REPAIR_PAST)
+def test_documents_read_by_an_earlier_repair_stay_current_and_untouched(
+        migrated_sqlite_engine, tmp_path, monkeypatch, mark):
+    folder = tmp_path / "docs"
+    folder.mkdir()
+    sf, earlier, _ = _open(migrated_sqlite_engine, tmp_path, repair=True)
+    source = SourceManager(sf).register_source(folder)
+    _pdf(folder / "old.pdf", "alpha register")
+    monkeypatch.setattr(recipes, "PDF_TABLE_REPAIR", mark)
+    assert earlier.run_ingestion_for_source(source.id).status == "succeeded"
+    monkeypatch.undo()
+
+    sf, new, parser = _open(migrated_sqlite_engine, tmp_path, repair=True)
+    before = _library(sf)
+    assert new.find_stale_versions(source.id) == []
+    new.rechunk_source(source.id)
+    new.run_ingestion_for_source(source.id)
+    assert _library(sf) == before and parser.calls == []
+    shutil.copy(folder / "old.pdf", folder / "copy.pdf")      # read afresh, with today's repair
+    new.run_ingestion_for_source(source.id)
+    assert parser.calls == ["copy.pdf"]
+    assert all(repaired for *_rest, repaired in _library(sf)["copy.pdf"])
 
 
 def test_a_real_recipe_change_still_marks_both_kinds_of_pdf_stale(migrated_sqlite_engine, tmp_path):

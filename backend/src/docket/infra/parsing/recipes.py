@@ -81,15 +81,24 @@ def docling_recipe(settings, parser_name: str, parser_version: str) -> ChunkReci
     )
 
 
-#: Marks PDF chunks read with the table repair (`table_repair`). Bump the number
-#: when the repair changes what it produces.
-PDF_TABLE_REPAIR = ":pdf_tables=1"
+#: Marks PDF chunks read with the table repair (`table_regrid`, `table_repair`).
+#: Bump the number when the repair changes what it produces.
+PDF_TABLE_REPAIR = ":pdf_tables=2"
+#: Earlier repair versions. Their documents stay current: a newer repair applies
+#: only when a file is read again for another reason.
+PDF_TABLE_REPAIR_PAST = (":pdf_tables=1",)
 
 
 def repaired_pdf_recipe(base: ChunkRecipe) -> ChunkRecipe:
     """The Docling recipe for a PDF read with the table repair. A PDF indexed
     with `base` stays current: the repair never makes it stale."""
     return replace(base, splitter=base.splitter + PDF_TABLE_REPAIR)
+
+
+def pdf_recipes(base: ChunkRecipe) -> list[ChunkRecipe]:
+    """Every recipe under which an indexed PDF counts as up to date."""
+    past = [replace(base, splitter=base.splitter + mark) for mark in PDF_TABLE_REPAIR_PAST]
+    return [base, repaired_pdf_recipe(base), *past]
 
 
 def xlsx_recipe(settings, parser_name: str, parser_version: str) -> ChunkRecipe:

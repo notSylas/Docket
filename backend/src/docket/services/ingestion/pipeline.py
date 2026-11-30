@@ -183,6 +183,7 @@ from docket.infra.parsing.recipes import (
     ChunkRecipe,
     pptx_recipe as build_pptx_recipe,
     recipe_family,
+    pdf_recipes,
     repaired_pdf_recipe,
     DEFAULT_SPLITTER,
     xlsx_recipe as build_xlsx_recipe,
@@ -550,10 +551,9 @@ class IngestionPipeline:
         offers an indexed document for re-preparation."""
         family = recipe_family(file_path)
         recipe = self._recipes[family]
-        ids = [{recipe.id}]
         if family == FAMILY_DOCLING and file_path and Path(file_path).suffix.lower() == ".pdf":
-            ids.append({repaired_pdf_recipe(recipe).id})
-        return ids
+            return [{known.id} for known in pdf_recipes(recipe)]
+        return [{recipe.id}]
 
     def _try_clone_duplicate(self, source_id: str, path: Path, evidence_version) -> int | None:
         """If another READY version holds identical bytes (a copy under a

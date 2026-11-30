@@ -16,6 +16,7 @@ from importlib.metadata import version
 
 from docket.infra.parsing.filecheck import check_file_signature
 from docket.infra.parsing.normalize import unescape_markdown
+from docket.infra.parsing.table_regrid import regrid_tables
 from docket.infra.parsing.table_repair import repair_tables
 
 logger = logging.getLogger(__name__)
@@ -445,7 +446,9 @@ class DoclingParser:
             else:
                 result = converter.convert(str(path))
             if getattr(self, "_repair_pdf_tables", False) and Path(path).suffix.lower() == ".pdf":
-                repaired = repair_tables(result.document)
+                # Rows first: the heading repair reads the rows it carries to.
+                refiled = regrid_tables(result.document, path)
+                repaired = {"tables_refiled": refiled, **repair_tables(result.document)}
                 if any(repaired.values()):
                     logger.info("Repaired tables in %s: %s", path.name, repaired)
             markdown = result.document.export_to_markdown()
