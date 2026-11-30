@@ -91,6 +91,7 @@ from docket.services.query.scope import (
     empty_scope_message,
     resolve as resolve_scope,
 )
+from docket.services.query import table_rows
 from docket.services.query.signals import (
     PeriodAmbiguity,
     QuerySignals,
@@ -1054,8 +1055,14 @@ class QueryService:
                     question, QueryMode.FAST, boundary, standalone, signals, NO_COVERAGE_MESSAGE,
                     AbstentionReason.NO_EVIDENCE, "a named file has no retrievable evidence for this question",
                 )
+        grounding_on = self._settings.table_row_grounding
         with phase("prompt_assembly"):
-            system, prompt, resolved, dropped = self._fit_prompt(question, history, resolved, protected)
+            system, prompt, resolved, dropped = self._fit_prompt(
+                question, history, resolved, protected, row_grounding=grounding_on,
+            )
+            # Read from the passages that survived fitting, so every row shown
+            # or cited is one the model was authorised to see.
+            named = table_rows.named_rows(question, resolved) if grounding_on else table_rows.NamedRows()
             if required and self._represent_groups(required, resolved)[1]:
                 return self._abstain_coverage(
                     question, QueryMode.FAST, boundary, standalone, signals, CONTEXT_TOO_SMALL_MESSAGE,
@@ -1090,13 +1097,24 @@ class QueryService:
             )
 
         with phase("generation"):
-            answer = self._generate_answer(system, prompt, on_delta)
+            if named.damaged:
+                answer = table_rows.unreadable_answer(named)
+            else:
+                # A checked answer is not streamed: text that may be replaced
+                # because it came from another row is never shown first.
+                answer = self._generate_answer(system, prompt, None if named.rows else on_delta)
 
         result = self._finalize_answer(
             question=question, answer=answer, resolved=resolved,
             mode=QueryMode.FAST, retry_system=system, retry_prompt=prompt,
             dropped_chunk_ids=dropped, required=required,
+            allow_citation_retry=not named.damaged,
         )
+        if named.rows and not named.damaged:
+            result = self._row_check(
+                result, question=question, resolved=resolved, named=named,
+                system=system, prompt=prompt, dropped_chunk_ids=dropped,
+            )
         if family_note and not result.abstained:
             result = result.model_copy(update={"answer": f"{result.answer}\n\n{family_note}"})
         return result.model_copy(update={
@@ -1414,6 +1432,7 @@ class QueryService:
         history: list[ConversationTurn] | None,
         resolved: list[ResolvedEvidence],
         protected: frozenset[str] = frozenset(),
+        row_grounding: bool = False,
     ) -> tuple[str, str, list[ResolvedEvidence], list[str]]:
         """Build the fast-path prompt, dropping the lowest-ranked chunks (the
         tail of `resolved`, which is best-first) until system + history +
@@ -1430,14 +1449,24 @@ class QueryService:
             head = ""
             system = SYSTEM_PROMPT
 
+        def rows_note(chunks: list[ResolvedEvidence]) -> str:
+            # "" unless the question names a table row: the prompt is then unchanged.
+            return table_rows.note(table_rows.named_rows(question, chunks)) if row_grounding else ""
+
         def build(chunks: list[ResolvedEvidence]) -> str:
-            return f"{head}Context:\n{build_context_block(chunks)}\n\nQuestion: {question}\n\nAnswer:"
+            return (
+                f"{head}Context:\n{build_context_block(chunks)}\n\n{rows_note(chunks)}"
+                f"Question: {question}\n\nAnswer:"
+            )
 
         budget = self._settings.num_ctx - self._settings.answer_token_reserve
         counter = get_token_counter()
         # Count the fixed part once and each chunk block once; the joins add a
         # token or two per block, covered by the reserve.
         total = counter.count(system) + counter.count(build([]))
+        # The note only shrinks as passages are dropped, so counting it for all
+        # of them keeps the fitted prompt within budget.
+        total += counter.count(rows_note(resolved))
         costs = [counter.count(build_context_block([chunk])) + 1 for chunk in resolved]
         total += sum(costs)
         initial_total = total
@@ -1542,6 +1571,48 @@ class QueryService:
                 dropped_chunk_ids=dropped_chunk_ids,
             )
         return result
+
+    def _row_check(
+        self, result: QueryResult, *, question: str, resolved: list[ResolvedEvidence],
+        named: table_rows.NamedRows, system: str, prompt: str, dropped_chunk_ids: list[str] | None,
+    ) -> QueryResult:
+        """An answer about named table rows must take its numbers from those rows
+        and cite a passage holding one (see `query.table_rows`). One bounded
+        repair generation; if that strays too, the rows themselves are quoted."""
+
+        def problem(candidate: QueryResult) -> tuple[list[str], bool]:
+            strays = table_rows.stray_values(question, candidate.answer, named, resolved)
+            cited = [c.citation_label for c in candidate.citations]
+            return strays, table_rows.cites_the_row(cited, named, resolved)
+
+        if result.abstained:
+            return result
+        strays, cited_row = problem(result)
+        if not strays and cited_row:
+            return result
+        logger.warning("answer strayed from the named table row; generating once more")
+
+        def finish(answer: str) -> QueryResult:
+            return self._finalize_answer(
+                question=question, answer=answer, resolved=resolved, mode=QueryMode.FAST,
+                retry_system=system, retry_prompt=prompt, dropped_chunk_ids=dropped_chunk_ids,
+                allow_citation_retry=False,
+            )
+
+        try:
+            with phase("generation"):
+                repaired = self._gateway.generate(
+                    system=system, prompt=prompt + table_rows.repair_instruction(named, strays),
+                    **self._answer_opts(),
+                )
+            candidate = finish(repaired)
+            if not candidate.abstained:
+                strays, cited_row = problem(candidate)
+                if not strays and cited_row:
+                    return candidate
+        except InferenceError:
+            logger.warning("table row repair generation failed", exc_info=True)
+        return finish(table_rows.quoted_answer(named))
 
     def _completeness_pass(
         self, result: QueryResult, *, question: str, resolved: list[ResolvedEvidence],
