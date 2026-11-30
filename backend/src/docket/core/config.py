@@ -94,6 +94,11 @@ class Settings(BaseSettings):
     # headings on later pages (env DOCKET_PDF_TABLE_REPAIR=0 disables). Applies
     # when a PDF is read; documents already indexed are never re-read for it.
     pdf_table_repair: bool = True
+    # Copy the PDF table rows a question names to the end of the context, say so
+    # when such a row was read badly, and check the answer's numbers against it
+    # (env DOCKET_TABLE_ROW_GROUNDING=0 disables). Query time only: stored
+    # documents are not changed.
+    table_row_grounding: bool = True
     # Reuse the parsed units/chunks/vectors of an identical READY file
     # instead of parsing it again (DOCKET_REUSE_DUPLICATE_CONTENT=false disables).
     reuse_duplicate_content: bool = True
