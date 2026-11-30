@@ -256,3 +256,30 @@ def test_switched_off_nothing_changes(ask):
 def test_the_prompt_is_unchanged_when_no_row_is_named(ask):
     _, gateway, _ = ask("Which refs are closed?", ["Some [T]."])
     assert "Rows named in the question" not in gateway.generate_calls[0]["prompt"]
+
+
+@pytest.mark.parametrize("mode", ["fast", "agent"])
+def test_damaged_row_finalization_still_fails_closed_if_evidence_disappears(mode):
+    from types import SimpleNamespace
+
+    from docket.infra.retrieval.resolver import ChunkNotFoundError
+    from docket.services.query.classifier import QueryMode
+    from docket.services.query.service import QueryService
+
+    def missing(ids):
+        raise ChunkNotFoundError(ids[0])
+
+    service = QueryService.__new__(QueryService)
+    service._settings = Settings()
+    service._resolver = SimpleNamespace(resolve_many=missing)
+    service._gateway = Replies()
+    chunk = _chunk(_parts("| SL-1001 | Seal type B1 | 22 9 | 4.50 | B1-2 |"))
+    result = service._finalize_answer(
+        question="What is the stock for SL-1001?", answer="Unsafe model answer",
+        resolved=[chunk], mode=QueryMode(mode), retry_system="", retry_prompt="",
+        required=[("ev",), ("other",)],
+    )
+    assert result.abstained and result.answer == ABSTENTION_PHRASE
+    assert result.validation_warnings == ["cited evidence is no longer available"]
+    assert result.citations == [] and result.completeness is None
+    assert service._gateway.generate_calls == []

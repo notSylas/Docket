@@ -18,9 +18,9 @@ from docket.infra.index.base import ChunkRecord
 from docket.infra.index.fts_index import FtsIndexWriter
 from docket.infra.index.vector_index import LanceIndexWriter
 from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
+from docket.infra.retrieval.resolver import EvidenceResolver, ResolvedEvidence
 from docket.interfaces.worker import FEATURES  # noqa: F401  (worker imports must keep working)
-from docket.services.query import completeness as comp
+from docket.services.query import completeness as comp, table_rows
 from docket.services.query.classifier import QueryMode
 from docket.services.query.scope import QueryScope
 from docket.services.query.service import QueryService
@@ -163,6 +163,76 @@ def test_agent_path_goes_through_the_check(lib):
     r = lib.ask(gw, [a, b], QRENT, mode=QueryMode.AGENT, agent=Agent())
     assert r.completeness is not None and r.completeness["status"] == "verified"
     assert len(gw.generate_calls) >= 2 and "3,275" in r.answer
+
+
+# ---- damaged named rows must terminate answer repair ------------------------------------------------------------
+
+@pytest.mark.parametrize("mode", [QueryMode.FAST, QueryMode.AGENT])
+@pytest.mark.parametrize("scope", [True, False], ids=["selected-documents", "named-files"])
+def test_damaged_row_refusal_is_terminal(lib, mode, scope):
+    from langchain_core.messages import AIMessage
+
+    heading = "| Part | Stock |\n|---|---|\n"
+    ordinary = "\n".join(f"| SL-10{i:02d} | {i + 3} |" for i in range(10, 22))
+    a = lib.add("stock-a.pdf", heading + ordinary + "\n| Brenmoor | 22 9 |")
+    b = lib.add("stock-b.pdf", heading + ordinary + "\n| Aldwick | 17 |")
+    question = "Compare the stock for Brenmoor in stock-a.pdf and Aldwick in stock-b.pdf."
+    # This citation-valid answer satisfies completeness using the damaged value.
+    unsafe = "Brenmoor stock is 22 9 <<stock-a.pdf>>. Aldwick stock is 17 <<stock-b.pdf>>."
+    gw = Scripted(unsafe)
+    # Establish the precise conflict: the safe limitation is incomplete to the
+    # generic checker, and its proposed replacement would pass that checker.
+    evidence = [
+        ResolvedEvidence(chunk_id=f"ev_{i}_0", evidence_version_id=f"ev_{i}",
+                         source_display_name=name, heading=None, text=body,
+                         citation_label=f"[{name} #ev_{i}_0]")
+        for i, name, body in [
+            (1, "stock-a.pdf", heading + ordinary + "\n| Brenmoor | 22 9 |"),
+            (2, "stock-b.pdf", heading + ordinary + "\n| Aldwick | 17 |"),
+        ]
+    ]
+    named = table_rows.named_rows(question, evidence)
+    assert named.damaged and named.rows
+    groups = [(ev.evidence_version_id,) for ev in evidence]
+    assert comp.check_completeness(question, table_rows.unreadable_answer(named), evidence, groups).incomplete
+    replacement = unsafe.replace("<<stock-a.pdf>>", evidence[0].citation_label).replace(
+        "<<stock-b.pdf>>", evidence[1].citation_label,
+    )
+    assert comp.check_completeness(question, replacement, evidence, groups).status == "verified"
+
+    class Agent:
+        def invoke(self, state, config=None):
+            return {"messages": [AIMessage(content="x")], "iterations": 1, "tool_calls_made": 0, "blocked_calls": []}
+
+    r = lib.ask(gw, [a, b], question, mode=mode, scope=scope, agent=Agent())
+    assert "was not read cleanly" in r.answer
+    assert "22 9" not in r.answer
+    assert "17" in r.answer  # the readable comparison row is still quoted
+    assert {c.source_display_name for c in r.citations} == {"stock-a.pdf", "stock-b.pdf"}
+    assert not r.abstained and not r.validation_warnings
+    assert r.completeness is None
+    # Agent coverage may generate once; neither finalization path may repair the refusal.
+    assert len(gw.generate_calls) == (1 if mode == QueryMode.AGENT else 0)
+
+
+@pytest.mark.parametrize("mode", [QueryMode.FAST, QueryMode.AGENT])
+def test_readable_table_comparison_still_works(lib, mode):
+    from langchain_core.messages import AIMessage
+
+    heading = "| Plant | Stock |\n|---|---|\n"
+    a = lib.add("stock-a.pdf", heading + "| Brenmoor | 22 |")
+    b = lib.add("stock-b.pdf", heading + "| Aldwick | 17 |")
+    full = "Brenmoor stock is 22 <<stock-a.pdf>>. Aldwick stock is 17 <<stock-b.pdf>>."
+    gw = Scripted(full)
+
+    class Agent:
+        def invoke(self, state, config=None):
+            return {"messages": [AIMessage(content="x")], "iterations": 1, "tool_calls_made": 0, "blocked_calls": []}
+
+    r = lib.ask(gw, [a, b], "Compare stock for Brenmoor and Aldwick.", mode=mode, agent=Agent())
+    assert "22" in r.answer and "17" in r.answer and "not read cleanly" not in r.answer
+    assert not r.abstained and not r.validation_warnings
+    assert r.completeness["status"] == "verified" and len(gw.generate_calls) == 1
 
 
 # ---- non-applicable paths are untouched --------------------------------------------------------------------------

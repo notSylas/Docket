@@ -1511,6 +1511,17 @@ class QueryService:
         this query. Semantic support still needs evaluation; a valid tag alone
         cannot prove that every claim is supported by its passage.
         """
+        if self._settings.table_row_grounding:
+            named = table_rows.named_rows(question, resolved)
+            if named.damaged:
+                # A damaged-row limitation is terminal on both answer paths.
+                # Coverage was checked before finalization; required=None only
+                # skips answer completeness, whose repair could reuse bad cells.
+                # Keep citation validation below, but permit no model retry.
+                answer = table_rows.unreadable_answer(named)
+                required = None
+                allow_citation_retry = False
+
         if self._settings.bare_citation_repair:
             answer = repair_bare_citations(answer, resolved)
         validation = validate_citations(answer, resolved)
