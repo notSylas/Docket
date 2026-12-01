@@ -638,7 +638,7 @@ class QueryService:
         kwargs["scope_sink"] = scope_sink
         table_record: dict[str, Any] | None = None
         table_result: QueryResult | None = None
-        if self._settings.table_query_enabled and not trimmed:
+        if getattr(getattr(self, "_settings", None), "table_query_enabled", False) and not trimmed:
             table_result, table_record = self._ask_table(question, mode, boundary, scope_sink)
         if table_result is not None:
             result = table_result
