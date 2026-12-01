@@ -21,7 +21,7 @@ def available_memory_bytes(
             if line.startswith("MemAvailable:"):
                 found.append(int(line.split()[1]) * 1024)
     except (OSError, ValueError, IndexError):
-        pass
+        pass  
     try:
         limit = (Path(cgroup) / "memory.max").read_text().strip()
         if limit != "max":
