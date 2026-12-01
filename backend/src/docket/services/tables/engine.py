@@ -273,19 +273,26 @@ class TableEngine:
         problem = integrity.structure_problem(record, table)
         if table["header_basis"] == "none" or (problem or "").startswith("most columns"):
             raise Refusal("unverified_data", f"the table cannot be read reliably: {problem}")
-        with localcontext() as exact:
-            exact.prec = 60
-            if isinstance(plan, Lookup):
-                return self._lookup(ctx, plan)
-            if isinstance(plan, Pairwise):
-                return self._pairwise(ctx, plan)
-            self._require_whole_table(ctx, problem)
-            if isinstance(plan, Select):
-                return self._select(ctx, plan)
-            if isinstance(plan, Count):
-                return self._count(ctx, plan)
-            assert isinstance(plan, Aggregate)
-            return self._aggregate(ctx, plan)
+        try:
+            with localcontext() as exact:
+                exact.prec = 60
+                return self._dispatch(ctx, plan, problem)
+        finally:
+            if ctx.pages is not None:
+                ctx.pages.close()
+
+    def _dispatch(self, ctx: _Context, plan: Plan, problem: str | None) -> OperationResult:
+        if isinstance(plan, Lookup):
+            return self._lookup(ctx, plan)
+        if isinstance(plan, Pairwise):
+            return self._pairwise(ctx, plan)
+        self._require_whole_table(ctx, problem)
+        if isinstance(plan, Select):
+            return self._select(ctx, plan)
+        if isinstance(plan, Count):
+            return self._count(ctx, plan)
+        assert isinstance(plan, Aggregate)
+        return self._aggregate(ctx, plan)
 
     # -- verification ---------------------------------------------------------
 
@@ -330,6 +337,9 @@ class TableEngine:
             raise Refusal("unverified_data", "the original PDF is not available to check the table against")
         if self._max_pages and pages.page_count > self._max_pages:
             raise Refusal("incomplete_data", "only the first pages of this PDF were read")
+        risk = integrity.continuation_risk(pages, ctx.record, ctx.table)
+        if risk:
+            raise Refusal("incomplete_data", f"the table may not be complete: {risk}")
         for row in rows:
             wrong = integrity.page_disagrees(pages, row)
             if wrong:

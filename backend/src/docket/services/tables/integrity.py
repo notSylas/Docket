@@ -30,6 +30,8 @@ _SUMMARY_RE = re.compile(
 )
 _SUMMARY_FORMULA_RE = re.compile(r"^=\s*\+?\s*(?:SUM|SUBTOTAL|AVERAGE|AGGREGATE)\s*\(", re.I)
 _BOX_PADDING = 1.0  # points
+_PAGE_EDGE = 0.2  # a table this close to a page edge may continue past it
+_SIDE_SLACK = 0.08  # sides this close (as a share of the width) line up
 
 
 def inferred_reasons(table: dict, row: dict) -> list[str]:
@@ -80,6 +82,21 @@ class PageText:
         self._pdf = pdfium.PdfDocument(data)
         self._pages: dict[int, tuple] = {}
 
+    def close(self) -> None:
+        for text_page, _height, page in self._pages.values():
+            text_page.close()
+            page.close()
+        self._pages.clear()
+        self._pdf.close()
+
+    def size(self, page_number: int) -> tuple[float, float]:
+        """``(width, height)`` of a page, in points."""
+        page = self._pdf[page_number - 1]
+        try:
+            return page.get_width(), page.get_height()
+        finally:
+            page.close()
+
     @property
     def page_count(self) -> int:
         return len(self._pdf)
@@ -87,8 +104,8 @@ class PageText:
     def within(self, page_number: int, box: dict) -> str:
         if page_number not in self._pages:
             page = self._pdf[page_number - 1]
-            self._pages[page_number] = (page.get_textpage(), page.get_height())
-        text_page, height = self._pages[page_number]
+            self._pages[page_number] = (page.get_textpage(), page.get_height(), page)
+        text_page, height, _page = self._pages[page_number]
         if box.get("origin") == "TOPLEFT":
             bottom, top = height - box["b"], height - box["t"]
         else:
@@ -214,6 +231,58 @@ def region_leftover(pages: PageText, table: dict) -> str | None:
         if extra:
             sample = " ".join(list(extra)[:4])
             return f"page {part['locators'][0]['page']} shows text in the table that was not read ({sample!r})"
+    return None
+
+
+def _placed(pages: PageText, part: dict) -> dict | None:
+    """Where a table part sits: its page, its sides, and how far it is from the
+    head and foot of the page, as shares of the page."""
+    where = part["locators"][0] if part.get("locators") else {}
+    box = where.get("bbox")
+    if not box:
+        return None
+    width, height = pages.size(where["page"])
+    if box.get("origin") == "TOPLEFT":
+        head, foot = box["t"], height - box["b"]
+    else:
+        head, foot = height - box["t"], box["b"]
+    return {
+        "page": where["page"], "left": box["l"] / width, "right": box["r"] / width,
+        "head": head / height, "foot": foot / height,
+    }
+
+
+def continuation_risk(pages: PageText, record: dict, table: dict) -> str | None:
+    """Whether the table may carry on beyond what was read as this table. The
+    parser can return one printed table as several, with other headings or
+    another number of columns, or read its remainder as ordinary text; either
+    way a total over this part would look complete and be wrong."""
+    own = [_placed(pages, part) for part in table.get("parts", [])]
+    if not own or None in own:
+        return "the table has no position on its page"
+    first, last = own[0], own[-1]
+
+    def same_sides(a: dict, b: dict) -> bool:
+        return abs(a["left"] - b["left"]) < _SIDE_SLACK and abs(a["right"] - b["right"]) < _SIDE_SLACK
+
+    for other in record["tables"]:
+        if other["id"] == table["id"]:
+            continue
+        for part in other.get("parts", []):
+            near = _placed(pages, part)
+            if near is None:
+                continue
+            after = near["page"] == last["page"] + 1 and last["foot"] < _PAGE_EDGE and near["head"] < _PAGE_EDGE
+            before = near["page"] == first["page"] - 1 and first["head"] < _PAGE_EDGE and near["foot"] < _PAGE_EDGE
+            if (after and same_sides(last, near)) or (before and same_sides(first, near)):
+                return f"a table on page {near['page']} may be the rest of it"
+    if last["foot"] < _PAGE_EDGE and last["page"] < pages.page_count:
+        following = next((
+            b for b in record["blocks"]
+            if b["kind"] != "furniture" and b["locators"] and b["locators"][0]["page"] == last["page"] + 1
+        ), None)
+        if following is not None and following["kind"] not in ("heading", "table"):
+            return f"it reaches the foot of page {last['page']} and the next page starts with unread-as-table text"
     return None
 
 
