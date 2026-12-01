@@ -1,0 +1,1114 @@
+{
+ "freeze": {
+  "files_ok": 14,
+  "mismatch": [],
+  "timeline": {
+   "router": "2026-11-21 15:10:29",
+   "lexicon": "2026-11-21 15:08:08",
+   "arms": "2026-11-21 15:11:13",
+   "questions": "2026-11-21 15:18:12",
+   "prereg": "2026-11-21 15:19:05",
+   "manifest": "2026-11-21 15:19:05",
+   "conf_run": "2026-11-21 15:19:39",
+   "dev_run": "2026-11-21 15:20:08",
+   "repeat_run": "2026-11-21 15:20:31"
+  }
+ },
+ "metrics": {
+  "conf": {
+   "n": 173,
+   "contracts": 67,
+   "A_all12": 87,
+   "A_pool": 108,
+   "A_top1": 94,
+   "A_gd12": 138,
+   "B_all12": 123,
+   "B_pool": 133,
+   "B_top1": 149,
+   "B_gd12": 164,
+   "C_all12": 132,
+   "C_pool": 139,
+   "C_top1": 150,
+   "C_gd12": 164,
+   "AB": {
+    "n": 173,
+    "base": 87,
+    "arm": 123,
+    "gained": 38,
+    "lost": 2,
+    "net": 36,
+    "p": 1.4933903003111482e-09,
+    "p_cl": 1.341104507446289e-06,
+    "wald": [
+     0.14349589850729838,
+     0.27268907259096753
+    ],
+    "boot": [
+     0.13218390804597702,
+     0.28654970760233917
+    ],
+    "gain_ids": [
+     "eb2-antiassignment-accurayinc09012010-c84a3c",
+     "eb2-antiassignment-hc2holdingsinc0514-620ecb",
+     "eb2-antiassignment-hyperionsoftwareco-a3fcec",
+     "eb2-auditrights-adianutritioninc04-c2176a",
+     "eb2-auditrights-berkeleylightsinc0-49ae80",
+     "eb2-auditrights-biofronteraag04292-2370ae",
+     "eb2-auditrights-cybergyholdingsinc-a663b3",
+     "eb2-auditrights-hyperionsoftwareco-a3fcec",
+     "eb2-auditrights-ritterpharmaceutic-9b03ff",
+     "eb2-auditrights-steelvaultcorp2008-b1305b",
+     "eb2-exclusivity-blackboxstocksinc0-7d5064",
+     "eb2-exclusivity-midwestenergyemiss-4bc23c",
+     "eb2-exclusivity-mossimoinc04142000-7d80d6",
+     "eb2-expirationdate-blackboxstocksinc0-7d5064",
+     "eb2-expirationdate-tubemediacorp20060-f059fe",
+     "eb2-governinglaw-2themartcominc1999-fa8add",
+     "eb2-governinglaw-adaptimmunetherape-26f5b8",
+     "eb2-governinglaw-armstrongflooringi-d9181e",
+     "eb2-governinglaw-bioceptinc08192013-929e78",
+     "eb2-governinglaw-bluerockresidentia-a4bcff",
+     "eb2-governinglaw-drkoopcominc042119-3eacf3",
+     "eb2-governinglaw-fidelitynationalin-b815df",
+     "eb2-governinglaw-hc2holdingsinc0514-620ecb",
+     "eb2-insurance-adaptimmunetherape-26f5b8",
+     "eb2-insurance-berkeleylightsinc0-49ae80",
+     "eb2-insurance-bluehillsbancorpin-e46b19",
+     "eb2-insurance-bluerockresidentia-a4bcff",
+     "eb2-insurance-curaegistechnologi-6087bc",
+     "eb2-insurance-gainscoinc01212010-dfa827",
+     "eb2-insurance-ritterpharmaceutic-52f23f",
+     "eb2-noncompete-leadersonlineinc20-80c124",
+     "eb2-noncompete-remarkholdingsinc2-500cd9",
+     "eb2-noncompete-steelvaultcorp2008-b1305b",
+     "eb2-renewalterm-blackboxstocksinc0-7d5064",
+     "eb2-terminationforconvenience-bioceptinc08192013-929e78",
+     "eb2-terminationforconvenience-diversinetcorp0301-db9cdf",
+     "eb2-terminationforconvenience-pandiontherapeutic-3f3a7c",
+     "eb2-terminationforconvenience-ritterpharmaceutic-52f23f"
+    ],
+    "loss_ids": [
+     "eb2-exclusivity-berkshirehillsbanc-1046e2",
+     "eb2-noncompete-berkshirehillsbanc-1046e2"
+    ]
+   },
+   "AC": {
+    "n": 173,
+    "base": 87,
+    "arm": 132,
+    "gained": 46,
+    "lost": 1,
+    "net": 45,
+    "p": 6.821210263296962e-13,
+    "p_cl": 3.3527612686157227e-08,
+    "wald": [
+     0.19280781917091966,
+     0.3274233947019127
+    ],
+    "boot": [
+     0.17751479289940827,
+     0.3465909090909091
+    ],
+    "gain_ids": [
+     "eb2-antiassignment-accurayinc09012010-c84a3c",
+     "eb2-antiassignment-fidelitynationalin-b815df",
+     "eb2-antiassignment-hc2holdingsinc0514-620ecb",
+     "eb2-antiassignment-hyperionsoftwareco-a3fcec",
+     "eb2-auditrights-adianutritioninc04-c2176a",
+     "eb2-auditrights-berkeleylightsinc0-49ae80",
+     "eb2-auditrights-biofronteraag04292-2370ae",
+     "eb2-auditrights-cybergyholdingsinc-a663b3",
+     "eb2-auditrights-fidelitynationalin-b815df",
+     "eb2-auditrights-hyperionsoftwareco-a3fcec",
+     "eb2-auditrights-ritterpharmaceutic-9b03ff",
+     "eb2-auditrights-steelvaultcorp2008-b1305b",
+     "eb2-exclusivity-blackboxstocksinc0-7d5064",
+     "eb2-exclusivity-bluehillsbancorpin-e46b19",
+     "eb2-exclusivity-midwestenergyemiss-4bc23c",
+     "eb2-exclusivity-mossimoinc04142000-7d80d6",
+     "eb2-expirationdate-blackboxstocksinc0-7d5064",
+     "eb2-expirationdate-tubemediacorp20060-f059fe",
+     "eb2-governinglaw-2themartcominc1999-fa8add",
+     "eb2-governinglaw-accurayinc09012010-9ec40b",
+     "eb2-governinglaw-adaptimmunetherape-26f5b8",
+     "eb2-governinglaw-armstrongflooringi-d9181e",
+     "eb2-governinglaw-athensbancsharesco-43a19c",
+     "eb2-governinglaw-bioceptinc08192013-929e78",
+     "eb2-governinglaw-bluehillsbancorpin-e46b19",
+     "eb2-governinglaw-bluerockresidentia-a4bcff",
+     "eb2-governinglaw-cybergyholdingsinc-a663b3",
+     "eb2-governinglaw-drkoopcominc042119-3eacf3",
+     "eb2-governinglaw-fidelitynationalin-b815df",
+     "eb2-governinglaw-hc2holdingsinc0514-620ecb",
+     "eb2-governinglaw-ipassinc201812038k-c4a245",
+     "eb2-insurance-adaptimmunetherape-26f5b8",
+     "eb2-insurance-berkeleylightsinc0-49ae80",
+     "eb2-insurance-bluehillsbancorpin-e46b19",
+     "eb2-insurance-bluerockresidentia-a4bcff",
+     "eb2-insurance-curaegistechnologi-6087bc",
+     "eb2-insurance-gainscoinc01212010-dfa827",
+     "eb2-insurance-ritterpharmaceutic-52f23f",
+     "eb2-noncompete-leadersonlineinc20-80c124",
+     "eb2-noncompete-remarkholdingsinc2-500cd9",
+     "eb2-noncompete-steelvaultcorp2008-b1305b",
+     "eb2-renewalterm-blackboxstocksinc0-7d5064",
+     "eb2-terminationforconvenience-bioceptinc08192013-929e78",
+     "eb2-terminationforconvenience-diversinetcorp0301-db9cdf",
+     "eb2-terminationforconvenience-pandiontherapeutic-3f3a7c",
+     "eb2-terminationforconvenience-ritterpharmaceutic-52f23f"
+    ],
+    "loss_ids": [
+     "eb2-noncompete-berkshirehillsbanc-1046e2"
+    ]
+   },
+   "BC": {
+    "n": 173,
+    "base": 123,
+    "arm": 132,
+    "gained": 9,
+    "lost": 0,
+    "net": 9,
+    "p": 0.00390625,
+    "p_cl": 0.015625,
+    "wald": [
+     0.01893058192603149,
+     0.08511566084853499
+    ],
+    "boot": [
+     0.017241379310344827,
+     0.09497206703910614
+    ],
+    "gain_ids": [
+     "eb2-antiassignment-fidelitynationalin-b815df",
+     "eb2-auditrights-fidelitynationalin-b815df",
+     "eb2-exclusivity-berkshirehillsbanc-1046e2",
+     "eb2-exclusivity-bluehillsbancorpin-e46b19",
+     "eb2-governinglaw-accurayinc09012010-9ec40b",
+     "eb2-governinglaw-athensbancsharesco-43a19c",
+     "eb2-governinglaw-bluehillsbancorpin-e46b19",
+     "eb2-governinglaw-cybergyholdingsinc-a663b3",
+     "eb2-governinglaw-ipassinc201812038k-c4a245"
+    ],
+    "loss_ids": []
+   }
+  },
+  "dev": {
+   "n": 188,
+   "contracts": 102,
+   "A_all12": 103,
+   "A_pool": 124,
+   "A_top1": 128,
+   "A_gd12": 176,
+   "B_all12": 134,
+   "B_pool": 143,
+   "B_top1": 163,
+   "B_gd12": 184,
+   "C_all12": 153,
+   "C_pool": 157,
+   "C_top1": 164,
+   "C_gd12": 184,
+   "AB": {
+    "n": 188,
+    "base": 103,
+    "arm": 134,
+    "gained": 32,
+    "lost": 1,
+    "net": 31,
+    "p": 7.916241884231567e-09,
+    "p_cl": 1.7881393432617188e-07,
+    "wald": [
+     0.10983703754222227,
+     0.2199501965003309
+    ],
+    "boot": [
+     0.10695187165775401,
+     0.2275132275132275
+    ],
+    "gain_ids": [
+     "ea4-antiassignment-anixabiosciencesinc0-143e8d",
+     "ea4-antiassignment-federatedgovernmenti-dc94d3",
+     "ea4-antiassignment-globaltechnologieslt-d362d9",
+     "ea4-antiassignment-hydrontechnologiesin-a6466e",
+     "ea4-antiassignment-ideanomicsinc2016033-775e84",
+     "ea4-auditrights-bellringbrandsinc020-c105ef",
+     "ea4-auditrights-goldresourcecorp1211-9396e0",
+     "ea4-auditrights-ideanomicsinc2016033-775e84",
+     "ea4-auditrights-oaktreecapitalgroupl-6df9b7",
+     "ea4-effectivedate-emeraldhealthbioceut-ce2f68",
+     "ea4-effectivedate-fuelcellenergyinc201-6b5e0b",
+     "ea4-exclusivity-ambassadoreyeweargro-765366",
+     "ea4-expirationdate-canopetroleuminc1213-43dd40",
+     "ea4-expirationdate-emeraldhealthbioceut-ce2f68",
+     "ea4-expirationdate-vnueinc07102015ex101-fc6a44",
+     "ea4-governinglaw-abilityinc06152020ex-08ccfa",
+     "ea4-governinglaw-cnspharmaceuticalsin-75d9b8",
+     "ea4-governinglaw-curogroupholdingscor-59b5d0",
+     "ea4-governinglaw-duostechnologiesgrou-e68f0d",
+     "ea4-governinglaw-federatedgovernmenti-1e5704",
+     "ea4-governinglaw-globaltechnologieslt-d362d9",
+     "ea4-governinglaw-hubeiminkangpharmace-de6706",
+     "ea4-governinglaw-ideanomicsinc2015112-bfb865",
+     "ea4-insurance-gridironbionutrients-f7ab4a",
+     "ea4-insurance-spienergycoltd030920-579ee4",
+     "ea4-insurance-telkomsaltd01302003e-0dfd42",
+     "ea4-insurance-xlitechnologiesinc12-058df4",
+     "ea4-renewalterm-bellringbrandsinc020-c105ef",
+     "ea4-renewalterm-sibannacinc12042017e-bf8392",
+     "ea4-terminationforconvenience-oaktreecapitalgroupl-6df9b7",
+     "ea4-terminationforconvenience-paxmedicainc07022020-28a0b2",
+     "ea4-terminationforconvenience-profoundmedicalcorp0-0efa74"
+    ],
+    "loss_ids": [
+     "ea4-expirationdate-adurobiotechinc06022-9c5033"
+    ]
+   },
+   "AC": {
+    "n": 188,
+    "base": 103,
+    "arm": 153,
+    "gained": 53,
+    "lost": 3,
+    "net": 50,
+    "p": 8.137102103233929e-13,
+    "p_cl": 3.959144123655278e-10,
+    "wald": [
+     0.1978298641439168,
+     0.3340850294731045
+    ],
+    "boot": [
+     0.19021739130434784,
+     0.3422459893048128
+    ],
+    "gain_ids": [
+     "ea4-antiassignment-anixabiosciencesinc0-143e8d",
+     "ea4-antiassignment-aspirityholdingsllc0-a26ec0",
+     "ea4-antiassignment-blackstonegsolongsho-be96d6",
+     "ea4-antiassignment-duostechnologiesgrou-e68f0d",
+     "ea4-antiassignment-federatedgovernmenti-dc94d3",
+     "ea4-antiassignment-globaltechnologieslt-d362d9",
+     "ea4-antiassignment-goldresourcecorp1211-9396e0",
+     "ea4-antiassignment-gpaqacquisitionholdi-b02608",
+     "ea4-antiassignment-hydrontechnologiesin-a6466e",
+     "ea4-antiassignment-ideanomicsinc2015112-bfb865",
+     "ea4-antiassignment-ideanomicsinc2016033-775e84",
+     "ea4-antiassignment-innovivainc08072014e-2cafeb",
+     "ea4-auditrights-anixabiosciencesinc0-143e8d",
+     "ea4-auditrights-bellringbrandsinc020-c105ef",
+     "ea4-auditrights-goldresourcecorp1211-9396e0",
+     "ea4-auditrights-oaktreecapitalgroupl-6df9b7",
+     "ea4-effectivedate-emeraldhealthbioceut-ce2f68",
+     "ea4-effectivedate-fuelcellenergyinc201-6b5e0b",
+     "ea4-exclusivity-ambassadoreyeweargro-765366",
+     "ea4-exclusivity-mrsfieldsoriginalcoo-5a1b7d",
+     "ea4-exclusivity-oldapiwinddownltd010-9f0264",
+     "ea4-exclusivity-soupmaninc201508148k-aa79f6",
+     "ea4-expirationdate-canopetroleuminc1213-43dd40",
+     "ea4-expirationdate-emeraldhealthbioceut-ce2f68",
+     "ea4-expirationdate-kingpharmaceuticalsi-bb8864",
+     "ea4-expirationdate-verticalnetinc040120-47aa3a",
+     "ea4-expirationdate-vnueinc07102015ex101-fc6a44",
+     "ea4-governinglaw-abilityinc06152020ex-08ccfa",
+     "ea4-governinglaw-cnspharmaceuticalsin-75d9b8",
+     "ea4-governinglaw-curogroupholdingscor-59b5d0",
+     "ea4-governinglaw-dominiadvisortrust02-e82de9",
+     "ea4-governinglaw-duostechnologiesgrou-e68f0d",
+     "ea4-governinglaw-edietscominc20001030-a1dc76",
+     "ea4-governinglaw-federatedgovernmenti-1e5704",
+     "ea4-governinglaw-globaltechnologieslt-d362d9",
+     "ea4-governinglaw-hubeiminkangpharmace-de6706",
+     "ea4-governinglaw-ideanomicsinc2015112-bfb865",
+     "ea4-insurance-gridironbionutrients-f7ab4a",
+     "ea4-insurance-phasebiopharmaceutic-aae28e",
+     "ea4-insurance-spienergycoltd030920-579ee4",
+     "ea4-insurance-telkomsaltd01302003e-0dfd42",
+     "ea4-insurance-xlitechnologiesinc12-058df4",
+     "ea4-noncompete-edietscominc20001030-a1dc76",
+     "ea4-noncompete-healthgatedatacorp11-1dc8b8",
+     "ea4-noncompete-legacyeducationallia-b9f432",
+     "ea4-noncompete-telkomsaltd01302003e-0dfd42",
+     "ea4-renewalterm-bellringbrandsinc020-c105ef",
+     "ea4-renewalterm-sibannacinc12042017e-bf8392",
+     "ea4-renewalterm-xinhuasportsentertai-8cf725",
+     "ea4-terminationforconvenience-hpilholding01072015e-1d76fb",
+     "ea4-terminationforconvenience-oaktreecapitalgroupl-6df9b7",
+     "ea4-terminationforconvenience-paxmedicainc07022020-28a0b2",
+     "ea4-terminationforconvenience-profoundmedicalcorp0-0efa74"
+    ],
+    "loss_ids": [
+     "ea4-antiassignment-armstrongflooringinc-63a4d1",
+     "ea4-expirationdate-adurobiotechinc06022-9c5033",
+     "ea4-governinglaw-armstrongflooringinc-63a4d1"
+    ]
+   },
+   "BC": {
+    "n": 188,
+    "base": 134,
+    "arm": 153,
+    "gained": 22,
+    "lost": 3,
+    "net": 19,
+    "p": 0.00015652179718017578,
+    "p_cl": 0.0003829002380371094,
+    "wald": [
+     0.050978086579666265,
+     0.1511495729948018
+    ],
+    "boot": [
+     0.047872340425531915,
+     0.15469613259668508
+    ],
+    "gain_ids": [
+     "ea4-antiassignment-aspirityholdingsllc0-a26ec0",
+     "ea4-antiassignment-blackstonegsolongsho-be96d6",
+     "ea4-antiassignment-duostechnologiesgrou-e68f0d",
+     "ea4-antiassignment-goldresourcecorp1211-9396e0",
+     "ea4-antiassignment-gpaqacquisitionholdi-b02608",
+     "ea4-antiassignment-ideanomicsinc2015112-bfb865",
+     "ea4-antiassignment-innovivainc08072014e-2cafeb",
+     "ea4-auditrights-anixabiosciencesinc0-143e8d",
+     "ea4-exclusivity-mrsfieldsoriginalcoo-5a1b7d",
+     "ea4-exclusivity-oldapiwinddownltd010-9f0264",
+     "ea4-exclusivity-soupmaninc201508148k-aa79f6",
+     "ea4-expirationdate-kingpharmaceuticalsi-bb8864",
+     "ea4-expirationdate-verticalnetinc040120-47aa3a",
+     "ea4-governinglaw-dominiadvisortrust02-e82de9",
+     "ea4-governinglaw-edietscominc20001030-a1dc76",
+     "ea4-insurance-phasebiopharmaceutic-aae28e",
+     "ea4-noncompete-edietscominc20001030-a1dc76",
+     "ea4-noncompete-healthgatedatacorp11-1dc8b8",
+     "ea4-noncompete-legacyeducationallia-b9f432",
+     "ea4-noncompete-telkomsaltd01302003e-0dfd42",
+     "ea4-renewalterm-xinhuasportsentertai-8cf725",
+     "ea4-terminationforconvenience-hpilholding01072015e-1d76fb"
+    ],
+    "loss_ids": [
+     "ea4-antiassignment-armstrongflooringinc-63a4d1",
+     "ea4-auditrights-ideanomicsinc2016033-775e84",
+     "ea4-governinglaw-armstrongflooringinc-63a4d1"
+    ]
+   }
+  }
+ },
+ "csv_crosscheck_mismatches": {},
+ "repeat_pass": {
+  "A": 0,
+  "B": 0,
+  "C": 0,
+  "A_final12_identical": 173
+ },
+ "subgroups_conf": {
+  "style=counterparty": {
+   "n": 31,
+   "A": 20,
+   "B": {
+    "arm": 25,
+    "g": 5,
+    "l": 0,
+    "p": 0.0625,
+    "p_cl": 0.125
+   },
+   "C": {
+    "arm": 26,
+    "g": 6,
+    "l": 0,
+    "p": 0.03125,
+    "p_cl": 0.0625
+   }
+  },
+  "style=date_only": {
+   "n": 40,
+   "A": 3,
+   "B": {
+    "arm": 27,
+    "g": 24,
+    "l": 0,
+    "p": 1.1920928955078125e-07,
+    "p_cl": 3.0517578125e-05
+   },
+   "C": {
+    "arm": 31,
+    "g": 28,
+    "l": 0,
+    "p": 7.450580596923828e-09,
+    "p_cl": 3.0517578125e-05
+   }
+  },
+  "style=filename": {
+   "n": 24,
+   "A": 19,
+   "B": {
+    "arm": 19,
+    "g": 2,
+    "l": 2,
+    "p": 1.0,
+    "p_cl": 1.0
+   },
+   "C": {
+    "arm": 21,
+    "g": 3,
+    "l": 1,
+    "p": 0.625,
+    "p_cl": 0.625
+   }
+  },
+  "style=para_title": {
+   "n": 30,
+   "A": 20,
+   "B": {
+    "arm": 21,
+    "g": 1,
+    "l": 0,
+    "p": 1.0,
+    "p_cl": 1.0
+   },
+   "C": {
+    "arm": 21,
+    "g": 1,
+    "l": 0,
+    "p": 1.0,
+    "p_cl": 1.0
+   }
+  },
+  "style=partial_title": {
+   "n": 25,
+   "A": 16,
+   "B": {
+    "arm": 18,
+    "g": 2,
+    "l": 0,
+    "p": 0.5,
+    "p_cl": 0.5
+   },
+   "C": {
+    "arm": 19,
+    "g": 3,
+    "l": 0,
+    "p": 0.25,
+    "p_cl": 0.25
+   }
+  },
+  "style=title_year": {
+   "n": 23,
+   "A": 9,
+   "B": {
+    "arm": 13,
+    "g": 4,
+    "l": 0,
+    "p": 0.125,
+    "p_cl": 0.25
+   },
+   "C": {
+    "arm": 14,
+    "g": 5,
+    "l": 0,
+    "p": 0.0625,
+    "p_cl": 0.25
+   }
+  },
+  "phrasing=formal": {
+   "n": 88,
+   "A": 49,
+   "B": {
+    "arm": 68,
+    "g": 20,
+    "l": 1,
+    "p": 2.09808349609375e-05,
+    "p_cl": 0.0001220703125
+   },
+   "C": {
+    "arm": 75,
+    "g": 26,
+    "l": 0,
+    "p": 2.9802322387695312e-08,
+    "p_cl": 9.5367431640625e-07
+   }
+  },
+  "phrasing=colloquial": {
+   "n": 85,
+   "A": 38,
+   "B": {
+    "arm": 55,
+    "g": 18,
+    "l": 1,
+    "p": 7.62939453125e-05,
+    "p_cl": 7.62939453125e-05
+   },
+   "C": {
+    "arm": 57,
+    "g": 20,
+    "l": 1,
+    "p": 2.09808349609375e-05,
+    "p_cl": 6.866455078125e-05
+   }
+  },
+  "entity-free styles": {
+   "n": 149,
+   "A": 68,
+   "B": {
+    "arm": 104,
+    "g": 36,
+    "l": 0,
+    "p": 2.9103830456733704e-11,
+    "p_cl": 5.960464477539063e-08
+   },
+   "C": {
+    "arm": 111,
+    "g": 43,
+    "l": 0,
+    "p": 2.2737367544323206e-13,
+    "p_cl": 2.9802322387695312e-08
+   }
+  },
+  "duplicate controls": {
+   "n": 24,
+   "A": 10,
+   "B": {
+    "arm": 13,
+    "g": 5,
+    "l": 2,
+    "p": 0.453125,
+    "p_cl": 0.625
+   },
+   "C": {
+    "arm": 15,
+    "g": 6,
+    "l": 1,
+    "p": 0.125,
+    "p_cl": 0.25
+   }
+  },
+  "route inactive": {
+   "n": 30,
+   "A": 11,
+   "B": {
+    "arm": 11,
+    "g": 0,
+    "l": 0,
+    "p": 1.0,
+    "p_cl": 1.0
+   },
+   "C": {
+    "arm": 11,
+    "g": 0,
+    "l": 0,
+    "p": 1.0,
+    "p_cl": 1.0
+   }
+  },
+  "excl date_only": {
+   "n": 133,
+   "A": 84,
+   "B": {
+    "arm": 96,
+    "g": 14,
+    "l": 2,
+    "p": 0.004180908203125,
+    "p_cl": 0.0234375
+   },
+   "C": {
+    "arm": 101,
+    "g": 18,
+    "l": 1,
+    "p": 7.62939453125e-05,
+    "p_cl": 0.00079345703125
+   }
+  },
+  "excl dup controls": {
+   "n": 149,
+   "A": 77,
+   "B": {
+    "arm": 110,
+    "g": 33,
+    "l": 0,
+    "p": 2.3283064365386963e-10,
+    "p_cl": 1.1920928955078125e-07
+   },
+   "C": {
+    "arm": 117,
+    "g": 40,
+    "l": 0,
+    "p": 1.8189894035458565e-12,
+    "p_cl": 5.960464477539063e-08
+   }
+  },
+  "excl date_only+dup": {
+   "n": 115,
+   "A": 74,
+   "B": {
+    "arm": 87,
+    "g": 13,
+    "l": 0,
+    "p": 0.000244140625,
+    "p_cl": 0.001953125
+   },
+   "C": {
+    "arm": 90,
+    "g": 16,
+    "l": 0,
+    "p": 3.0517578125e-05,
+    "p_cl": 0.00048828125
+   }
+  },
+  "entity-free excl date_only": {
+   "n": 109,
+   "A": 65,
+   "B": {
+    "arm": 77,
+    "g": 12,
+    "l": 0,
+    "p": 0.00048828125,
+    "p_cl": 0.00390625
+   },
+   "C": {
+    "arm": 80,
+    "g": 15,
+    "l": 0,
+    "p": 6.103515625e-05,
+    "p_cl": 0.0009765625
+   }
+  },
+  "entity-free (eb2_report definition, no counterparty)": {
+   "n": 118,
+   "A": 48,
+   "B": {
+    "arm": 79,
+    "g": 31,
+    "l": 0,
+    "p": 9.313225746154785e-10,
+    "p_cl": 9.5367431640625e-07
+   },
+   "C": {
+    "arm": 85,
+    "g": 37,
+    "l": 0,
+    "p": 1.4551915228366852e-11,
+    "p_cl": 4.76837158203125e-07
+   }
+  },
+  "entity-free (eb2_report definition) excl date_only": {
+   "n": 78,
+   "A": 45,
+   "B": {
+    "arm": 52,
+    "g": 7,
+    "l": 0,
+    "p": 0.015625,
+    "p_cl": 0.0625
+   },
+   "C": {
+    "arm": 54,
+    "g": 9,
+    "l": 0,
+    "p": 0.00390625,
+    "p_cl": 0.03125
+   }
+  }
+ },
+ "leave_one_style_out": {
+  "counterparty": {
+   "B": [
+    33,
+    2,
+    0.0,
+    2e-05
+   ],
+   "C": [
+    40,
+    1,
+    0.0,
+    0.0
+   ]
+  },
+  "date_only": {
+   "B": [
+    14,
+    2,
+    0.00418,
+    0.02344
+   ],
+   "C": [
+    18,
+    1,
+    8e-05,
+    0.00079
+   ]
+  },
+  "filename": {
+   "B": [
+    36,
+    0,
+    0.0,
+    0.0
+   ],
+   "C": [
+    43,
+    0,
+    0.0,
+    0.0
+   ]
+  },
+  "para_title": {
+   "B": [
+    37,
+    2,
+    0.0,
+    0.0
+   ],
+   "C": [
+    45,
+    1,
+    0.0,
+    0.0
+   ]
+  },
+  "partial_title": {
+   "B": [
+    36,
+    2,
+    0.0,
+    0.0
+   ],
+   "C": [
+    43,
+    1,
+    0.0,
+    0.0
+   ]
+  },
+  "title_year": {
+   "B": [
+    34,
+    2,
+    0.0,
+    0.0
+   ],
+   "C": [
+    41,
+    1,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "identity_conf": {
+  "correct": 142,
+  "inactive": 30,
+  "wrong": 1
+ },
+ "identity_dev": {
+  "correct": 148,
+  "inactive": 40
+ },
+ "identity_by_style_conf": {
+  "counterparty": {
+   "correct": 30,
+   "inactive": 1
+  },
+  "date_only": {
+   "correct": 37,
+   "inactive": 3
+  },
+  "filename": {
+   "correct": 24
+  },
+  "para_title": {
+   "correct": 18,
+   "inactive": 12
+  },
+  "partial_title": {
+   "inactive": 6,
+   "correct": 18,
+   "wrong": 1
+  },
+  "title_year": {
+   "inactive": 8,
+   "correct": 15
+  }
+ },
+ "wdp": {
+  "B": 1,
+  "C": 1
+ },
+ "duplicates": {
+  "n": 24,
+  "route_class": {
+   "correct": 21,
+   "inactive": 3
+  },
+  "A_B_C_pass": [
+   10,
+   13,
+   15
+  ],
+  "filename_on_dup": [
+   {
+    "id": "eb2-antiassignment-berkshirehillsbanc-1046e2",
+    "named_file": "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt",
+    "route_names": [
+     "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt",
+     "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement.txt"
+    ],
+    "named_files_flagged": 2,
+    "A": true,
+    "B": true,
+    "C": true
+   },
+   {
+    "id": "eb2-exclusivity-berkshirehillsbanc-1046e2",
+    "named_file": "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt",
+    "route_names": [
+     "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt",
+     "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement.txt"
+    ],
+    "named_files_flagged": 2,
+    "A": true,
+    "B": false,
+    "C": true
+   },
+   {
+    "id": "eb2-noncompete-berkshirehillsbanc-1046e2",
+    "named_file": "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt",
+    "route_names": [
+     "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt",
+     "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement.txt"
+    ],
+    "named_files_flagged": 2,
+    "A": true,
+    "B": false,
+    "C": false
+   }
+  ]
+ },
+ "latency": {
+  "conf": {
+   "B": {
+    "p50": 0.04379113699997106,
+    "p95": 0.05742651400032628
+   },
+   "C": {
+    "p50": 0.045506903000386956,
+    "p95": 0.05853881700022612
+   },
+   "route_ms": {
+    "p50": 9.005650000290188,
+    "p95": 19.56185800008825
+   },
+   "A_p50": 0.04536696499963,
+   "resources": {
+    "vram_peak_gib": 3.571758270263672,
+    "vram_base_gib": 3.498291015625,
+    "peak_rss_mb": 932.16796875,
+    "rss_before_mb": 243.66796875,
+    "embed_s": 11.032170814987694,
+    "router_docs": 232
+   }
+  },
+  "dev": {
+   "B": {
+    "p50": 0.053307944001062424,
+    "p95": 0.07145935900007316
+   },
+   "C": {
+    "p50": 0.05579532600040693,
+    "p95": 0.06976856100027362
+   },
+   "route_ms": {
+    "p50": 11.945420999836642,
+    "p95": 23.621592000381497
+   },
+   "A_p50": 0.054204420000132814,
+   "resources": {
+    "vram_peak_gib": 3.3609962463378906,
+    "vram_base_gib": 3.3238601684570312,
+    "peak_rss_mb": 855.45703125,
+    "rss_before_mb": 246.62890625,
+    "embed_s": 9.004573228013214,
+    "router_docs": 300
+   }
+  }
+ },
+ "criteria": {
+  "B": {
+   "1": [
+    true,
+    "+38/-2 p=1.49e-09 holm=1.49e-09"
+   ],
+   "2": [
+    true,
+    "clustered p=1.34e-06"
+   ],
+   "3": [
+    true,
+    "net 36 vs 6"
+   ],
+   "4": [
+    true,
+    "lost 2 <= min(3,12.7)"
+   ],
+   "5": [
+    true,
+    "wrong 1/143, wdp events 1"
+   ],
+   "6": [
+    true,
+    "top1 +31.8 pts, gd12 +15.0 pts"
+   ],
+   "7": [
+    true,
+    "violations: []"
+   ],
+   "8": [
+    true,
+    "scope test {'questions': 60, 'violations': 0, 'routed_outside_scope': 0}"
+   ],
+   "9": [
+    true,
+    "p50 0.044s p95 0.057s; query-phase RSS growth (whole process incl. baseline) 688 MB; router heap measured separately below"
+   ],
+   "10": [
+    true,
+    "dup net +3 (+5/-2), wrong routes on dup 0"
+   ]
+  },
+  "C": {
+   "1": [
+    true,
+    "+46/-1 p=6.82e-13 holm=1.36e-12"
+   ],
+   "2": [
+    true,
+    "clustered p=3.35e-08"
+   ],
+   "3": [
+    true,
+    "net 45 vs 6"
+   ],
+   "4": [
+    true,
+    "lost 1 <= min(3,15.3)"
+   ],
+   "5": [
+    true,
+    "wrong 1/143, wdp events 1"
+   ],
+   "6": [
+    true,
+    "top1 +32.4 pts, gd12 +15.0 pts"
+   ],
+   "7": [
+    true,
+    "violations: []"
+   ],
+   "8": [
+    true,
+    "scope test {'questions': 60, 'violations': 0, 'routed_outside_scope': 0}"
+   ],
+   "9": [
+    true,
+    "p50 0.046s p95 0.059s; query-phase RSS growth (whole process incl. baseline) 688 MB; router heap measured separately below"
+   ],
+   "10": [
+    true,
+    "dup net +5 (+6/-1), wrong routes on dup 0"
+   ]
+  }
+ },
+ "c_beyond_b": {
+  "net": 9,
+  "ok": true
+ },
+ "integrity": {
+  "questions": 173,
+  "span_not_in_gold_doc": [],
+  "gold_doc_missing": [],
+  "span_in_other_noncopy_docs": {
+   "0": 169,
+   "1": 3,
+   "2": 1
+  },
+  "span_in_more_than_5_other": [],
+  "earlier_targets_recomputed": 194,
+  "confirmation_contracts_in_earlier_targets": [],
+  "confirmation_contracts_in_E_A1_library": [],
+  "confirmation_company_overlap_with_earlier_targets": [],
+  "library_exposure_of_targets": {
+   "in_earlier_library_as_distractor": 120,
+   "fresh": 0
+  },
+  "families": [
+   "neonsystemsinc"
+  ]
+ },
+ "dev_identical_copy_gold_expansion": {
+  "groups_with_copies": 1,
+  "B": {
+   "base": 103,
+   "arm": 136,
+   "gained": 33,
+   "lost": 0,
+   "p": 2.3283064365386963e-10,
+   "p_cl": 7.450580596923828e-09,
+   "loss_ids": []
+  },
+  "C": {
+   "base": 103,
+   "arm": 155,
+   "gained": 54,
+   "lost": 2,
+   "p": 4.4325654258159375e-14,
+   "p_cl": 3.4503955248510465e-11,
+   "loss_ids": [
+    "ea4-antiassignment-armstrongflooringinc-63a4d1",
+    "ea4-governinglaw-armstrongflooringinc-63a4d1"
+   ]
+  }
+ },
+ "clause_detection": {
+  "conf": {
+   "colloquial:undetected": 68,
+   "colloquial:detected": 17,
+   "formal:undetected": 4,
+   "formal:detected": 84
+  },
+  "dev": {
+   "colloquial:undetected": 6,
+   "colloquial:detected": 87,
+   "formal:undetected": 11,
+   "formal:detected": 84
+  }
+ },
+ "tag_coverage_conf": {
+  "questions": 168,
+  "tagged": 133,
+  "by_category": {
+   "Anti-Assignment": "27/30",
+   "Audit Rights": "18/24",
+   "Effective Date": "7/11",
+   "Exclusivity": "18/22",
+   "Expiration Date": "6/8",
+   "Governing Law": "28/30",
+   "Insurance": "15/15",
+   "Non-Compete": "7/12",
+   "Renewal Term": "3/3",
+   "Termination For Convenience": "4/13"
+  }
+ },
+ "eligibility_check_conf": {
+  "returned_chunks_not_eligible": 0,
+  "versions": 232,
+  "eligible": 232,
+  "sources_with_multiple_versions": 1
+ },
+ "router_memory": {
+  "docs": 232,
+  "build_s": 0.135793270999784,
+  "heap_retained_mb": 7.719729423522949,
+  "heap_peak_mb": 9.477920532226562,
+  "rss_maxrss_growth_mb": 25.74609375
+ },
+ "router_scope_replay": {
+  "questions": 60,
+  "routed_versions_outside_scope": 0,
+  "note": "eb2_collect.py initialises routed_outside_scope=0 but never updates it; this replay measures it"
+ }
+}

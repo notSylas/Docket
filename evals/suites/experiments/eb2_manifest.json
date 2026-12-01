@@ -1,0 +1,117 @@
+{
+ "name": "E-B2 document-aware retrieval experiment: frozen manifest",
+ "frozen_at": "2026-11-21 15:19:05",
+ "label_provenance": "CUAD v1 expert annotations (The Atticus Project, CC BY 4.0) mechanically converted to questions and short verbatim spans; NOT reviewed by a Docket human",
+ "code_sha256": {
+  "eb2_router.py": "6959d49011f2e7e355766483cd962241b9ab0f60d27c3b471322d27cd21ea9b1",
+  "eb2_arms.py": "7a16da966a6eba286589d03ef80b97777b7ccf883a59ae365a0cb46da75cc39e",
+  "eb2_lexicon.py": "c30959f42e09ca4c006b43bb00abf68313af680d194231805a588e2e84513ca2",
+  "eb2_collect.py": "2b8812e76d58c207962dadd90c80cf53ee822f4b5fbaa47924b6cd5ad75ba84f",
+  "eb2_report.py": "92ca084fa9dcf44aea5afb2fa15403d6399211730a10d890279e9d9b843800d9",
+  "eb2_build.py": "8d0a0d95c13467dd72cc20b3d8222e56aa2b7c1ef48f0e28b315eedb370e2fa2",
+  "eb2_common.py": "b36fb9450bf11b3f6d3b0fe97782a130ca24f3daca6dd54376610970c5274e96",
+  "eb2_freeze.py": "e716ce4e518ea6cb1e836a11abe9dbecba18e30a9ae5825abaf1cf267707a20d",
+  "eb2_preregistration.md": "df71b4b9ae22dd861376dab77457ba0a5cf39ff1f9979665b4c81ee8ffa81341",
+  "eb2_questions.json": "51159caca5a77b6930277ddda809efc26682bb8b275934e175a112d43c5f160a",
+  "ea4_manifest.json": "c088bb29b993c751832881cdc078cd9b770cfb707753e7aaa2834436fffa9109",
+  "ea4_stats.py": "43d881ba4062707e1704528b5807938d259ff338a9bdae54af9e1d9b7c2586d3",
+  "ea2_collect.py": "fc57921f94875997e2b753c74ccdecb0b4f8bd09dd92995ddb52059a1e549662",
+  "ea2_common.py": "fa8b66c63fe2d5820e8ac809a3a11501387ccae5f3b4c054b6496c30f95c313e"
+ },
+ "router_params": {
+  "threshold": 0.55,
+  "margin": 0.1,
+  "max_groups": 2,
+  "title_w": {
+   "1": 0.7,
+   "2": 0.6,
+   "3-6": 0.3,
+   "7+": 0.12
+  },
+  "title_partial_factor": 0.7,
+  "date_w": {
+   "1": 0.65,
+   "2": 0.5,
+   "3-5": 0.25,
+   "6+": 0.1
+  },
+  "entity_w": {
+   "1": 0.7,
+   "2": 0.55,
+   "3+": 0.3
+  },
+  "filename_full": 1.0,
+  "filename_company": {
+   "1": 0.6,
+   "2": 0.45,
+   "3+": 0.25
+  },
+  "date_conflict_factor": 0.5,
+  "amendment_mismatch_factor": 0.5,
+  "entity_missing_factor": 0.5,
+  "title_missing_factor": 0.7,
+  "title_incomplete_factor": 0.5,
+  "generic_lowercase_df": 0.03
+ },
+ "arm_params": {
+  "scoped_top_k": 6,
+  "pool": 30,
+  "final": 12,
+  "scoped_weight": 1.5,
+  "rrf_k": 60,
+  "scope_test": "60 questions x random 60% scope, seed 7"
+ },
+ "development_set": {
+  "name": "E-A4 (188 questions, 102 contracts): DEVELOPMENT DATA ONLY, not confirmation",
+  "manifest": "ea4_manifest.json",
+  "index": "copy of ~/docket-ea4/data/kag (ingest 1) at ~/docket-eb2/dev-data"
+ },
+ "confirmation_set": {
+  "questions": 173,
+  "contracts": 67,
+  "file": "eb2_questions.json",
+  "questions_sha256": "51159caca5a77b6930277ddda809efc26682bb8b275934e175a112d43c5f160a",
+  "library_files": 232,
+  "library_tree_sha256": "bf641a22ab542b3f61a513c680c948dd248bbffb90485983b4bf0755f291f8ea",
+  "targets": 120,
+  "duplicate_controls": 12,
+  "family_companies": [
+   "neonsystemsinc"
+  ],
+  "independence": {
+   "targets_excluded_as_earlier_question_targets": 206,
+   "pool_eligible": 274,
+   "target_prior_library_exposure": {
+    "in_earlier_library_as_distractor": 120,
+    "fresh": 0
+   }
+  }
+ },
+ "questions": {
+  "by_style": {
+   "para_title": 30,
+   "filename": 24,
+   "partial_title": 25,
+   "date_only": 40,
+   "title_year": 23,
+   "counterparty": 31
+  },
+  "by_phrasing": {
+   "formal": 88,
+   "colloquial": 85
+  },
+  "by_category": {
+   "Agreement Date": 5,
+   "Anti-Assignment": 30,
+   "Audit Rights": 24,
+   "Effective Date": 11,
+   "Exclusivity": 22,
+   "Expiration Date": 8,
+   "Governing Law": 30,
+   "Insurance": 15,
+   "Non-Compete": 12,
+   "Renewal Term": 3,
+   "Termination For Convenience": 13
+  }
+ }
+}

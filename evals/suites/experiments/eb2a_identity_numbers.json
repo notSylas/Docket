@@ -1,0 +1,217 @@
+{
+ "conf": {
+  "dup_groups": 12,
+  "dup_group_examples": [
+   [
+    "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT(1).txt",
+    "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT.txt"
+   ],
+   [
+    "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt",
+    "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement.txt"
+   ],
+   [
+    "ELANDIAINTERNATIONALINC_04_25_2007-EX-10.21-Outsourcing Agreement(1).txt",
+    "ELANDIAINTERNATIONALINC_04_25_2007-EX-10.21-Outsourcing Agreement.txt"
+   ],
+   [
+    "HYPERIONSOFTWARECORP_09_28_1994-EX-10.47-EXCLUSIVE DISTRIBUTOR AGREEMENT(1).txt",
+    "HYPERIONSOFTWARECORP_09_28_1994-EX-10.47-EXCLUSIVE DISTRIBUTOR AGREEMENT.txt"
+   ],
+   [
+    "IpassInc_20181203_8-K_EX-99.1_11445874_EX-99.1_Reseller Agreement(1).txt",
+    "IpassInc_20181203_8-K_EX-99.1_11445874_EX-99.1_Reseller Agreement.txt"
+   ],
+   [
+    "LIGHTBRIDGECORP_11_23_2015-EX-10.26-STRATEGIC ALLIANCE AGREEMENT(1).txt",
+    "LIGHTBRIDGECORP_11_23_2015-EX-10.26-STRATEGIC ALLIANCE AGREEMENT.txt"
+   ]
+  ],
+  "named_rule": {
+   "frozen_named>0": 24,
+   "strict_named>0": 24,
+   "frozen_named>1": 3
+  },
+  "named_rule_disagreements": [
+   {
+    "id": "eb2-antiassignment-berkshirehillsbanc-1046e2",
+    "style": "filename",
+    "frozen_n": 2,
+    "strict_n": 1
+   },
+   {
+    "id": "eb2-exclusivity-berkshirehillsbanc-1046e2",
+    "style": "filename",
+    "frozen_n": 2,
+    "strict_n": 1
+   },
+   {
+    "id": "eb2-noncompete-berkshirehillsbanc-1046e2",
+    "style": "filename",
+    "frozen_n": 2,
+    "strict_n": 1
+   }
+  ],
+  "replay_frozen_identity": {
+   "correct": 142,
+   "inactive": 30,
+   "wrong": 1
+  },
+  "replay_v2_identity": {
+   "inferred-correct": 118,
+   "explicit-correct": 24,
+   "inactive": 31
+  },
+  "replay_v2_rules": {
+   "R1": 119,
+   "E1": 24,
+   "D": 18,
+   "R0": 30,
+   "T-reject": 1
+  },
+  "replay_changes": [
+   {
+    "id": "eb2-exclusivity-watchitmediainc200-b9f676",
+    "style": "partial_title",
+    "frozen": "wrong",
+    "v2": "inactive",
+    "rules": [
+     "R1",
+     "T0.00",
+     "T-reject"
+    ]
+   }
+  ],
+  "title_cov_sweep": {
+   "0.5": {
+    "inferred-correct": 118,
+    "explicit": 24,
+    "inactive": 31
+   },
+   "0.6": {
+    "inferred-correct": 118,
+    "explicit": 24,
+    "inactive": 31
+   },
+   "0.67": {
+    "inferred-correct": 116,
+    "explicit": 24,
+    "inactive": 33
+   },
+   "0.8": {
+    "inferred-correct": 116,
+    "explicit": 24,
+    "inactive": 33
+   }
+  },
+  "fuse_replay": [
+   {
+    "id": "eb2-antiassignment-berkshirehillsbanc-1046e2",
+    "B_frozen_both_named_gold_in_12": true,
+    "B_strict_named_only_gold_in_12": true,
+    "B_recorded_gold_in_12": true,
+    "B_replay_matches_recorded_final12": true,
+    "C_frozen_both_named_gold_in_12": true,
+    "C_strict_named_only_gold_in_12": true,
+    "C_recorded_gold_in_12": true,
+    "C_replay_matches_recorded_final12": true
+   },
+   {
+    "id": "eb2-exclusivity-berkshirehillsbanc-1046e2",
+    "B_frozen_both_named_gold_in_12": false,
+    "B_strict_named_only_gold_in_12": true,
+    "B_recorded_gold_in_12": false,
+    "B_replay_matches_recorded_final12": true,
+    "C_frozen_both_named_gold_in_12": true,
+    "C_strict_named_only_gold_in_12": true,
+    "C_recorded_gold_in_12": true,
+    "C_replay_matches_recorded_final12": true
+   },
+   {
+    "id": "eb2-noncompete-berkshirehillsbanc-1046e2",
+    "B_frozen_both_named_gold_in_12": false,
+    "B_strict_named_only_gold_in_12": true,
+    "B_recorded_gold_in_12": false,
+    "B_replay_matches_recorded_final12": true,
+    "C_frozen_both_named_gold_in_12": false,
+    "C_strict_named_only_gold_in_12": true,
+    "C_recorded_gold_in_12": false,
+    "C_replay_matches_recorded_final12": true
+   }
+  ]
+ },
+ "dev": {
+  "dup_groups": 1,
+  "dup_group_examples": [
+   [
+    "ADUROBIOTECH,INC_06_02_2020-EX-10.7-CONSULTING AGREEMENT(1).txt",
+    "ADUROBIOTECH,INC_06_02_2020-EX-10.7-CONSULTING AGREEMENT.txt"
+   ]
+  ],
+  "named_rule": {
+   "frozen_named>0": 38,
+   "strict_named>0": 38
+  },
+  "named_rule_disagreements": [],
+  "replay_frozen_identity": {
+   "correct": 148,
+   "inactive": 40
+  },
+  "replay_v2_identity": {
+   "inferred-correct": 108,
+   "explicit-correct": 38,
+   "inactive": 40,
+   "inferred-correct-via-shadow": 2
+  },
+  "replay_v2_rules": {
+   "R1": 110,
+   "E1": 38,
+   "R0": 40,
+   "D": 3
+  },
+  "replay_changes": [
+   {
+    "id": "ea4-antiassignment-adurobiotechinc06022-9c5033",
+    "style": "company_unnamed_dated",
+    "frozen": "correct",
+    "v2": "inferred-correct-via-shadow",
+    "rules": [
+     "R1",
+     "D"
+    ]
+   },
+   {
+    "id": "ea4-expirationdate-adurobiotechinc06022-9c5033",
+    "style": "named_family",
+    "frozen": "correct",
+    "v2": "inferred-correct-via-shadow",
+    "rules": [
+     "R1",
+     "D"
+    ]
+   }
+  ],
+  "title_cov_sweep": {
+   "0.5": {
+    "inferred-correct": 110,
+    "explicit": 38,
+    "inactive": 40
+   },
+   "0.6": {
+    "inferred-correct": 110,
+    "explicit": 38,
+    "inactive": 40
+   },
+   "0.67": {
+    "inferred-correct": 110,
+    "explicit": 38,
+    "inactive": 40
+   },
+   "0.8": {
+    "inferred-correct": 110,
+    "explicit": 38,
+    "inactive": 40
+   }
+  }
+ }
+}

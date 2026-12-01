@@ -1,0 +1,4190 @@
+{
+ "questions": [
+  {
+   "id": "eb2-agreementdate-atninternationalin-a5e547",
+   "type": "numeric",
+   "category": "Agreement Date",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "On what date was the Network Build and Maintenance arrangement entered into or dated?",
+   "gold": [
+    [
+     "31 day of July, 2019",
+     "AtnInternationalInc_20191108_10-Q_EX-10.1_11878541_EX-10.1_Maintenance Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "AtnInternationalInc_20191108_10-Q_EX-10.1_11878541_EX-10.1_Maintenance Agreement.txt"
+   ],
+   "contract": "AtnInternationalInc_20191108_10-Q_EX-10.1_11878541_EX-10.1_Maintenance Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-agreementdate-berkeleylightsinc0-f94391",
+   "type": "numeric",
+   "category": "Agreement Date",
+   "style": "filename",
+   "phrasing": "colloquial",
+   "question": "What day did the parties put their names on the contract file \"BERKELEYLIGHTS,INC_06_26_2020-EX-10.12-COLLABORATION AGREEMENT.txt\"?",
+   "gold": [
+    [
+     "September 13th, 2019",
+     "BERKELEYLIGHTS,INC_06_26_2020-EX-10.12-COLLABORATION AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BERKELEYLIGHTS,INC_06_26_2020-EX-10.12-COLLABORATION AGREEMENT.txt"
+   ],
+   "contract": "BERKELEYLIGHTS,INC_06_26_2020-EX-10.12-COLLABORATION AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "BERKELEYLIGHTS,INC_06_26_2020-EX-10.12-COLLABORATION AGREEMENT.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-agreementdate-nakedbrandgroupinc-7d339d",
+   "type": "numeric",
+   "category": "Agreement Date",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "On what date was the Collaboration & Endorsement deal entered into or dated?",
+   "gold": [
+    [
+     "15th day of June, 2015",
+     "NakedBrandGroupInc_20150731_POS AM (on S-1)_EX-10.75_9196027_EX-10.75_Endorsement Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "NakedBrandGroupInc_20150731_POS AM (on S-1)_EX-10.75_9196027_EX-10.75_Endorsement Agreement.txt",
+    "NakedBrandGroupInc_20150731_POS AM (on S-1)_EX-10.75_9196027_EX-10.75_Endorsement Agreement(1).txt"
+   ],
+   "contract": "NakedBrandGroupInc_20150731_POS AM (on S-1)_EX-10.75_9196027_EX-10.75_Endorsement Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-agreementdate-sfgfinancialcorp05-89c8f5",
+   "type": "numeric",
+   "category": "Agreement Date",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "On what date was the Software License And Maintenance arrangement entered into or dated?",
+   "gold": [
+    [
+     "27th day of April 2009",
+     "SFGFINANCIALCORP_05_12_2009-EX-10.1-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "SFGFINANCIALCORP_05_12_2009-EX-10.1-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT.txt"
+   ],
+   "contract": "SFGFINANCIALCORP_05_12_2009-EX-10.1-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-agreementdate-teleglobeinternati-013ce2",
+   "type": "numeric",
+   "category": "Agreement Date",
+   "style": "partial_title",
+   "phrasing": "formal",
+   "question": "On what date was the Asia Pacific Cable Network 2 Construction & Maintenance contract entered into or dated?",
+   "gold": [
+    [
+     "18th day of April 2000",
+     "TELEGLOBEINTERNATIONALHOLDINGSLTD_03_29_2004-EX-10.10-CONSTRUCTION AND MAINTENANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "TELEGLOBEINTERNATIONALHOLDINGSLTD_03_29_2004-EX-10.10-CONSTRUCTION AND MAINTENANCE AGREEMENT.txt"
+   ],
+   "contract": "TELEGLOBEINTERNATIONALHOLDINGSLTD_03_29_2004-EX-10.10-CONSTRUCTION AND MAINTENANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-acceleratedtechnol-b5dea0",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "filename",
+   "phrasing": "formal",
+   "question": "Does the contract file \"ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT.txt\" restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "No Joint Venturer shall be authorized or empowered to",
+     "ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT.txt"
+   ],
+   "contract": "ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-accurayinc09012010-c84a3c",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated June 8, 2010 restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "Neither this Agreement, nor any of the rights, interests, or",
+     "ACCURAYINC_09_01_2010-EX-10.31-DISTRIBUTOR AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ACCURAYINC_09_01_2010-EX-10.31-DISTRIBUTOR AGREEMENT.txt"
+   ],
+   "contract": "ACCURAYINC_09_01_2010-EX-10.31-DISTRIBUTOR AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-airspannetworksinc-290194",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "title_year",
+   "phrasing": "colloquial",
+   "question": "May either side pass the Distributor arrangement Distributor arrangement from 2000 on to a new owner without asking? Quote the clause.",
+   "gold": [
+    [
+     "Neither party may assign this Agreement or subcontract its",
+     "AIRSPANNETWORKSINC_04_11_2000-EX-10.5-Distributor Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "AIRSPANNETWORKSINC_04_11_2000-EX-10.5-Distributor Agreement.txt"
+   ],
+   "contract": "AIRSPANNETWORKSINC_04_11_2000-EX-10.5-Distributor Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-arconicrolledprodu-e4eb02",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "Does the Trademark License contract with ARCONIC ROLLED PRODUCTS CORP. restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "This Agreement may not be assigned by Licensee without the",
+     "ArconicRolledProductsCorp_20191217_10-12B_EX-2.7_11923804_EX-2.7_Trademark License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ArconicRolledProductsCorp_20191217_10-12B_EX-2.7_11923804_EX-2.7_Trademark License Agreement.txt"
+   ],
+   "contract": "ArconicRolledProductsCorp_20191217_10-12B_EX-2.7_11923804_EX-2.7_Trademark License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-armstrongflooringi-d9181e",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated December 31, 2018 restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "Except as otherwise provided in this Agreement, including",
+     "ARMSTRONGFLOORING,INC_01_07_2019-EX-10.2-INTELLECTUAL PROPERTY AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ARMSTRONGFLOORING,INC_01_07_2019-EX-10.2-INTELLECTUAL PROPERTY AGREEMENT.txt"
+   ],
+   "contract": "ARMSTRONGFLOORING,INC_01_07_2019-EX-10.2-INTELLECTUAL PROPERTY AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-asiandragongroupin-121ea0",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "filename",
+   "phrasing": "formal",
+   "question": "Does the contract file \"ASIANDRAGONGROUPINC_08_11_2005-EX-10.5-Reseller Agreement.txt\" restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "Agreement without the prior written consent of the other.",
+     "ASIANDRAGONGROUPINC_08_11_2005-EX-10.5-Reseller Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ASIANDRAGONGROUPINC_08_11_2005-EX-10.5-Reseller Agreement.txt"
+   ],
+   "contract": "ASIANDRAGONGROUPINC_08_11_2005-EX-10.5-Reseller Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "ASIANDRAGONGROUPINC_08_11_2005-EX-10.5-Reseller Agreement.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-atninternationalin-8af554",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "partial_title",
+   "phrasing": "colloquial",
+   "question": "May either side pass the Network Build and Maintenance contract on to a new owner without asking? Quote the clause.",
+   "gold": [
+    [
+     "Neither Party may assign, delegate, or otherwise transfer",
+     "AtnInternationalInc_20191108_10-Q_EX-10.1_11878541_EX-10.1_Maintenance Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "AtnInternationalInc_20191108_10-Q_EX-10.1_11878541_EX-10.1_Maintenance Agreement.txt"
+   ],
+   "contract": "AtnInternationalInc_20191108_10-Q_EX-10.1_11878541_EX-10.1_Maintenance Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-berkshirehillsbanc-1046e2",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "filename",
+   "phrasing": "colloquial",
+   "question": "May either side pass the contract file \"BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt\" on to a new owner without asking? Quote the clause.",
+   "gold": [
+    [
+     "in whole or in part, without Auriemma's written consent.",
+     "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt"
+    ]
+   ],
+   "gold_docs": [
+    "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt"
+   ],
+   "contract": "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-blueflyinc03272002-09a380",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "partial_title",
+   "phrasing": "formal",
+   "question": "Does the e-business Hosting contract restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "Customer will not assign this Agreement or any of its rights",
+     "BLUEFLYINC_03_27_2002-EX-10.27-e-business Hosting Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BLUEFLYINC_03_27_2002-EX-10.27-e-business Hosting Agreement.txt"
+   ],
+   "contract": "BLUEFLYINC_03_27_2002-EX-10.27-e-business Hosting Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-cybergyholdingsinc-a663b3",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "title_year",
+   "phrasing": "formal",
+   "question": "Does the Marketing Affiliate arrangement from 2014 restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "otherwise transfer in whole or in party any of the rights",
+     "CybergyHoldingsInc_20140520_10-Q_EX-10.27_8605784_EX-10.27_Affiliate Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "CybergyHoldingsInc_20140520_10-Q_EX-10.27_8605784_EX-10.27_Affiliate Agreement.txt"
+   ],
+   "contract": "CybergyHoldingsInc_20140520_10-Q_EX-10.27_8605784_EX-10.27_Affiliate Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-digitalcinemadesti-48b386",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "partial_title",
+   "phrasing": "formal",
+   "question": "Does the Network Affiliate contract restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "assignment in violation of this section shall be void.",
+     "DigitalCinemaDestinationsCorp_20111220_S-1_EX-10.10_7346719_EX-10.10_Affiliate Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "DigitalCinemaDestinationsCorp_20111220_S-1_EX-10.10_7346719_EX-10.10_Affiliate Agreement.txt"
+   ],
+   "contract": "DigitalCinemaDestinationsCorp_20111220_S-1_EX-10.10_7346719_EX-10.10_Affiliate Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-diversinetcorp0301-db9cdf",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "May either side pass the contract dated January 11, 2011 on to a new owner without asking? Quote the clause.",
+   "gold": [
+    [
+     "Assignment Without the express prior written consent of",
+     "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT.txt"
+   ],
+   "contract": "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-drkoopcominc042119-3eacf3",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "May either side pass the contract dated March 11, 1999 on to a new owner without asking? Quote the clause.",
+   "gold": [
+    [
+     "whole or in part, without the other party's written consent,",
+     "DRKOOPCOMINC_04_21_1999-EX-10.28-SPONSORSHIP AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "DRKOOPCOMINC_04_21_1999-EX-10.28-SPONSORSHIP AGREEMENT.txt"
+   ],
+   "contract": "DRKOOPCOMINC_04_21_1999-EX-10.28-SPONSORSHIP AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-elandiainternation-62d05b",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "May either side pass the Network Management Outsourcing deal on to a new owner without asking? Quote the clause.",
+   "gold": [
+    [
+     "Datec must not assign this agreement or any right under this",
+     "ELANDIAINTERNATIONALINC_04_25_2007-EX-10.21-Outsourcing Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ELANDIAINTERNATIONALINC_04_25_2007-EX-10.21-Outsourcing Agreement.txt",
+    "ELANDIAINTERNATIONALINC_04_25_2007-EX-10.21-Outsourcing Agreement(1).txt"
+   ],
+   "contract": "ELANDIAINTERNATIONALINC_04_25_2007-EX-10.21-Outsourcing Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-elpollolocoholding-fc83d0",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "Does the Franchise Development arrangement restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "The following events shall constitute a default by",
+     "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement.txt"
+   ],
+   "contract": "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-fidelitynationalin-b815df",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated June 30, 2001 restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "Neither of the parties hereto may assign its rights or",
+     "FIDELITYNATIONALINFORMATIONSERVICES,INC_08_05_2009-EX-10.3-INTELLECTUAL PROPERTY AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "FIDELITYNATIONALINFORMATIONSERVICES,INC_08_05_2009-EX-10.3-INTELLECTUAL PROPERTY AGREEMENT.txt"
+   ],
+   "contract": "FIDELITYNATIONALINFORMATIONSERVICES,INC_08_05_2009-EX-10.3-INTELLECTUAL PROPERTY AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-fusemedicalinc2019-1d2551",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "Does the Distributorship deal with CPM Medical Consultants, LLC restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "Without affecting any other rights that it may be entitled",
+     "FuseMedicalInc_20190321_10-K_EX-10.43_11575454_EX-10.43_Distributor Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "FuseMedicalInc_20190321_10-K_EX-10.43_11575454_EX-10.43_Distributor Agreement.txt"
+   ],
+   "contract": "FuseMedicalInc_20190321_10-K_EX-10.43_11575454_EX-10.43_Distributor Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-hc2holdingsinc0514-620ecb",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated May 13, 2020 restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "No Party may assign its rights or delegate its obligations",
+     "HC2HOLDINGS,INC_05_14_2020-EX-10.1-COOPERATION AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "HC2HOLDINGS,INC_05_14_2020-EX-10.1-COOPERATION AGREEMENT.txt"
+   ],
+   "contract": "HC2HOLDINGS,INC_05_14_2020-EX-10.1-COOPERATION AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-hertzgrouprealtytr-102666",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "May either side pass the Trademark License contract with HERTZ GROUP REALTY TRUST, INC. on to a new owner without asking? Quote the clause.",
+   "gold": [
+    [
+     "Licensed Users may not assign this Agreement and/or any",
+     "HertzGroupRealtyTrustInc_20190920_S-11A_EX-10.8_11816941_EX-10.8_Trademark License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "HertzGroupRealtyTrustInc_20190920_S-11A_EX-10.8_11816941_EX-10.8_Trademark License Agreement.txt"
+   ],
+   "contract": "HertzGroupRealtyTrustInc_20190920_S-11A_EX-10.8_11816941_EX-10.8_Trademark License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-hyperionsoftwareco-a3fcec",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated April 15, 1994 restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "This Agreement is not assignable by either party hereto",
+     "HYPERIONSOFTWARECORP_09_28_1994-EX-10.47-EXCLUSIVE DISTRIBUTOR AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "HYPERIONSOFTWARECORP_09_28_1994-EX-10.47-EXCLUSIVE DISTRIBUTOR AGREEMENT.txt",
+    "HYPERIONSOFTWARECORP_09_28_1994-EX-10.47-EXCLUSIVE DISTRIBUTOR AGREEMENT(1).txt"
+   ],
+   "contract": "HYPERIONSOFTWARECORP_09_28_1994-EX-10.47-EXCLUSIVE DISTRIBUTOR AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-ipassinc201812038k-c4a245",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "partial_title",
+   "phrasing": "colloquial",
+   "question": "May either side pass the Channel Partner Reseller contract on to a new owner without asking? Quote the clause.",
+   "gold": [
+    [
+     "Channel Partner may not assign the Agreement, the use of any",
+     "IpassInc_20181203_8-K_EX-99.1_11445874_EX-99.1_Reseller Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "IpassInc_20181203_8-K_EX-99.1_11445874_EX-99.1_Reseller Agreement.txt",
+    "IpassInc_20181203_8-K_EX-99.1_11445874_EX-99.1_Reseller Agreement(1).txt"
+   ],
+   "contract": "IpassInc_20181203_8-K_EX-99.1_11445874_EX-99.1_Reseller Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-lightbridgecorp112-1c1eaf",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "title_year",
+   "phrasing": "colloquial",
+   "question": "May either side pass the Strategic' Alliance arrangement from 2012 on to a new owner without asking? Quote the clause.",
+   "gold": [
+    [
+     "No Party may assign this Agreement without the prior written",
+     "LIGHTBRIDGECORP_11_23_2015-EX-10.26-STRATEGIC ALLIANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "LIGHTBRIDGECORP_11_23_2015-EX-10.26-STRATEGIC ALLIANCE AGREEMENT.txt",
+    "LIGHTBRIDGECORP_11_23_2015-EX-10.26-STRATEGIC ALLIANCE AGREEMENT(1).txt"
+   ],
+   "contract": "LIGHTBRIDGECORP_11_23_2015-EX-10.26-STRATEGIC ALLIANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-mossimoinc04142000-7d80d6",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "May either side pass the contract dated January 1, 2000 on to a new owner without asking? Quote the clause.",
+   "gold": [
+    [
+     "The rights granted Company hereunder are personal to it,",
+     "MOSSIMOINC_04_14_2000-EX-10.14-ENDORSEMENT AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "MOSSIMOINC_04_14_2000-EX-10.14-ENDORSEMENT AGREEMENT.txt"
+   ],
+   "contract": "MOSSIMOINC_04_14_2000-EX-10.14-ENDORSEMENT AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-nakedbrandgroupinc-161321",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "title_year",
+   "phrasing": "colloquial",
+   "question": "May either side pass the Collaboration & Endorsement deal from 2015 on to a new owner without asking? Quote the clause.",
+   "gold": [
+    [
+     "Neither this Agreement nor any of the rights or obligations",
+     "NakedBrandGroupInc_20150731_POS AM (on S-1)_EX-10.75_9196027_EX-10.75_Endorsement Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "NakedBrandGroupInc_20150731_POS AM (on S-1)_EX-10.75_9196027_EX-10.75_Endorsement Agreement.txt",
+    "NakedBrandGroupInc_20150731_POS AM (on S-1)_EX-10.75_9196027_EX-10.75_Endorsement Agreement(1).txt"
+   ],
+   "contract": "NakedBrandGroupInc_20150731_POS AM (on S-1)_EX-10.75_9196027_EX-10.75_Endorsement Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 1,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-neonsystemsinc0301-362452",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "title_year",
+   "phrasing": "formal",
+   "question": "Does the First Amendment To Distributor deal from 1999 restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "Any sale, transfer or other conveyance of all or any part of",
+     "NEONSYSTEMSINC_03_01_1999-EX-10.5-DISTRIBUTOR AGREEMENT_Amendment.txt"
+    ]
+   ],
+   "gold_docs": [
+    "NEONSYSTEMSINC_03_01_1999-EX-10.5-DISTRIBUTOR AGREEMENT_Amendment.txt"
+   ],
+   "contract": "NEONSYSTEMSINC_03_01_1999-EX-10.5-DISTRIBUTOR AGREEMENT_Amendment",
+   "same_company_docs": [
+    "NEONSYSTEMSINC_03_01_1999-EX-10.5-DISTRIBUTOR AGREEMENT_New.txt"
+   ],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-nlspharmaceuticslt-428fdb",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "Does the License and Development arrangement with Eurofarma Laboratorios S.A. restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "Licensee shall not be entitled to assign the License or any",
+     "NlsPharmaceuticsLtd_20200228_F-1_EX-10.14_12029046_EX-10.14_Development Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "NlsPharmaceuticsLtd_20200228_F-1_EX-10.14_12029046_EX-10.14_Development Agreement.txt"
+   ],
+   "contract": "NlsPharmaceuticsLtd_20200228_F-1_EX-10.14_12029046_EX-10.14_Development Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-pandiontherapeutic-3f3a7c",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "Does the Consulting deal with Alan Crane restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "This Agreement is personal to the Consultant and the",
+     "PANDIONTHERAPEUTICSHOLDCOLLC_05_22_2020-EX-10.17-CONSULTING AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "PANDIONTHERAPEUTICSHOLDCOLLC_05_22_2020-EX-10.17-CONSULTING AGREEMENT.txt"
+   ],
+   "contract": "PANDIONTHERAPEUTICSHOLDCOLLC_05_22_2020-EX-10.17-CONSULTING AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-phoenixnewmedialtd-cc8dd5",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "title_year",
+   "phrasing": "formal",
+   "question": "Does the Program Content License contract from 2009 restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "Party B may not assign its rights and obligations hereunder",
+     "PhoenixNewMediaLtd_20110421_F-1_EX-10.17_6958322_EX-10.17_Content License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "PhoenixNewMediaLtd_20110421_F-1_EX-10.17_6958322_EX-10.17_Content License Agreement.txt"
+   ],
+   "contract": "PhoenixNewMediaLtd_20110421_F-1_EX-10.17_6958322_EX-10.17_Content License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-quakerchemicalcorp-467848",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "Does the Non-Competition And Non-Solicitation deal restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "and their respective successors and permitted assigns;",
+     "Quaker Chemical Corporation - NON COMPETITION AND NON SOLICITATION AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "Quaker Chemical Corporation - NON COMPETITION AND NON SOLICITATION AGREEMENT.txt"
+   ],
+   "contract": "Quaker Chemical Corporation - NON COMPETITION AND NON SOLICITATION AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-antiassignment-rangeresourcesloui-8381ba",
+   "type": "single_fact",
+   "category": "Anti-Assignment",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "Does the Transportation Services arrangement restrict a party from assigning the agreement? Quote the clause.",
+   "gold": [
+    [
+     "This Agreement may not be assigned, disposed of, alienated",
+     "RangeResourcesLouisianaInc_20150417_8-K_EX-10.5_9045501_EX-10.5_Transportation Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "RangeResourcesLouisianaInc_20150417_8-K_EX-10.5_9045501_EX-10.5_Transportation Agreement.txt"
+   ],
+   "contract": "RangeResourcesLouisianaInc_20150417_8-K_EX-10.5_9045501_EX-10.5_Transportation Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-2themartcominc1999-f1dbe3",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "partial_title",
+   "phrasing": "formal",
+   "question": "Does the Co-Branding And Advertising contract give a party a right to audit the other party's records? Quote the clause.",
+   "gold": [
+    [
+     "Such inspection shall be at 2TheMart's expense; however, if",
+     "2ThemartComInc_19990826_10-12G_EX-10.10_6700288_EX-10.10_Co-Branding Agreement_ Agency Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "2ThemartComInc_19990826_10-12G_EX-10.10_6700288_EX-10.10_Co-Branding Agreement_ Agency Agreement.txt"
+   ],
+   "contract": "2ThemartComInc_19990826_10-12G_EX-10.10_6700288_EX-10.10_Co-Branding Agreement_ Agency Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-acceleratedtechnol-b5dea0",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "filename",
+   "phrasing": "formal",
+   "question": "Does the contract file \"ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT.txt\" give a party a right to audit the other party's records? Quote the clause.",
+   "gold": [
+    [
+     "All books and records of every kind and character, of the",
+     "ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT.txt"
+   ],
+   "contract": "ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-adianutritioninc04-c2176a",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "filename",
+   "phrasing": "formal",
+   "question": "Does the contract file \"ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT.txt\" give a party a right to audit the other party's records? Quote the clause.",
+   "gold": [
+    [
+     "In addition, Detto shall make its offices and equipment",
+     "ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT.txt"
+   ],
+   "contract": "ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-americasshoppingma-10497b",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "Does the Site Development And Hosting deal with The Deerskin Companies, Inc. give a party a right to audit the other party's records? Quote the clause.",
+   "gold": [
+    [
+     "HDI's General Manager (as hereinafter defined), may upon no",
+     "AMERICASSHOPPINGMALLINC_12_10_1999-EX-10.2-SITE DEVELOPMENT AND HOSTING AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "AMERICASSHOPPINGMALLINC_12_10_1999-EX-10.2-SITE DEVELOPMENT AND HOSTING AGREEMENT.txt"
+   ],
+   "contract": "AMERICASSHOPPINGMALLINC_12_10_1999-EX-10.2-SITE DEVELOPMENT AND HOSTING AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-antarespharmaincma-89d14e",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "Is a party allowed to go through the other side's accounting records under the Manufacturing deal with AMAG Pharmaceuticals, Inc.? Quote the clause.",
+   "gold": [
+    [
+     "The Parties rights and obligations with respect to quality",
+     "Antares Pharma, Inc. - Manufacturing Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "Antares Pharma, Inc. - Manufacturing Agreement.txt"
+   ],
+   "contract": "Antares Pharma, Inc. - Manufacturing Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-arconicrolledprodu-e4eb02",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "Is a party allowed to go through the other side's accounting records under the Trademark License contract with ARCONIC ROLLED PRODUCTS CORP.? Quote the clause.",
+   "gold": [
+    [
+     "Licensor, as owner of the Licensed Mark, shall have the",
+     "ArconicRolledProductsCorp_20191217_10-12B_EX-2.7_11923804_EX-2.7_Trademark License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ArconicRolledProductsCorp_20191217_10-12B_EX-2.7_11923804_EX-2.7_Trademark License Agreement.txt"
+   ],
+   "contract": "ArconicRolledProductsCorp_20191217_10-12B_EX-2.7_11923804_EX-2.7_Trademark License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-berkeleylightsinc0-49ae80",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Is a party allowed to go through the other side's accounting records under the contract dated September 13, 2019? Quote the clause.",
+   "gold": [
+    [
+     "Such examinations may not (a) be conducted more than once in",
+     "BERKELEYLIGHTS,INC_06_26_2020-EX-10.12-COLLABORATION AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BERKELEYLIGHTS,INC_06_26_2020-EX-10.12-COLLABORATION AGREEMENT.txt"
+   ],
+   "contract": "BERKELEYLIGHTS,INC_06_26_2020-EX-10.12-COLLABORATION AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-biofronteraag04292-2370ae",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "filename",
+   "phrasing": "formal",
+   "question": "Does the contract file \"BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT.txt\" give a party a right to audit the other party's records? Quote the clause.",
+   "gold": [
+    [
+     "Supplier shall not charge CUTANEA for time and expenses",
+     "BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT.txt"
+   ],
+   "contract": "BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-cardaxinc08192014e-fa8a52",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "filename",
+   "phrasing": "colloquial",
+   "question": "Is a party allowed to go through the other side's accounting records under the contract file \"CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT.txt\"? Quote the clause.",
+   "gold": [
+    [
+     "CARDAX has the right, upon reasonable prior notice and",
+     "CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT.txt"
+   ],
+   "contract": "CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-coherusbiosciences-5aa731",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "Does the License And Development deal with Coherus BioSciences, Inc. give a party a right to audit the other party's records? Quote the clause.",
+   "gold": [
+    [
+     "Upon reasonable written request of Bioeq, and no more than",
+     "CoherusBiosciencesInc_20200227_10-K_EX-10.29_12021376_EX-10.29_Development Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "CoherusBiosciencesInc_20200227_10-K_EX-10.29_12021376_EX-10.29_Development Agreement.txt"
+   ],
+   "contract": "CoherusBiosciencesInc_20200227_10-K_EX-10.29_12021376_EX-10.29_Development Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-cybergyholdingsinc-a663b3",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "title_year",
+   "phrasing": "colloquial",
+   "question": "Is a party allowed to go through the other side's accounting records under the Marketing Affiliate arrangement from 2014? Quote the clause.",
+   "gold": [
+    [
+     "MA shall keep accurate records of the sales of the",
+     "CybergyHoldingsInc_20140520_10-Q_EX-10.27_8605784_EX-10.27_Affiliate Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "CybergyHoldingsInc_20140520_10-Q_EX-10.27_8605784_EX-10.27_Affiliate Agreement.txt"
+   ],
+   "contract": "CybergyHoldingsInc_20140520_10-Q_EX-10.27_8605784_EX-10.27_Affiliate Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-fidelitynationalin-b815df",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated June 30, 2001 give a party a right to audit the other party's records? Quote the clause.",
+   "gold": [
+    [
+     "From and after the Closing Date, Equifax and Certegy shall",
+     "FIDELITYNATIONALINFORMATIONSERVICES,INC_08_05_2009-EX-10.3-INTELLECTUAL PROPERTY AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "FIDELITYNATIONALINFORMATIONSERVICES,INC_08_05_2009-EX-10.3-INTELLECTUAL PROPERTY AGREEMENT.txt"
+   ],
+   "contract": "FIDELITYNATIONALINFORMATIONSERVICES,INC_08_05_2009-EX-10.3-INTELLECTUAL PROPERTY AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-fusemedicalinc2019-1d2551",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "Is a party allowed to go through the other side's accounting records under the Distributorship deal with CPM Medical Consultants, LLC? Quote the clause.",
+   "gold": [
+    [
+     "The Distributor undertakes and agrees with the Supplier that",
+     "FuseMedicalInc_20190321_10-K_EX-10.43_11575454_EX-10.43_Distributor Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "FuseMedicalInc_20190321_10-K_EX-10.43_11575454_EX-10.43_Distributor Agreement.txt"
+   ],
+   "contract": "FuseMedicalInc_20190321_10-K_EX-10.43_11575454_EX-10.43_Distributor Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-hyperionsoftwareco-a3fcec",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated April 15, 1994 give a party a right to audit the other party's records? Quote the clause.",
+   "gold": [
+    [
+     "Upon reasonable notice to Distributor, Distributor shall",
+     "HYPERIONSOFTWARECORP_09_28_1994-EX-10.47-EXCLUSIVE DISTRIBUTOR AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "HYPERIONSOFTWARECORP_09_28_1994-EX-10.47-EXCLUSIVE DISTRIBUTOR AGREEMENT.txt",
+    "HYPERIONSOFTWARECORP_09_28_1994-EX-10.47-EXCLUSIVE DISTRIBUTOR AGREEMENT(1).txt"
+   ],
+   "contract": "HYPERIONSOFTWARECORP_09_28_1994-EX-10.47-EXCLUSIVE DISTRIBUTOR AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-nlspharmaceuticslt-428fdb",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "Does the License and Development arrangement with Eurofarma Laboratorios S.A. give a party a right to audit the other party's records? Quote the clause.",
+   "gold": [
+    [
+     "Such records shall be retained by the Licensee for ten (10)",
+     "NlsPharmaceuticsLtd_20200228_F-1_EX-10.14_12029046_EX-10.14_Development Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "NlsPharmaceuticsLtd_20200228_F-1_EX-10.14_12029046_EX-10.14_Development Agreement.txt"
+   ],
+   "contract": "NlsPharmaceuticsLtd_20200228_F-1_EX-10.14_12029046_EX-10.14_Development Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-rangeresourcesloui-8381ba",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "Is a party allowed to go through the other side's accounting records under the Transportation Services arrangement? Quote the clause.",
+   "gold": [
+    [
+     "Shipper shall be entitled to audit Carrier's applicable",
+     "RangeResourcesLouisianaInc_20150417_8-K_EX-10.5_9045501_EX-10.5_Transportation Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "RangeResourcesLouisianaInc_20150417_8-K_EX-10.5_9045501_EX-10.5_Transportation Agreement.txt"
+   ],
+   "contract": "RangeResourcesLouisianaInc_20150417_8-K_EX-10.5_9045501_EX-10.5_Transportation Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-remarkholdingsinc2-500cd9",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "Does the Content License deal with HSW International, Inc. give a party a right to audit the other party's records? Quote the clause.",
+   "gold": [
+    [
+     "HSWI further agrees that until the expiration of [*] ([*])",
+     "RemarkHoldingsInc_20081114_10-Q_EX-10.24_2895649_EX-10.24_Content License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "RemarkHoldingsInc_20081114_10-Q_EX-10.24_2895649_EX-10.24_Content License Agreement.txt",
+    "RemarkHoldingsInc_20081114_10-Q_EX-10.24_2895649_EX-10.24_Content License Agreement(1).txt"
+   ],
+   "contract": "RemarkHoldingsInc_20081114_10-Q_EX-10.24_2895649_EX-10.24_Content License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-ritterpharmaceutic-9b03ff",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "partial_title",
+   "phrasing": "formal",
+   "question": "Does the Distribution And Development contract give a party a right to audit the other party's records? Quote the clause.",
+   "gold": [
+    [
+     "If Qualigen does not pass such audit and the reasons for",
+     "RitterPharmaceuticalsInc_20200313_S-4A_EX-10.54_12055220_EX-10.54_Development Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "RitterPharmaceuticalsInc_20200313_S-4A_EX-10.54_12055220_EX-10.54_Development Agreement.txt"
+   ],
+   "contract": "RitterPharmaceuticalsInc_20200313_S-4A_EX-10.54_12055220_EX-10.54_Development Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-sandridgeenergyinc-396713",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "title_year",
+   "phrasing": "colloquial",
+   "question": "Is a party allowed to go through the other side's accounting records under the Operations And Maintenance contract from 2009? Quote the clause.",
+   "gold": [
+    [
+     "Owner will be responsible for all costs of any such audit;",
+     "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT.txt"
+   ],
+   "contract": "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-sfgfinancialcorp05-939224",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "title_year",
+   "phrasing": "formal",
+   "question": "Does the Software License And Maintenance arrangement from 2009 give a party a right to audit the other party's records? Quote the clause.",
+   "gold": [
+    [
+     "Licensee agrees to allow an independent Certified Public",
+     "SFGFINANCIALCORP_05_12_2009-EX-10.1-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "SFGFINANCIALCORP_05_12_2009-EX-10.1-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT.txt"
+   ],
+   "contract": "SFGFINANCIALCORP_05_12_2009-EX-10.1-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-steelvaultcorp2008-b1305b",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "Does the Marketing Affiliate contract with National Credit Report.com, LLC give a party a right to audit the other party's records? Quote the clause.",
+   "gold": [
+    [
+     "Equidata reserves the right to site inspect Marketing",
+     "SteelVaultCorp_20081224_10-K_EX-10.16_3074935_EX-10.16_Affiliate Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "SteelVaultCorp_20081224_10-K_EX-10.16_3074935_EX-10.16_Affiliate Agreement.txt"
+   ],
+   "contract": "SteelVaultCorp_20081224_10-K_EX-10.16_3074935_EX-10.16_Affiliate Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-sucampopharmaceuti-56f077",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "Is a party allowed to go through the other side's accounting records under the STRATEGIC ALLIANCE deal is? Quote the clause.",
+   "gold": [
+    [
+     "During the Restricted Period, upon reasonable advance notice",
+     "SUCAMPOPHARMACEUTICALS,INC_11_04_2015-EX-10.2-STRATEGIC ALLIANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "SUCAMPOPHARMACEUTICALS,INC_11_04_2015-EX-10.2-STRATEGIC ALLIANCE AGREEMENT.txt"
+   ],
+   "contract": "SUCAMPOPHARMACEUTICALS,INC_11_04_2015-EX-10.2-STRATEGIC ALLIANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-teleglobeinternati-013ce2",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "partial_title",
+   "phrasing": "colloquial",
+   "question": "Is a party allowed to go through the other side's accounting records under the Asia Pacific Cable Network 2 Construction & Maintenance contract? Quote the clause.",
+   "gold": [
+    [
+     "The PG shall ensure that the Supply Contract shall afford",
+     "TELEGLOBEINTERNATIONALHOLDINGSLTD_03_29_2004-EX-10.10-CONSTRUCTION AND MAINTENANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "TELEGLOBEINTERNATIONALHOLDINGSLTD_03_29_2004-EX-10.10-CONSTRUCTION AND MAINTENANCE AGREEMENT.txt"
+   ],
+   "contract": "TELEGLOBEINTERNATIONALHOLDINGSLTD_03_29_2004-EX-10.10-CONSTRUCTION AND MAINTENANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-auditrights-tubemediacorp20060-f059fe",
+   "type": "single_fact",
+   "category": "Audit Rights",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "Does the Charter Affiliate Affiliation deal give a party a right to audit the other party's records? Quote the clause.",
+   "gold": [
+    [
+     "Upon not less than thirty (30) days' prior written notice",
+     "TubeMediaCorp_20060310_8-K_EX-10.1_513921_EX-10.1_Affiliate Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "TubeMediaCorp_20060310_8-K_EX-10.1_513921_EX-10.1_Affiliate Agreement.txt"
+   ],
+   "contract": "TubeMediaCorp_20060310_8-K_EX-10.1_513921_EX-10.1_Affiliate Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-effectivedate-adaptimmunetherape-a60446",
+   "type": "numeric",
+   "category": "Effective Date",
+   "style": "filename",
+   "phrasing": "colloquial",
+   "question": "Starting when is the contract file \"ADAPTIMMUNETHERAPEUTICSPLC_04_06_2017-EX-10.11-STRATEGIC ALLIANCE AGREEMENT.txt\" in force?",
+   "gold": [
+    [
+     "23rd day of September, 2016",
+     "ADAPTIMMUNETHERAPEUTICSPLC_04_06_2017-EX-10.11-STRATEGIC ALLIANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ADAPTIMMUNETHERAPEUTICSPLC_04_06_2017-EX-10.11-STRATEGIC ALLIANCE AGREEMENT.txt"
+   ],
+   "contract": "ADAPTIMMUNETHERAPEUTICSPLC_04_06_2017-EX-10.11-STRATEGIC ALLIANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "ADAPTIMMUNETHERAPEUTICSPLC_04_06_2017-EX-10.11-STRATEGIC ALLIANCE AGREEMENT.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-effectivedate-antarespharmaincma-81df42",
+   "type": "numeric",
+   "category": "Effective Date",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "Starting when is the Manufacturing deal in force?",
+   "gold": [
+    [
+     "20th day of March, 2018",
+     "Antares Pharma, Inc. - Manufacturing Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "Antares Pharma, Inc. - Manufacturing Agreement.txt"
+   ],
+   "contract": "Antares Pharma, Inc. - Manufacturing Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-effectivedate-atninternationalin-8af554",
+   "type": "numeric",
+   "category": "Effective Date",
+   "style": "partial_title",
+   "phrasing": "formal",
+   "question": "What is the effective date of the Network Build and Maintenance contract?",
+   "gold": [
+    [
+     "31 day of July, 2019",
+     "AtnInternationalInc_20191108_10-Q_EX-10.1_11878541_EX-10.1_Maintenance Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "AtnInternationalInc_20191108_10-Q_EX-10.1_11878541_EX-10.1_Maintenance Agreement.txt"
+   ],
+   "contract": "AtnInternationalInc_20191108_10-Q_EX-10.1_11878541_EX-10.1_Maintenance Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-effectivedate-elandiainternation-6bc530",
+   "type": "numeric",
+   "category": "Effective Date",
+   "style": "partial_title",
+   "phrasing": "colloquial",
+   "question": "Starting when is the Network Management Outsourcing contract in force?",
+   "gold": [
+    [
+     "The commencement date for this contract will be 16th June",
+     "ELANDIAINTERNATIONALINC_04_25_2007-EX-10.21-Outsourcing Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ELANDIAINTERNATIONALINC_04_25_2007-EX-10.21-Outsourcing Agreement.txt",
+    "ELANDIAINTERNATIONALINC_04_25_2007-EX-10.21-Outsourcing Agreement(1).txt"
+   ],
+   "contract": "ELANDIAINTERNATIONALINC_04_25_2007-EX-10.21-Outsourcing Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-effectivedate-lightbridgecorp112-fb4423",
+   "type": "numeric",
+   "category": "Effective Date",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "What is the effective date of the Strategic' Alliance arrangement?",
+   "gold": [
+    [
+     "16 day of August. 2012",
+     "LIGHTBRIDGECORP_11_23_2015-EX-10.26-STRATEGIC ALLIANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "LIGHTBRIDGECORP_11_23_2015-EX-10.26-STRATEGIC ALLIANCE AGREEMENT.txt",
+    "LIGHTBRIDGECORP_11_23_2015-EX-10.26-STRATEGIC ALLIANCE AGREEMENT(1).txt"
+   ],
+   "contract": "LIGHTBRIDGECORP_11_23_2015-EX-10.26-STRATEGIC ALLIANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-effectivedate-martinmidstreampar-0b6b9b",
+   "type": "numeric",
+   "category": "Effective Date",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "Starting when is the Marine Transportation arrangement in force?",
+   "gold": [
+    [
+     "23rd day of December, 2003",
+     "MARTINMIDSTREAMPARTNERSLP_01_23_2004-EX-10.3-TRANSPORTATION SERVICES AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "MARTINMIDSTREAMPARTNERSLP_01_23_2004-EX-10.3-TRANSPORTATION SERVICES AGREEMENT.txt"
+   ],
+   "contract": "MARTINMIDSTREAMPARTNERSLP_01_23_2004-EX-10.3-TRANSPORTATION SERVICES AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-effectivedate-midwestenergyemiss-4bc23c",
+   "type": "numeric",
+   "category": "Effective Date",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "Starting when is the Content License contract with New China Media LLC in force?",
+   "gold": [
+    [
+     "2nd day of June, 2008",
+     "MidwestEnergyEmissionsCorp_20080604_8-K_EX-10.2_3093976_EX-10.2_Content License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "MidwestEnergyEmissionsCorp_20080604_8-K_EX-10.2_3093976_EX-10.2_Content License Agreement.txt"
+   ],
+   "contract": "MidwestEnergyEmissionsCorp_20080604_8-K_EX-10.2_3093976_EX-10.2_Content License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-effectivedate-phoenixnewmedialtd-f20f54",
+   "type": "numeric",
+   "category": "Effective Date",
+   "style": "partial_title",
+   "phrasing": "formal",
+   "question": "What is the effective date of the Program Content License contract?",
+   "gold": [
+    [
+     "This Agreement shall become effective on the date on which",
+     "PhoenixNewMediaLtd_20110421_F-1_EX-10.17_6958322_EX-10.17_Content License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "PhoenixNewMediaLtd_20110421_F-1_EX-10.17_6958322_EX-10.17_Content License Agreement.txt"
+   ],
+   "contract": "PhoenixNewMediaLtd_20110421_F-1_EX-10.17_6958322_EX-10.17_Content License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-effectivedate-teleglobeinternati-602f14",
+   "type": "numeric",
+   "category": "Effective Date",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "What is the effective date of the Asia Pacific Cable Network 2 Construction & Maintenance arrangement?",
+   "gold": [
+    [
+     "Agreement shall become effective on the date and year first",
+     "TELEGLOBEINTERNATIONALHOLDINGSLTD_03_29_2004-EX-10.10-CONSTRUCTION AND MAINTENANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "TELEGLOBEINTERNATIONALHOLDINGSLTD_03_29_2004-EX-10.10-CONSTRUCTION AND MAINTENANCE AGREEMENT.txt"
+   ],
+   "contract": "TELEGLOBEINTERNATIONALHOLDINGSLTD_03_29_2004-EX-10.10-CONSTRUCTION AND MAINTENANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-effectivedate-uaghinc04142004ex1-2c078d",
+   "type": "numeric",
+   "category": "Effective Date",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "What is the effective date of the Maintenance arrangement with CityNet Telecommunications, Inc.?",
+   "gold": [
+    [
+     "This Agreement commences on the date first above written,",
+     "UAGHINC_04_14_2004-EX-10.18-MAINTENANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "UAGHINC_04_14_2004-EX-10.18-MAINTENANCE AGREEMENT.txt"
+   ],
+   "contract": "UAGHINC_04_14_2004-EX-10.18-MAINTENANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-effectivedate-veoneerinc02212020-65d444",
+   "type": "numeric",
+   "category": "Effective Date",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "Starting when is the Amendment And Termination Of Joint Venture contract in force?",
+   "gold": [
+    [
+     "This Amendment shall only become effective upon the VNBJ",
+     "VEONEER,INC_02_21_2020-EX-10.11-JOINT VENTURE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "VEONEER,INC_02_21_2020-EX-10.11-JOINT VENTURE AGREEMENT.txt"
+   ],
+   "contract": "VEONEER,INC_02_21_2020-EX-10.11-JOINT VENTURE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-adianutritioninc04-c2176a",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "filename",
+   "phrasing": "formal",
+   "question": "Does the contract file \"ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT.txt\" contain an exclusivity or exclusive-dealing commitment? Quote the clause.",
+   "gold": [
+    [
+     "Subject to the terms and conditions of this Agreement, PivX",
+     "ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT.txt"
+   ],
+   "contract": "ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-airspannetworksinc-982f77",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "Does the Distributor arrangement Distributor arrangement stop a party from using anyone but the other side for these goods or services? Quote it.",
+   "gold": [
+    [
+     "Subject to the provisions of this Agreement, Airspan hereby",
+     "AIRSPANNETWORKSINC_04_11_2000-EX-10.5-Distributor Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "AIRSPANNETWORKSINC_04_11_2000-EX-10.5-Distributor Agreement.txt"
+   ],
+   "contract": "AIRSPANNETWORKSINC_04_11_2000-EX-10.5-Distributor Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-americasshoppingma-10497b",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "Does the Site Development And Hosting deal with The Deerskin Companies, Inc. stop a party from using anyone but the other side for these goods or services? Quote it.",
+   "gold": [
+    [
+     "HDI shall have the exclusive right to use of the \"Deerskin\"",
+     "AMERICASSHOPPINGMALLINC_12_10_1999-EX-10.2-SITE DEVELOPMENT AND HOSTING AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "AMERICASSHOPPINGMALLINC_12_10_1999-EX-10.2-SITE DEVELOPMENT AND HOSTING AGREEMENT.txt"
+   ],
+   "contract": "AMERICASSHOPPINGMALLINC_12_10_1999-EX-10.2-SITE DEVELOPMENT AND HOSTING AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-ashworthinc0129199-0a82c3",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "filename",
+   "phrasing": "colloquial",
+   "question": "Does the contract file \"ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC..txt\" stop a party from using anyone but the other side for these goods or services? Quote it.",
+   "gold": [
+    [
+     "Except as otherwise provided herein, and subject to the",
+     "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC..txt"
+    ]
+   ],
+   "gold_docs": [
+    "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC..txt"
+   ],
+   "contract": "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC.",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC..txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-athensbancsharesco-43a19c",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "filename",
+   "phrasing": "colloquial",
+   "question": "Does the contract file \"ATHENSBANCSHARESCORP_11_02_2009-EX-1.2-AGENCY AGREEMENT , 2009.txt\" stop a party from using anyone but the other side for these goods or services? Quote it.",
+   "gold": [
+    [
+     "and conditions herein set forth, the Company and the Bank",
+     "ATHENSBANCSHARESCORP_11_02_2009-EX-1.2-AGENCY AGREEMENT , 2009.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ATHENSBANCSHARESCORP_11_02_2009-EX-1.2-AGENCY AGREEMENT , 2009.txt"
+   ],
+   "contract": "ATHENSBANCSHARESCORP_11_02_2009-EX-1.2-AGENCY AGREEMENT , 2009",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "ATHENSBANCSHARESCORP_11_02_2009-EX-1.2-AGENCY AGREEMENT , 2009.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-berkshirehillsbanc-1046e2",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "filename",
+   "phrasing": "formal",
+   "question": "Does the contract file \"BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt\" contain an exclusivity or exclusive-dealing commitment? Quote the clause.",
+   "gold": [
+    [
+     "Auriemma expressly agrees and undertakes that: a) The right",
+     "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt"
+    ]
+   ],
+   "gold_docs": [
+    "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt"
+   ],
+   "contract": "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-biofronteraag04292-2370ae",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "filename",
+   "phrasing": "colloquial",
+   "question": "Does the contract file \"BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT.txt\" stop a party from using anyone but the other side for these goods or services? Quote it.",
+   "gold": [
+    [
+     "to the terms and conditions of this Agreement, Supplier",
+     "BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT.txt"
+   ],
+   "contract": "BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-blackboxstocksinc0-7d5064",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated August 1, 2013 contain an exclusivity or exclusive-dealing commitment? Quote the clause.",
+   "gold": [
+    [
+     "The Company hereby appoints and grants Distributor the",
+     "BLACKBOXSTOCKSINC_08_05_2014-EX-10.1-DISTRIBUTOR AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BLACKBOXSTOCKSINC_08_05_2014-EX-10.1-DISTRIBUTOR AGREEMENT.txt"
+   ],
+   "contract": "BLACKBOXSTOCKSINC_08_05_2014-EX-10.1-DISTRIBUTOR AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-bluehillsbancorpin-e46b19",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated May 14, 2014 contain an exclusivity or exclusive-dealing commitment? Quote the clause.",
+   "gold": [
+    [
+     "to the terms and conditions herein set forth, the Blue Hills",
+     "BLUEHILLSBANCORP,INC_05_20_2014-EX-1.1-AGENCY AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BLUEHILLSBANCORP,INC_05_20_2014-EX-1.1-AGENCY AGREEMENT.txt"
+   ],
+   "contract": "BLUEHILLSBANCORP,INC_05_20_2014-EX-1.1-AGENCY AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-cardaxinc08192014e-fa8a52",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "filename",
+   "phrasing": "formal",
+   "question": "Does the contract file \"CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT.txt\" contain an exclusivity or exclusive-dealing commitment? Quote the clause.",
+   "gold": [
+    [
+     "During the Term, each Party hereby provides a worldwide,",
+     "CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT.txt"
+   ],
+   "contract": "CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-coherusbiosciences-5aa731",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "Does the License And Development deal with Coherus BioSciences, Inc. stop a party from using anyone but the other side for these goods or services? Quote it.",
+   "gold": [
+    [
+     "For clarity, the exclusive license granted to Licensee",
+     "CoherusBiosciencesInc_20200227_10-K_EX-10.29_12021376_EX-10.29_Development Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "CoherusBiosciencesInc_20200227_10-K_EX-10.29_12021376_EX-10.29_Development Agreement.txt"
+   ],
+   "contract": "CoherusBiosciencesInc_20200227_10-K_EX-10.29_12021376_EX-10.29_Development Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-diversinetcorp0301-db9cdf",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated January 11, 2011 contain an exclusivity or exclusive-dealing commitment? Quote the clause.",
+   "gold": [
+    [
+     "Subject to payment of the Annual Minimum Commitment (\"AMC\" -",
+     "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT.txt"
+   ],
+   "contract": "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-drkoopcominc042119-3eacf3",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Does the contract dated March 11, 1999 stop a party from using anyone but the other side for these goods or services? Quote it.",
+   "gold": [
+    [
+     "Shoppe is the proud exclusive vitamin sponsor of",
+     "DRKOOPCOMINC_04_21_1999-EX-10.28-SPONSORSHIP AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "DRKOOPCOMINC_04_21_1999-EX-10.28-SPONSORSHIP AGREEMENT.txt"
+   ],
+   "contract": "DRKOOPCOMINC_04_21_1999-EX-10.28-SPONSORSHIP AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-ipassinc201812038k-7caa43",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "Does the Channel Partner Reseller deal stop a party from using anyone but the other side for these goods or services? Quote it.",
+   "gold": [
+    [
+     "Channel Partner accepts iPass as the exclusive provider to",
+     "IpassInc_20181203_8-K_EX-99.1_11445874_EX-99.1_Reseller Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "IpassInc_20181203_8-K_EX-99.1_11445874_EX-99.1_Reseller Agreement.txt",
+    "IpassInc_20181203_8-K_EX-99.1_11445874_EX-99.1_Reseller Agreement(1).txt"
+   ],
+   "contract": "IpassInc_20181203_8-K_EX-99.1_11445874_EX-99.1_Reseller Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-martinmidstreampar-fd38f5",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "partial_title",
+   "phrasing": "colloquial",
+   "question": "Does the Marine Transportation contract stop a party from using anyone but the other side for these goods or services? Quote it.",
+   "gold": [
+    [
+     "During the Term, Charterer agrees that Owner will be the",
+     "MARTINMIDSTREAMPARTNERSLP_01_23_2004-EX-10.3-TRANSPORTATION SERVICES AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "MARTINMIDSTREAMPARTNERSLP_01_23_2004-EX-10.3-TRANSPORTATION SERVICES AGREEMENT.txt"
+   ],
+   "contract": "MARTINMIDSTREAMPARTNERSLP_01_23_2004-EX-10.3-TRANSPORTATION SERVICES AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-midwestenergyemiss-4bc23c",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "Does the Content License contract with New China Media LLC contain an exclusivity or exclusive-dealing commitment? Quote the clause.",
+   "gold": [
+    [
+     "In this regard, it is specifically understood and agreed",
+     "MidwestEnergyEmissionsCorp_20080604_8-K_EX-10.2_3093976_EX-10.2_Content License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "MidwestEnergyEmissionsCorp_20080604_8-K_EX-10.2_3093976_EX-10.2_Content License Agreement.txt"
+   ],
+   "contract": "MidwestEnergyEmissionsCorp_20080604_8-K_EX-10.2_3093976_EX-10.2_Content License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-mossimoinc04142000-7d80d6",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated January 1, 2000 contain an exclusivity or exclusive-dealing commitment? Quote the clause.",
+   "gold": [
+    [
+     "Licensor agrees not to grant the right to use the Duval",
+     "MOSSIMOINC_04_14_2000-EX-10.14-ENDORSEMENT AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "MOSSIMOINC_04_14_2000-EX-10.14-ENDORSEMENT AGREEMENT.txt"
+   ],
+   "contract": "MOSSIMOINC_04_14_2000-EX-10.14-ENDORSEMENT AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-neonsystemsinc0301-3e0fc4",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "partial_title",
+   "phrasing": "formal",
+   "question": "Does the First Amendment To Distributor contract contain an exclusivity or exclusive-dealing commitment? Quote the clause.",
+   "gold": [
+    [
+     "Licensor and Licensee do hereby agree that this Amendment",
+     "NEONSYSTEMSINC_03_01_1999-EX-10.5-DISTRIBUTOR AGREEMENT_Amendment.txt"
+    ]
+   ],
+   "gold_docs": [
+    "NEONSYSTEMSINC_03_01_1999-EX-10.5-DISTRIBUTOR AGREEMENT_Amendment.txt"
+   ],
+   "contract": "NEONSYSTEMSINC_03_01_1999-EX-10.5-DISTRIBUTOR AGREEMENT_Amendment",
+   "same_company_docs": [
+    "NEONSYSTEMSINC_03_01_1999-EX-10.5-DISTRIBUTOR AGREEMENT_New.txt"
+   ],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-nlspharmaceuticslt-428fdb",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "Does the License and Development arrangement with Eurofarma Laboratorios S.A. stop a party from using anyone but the other side for these goods or services? Quote it.",
+   "gold": [
+    [
+     "Subject to the conditions and limitations set forth in this",
+     "NlsPharmaceuticsLtd_20200228_F-1_EX-10.14_12029046_EX-10.14_Development Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "NlsPharmaceuticsLtd_20200228_F-1_EX-10.14_12029046_EX-10.14_Development Agreement.txt"
+   ],
+   "contract": "NlsPharmaceuticsLtd_20200228_F-1_EX-10.14_12029046_EX-10.14_Development Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-phoenixnewmedialtd-b6bc9c",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "Does the Program Content License contract stop a party from using anyone but the other side for these goods or services? Quote it.",
+   "gold": [
+    [
+     "Without Party A's consent, Party B may not enter into with",
+     "PhoenixNewMediaLtd_20110421_F-1_EX-10.17_6958322_EX-10.17_Content License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "PhoenixNewMediaLtd_20110421_F-1_EX-10.17_6958322_EX-10.17_Content License Agreement.txt"
+   ],
+   "contract": "PhoenixNewMediaLtd_20110421_F-1_EX-10.17_6958322_EX-10.17_Content License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-remarkholdingsinc2-500cd9",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "Does the Content License deal with HSW International, Inc. stop a party from using anyone but the other side for these goods or services? Quote it.",
+   "gold": [
+    [
+     "In addition, such license for Translated Content shall be",
+     "RemarkHoldingsInc_20081114_10-Q_EX-10.24_2895649_EX-10.24_Content License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "RemarkHoldingsInc_20081114_10-Q_EX-10.24_2895649_EX-10.24_Content License Agreement.txt",
+    "RemarkHoldingsInc_20081114_10-Q_EX-10.24_2895649_EX-10.24_Content License Agreement(1).txt"
+   ],
+   "contract": "RemarkHoldingsInc_20081114_10-Q_EX-10.24_2895649_EX-10.24_Content License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-exclusivity-watchitmediainc200-b9f676",
+   "type": "single_fact",
+   "category": "Exclusivity",
+   "style": "partial_title",
+   "phrasing": "formal",
+   "question": "Does the Media Content and License contract contain an exclusivity or exclusive-dealing commitment? Quote the clause.",
+   "gold": [
+    [
+     "Oceanic Time Warner Cable will use the content solely on",
+     "WatchitMediaInc_20061201_8-K_EX-10.1_4148672_EX-10.1_Content License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "WatchitMediaInc_20061201_8-K_EX-10.1_4148672_EX-10.1_Content License Agreement.txt"
+   ],
+   "contract": "WatchitMediaInc_20061201_8-K_EX-10.1_4148672_EX-10.1_Content License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-expirationdate-ashworthinc0129199-0a82c3",
+   "type": "numeric",
+   "category": "Expiration Date",
+   "style": "filename",
+   "phrasing": "colloquial",
+   "question": "At what point does the contract file \"ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC..txt\" come to an end on its own?",
+   "gold": [
+    [
+     "as otherwise provided herein, this Agreement shall commence",
+     "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC..txt"
+    ]
+   ],
+   "gold_docs": [
+    "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC..txt"
+   ],
+   "contract": "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC.",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC..txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-expirationdate-blackboxstocksinc0-7d5064",
+   "type": "numeric",
+   "category": "Expiration Date",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "At what point does the contract dated August 1, 2013 come to an end on its own?",
+   "gold": [
+    [
+     "The term of this Agreement shall terminate on May 31, 2015,",
+     "BLACKBOXSTOCKSINC_08_05_2014-EX-10.1-DISTRIBUTOR AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BLACKBOXSTOCKSINC_08_05_2014-EX-10.1-DISTRIBUTOR AGREEMENT.txt"
+   ],
+   "contract": "BLACKBOXSTOCKSINC_08_05_2014-EX-10.1-DISTRIBUTOR AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-expirationdate-curaegistechnologi-c4c67b",
+   "type": "numeric",
+   "category": "Expiration Date",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "When does the initial term of the Corporate Sponsorship contract expire?",
+   "gold": [
+    [
+     "this Agreement (the \"Term\") shall commence on the Effective",
+     "CURAEGISTECHNOLOGIES,INC_05_26_2010-EX-1-CORPORATE SPONSORSHIP AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "CURAEGISTECHNOLOGIES,INC_05_26_2010-EX-1-CORPORATE SPONSORSHIP AGREEMENT.txt"
+   ],
+   "contract": "CURAEGISTECHNOLOGIES,INC_05_26_2010-EX-1-CORPORATE SPONSORSHIP AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-expirationdate-freecook20180605s1-2a5ce7",
+   "type": "numeric",
+   "category": "Expiration Date",
+   "style": "title_year",
+   "phrasing": "formal",
+   "question": "When does the initial term of the Website Design, Development and Hosting arrangement from 2018 expire?",
+   "gold": [
+    [
+     "Terms of the project: 12 weeks from February 8, 2018 to May",
+     "Freecook_20180605_S-1_EX-10.3_11233807_EX-10.3_Hosting Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "Freecook_20180605_S-1_EX-10.3_11233807_EX-10.3_Hosting Agreement.txt"
+   ],
+   "contract": "Freecook_20180605_S-1_EX-10.3_11233807_EX-10.3_Hosting Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-expirationdate-gainscoinc01212010-dfa827",
+   "type": "numeric",
+   "category": "Expiration Date",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "At what point does the contract dated January 1, 2010 come to an end on its own?",
+   "gold": [
+    [
+     "Subject to the provisions of Section 14 hereof, the term of",
+     "GAINSCOINC_01_21_2010-EX-10.41-SPONSORSHIP AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "GAINSCOINC_01_21_2010-EX-10.41-SPONSORSHIP AGREEMENT.txt"
+   ],
+   "contract": "GAINSCOINC_01_21_2010-EX-10.41-SPONSORSHIP AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-expirationdate-leadersonlineinc20-80c124",
+   "type": "numeric",
+   "category": "Expiration Date",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "When does the initial term of the contract dated March 15, 2000 expire?",
+   "gold": [
+    [
+     "2001 and any Renewal Term (as defined in paragraph 7.4",
+     "LeadersonlineInc_20000427_S-1A_EX-10.8_4991089_EX-10.8_Co-Branding Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "LeadersonlineInc_20000427_S-1A_EX-10.8_4991089_EX-10.8_Co-Branding Agreement.txt"
+   ],
+   "contract": "LeadersonlineInc_20000427_S-1A_EX-10.8_4991089_EX-10.8_Co-Branding Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-expirationdate-neonsystemsinc0301-362452",
+   "type": "numeric",
+   "category": "Expiration Date",
+   "style": "title_year",
+   "phrasing": "colloquial",
+   "question": "At what point does the First Amendment To Distributor deal from 1999 come to an end on its own?",
+   "gold": [
+    [
+     "This Agreement shall be effective through and including",
+     "NEONSYSTEMSINC_03_01_1999-EX-10.5-DISTRIBUTOR AGREEMENT_Amendment.txt"
+    ]
+   ],
+   "gold_docs": [
+    "NEONSYSTEMSINC_03_01_1999-EX-10.5-DISTRIBUTOR AGREEMENT_Amendment.txt"
+   ],
+   "contract": "NEONSYSTEMSINC_03_01_1999-EX-10.5-DISTRIBUTOR AGREEMENT_Amendment",
+   "same_company_docs": [
+    "NEONSYSTEMSINC_03_01_1999-EX-10.5-DISTRIBUTOR AGREEMENT_New.txt"
+   ],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-expirationdate-tubemediacorp20060-f059fe",
+   "type": "numeric",
+   "category": "Expiration Date",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "At what point does the Charter Affiliate Affiliation deal come to an end on its own?",
+   "gold": [
+    [
+     "The \"Initial Term\" shall commence upon the Effective Date",
+     "TubeMediaCorp_20060310_8-K_EX-10.1_513921_EX-10.1_Affiliate Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "TubeMediaCorp_20060310_8-K_EX-10.1_513921_EX-10.1_Affiliate Agreement.txt"
+   ],
+   "contract": "TubeMediaCorp_20060310_8-K_EX-10.1_513921_EX-10.1_Affiliate Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-2themartcominc1999-fa8add",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "title_year",
+   "phrasing": "formal",
+   "question": "Under the Co-Branding And Advertising contract from 1999, which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "with the laws of the State of California without giving",
+     "2ThemartComInc_19990826_10-12G_EX-10.10_6700288_EX-10.10_Co-Branding Agreement_ Agency Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "2ThemartComInc_19990826_10-12G_EX-10.10_6700288_EX-10.10_Co-Branding Agreement_ Agency Agreement.txt"
+   ],
+   "contract": "2ThemartComInc_19990826_10-12G_EX-10.10_6700288_EX-10.10_Co-Branding Agreement_ Agency Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-acceleratedtechnol-b5dea0",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "filename",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the contract file \"ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT.txt\"?",
+   "gold": [
+    [
+     "The Joint Venturers declare that in entering into this",
+     "ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT.txt"
+   ],
+   "contract": "ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "ACCELERATEDTECHNOLOGIESHOLDINGCORP_04_24_2003-EX-10.13-JOINT VENTURE AGREEMENT.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-accurayinc09012010-9ec40b",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "Under the Multiple LINAC and Multi-Modality Distributor contract with SIEMENS AKTIENGESELLSCHAFT, which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "and construed in accordance with, the laws of the Federal",
+     "ACCURAYINC_09_01_2010-EX-10.31-DISTRIBUTOR AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ACCURAYINC_09_01_2010-EX-10.31-DISTRIBUTOR AGREEMENT.txt"
+   ],
+   "contract": "ACCURAYINC_09_01_2010-EX-10.31-DISTRIBUTOR AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-adaptimmunetherape-26f5b8",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the contract dated September 23, 2016?",
+   "gold": [
+    [
+     "Any disputes or claims arising under this Agreement shall be",
+     "ADAPTIMMUNETHERAPEUTICSPLC_04_06_2017-EX-10.11-STRATEGIC ALLIANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ADAPTIMMUNETHERAPEUTICSPLC_04_06_2017-EX-10.11-STRATEGIC ALLIANCE AGREEMENT.txt"
+   ],
+   "contract": "ADAPTIMMUNETHERAPEUTICSPLC_04_06_2017-EX-10.11-STRATEGIC ALLIANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-adianutritioninc04-c2176a",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "filename",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the contract file \"ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT.txt\"?",
+   "gold": [
+    [
+     "be governed by and construed under the laws of the State of",
+     "ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT.txt"
+   ],
+   "contract": "ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "ADIANUTRITION,INC_04_01_2005-EX-10.D2-RESELLER AGREEMENT.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-airspannetworksinc-982f77",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "Under the Distributor arrangement Distributor arrangement, which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "with and governed by the laws of the State of South Dakota.",
+     "AIRSPANNETWORKSINC_04_11_2000-EX-10.5-Distributor Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "AIRSPANNETWORKSINC_04_11_2000-EX-10.5-Distributor Agreement.txt"
+   ],
+   "contract": "AIRSPANNETWORKSINC_04_11_2000-EX-10.5-Distributor Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-antarespharmaincma-539aff",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "title_year",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the Manufacturing deal from 2018?",
+   "gold": [
+    [
+     "by and interpreted in accordance with the substantive laws",
+     "Antares Pharma, Inc. - Manufacturing Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "Antares Pharma, Inc. - Manufacturing Agreement.txt"
+   ],
+   "contract": "Antares Pharma, Inc. - Manufacturing Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-arconicrolledprodu-e4eb02",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "Under the Trademark License contract with ARCONIC ROLLED PRODUCTS CORP., which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "of the State of Delaware without regard to its conflicts of",
+     "ArconicRolledProductsCorp_20191217_10-12B_EX-2.7_11923804_EX-2.7_Trademark License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ArconicRolledProductsCorp_20191217_10-12B_EX-2.7_11923804_EX-2.7_Trademark License Agreement.txt"
+   ],
+   "contract": "ArconicRolledProductsCorp_20191217_10-12B_EX-2.7_11923804_EX-2.7_Trademark License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-armstrongflooringi-d9181e",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the contract dated December 31, 2018?",
+   "gold": [
+    [
+     "shall be governed by the laws of the State of Delaware, its",
+     "ARMSTRONGFLOORING,INC_01_07_2019-EX-10.2-INTELLECTUAL PROPERTY AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ARMSTRONGFLOORING,INC_01_07_2019-EX-10.2-INTELLECTUAL PROPERTY AGREEMENT.txt"
+   ],
+   "contract": "ARMSTRONGFLOORING,INC_01_07_2019-EX-10.2-INTELLECTUAL PROPERTY AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-ashworthinc0129199-0a82c3",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "filename",
+   "phrasing": "formal",
+   "question": "Under the contract file \"ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC..txt\", which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "This Agreement and its formation, operation and performance",
+     "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC..txt"
+    ]
+   ],
+   "gold_docs": [
+    "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC..txt"
+   ],
+   "contract": "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC.",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "ASHWORTHINC_01_29_1999-EX-10.(D)-PROMOTION AGREEMENT AND NANTZ COMMUNICATIONS, INC..txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-athensbancsharesco-43a19c",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "filename",
+   "phrasing": "formal",
+   "question": "Under the contract file \"ATHENSBANCSHARESCORP_11_02_2009-EX-1.2-AGENCY AGREEMENT , 2009.txt\", which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "be construed in accordance with the laws of the State of New",
+     "ATHENSBANCSHARESCORP_11_02_2009-EX-1.2-AGENCY AGREEMENT , 2009.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ATHENSBANCSHARESCORP_11_02_2009-EX-1.2-AGENCY AGREEMENT , 2009.txt"
+   ],
+   "contract": "ATHENSBANCSHARESCORP_11_02_2009-EX-1.2-AGENCY AGREEMENT , 2009",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "ATHENSBANCSHARESCORP_11_02_2009-EX-1.2-AGENCY AGREEMENT , 2009.txt",
+   "span_shared_with_docs": 1,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-atmosenergycorp112-ca4df4",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "title_year",
+   "phrasing": "formal",
+   "question": "Under the Transportation Service contract from 1992, which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "This Agreement and the rights and duties of Transporter and",
+     "ATMOSENERGYCORP_11_22_2002-EX-10.17-TRANSPORTATION SERVICE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ATMOSENERGYCORP_11_22_2002-EX-10.17-TRANSPORTATION SERVICE AGREEMENT.txt"
+   ],
+   "contract": "ATMOSENERGYCORP_11_22_2002-EX-10.17-TRANSPORTATION SERVICE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-bioceptinc08192013-929e78",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the contract dated November 2, 2012?",
+   "gold": [
+    [
+     "This Agreement and any disputes, claims, or actions related",
+     "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT.txt",
+    "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT(1).txt"
+   ],
+   "contract": "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-blueflyinc03272002-8e4e44",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the e-business Hosting arrangement?",
+   "gold": [
+    [
+     "This Agreement will be governed by the substantive laws of",
+     "BLUEFLYINC_03_27_2002-EX-10.27-e-business Hosting Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BLUEFLYINC_03_27_2002-EX-10.27-e-business Hosting Agreement.txt"
+   ],
+   "contract": "BLUEFLYINC_03_27_2002-EX-10.27-e-business Hosting Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-bluehillsbancorpin-e46b19",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the contract dated May 14, 2014?",
+   "gold": [
+    [
+     "laws of the State of New York without regard to principles",
+     "BLUEHILLSBANCORP,INC_05_20_2014-EX-1.1-AGENCY AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BLUEHILLSBANCORP,INC_05_20_2014-EX-1.1-AGENCY AGREEMENT.txt"
+   ],
+   "contract": "BLUEHILLSBANCORP,INC_05_20_2014-EX-1.1-AGENCY AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 1,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-bluerockresidentia-a4bcff",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the contract dated May 25, 2016?",
+   "gold": [
+    [
+     "in accordance with, the laws of the State of New York.",
+     "BLUEROCKRESIDENTIALGROWTHREIT,INC_06_01_2016-EX-1.1-AGENCY AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BLUEROCKRESIDENTIALGROWTHREIT,INC_06_01_2016-EX-1.1-AGENCY AGREEMENT.txt"
+   ],
+   "contract": "BLUEROCKRESIDENTIALGROWTHREIT,INC_06_01_2016-EX-1.1-AGENCY AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 2,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-curaegistechnologi-f6184c",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "title_year",
+   "phrasing": "formal",
+   "question": "Under the Corporate Sponsorship contract from 2010, which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "This Agreement is to be governed and construed according to",
+     "CURAEGISTECHNOLOGIES,INC_05_26_2010-EX-1-CORPORATE SPONSORSHIP AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "CURAEGISTECHNOLOGIES,INC_05_26_2010-EX-1-CORPORATE SPONSORSHIP AGREEMENT.txt"
+   ],
+   "contract": "CURAEGISTECHNOLOGIES,INC_05_26_2010-EX-1-CORPORATE SPONSORSHIP AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-cybergyholdingsinc-a663b3",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "title_year",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the Marketing Affiliate arrangement from 2014?",
+   "gold": [
+    [
+     "This Agreement is accepted by Company in the State of Nevada",
+     "CybergyHoldingsInc_20140520_10-Q_EX-10.27_8605784_EX-10.27_Affiliate Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "CybergyHoldingsInc_20140520_10-Q_EX-10.27_8605784_EX-10.27_Affiliate Agreement.txt"
+   ],
+   "contract": "CybergyHoldingsInc_20140520_10-Q_EX-10.27_8605784_EX-10.27_Affiliate Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-digitalcinemadesti-85cdc7",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the Network Affiliate deal?",
+   "gold": [
+    [
+     "This Agreement shall be binding on the Parties as of the",
+     "DigitalCinemaDestinationsCorp_20111220_S-1_EX-10.10_7346719_EX-10.10_Affiliate Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "DigitalCinemaDestinationsCorp_20111220_S-1_EX-10.10_7346719_EX-10.10_Affiliate Agreement.txt"
+   ],
+   "contract": "DigitalCinemaDestinationsCorp_20111220_S-1_EX-10.10_7346719_EX-10.10_Affiliate Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-drkoopcominc042119-3eacf3",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Under the contract dated March 11, 1999, which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "in accordance with the laws of the State of Delaware, but",
+     "DRKOOPCOMINC_04_21_1999-EX-10.28-SPONSORSHIP AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "DRKOOPCOMINC_04_21_1999-EX-10.28-SPONSORSHIP AGREEMENT.txt"
+   ],
+   "contract": "DRKOOPCOMINC_04_21_1999-EX-10.28-SPONSORSHIP AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-fidelitynationalin-b815df",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the contract dated June 30, 2001?",
+   "gold": [
+    [
+     "This Agreement shall be construed in accordance with, and",
+     "FIDELITYNATIONALINFORMATIONSERVICES,INC_08_05_2009-EX-10.3-INTELLECTUAL PROPERTY AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "FIDELITYNATIONALINFORMATIONSERVICES,INC_08_05_2009-EX-10.3-INTELLECTUAL PROPERTY AGREEMENT.txt"
+   ],
+   "contract": "FIDELITYNATIONALINFORMATIONSERVICES,INC_08_05_2009-EX-10.3-INTELLECTUAL PROPERTY AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-gwgholdingsincorde-33134d",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "title_year",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the Orderly Marketing contract from 2018?",
+   "gold": [
+    [
+     "This OMA, and all claims or causes of action (whether in",
+     "GWG HOLDINGS, INC. - ORDERLY MARKETING AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "GWG HOLDINGS, INC. - ORDERLY MARKETING AGREEMENT.txt"
+   ],
+   "contract": "GWG HOLDINGS, INC. - ORDERLY MARKETING AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-hc2holdingsinc0514-620ecb",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the contract dated May 13, 2020?",
+   "gold": [
+    [
+     "THIS AGREEMENT WILL BE GOVERNED IN ALL RESPECTS, INCLUDING",
+     "HC2HOLDINGS,INC_05_14_2020-EX-10.1-COOPERATION AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "HC2HOLDINGS,INC_05_14_2020-EX-10.1-COOPERATION AGREEMENT.txt"
+   ],
+   "contract": "HC2HOLDINGS,INC_05_14_2020-EX-10.1-COOPERATION AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-hertzgrouprealtytr-102666",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "Under the Trademark License contract with HERTZ GROUP REALTY TRUST, INC., which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "The provisions of this Agreement shall be governed by and",
+     "HertzGroupRealtyTrustInc_20190920_S-11A_EX-10.8_11816941_EX-10.8_Trademark License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "HertzGroupRealtyTrustInc_20190920_S-11A_EX-10.8_11816941_EX-10.8_Trademark License Agreement.txt"
+   ],
+   "contract": "HertzGroupRealtyTrustInc_20190920_S-11A_EX-10.8_11816941_EX-10.8_Trademark License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-imperialgardenreso-eda965",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "title_year",
+   "phrasing": "formal",
+   "question": "Under the Outsourcing Contract on Development of Miaoli Royal Resort Hotel from 2015, which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "Should either Party herein initiate a legal proceeding for",
+     "ImperialGardenResortInc_20161028_DRS (on F-1)_EX-10.13_9963189_EX-10.13_Outsourcing Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ImperialGardenResortInc_20161028_DRS (on F-1)_EX-10.13_9963189_EX-10.13_Outsourcing Agreement.txt"
+   ],
+   "contract": "ImperialGardenResortInc_20161028_DRS (on F-1)_EX-10.13_9963189_EX-10.13_Outsourcing Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-ipassinc201812038k-c4a245",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "partial_title",
+   "phrasing": "formal",
+   "question": "Under the Channel Partner Reseller contract, which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "The laws of California shall govern the construction and",
+     "IpassInc_20181203_8-K_EX-99.1_11445874_EX-99.1_Reseller Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "IpassInc_20181203_8-K_EX-99.1_11445874_EX-99.1_Reseller Agreement.txt",
+    "IpassInc_20181203_8-K_EX-99.1_11445874_EX-99.1_Reseller Agreement(1).txt"
+   ],
+   "contract": "IpassInc_20181203_8-K_EX-99.1_11445874_EX-99.1_Reseller Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-lightbridgecorp112-88dbe2",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "partial_title",
+   "phrasing": "formal",
+   "question": "Under the Strategic' Alliance contract, which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "The terms of this Agreement shall be governed by and",
+     "LIGHTBRIDGECORP_11_23_2015-EX-10.26-STRATEGIC ALLIANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "LIGHTBRIDGECORP_11_23_2015-EX-10.26-STRATEGIC ALLIANCE AGREEMENT.txt",
+    "LIGHTBRIDGECORP_11_23_2015-EX-10.26-STRATEGIC ALLIANCE AGREEMENT(1).txt"
+   ],
+   "contract": "LIGHTBRIDGECORP_11_23_2015-EX-10.26-STRATEGIC ALLIANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-martinmidstreampar-60d5fc",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "title_year",
+   "phrasing": "formal",
+   "question": "Under the Marine Transportation arrangement from 2003, which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "construed in accordance with the laws of the State of Texas.",
+     "MARTINMIDSTREAMPARTNERSLP_01_23_2004-EX-10.3-TRANSPORTATION SERVICES AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "MARTINMIDSTREAMPARTNERSLP_01_23_2004-EX-10.3-TRANSPORTATION SERVICES AGREEMENT.txt"
+   ],
+   "contract": "MARTINMIDSTREAMPARTNERSLP_01_23_2004-EX-10.3-TRANSPORTATION SERVICES AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-meritlifeinsurance-c708da",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "Under the Services arrangement, which jurisdiction's law governs the agreement?",
+   "gold": [
+    [
+     "by and construed in accordance with the laws of the Arizona,",
+     "MERITLIFEINSURANCECO_06_19_2020-EX-10.(XIV)-MASTER SERVICES AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "MERITLIFEINSURANCECO_06_19_2020-EX-10.(XIV)-MASTER SERVICES AGREEMENT.txt"
+   ],
+   "contract": "MERITLIFEINSURANCECO_06_19_2020-EX-10.(XIV)-MASTER SERVICES AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-governinglaw-nakedbrandgroupinc-7ee0ae",
+   "type": "single_fact",
+   "category": "Governing Law",
+   "style": "partial_title",
+   "phrasing": "colloquial",
+   "question": "Which state's courts or laws would settle a dispute about the Collaboration & Endorsement contract?",
+   "gold": [
+    [
+     "by and construed exclusively in accordance with the laws of",
+     "NakedBrandGroupInc_20150731_POS AM (on S-1)_EX-10.75_9196027_EX-10.75_Endorsement Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "NakedBrandGroupInc_20150731_POS AM (on S-1)_EX-10.75_9196027_EX-10.75_Endorsement Agreement.txt",
+    "NakedBrandGroupInc_20150731_POS AM (on S-1)_EX-10.75_9196027_EX-10.75_Endorsement Agreement(1).txt"
+   ],
+   "contract": "NakedBrandGroupInc_20150731_POS AM (on S-1)_EX-10.75_9196027_EX-10.75_Endorsement Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-adaptimmunetherape-26f5b8",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated September 23, 2016 require a party to maintain insurance? Quote the clause.",
+   "gold": [
+    [
+     "During the term of any Study Order under this Agreement,",
+     "ADAPTIMMUNETHERAPEUTICSPLC_04_06_2017-EX-10.11-STRATEGIC ALLIANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ADAPTIMMUNETHERAPEUTICSPLC_04_06_2017-EX-10.11-STRATEGIC ALLIANCE AGREEMENT.txt"
+   ],
+   "contract": "ADAPTIMMUNETHERAPEUTICSPLC_04_06_2017-EX-10.11-STRATEGIC ALLIANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-berkeleylightsinc0-49ae80",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated September 13, 2019 require a party to maintain insurance? Quote the clause.",
+   "gold": [
+    [
+     "The types of insurance, and minimum limits will be: (i) any",
+     "BERKELEYLIGHTS,INC_06_26_2020-EX-10.12-COLLABORATION AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BERKELEYLIGHTS,INC_06_26_2020-EX-10.12-COLLABORATION AGREEMENT.txt"
+   ],
+   "contract": "BERKELEYLIGHTS,INC_06_26_2020-EX-10.12-COLLABORATION AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-bioceptinc08192013-929e78",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Must a party hold a policy to cover losses under the contract dated November 2, 2012? Quote the clause.",
+   "gold": [
+    [
+     "Each party, at its own expense, shall maintain product",
+     "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT.txt",
+    "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT(1).txt"
+   ],
+   "contract": "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-biofronteraag04292-2370ae",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "filename",
+   "phrasing": "formal",
+   "question": "Does the contract file \"BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT.txt\" require a party to maintain insurance? Quote the clause.",
+   "gold": [
+    [
+     "In addition, each of the Parties shall maintain and keep in",
+     "BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT.txt"
+   ],
+   "contract": "BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "BIOFRONTERAAG_04_29_2019-EX-4.17-SUPPLY AGREEMENT.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-bluehillsbancorpin-e46b19",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Must a party hold a policy to cover losses under the contract dated May 14, 2014? Quote the clause.",
+   "gold": [
+    [
+     "The Blue Hills Parties carry, or are covered by, insurance",
+     "BLUEHILLSBANCORP,INC_05_20_2014-EX-1.1-AGENCY AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BLUEHILLSBANCORP,INC_05_20_2014-EX-1.1-AGENCY AGREEMENT.txt"
+   ],
+   "contract": "BLUEHILLSBANCORP,INC_05_20_2014-EX-1.1-AGENCY AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-bluerockresidentia-a4bcff",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated May 25, 2016 require a party to maintain insurance? Quote the clause.",
+   "gold": [
+    [
+     "The Transaction Entities and each of their respective",
+     "BLUEROCKRESIDENTIALGROWTHREIT,INC_06_01_2016-EX-1.1-AGENCY AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BLUEROCKRESIDENTIALGROWTHREIT,INC_06_01_2016-EX-1.1-AGENCY AGREEMENT.txt"
+   ],
+   "contract": "BLUEROCKRESIDENTIALGROWTHREIT,INC_06_01_2016-EX-1.1-AGENCY AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-cardaxinc08192014e-fa8a52",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "filename",
+   "phrasing": "formal",
+   "question": "Does the contract file \"CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT.txt\" require a party to maintain insurance? Quote the clause.",
+   "gold": [
+    [
+     "During the Term and for a period of two (2) years after the",
+     "CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT.txt"
+   ],
+   "contract": "CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "CARDAX,INC_08_19_2014-EX-10.1-COLLABORATION AGREEMENT.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-curaegistechnologi-6087bc",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "partial_title",
+   "phrasing": "colloquial",
+   "question": "Must a party hold a policy to cover losses under the Corporate Sponsorship contract? Quote the clause.",
+   "gold": [
+    [
+     "Vendor shall maintain commercial general liability (CGL)",
+     "CURAEGISTECHNOLOGIES,INC_05_26_2010-EX-1-CORPORATE SPONSORSHIP AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "CURAEGISTECHNOLOGIES,INC_05_26_2010-EX-1-CORPORATE SPONSORSHIP AGREEMENT.txt"
+   ],
+   "contract": "CURAEGISTECHNOLOGIES,INC_05_26_2010-EX-1-CORPORATE SPONSORSHIP AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-elpollolocoholding-e6a2e5",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "partial_title",
+   "phrasing": "colloquial",
+   "question": "Must a party hold a policy to cover losses under the Franchise Development contract? Quote the clause.",
+   "gold": [
+    [
+     "Developer also shall carry such worker's compensation",
+     "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement.txt"
+   ],
+   "contract": "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-fusemedicalinc2019-1d2551",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "Does the Distributorship deal with CPM Medical Consultants, LLC require a party to maintain insurance? Quote the clause.",
+   "gold": [
+    [
+     "During the Term, the Supplier shall maintain product",
+     "FuseMedicalInc_20190321_10-K_EX-10.43_11575454_EX-10.43_Distributor Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "FuseMedicalInc_20190321_10-K_EX-10.43_11575454_EX-10.43_Distributor Agreement.txt"
+   ],
+   "contract": "FuseMedicalInc_20190321_10-K_EX-10.43_11575454_EX-10.43_Distributor Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-gainscoinc01212010-dfa827",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Must a party hold a policy to cover losses under the contract dated January 1, 2010? Quote the clause.",
+   "gold": [
+    [
+     "Racing shall obtain and maintain, at Racing's expense,",
+     "GAINSCOINC_01_21_2010-EX-10.41-SPONSORSHIP AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "GAINSCOINC_01_21_2010-EX-10.41-SPONSORSHIP AGREEMENT.txt"
+   ],
+   "contract": "GAINSCOINC_01_21_2010-EX-10.41-SPONSORSHIP AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-meritlifeinsurance-c708da",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "Must a party hold a policy to cover losses under the Services arrangement? Quote the clause.",
+   "gold": [
+    [
+     "Throughout the term of this Agreement, Contractor shall",
+     "MERITLIFEINSURANCECO_06_19_2020-EX-10.(XIV)-MASTER SERVICES AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "MERITLIFEINSURANCECO_06_19_2020-EX-10.(XIV)-MASTER SERVICES AGREEMENT.txt"
+   ],
+   "contract": "MERITLIFEINSURANCECO_06_19_2020-EX-10.(XIV)-MASTER SERVICES AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-ritterpharmaceutic-52f23f",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "title_year",
+   "phrasing": "colloquial",
+   "question": "Must a party hold a policy to cover losses under the Distribution And Development contract from 2016? Quote the clause.",
+   "gold": [
+    [
+     "Combined single limit for bodily and property damage of not",
+     "RitterPharmaceuticalsInc_20200313_S-4A_EX-10.54_12055220_EX-10.54_Development Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "RitterPharmaceuticalsInc_20200313_S-4A_EX-10.54_12055220_EX-10.54_Development Agreement.txt"
+   ],
+   "contract": "RitterPharmaceuticalsInc_20200313_S-4A_EX-10.54_12055220_EX-10.54_Development Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-sandridgeenergyinc-7780cb",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "partial_title",
+   "phrasing": "colloquial",
+   "question": "Must a party hold a policy to cover losses under the Operations And Maintenance contract? Quote the clause.",
+   "gold": [
+    [
+     "Operator shall maintain statutory worker's compensation",
+     "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT.txt"
+   ],
+   "contract": "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-insurance-uaghinc04142004ex1-4cb9bb",
+   "type": "single_fact",
+   "category": "Insurance",
+   "style": "title_year",
+   "phrasing": "formal",
+   "question": "Does the Maintenance arrangement from 2003 require a party to maintain insurance? Quote the clause.",
+   "gold": [
+    [
+     "Such certificate will provide that there shall be no",
+     "UAGHINC_04_14_2004-EX-10.18-MAINTENANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "UAGHINC_04_14_2004-EX-10.18-MAINTENANCE AGREEMENT.txt"
+   ],
+   "contract": "UAGHINC_04_14_2004-EX-10.18-MAINTENANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-noncompete-2themartcominc1999-aa5de4",
+   "type": "single_fact",
+   "category": "Non-Compete",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "Does the Co-Branding And Advertising contract restrict a party from competing with the other party? Quote the clause.",
+   "gold": [
+    [
+     "i-Escrow shall not run banner advertisements on the",
+     "2ThemartComInc_19990826_10-12G_EX-10.10_6700288_EX-10.10_Co-Branding Agreement_ Agency Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "2ThemartComInc_19990826_10-12G_EX-10.10_6700288_EX-10.10_Co-Branding Agreement_ Agency Agreement.txt"
+   ],
+   "contract": "2ThemartComInc_19990826_10-12G_EX-10.10_6700288_EX-10.10_Co-Branding Agreement_ Agency Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-noncompete-americasshoppingma-354c04",
+   "type": "single_fact",
+   "category": "Non-Compete",
+   "style": "partial_title",
+   "phrasing": "colloquial",
+   "question": "Are the parties prevented from entering the same line of business as each other under the Site Development And Hosting contract? Quote the clause.",
+   "gold": [
+    [
+     "the term of this Agreement and for a period of two years",
+     "AMERICASSHOPPINGMALLINC_12_10_1999-EX-10.2-SITE DEVELOPMENT AND HOSTING AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "AMERICASSHOPPINGMALLINC_12_10_1999-EX-10.2-SITE DEVELOPMENT AND HOSTING AGREEMENT.txt"
+   ],
+   "contract": "AMERICASSHOPPINGMALLINC_12_10_1999-EX-10.2-SITE DEVELOPMENT AND HOSTING AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-noncompete-berkshirehillsbanc-1046e2",
+   "type": "single_fact",
+   "category": "Non-Compete",
+   "style": "filename",
+   "phrasing": "colloquial",
+   "question": "Are the parties prevented from entering the same line of business as each other under the contract file \"BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt\"? Quote the clause.",
+   "gold": [
+    [
+     "Auriemma will not enter into any arrangement or agreement,",
+     "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt"
+    ]
+   ],
+   "gold_docs": [
+    "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt"
+   ],
+   "contract": "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": "BerkshireHillsBancorpInc_20120809_10-Q_EX-10.16_7708169_EX-10.16_Endorsement Agreement(1).txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-noncompete-coherusbiosciences-5aa731",
+   "type": "single_fact",
+   "category": "Non-Compete",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "Are the parties prevented from entering the same line of business as each other under the License And Development deal with Coherus BioSciences, Inc.? Quote the clause.",
+   "gold": [
+    [
+     "During the term of this Agreement, neither Party shall, and",
+     "CoherusBiosciencesInc_20200227_10-K_EX-10.29_12021376_EX-10.29_Development Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "CoherusBiosciencesInc_20200227_10-K_EX-10.29_12021376_EX-10.29_Development Agreement.txt"
+   ],
+   "contract": "CoherusBiosciencesInc_20200227_10-K_EX-10.29_12021376_EX-10.29_Development Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-noncompete-digitalcinemadesti-85cdc7",
+   "type": "single_fact",
+   "category": "Non-Compete",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "Does the Network Affiliate deal restrict a party from competing with the other party? Quote the clause.",
+   "gold": [
+    [
+     "During the Term, except as otherwise provided in this",
+     "DigitalCinemaDestinationsCorp_20111220_S-1_EX-10.10_7346719_EX-10.10_Affiliate Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "DigitalCinemaDestinationsCorp_20111220_S-1_EX-10.10_7346719_EX-10.10_Affiliate Agreement.txt"
+   ],
+   "contract": "DigitalCinemaDestinationsCorp_20111220_S-1_EX-10.10_7346719_EX-10.10_Affiliate Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-noncompete-elpollolocoholding-fc83d0",
+   "type": "single_fact",
+   "category": "Non-Compete",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "Are the parties prevented from entering the same line of business as each other under the Franchise Development arrangement? Quote the clause.",
+   "gold": [
+    [
+     "In addition, Developer covenants that, except as otherwise",
+     "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement.txt"
+   ],
+   "contract": "ElPolloLocoHoldingsInc_20200306_10-K_EX-10.16_12041700_EX-10.16_Development Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-noncompete-gainscoinc01212010-dfa827",
+   "type": "single_fact",
+   "category": "Non-Compete",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "Does the contract dated January 1, 2010 restrict a party from competing with the other party? Quote the clause.",
+   "gold": [
+    [
+     "Subject to payment by the Sponsor of the sponsorship fee",
+     "GAINSCOINC_01_21_2010-EX-10.41-SPONSORSHIP AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "GAINSCOINC_01_21_2010-EX-10.41-SPONSORSHIP AGREEMENT.txt"
+   ],
+   "contract": "GAINSCOINC_01_21_2010-EX-10.41-SPONSORSHIP AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-noncompete-hyperionsoftwareco-a3fcec",
+   "type": "single_fact",
+   "category": "Non-Compete",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Are the parties prevented from entering the same line of business as each other under the contract dated April 15, 1994? Quote the clause.",
+   "gold": [
+    [
+     "this Agreement and for a period of two (2) years after the",
+     "HYPERIONSOFTWARECORP_09_28_1994-EX-10.47-EXCLUSIVE DISTRIBUTOR AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "HYPERIONSOFTWARECORP_09_28_1994-EX-10.47-EXCLUSIVE DISTRIBUTOR AGREEMENT.txt",
+    "HYPERIONSOFTWARECORP_09_28_1994-EX-10.47-EXCLUSIVE DISTRIBUTOR AGREEMENT(1).txt"
+   ],
+   "contract": "HYPERIONSOFTWARECORP_09_28_1994-EX-10.47-EXCLUSIVE DISTRIBUTOR AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-noncompete-leadersonlineinc20-80c124",
+   "type": "single_fact",
+   "category": "Non-Compete",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Are the parties prevented from entering the same line of business as each other under the contract dated March 15, 2000? Quote the clause.",
+   "gold": [
+    [
+     "VerticalNet agrees that during the term of this Agreement,",
+     "LeadersonlineInc_20000427_S-1A_EX-10.8_4991089_EX-10.8_Co-Branding Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "LeadersonlineInc_20000427_S-1A_EX-10.8_4991089_EX-10.8_Co-Branding Agreement.txt"
+   ],
+   "contract": "LeadersonlineInc_20000427_S-1A_EX-10.8_4991089_EX-10.8_Co-Branding Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-noncompete-quakerchemicalcorp-073361",
+   "type": "single_fact",
+   "category": "Non-Compete",
+   "style": "partial_title",
+   "phrasing": "colloquial",
+   "question": "Are the parties prevented from entering the same line of business as each other under the Non-Competition And Non-Solicitation contract? Quote the clause.",
+   "gold": [
+    [
+     "Gulf Oil and Gulf India each agree during the Non-Compete",
+     "Quaker Chemical Corporation - NON COMPETITION AND NON SOLICITATION AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "Quaker Chemical Corporation - NON COMPETITION AND NON SOLICITATION AGREEMENT.txt"
+   ],
+   "contract": "Quaker Chemical Corporation - NON COMPETITION AND NON SOLICITATION AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-noncompete-remarkholdingsinc2-500cd9",
+   "type": "single_fact",
+   "category": "Non-Compete",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "Are the parties prevented from entering the same line of business as each other under the Content License deal with HSW International, Inc.? Quote the clause.",
+   "gold": [
+    [
+     "Notwithstanding anything to the contrary herein, attached as",
+     "RemarkHoldingsInc_20081114_10-Q_EX-10.24_2895649_EX-10.24_Content License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "RemarkHoldingsInc_20081114_10-Q_EX-10.24_2895649_EX-10.24_Content License Agreement.txt",
+    "RemarkHoldingsInc_20081114_10-Q_EX-10.24_2895649_EX-10.24_Content License Agreement(1).txt"
+   ],
+   "contract": "RemarkHoldingsInc_20081114_10-Q_EX-10.24_2895649_EX-10.24_Content License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-noncompete-steelvaultcorp2008-b1305b",
+   "type": "single_fact",
+   "category": "Non-Compete",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "Are the parties prevented from entering the same line of business as each other under the Marketing Affiliate contract with National Credit Report.com, LLC? Quote the clause.",
+   "gold": [
+    [
+     "Further, Marketing Affiliate shall not market similar",
+     "SteelVaultCorp_20081224_10-K_EX-10.16_3074935_EX-10.16_Affiliate Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "SteelVaultCorp_20081224_10-K_EX-10.16_3074935_EX-10.16_Affiliate Agreement.txt"
+   ],
+   "contract": "SteelVaultCorp_20081224_10-K_EX-10.16_3074935_EX-10.16_Affiliate Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-renewalterm-blackboxstocksinc0-7d5064",
+   "type": "numeric",
+   "category": "Renewal Term",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "For how long does the contract dated August 1, 2013 renew each time it renews?",
+   "gold": [
+    [
+     "The term of this Agreement may be extended for an additional",
+     "BLACKBOXSTOCKSINC_08_05_2014-EX-10.1-DISTRIBUTOR AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BLACKBOXSTOCKSINC_08_05_2014-EX-10.1-DISTRIBUTOR AGREEMENT.txt"
+   ],
+   "contract": "BLACKBOXSTOCKSINC_08_05_2014-EX-10.1-DISTRIBUTOR AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-renewalterm-leadersonlineinc20-80c124",
+   "type": "numeric",
+   "category": "Renewal Term",
+   "style": "date_only",
+   "phrasing": "colloquial",
+   "question": "Does the contract dated March 15, 2000 roll into another period automatically, and for how long?",
+   "gold": [
+    [
+     "LeadersOnline shall have the option, subject to",
+     "LeadersonlineInc_20000427_S-1A_EX-10.8_4991089_EX-10.8_Co-Branding Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "LeadersonlineInc_20000427_S-1A_EX-10.8_4991089_EX-10.8_Co-Branding Agreement.txt"
+   ],
+   "contract": "LeadersonlineInc_20000427_S-1A_EX-10.8_4991089_EX-10.8_Co-Branding Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-renewalterm-sfgfinancialcorp05-f151e1",
+   "type": "numeric",
+   "category": "Renewal Term",
+   "style": "partial_title",
+   "phrasing": "formal",
+   "question": "For how long does the Software License And Maintenance contract renew each time it renews?",
+   "gold": [
+    [
+     "The Agreement may be renewed for an additional period of",
+     "SFGFINANCIALCORP_05_12_2009-EX-10.1-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "SFGFINANCIALCORP_05_12_2009-EX-10.1-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT.txt"
+   ],
+   "contract": "SFGFINANCIALCORP_05_12_2009-EX-10.1-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-terminationforconvenience-bioceptinc08192013-929e78",
+   "type": "numeric",
+   "category": "Termination For Convenience",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "How much notice is required to terminate the contract dated November 2, 2012 for convenience?",
+   "gold": [
+    [
+     "Both parties shall have the right to terminate this",
+     "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT.txt",
+    "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT(1).txt"
+   ],
+   "contract": "BIOCEPTINC_08_19_2013-EX-10-COLLABORATION AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-terminationforconvenience-cooltechnologiesin-f4f930",
+   "type": "numeric",
+   "category": "Termination For Convenience",
+   "style": "filename",
+   "phrasing": "colloquial",
+   "question": "How many days of warning must one side give to quit the contract file \"COOLTECHNOLOGIES,INC_10_25_2017-EX-10.71-Strategic Alliance Agreement.txt\" early without needing a reason?",
+   "gold": [
+    [
+     "Notwithstanding the foregoing, this Agreement shall be",
+     "COOLTECHNOLOGIES,INC_10_25_2017-EX-10.71-Strategic Alliance Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "COOLTECHNOLOGIES,INC_10_25_2017-EX-10.71-Strategic Alliance Agreement.txt"
+   ],
+   "contract": "COOLTECHNOLOGIES,INC_10_25_2017-EX-10.71-Strategic Alliance Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": "COOLTECHNOLOGIES,INC_10_25_2017-EX-10.71-Strategic Alliance Agreement.txt",
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-terminationforconvenience-diversinetcorp0301-db9cdf",
+   "type": "numeric",
+   "category": "Termination For Convenience",
+   "style": "date_only",
+   "phrasing": "formal",
+   "question": "How much notice is required to terminate the contract dated January 11, 2011 for convenience?",
+   "gold": [
+    [
+     "After the first year and upon 180 days written notice,",
+     "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT.txt"
+   ],
+   "contract": "DIVERSINETCORP_03_01_2012-EX-4-RESELLER AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-terminationforconvenience-elandiainternation-6bc530",
+   "type": "numeric",
+   "category": "Termination For Convenience",
+   "style": "partial_title",
+   "phrasing": "formal",
+   "question": "How much notice is required to terminate the Network Management Outsourcing contract for convenience?",
+   "gold": [
+    [
+     "Datec may terminate the whole or any part of this agreement",
+     "ELANDIAINTERNATIONALINC_04_25_2007-EX-10.21-Outsourcing Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "ELANDIAINTERNATIONALINC_04_25_2007-EX-10.21-Outsourcing Agreement.txt",
+    "ELANDIAINTERNATIONALINC_04_25_2007-EX-10.21-Outsourcing Agreement(1).txt"
+   ],
+   "contract": "ELANDIAINTERNATIONALINC_04_25_2007-EX-10.21-Outsourcing Agreement",
+   "same_company_docs": [],
+   "duplicate_control": true,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-terminationforconvenience-gwgholdingsincorde-9be9c4",
+   "type": "numeric",
+   "category": "Termination For Convenience",
+   "style": "para_title",
+   "phrasing": "formal",
+   "question": "How much notice is required to terminate the Orderly Marketing contract for convenience?",
+   "gold": [
+    [
+     "The Engagement Letter shall provide that the Bank may",
+     "GWG HOLDINGS, INC. - ORDERLY MARKETING AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "GWG HOLDINGS, INC. - ORDERLY MARKETING AGREEMENT.txt"
+   ],
+   "contract": "GWG HOLDINGS, INC. - ORDERLY MARKETING AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-terminationforconvenience-hertzgrouprealtytr-102666",
+   "type": "numeric",
+   "category": "Termination For Convenience",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "How many days of warning must one side give to quit the Trademark License contract with HERTZ GROUP REALTY TRUST, INC. early without needing a reason?",
+   "gold": [
+    [
+     "Either Party may terminate this Agreement by giving the",
+     "HertzGroupRealtyTrustInc_20190920_S-11A_EX-10.8_11816941_EX-10.8_Trademark License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "HertzGroupRealtyTrustInc_20190920_S-11A_EX-10.8_11816941_EX-10.8_Trademark License Agreement.txt"
+   ],
+   "contract": "HertzGroupRealtyTrustInc_20190920_S-11A_EX-10.8_11816941_EX-10.8_Trademark License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-terminationforconvenience-meritlifeinsurance-88c419",
+   "type": "numeric",
+   "category": "Termination For Convenience",
+   "style": "counterparty",
+   "phrasing": "formal",
+   "question": "How much notice is required to terminate the Services arrangement with Radial Spark, LLC for convenience?",
+   "gold": [
+    [
+     "At any time that there is no uncompleted Statement of Work",
+     "MERITLIFEINSURANCECO_06_19_2020-EX-10.(XIV)-MASTER SERVICES AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "MERITLIFEINSURANCECO_06_19_2020-EX-10.(XIV)-MASTER SERVICES AGREEMENT.txt"
+   ],
+   "contract": "MERITLIFEINSURANCECO_06_19_2020-EX-10.(XIV)-MASTER SERVICES AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-terminationforconvenience-midwestenergyemiss-4bc23c",
+   "type": "numeric",
+   "category": "Termination For Convenience",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "How many days of warning must one side give to quit the Content License contract with New China Media LLC early without needing a reason?",
+   "gold": [
+    [
+     "COMPANY may, in its unfettered discretion, terminate this",
+     "MidwestEnergyEmissionsCorp_20080604_8-K_EX-10.2_3093976_EX-10.2_Content License Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "MidwestEnergyEmissionsCorp_20080604_8-K_EX-10.2_3093976_EX-10.2_Content License Agreement.txt"
+   ],
+   "contract": "MidwestEnergyEmissionsCorp_20080604_8-K_EX-10.2_3093976_EX-10.2_Content License Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-terminationforconvenience-pandiontherapeutic-3f3a7c",
+   "type": "numeric",
+   "category": "Termination For Convenience",
+   "style": "counterparty",
+   "phrasing": "colloquial",
+   "question": "How many days of warning must one side give to quit the Consulting deal with Alan Crane early without needing a reason?",
+   "gold": [
+    [
+     "The Consultant may terminate the Consultation Period at any",
+     "PANDIONTHERAPEUTICSHOLDCOLLC_05_22_2020-EX-10.17-CONSULTING AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "PANDIONTHERAPEUTICSHOLDCOLLC_05_22_2020-EX-10.17-CONSULTING AGREEMENT.txt"
+   ],
+   "contract": "PANDIONTHERAPEUTICSHOLDCOLLC_05_22_2020-EX-10.17-CONSULTING AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-terminationforconvenience-ritterpharmaceutic-52f23f",
+   "type": "numeric",
+   "category": "Termination For Convenience",
+   "style": "title_year",
+   "phrasing": "formal",
+   "question": "How much notice is required to terminate the Distribution And Development contract from 2016 for convenience?",
+   "gold": [
+    [
+     "Sekisui may terminate this Agreement upon prior written",
+     "RitterPharmaceuticalsInc_20200313_S-4A_EX-10.54_12055220_EX-10.54_Development Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "RitterPharmaceuticalsInc_20200313_S-4A_EX-10.54_12055220_EX-10.54_Development Agreement.txt"
+   ],
+   "contract": "RitterPharmaceuticalsInc_20200313_S-4A_EX-10.54_12055220_EX-10.54_Development Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-terminationforconvenience-sandridgeenergyinc-82600c",
+   "type": "numeric",
+   "category": "Termination For Convenience",
+   "style": "para_title",
+   "phrasing": "colloquial",
+   "question": "How many days of warning must one side give to quit the Operations And Maintenance contract early without needing a reason?",
+   "gold": [
+    [
+     "Date and, unless terminated earlier pursuant to Section 3.2",
+     "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT.txt"
+   ],
+   "contract": "SANDRIDGEENERGYINC_08_06_2009-EX-10.6-OPERATIONS AND MAINTENANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-terminationforconvenience-tubemediacorp20060-24ef74",
+   "type": "numeric",
+   "category": "Termination For Convenience",
+   "style": "partial_title",
+   "phrasing": "colloquial",
+   "question": "How many days of warning must one side give to quit the Charter Affiliate Affiliation contract early without needing a reason?",
+   "gold": [
+    [
+     "Network retains the right at all times during the Term to",
+     "TubeMediaCorp_20060310_8-K_EX-10.1_513921_EX-10.1_Affiliate Agreement.txt"
+    ]
+   ],
+   "gold_docs": [
+    "TubeMediaCorp_20060310_8-K_EX-10.1_513921_EX-10.1_Affiliate Agreement.txt"
+   ],
+   "contract": "TubeMediaCorp_20060310_8-K_EX-10.1_513921_EX-10.1_Affiliate Agreement",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  },
+  {
+   "id": "eb2-terminationforconvenience-uaghinc04142004ex1-4cb9bb",
+   "type": "numeric",
+   "category": "Termination For Convenience",
+   "style": "title_year",
+   "phrasing": "colloquial",
+   "question": "How many days of warning must one side give to quit the Maintenance arrangement from 2003 early without needing a reason?",
+   "gold": [
+    [
+     "the foregoing, either party may terminate this Agreement at",
+     "UAGHINC_04_14_2004-EX-10.18-MAINTENANCE AGREEMENT.txt"
+    ]
+   ],
+   "gold_docs": [
+    "UAGHINC_04_14_2004-EX-10.18-MAINTENANCE AGREEMENT.txt"
+   ],
+   "contract": "UAGHINC_04_14_2004-EX-10.18-MAINTENANCE AGREEMENT",
+   "same_company_docs": [],
+   "duplicate_control": false,
+   "named_file": null,
+   "span_shared_with_docs": 0,
+   "format": "txt",
+   "tier": "confirmation"
+  }
+ ],
+ "dropped": {
+  "Effective Date: no span": 31,
+  "Agreement Date: no span": 56,
+  "Governing Law: no span": 1,
+  "no feasible style": 135
+ },
+ "library_size": 232
+}

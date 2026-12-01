@@ -1,0 +1,482 @@
+{
+ "N": 188,
+ "AB": {
+  "n": 188,
+  "A": 103,
+  "B": 134,
+  "gained": 32,
+  "lost": 1,
+  "net": 31,
+  "p_exact": 7.916241884231567e-09,
+  "p_clustered": 1.7881393432617188e-07,
+  "tango": [
+   0.1150793577002441,
+   0.22594970709816403
+  ],
+  "cboot": [
+   0.10326086956521739,
+   0.2265193370165746
+  ],
+  "gain_ids": [
+   "ea4-antiassignment-anixabiosciencesinc0-143e8d",
+   "ea4-antiassignment-federatedgovernmenti-dc94d3",
+   "ea4-antiassignment-globaltechnologieslt-d362d9",
+   "ea4-antiassignment-hydrontechnologiesin-a6466e",
+   "ea4-antiassignment-ideanomicsinc2016033-775e84",
+   "ea4-auditrights-bellringbrandsinc020-c105ef",
+   "ea4-auditrights-goldresourcecorp1211-9396e0",
+   "ea4-auditrights-ideanomicsinc2016033-775e84",
+   "ea4-auditrights-oaktreecapitalgroupl-6df9b7",
+   "ea4-effectivedate-emeraldhealthbioceut-ce2f68",
+   "ea4-effectivedate-fuelcellenergyinc201-6b5e0b",
+   "ea4-exclusivity-ambassadoreyeweargro-765366",
+   "ea4-expirationdate-canopetroleuminc1213-43dd40",
+   "ea4-expirationdate-emeraldhealthbioceut-ce2f68",
+   "ea4-expirationdate-vnueinc07102015ex101-fc6a44",
+   "ea4-governinglaw-abilityinc06152020ex-08ccfa",
+   "ea4-governinglaw-cnspharmaceuticalsin-75d9b8",
+   "ea4-governinglaw-curogroupholdingscor-59b5d0",
+   "ea4-governinglaw-duostechnologiesgrou-e68f0d",
+   "ea4-governinglaw-federatedgovernmenti-1e5704",
+   "ea4-governinglaw-globaltechnologieslt-d362d9",
+   "ea4-governinglaw-hubeiminkangpharmace-de6706",
+   "ea4-governinglaw-ideanomicsinc2015112-bfb865",
+   "ea4-insurance-gridironbionutrients-f7ab4a",
+   "ea4-insurance-spienergycoltd030920-579ee4",
+   "ea4-insurance-telkomsaltd01302003e-0dfd42",
+   "ea4-insurance-xlitechnologiesinc12-058df4",
+   "ea4-renewalterm-bellringbrandsinc020-c105ef",
+   "ea4-renewalterm-sibannacinc12042017e-bf8392",
+   "ea4-terminationforconvenience-oaktreecapitalgroupl-6df9b7",
+   "ea4-terminationforconvenience-paxmedicainc07022020-28a0b2",
+   "ea4-terminationforconvenience-profoundmedicalcorp0-0efa74"
+  ],
+  "loss_ids": [
+   "ea4-expirationdate-adurobiotechinc06022-9c5033"
+  ]
+ },
+ "AC": {
+  "n": 188,
+  "A": 103,
+  "B": 153,
+  "gained": 53,
+  "lost": 3,
+  "net": 50,
+  "p_exact": 8.137102103233929e-13,
+  "p_clustered": 3.959144123655278e-10,
+  "tango": [
+   0.2002799219708024,
+   0.3369205772964329
+  ],
+  "cboot": [
+   0.19047619047619047,
+   0.34210526315789475
+  ],
+  "gain_ids": [
+   "ea4-antiassignment-anixabiosciencesinc0-143e8d",
+   "ea4-antiassignment-aspirityholdingsllc0-a26ec0",
+   "ea4-antiassignment-blackstonegsolongsho-be96d6",
+   "ea4-antiassignment-duostechnologiesgrou-e68f0d",
+   "ea4-antiassignment-federatedgovernmenti-dc94d3",
+   "ea4-antiassignment-globaltechnologieslt-d362d9",
+   "ea4-antiassignment-goldresourcecorp1211-9396e0",
+   "ea4-antiassignment-gpaqacquisitionholdi-b02608",
+   "ea4-antiassignment-hydrontechnologiesin-a6466e",
+   "ea4-antiassignment-ideanomicsinc2015112-bfb865",
+   "ea4-antiassignment-ideanomicsinc2016033-775e84",
+   "ea4-antiassignment-innovivainc08072014e-2cafeb",
+   "ea4-auditrights-anixabiosciencesinc0-143e8d",
+   "ea4-auditrights-bellringbrandsinc020-c105ef",
+   "ea4-auditrights-goldresourcecorp1211-9396e0",
+   "ea4-auditrights-oaktreecapitalgroupl-6df9b7",
+   "ea4-effectivedate-emeraldhealthbioceut-ce2f68",
+   "ea4-effectivedate-fuelcellenergyinc201-6b5e0b",
+   "ea4-exclusivity-ambassadoreyeweargro-765366",
+   "ea4-exclusivity-mrsfieldsoriginalcoo-5a1b7d",
+   "ea4-exclusivity-oldapiwinddownltd010-9f0264",
+   "ea4-exclusivity-soupmaninc201508148k-aa79f6",
+   "ea4-expirationdate-canopetroleuminc1213-43dd40",
+   "ea4-expirationdate-emeraldhealthbioceut-ce2f68",
+   "ea4-expirationdate-kingpharmaceuticalsi-bb8864",
+   "ea4-expirationdate-verticalnetinc040120-47aa3a",
+   "ea4-expirationdate-vnueinc07102015ex101-fc6a44",
+   "ea4-governinglaw-abilityinc06152020ex-08ccfa",
+   "ea4-governinglaw-cnspharmaceuticalsin-75d9b8",
+   "ea4-governinglaw-curogroupholdingscor-59b5d0",
+   "ea4-governinglaw-dominiadvisortrust02-e82de9",
+   "ea4-governinglaw-duostechnologiesgrou-e68f0d",
+   "ea4-governinglaw-edietscominc20001030-a1dc76",
+   "ea4-governinglaw-federatedgovernmenti-1e5704",
+   "ea4-governinglaw-globaltechnologieslt-d362d9",
+   "ea4-governinglaw-hubeiminkangpharmace-de6706",
+   "ea4-governinglaw-ideanomicsinc2015112-bfb865",
+   "ea4-insurance-gridironbionutrients-f7ab4a",
+   "ea4-insurance-phasebiopharmaceutic-aae28e",
+   "ea4-insurance-spienergycoltd030920-579ee4",
+   "ea4-insurance-telkomsaltd01302003e-0dfd42",
+   "ea4-insurance-xlitechnologiesinc12-058df4",
+   "ea4-noncompete-edietscominc20001030-a1dc76",
+   "ea4-noncompete-healthgatedatacorp11-1dc8b8",
+   "ea4-noncompete-legacyeducationallia-b9f432",
+   "ea4-noncompete-telkomsaltd01302003e-0dfd42",
+   "ea4-renewalterm-bellringbrandsinc020-c105ef",
+   "ea4-renewalterm-sibannacinc12042017e-bf8392",
+   "ea4-renewalterm-xinhuasportsentertai-8cf725",
+   "ea4-terminationforconvenience-hpilholding01072015e-1d76fb",
+   "ea4-terminationforconvenience-oaktreecapitalgroupl-6df9b7",
+   "ea4-terminationforconvenience-paxmedicainc07022020-28a0b2",
+   "ea4-terminationforconvenience-profoundmedicalcorp0-0efa74"
+  ],
+  "loss_ids": [
+   "ea4-antiassignment-armstrongflooringinc-63a4d1",
+   "ea4-expirationdate-adurobiotechinc06022-9c5033",
+   "ea4-governinglaw-armstrongflooringinc-63a4d1"
+  ]
+ },
+ "BC": {
+  "n": 188,
+  "A": 134,
+  "B": 153,
+  "gained": 22,
+  "lost": 3,
+  "net": 19,
+  "p_exact": 0.00015652179718017578,
+  "p_clustered": 0.0003829002380371094,
+  "tango": [
+   0.05376929994839394,
+   0.15735346406559308
+  ],
+  "cboot": [
+   0.04918032786885246,
+   0.15469613259668508
+  ],
+  "gain_ids": [
+   "ea4-antiassignment-aspirityholdingsllc0-a26ec0",
+   "ea4-antiassignment-blackstonegsolongsho-be96d6",
+   "ea4-antiassignment-duostechnologiesgrou-e68f0d",
+   "ea4-antiassignment-goldresourcecorp1211-9396e0",
+   "ea4-antiassignment-gpaqacquisitionholdi-b02608",
+   "ea4-antiassignment-ideanomicsinc2015112-bfb865",
+   "ea4-antiassignment-innovivainc08072014e-2cafeb",
+   "ea4-auditrights-anixabiosciencesinc0-143e8d",
+   "ea4-exclusivity-mrsfieldsoriginalcoo-5a1b7d",
+   "ea4-exclusivity-oldapiwinddownltd010-9f0264",
+   "ea4-exclusivity-soupmaninc201508148k-aa79f6",
+   "ea4-expirationdate-kingpharmaceuticalsi-bb8864",
+   "ea4-expirationdate-verticalnetinc040120-47aa3a",
+   "ea4-governinglaw-dominiadvisortrust02-e82de9",
+   "ea4-governinglaw-edietscominc20001030-a1dc76",
+   "ea4-insurance-phasebiopharmaceutic-aae28e",
+   "ea4-noncompete-edietscominc20001030-a1dc76",
+   "ea4-noncompete-healthgatedatacorp11-1dc8b8",
+   "ea4-noncompete-legacyeducationallia-b9f432",
+   "ea4-noncompete-telkomsaltd01302003e-0dfd42",
+   "ea4-renewalterm-xinhuasportsentertai-8cf725",
+   "ea4-terminationforconvenience-hpilholding01072015e-1d76fb"
+  ],
+  "loss_ids": [
+   "ea4-antiassignment-armstrongflooringinc-63a4d1",
+   "ea4-auditrights-ideanomicsinc2016033-775e84",
+   "ea4-governinglaw-armstrongflooringinc-63a4d1"
+  ]
+ },
+ "AB_pool_all": {
+  "n": 188,
+  "A": 124,
+  "B": 143,
+  "gained": 21,
+  "lost": 2,
+  "net": 19,
+  "p_exact": 6.604194641113281e-05,
+  "p_clustered": 0.00018405914306640625,
+  "tango": [
+   0.05692520336556188,
+   0.1557485746266471
+  ],
+  "cboot": [
+   0.05154639175257732,
+   0.15544041450777202
+  ],
+  "gain_ids": [
+   "ea4-antiassignment-anixabiosciencesinc0-143e8d",
+   "ea4-antiassignment-globaltechnologieslt-d362d9",
+   "ea4-antiassignment-hydrontechnologiesin-a6466e",
+   "ea4-antiassignment-ideanomicsinc2016033-775e84",
+   "ea4-auditrights-bellringbrandsinc020-c105ef",
+   "ea4-auditrights-ideanomicsinc2016033-775e84",
+   "ea4-auditrights-oaktreecapitalgroupl-6df9b7",
+   "ea4-effectivedate-fuelcellenergyinc201-6b5e0b",
+   "ea4-exclusivity-ambassadoreyeweargro-765366",
+   "ea4-expirationdate-canopetroleuminc1213-43dd40",
+   "ea4-expirationdate-emeraldhealthbioceut-ce2f68",
+   "ea4-governinglaw-abilityinc06152020ex-08ccfa",
+   "ea4-governinglaw-cnspharmaceuticalsin-75d9b8",
+   "ea4-governinglaw-hubeiminkangpharmace-de6706",
+   "ea4-governinglaw-ideanomicsinc2015112-bfb865",
+   "ea4-insurance-gridironbionutrients-f7ab4a",
+   "ea4-insurance-xlitechnologiesinc12-058df4",
+   "ea4-renewalterm-sibannacinc12042017e-bf8392",
+   "ea4-terminationforconvenience-oaktreecapitalgroupl-6df9b7",
+   "ea4-terminationforconvenience-paxmedicainc07022020-28a0b2",
+   "ea4-terminationforconvenience-profoundmedicalcorp0-0efa74"
+  ],
+  "loss_ids": [
+   "ea4-expirationdate-adurobiotechinc06022-9c5033",
+   "ea4-governinglaw-dominiadvisortrust02-e82de9"
+  ]
+ },
+ "AC_pool_all": {
+  "n": 188,
+  "A": 124,
+  "B": 157,
+  "gained": 36,
+  "lost": 3,
+  "net": 33,
+  "p_exact": 3.608874976634979e-08,
+  "p_clustered": 4.936009645462036e-07,
+  "tango": [
+   0.11870999009289962,
+   0.24033445595776443
+  ],
+  "cboot": [
+   0.11052631578947368,
+   0.24210526315789474
+  ],
+  "gain_ids": [
+   "ea4-antiassignment-anixabiosciencesinc0-143e8d",
+   "ea4-antiassignment-aspirityholdingsllc0-a26ec0",
+   "ea4-antiassignment-blackstonegsolongsho-be96d6",
+   "ea4-antiassignment-duostechnologiesgrou-e68f0d",
+   "ea4-antiassignment-globaltechnologieslt-d362d9",
+   "ea4-antiassignment-hydrontechnologiesin-a6466e",
+   "ea4-antiassignment-ideanomicsinc2015112-bfb865",
+   "ea4-antiassignment-ideanomicsinc2016033-775e84",
+   "ea4-antiassignment-innovivainc08072014e-2cafeb",
+   "ea4-auditrights-anixabiosciencesinc0-143e8d",
+   "ea4-auditrights-bellringbrandsinc020-c105ef",
+   "ea4-auditrights-oaktreecapitalgroupl-6df9b7",
+   "ea4-effectivedate-fuelcellenergyinc201-6b5e0b",
+   "ea4-exclusivity-ambassadoreyeweargro-765366",
+   "ea4-exclusivity-mrsfieldsoriginalcoo-5a1b7d",
+   "ea4-exclusivity-oldapiwinddownltd010-9f0264",
+   "ea4-exclusivity-soupmaninc201508148k-aa79f6",
+   "ea4-expirationdate-canopetroleuminc1213-43dd40",
+   "ea4-expirationdate-emeraldhealthbioceut-ce2f68",
+   "ea4-expirationdate-kingpharmaceuticalsi-bb8864",
+   "ea4-governinglaw-abilityinc06152020ex-08ccfa",
+   "ea4-governinglaw-cnspharmaceuticalsin-75d9b8",
+   "ea4-governinglaw-edietscominc20001030-a1dc76",
+   "ea4-governinglaw-hubeiminkangpharmace-de6706",
+   "ea4-governinglaw-ideanomicsinc2015112-bfb865",
+   "ea4-insurance-gridironbionutrients-f7ab4a",
+   "ea4-insurance-phasebiopharmaceutic-aae28e",
+   "ea4-insurance-xlitechnologiesinc12-058df4",
+   "ea4-noncompete-edietscominc20001030-a1dc76",
+   "ea4-noncompete-healthgatedatacorp11-1dc8b8",
+   "ea4-noncompete-telkomsaltd01302003e-0dfd42",
+   "ea4-renewalterm-sibannacinc12042017e-bf8392",
+   "ea4-terminationforconvenience-hpilholding01072015e-1d76fb",
+   "ea4-terminationforconvenience-oaktreecapitalgroupl-6df9b7",
+   "ea4-terminationforconvenience-paxmedicainc07022020-28a0b2",
+   "ea4-terminationforconvenience-profoundmedicalcorp0-0efa74"
+  ],
+  "loss_ids": [
+   "ea4-antiassignment-armstrongflooringinc-63a4d1",
+   "ea4-expirationdate-adurobiotechinc06022-9c5033",
+   "ea4-governinglaw-armstrongflooringinc-63a4d1"
+  ]
+ },
+ "AB_top1_doc": {
+  "n": 188,
+  "A": 128,
+  "B": 163,
+  "gained": 36,
+  "lost": 1,
+  "net": 35,
+  "p_exact": 5.529727786779404e-10,
+  "p_clustered": 1.4901161193847656e-07,
+  "tango": [
+   0.13367813268048784,
+   0.2492435872052226
+  ],
+  "cboot": [
+   0.11917098445595854,
+   0.25668449197860965
+  ],
+  "gain_ids": [
+   "ea4-agreementdate-womensgolfunlimitedi-c0083f",
+   "ea4-antiassignment-anixabiosciencesinc0-143e8d",
+   "ea4-antiassignment-blackstonegsolongsho-be96d6",
+   "ea4-antiassignment-canopetroleuminc1213-43dd40",
+   "ea4-antiassignment-duostechnologiesgrou-e68f0d",
+   "ea4-antiassignment-federatedgovernmenti-dc94d3",
+   "ea4-antiassignment-innovivainc08072014e-2cafeb",
+   "ea4-antiassignment-kentuckyutilitiesco0-1a3b76",
+   "ea4-auditrights-anixabiosciencesinc0-143e8d",
+   "ea4-auditrights-cnspharmaceuticalsin-75d9b8",
+   "ea4-auditrights-goldresourcecorp1211-9396e0",
+   "ea4-auditrights-oaktreecapitalgroupl-6df9b7",
+   "ea4-auditrights-phasebiopharmaceutic-aae28e",
+   "ea4-auditrights-uniondentalholdingsi-2a3d44",
+   "ea4-auditrights-vapothermincmanufact-0e1643",
+   "ea4-effectivedate-emeraldhealthbioceut-ce2f68",
+   "ea4-effectivedate-fuelcellenergyinc201-6b5e0b",
+   "ea4-effectivedate-womensgolfunlimitedi-c0083f",
+   "ea4-expirationdate-canopetroleuminc1213-43dd40",
+   "ea4-expirationdate-emeraldhealthbioceut-ce2f68",
+   "ea4-expirationdate-sykeshealthplanservi-874573",
+   "ea4-governinglaw-bioamberinc04102013e-344a70",
+   "ea4-governinglaw-cnspharmaceuticalsin-75d9b8",
+   "ea4-governinglaw-curogroupholdingscor-59b5d0",
+   "ea4-governinglaw-dominiadvisortrust02-e82de9",
+   "ea4-governinglaw-duostechnologiesgrou-e68f0d",
+   "ea4-governinglaw-federatedgovernmenti-1e5704",
+   "ea4-insurance-gridironbionutrients-f7ab4a",
+   "ea4-insurance-phasebiopharmaceutic-aae28e",
+   "ea4-insurance-telkomsaltd01302003e-0dfd42",
+   "ea4-insurance-vapothermincmanufact-0e1643",
+   "ea4-noncompete-edietscominc20001030-a1dc76",
+   "ea4-renewalterm-sibannacinc12042017e-bf8392",
+   "ea4-terminationforconvenience-oaktreecapitalgroupl-6df9b7",
+   "ea4-terminationforconvenience-paxmedicainc07022020-28a0b2",
+   "ea4-terminationforconvenience-profoundmedicalcorp0-0efa74"
+  ],
+  "loss_ids": [
+   "ea4-expirationdate-netgrocerinc07311998-86e7ee"
+  ]
+ },
+ "AC_top1_doc": {
+  "n": 188,
+  "A": 128,
+  "B": 164,
+  "gained": 37,
+  "lost": 1,
+  "net": 36,
+  "p_exact": 2.837623469531536e-10,
+  "p_clustered": 7.82310962677002e-08,
+  "tango": [
+   0.13836068236476462,
+   0.2550263337339216
+  ],
+  "cboot": [
+   0.125,
+   0.2631578947368421
+  ],
+  "gain_ids": [
+   "ea4-agreementdate-womensgolfunlimitedi-c0083f",
+   "ea4-antiassignment-anixabiosciencesinc0-143e8d",
+   "ea4-antiassignment-blackstonegsolongsho-be96d6",
+   "ea4-antiassignment-canopetroleuminc1213-43dd40",
+   "ea4-antiassignment-duostechnologiesgrou-e68f0d",
+   "ea4-antiassignment-federatedgovernmenti-dc94d3",
+   "ea4-antiassignment-ideanomicsinc2015112-bfb865",
+   "ea4-antiassignment-innovivainc08072014e-2cafeb",
+   "ea4-antiassignment-kentuckyutilitiesco0-1a3b76",
+   "ea4-auditrights-anixabiosciencesinc0-143e8d",
+   "ea4-auditrights-cnspharmaceuticalsin-75d9b8",
+   "ea4-auditrights-goldresourcecorp1211-9396e0",
+   "ea4-auditrights-oaktreecapitalgroupl-6df9b7",
+   "ea4-auditrights-phasebiopharmaceutic-aae28e",
+   "ea4-auditrights-uniondentalholdingsi-2a3d44",
+   "ea4-auditrights-vapothermincmanufact-0e1643",
+   "ea4-effectivedate-emeraldhealthbioceut-ce2f68",
+   "ea4-effectivedate-fuelcellenergyinc201-6b5e0b",
+   "ea4-effectivedate-womensgolfunlimitedi-c0083f",
+   "ea4-expirationdate-canopetroleuminc1213-43dd40",
+   "ea4-expirationdate-emeraldhealthbioceut-ce2f68",
+   "ea4-expirationdate-sykeshealthplanservi-874573",
+   "ea4-governinglaw-bioamberinc04102013e-344a70",
+   "ea4-governinglaw-cnspharmaceuticalsin-75d9b8",
+   "ea4-governinglaw-curogroupholdingscor-59b5d0",
+   "ea4-governinglaw-dominiadvisortrust02-e82de9",
+   "ea4-governinglaw-duostechnologiesgrou-e68f0d",
+   "ea4-governinglaw-federatedgovernmenti-1e5704",
+   "ea4-insurance-gridironbionutrients-f7ab4a",
+   "ea4-insurance-phasebiopharmaceutic-aae28e",
+   "ea4-insurance-telkomsaltd01302003e-0dfd42",
+   "ea4-insurance-vapothermincmanufact-0e1643",
+   "ea4-noncompete-edietscominc20001030-a1dc76",
+   "ea4-renewalterm-sibannacinc12042017e-bf8392",
+   "ea4-terminationforconvenience-oaktreecapitalgroupl-6df9b7",
+   "ea4-terminationforconvenience-paxmedicainc07022020-28a0b2",
+   "ea4-terminationforconvenience-profoundmedicalcorp0-0efa74"
+  ],
+  "loss_ids": [
+   "ea4-governinglaw-armstrongflooringinc-63a4d1"
+  ]
+ },
+ "AB_gold_doc_in12": {
+  "n": 188,
+  "A": 176,
+  "B": 184,
+  "gained": 8,
+  "lost": 0,
+  "net": 8,
+  "p_exact": 0.0078125,
+  "p_clustered": 0.015625,
+  "tango": [
+   0.02167696904590566,
+   0.08170877919279701
+  ],
+  "cboot": [
+   0.015384615384615385,
+   0.07777777777777778
+  ],
+  "gain_ids": [
+   "ea4-antiassignment-anixabiosciencesinc0-143e8d",
+   "ea4-auditrights-phasebiopharmaceutic-aae28e",
+   "ea4-effectivedate-emeraldhealthbioceut-ce2f68",
+   "ea4-effectivedate-fuelcellenergyinc201-6b5e0b",
+   "ea4-expirationdate-emeraldhealthbioceut-ce2f68",
+   "ea4-governinglaw-federatedgovernmenti-1e5704",
+   "ea4-noncompete-edietscominc20001030-a1dc76",
+   "ea4-terminationforconvenience-paxmedicainc07022020-28a0b2"
+  ],
+  "loss_ids": []
+ },
+ "AC_gold_doc_in12": {
+  "n": 188,
+  "A": 176,
+  "B": 184,
+  "gained": 8,
+  "lost": 0,
+  "net": 8,
+  "p_exact": 0.0078125,
+  "p_clustered": 0.015625,
+  "tango": [
+   0.02167696904590566,
+   0.08170877919279701
+  ],
+  "cboot": [
+   0.015384615384615385,
+   0.07777777777777778
+  ],
+  "gain_ids": [
+   "ea4-antiassignment-anixabiosciencesinc0-143e8d",
+   "ea4-auditrights-phasebiopharmaceutic-aae28e",
+   "ea4-effectivedate-emeraldhealthbioceut-ce2f68",
+   "ea4-effectivedate-fuelcellenergyinc201-6b5e0b",
+   "ea4-expirationdate-emeraldhealthbioceut-ce2f68",
+   "ea4-governinglaw-federatedgovernmenti-1e5704",
+   "ea4-noncompete-edietscominc20001030-a1dc76",
+   "ea4-terminationforconvenience-paxmedicainc07022020-28a0b2"
+  ],
+  "loss_ids": []
+ },
+ "identity": {
+  "active": 148,
+  "wrong": 0,
+  "correct": 148,
+  "inactive": 40
+ },
+ "wdp_B": 0,
+ "wdp_C": 0,
+ "lat_B": [
+  0.053656308999961766,
+  0.07145935900007316
+ ],
+ "lat_C": [
+  0.05593293800029642,
+  0.06976856100027362
+ ]
+}
