@@ -72,6 +72,7 @@ pub struct Connection {
     /// The daemon offers the task API (and with it, the Stop button).
     pub tasks_v1: bool,
     pub note: String,
+    pub health: Option<Box<docket_proto::status::StatusHealth>>,
 }
 
 impl Connection {
@@ -85,6 +86,7 @@ impl Connection {
                 self.chunks = s.worker.chunks;
                 self.busy = s.busy;
                 self.note.clear();
+                self.health = s.health;
             }
             Err(e) => {
                 self.service_up = false;
@@ -92,6 +94,7 @@ impl Connection {
                 self.busy = false;
                 self.tasks_v1 = false;
                 self.note = e;
+                self.health = None;
             }
         }
     }
@@ -185,6 +188,7 @@ impl Default for Pending {
 pub const STOPPED_TITLE: &str = "Stopped. The partial answer was discarded.";
 pub const STOPPED_NOTE: &str = "Docket ended its answering process. It cannot confirm that the language model itself stopped generating.";
 
+#[derive(Clone)]
 pub enum Message {
     Cancelled,
     User(String),
@@ -232,7 +236,7 @@ pub fn task_step(body: &TaskEventBody, last_error: &mut Option<String>) -> TaskS
 
 pub fn status_label(status: &str) -> &'static str {
     match status {
-        "active" => "Ready",
+        "active" => "Readiness unknown",
         "missing" => "Folder missing",
         "revoked" => "Disconnected",
         _ => "Unavailable",
@@ -241,6 +245,56 @@ pub fn status_label(status: &str) -> &'static str {
 
 pub fn source_ready(s: &SourceInfo) -> bool {
     s.status == "active"
+}
+
+/// Lifecycle and search readiness are different facts. Old workers cannot
+/// establish readiness merely by returning an active folder.
+pub fn readiness_label(s: &SourceInfo) -> &'static str {
+    use docket_proto::status::Readiness;
+    if s.status != "active" {
+        return status_label(&s.status);
+    }
+    match s.readiness {
+        Some(Readiness::Ready) => "Fully indexed",
+        Some(Readiness::Indexing) => "Indexing",
+        Some(Readiness::Partial) => "Partially indexed",
+        Some(Readiness::Empty) => "No searchable passages",
+        Some(Readiness::Failed) => "Processing failed",
+        Some(Readiness::Unavailable) => "Unavailable",
+        Some(Readiness::Unknown) | None => "Readiness unknown",
+    }
+}
+
+/// Lifecycle is never evidence of readiness, and an unobserved count is not zero.
+pub fn source_summary(source: &SourceInfo) -> String {
+    if source
+        .counts
+        .as_ref()
+        .and_then(|c| c.versions.as_ref())
+        .is_some_and(|v| v.known)
+    {
+        format!("{} usable files", source.files)
+    } else if source.files > 0 {
+        format!("{} reported usable files", source.files)
+    } else {
+        "Usable count unknown".into()
+    }
+}
+
+pub fn count(known: bool, value: Option<u64>) -> String {
+    if known {
+        value
+            .map(|n| n.to_string())
+            .unwrap_or_else(|| "Unknown".into())
+    } else {
+        "Unknown".into()
+    }
+}
+
+/// A vanished selected source remains selected (and unavailable), never
+/// silently broadens the next request to all sources.
+pub fn scope_available(scope: Option<&str>, sources: &[SourceInfo]) -> bool {
+    scope.is_none_or(|id| sources.iter().any(|s| s.id == id && source_ready(s)))
 }
 
 #[cfg(test)]
