@@ -1,0 +1,506 @@
+{
+  "screens": [
+    {
+      "screen": "setup",
+      "theme": "light",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "empty",
+      "theme": "light",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "processing",
+      "theme": "light",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "partial",
+      "theme": "light",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "library",
+      "theme": "light",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "ready",
+      "theme": "light",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "working",
+      "theme": "light",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "stopped",
+      "theme": "light",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "evidence",
+      "theme": "light",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "resumed",
+      "theme": "light",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "settings",
+      "theme": "light",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "setup",
+      "theme": "dark",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "empty",
+      "theme": "dark",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "processing",
+      "theme": "dark",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "partial",
+      "theme": "dark",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "library",
+      "theme": "dark",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "ready",
+      "theme": "dark",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "working",
+      "theme": "dark",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "stopped",
+      "theme": "dark",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "evidence",
+      "theme": "dark",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "resumed",
+      "theme": "dark",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "settings",
+      "theme": "dark",
+      "width": 1024,
+      "geometry": {
+        "width": 1024,
+        "viewport": 1024,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "setup",
+      "theme": "light",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "empty",
+      "theme": "light",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "processing",
+      "theme": "light",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "partial",
+      "theme": "light",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "library",
+      "theme": "light",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "ready",
+      "theme": "light",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "working",
+      "theme": "light",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "stopped",
+      "theme": "light",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "evidence",
+      "theme": "light",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "resumed",
+      "theme": "light",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "settings",
+      "theme": "light",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "setup",
+      "theme": "dark",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "empty",
+      "theme": "dark",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "processing",
+      "theme": "dark",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "partial",
+      "theme": "dark",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "library",
+      "theme": "dark",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "ready",
+      "theme": "dark",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "working",
+      "theme": "dark",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "stopped",
+      "theme": "dark",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "evidence",
+      "theme": "dark",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "resumed",
+      "theme": "dark",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "screen": "settings",
+      "theme": "dark",
+      "width": 720,
+      "geometry": {
+        "width": 720,
+        "viewport": 720,
+        "overflow": false,
+        "bad": []
+      }
+    }
+  ],
+  "interactions": [
+    "First use → setup → choose files → process → replace protected workbook",
+    "Ask → Stop; no late answer, next draft retained",
+    "Complete answer → context-aware fixture follow-up",
+    "Inspect citation → close; draft and citation focus retained",
+    "Rename → change scope; old conversation preserved, new conversation uses All sources",
+    "Unavailable source: original citation retained, cached excerpt labeled, follow-up blocked, scope unchanged",
+    "Delete confirmation/cancel; deleting chat retains documents",
+    "Reduced motion is static; stopping removes animation",
+    "All review screens fit at narrow 320 px",
+    "Keyboard Ctrl Enter; supplier-only scope uses only supplier evidence; checkbox focus retained; delete disabled during work",
+    "Browser reload restores the last conversation, stable scope, completed answers and next draft from local preview storage",
+    "Escape returns from evidence; delete dialog keeps keyboard focus contained and Escape cancels",
+    "Stop remains accessible in narrow evidence view and when visiting Library during a question",
+    "light: reading, muted text, accent, primary action and warning contrast >= 4.5:1",
+    "dark: reading, muted text, accent, primary action and warning contrast >= 4.5:1"
+  ],
+  "errors": []
+}

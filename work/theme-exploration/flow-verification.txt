@@ -1,0 +1,82 @@
+Docket ask-and-verify design prototype
+
+BROWSER ENTRY POINT
+/home/pc/Desktop/Rajdeep_Dev/Local_Agent/work/theme-exploration/docket-flow-preview.html
+
+EDITABLE MOCKUP
+work/theme-exploration/docket-flow-prototype.html
+
+This implements the design/mock-screen phase of the approved plan. No native
+Rust, backend, protocol, user-library or release-archive changes were made in
+this phase. Setup, document processing, availability and answers use synthetic
+fixtures. Native conversation persistence and context-aware questions still
+require a separate implementation phase.
+
+REVIEW SCENARIOS
+First-use setup; empty library; document processing; partial import failure;
+document selection; Assistant ready/working/stopped; answer with evidence;
+resumed conversation with an unavailable source; Settings.
+The Add documents actions also open a connected demo-file chooser.
+
+ACCEPTANCE RESULTS
+All 11 scenarios passed at actual application widths of 720 and 1024 px in
+both light and dark: 44 screen/theme/width combinations. Screenshots are in
+work/theme-exploration/flow-checks/. Every scenario also fits at narrow 320 px.
+No uncaught browser exceptions were recorded.
+
+- First use → setup → choose files → process → replace protected workbook
+- Ask → Stop; no late answer, next draft retained
+- Complete answer → context-aware fixture follow-up
+- Inspect citation → close; draft and citation focus retained
+- Rename → change scope; old conversation preserved, new conversation uses All sources
+- Unavailable source: original citation retained, cached excerpt labeled, follow-up blocked, scope unchanged
+- Delete confirmation/cancel; deleting chat retains documents
+- Reduced motion is static; stopping removes animation
+- All review screens fit at narrow 320 px
+- Keyboard Ctrl Enter; supplier-only scope uses only supplier evidence; checkbox focus retained; delete disabled during work
+- Browser reload restores the last conversation, stable scope, completed answers and next draft from local preview storage
+- Escape returns from evidence; delete dialog keeps keyboard focus contained and Escape cancels
+- Stop remains accessible in narrow evidence view and when visiting Library during a question
+- light: reading, muted text, accent, primary action and warning contrast >= 4.5:1
+- dark: reading, muted text, accent, primary action and warning contrast >= 4.5:1
+
+EXACT CHECKS
+1. Script syntax:
+   node --check /tmp/docket-flow-script-check.js
+   node --check work/theme-exploration/check-docket-flow.mjs
+2. Browser entry-point generation:
+   python3 /home/pc/.codex/plugins/cache/openai-curated-remote/visualize/1.0.89/skills/visualize/scripts/render.py /home/pc/Desktop/Rajdeep_Dev/Local_Agent/work/theme-exploration/docket-flow-prototype.html /home/pc/Desktop/Rajdeep_Dev/Local_Agent/work/theme-exploration/docket-flow-preview.html --force
+3. Isolated test browser (separate terminal):
+   google-chrome --headless --no-sandbox --disable-gpu --no-first-run --user-data-dir=/tmp/docket-flow-review-chrome --remote-debugging-port=9335 --window-size=1056,2200 file:///home/pc/Desktop/Rajdeep_Dev/Local_Agent/work/theme-exploration/docket-flow-preview.html
+4. Focused browser checks:
+   node work/theme-exploration/check-docket-flow.mjs
+5. Whitespace check:
+   git diff --check
+
+Node 24+ is sufficient; no npm dependencies. The test resets only the separate
+browser profile's preview storage, writes screenshots and flow-verification.json,
+and closes its own browser when checks pass. It never connects to Docket.
+
+Manually inspected desktop answer/evidence, compact dark Library, compact
+unavailable-source, first-use setup, partial-failure and Settings screenshots.
+
+BEHAVIOR AND LIMITATIONS
+- The product shell has Assistant and Library, with Settings secondary. Recent
+  conversations and New conversation live in the Assistant navigation.
+- All sources means the currently available demo library; each completed turn
+  captures the exact document ids it used. Explicit selection is fixed per
+  conversation, and changing documents starts a new conversation.
+- Synthetic answers use only in-scope fixture facts and citations. Unavailable
+  sources block follow-ups; a saved excerpt is labeled separately from current
+  availability. No replacement or widening occurs implicitly.
+- Standalone demo conversation state is saved in this browser through the
+  supplied local state bridge; an inline preview uses host-managed widget state.
+  This is not native Docket conversation storage. Questions are stored in private
+  preview state, not in model-visible state.
+- Closing a preview during a pending answer restores that turn as stopped;
+  unvalidated text is never promoted to a completed answer or follow-up context.
+- Preview state has a 16 KiB host limit. A visible save-status notice appears
+  near the recent list when full or unavailable; session data stays in memory.
+- Working is generic busy state. No new backend phases are invented. A short
+  demo completion timer is canceled by Stop. Review Working remains until Stop.
+- Projects, collections, dashboards and original-document viewing are deferred.

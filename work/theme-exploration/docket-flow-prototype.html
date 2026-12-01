@@ -1,0 +1,535 @@
+<div id="docket-flow-prototype">
+  <div class="viz-controls" aria-label="Design review controls">
+    <label class="form-label">Review scenario
+      <select class="form-select" data-review>
+        <option value="setup">First-use setup</option>
+        <option value="empty">Empty library</option>
+        <option value="processing">Adding documents · processing</option>
+        <option value="partial">Adding documents · partial failure</option>
+        <option value="library">Choose documents</option>
+        <option value="ready">Assistant · ready</option>
+        <option value="working">Assistant · working</option>
+        <option value="stopped">Assistant · stopped</option>
+        <option value="evidence" selected>Answer and evidence</option>
+        <option value="resumed">Resumed · unavailable source</option>
+        <option value="settings">Settings</option>
+      </select>
+    </label>
+    <button type="button" class="btn" data-theme="light" aria-pressed="true">Light</button>
+    <button type="button" class="btn" data-theme="dark" aria-pressed="false">Dark</button>
+  </div>
+  <div class="dk-preview-note">Design prototype · synthetic documents and answers · no connection to your Docket library</div>
+  <div class="dk-app" data-theme="light" aria-label="Paper and Morpho Docket flow prototype">
+    <div class="dk-shell">
+      <aside class="dk-sidebar" aria-label="Workspace navigation">
+        <div class="dk-brand"><i data-lucide="layers" aria-hidden="true"></i><span>Docket</span></div>
+        <button type="button" class="dk-button dk-new" data-action="new"><i data-lucide="plus" aria-hidden="true"></i>New conversation</button>
+        <nav class="dk-nav" aria-label="Primary"><button type="button" data-view="assistant"><i data-lucide="message-square" aria-hidden="true"></i>Assistant</button><button type="button" data-view="library"><i data-lucide="library" aria-hidden="true"></i>Library</button></nav>
+        <button type="button" class="dk-quiet dk-recent-toggle" data-action="recents" aria-expanded="false">Recent conversations</button>
+        <div class="dk-recent-area"><div class="dk-section-label">Recent conversations</div><div data-recents></div><p class="dk-small dk-muted" data-save-status>Autosave · demo conversations</p></div>
+        <button type="button" class="dk-quiet dk-settings-nav" data-view="settings"><i data-lucide="settings" aria-hidden="true"></i>Settings</button>
+      </aside>
+      <div class="dk-main">
+        <header class="dk-header"><div><div class="dk-breadcrumb" data-breadcrumb>Assistant</div><h2 data-page-title>Lease comparison</h2></div><button type="button" class="dk-quiet" data-action="appearance" aria-label="Switch light or dark appearance"><i data-lucide="sun-moon" aria-hidden="true"></i><span data-theme-label>Light</span></button></header>
+        <div class="dk-banner" data-global-busy hidden><span>A question is running.</span><div class="dk-row"><button class="dk-quiet" type="button" data-view="assistant">Return to Assistant</button><button class="dk-button" type="button" data-action="stop">Stop</button></div></div>
+        <div class="dk-content" data-screen></div>
+        <div class="dk-composer-wrap" data-composer-wrap hidden>
+          <div class="dk-composer"><label class="dk-sr" for="dk-question">Question for your library</label><textarea id="dk-question" data-draft rows="2" placeholder="Ask about these documents…"></textarea><div class="dk-row dk-between"><span class="dk-small dk-muted" data-composer-scope>2 documents</span><button type="button" class="dk-button dk-primary" data-action="ask" data-submit><span data-ask-label>Ask</span><i data-lucide="arrow-up" aria-hidden="true"></i></button></div></div>
+          <div class="dk-composer-help"><span data-composer-hint>Ctrl Enter to ask · Enter for a new line</span></div>
+        </div>
+        <footer class="dk-status"><span><i data-lucide="check" aria-hidden="true"></i>Local service · demo</span><span data-health>Ready</span></footer>
+      </div>
+    </div>
+    <div class="dk-modal-layer" data-confirm hidden role="dialog" aria-modal="true" aria-labelledby="dk-delete-heading"><div class="dk-modal"><h3 id="dk-delete-heading">Delete this conversation?</h3><p>This removes the saved demo conversation. Your documents are kept.</p><div class="dk-row"><button class="dk-button" type="button" data-action="cancel-delete">Cancel</button><button class="dk-button dk-destructive" type="button" data-action="confirm-delete">Delete conversation</button></div></div></div>
+    <div class="dk-sr" aria-live="polite" data-live></div>
+  </div>
+
+  <template data-template="setup">
+    <section class="dk-centered"><div class="dk-kicker">Welcome to Docket</div><h1>Your documents. A clearer answer.</h1><p class="dk-lead">Add what you need to understand, ask a question, and follow the answer back to its source.</p><div class="dk-card dk-setup-card"><div class="dk-row dk-between"><h3>A quick setup check</h3><span class="dk-small dk-muted">On this computer</span></div><div class="dk-check-row"><span>Local service</span><span>Connected</span></div><div class="dk-check-row"><span>Document model</span><span>Ready</span></div><div class="dk-check-row"><span>Answer model</span><span data-setup-result>Needs attention</span></div><p class="dk-callout" data-setup-help>Start your local model service, then check again. Your documents stay on this computer.</p><div class="dk-row"><button class="dk-button" type="button" data-action="check-setup">Check again</button><button class="dk-button dk-primary" type="button" data-action="setup-continue" disabled>Add your first documents</button></div></div><p class="dk-small dk-muted">You can find setup and diagnostics in Settings later.</p></section>
+  </template>
+  <template data-template="empty">
+    <section class="dk-centered"><div class="dk-empty-icon"><i data-lucide="files" aria-hidden="true"></i></div><h1>Start with a few documents.</h1><p class="dk-lead">Add the files you want to read, compare, or ask about. Docket keeps your originals unchanged.</p><button class="dk-button dk-primary" type="button" data-action="add">Add documents</button><div class="dk-flow-labels"><span>Add documents</span><span>Ask a question</span><span>Check its sources</span></div></section>
+  </template>
+  <template data-template="import">
+    <section class="dk-import"><div class="dk-row dk-between"><div><div class="dk-kicker">Add documents</div><h1 data-import-heading>Prepare your library</h1></div><button class="dk-quiet" type="button" data-action="library">Back to Library</button></div><p class="dk-muted" data-import-caption>Choose the documents you want to ask about.</p><div class="dk-card dk-file-picker" data-file-picker><i data-lucide="folder-plus" aria-hidden="true"></i><h3>A few files are enough to begin.</h3><p class="dk-muted">This prototype uses four example files. No files are uploaded or read.</p><button class="dk-button dk-primary" type="button" data-action="choose-files">Choose demo files</button></div><div data-import-rows></div><div class="dk-callout dk-warning" data-import-warning hidden><h3>One workbook needs your attention.</h3><p>Budget.xlsx is password-protected. Choose an unlocked copy to make it searchable.</p><button class="dk-button" type="button" data-action="replace-workbook">Choose unlocked demo copy</button></div><div class="dk-row dk-between dk-import-actions"><span class="dk-small dk-muted" data-import-summary></span><div class="dk-row"><button class="dk-button" type="button" data-action="refresh-import">Refresh status</button><button class="dk-button dk-primary" type="button" data-action="ask-ready">Ask about ready documents</button></div></div></section>
+  </template>
+  <template data-template="library">
+    <section><div class="dk-row dk-between"><div><h1>Your documents</h1><p class="dk-muted">Choose what your next conversation should use.</p></div><button class="dk-button dk-primary" type="button" data-action="add"><i data-lucide="plus" aria-hidden="true"></i>Add documents</button></div><div class="dk-library-tools"><label class="dk-search"><i data-lucide="search" aria-hidden="true"></i><input type="search" data-search placeholder="Search documents" aria-label="Search documents"></label><span class="dk-small dk-muted" data-library-count></span></div><div class="dk-file-list" data-library-rows></div><div class="dk-selection"><div><span data-selected-label>No documents selected</span><p class="dk-small dk-muted">Selecting documents here starts a new conversation. Existing conversations keep their scope.</p></div><div class="dk-row"><button class="dk-button" type="button" data-action="ask-all">Ask across all sources</button><button class="dk-button dk-primary" type="button" data-action="ask-selected" disabled>Ask about these documents</button></div></div><div class="dk-callout" data-library-note hidden></div></section>
+  </template>
+  <template data-template="file-row">
+    <div class="dk-file-row"><label class="dk-file-choice"><input type="checkbox" data-file-check><i data-lucide="file-text" aria-hidden="true"></i><span><span class="dk-file-name" data-file-name></span><span class="dk-file-meta" data-file-meta></span></span></label><span class="dk-file-state" data-file-state></span></div>
+  </template>
+  <template data-template="assistant">
+    <section class="dk-assistant"><div class="dk-scope-bar"><div><div class="dk-kicker">Conversation scope</div><div class="dk-scope-name" data-scope-name>2 selected documents</div><div class="dk-small dk-muted" data-scope-note>These documents stay with this conversation.</div></div><button class="dk-button" type="button" data-action="change-scope">Change documents</button></div><div class="dk-row dk-between dk-conversation-tools"><span class="dk-small dk-muted" data-conversation-save>Saved conversation · demo</span><details class="dk-conversation-menu"><summary>Conversation options</summary><div class="dk-menu-content"><form data-rename-form><label>Conversation title<input type="text" data-rename-title maxlength="80" required></label><button class="dk-button" type="submit">Save title</button></form><button class="dk-quiet dk-danger-text" type="button" data-action="delete">Delete conversation</button></div></details></div><div class="dk-callout dk-warning" data-scope-warning hidden><h3>A document in this conversation is unavailable.</h3><p>Saved answers are still here. Docket cannot check this source or use it for a follow-up until access is restored. Your scope has not been widened.</p><button class="dk-button" type="button" data-action="library">Review in Library</button></div><div class="dk-reading-grid"><div class="dk-reading-main"><div class="dk-messages" data-messages></div><div class="dk-new-prompt" data-new-prompt><div class="dk-empty-icon"><i data-lucide="message-square" aria-hidden="true"></i></div><h1>What would you like to understand?</h1><p class="dk-muted">Ask a question, then open a citation to check the evidence.</p><button class="dk-example" type="button" data-action="example">Compare the monthly rent and notice periods.</button></div><div class="dk-activity" data-activity hidden><svg class="dk-orb" viewBox="0 0 32 32" role="img" aria-label="Working"></svg><div><span>Working…</span><p class="dk-small dk-muted">The answer is not ready yet.</p></div><button class="dk-button" type="button" data-action="stop">Stop</button></div></div><aside class="dk-inspector" data-inspector hidden aria-label="Source evidence"><div class="dk-row dk-between"><span class="dk-kicker">Source evidence</span><button class="dk-quiet" type="button" data-action="close-evidence" aria-label="Close evidence"><i data-lucide="x" aria-hidden="true"></i>Close</button></div><h3 data-evidence-title></h3><p class="dk-small dk-muted" data-evidence-location></p><div class="dk-callout" data-evidence-access></div><div class="dk-kicker">Answer-time excerpt</div><blockquote data-evidence-excerpt></blockquote><p class="dk-small dk-muted">A saved excerpt is not a new answer or proof of current access.</p><button class="dk-quiet dk-return" type="button" data-action="close-evidence"><i data-lucide="arrow-left" aria-hidden="true"></i>Back to answer</button></aside></div></section>
+  </template>
+  <template data-template="turn">
+    <article class="dk-turn"><div class="dk-question"><div class="dk-small dk-muted">You</div><p data-question></p></div><div class="dk-answer"><div class="dk-answer-heading"><i data-lucide="message-square" aria-hidden="true"></i><span>Docket</span><span class="dk-small dk-muted" data-answer-status>Library response</span></div><div data-answer-body></div><div class="dk-citations" data-citations></div><details class="dk-answer-details"><summary>Answer details</summary><p class="dk-small dk-muted" data-answer-scope></p><p class="dk-small dk-muted">This is a synthetic answer for design review.</p></details></div></article>
+  </template>
+  <template data-template="answer-body">
+    <p>Lease B has the higher monthly rent. Lease A gives you more time to give notice.</p><table class="dk-comparison"><thead><tr><th>Agreement</th><th>Monthly rent</th><th>Notice</th></tr></thead><tbody><tr><td>Lease A</td><td>$3,275</td><td>60 days</td></tr><tr><td>Lease B</td><td>$4,100</td><td>30 days</td></tr></tbody></table>
+  </template>
+  <template data-template="settings">
+    <section class="dk-settings"><h1>Make Docket feel like yours.</h1><div class="dk-settings-section"><h3>Appearance</h3><p class="dk-muted">Paper & Morpho · quiet foundations, one blue accent.</p><div class="dk-row"><button class="dk-button" type="button" data-theme="light">Light</button><button class="dk-button" type="button" data-theme="dark">Dark</button></div><label class="dk-toggle"><input type="checkbox" data-reduced><span>Reduce motion<span class="dk-file-meta">Keep the activity indicator still.</span></span></label></div><div class="dk-settings-section"><h3>Conversations</h3><p>Save automatically on this computer.</p><p class="dk-small dk-muted">Prototype saving stores only demo state in this preview. Native conversation storage and context-aware follow-ups still require backend implementation.</p></div><div class="dk-settings-section"><details data-setup-details><summary>Setup</summary><div class="dk-check-row"><span>Local service</span><span>Connected · demo</span></div><div class="dk-check-row"><span>Document model</span><span>Ready · demo</span></div><div class="dk-check-row"><span>Answer model</span><span data-settings-ready>Ready · demo</span></div><button class="dk-button" type="button" data-action="check-setup">Check again</button></details></div><div class="dk-settings-section"><details data-diagnostics><summary>Advanced diagnostics</summary><p class="dk-small dk-muted">Synthetic service snapshot. No live system checks are performed.</p><dl><dt>Service</dt><dd>Connected</dd><dt>Worker</dt><dd>Ready</dd><dt>Index</dt><dd>Idle</dd></dl></details></div></section>
+  </template>
+</div>
+<style>
+#docket-flow-prototype{font-family:Inter,system-ui,sans-serif}
+#docket-flow-prototype .viz-controls{margin-bottom:10px}
+#docket-flow-prototype .dk-preview-note{font-size:12px;color:light-dark(#62584d,#c2b29d);margin:0 0 12px}
+#docket-flow-prototype .dk-app{--dk-bg:#efe8da;--dk-surface:#f7f2e8;--dk-nav:#e7dfcf;--dk-ink:#36271f;--dk-muted:#6c5a4b;--dk-line:#cfc3af;--dk-control:#88745f;--dk-blue:#00629e;--dk-on-blue:#ffffff;--dk-soft:#e8e1d5;--dk-warning:#805000;--dk-warning-bg:#f0e5cd;--dk-danger:#9e3430;--dk-modal-shadow:#36271f33;color:var(--dk-ink);background:var(--dk-bg);font-size:14px;line-height:1.55;border:1px solid var(--dk-line);border-radius:12px;overflow:hidden;container-type:inline-size;position:relative;color-scheme:light}
+#docket-flow-prototype .dk-app[data-theme="dark"]{--dk-bg:#211e1a;--dk-surface:#2b2621;--dk-nav:#1c1916;--dk-ink:#ebdfcc;--dk-muted:#c2b29d;--dk-line:#514438;--dk-control:#a39079;--dk-blue:#65b9ef;--dk-on-blue:#102333;--dk-soft:#332d27;--dk-warning:#eac17d;--dk-warning-bg:#3c3022;--dk-danger:#ffa095;--dk-modal-shadow:#0006;color-scheme:dark}
+#docket-flow-prototype .dk-app *{box-sizing:border-box;min-width:0}
+#docket-flow-prototype .dk-app [hidden]{display:none!important}
+#docket-flow-prototype .dk-app h1,#docket-flow-prototype .dk-app h2,#docket-flow-prototype .dk-app h3,#docket-flow-prototype .dk-app p{margin:0}
+#docket-flow-prototype .dk-app h1{font-size:24px;line-height:1.3;font-weight:500;letter-spacing:-.02em}
+#docket-flow-prototype .dk-app h2{font-size:17px;line-height:1.4;font-weight:500;overflow-wrap:anywhere}
+#docket-flow-prototype .dk-app h3{font-size:15px;line-height:1.45;font-weight:500}
+#docket-flow-prototype .dk-app p{overflow-wrap:anywhere}
+#docket-flow-prototype .dk-app button,#docket-flow-prototype .dk-app input,#docket-flow-prototype .dk-app textarea{font:inherit}
+#docket-flow-prototype .dk-app button{color:inherit;touch-action:manipulation}
+#docket-flow-prototype .dk-app button:disabled{opacity:.65;cursor:not-allowed}
+#docket-flow-prototype .dk-app button:focus-visible,#docket-flow-prototype .dk-app input:focus-visible,#docket-flow-prototype .dk-app textarea:focus-visible,#docket-flow-prototype .dk-app summary:focus-visible{outline:2px solid var(--dk-blue);outline-offset:3px}
+#docket-flow-prototype .dk-app svg{width:17px;height:17px;flex-shrink:0}
+#docket-flow-prototype .dk-app input{accent-color:var(--dk-blue)}
+#docket-flow-prototype .dk-shell{display:grid;grid-template-columns:186px minmax(0,1fr);min-height:760px}
+#docket-flow-prototype .dk-sidebar{background:var(--dk-nav);border-right:1px solid var(--dk-line);display:flex;flex-direction:column;gap:18px;padding:22px 14px}
+#docket-flow-prototype .dk-brand{display:flex;gap:9px;align-items:center;font-size:21px;font-weight:500;padding:0 8px 6px}
+#docket-flow-prototype .dk-button,#docket-flow-prototype .dk-quiet,#docket-flow-prototype .dk-nav button,#docket-flow-prototype .dk-recent{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:transparent;border:1px solid var(--dk-line);border-radius:6px;padding:8px 10px;text-decoration:none;white-space:normal;text-align:left;line-height:1.4}
+#docket-flow-prototype .dk-button:hover:not(:disabled),#docket-flow-prototype .dk-quiet:hover:not(:disabled),#docket-flow-prototype .dk-nav button:hover:not(:disabled),#docket-flow-prototype .dk-recent:hover:not(:disabled){background:var(--dk-soft)}
+#docket-flow-prototype .dk-primary{background:var(--dk-blue)!important;color:var(--dk-on-blue)!important;border-color:var(--dk-blue);font-weight:500}
+#docket-flow-prototype .dk-quiet{border-color:transparent;padding:6px;color:var(--dk-muted)}
+#docket-flow-prototype .dk-nav{display:flex;flex-direction:column;gap:5px}
+#docket-flow-prototype .dk-nav button{border:0;justify-content:flex-start;padding:10px}
+#docket-flow-prototype .dk-nav button[aria-current="page"]{background:var(--dk-soft);color:var(--dk-blue);font-weight:500}
+#docket-flow-prototype .dk-section-label,#docket-flow-prototype .dk-kicker{font-size:11px;color:var(--dk-muted);letter-spacing:.035em;margin-bottom:6px}
+#docket-flow-prototype .dk-recent{border:0;width:100%;justify-content:flex-start;padding:9px 8px;margin:3px 0;font-size:12px;overflow-wrap:anywhere}
+#docket-flow-prototype .dk-recent[aria-current="true"]{background:var(--dk-soft)}
+#docket-flow-prototype .dk-settings-nav{margin-top:auto;justify-content:flex-start}
+#docket-flow-prototype .dk-recent-toggle{display:none}
+#docket-flow-prototype .dk-main{display:flex;flex-direction:column;min-height:760px}
+#docket-flow-prototype .dk-header{padding:20px 24px;display:flex;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--dk-line)}
+#docket-flow-prototype .dk-breadcrumb{font-size:11px;color:var(--dk-muted);margin-bottom:4px}
+#docket-flow-prototype .dk-content{padding:24px;flex:1}
+#docket-flow-prototype .dk-centered{max-width:560px;margin:40px auto;display:flex;flex-direction:column;gap:22px;align-items:flex-start}
+#docket-flow-prototype .dk-lead{font-size:15px;line-height:1.75;color:var(--dk-muted)}
+#docket-flow-prototype .dk-muted{color:var(--dk-muted)}
+#docket-flow-prototype .dk-small{font-size:12px}
+#docket-flow-prototype .dk-card{background:var(--dk-surface);border:1px solid var(--dk-line);border-radius:10px;padding:20px;width:100%}
+#docket-flow-prototype .dk-setup-card{display:flex;flex-direction:column;gap:14px}
+#docket-flow-prototype .dk-check-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--dk-line)}
+#docket-flow-prototype .dk-check-row span:last-child{color:var(--dk-muted);font-size:12px}
+#docket-flow-prototype .dk-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#docket-flow-prototype .dk-between{justify-content:space-between}
+#docket-flow-prototype .dk-callout{border-left:3px solid var(--dk-control);padding:12px 14px;background:var(--dk-soft);font-size:12px;line-height:1.7;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+#docket-flow-prototype .dk-warning{border-color:var(--dk-warning);background:var(--dk-warning-bg);color:var(--dk-warning)}
+#docket-flow-prototype .dk-warning p{color:var(--dk-ink)}
+#docket-flow-prototype .dk-warning button{color:var(--dk-ink);border-color:var(--dk-control)}
+#docket-flow-prototype .dk-flow-labels{display:flex;gap:20px;flex-wrap:wrap;color:var(--dk-muted);font-size:12px;border-top:1px solid var(--dk-line);padding-top:20px}
+#docket-flow-prototype .dk-empty-icon{color:var(--dk-blue)}
+#docket-flow-prototype .dk-empty-icon svg{width:28px;height:28px}
+#docket-flow-prototype .dk-import{display:flex;flex-direction:column;gap:20px}
+#docket-flow-prototype .dk-file-picker{display:flex;flex-direction:column;align-items:center;text-align:center;gap:20px;padding:38px 20px}
+#docket-flow-prototype .dk-file-picker>svg{width:28px;height:28px;color:var(--dk-muted)}
+#docket-flow-prototype .dk-file-row{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:17px 0;border-bottom:1px solid var(--dk-line)}
+#docket-flow-prototype .dk-file-choice{display:flex;align-items:center;gap:10px;flex:1;overflow-wrap:anywhere}
+#docket-flow-prototype .dk-file-choice input{width:17px;height:17px;flex-shrink:0}
+#docket-flow-prototype .dk-file-name{display:block;font-weight:500}
+#docket-flow-prototype .dk-file-meta{display:block;color:var(--dk-muted);font-size:12px;font-weight:400;margin-top:3px}
+#docket-flow-prototype .dk-file-state{font-size:12px;color:var(--dk-muted);text-align:right;max-width:110px}
+#docket-flow-prototype .dk-file-state[data-state="failed"],#docket-flow-prototype .dk-file-state[data-state="unavailable"]{color:var(--dk-warning)}
+#docket-flow-prototype .dk-import-actions{padding-top:10px}
+#docket-flow-prototype .dk-library-tools{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin:25px 0 6px}
+#docket-flow-prototype .dk-search{display:flex;gap:8px;align-items:center;border:1px solid var(--dk-line);border-radius:6px;background:var(--dk-surface);padding:9px 11px;flex:1;max-width:330px}
+#docket-flow-prototype .dk-search input{background:transparent;border:0;color:var(--dk-ink);width:100%}
+#docket-flow-prototype .dk-app input::placeholder,#docket-flow-prototype .dk-app textarea::placeholder{color:var(--dk-muted);opacity:1}
+#docket-flow-prototype .dk-selection{display:flex;flex-direction:column;gap:16px;margin-top:24px;padding-top:18px;border-top:1px solid var(--dk-line)}
+#docket-flow-prototype .dk-selection p{margin-top:6px}
+#docket-flow-prototype .dk-scope-bar{display:flex;justify-content:space-between;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--dk-line)}
+#docket-flow-prototype .dk-scope-name{font-size:14px;font-weight:500;overflow-wrap:anywhere}
+#docket-flow-prototype .dk-conversation-tools{margin:13px 0 20px;gap:12px}
+#docket-flow-prototype .dk-conversation-menu{font-size:12px;position:relative}
+#docket-flow-prototype .dk-app summary{color:var(--dk-muted);font-size:12px;cursor:default}
+#docket-flow-prototype .dk-menu-content{padding:12px;margin-top:10px;border:1px solid var(--dk-line);background:var(--dk-surface);border-radius:6px;display:flex;flex-direction:column;gap:12px}
+#docket-flow-prototype .dk-menu-content form{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+#docket-flow-prototype .dk-app input[type="text"]{display:block;padding:7px;border:1px solid var(--dk-control);border-radius:4px;background:var(--dk-bg);color:var(--dk-ink);margin-top:5px;width:100%}
+#docket-flow-prototype .dk-danger-text{color:var(--dk-danger)}
+#docket-flow-prototype .dk-reading-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+#docket-flow-prototype .dk-messages{display:flex;flex-direction:column;gap:24px}
+#docket-flow-prototype .dk-turn{display:flex;flex-direction:column;gap:18px}
+#docket-flow-prototype .dk-question{padding:14px 16px;border-radius:8px;background:var(--dk-soft)}
+#docket-flow-prototype .dk-question p{margin-top:7px;font-size:15px}
+#docket-flow-prototype .dk-answer{padding:22px;background:var(--dk-surface);border:1px solid var(--dk-line);border-radius:8px}
+#docket-flow-prototype .dk-answer-heading{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:18px;font-weight:500}
+#docket-flow-prototype .dk-answer-heading>svg{color:var(--dk-blue)}
+#docket-flow-prototype [data-answer-body]>p{font-size:var(--dk-reading-size,16px);line-height:1.8;max-width:65ch;text-wrap:pretty}
+#docket-flow-prototype .dk-comparison{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:22px 0 0;line-height:1.6}
+#docket-flow-prototype .dk-comparison th{font-size:12px;font-weight:400;color:var(--dk-muted);text-align:left;border-bottom:1px solid var(--dk-control);padding:0 10px 10px}
+#docket-flow-prototype .dk-comparison td{font-size:14px;border-bottom:1px solid var(--dk-line);padding:14px 10px}
+#docket-flow-prototype .dk-comparison th:first-child,#docket-flow-prototype .dk-comparison td:first-child{padding-left:0}
+#docket-flow-prototype .dk-comparison th:last-child,#docket-flow-prototype .dk-comparison td:last-child{padding-right:0}
+#docket-flow-prototype .dk-comparison tbody tr:last-child td{border-bottom:0}
+#docket-flow-prototype .dk-comparison td:first-child{font-weight:500}
+#docket-flow-prototype .dk-comparison th:not(:first-child),#docket-flow-prototype .dk-comparison td:not(:first-child){text-align:right}
+#docket-flow-prototype .dk-citations{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--dk-line)}
+#docket-flow-prototype .dk-citations button{font-size:12px;line-height:1.5;gap:6px;padding:7px 10px;border-color:transparent;background:var(--dk-soft);color:var(--dk-blue)}
+#docket-flow-prototype .dk-citations button::before{content:"";width:4px;height:4px;border-radius:50%;background:currentColor;flex-shrink:0}
+#docket-flow-prototype .dk-citations button:hover{border-color:var(--dk-control)}
+#docket-flow-prototype .dk-citations button[aria-expanded="true"]{border-color:var(--dk-blue);color:var(--dk-blue);background:var(--dk-surface)}
+#docket-flow-prototype .dk-answer-details{margin-top:18px}
+#docket-flow-prototype .dk-answer-details p{margin-top:6px}
+#docket-flow-prototype .dk-new-prompt{display:flex;flex-direction:column;align-items:flex-start;gap:18px;padding:40px 0}
+#docket-flow-prototype .dk-example{background:var(--dk-surface);border:1px solid var(--dk-line);border-radius:7px;padding:12px;color:var(--dk-blue)!important;text-align:left}
+#docket-flow-prototype .dk-activity{min-height:64px;display:flex;gap:10px;align-items:center;margin-top:18px}
+#docket-flow-prototype .dk-activity button{margin-left:auto}
+#docket-flow-prototype .dk-app .dk-orb{width:28px;height:28px;color:var(--dk-blue)}
+#docket-flow-prototype .dk-orb{transform-origin:center;animation:dk-orb-breathe 3.6s ease-in-out infinite}
+#docket-flow-prototype .dk-orb-layer{transform-origin:16px 16px;animation:dk-orb-turn 12s linear infinite}
+#docket-flow-prototype .dk-orb-layer-back{animation-direction:reverse;animation-duration:18s}
+#docket-flow-prototype .dk-app[data-reduce-motion="true"] .dk-orb,#docket-flow-prototype .dk-app[data-reduce-motion="true"] .dk-orb-layer{animation:none}
+#docket-flow-prototype .dk-inspector{border-left:0;border-top:1px solid var(--dk-line);background:var(--dk-surface);padding:22px;display:flex;flex-direction:column;gap:16px;align-self:start;border-radius:8px}
+#docket-flow-prototype .dk-inspector h3{font-size:18px;line-height:1.4}
+#docket-flow-prototype .dk-inspector [data-evidence-location]{margin-top:-10px;line-height:1.6}
+#docket-flow-prototype .dk-inspector [data-evidence-access]:not(.dk-warning){border:0;border-bottom:1px solid var(--dk-line);padding:0 0 18px;background:transparent;color:var(--dk-muted);line-height:1.7}
+#docket-flow-prototype .dk-inspector .dk-return{align-self:flex-start;margin-top:4px}
+#docket-flow-prototype .dk-inspector>blockquote+.dk-small{line-height:1.7;padding-top:18px;border-top:1px solid var(--dk-line)}
+#docket-flow-prototype .dk-inspector blockquote{border-left:2px solid var(--dk-blue);padding:2px 0 2px 16px;margin:0;font-size:var(--dk-reading-size,16px);line-height:1.9;text-wrap:pretty;max-width:60ch}
+#docket-flow-prototype .dk-composer-wrap{padding:18px 24px 12px}
+#docket-flow-prototype .dk-composer{border:1px solid var(--dk-line);border-radius:10px;padding:14px 16px;background:var(--dk-surface)}
+#docket-flow-prototype .dk-composer:focus-within{outline:2px solid var(--dk-blue);outline-offset:1px}
+#docket-flow-prototype .dk-app textarea{resize:vertical;display:block;width:100%;border:0;padding:0 0 12px;background:transparent;color:var(--dk-ink);min-height:48px;font-size:14px}
+#docket-flow-prototype .dk-composer-help{display:flex;gap:10px;flex-wrap:wrap;color:var(--dk-muted);font-size:11px;margin-top:8px;padding:0 2px}
+#docket-flow-prototype .dk-status{display:flex;gap:10px;flex-wrap:wrap;padding:10px 24px;background:transparent;border-top:1px solid var(--dk-line);color:var(--dk-muted);font-size:11px}
+#docket-flow-prototype .dk-status [data-health]::before{content:"·";margin-right:4px}
+#docket-flow-prototype .dk-status span{display:flex;align-items:center;gap:6px}
+#docket-flow-prototype .dk-status svg{width:13px;height:13px}
+#docket-flow-prototype .dk-banner{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 24px;background:var(--dk-soft);border-bottom:1px solid var(--dk-line);font-size:12px}
+#docket-flow-prototype .dk-settings{max-width:620px;display:flex;flex-direction:column;gap:25px}
+#docket-flow-prototype .dk-settings-section{display:flex;flex-direction:column;gap:12px;border-bottom:1px solid var(--dk-line);padding-bottom:24px}
+#docket-flow-prototype .dk-settings-section .dk-row{margin-top:3px}
+#docket-flow-prototype .dk-toggle{display:flex;gap:10px;align-items:flex-start;margin-top:9px}
+#docket-flow-prototype .dk-toggle input{margin-top:5px;width:17px;height:17px}
+#docket-flow-prototype .dk-settings details>summary{font-size:15px;color:var(--dk-ink);font-weight:500}
+#docket-flow-prototype .dk-settings details>p{margin-top:15px}
+#docket-flow-prototype .dk-settings dl{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px}
+#docket-flow-prototype .dk-settings dd{margin:0;color:var(--dk-muted)}
+#docket-flow-prototype .dk-modal-layer{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:90px 20px;background:var(--dk-modal-shadow)}
+#docket-flow-prototype .dk-modal{max-width:390px;padding:24px;border:1px solid var(--dk-control);background:var(--dk-surface);border-radius:10px;display:flex;flex-direction:column;gap:18px;box-shadow:0 8px 24px var(--dk-modal-shadow)}
+#docket-flow-prototype .dk-destructive{background:var(--dk-danger);color:var(--dk-surface)!important;border-color:var(--dk-danger)}
+#docket-flow-prototype .dk-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@container(max-width:820px){#docket-flow-prototype .dk-shell{grid-template-columns:1fr}#docket-flow-prototype .dk-sidebar{border-right:0;border-bottom:1px solid var(--dk-line);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:14px 18px;align-items:center}#docket-flow-prototype .dk-brand{font-size:18px;padding:0}#docket-flow-prototype .dk-new{grid-row:2;grid-column:1/3;justify-self:start;font-size:12px}#docket-flow-prototype .dk-nav{flex-direction:row;justify-self:center}#docket-flow-prototype .dk-nav button{padding:7px;font-size:12px}#docket-flow-prototype .dk-settings-nav{margin:0;font-size:12px}#docket-flow-prototype .dk-settings-nav svg{display:none}#docket-flow-prototype .dk-recent-toggle{display:flex;grid-row:2;grid-column:3;font-size:11px}#docket-flow-prototype .dk-recent-area{grid-column:1/-1;display:none}#docket-flow-prototype .dk-app[data-recents-open="true"] .dk-recent-area{display:block}#docket-flow-prototype .dk-main{min-height:660px}#docket-flow-prototype .dk-centered{margin:22px auto}}
+@container(max-width:949px){#docket-flow-prototype .dk-assistant[data-inspecting="true"] .dk-reading-main{display:none}#docket-flow-prototype .dk-assistant[data-inspecting="true"] .dk-conversation-tools{display:none}}
+@container(min-width:950px){#docket-flow-prototype .dk-assistant[data-inspecting="true"] .dk-reading-grid{grid-template-columns:minmax(0,1fr) clamp(285px,32%,340px)}#docket-flow-prototype .dk-inspector{border-top:0;border-left:1px solid var(--dk-line)}}
+@container(max-width:500px){#docket-flow-prototype .dk-content,#docket-flow-prototype .dk-header{padding:17px 14px}#docket-flow-prototype .dk-composer-wrap{padding:16px 14px}#docket-flow-prototype .dk-status{padding:11px 14px;gap:12px}#docket-flow-prototype .dk-sidebar{padding:12px;grid-template-columns:auto 1fr auto;gap:8px}#docket-flow-prototype .dk-brand span{display:none}#docket-flow-prototype .dk-new{font-size:11px}#docket-flow-prototype .dk-file-row{gap:8px}#docket-flow-prototype .dk-file-state{max-width:82px;font-size:11px}#docket-flow-prototype .dk-scope-bar{align-items:flex-start;flex-direction:column}#docket-flow-prototype .dk-card{padding:16px}#docket-flow-prototype .dk-answer{padding:14px}#docket-flow-prototype .dk-answer-heading .dk-small{flex-basis:100%}#docket-flow-prototype .dk-app h1{font-size:21px}#docket-flow-prototype .dk-section-label{font-size:11px}#docket-flow-prototype .dk-header>button span{display:none}}
+@media(pointer:coarse){#docket-flow-prototype .dk-app button,#docket-flow-prototype .dk-app summary{min-height:44px}#docket-flow-prototype .dk-app input,#docket-flow-prototype .dk-app textarea{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#docket-flow-prototype .dk-orb,#docket-flow-prototype .dk-orb-layer{animation:none}}
+@keyframes dk-orb-turn{to{transform:rotate(360deg)}}
+@keyframes dk-orb-breathe{0%,100%{transform:scale(.94)}50%{transform:scale(1)}}
+</style>
+<script>
+(function(){
+'use strict';
+const root=document.getElementById('docket-flow-prototype');
+const app=root.querySelector('.dk-app');
+const screen=root.querySelector('[data-screen]');
+const draft=root.querySelector('[data-draft]');
+const review=root.querySelector('[data-review]');
+const $=(s,parent=root)=>parent.querySelector(s);
+const $$=(s,parent=root)=>Array.from(parent.querySelectorAll(s));
+const clone=name=>$('[data-template="'+name+'"]').content.cloneNode(true);
+const names={a:'Lease A.pdf',b:'Lease B.pdf',s:'Supplier terms.pdf',x:'Budget.xlsx'};
+const demoQuestion='Compare the monthly rent and notice periods in these agreements.';
+const seedFiles=()=>[
+ {id:'a',name:names.a,type:'PDF · Contracts',status:'ready'},
+ {id:'b',name:names.b,type:'PDF · Contracts',status:'ready'},
+ {id:'s',name:names.s,type:'PDF · Suppliers',status:'ready'},
+ {id:'x',name:names.x,type:'Workbook · Finance',status:'ready'}
+];
+const citations=[{id:'a',name:names.a,page:2,excerpt:'The monthly rent is USD 3,275. The tenant must give 60 days notice of termination.'},{id:'b',name:names.b,page:3,excerpt:'The monthly rent is USD 4,100. The tenant must give 30 days notice of termination.'}];
+const supplierCitation={id:'s',name:names.s,page:4,excerpt:'Invoices are payable within 30 days of receipt. Any disputed charges must be reported within 10 days.'};
+const seedTurn=()=>({id:'turn-seed',question:demoQuestion,status:'complete',scope:['a','b'],citations:citations.map(c=>({...c})),followup:false});
+const seedChats=()=>[{id:'lease-review',title:'Lease costs and notice periods',scope:['a','b'],turns:[seedTurn()]},{id:'supplier-review',title:'Supplier payment terms',scope:['s'],turns:[]}];
+let state={theme:'light',reduced:false,scenario:'evidence',view:'assistant',setupReady:true,files:seedFiles(),selected:[],chats:seedChats(),active:'lease-review',pendingScope:['a','b'],draft:'',importStage:'choose',search:'',inspecting:null,working:null,recents:false};
+let completionTimer=null,focusOrigin=null,deleteOrigin=null,writingState=false,lastStateWrite='';
+function current(){return state.chats.find(c=>c.id===state.active)||null;}
+function isBusy(){return !!state.working;}
+function scope(){return current()?.scope||state.pendingScope;}
+function scopeLabel(ids){return ids.length?ids.map(id=>names[id]||id).join(' · '):'All sources';}
+function readyIds(){return state.files.filter(f=>f.status==='ready').map(f=>f.id);}
+function missing(ids){return ids.filter(id=>!state.files.some(f=>f.id===id&&f.status==='ready'));}
+function blocked(){return !state.setupReady||(!scope().length&&!readyIds().length)||missing(scope()).length>0;}
+function announce(message){$('[data-live]').textContent=message;}
+function icons(){if(globalThis.lucide)globalThis.lucide.createIcons({root,attrs:{width:17,height:17}});}
+function uid(prefix){return prefix+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);}
+function save(){
+ const chats=state.chats.map(c=>({...c,turns:c.turns.map(t=>({...t,status:t.status==='pending'?'stopped':t.status,citations:(t.citations||[]).map(c=>({...c}))}))}));
+ const snapshot={v:1,theme:state.theme,reduced:state.reduced,scenario:state.scenario,view:state.view,setupReady:state.setupReady,files:state.files,selected:state.selected,chats,active:state.active,pendingScope:state.pendingScope,draft:state.draft.slice(0,1200),importStage:state.importStage};
+ if(new TextEncoder().encode(JSON.stringify(snapshot)).length>14500){$('[data-save-status]').textContent='Preview storage limit reached; this session is still open.';return;}
+ if(!window.openai?.setWidgetState){$('[data-save-status]').textContent='Saving unavailable in this preview';return;}
+ lastStateWrite=JSON.stringify(snapshot);
+ writingState=true;
+ try{window.openai.setWidgetState({modelContent:{screen:state.scenario,appearance:state.theme},privateContent:snapshot}).catch(()=>{$('[data-save-status]').textContent='Saving unavailable in this preview';});}finally{writingState=false;}
+}
+function restore(value){
+ const s=value?.privateContent;if(!s||s.v!==1||!Array.isArray(s.chats)||!Array.isArray(s.files))return;
+ clearTimeout(completionTimer);completionTimer=null;
+ state={...state,...s,working:null,inspecting:null,recents:false,search:''};
+ state.theme=state.theme==='dark'?'dark':'light';state.reduced=!!state.reduced;
+ if(!['assistant','library','import','setup','settings'].includes(state.view))state.view='assistant';
+ state.files=state.files.filter(f=>Object.hasOwn(names,f.id)&&['ready','processing','failed','unavailable'].includes(f.status));
+ state.chats=state.chats.filter(c=>typeof c.title==='string'&&Array.isArray(c.scope)&&Array.isArray(c.turns));
+ state.chats.forEach(c=>{c.turns=c.turns.filter(t=>typeof t.question==='string'&&Array.isArray(t.scope));c.turns.forEach(t=>{if(t.status==='pending')t.status='stopped';});});
+ state.selected=(state.selected||[]).filter(id=>readyIds().includes(id));
+ state.pendingScope=Array.isArray(state.pendingScope)?state.pendingScope:[];
+ state.draft=typeof state.draft==='string'?state.draft:'';
+ render();
+}
+function theme(){
+ app.dataset.theme=state.theme;app.dataset.reduceMotion=String(state.reduced);app.dataset.recentsOpen=String(state.recents);
+ $$('[data-theme]').filter(b=>b.tagName==='BUTTON').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===state.theme)));
+ $('[data-theme-label]').textContent=state.theme==='light'?'Light':'Dark';
+ const toggle=$('[data-reduced]');if(toggle)toggle.checked=state.reduced;
+}
+function navigate(view){state.draft=draft.value;state.view=view;state.inspecting=null;state.recents=false;render();save();}
+function stop(){
+ if(!state.working)return;clearTimeout(completionTimer);completionTimer=null;
+ const c=state.chats.find(c=>c.id===state.working.chat),t=c?.turns.find(t=>t.id===state.working.turn);
+ if(t){t.status='stopped';t.citations=[];}
+ state.working=null;state.inspecting=null;render();save();announce('Stopped. The partial answer was discarded.');
+}
+function fresh(ids=[]){
+ if(isBusy()){announce('Stop the current question before starting another conversation.');return;}
+ state.active=null;state.pendingScope=[...ids];state.draft=draft.value;state.view='assistant';state.inspecting=null;state.recents=false;
+ render();save();draft.focus();
+}
+function recent(){
+ const list=$('[data-recents]');list.replaceChildren();
+ const shownChats=state.view==='setup'||(state.view==='library'&&!state.files.length)?[]:state.chats;
+ shownChats.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='dk-recent cursor-interaction';b.dataset.chat=c.id;b.setAttribute('aria-current',String(c.id===state.active));b.textContent=c.title;b.disabled=isBusy()&&c.id!==state.active;list.append(b);});
+ if(!shownChats.length){const p=document.createElement('p');p.className='dk-small dk-muted';p.textContent='Your conversations will appear here.';list.append(p);}
+}
+function header(){
+ const title=state.view==='assistant'?(current()?.title||'New conversation'):state.view==='library'?'Library':state.view==='import'?'Add documents':state.view==='setup'?'Welcome':'Settings';
+ $('[data-page-title]').textContent=title;
+ $('[data-breadcrumb]').textContent=state.view==='setup'?'Get started':state.view==='import'?'Library / Add documents':state.view==='settings'?'Preferences':state.view==='assistant'?'Assistant':'Your workspace';
+ $$('[data-view]').filter(b=>b.closest('.dk-nav')).forEach(b=>b.setAttribute('aria-current',b.dataset.view===state.view?'page':'false'));
+ $$('[data-action="new"]').forEach(b=>b.disabled=isBusy());
+ $('[data-global-busy]').hidden=!isBusy()||state.view==='assistant';
+ $('[data-health]').textContent=!state.setupReady?'Setup needs attention':isBusy()?'Working':state.files.some(f=>f.status==='failed'||f.status==='unavailable')?'Some documents need attention':'Ready';
+ $('[data-recents]').closest('.dk-recent-area').dataset.count=state.chats.length;
+ $('[data-action="recents"]').setAttribute('aria-expanded',String(state.recents));
+}
+function row(file,selectable){
+ const node=clone('file-row'),check=$('[data-file-check]',node);
+ check.checked=state.selected.includes(file.id);check.disabled=!selectable||file.status!=='ready';check.dataset.doc=file.id;check.setAttribute('aria-label','Select '+file.name);
+ if(!selectable)check.hidden=true;
+ $('[data-file-name]',node).textContent=file.name;
+ $('[data-file-meta]',node).textContent=file.status==='unavailable'?'Source unavailable · saved conversations retained':file.type;
+ const status=$('[data-file-state]',node);status.textContent={ready:'Ready',processing:'Processing',failed:'Password-protected',unavailable:'Unavailable'}[file.status];status.dataset.state=file.status;
+ return node;
+}
+function libraryRows(){
+ const list=$('[data-library-rows]');if(!list)return;
+ const focusDoc=list.contains(document.activeElement)?document.activeElement.dataset.doc:null;
+ const visible=state.files.filter(f=>f.name.toLowerCase().includes(state.search.toLowerCase()));list.replaceChildren();visible.forEach(f=>list.append(row(f,true)));
+ if(!visible.length){const p=document.createElement('p');p.className='dk-muted';p.textContent='No documents match your search.';list.append(p);}
+ $('[data-library-count]').textContent=state.files.length+' documents';
+ $('[data-selected-label]').textContent=state.selected.length?state.selected.length+' documents selected':'No documents selected';
+ $('[data-action="ask-selected"]').disabled=!state.selected.length||isBusy();
+ $('[data-action="ask-all"]').disabled=!readyIds().length||isBusy();
+ const note=$('[data-library-note]');note.hidden=!isBusy()&&!state.files.some(f=>f.status==='unavailable');note.replaceChildren();const explanation=document.createElement('p');explanation.textContent=isBusy()?'Stop the current question before starting a conversation with different documents.':'An unavailable source cannot be selected. Restore its access before asking about it; saved answers retain their original citations.';note.append(explanation);if(!isBusy()&&!note.hidden){const retry=document.createElement('button');retry.type='button';retry.className='dk-button cursor-interaction';retry.dataset.action='check-access';retry.textContent='Check source access';note.append(retry);}
+ if(focusDoc)$$('[data-file-check]',list).find(e=>e.dataset.doc===focusDoc)?.focus({preventScroll:true});
+ icons();
+}
+function renderImport(){
+ screen.append(clone('import'));const choose=state.importStage==='choose';
+ $('[data-file-picker]').hidden=!choose;$('[data-import-rows]').hidden=choose;$('.dk-import-actions').hidden=choose;
+ const processing=state.files.some(f=>f.status==='processing'),failed=state.files.some(f=>f.status==='failed');
+ $('[data-import-warning]').hidden=choose||!failed;
+ $('[data-import-heading]').textContent=choose?'Add a few documents':processing?'Your documents are being prepared':'Your ready documents are available';
+ $('[data-import-caption]').textContent=choose?'Your originals stay unchanged.':processing?'You can ask about ready files while the remaining documents are processed.':'A failed file does not block the documents that are ready.';
+ state.files.forEach(f=>$('[data-import-rows]').append(row(f,false)));
+ $('[data-import-summary]').textContent=readyIds().length+' ready · '+state.files.filter(f=>f.status==='processing').length+' processing · '+state.files.filter(f=>f.status==='failed').length+' need attention';
+ $('[data-action="refresh-import"]').hidden=!processing;
+ $('[data-action="ask-ready"]').disabled=!readyIds().length||isBusy();
+}
+function renderTurn(turn,index){
+ const node=clone('turn');$('.dk-turn',node).dataset.turn=turn.id;$('[data-question]',node).textContent=turn.question;
+ const body=$('[data-answer-body]',node),status=$('[data-answer-status]',node),details=$('.dk-answer-details',node);
+ if(turn.status==='pending'){$('.dk-answer',node).hidden=true;return node;}
+ if(turn.status==='stopped'){status.textContent='Stopped';const p=document.createElement('p');p.textContent='The partial answer was discarded. You can edit your question and try again.';body.append(p);details.hidden=true;return node;}
+ status.textContent='Saved answer';
+ const both=turn.scope.includes('a')&&turn.scope.includes('b');
+ if(both&&!turn.followup)body.append(clone('answer-body'));
+ else{const p=document.createElement('p');p.textContent=both?'For the same two agreements, Lease B costs $825 more per month. Lease A requires 60 days notice; Lease B requires 30 days.':turn.scope.includes('a')?'Lease A has a monthly rent of $3,275 and requires 60 days notice. No other agreement was included in this answer.':turn.scope.includes('b')?'Lease B has a monthly rent of $4,100 and requires 30 days notice. No other agreement was included in this answer.':turn.scope.includes('s')?'The demo supplier agreement requires payment within 30 days of receiving an invoice. Disputed charges must be reported within 10 days.':'This prototype has no answer fixture for the selected workbook. No other documents were used.';body.append(p);}
+
+ const source=$('[data-answer-scope]',node);source.textContent='Scope when answered: '+scopeLabel(turn.scope)+'.';
+ (turn.citations||[]).forEach(c=>{const b=document.createElement('button');b.type='button';b.className='dk-button cursor-interaction';b.dataset.cite=c.id;b.dataset.turn=turn.id;b.textContent=c.name+' · p. '+c.page;b.setAttribute('aria-label','Inspect '+c.name+', page '+c.page+', answer '+(index+1));b.setAttribute('aria-expanded',String(state.inspecting?.turn===turn.id&&state.inspecting?.doc===c.id));$('[data-citations]',node).append(b);});
+ return node;
+}
+// Two shallow dot shells suggest depth without per-frame JavaScript or layout changes.
+function makeOrb(){
+ const svg=$('.dk-orb');if(!svg)return;
+ const ns='http://www.w3.org/2000/svg';
+ for(const back of [true,false]){
+  const layer=document.createElementNS(ns,'g');layer.setAttribute('class','dk-orb-layer'+(back?' dk-orb-layer-back':''));
+  for(let i=0;i<96;i++){
+   const y=1-2*(i+.5)/96,r=Math.sqrt(1-y*y),angle=i*Math.PI*(3-Math.sqrt(5)),z=r*Math.sin(angle);
+   if((z<0)!==back)continue;
+   const dot=document.createElementNS(ns,'circle');
+   dot.setAttribute('cx',(16+r*Math.cos(angle)*11.5).toFixed(2));dot.setAttribute('cy',(16+y*11.5).toFixed(2));
+   dot.setAttribute('r',back?'.55':(.65+z*.55).toFixed(2));dot.setAttribute('fill','currentColor');dot.setAttribute('opacity',back?'.18':(.45+z*.55).toFixed(2));layer.append(dot);
+  }
+  svg.append(layer);
+ }
+}
+function renderAssistant(){
+ screen.append(clone('assistant'));const ids=scope(),c=current();
+ $('[data-scope-name]').textContent=ids.length?scopeLabel(ids):'All sources';
+ $('[data-scope-note]').textContent=ids.length?'Fixed for this conversation. Changing documents starts a new one.':'Uses the currently available library, not a frozen snapshot.';
+ $('[data-action="change-scope"]').disabled=isBusy();
+ $('[data-scope-warning]').hidden=!missing(ids).length;
+ $('[data-scope-warning] h3').textContent=missing(ids).map(id=>names[id]||id).join(', ')+(missing(ids).length>1?' are unavailable.':' is unavailable.');
+ $('[data-conversation-save]').textContent=c?'Autosaved · demo conversation':'Saved automatically after your first question · demo';
+ $('.dk-conversation-menu').hidden=!c;
+ $('[data-action="delete"]').disabled=isBusy();
+ $('[data-rename-title]').value=c?.title||'';
+ if(c)c.turns.forEach((turn,i)=>$('[data-messages]').append(renderTurn(turn,i)));
+ $('[data-new-prompt]').hidden=!!c?.turns.length;
+ if(ids.includes('s')&&!ids.includes('a')&&!ids.includes('b'))$('[data-action="example"]').textContent='What are the supplier payment terms?';
+ $('[data-activity]').hidden=!isBusy();if(isBusy())makeOrb();
+ renderEvidence();
+}
+function renderEvidence(){
+ const inspector=$('[data-inspector]');if(!inspector)return;
+ const turn=current()?.turns.find(t=>t.id===state.inspecting?.turn),citation=turn?.citations?.find(c=>c.id===state.inspecting?.doc);
+ const open=!!citation;inspector.hidden=!open;$('.dk-assistant').dataset.inspecting=String(open);
+ $$('[data-cite]').forEach(b=>b.setAttribute('aria-expanded',String(open&&b.dataset.turn===turn.id&&b.dataset.cite===citation.id)));
+ if(open){
+  $('[data-evidence-title]').textContent=citation.name;
+  $('[data-evidence-location]').textContent='Page '+citation.page+' · citation retained with this answer';
+  const available=state.files.some(f=>f.id===citation.id&&f.status==='ready');
+  const access=$('[data-evidence-access]');access.classList.toggle('dk-warning',!available);
+  access.textContent=available?'Source available in the demo library. This excerpt was saved with the answer.':'Source unavailable. This is the saved excerpt; current access has not been verified.';
+  $('[data-evidence-excerpt]').textContent=citation.excerpt;
+ }
+ updateComposer();
+}
+function updateComposer(){
+ const visible=state.view==='assistant'&&!(state.inspecting&&app.clientWidth<950);
+ $('[data-global-busy]').hidden=!isBusy()||visible;
+ $('[data-composer-wrap]').hidden=!visible;
+ draft.value=state.draft;
+ const ask=$('[data-submit]');ask.dataset.action=isBusy()?'stop':'ask';ask.classList.toggle('dk-primary',!isBusy());ask.disabled=!isBusy()&&(blocked()||!state.draft.trim());
+ $('[data-ask-label]').textContent=isBusy()?'Stop':'Ask';
+ const arrow=ask.querySelector('svg, i');if(arrow)arrow.hidden=isBusy();
+ $('[data-composer-scope]').textContent=scope().length?scope().length+' selected documents':'All sources · currently available library';
+ $('[data-composer-hint]').textContent=!state.setupReady?'Finish setup in Settings before asking.':!scope().length&&!readyIds().length?'Add ready documents before asking.':blocked()?'Restore document access or start a new conversation.':isBusy()?'Your next draft stays editable.':'Ctrl Enter to ask · Enter for a new line';
+ draft.disabled=false;
+}
+function render(){
+ screen.replaceChildren();review.value=state.scenario;
+ if(state.view==='setup'){
+  screen.append(clone('setup'));$('[data-setup-result]').textContent=state.setupReady?'Ready':'Needs attention';$('[data-setup-help]').textContent=state.setupReady?'Everything is ready. Add a few documents to get started.':'Start your local model service, then check again. Your documents stay on this computer.';$('[data-action="setup-continue"]').disabled=!state.setupReady;
+ }else if(state.view==='import')renderImport();
+ else if(state.view==='library'){
+  if(!state.files.length)screen.append(clone('empty'));else{screen.append(clone('library'));$('[data-search]').value=state.search;libraryRows();}
+ }else if(state.view==='settings'){screen.append(clone('settings'));$('[data-settings-ready]').textContent=state.setupReady?'Ready · demo':'Needs attention · demo';}
+ else renderAssistant();
+ recent();header();theme();updateComposer();icons();
+ $$('button,summary').forEach(el=>el.classList.add('cursor-interaction'));
+}
+function submit(){
+ if(isBusy()||blocked()||!state.draft.trim())return;
+ if(!current()){
+  const c={id:uid('chat'),title:state.draft.trim().slice(0,65),scope:[...state.pendingScope],turns:[]};state.chats.unshift(c);state.active=c.id;
+ }
+ const c=current(),turn={id:uid('turn'),question:state.draft.trim().slice(0,1200),status:'pending',scope:c.scope.length?[...c.scope]:readyIds(),citations:[],followup:c.turns.some(t=>t.status==='complete')};
+ c.turns.push(turn);state.draft='';state.working={chat:c.id,turn:turn.id};state.inspecting=null;render();save();announce('Working. Stop is available.');
+ completionTimer=setTimeout(()=>complete(c.id,turn.id),2200);
+}
+function complete(chatId,turnId){
+ if(state.working?.chat!==chatId||state.working?.turn!==turnId)return;
+ const c=state.chats.find(c=>c.id===chatId),t=c?.turns.find(t=>t.id===turnId);if(!t)return;
+ // Fixture data only: the prototype does not perform inference. Preserve the
+ // chosen scope and never supply another document when one is unavailable.
+ if(missing(t.scope).length){t.status='stopped';t.citations=[];announce('A document became unavailable. The question was stopped without changing its scope.');}
+ else{t.status='complete';const sources=t.scope.includes('a')||t.scope.includes('b')?citations:[supplierCitation];t.citations=sources.filter(c=>t.scope.includes(c.id)).map(c=>({...c}));announce('Demo answer ready. Open a citation to inspect its source.');}
+ state.working=null;completionTimer=null;render();save();
+}
+function fixture(scenario){
+ clearTimeout(completionTimer);completionTimer=null;state.working=null;state.inspecting=null;state.search='';state.selected=[];state.draft='';state.recents=false;state.scenario=scenario;state.setupReady=true;state.files=seedFiles();state.active='lease-review';state.pendingScope=['a','b'];
+ if(!state.chats.some(c=>c.id==='lease-review'))state.chats.unshift(seedChats()[0]);
+ const seed=state.chats.find(c=>c.id==='lease-review');seed.turns=[seedTurn()];
+ if(scenario==='setup'){state.view='setup';state.setupReady=false;state.files=[];state.active=null;}
+ else if(scenario==='empty'){state.view='library';state.files=[];state.active=null;}
+ else if(scenario==='processing'||scenario==='partial'){state.view='import';state.importStage='results';state.files.find(f=>f.id==='s').status=scenario==='processing'?'processing':'ready';state.files.find(f=>f.id==='x').status='failed';}
+ else if(scenario==='library'){state.view='library';state.selected=['a','b'];}
+ else if(scenario==='settings'){state.view='settings';}
+ else{
+  state.view='assistant';
+  if(scenario==='ready'){state.active=null;state.draft='';}
+  if(scenario==='working'){seed.turns=[{...seedTurn(),status:'pending',citations:[]}];state.working={chat:seed.id,turn:seed.turns[0].id};}
+  if(scenario==='stopped'){seed.turns=[{...seedTurn(),status:'stopped',citations:[]}];state.draft='Compare rent and notice periods.';}
+  if(scenario==='evidence')state.inspecting={turn:seed.turns[0].id,doc:'a'};
+  if(scenario==='resumed')state.files.find(f=>f.id==='b').status='unavailable';
+ }
+ render();save();
+}
+function closeEvidence(){state.inspecting=null;renderEvidence();const origin=focusOrigin;focusOrigin=null;if(origin){const target=$$('[data-cite]').find(b=>b.dataset.turn===origin.turn&&b.dataset.cite===origin.doc);requestAnimationFrame(()=>{target?.focus({preventScroll:true});window.scrollTo(0,origin.scroll);});}else draft.focus({preventScroll:true});}
+root.addEventListener('click',event=>{
+ const button=event.target.closest('button');if(!button||button.disabled)return;
+ if(button.dataset.theme){state.theme=button.dataset.theme;theme();save();return;}
+ if(button.dataset.chat){if(isBusy()&&state.active!==button.dataset.chat)return;state.active=button.dataset.chat;state.view='assistant';state.inspecting=null;state.recents=false;render();save();return;}
+ if(button.dataset.view){navigate(button.dataset.view);return;}
+ if(button.dataset.cite){state.draft=draft.value;focusOrigin={turn:button.dataset.turn,doc:button.dataset.cite,scroll:window.scrollY};state.inspecting={turn:button.dataset.turn,doc:button.dataset.cite};renderEvidence();$('[data-action="close-evidence"]').focus({preventScroll:true});save();return;}
+ switch(button.dataset.action){
+ case 'appearance':state.theme=state.theme==='light'?'dark':'light';theme();save();break;
+ case 'new':fresh([]);break;
+ case 'recents':state.recents=!state.recents;theme();$('[data-action="recents"]').setAttribute('aria-expanded',String(state.recents));break;
+ case 'library':navigate('library');break;
+ case 'change-scope':state.draft=draft.value;state.selected=[...scope()];navigate('library');announce('Choose documents for a new conversation. The previous conversation is kept.');break;
+ case 'check-setup':state.setupReady=true;render();save();announce('Demo setup checks passed.');break;
+ case 'setup-continue':state.view='import';state.importStage='choose';render();save();break;
+ case 'add':if(!state.setupReady){navigate('setup');break;}state.view='import';state.importStage='choose';render();save();break;
+ case 'choose-files':state.files=seedFiles();state.files.find(f=>f.id==='s').status='processing';state.files.find(f=>f.id==='x').status='failed';state.importStage='results';render();save();break;
+ case 'refresh-import':state.files.filter(f=>f.status==='processing').forEach(f=>f.status='ready');render();save();announce('Demo processing finished. Three documents are ready.');break;
+ case 'replace-workbook':state.files.find(f=>f.id==='x').status='ready';render();save();announce('The unlocked demo workbook is ready.');break;
+ case 'ask-ready':fresh(readyIds());break;
+ case 'check-access':state.files.filter(f=>f.status==='unavailable').forEach(f=>f.status='ready');render();save();announce('Demo source access restored. Your saved conversation keeps its original scope.');break;
+ case 'ask-selected':fresh([...state.selected]);break;
+ case 'ask-all':fresh([]);break;
+ case 'example':state.draft=scope().includes('s')&&!scope().includes('a')&&!scope().includes('b')?'What are the supplier payment terms?':'Compare the monthly rent and notice periods.';updateComposer();draft.focus();save();break;
+ case 'ask':submit();break;
+ case 'stop':stop();break;
+ case 'close-evidence':closeEvidence();break;
+ case 'delete':deleteOrigin=button;$('[data-confirm]').hidden=false;$('.dk-shell').inert=true;$('[data-action="cancel-delete"]').focus();break;
+ case 'cancel-delete':$('[data-confirm]').hidden=true;$('.dk-shell').inert=false;deleteOrigin?.focus();deleteOrigin=null;break;
+ case 'confirm-delete':{const id=state.active;state.chats=state.chats.filter(c=>c.id!==id);state.active=null;state.pendingScope=[];state.inspecting=null;$('[data-confirm]').hidden=true;$('.dk-shell').inert=false;render();save();announce('Demo conversation deleted. Documents were kept.');draft.focus();break;}
+ }
+});
+root.addEventListener('input',event=>{
+ if(event.target===draft){state.draft=draft.value.slice(0,1200);const ask=$('[data-submit]');if(ask)ask.disabled=blocked()||!state.draft.trim();save();}
+ if(event.target.matches('[data-search]')){state.search=event.target.value;libraryRows();}
+});
+root.addEventListener('change',event=>{
+ if(event.target===review){fixture(review.value);return;}
+ if(event.target.matches('[data-file-check]')){const id=event.target.dataset.doc;if(!readyIds().includes(id))return;state.selected=event.target.checked?[...new Set([...state.selected,id])]:state.selected.filter(x=>x!==id);libraryRows();save();}
+ if(event.target.matches('[data-reduced]')){state.reduced=event.target.checked;theme();save();}
+});
+root.addEventListener('submit',event=>{if(!event.target.matches('[data-rename-form]'))return;event.preventDefault();const title=$('[data-rename-title]').value.trim();if(title&&current()){current().title=title.slice(0,80);render();save();announce('Conversation title saved.');}});
+root.addEventListener('keydown',event=>{
+ if(event.key==='Escape'){
+  if(!$('[data-confirm]').hidden){$('[data-confirm]').hidden=true;$('.dk-shell').inert=false;deleteOrigin?.focus();deleteOrigin=null;event.preventDefault();}
+  else if(state.inspecting){closeEvidence();event.preventDefault();}
+ }
+ if(event.key==='Tab'&&!$('[data-confirm]').hidden){const buttons=$$('button',$('[data-confirm]'));if(event.shiftKey&&document.activeElement===buttons[0]){buttons.at(-1).focus();event.preventDefault();}else if(!event.shiftKey&&document.activeElement===buttons.at(-1)){buttons[0].focus();event.preventDefault();}}
+ if(event.target===draft&&event.key==='Enter'&&(event.ctrlKey||event.metaKey)){event.preventDefault();submit();}
+ if(event.key.toLowerCase()==='x'&&event.ctrlKey&&event.shiftKey&&isBusy()){event.preventDefault();stop();}
+});
+const observer=new ResizeObserver(()=>{if(state.view==='assistant')updateComposer();});observer.observe(app);
+window.addEventListener('openai:set_globals',event=>{const value=event.detail?.globals?.widgetState;if(value&&!writingState&&!isBusy()&&JSON.stringify(value.privateContent)!==lastStateWrite)restore(value);});
+render();state.inspecting={turn:'turn-seed',doc:'a'};renderEvidence();
+restore(window.openai?.widgetState);
+if(globalThis.Tweak){const design={readingSize:16};const tweak=new Tweak({container:app,onChange:()=>{app.style.setProperty('--dk-reading-size',design.readingSize+'px');}});tweak.addSlider(design,'readingSize',{label:'Reading text',min:14,max:18,unit:'px'});}
+})();
+</script>

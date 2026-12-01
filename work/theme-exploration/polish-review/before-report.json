@@ -1,0 +1,78 @@
+{
+  "screens": [
+    {
+      "name": "working",
+      "scenario": "working",
+      "width": 1024,
+      "theme": "light",
+      "geometry": {
+        "width": 1024,
+        "bottom": 874,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "name": "working",
+      "scenario": "working",
+      "width": 1024,
+      "theme": "dark",
+      "geometry": {
+        "width": 1024,
+        "bottom": 874,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "name": "evidence",
+      "scenario": "evidence",
+      "width": 1024,
+      "theme": "light",
+      "geometry": {
+        "width": 1024,
+        "bottom": 1132.703125,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "name": "evidence",
+      "scenario": "evidence",
+      "width": 1024,
+      "theme": "dark",
+      "geometry": {
+        "width": 1024,
+        "bottom": 1132.703125,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "name": "narrow-assistant",
+      "scenario": "evidence",
+      "width": 720,
+      "theme": "light",
+      "geometry": {
+        "width": 720,
+        "bottom": 1130.125,
+        "overflow": false,
+        "bad": []
+      }
+    },
+    {
+      "name": "narrow-assistant",
+      "scenario": "evidence",
+      "width": 720,
+      "theme": "dark",
+      "geometry": {
+        "width": 720,
+        "bottom": 1130.125,
+        "overflow": false,
+        "bad": []
+      }
+    }
+  ],
+  "interactions": [],
+  "errors": []
+}
