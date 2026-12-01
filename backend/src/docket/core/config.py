@@ -94,6 +94,11 @@ class Settings(BaseSettings):
     # headings on later pages (env DOCKET_PDF_TABLE_REPAIR=0 disables). Applies
     # when a PDF is read; documents already indexed are never re-read for it.
     pdf_table_repair: bool = True
+    # Experimental structured evidence (env DOCKET_STRUCTURED_EVIDENCE=true):
+    # also keep the section, clause and table structure of files read from now
+    # on, as separate files in the evidence store. Off by default; chunks,
+    # citations and the database are the same either way.
+    structured_evidence: bool = False
     # Copy the PDF table rows a question names to the end of the context, say so
     # when such a row was read badly, and check the answer's numbers against it
     # (env DOCKET_TABLE_ROW_GROUNDING=0 disables). Query time only: stored

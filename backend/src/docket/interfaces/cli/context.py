@@ -198,6 +198,7 @@ class AppContext:
             max_pages=self.settings.parse_max_pages,
             skip_ocr_with_text_layer=self.settings.pdf_skip_ocr_with_text_layer,
             repair_pdf_tables=self.settings.pdf_table_repair,
+            capture_structure=self.settings.structured_evidence,
         )
 
     @cached_property
@@ -217,6 +218,7 @@ class AppContext:
                 max_pages=self.settings.parse_max_pages,
                 skip_ocr_with_text_layer=self.settings.pdf_skip_ocr_with_text_layer,
                 repair_pdf_tables=self.settings.pdf_table_repair,
+                capture_structure=self.settings.structured_evidence,
             ),
             workers=self.settings.parse_workers,
             timeout_s=self.settings.parse_timeout_s,

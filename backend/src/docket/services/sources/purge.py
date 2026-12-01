@@ -39,6 +39,7 @@ from docket.core.writer_lock import WriterLock, lock_for_sessions, writer_operat
 from docket.core.db.models import EvidenceVersion, Source, SourceStatus
 from docket.infra.evidence.references import count_blob_references, delete_blob_references_for
 from docket.infra.evidence.store import ContentAddressedStore
+from docket.infra.evidence.structure_store import delete_structures
 from docket.infra.index.manager import IndexManager
 from docket.services.sources.manager import SourceNotFoundError
 
@@ -124,6 +125,10 @@ class SourcePurgeService:
                 # cascade="all, delete-orphan") to its EvidenceUnit and
                 # Chunk rows -- no separate cleanup needed for those.
                 session.delete(version)
+
+            # Structured-evidence records hold document text: they go with
+            # their versions.
+            delete_structures(self._store, [version.id for version in versions])
 
             # Tiered indexing bookkeeping for the purged source: queued work
             # and the replaced-chunk citation aliases of its versions.

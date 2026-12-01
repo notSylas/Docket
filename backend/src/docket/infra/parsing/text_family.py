@@ -126,12 +126,17 @@ def _lines(text: str, markdown: bool) -> list[TextBlock]:
     return blocks
 
 
-def _csv_blocks(text: str, *, has_header: bool | None = None) -> list[TextBlock]:
+def csv_rows(text: str):
+    """``(records, dialect)``: every record of a decoded CSV file."""
     try:
         dialect = csv.Sniffer().sniff(text[:65536], delimiters=",;\t|")
     except csv.Error:
         dialect = csv.excel
-    rows = list(csv.reader(io.StringIO(text, newline=""), dialect, strict=True))
+    return list(csv.reader(io.StringIO(text, newline=""), dialect, strict=True)), dialect
+
+
+def _csv_blocks(text: str, *, has_header: bool | None = None) -> list[TextBlock]:
+    rows, dialect = csv_rows(text)
     if not rows:
         return []
     if has_header is None:

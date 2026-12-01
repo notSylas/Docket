@@ -16,6 +16,7 @@ from importlib.metadata import version
 
 from docket.infra.parsing.filecheck import check_file_signature
 from docket.infra.parsing.normalize import unescape_markdown
+from docket.infra.parsing.structure import extract_docling, snapshot_tables
 from docket.infra.parsing.table_regrid import regrid_tables
 from docket.infra.parsing.table_repair import repair_tables
 
@@ -69,6 +70,9 @@ class ParsedDocument:
     # callers should fall back to `text` in that case, which chunks exactly
     # as before with page_start/page_end left `None` throughout.
     text_with_page_markers: str | None = None
+    # Experimental structured evidence (`docket.infra.parsing.structure`),
+    # captured only when asked for; `None` otherwise or if capture failed.
+    structure: dict | None = None
 
 
 class ParseError(Exception):
@@ -360,6 +364,15 @@ def pdf_has_text_layer(path, *, min_chars: int = 40, min_fraction: float = 0.9) 
         return False
 
 
+def _capture(document: object, parser_tables: dict | None, path: Path) -> dict | None:
+    """The document's structure; a failure here never fails the parse."""
+    try:
+        return extract_docling(document, parser_tables)
+    except Exception:  # noqa: BLE001
+        logger.warning("Could not capture the structure of %s", path.name, exc_info=True)
+        return None
+
+
 class DoclingParser:
     """Parses documents via Docling and returns normalized markdown text.
 
@@ -374,6 +387,7 @@ class DoclingParser:
         max_pages: int = 0,
         skip_ocr_with_text_layer: bool = False,
         repair_pdf_tables: bool = True,
+        capture_structure: bool = False,
     ) -> None:
         from docling.document_converter import DocumentConverter, PdfFormatOption
         from docling.datamodel.base_models import InputFormat
@@ -395,6 +409,7 @@ class DoclingParser:
         )
         self._generate_page_images = generate_page_images
         self._repair_pdf_tables = repair_pdf_tables
+        self._capture_structure = capture_structure
         self._max_pages = max_pages
         self._converter = DocumentConverter(
             format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
@@ -445,6 +460,9 @@ class DoclingParser:
                 result = converter.convert(str(path), max_num_pages=max_pages)
             else:
                 result = converter.convert(str(path))
+            capture = getattr(self, "_capture_structure", False)
+            # Before the repairs below, which change the tables in place.
+            parser_tables = snapshot_tables(result.document) if capture else None
             if getattr(self, "_repair_pdf_tables", False) and Path(path).suffix.lower() == ".pdf":
                 # Rows first: the heading repair reads the rows it carries to.
                 refiled = regrid_tables(result.document, path)
@@ -465,6 +483,7 @@ class DoclingParser:
             text_with_page_markers = unescape_markdown(annotated_markdown)
             formula_regions = _formula_regions(result.document)
             page_images = _page_images(result.document) if getattr(self, "_generate_page_images", True) else {}
+            structure = _capture(result.document, parser_tables, path) if capture else None
         except Exception as exc:  # noqa: BLE001 -- intentionally broad, see docstring
             raise ParseError(source_id, path, exc) from exc
 
@@ -476,4 +495,5 @@ class DoclingParser:
             formula_regions=formula_regions,
             text_with_page_markers=text_with_page_markers,
             page_images=page_images,
+            structure=structure,
         )

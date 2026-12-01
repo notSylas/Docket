@@ -746,7 +746,9 @@ class IngestionPipeline:
         recipe = self._recipe_for(family, getattr(parsed, "source_path", None))
         units, chunks = self._chunk_family(family, evidence_version_id, parsed, recipe)
         if self._version_status(evidence_version_id) == VersionStatus.TEXT_READY:
-            return self._upgrade_text_ready(source_id, evidence_version_id, units, chunks, recipe)
+            records = self._upgrade_text_ready(source_id, evidence_version_id, units, chunks, recipe)
+            self._capture_structure(evidence_version_id, parsed)
+            return records
         self._clear_version_chunks(evidence_version_id)
         self._chunk_writer.ensure_recipe_row(recipe)
         records = self._chunk_writer.persist_units_and_chunks(
@@ -757,7 +759,22 @@ class IngestionPipeline:
             recipe=recipe,
         )
         self._index_manager.upsert_chunks(records)
+        self._capture_structure(evidence_version_id, parsed)
         return records
+
+    def _capture_structure(self, evidence_version_id: str, parsed) -> None:
+        """Structured-evidence record for a freshly chunked version (flag-gated;
+        never raises: the chunks are the evidence, with or without it)."""
+        if not getattr(self._settings, "structured_evidence", False):
+            return
+        try:
+            from docket.services.structure.build import capture
+
+            capture(self._session_factory, self._evidence_manager.store, evidence_version_id, parsed)
+        except Exception:  # noqa: BLE001
+            logger.warning(
+                "Could not store structured evidence for %s", evidence_version_id, exc_info=True
+            )
 
     def _upgrade_text_ready(
         self, source_id: str, evidence_version_id: str, units, chunks, recipe: ChunkRecipe
