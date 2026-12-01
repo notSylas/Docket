@@ -1,0 +1,589 @@
+"""Executes one validated table plan, exactly, or refuses.
+
+Values come only from structured records of the versions the caller may search
+(`StructureReader` checks scope, currency of the version, source state and
+content hash). Arithmetic is `Decimal`. Nothing is converted, filled in,
+skipped or guessed: anything that would require it is a `Refusal`.
+
+Verification of a result:
+
+- ``verified``: spreadsheet and CSV values read from the indexed file; PDF
+  values that the page's own text layer shows in the same place.
+- ``inferred``: a single value from a PDF row Docket rebuilt or relabelled.
+- ``unchecked``: a single value that could not be compared with the page.
+
+Totals, counts and row lists are only ever ``verified``; anything less refuses
+them.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from decimal import ROUND_HALF_UP, Decimal, localcontext
+
+from sqlalchemy.orm import sessionmaker
+
+from docket.infra.evidence.originals import read_original_bytes
+from docket.infra.evidence.store import ContentAddressedStore
+from docket.infra.retrieval.resolver import EvidenceResolver, ResolvedEvidence
+from docket.core.db.models import EvidenceVersion
+from docket.services.structure.passages import load_chunks
+from docket.services.structure.reader import StructureReader
+from docket.services.tables import integrity
+from docket.services.tables.errors import Refusal
+from docket.services.tables.plan import (
+    Aggregate, Count, Filter, Lookup, Pairwise, Plan, Select, parse_plan,
+)
+from docket.services.tables.units import (
+    Number, Unit, cell_text, common_unit, describe_row, fold, is_missing, parse_amount, read_number,
+    unit_columns,
+)
+from docket.infra.parsing.values import derive_value
+
+VERIFIED, INFERRED, UNCHECKED = "verified", integrity.INFERRED, integrity.UNCHECKED
+MAX_LISTED_ROWS = 50
+MAX_OPERATION_ROWS = 10_000
+MAX_CITED_PASSAGES = 20
+
+
+@dataclass(frozen=True)
+class Operand:
+    """One cell that went into a result, exactly as the file has it."""
+
+    role: str  # "value", "left", "right", "listed"
+    row_id: str
+    column_id: str
+    column: str
+    original: str | None  # None: the cell is empty or absent
+    number: str | None
+    unit: str | None
+    locator: dict
+    chunk_ids: tuple[str, ...]
+
+    def to_record(self) -> dict:
+        return {**self.__dict__, "chunk_ids": list(self.chunk_ids)}
+
+
+@dataclass(frozen=True)
+class OperationResult:
+    plan: Plan
+    table: dict  # table_id, document, sheet, evidence_version_id, content_hash
+    operation: str
+    value: str | None  # the computed value, a count, or None for lookup/filter
+    unit: str | None
+    relation: str | None  # compare only: "greater", "less" or "equal"
+    rounded: str | None  # the value as shown, when it had to be rounded
+    row_ids: list[str]  # rows the result rests on, in table order
+    row_labels: dict[str, str]  # "<first column>: <value>", to name a row in words
+    operands: list[Operand]
+    verification: str
+    notes: list[str]
+    evidence: list[ResolvedEvidence] = field(default_factory=list)  # first `MAX_CITED_PASSAGES`
+    evidence_complete: bool = True  # every operand's passage is in `evidence`
+
+    def to_record(self) -> dict:
+        return {
+            "operation": self.operation, "plan": self.plan.model_dump(), "table": self.table,
+            "filters": [f.model_dump() for f in _all_filters(self.plan)],
+            "operands": [o.to_record() for o in self.operands], "row_ids": self.row_ids,
+            "result": self.value, "unit": self.unit, "relation": self.relation, "rounded": self.rounded,
+            "verification": self.verification, "notes": self.notes,
+        }
+
+
+def _all_filters(plan: Plan) -> list[Filter]:
+    if isinstance(plan, Pairwise):
+        return [*plan.left.filters, *plan.right.filters]
+    return list(plan.filters)
+
+
+@dataclass
+class _Context:
+    """One table of one record, with what an operation needs to read it."""
+
+    version_id: str
+    record: dict
+    table: dict
+    chunks: dict  # chunk id -> StoredChunk
+    pages: integrity.PageText | None = None
+
+    @property
+    def is_pdf(self) -> bool:
+        return self.record["kind"] == "document"
+
+    def column(self, name: str) -> dict:
+        wanted = fold(name)
+        found = [
+            c for c in self.table["columns"]
+            if wanted in (fold(c["name"]), fold((c["header_path"] or [None])[-1]))
+        ]
+        if not found:
+            raise Refusal("unknown_column", f"the table has no column {name!r}")
+        if len(found) > 1:
+            raise Refusal(
+                "ambiguous_column", f"more than one column is headed {name!r}", column_ids=[c["id"] for c in found]
+            )
+        return found[0]
+
+    def sheet_units(self, row: dict) -> list[str]:
+        if self.record["kind"] != "workbook":
+            return []
+        lines: list[str] = []
+        for chunk_id in row["passages"]:
+            context = self.chunks[chunk_id].locator.get("context") if chunk_id in self.chunks else None
+            lines += [c for c in context or [] if isinstance(c, str)]
+        return lines
+
+    def number(self, column: dict, row: dict, qualifiers: list[dict]) -> Number:
+        return read_number(
+            self.table, column, row, _cell(row, column), sheet_units=self.sheet_units(row),
+            qualifiers=[q for q in qualifiers if q["id"] != column["id"]],
+        )
+
+
+def _cell(row: dict, column: dict) -> dict | None:
+    return next((c for c in row["cells"] if c["column_id"] == column["id"]), None)
+
+
+def _same_value(ctx: _Context, column: dict, row: dict, cell: dict, wanted: str) -> bool:
+    held = cell_text(cell)
+    if fold(held) == fold(wanted):
+        return True
+    asked_date = derive_value(wanted)
+    if asked_date and asked_date["type"] == "date":
+        if cell.get("value_type") == "date":
+            return held in (asked_date["date"], f"{asked_date['date']}T00:00:00")
+        return (derive_value(held) or {}).get("date") == asked_date["date"]
+    asked = parse_amount(wanted)
+    if asked is None or cell.get("value_type") in ("boolean", "date", "error"):
+        return False
+    try:
+        number = read_number(ctx.table, column, row, cell, sheet_units=ctx.sheet_units(row))
+    except Refusal:
+        return False
+    amount, currency, percent = asked
+    return (
+        number.value == amount and percent == (number.unit.percent and percent)
+        and currency in (None, number.unit.currency)
+    )
+
+
+def _ordered(ctx: _Context, column: dict, row: dict, cell: dict, item: Filter) -> bool:
+    asked_date = derive_value(item.value)
+    if asked_date and asked_date["type"] == "date":
+        held = cell_text(cell).removesuffix("T00:00:00")
+        found = derive_value(held)
+        if not found or found["type"] != "date":
+            raise Refusal(
+                "malformed_values",
+                f"{column['name']} in {describe_row(row)} is not a date that can be read one way: {held!r}",
+                row_ids=[row["id"]],
+            )
+        left, right = found["date"], asked_date["date"]
+    else:
+        asked = parse_amount(item.value)
+        if asked is None:
+            raise Refusal("invalid_plan", f"{item.value!r} cannot be compared by size")
+        number = read_number(ctx.table, column, row, cell, sheet_units=ctx.sheet_units(row))
+        amount, currency, percent = asked
+        if currency not in (None, number.unit.currency) or (percent and not number.unit.percent):
+            raise Refusal(
+                "incompatible_units", f"{item.value!r} is not in the unit of {column['name']} ({number.unit})",
+            )
+        left, right = number.value, amount
+    return {"gt": left > right, "gte": left >= right, "lt": left < right, "lte": left <= right}[item.op]
+
+
+def _matching(ctx: _Context, filters: list[Filter], *, every_row_must_be_decided: bool) -> list[dict]:
+    resolved = [(ctx.column(f.column), f) for f in filters]
+    found = []
+    for row in ctx.table["rows"]:
+        keep = True
+        for column, item in resolved:
+            cell = _cell(row, column)
+            if cell is not None and cell.get("merged_into_anchor"):
+                raise Refusal(
+                    "missing_values",
+                    f"{column['name']} is a merged cell in {describe_row(row)}, so its value there is not stated",
+                    row_ids=[row["id"]],
+                )
+            if is_missing(cell):
+                if every_row_must_be_decided:
+                    raise Refusal(
+                        "missing_values",
+                        f"{column['name']} is empty in {describe_row(row)}, so whether that row counts is unknown",
+                        row_ids=[row["id"]],
+                    )
+                keep = False
+                break
+            assert cell is not None
+            if item.op in ("eq", "ne"):
+                keep = _same_value(ctx, column, row, cell, item.value) == (item.op == "eq")
+            else:
+                keep = _ordered(ctx, column, row, cell, item)
+            if not keep:
+                break
+        if keep:
+            found.append(row)
+    return found
+
+
+class TableEngine:
+    def __init__(self, session_factory: sessionmaker, store: ContentAddressedStore, *, max_pages: int = 0):
+        self._session_factory = session_factory
+        self._store = store
+        self._max_pages = max_pages
+        self._reader = StructureReader(session_factory, store)
+        self._resolver = EvidenceResolver(session_factory)
+
+    def records(self, allowed_version_ids: Iterable[str]) -> dict[str, dict]:
+        """``version id -> record`` for the in-scope versions that have tables."""
+        allowed = set(allowed_version_ids)
+        found = {}
+        for version_id in sorted(allowed):
+            record = self._reader.record(version_id, allowed)
+            if record is not None and record["tables"]:
+                found[version_id] = record
+        return found
+
+    def execute(
+        self, plan: Plan | dict | str, allowed_version_ids: Iterable[str], *,
+        records: dict[str, dict] | None = None,
+    ) -> OperationResult:
+        """Run ``plan`` within ``allowed_version_ids``; raises `Refusal`.
+        ``records`` may pass what `records` returned for the same scope."""
+        if isinstance(plan, (str, dict)):
+            plan = parse_plan(plan)
+        allowed = set(allowed_version_ids)
+        records = self.records(allowed) if records is None else records
+        found = [
+            (version_id, record, table)
+            for version_id, record in records.items() if version_id in allowed
+            for table in record["tables"] if table["id"] == plan.table
+        ]
+        if len(found) != 1:
+            raise Refusal("unknown_table", "the table is not among the documents that may be searched")
+        version_id, record, table = found[0]
+        if record["kind"] == "document" and not record["identity"]["file_name"].lower().endswith(".pdf"):
+            raise Refusal("unsupported", "calculations over tables in this file type are not supported")
+        with self._session_factory() as session:
+            chunks = {c.chunk_id: c for c in load_chunks(session, version_id)}
+        ctx = _Context(version_id, record, table, chunks)
+        problem = integrity.structure_problem(record, table)
+        if table["header_basis"] == "none" or (problem or "").startswith("most columns"):
+            raise Refusal("unverified_data", f"the table cannot be read reliably: {problem}")
+        with localcontext() as exact:
+            exact.prec = 60
+            if isinstance(plan, Lookup):
+                return self._lookup(ctx, plan)
+            if isinstance(plan, Pairwise):
+                return self._pairwise(ctx, plan)
+            self._require_whole_table(ctx, problem)
+            if isinstance(plan, Select):
+                return self._select(ctx, plan)
+            if isinstance(plan, Count):
+                return self._count(ctx, plan)
+            assert isinstance(plan, Aggregate)
+            return self._aggregate(ctx, plan)
+
+    # -- verification ---------------------------------------------------------
+
+    def _page_text(self, ctx: _Context) -> integrity.PageText | None:
+        if ctx.pages is None:
+            with self._session_factory() as session:
+                version = session.get(EvidenceVersion, ctx.version_id)
+                data = read_original_bytes(
+                    self._store, content_hash=version.content_hash, file_path=version.file_path,
+                    byte_size=version.byte_size, source_mtime=version.source_mtime,
+                )
+            if data is not None:
+                ctx.pages = integrity.PageText(data)
+        return ctx.pages
+
+    def _require_whole_table(self, ctx: _Context, problem: str | None) -> None:
+        if problem:
+            raise Refusal("incomplete_data", f"the table may not be complete: {problem}")
+        rows = ctx.table["rows"]
+        if len(rows) > MAX_OPERATION_ROWS:
+            raise Refusal("too_large", f"the table has more than {MAX_OPERATION_ROWS:,} rows")
+        unlinked = [r["id"] for r in rows if r["coverage"] < 0.999 or not r["passages"] and any(
+            not is_missing(c) for c in r["cells"])]
+        if unlinked:
+            raise Refusal(
+                "incomplete_data", f"{len(unlinked)} rows cannot be traced to a citable passage", row_ids=unlinked[:20]
+            )
+        if not ctx.is_pdf:
+            return
+        for row in rows:
+            reasons = integrity.inferred_reasons(ctx.table, row)
+            if not reasons:
+                bad = integrity.damaged_reason(ctx.table, row) or integrity.misplaced(ctx.table, row)
+                if bad:
+                    reasons.append(f"it was read badly ({bad})")
+            if reasons:
+                raise Refusal(
+                    "unverified_data", f"{describe_row(row)} is not verified: {reasons[0]}", row_ids=[row["id"]]
+                )
+        pages = self._page_text(ctx)
+        if pages is None:
+            raise Refusal("unverified_data", "the original PDF is not available to check the table against")
+        if self._max_pages and pages.page_count > self._max_pages:
+            raise Refusal("incomplete_data", "only the first pages of this PDF were read")
+        for row in rows:
+            wrong = integrity.page_disagrees(pages, row)
+            if wrong:
+                raise Refusal(
+                    "unverified_data", f"{describe_row(row)} does not match the page: {wrong}", row_ids=[row["id"]]
+                )
+        leftover = integrity.region_leftover(pages, ctx.table)
+        if leftover:
+            raise Refusal("incomplete_data", f"the table may not be complete: {leftover}")
+
+    def _single_row(self, ctx: _Context, filters: list[Filter]) -> tuple[dict, str, list[str]]:
+        """The one row the filters pick out, with how far it can be trusted."""
+        rows = _matching(ctx, filters, every_row_must_be_decided=False)
+        said = " and ".join(f"{f.column} {f.op} {f.value!r}" for f in filters)
+        if not rows:
+            raise Refusal("no_matching_row", f"no row has {said}")
+        if len(rows) > 1:
+            raise Refusal(
+                "ambiguous_row", f"{len(rows)} rows have {said}, for example "
+                + " and ".join(describe_row(r) for r in rows[:2]), row_ids=[r["id"] for r in rows[:20]],
+            )
+        row = rows[0]
+        if row["coverage"] < 0.999 or not row["passages"]:
+            raise Refusal("incomplete_data", f"{describe_row(row)} cannot be traced to a citable passage")
+        if not ctx.is_pdf:
+            return row, VERIFIED, []
+        # A row Docket rebuilt has no positions to hold to; it is labelled below.
+        damaged = integrity.damaged_reason(ctx.table, row) or (
+            None if integrity.inferred_reasons(ctx.table, row) else integrity.misplaced(ctx.table, row)
+        )
+        if damaged:
+            raise Refusal(
+                "unverified_data", f"{describe_row(row)} was read badly ({damaged})", row_ids=[row["id"]]
+            )
+        reasons = integrity.inferred_reasons(ctx.table, row)
+        if reasons:
+            return row, INFERRED, [f"{describe_row(row)}: {r}" for r in reasons]
+        pages = self._page_text(ctx)
+        wrong = "the original PDF is not available" if pages is None else integrity.page_disagrees(pages, row)
+        if wrong:
+            return row, UNCHECKED, [f"{describe_row(row)} could not be checked: {wrong}"]
+        return row, VERIFIED, []
+
+    # -- evidence -------------------------------------------------------------
+
+    def _chunks_for(self, ctx: _Context, row: dict, columns: list[dict]) -> list[str]:
+        if ctx.record["kind"] != "csv":
+            return list(row["passages"])
+        wanted = {c["index"] + 1 for c in columns}
+        return [p for p in row["passages"] if ctx.chunks[p].locator.get("column") in wanted]
+
+    def _heading_chunks(self, ctx: _Context, columns: list[dict], row_chunks: list[str]) -> list[str]:
+        headings = ctx.table.get("header_passages") or []
+        if ctx.record["kind"] == "csv":
+            wanted = {c["index"] + 1 for c in columns}
+            return [p for p in headings if ctx.chunks[p].locator.get("column") in wanted]
+        shown = fold(" ".join(ctx.chunks[p].text for p in row_chunks))
+        if all(fold(c["header_path"][-1]) in shown for c in columns if c["header_path"]):
+            return []
+        return list(headings)
+
+    def _result(
+        self, ctx: _Context, plan: Plan, *, rows: list[dict], columns: list[dict],
+        operands: list[Operand], verification: str = VERIFIED, notes: list[str] | None = None,
+        value: str | None = None, unit: Unit | None = None, relation: str | None = None,
+        rounded: str | None = None,
+    ) -> OperationResult:
+        notes = list(notes or [])
+        if any("formula" in c for r in rows for c in r["cells"] if c["column_id"] in {k["id"] for k in columns}):
+            notes.append("includes formula results as last saved in the workbook")
+        row_chunks = list(dict.fromkeys(p for o in operands for p in o.chunk_ids))
+        if not row_chunks:  # a count of rows: cite the rows themselves
+            row_chunks = list(dict.fromkeys(p for r in rows for p in self._chunks_for(ctx, r, columns)))
+        headings = self._heading_chunks(ctx, columns, row_chunks[:MAX_CITED_PASSAGES])
+        cited = list(dict.fromkeys([*row_chunks[:MAX_CITED_PASSAGES], *headings]))
+        identity = ctx.record["identity"]
+        return OperationResult(
+            plan=plan, operation=plan.operation,
+            table={
+                "table_id": ctx.table["id"], "document": identity["file_name"], "sheet": ctx.table.get("sheet"),
+                "evidence_version_id": ctx.version_id, "content_hash": identity["content_hash"],
+            },
+            value=value, unit=None if unit is None else str(unit), relation=relation, rounded=rounded,
+            row_ids=[r["id"] for r in rows], operands=operands, verification=verification, notes=notes,
+            row_labels=_labels(ctx.table, rows),
+            evidence=self._resolver.resolve_many(cited),
+            evidence_complete=len(row_chunks) <= MAX_CITED_PASSAGES,
+        )
+
+    def _operand(
+        self, ctx: _Context, role: str, row: dict, column: dict, number: Number | None = None,
+        also: list[dict] | None = None,
+    ) -> Operand:
+        """``also``: columns whose passages support this operand (the filters)."""
+        cell = _cell(row, column)
+        return Operand(
+            role=role, row_id=row["id"], column_id=column["id"], column=column["name"],
+            original=None if cell is None or is_missing(cell) and not cell_text(cell) else cell_text(cell),
+            number=None if number is None else format(number.value, "f"),
+            unit=None if number is None else str(number.unit),
+            locator={**row["locator"], **(cell or {}).get("locator", {})},
+            chunk_ids=tuple(self._chunks_for(ctx, row, [column, *(also or [])])),
+        )
+
+    # -- operations -------------------------------------------------------------
+
+    def _lookup(self, ctx: _Context, plan: Lookup) -> OperationResult:
+        columns = [ctx.column(name) for name in plan.columns]
+        keys = [ctx.column(f.column) for f in plan.filters]
+        row, verification, notes = self._single_row(ctx, plan.filters)
+        operands = [self._operand(ctx, "value", row, c, also=keys) for c in columns]
+        return self._result(
+            ctx, plan, rows=[row], columns=[*keys, *columns], operands=operands,
+            verification=verification, notes=notes,
+        )
+
+    def _pairwise(self, ctx: _Context, plan: Pairwise) -> OperationResult:
+        sides, rows, columns, operands, notes, levels = [], [], [], [], [], []
+        qualifiers = unit_columns(ctx.table, ctx.table["rows"])
+        for role, side in (("left", plan.left), ("right", plan.right)):
+            column = ctx.column(side.column)
+            keys = [ctx.column(f.column) for f in side.filters]
+            row, verification, side_notes = self._single_row(ctx, side.filters)
+            if integrity.summary_reason(row, [column]):
+                notes.append(f"{describe_row(row)} looks like a total line")
+            number = ctx.number(column, row, qualifiers)
+            sides.append(number)
+            rows.append(row)
+            columns += [*keys, column, *qualifiers]
+            operands.append(self._operand(ctx, role, row, column, number, also=[*keys, *qualifiers]))
+            notes += side_notes
+            levels.append(verification)
+        unit = common_unit(sides)
+        left, right = sides[0].value, sides[1].value
+        relation = None
+        if plan.operation == "compare":
+            relation = "greater" if left > right else "less" if left < right else "equal"
+        verification = INFERRED if INFERRED in levels else UNCHECKED if UNCHECKED in levels else VERIFIED
+        return self._result(
+            ctx, plan, rows=rows, columns=_unique(columns), operands=operands, verification=verification,
+            notes=list(dict.fromkeys(notes)), value=format(left - right, "f"), unit=unit, relation=relation,
+        )
+
+    def _select(self, ctx: _Context, plan: Select) -> OperationResult:
+        columns = [ctx.column(name) for name in plan.columns]
+        keys = [ctx.column(f.column) for f in plan.filters]
+        rows = _matching(ctx, plan.filters, every_row_must_be_decided=True)
+        if not rows:
+            raise Refusal("no_matching_row", "no row matches the filters")
+        if len(rows) > MAX_LISTED_ROWS:
+            raise Refusal("too_large", f"{len(rows):,} rows match; at most {MAX_LISTED_ROWS} are listed")
+        operands = [self._operand(ctx, "listed", r, c, also=keys) for r in rows for c in columns]
+        return self._result(
+            ctx, plan, rows=rows, columns=_unique([*keys, *columns]), operands=operands, value=str(len(rows)),
+        )
+
+    def _selected(self, ctx: _Context, filters: list[Filter], column: dict | None) -> list[dict]:
+        rows = (
+            _matching(ctx, filters, every_row_must_be_decided=True) if filters else list(ctx.table["rows"])
+        )
+        if not rows:
+            raise Refusal("no_matching_row", "no row matches the filters")
+        hidden = [r["id"] for r in rows if r["locator"].get("hidden")]
+        if hidden:
+            raise Refusal(
+                "incomplete_data", f"{len(hidden)} of the matching rows are hidden in the sheet, and whether they "
+                "count is not clear", row_ids=hidden[:20],
+            )
+        for row in rows:
+            reason = integrity.summary_reason(row, [column] if column else [])
+            if reason:
+                raise Refusal(
+                    "summary_rows", f"{describe_row(row)} looks like a total line ({reason}); including it "
+                    "would count values twice", row_ids=[row["id"]],
+                )
+        return rows
+
+    def _count(self, ctx: _Context, plan: Count) -> OperationResult:
+        keys = [ctx.column(f.column) for f in plan.filters]
+        column = ctx.column(plan.column) if plan.column else None
+        rows = self._selected(ctx, plan.filters, column)
+        notes, counted = [], rows
+        if column is not None:
+            merged = [r for r in rows if (_cell(r, column) or {}).get("merged_into_anchor")]
+            if merged:
+                raise Refusal(
+                    "missing_values", f"{column['name']} is a merged cell in {describe_row(merged[0])}",
+                    row_ids=[r["id"] for r in merged[:20]],
+                )
+            counted = [r for r in rows if not is_missing(_cell(r, column))]
+            if len(counted) < len(rows):
+                notes.append(
+                    f"{len(rows) - len(counted)} of {len(rows)} matching rows have no value in "
+                    f"{column['name']} and are not counted"
+                )
+        shown = column or (keys[0] if keys else ctx.table["columns"][0])
+        operands = [self._operand(ctx, "value", r, shown, also=keys) for r in counted]
+        return self._result(
+            ctx, plan, rows=rows, columns=_unique([*keys, shown]), operands=operands, notes=notes,
+            value=str(len(counted)),
+        )
+
+    def _aggregate(self, ctx: _Context, plan: Aggregate) -> OperationResult:
+        column = ctx.column(plan.column)
+        keys = [ctx.column(f.column) for f in plan.filters]
+        rows = self._selected(ctx, plan.filters, column)
+        missing = [r for r in rows if is_missing(_cell(r, column))]
+        if missing:
+            raise Refusal(
+                "missing_values",
+                f"{column['name']} has no value in {len(missing)} of {len(rows)} matching rows (first: "
+                f"{describe_row(missing[0])}); empty is not zero", row_ids=[r["id"] for r in missing[:20]],
+            )
+        qualifiers = unit_columns(ctx.table, ctx.table["rows"])
+        numbers = [ctx.number(column, r, qualifiers) for r in rows]
+        unit = common_unit(numbers)
+        values = [n.value for n in numbers]
+        if plan.operation == "sum" and unit.percent:
+            raise Refusal("incompatible_units", "percentages are not added together")
+        rounded = None
+        if plan.operation == "sum":
+            result = sum(values, Decimal(0))
+        elif plan.operation == "average":
+            result = sum(values, Decimal(0)) / len(values)
+            places = max(2, *(-min(v.as_tuple().exponent, 0) for v in values))
+            short = result.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+            if short != result:
+                rounded = format(short, "f")
+        else:
+            result = min(values) if plan.operation == "min" else max(values)
+        used = rows
+        if plan.operation in ("min", "max"):
+            used = [r for r, n in zip(rows, numbers) if n.value == result]
+        by_row = {r["id"]: n for r, n in zip(rows, numbers)}
+        also = [*keys, *qualifiers]
+        if plan.operation in ("min", "max"):
+            also = [*also, ctx.table["columns"][0]]  # what names the row
+        # The rows holding a minimum or maximum come first, so they are cited.
+        order = used + [r for r in rows if r not in used]
+        operands = [self._operand(ctx, "value", r, column, by_row[r["id"]], also=also) for r in order]
+        return self._result(
+            ctx, plan, rows=rows, columns=_unique([*also, column]), operands=operands,
+            value=format(result, "f"), unit=unit, rounded=rounded,
+        )
+
+
+def _labels(table: dict, rows: list[dict]) -> dict[str, str]:
+    first = table["columns"][0]
+    out = {}
+    for row in rows:
+        text = cell_text(_cell(row, first)).strip()
+        out[row["id"]] = f"{first['name']} {text}" if text else describe_row(row)
+    return out
+
+
+def _unique(columns: list[dict]) -> list[dict]:
+    return list({c["id"]: c for c in columns}.values())

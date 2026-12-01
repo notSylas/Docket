@@ -1,0 +1,111 @@
+"""The answer text, built from a result or a refusal. No model writes any of it."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+
+from docket.services.tables.engine import MAX_CITED_PASSAGES, VERIFIED, OperationResult, Operand
+from docket.services.tables.errors import Refusal
+from docket.services.tables.plan import Filter, Pairwise
+
+_SIGNS = {"eq": "is", "ne": "is not", "gt": "is over", "gte": "is at least", "lt": "is under", "lte": "is at most"}
+_AGGREGATES = {"sum": "Sum", "average": "Average", "min": "Lowest", "max": "Highest"}
+_EMPTY = "empty (no value; not zero)"
+
+
+def _clean(text: str) -> str:
+    """One line with no characters that could pass for a citation tag."""
+    return " ".join(str(text).replace("[", "(").replace("]", ")").split())
+
+
+def _said(filters: list[Filter]) -> str:
+    return " and ".join(f"{_clean(f.column)} {_SIGNS[f.op]} {_clean(f.value)}" for f in filters)
+
+
+def _amount(number: str, unit: str | None) -> str:
+    text = f"{Decimal(number):,f}"
+    if not unit or unit == "no stated unit":
+        return text
+    if unit == "%":
+        return f"{text}%"
+    return f"{text} {unit.replace(' %', '%')}"
+
+
+def render(result: OperationResult) -> str:
+    labels = {e.chunk_id: e.citation_label for e in result.evidence}
+    headings = {  # passages no operand points at: the column headings
+        e.citation_label for e in result.evidence
+        if not any(e.chunk_id in o.chunk_ids for o in result.operands)
+    }
+
+    def cites(*operands: Operand) -> str:
+        found = list(dict.fromkeys(labels[c] for o in operands for c in o.chunk_ids if c in labels))
+        return " ".join(found[:MAX_CITED_PASSAGES])
+
+    plan, operands, lines = result.plan, result.operands, []
+    if result.verification != VERIFIED:
+        word = "inferred" if result.verification == "inferred" else "not checked against the page"
+        lines.append(f"Not verified ({word}); please check the cited page.")
+    if result.operation == "lookup":
+        lines.append(f"Where {_said(list(plan.filters))}:")
+        lines += [
+            f"- {_clean(o.column)}: {_EMPTY if not (o.original or '').strip() else _clean(o.original)} {cites(o)}"
+            for o in operands
+        ]
+    elif result.operation == "filter":
+        lines.append(f"{result.value} rows where {_said(list(plan.filters))}:")
+        for row_id in result.row_ids:
+            mine = [o for o in operands if o.row_id == row_id]
+            values = "; ".join(
+                f"{_clean(o.column)}: {_EMPTY if not (o.original or '').strip() else _clean(o.original)}" for o in mine
+            )
+            lines.append(f"- {values} {cites(*mine)}")
+    elif isinstance(plan, Pairwise):
+        for side, operand in zip((plan.left, plan.right), operands):
+            lines.append(
+                f"- {_clean(operand.column)} where {_said(list(side.filters))}: "
+                f"{_clean(operand.original or '')} {cites(operand)}"
+            )
+        amount = _amount(result.value, result.unit)
+        if result.operation == "difference":
+            lines.append(f"Difference (first minus second): {amount} {cites(*operands)}")
+        elif result.relation == "equal":
+            lines.append(f"The two values are equal. {cites(*operands)}")
+        else:
+            by = _amount(format(abs(Decimal(result.value)), "f"), result.unit)
+            lines.append(f"The first is {result.relation} than the second, by {by}. {cites(*operands)}")
+    else:
+        where = f" where {_said(list(plan.filters))}" if plan.filters else ""
+        if result.operation == "count":
+            column = f" with a value in {_clean(plan.column)}" if plan.column else ""
+            lines.append(f"Count of rows{where}{column}: {result.value} {cites(*operands)}")
+        else:
+            value = _amount(result.rounded or result.value, result.unit)
+            approx = " (rounded)" if result.rounded else ""
+            holders = []
+            if result.operation in ("min", "max"):
+                holders = [o for o in operands if Decimal(o.number) == Decimal(result.value)]
+            named = ", ".join(_clean(result.row_labels[o.row_id]) for o in holders[:5])
+            named = f", for {named}" if named else ""
+            lines.append(
+                f"{_AGGREGATES[result.operation]} of {_clean(plan.column)} over {len(result.row_ids)} rows{where}: "
+                f"{value}{approx}{named} {cites(*(holders or operands))}"
+            )
+    document = _clean(result.table["document"])
+    sheet = f", sheet {_clean(result.table['sheet'])}" if result.table.get("sheet") else ""
+    lines += [f"Note: {_clean(note)}." for note in result.notes]
+    if not result.evidence_complete:
+        lines.append("Only the first passages are cited here; every value used is in the calculation record.")
+    footer = f"Computed by Docket from the table in {document}{sheet}."
+    if headings:
+        footer += " Column headings: " + " ".join(sorted(headings))
+    lines.append(footer)
+    return "\n".join(line.rstrip() for line in lines)
+
+
+def render_limitation(refusal: Refusal, document: str | None) -> str:
+    where = f" in {_clean(document)}" if document else ""
+    return (
+        f"Docket did not calculate this from the table{where}: {_clean(refusal.message)}. "
+        "No figure is given rather than an unreliable one."
+    )
