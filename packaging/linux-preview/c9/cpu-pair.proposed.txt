@@ -1,0 +1,3 @@
+# Published pairing, pending local native ops/import/closure verification.
+torch==2.14.0+cpu --hash=sha256:a09987c95ec4cffdb6df798d3d641558110a334cfccce22f2f046d83142bc260
+torchvision==0.29.0+cpu --hash=sha256:a6bab91c40d469a656d361b8ec60ebdfd86c515ad47b2cd5037d17db30414d75

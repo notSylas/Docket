@@ -1,0 +1,6 @@
+# Only for disposable acceptance; no host packages are installed.
+ARG BASE=ubuntu:24.04
+FROM ${BASE}
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3.12 python3.12-venv libx11-6 libxcb1 libxkbcommon0 libxkbcommon-x11-0 libegl1 libgl1 libgl1-mesa-dri libglx-mesa0 xserver-xephyr openbox xauth x11-utils xdotool strace fonts-dejavu-core time ca-certificates && dpkg-query -W > /ubuntu-installed-packages.txt && rm -rf /var/lib/apt/lists/*
+ENV PATH=/usr/bin:/bin LANG=C.UTF-8
+USER 1000:1000
