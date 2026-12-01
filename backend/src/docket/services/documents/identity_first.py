@@ -116,16 +116,22 @@ class Name:
     words: tuple[tuple[str, int, int, bool], ...] = ()  # (word, start, end, capitalised)
 
     def parts(self) -> list["Name"]:
-        """The names on either side of "and" / "&", for when the whole is no name."""
-        groups: list[list[tuple[str, int, int, bool]]] = [[]]
-        for word in self.words:
-            if word[0].casefold() in ("and", "&"):
-                groups.append([])
-            else:
-                groups[-1].append(word)
-        if len(groups) < 2:
-            return []
-        return [n for group in groups if (n := _name(group)) is not None and n.usable]
+        """The names a longer run joins, for when the whole is no name: first
+        "<title> of <party>", only when both sides are names in their own right
+        (so nothing is silently dropped), else the sides of "and" / "&"."""
+        for separators, every_side in ((("of", "for"), True), (("and", "&"), False)):
+            groups: list[list[tuple[str, int, int, bool]]] = [[]]
+            for word in self.words:
+                if word[0].casefold() in separators:
+                    groups.append([])
+                else:
+                    groups[-1].append(word)
+            if len(groups) < 2:
+                continue
+            names = [n for group in groups if (n := _name(group)) is not None and n.usable]
+            if names and (not every_side or len(names) == len(groups)):
+                return names
+        return []
 
     @property
     def usable(self) -> bool:

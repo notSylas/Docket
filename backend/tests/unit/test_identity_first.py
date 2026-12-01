@@ -65,6 +65,31 @@ def test_a_second_document_named_only_once_leaves_the_search_unnarrowed():
     assert r.status == "none" and r.version_ids == ()
 
 
+@pytest.mark.parametrize("question", [
+    "What law governs the Supply Agreement of Acme Corporation?",
+    "What law governs the E-Business Hosting Agreement of Initech Global Services and Umbrella Group Inc?",
+])
+def test_a_title_joined_to_a_party_by_of_is_read_as_two_names(question):
+    r = resolve(question)
+
+    assert r.status == "resolved" and len(r.groups) == 1
+
+
+def test_two_documents_named_with_of_are_not_reported_missing():
+    r = resolve("What law governs the Supply Agreement of Acme Corporation, and what law governs the Hosting "
+                "Agreement of Umbrella Group Inc?")
+
+    assert r.status == "resolved" and set(r.version_ids) == {"v-acme", "v-host"}
+
+
+@pytest.mark.parametrize("question", [
+    "Under the Supply Agreement of Globex Systems, which law governs?",
+    "Under the Supply Agreement with the University of Acme Widgets, which law governs?",
+])
+def test_splitting_at_of_never_hides_an_absent_party(question):
+    assert resolve(question).version_ids == ()
+
+
 def test_one_of_two_named_documents_missing_is_refused():
     r = resolve("Compare the Supply Agreement with Acme Corporation and the Hosting Agreement with Globex Systems.")
 
