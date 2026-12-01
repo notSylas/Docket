@@ -201,3 +201,104 @@ def test_a_joined_pair_with_a_short_second_name_is_not_reported_missing():
 def test_the_search_query_keeps_the_question_when_little_would_remain():
     r = resolve("Hosting Agreement with Umbrella Group, cap?")
     assert r.status == "resolved" and r.query == "Hosting Agreement with Umbrella Group, cap?"
+
+
+# -- refusals need an absent name where the question names the document or a party --------------------------
+
+
+@pytest.mark.parametrize("question,expected", [
+    ("Under the Supply Agreement with Acme Corporation, is a Force Majeure Event defined?", "v-acme"),
+    ("Does the E-Business Hosting Agreement between Initech Global Services and Umbrella Group require "
+     "compliance with the General Data Protection Regulation?", "v-host"),
+    ("Under the Supply Agreement with Acme Corporation, does GDPR apply to Annual Maintenance Services?", "v-acme"),
+    ("In the Supply Agreement with Acme Corporation for Annual Maintenance Services, which law governs?", "v-acme"),
+])
+def test_a_capitalised_phrase_elsewhere_in_the_question_is_not_a_missing_document(question, expected):
+    r = resolve(question)
+
+    assert (r.status, r.version_ids) == ("resolved", (expected,))
+
+
+@pytest.mark.parametrize("question", [
+    "What does the memo say about Paid Time Off and the Remote Working Policy?",
+    "Does the Harbor Street warehouse follow Occupational Safety Standards?",
+    "How does Annual Leave Entitlement affect Sick Pay Rules?",
+])
+def test_unrelated_capitalised_phrases_never_cause_a_refusal(question):
+    assert resolve(question).status in ("none", "resolved")
+
+
+@pytest.mark.parametrize("question", [
+    "Under the Franchise Disclosure Statement with Acme Corporation, which law governs?",
+    "Under the Supply Agreement with Acme Corporation and Globex Systems, which law governs?",
+    "What did the agreement between Zorg Holdings and Quux Systems say?",
+    "Under the Supply Agreement with the Globex Systems group, which law governs?",
+])
+def test_an_absent_title_or_party_in_a_reference_is_still_refused(question):
+    r = resolve(question)
+
+    assert (r.status, r.version_ids) == ("unknown", ())
+
+
+def test_shared_words_that_are_not_a_reference_are_not_called_ambiguous():
+    twins = dict(LIBRARY, acme2=("AcmeCorp_Supply Agreement (2).pdf", LIBRARY["acme"][1] + " Revised."))
+    LIBRARY.update(twins), BODIES.update(acme2="Governed by the laws of Iowa.")
+    try:
+        r = resolve("Which Supply Agreement terms mention Acme Corporation?", tuple(twins))
+        assert (r.status, r.version_ids) == ("none", ())
+    finally:
+        del LIBRARY["acme2"], BODIES["acme2"]
+
+
+# -- party citations ----------------------------------------------------------------------------------------
+
+PARTIES = ("This Agreement is made between Acme Corporation, a Delaware corporation, and Axiometric, LLC, a "
+           "limited liability company, and Timothy Cabrera (the 'Consultant'), an individual residing in Ohio.")
+LAW = "Governing law. This Agreement is governed by the laws of the State of Delaware."
+
+
+def cite(answer, cited=(LAW,), passages=(("[a.pdf #p1]", PARTIES),)):
+    return nd.cite_party_names(answer, list(cited), list(passages))
+
+
+@pytest.mark.parametrize("answer", [
+    "The parties are Acme Corporation and Axiometric. [a.pdf #law]",
+    "The agreement is between Timothy Cabrera and another. [a.pdf #law]",
+    "Axiometric, LLC is a party. [a.pdf #law]",
+])
+def test_a_party_the_cited_text_does_not_show_gets_the_passage_that_names_it(answer):
+    out, added = cite(answer)
+
+    assert added == ["[a.pdf #p1]"] and out == answer + " [a.pdf #p1]"
+
+
+@pytest.mark.parametrize("answer", [
+    "It is governed by the law of Delaware. [a.pdf #law]",               # a description, not a party
+    "The State of Delaware law applies in Ohio. [a.pdf #law]",
+    "The parties are Globex Systems and GopageCorp. [a.pdf #law]",       # no passage introduces them
+    "The Supply Agreement says so. [a.pdf #law]",
+])
+def test_nothing_is_added_for_words_no_passage_introduces_as_a_party(answer):
+    assert cite(answer) == (answer, [])
+
+
+def test_nothing_is_added_when_the_cited_text_already_names_the_party():
+    answer = "Acme Corporation signed. [a.pdf #law]"
+
+    assert cite(answer, cited=(LAW, PARTIES)) == (answer, [])
+
+
+def test_the_citation_goes_on_the_line_that_states_the_name_and_only_once():
+    answer = "Parties:\n- Acme Corporation [a.pdf #law]\n- Axiometric [a.pdf #law]\nThe law is Delaware's."
+
+    out, added = cite(answer)
+
+    assert added == ["[a.pdf #p1]"]
+    assert out.split("\n")[1] == "- Acme Corporation [a.pdf #law] [a.pdf #p1]"
+    assert out.split("\n")[2:] == answer.split("\n")[2:]
+
+
+def test_names_inside_citation_tags_and_file_names_are_not_claims():
+    answer = "See Acme_Corporation.pdf for terms. [Acme Corporation.pdf #law]"
+
+    assert cite(answer) == (answer, [])

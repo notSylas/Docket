@@ -300,6 +300,14 @@ def _citations_from_agent_messages(
         return []
 
 
+def _used_calculation(messages: list) -> bool:
+    return any(
+        call.get("name") in ("calculate", "read_range")
+        for message in messages if isinstance(message, AIMessage)
+        for call in (getattr(message, "tool_calls", None) or [])
+    )
+
+
 class QueryService:
     """Ties classification, hybrid retrieval, the investigation agent,
     generation, and citation validation together behind one
@@ -991,8 +999,9 @@ class QueryService:
                 ranked_chunks = self._ensure_named_coverage(question, standalone, ranked_chunks, signals, boundary)
             else:
                 ranked_chunks = self._identity_search(identity)
+        party_passages: frozenset[str] = frozenset()
         if self._identity_first_on() and not named_ids and ranked_chunks:
-            ranked_chunks = self._add_identity_passages(question, ranked_chunks, identity, doc_info)
+            ranked_chunks, party_passages = self._add_identity_passages(question, ranked_chunks, identity, doc_info)
         identity_on = doc_layer is not None and doc_layer.identity_on and not named_ids
         extra_scope = (
             doc_layer.routed_scope(route_decision, scope_ids)
@@ -1145,6 +1154,8 @@ class QueryService:
                 result, question=question, resolved=resolved, named=named,
                 system=system, prompt=prompt, dropped_chunk_ids=dropped,
             )
+        if not named.damaged:
+            result = self._cite_parties(result, resolved, party_passages)
         if family_note and not result.abstained:
             result = result.model_copy(update={"answer": f"{result.answer}\n\n{family_note}"})
         return result.model_copy(update={
@@ -1215,10 +1226,101 @@ class QueryService:
         per_document = [self._hybrid(identity.query, None, list(g), top_k=each) for g in identity.groups]
         return [ranked[i] for i in range(each) for ranked in per_document if i < len(ranked)]
 
+    def _identity_passage_ids(self, versions: list[str]) -> dict[str, str]:
+        """version id -> party passage chunk id; empty on any failure. `versions` must already be inside the
+        search scope."""
+        try:
+            return identity_first.identity_passages(self._engine, versions)
+        except Exception:  # noqa: BLE001
+            logger.warning("identity passages unavailable; evidence unchanged", exc_info=True)
+            return {}
+
+    def _identity_evidence(self, versions: list[str]) -> list[ResolvedEvidence]:
+        """Citable party passages of `versions` (already inside the search scope); empty on any failure."""
+        passages = self._identity_passage_ids(versions)
+        try:
+            return self._resolver.resolve_many([passages[v] for v in versions if v in passages])
+        except Exception:  # noqa: BLE001
+            logger.warning("identity passages unavailable; evidence unchanged", exc_info=True)
+            return []
+
+    def _agent_identity_evidence(
+        self, question: str, history: list[ConversationTurn] | None, identity: identity_first.Resolution | None,
+        messages: list, answer: str, resolved: list[ResolvedEvidence], required: list[tuple[str, ...]],
+    ) -> tuple[str, list[ResolvedEvidence], frozenset[str], tuple[str, str] | None]:
+        """Identity-first, agent path: the party passages of the documents in play (the named ones, else for a
+        question asking who the parties are, those the agent read). The agent's own run is untouched. When the
+        answer needs one the agent never read -- the question asks for parties, or the answer states a party the
+        read passages do not show -- the answer is written again from the read evidence plus those passages, so a
+        passage is only ever citable after the model has seen it. A calculated answer is never rewritten.
+        Returns `(answer, evidence, party passage ids, (system, prompt) if rewritten)`."""
+        asks = identity_first.asks_parties(question)
+        if identity is None and not asks:
+            return answer, resolved, frozenset(), None
+        versions = (
+            list(identity.version_ids) if identity is not None
+            else list(dict.fromkeys(e.evidence_version_id for e in resolved))
+        )
+        found = self._identity_evidence(versions)
+        ids = frozenset(e.chunk_id for e in found)
+        have = {e.chunk_id for e in resolved}
+        unread = [e for e in found if e.chunk_id not in have]
+        if not unread or _used_calculation(messages):
+            return answer, resolved, ids, None
+        if not asks:
+            _, missing_support = identity_first.cite_party_names(
+                answer, [e.text for e in resolved], [(e.citation_label, e.text) for e in unread]
+            )
+            if not missing_support:
+                return answer, resolved, ids, None
+        protected = self._represent_groups(required, resolved)[0] if required else frozenset()
+        system, prompt, fitted, _dropped = self._fit_prompt(question, history, list(resolved) + unread, protected)
+        if required and self._represent_groups(required, fitted)[1]:
+            return answer, resolved, ids, None
+        with phase("generation"):
+            rewritten = self._generate_answer(system, prompt, None)
+        return rewritten, fitted, ids, (system, prompt)
+
+    def _cite_parties(
+        self, result: QueryResult, resolved: list[ResolvedEvidence], party_passages: frozenset[str],
+    ) -> QueryResult:
+        """Identity-first only: a party name an answer states must be shown by a cited passage. Where none shows
+        it and a party passage the model was given, from a document the answer already cites, introduces that
+        name, add that passage's citation. Never applied to an abstention or an answer carrying warnings; any
+        failure leaves the validated answer unchanged."""
+        if not party_passages or result.abstained or result.validation_warnings or not result.citations:
+            return result
+        try:
+            cited_ids = {c.chunk_id for c in result.citations}
+            cited = [e for e in resolved if e.chunk_id in cited_ids]
+            documents = {e.evidence_version_id for e in cited}
+            offered = [
+                e for e in resolved
+                if e.chunk_id in party_passages and e.chunk_id not in cited_ids and e.evidence_version_id in documents
+            ]
+            if not offered:
+                return result
+            answer, added = identity_first.cite_party_names(
+                result.answer, [e.text for e in cited], [(e.citation_label, e.text) for e in offered]
+            )
+            if not added:
+                return result
+            # Revalidated like any citation: the passages must still resolve now.
+            self._resolver.resolve_many([e.chunk_id for e in offered if e.citation_label in added])
+            citations = [
+                Citation(citation_label=e.citation_label, chunk_id=e.chunk_id,
+                         source_display_name=e.source_display_name)
+                for e in resolved if e.chunk_id in cited_ids or e.citation_label in added
+            ]
+            return result.model_copy(update={"answer": answer, "citations": citations})
+        except Exception:  # noqa: BLE001
+            logger.warning("party citations unavailable; answer unchanged", exc_info=True)
+            return result
+
     def _add_identity_passages(
         self, question: str, ranked: list, identity: identity_first.Resolution | None, doc_info: dict[str, Any],
-    ) -> list:
-        """Add the passage saying who a document is between.
+    ) -> tuple[list, frozenset[str]]:
+        """Add the passage saying who a document is between. Returns `(ranked, ids of the party passages)`.
 
         Named documents: always, directly after the best passage of each, so budget fitting keeps it. A question
         that names none but asks who the parties are: one for each retrieved document, after every retrieved
@@ -1233,21 +1335,22 @@ class QueryService:
                 of = identity_first.versions_of(self._engine, [rc.chunk_id for rc in ranked])
                 versions = list(dict.fromkeys(of[rc.chunk_id] for rc in ranked if rc.chunk_id in of))
             else:
-                return ranked
-            passages = identity_first.identity_passages(self._engine, versions)
+                return ranked, frozenset()
         except Exception:  # noqa: BLE001
             logger.warning("identity passages unavailable; evidence unchanged", exc_info=True)
-            return ranked
+            return ranked, frozenset()
+        passages = self._identity_passage_ids(versions)
+        ids = frozenset(passages.values())
         have = {rc.chunk_id for rc in ranked}
         extra = [
             RankedChunk(chunk_id=passages[v], score=0.0)
             for v in versions if v in passages and passages[v] not in have
         ]
         if not extra:
-            return ranked
+            return ranked, ids
         doc_info.setdefault("identity_first", {"status": "none"})["identity_passages"] = len(extra)
         head = len(identity.groups) if identity is not None else len(ranked)
-        return list(ranked[:head]) + extra + list(ranked[head:])
+        return list(ranked[:head]) + extra + list(ranked[head:]), ids
 
     def _kag_on(self) -> bool:
         return str(getattr(self._settings, "kag_scoping", "off")).lower() in ("on", "1", "true", "yes")
@@ -1823,6 +1926,7 @@ class QueryService:
                 warning="the named file is outside the selected scope",
             )
         required = self._required_groups(signals, boundary)
+        named_file = bool(run.scope_ids)
         identity = None
         if not run.scope_ids and not required:
             identity = self._identify(question, standalone, effective, boundary)
@@ -1920,6 +2024,12 @@ class QueryService:
                     answer = self._generate_answer(r_system, r_prompt, None)
                 resolved = fitted
                 regenerated = (r_system, r_prompt)
+        party_passages: frozenset[str] = frozenset()
+        if self._identity_first_on() and not named_file and resolved:
+            answer, resolved, party_passages, rewritten = self._agent_identity_evidence(
+                question, history, identity, messages, answer, resolved, required,
+            )
+            regenerated = rewritten or regenerated
         if self._trace_callback is not None:
             self._trace_callback({
                 "event": "agent_end",
@@ -1932,10 +2042,12 @@ class QueryService:
         with phase("prompt_assembly"):
             retry_prompt = f"Context:\n{build_context_block(resolved)}\n\nQuestion: {question}\n\nAnswer:"
 
-        return self._finalize_answer(
+        result = self._finalize_answer(
             question=question, answer=answer, resolved=resolved,
             mode=QueryMode.AGENT,
             retry_system=regenerated[0] if regenerated else SYSTEM_PROMPT,
             retry_prompt=regenerated[1] if regenerated else retry_prompt,
             required=required,
-        ).model_copy(update={"standalone_query": standalone, "scoped_to": scoped_to})
+        )
+        result = self._cite_parties(result, resolved, party_passages)
+        return result.model_copy(update={"standalone_query": standalone, "scoped_to": scoped_to})

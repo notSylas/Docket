@@ -223,3 +223,144 @@ def test_agent_path_refuses_an_unknown_named_document_without_running(fx, monkey
     monkeypatch.setattr(svc, "_get_agent", lambda: SimpleNamespace(invoke=lambda *a, **k: pytest.fail("agent ran")))
     r = ask(svc, "Under the Distribution Agreement with Rowan Holdings, who may terminate?", mode=QueryMode.AGENT)
     assert r.abstained and r.answer == UNKNOWN_DOCUMENT_MESSAGE and r.mode == "agent"
+
+
+# -- party citations through the service ----------------------------------------------------------------------
+
+
+def labels(fx, *chunk_ids):
+    resolver = EvidenceResolver(fx.sf)
+    return [resolver.resolve(c).citation_label for c in chunk_ids]
+
+
+def test_a_party_named_but_cited_only_to_the_law_passage_gets_the_party_citation(fx):
+    law, parties = labels(fx, "ev_p_1", "ev_p_0")
+    fx.gw.canned_response = f"Governing law is Ohio; Nantz Communications is a party. {law}"
+    r = ask(fx.svc(), ASHWORTH)
+
+    assert {c.chunk_id for c in r.citations} == {"ev_p_0", "ev_p_1"}
+    assert r.answer.endswith(f"{law} {parties}") and not r.abstained
+    assert sorted(g.chunk_id for g in r.evidence_grants) == ["ev_p_0", "ev_p_1"]
+
+
+@pytest.mark.parametrize("flag", ["off", "on"])
+def test_other_settings_never_add_a_citation(fx, flag):
+    law = labels(fx, "ev_p_1")[0]
+    fx.gw.canned_response = f"Nantz Communications is a party. {law}"
+    # The folder scope keeps the cited passage retrieved without identity-first narrowing.
+    r = ask(fx.svc(flag), "Promotion Agreement marker zqashworth governing law",
+            scope=_documents(fx, "ev_p"))
+
+    assert r.answer == fx.gw.canned_response and [c.chunk_id for c in r.citations] == ["ev_p_1"]
+
+
+def test_an_uncited_or_abstaining_answer_gains_nothing(fx):
+    fx.gw.canned_response = "Nantz Communications is a party."
+    r = ask(fx.svc(), ASHWORTH)
+
+    assert r.abstained and r.citations == []
+
+
+def test_another_documents_party_passage_is_never_attached(fx):
+    law = labels(fx, "ev_p_1")[0]
+    fx.gw.canned_response = f"Hazelnut Systems is a party. {law}"
+    r = ask(fx.svc(), "Which law governs? Name the parties.")
+
+    assert [c.chunk_id for c in r.citations] == ["ev_p_1"] and r.answer == fx.gw.canned_response
+
+
+# -- agent path -------------------------------------------------------------------------------------------------
+
+
+def agent_reading(chunk_ids, answer, seen, tools=()):
+    """A scripted agent: records its question, reads `chunk_ids` with real tool messages, then answers."""
+    import json
+
+    from langchain_core.messages import AIMessage, ToolMessage
+
+    class Agent:
+        def invoke(self, state, config=None):
+            seen["question"] = state["messages"][-1].content
+            seen["boundary"] = current_boundary_ids()
+            msgs = list(state["messages"])
+            for i, name in enumerate(tools):
+                msgs.append(AIMessage(content="", tool_calls=[{"name": name, "args": {}, "id": f"x{i}"}]))
+                msgs.append(ToolMessage(content=json.dumps({"error": "none"}), tool_call_id=f"x{i}"))
+            for i, cid in enumerate(chunk_ids):
+                msgs.append(AIMessage(content="", tool_calls=[{"name": "read_evidence", "args": {"chunk_id": cid}, "id": f"t{i}"}]))
+                msgs.append(ToolMessage(content=json.dumps({"chunk_id": cid, "text": "x"}), tool_call_id=f"t{i}"))
+            msgs.append(AIMessage(content=answer))
+            return {**state, "messages": msgs}
+
+    return Agent()
+
+
+def run_agent(fx, monkeypatch, question, reads, answer, flag="first", tools=()):
+    seen: dict = {}
+    svc = fx.svc(flag)
+    monkeypatch.setattr(svc, "_get_agent", lambda: agent_reading(reads, answer, seen, tools))
+    return ask(svc, question, mode=QueryMode.AGENT), seen
+
+
+@pytest.mark.parametrize("flag", ["off", "on", "first"])
+def test_the_agents_own_question_is_never_changed(fx, monkeypatch, flag):
+    _, seen = run_agent(fx, monkeypatch, ASHWORTH, ["ev_p_1"], "x", flag=flag)
+
+    assert seen["question"] == ASHWORTH
+
+
+def test_an_agent_answer_naming_an_unread_party_is_rewritten_with_its_passage(fx, monkeypatch):
+    law, parties = labels(fx, "ev_p_1", "ev_p_0")
+    fx.gw.canned_response = f"Nantz Communications is a party. {parties} Ohio law. {law}"
+    r, seen = run_agent(fx, monkeypatch, ASHWORTH, ["ev_p_1"], f"Nantz Communications is a party. {law}")
+
+    assert seen["boundary"] == ["ev_p"] and len(fx.gw.generate_calls) == 1
+    assert "Nantz Communications LLC" in prompt(fx.gw) and "zqashworth" in prompt(fx.gw)
+    assert "zqsone" not in prompt(fx.gw)
+    assert {c.chunk_id for c in r.citations} == {"ev_p_0", "ev_p_1"} and not r.abstained
+
+
+def test_an_agent_answer_that_needs_no_party_is_left_as_written(fx, monkeypatch):
+    law = labels(fx, "ev_p_1")[0]
+    r, _ = run_agent(fx, monkeypatch, ASHWORTH, ["ev_p_1"], f"The law is Ohio. {law}")
+
+    assert fx.gw.generate_calls == [] and r.answer == f"The law is Ohio. {law}"
+
+
+def test_a_party_passage_the_agent_never_saw_cannot_be_cited(fx, monkeypatch):
+    law, parties = labels(fx, "ev_p_1", "ev_p_0")
+    r, _ = run_agent(fx, monkeypatch, ASHWORTH, ["ev_p_1"], f"The law is Ohio. {law} {parties}", flag="first")
+
+    assert r.abstained and r.citations == []                             # an unknown tag fails closed, as before
+
+
+def test_two_documents_still_need_to_be_read_not_just_introduced(fx, monkeypatch):
+    law = labels(fx, "ev_p_1")[0]
+    fx.gw.canned_response = f"Rewritten. {law}"
+    run_agent(fx, monkeypatch, TWO, ["ev_p_1"], f"Only one. {law}")
+
+    assert fx.gw.generate_calls and "zqhaztwo" in prompt(fx.gw)          # the unread document was fetched
+
+
+def test_a_library_party_question_is_rewritten_with_the_read_documents_party_passages(fx, monkeypatch):
+    law, parties = labels(fx, "ev_p_1", "ev_p_0")
+    fx.gw.canned_response = f"Ashworth Brands and Nantz Communications. {parties}"
+    r, seen = run_agent(fx, monkeypatch, "Which law governs? Name the parties.", ["ev_p_1"], f"Unnamed. {law}")
+
+    assert seen["question"] == "Which law governs? Name the parties."
+    assert "made and entered into" in prompt(fx.gw) and "zqsone" not in prompt(fx.gw)
+    assert [c.chunk_id for c in r.citations] == ["ev_p_0"]
+
+
+def test_a_calculated_agent_answer_is_not_rewritten_and_gains_no_unseen_citation(fx, monkeypatch):
+    law = labels(fx, "ev_p_1")[0]
+    r, _ = run_agent(fx, monkeypatch, "Which law governs? Name the parties.", ["ev_p_1"],
+                     f"Answer with Nantz Communications. {law}", tools=("calculate",))
+
+    assert fx.gw.generate_calls == [] and [c.chunk_id for c in r.citations] == ["ev_p_1"]
+
+
+def test_an_agent_that_read_nothing_gains_no_evidence(fx, monkeypatch):
+    r, _ = run_agent(fx, monkeypatch, "Which law governs? Name the parties.", [], "Nantz Communications.")
+
+    assert r.abstained and fx.gw.generate_calls == []

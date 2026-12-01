@@ -86,6 +86,12 @@ _ASKS_PARTIES = re.compile(
     re.I,
 )
 _BETWEEN = re.compile(r"\b(?:between|among)\b", re.I)
+#: Words that may stand between two names of one document reference ("<title> with the <party>").
+_LINK_GAP = re.compile(
+    r"^(?:[\s,;()'’\"]|(?:with|between|among|and|by|of|in|from|the|a|an)(?![\w-])|&)*$", re.I
+)
+#: ... of which these say that what follows is a party to it.
+_PARTY_LINK = re.compile(r"\b(?:with|between|among)\b", re.I)
 _ORGANISATION = re.compile(
     r"\b(?:inc|incorporated|llc|ltd|limited|corp|corporation|company|plc|gmbh|llp|partnership)\b", re.I
 )
@@ -212,6 +218,52 @@ class Resolution:
         return tuple(v for group in self.groups for v in group)
 
 
+def _references(question: str, names: Sequence[Name]) -> list[tuple[list[Name], int]]:
+    """Document references in the question: runs of names joined only by linking words, each with the position in
+    the run of the first name introduced as a party ("with", "between", "among"), or -1 when none is.
+
+    "Under the <title> with <party>" is one run. A capitalised phrase elsewhere in the sentence ("... require
+    Force Majeure notice?") is its own run, with other words between, and says nothing about which document is
+    meant."""
+    ordered = sorted(names, key=lambda n: n.start)
+    runs: list[list[Name]] = []
+    for name in ordered:
+        if runs and _LINK_GAP.match(question[runs[-1][-1].end : name.start]):
+            runs[-1].append(name)
+        else:
+            runs.append([name])
+    out: list[tuple[list[Name], int]] = []
+    for run in runs:
+        first = -1
+        for index, name in enumerate(run):
+            before = question[run[index - 1].end : name.start] if index else question[max(0, name.start - 12) : name.start]
+            if _PARTY_LINK.search(before):
+                first = index
+                break
+        out.append((run, first))
+    return out
+
+
+def _refers_to_absent(question: str, names: Sequence[Name], unfound: Sequence[Name]) -> bool:
+    """True when something no document contains stands where a reference names the document or a party to it: in a
+    run of two or more names, at or after the party link, or directly before it (the title)."""
+    gone = {(n.start, n.end) for n in unfound}
+    for run, first in _references(question, names):
+        if first < 0 or len(run) < 2:
+            continue
+        if any((n.start, n.end) in gone for n in run[max(0, first - 1) :]):
+            return True
+    return False
+
+
+def _refers_to(question: str, names: Sequence[Name], matched: Iterable[tuple[str, ...]]) -> bool:
+    """True when two of the matched names stand in one reference with a party link."""
+    wanted = set(matched)
+    return any(
+        first >= 0 and len({n.tokens for n in run} & wanted) >= 2 for run, first in _references(question, names)
+    )
+
+
 def _resolved(question: str, documents: Sequence[Candidate], matched: dict) -> Resolution:
     whole = {
         (name.start, name.end): name
@@ -270,6 +322,7 @@ def resolve(
     matched: dict[str, list[tuple[Name, int]]] = {}
     found: list[tuple[Name, set[str]]] = []  # name -> every candidate that has it at all
     missing: list[Name] = []
+    read: list[Name] = []  # every name as finally read, found or not
     pending = list(names)
     while pending:
         name = pending.pop(0)
@@ -288,6 +341,7 @@ def resolve(
         if name.parts() and not any(_contains(c.identity, name.tokens) for c in candidates) and not anywhere(name.tokens):
             pending[:0] = name.parts()
             continue
+        read.append(name)
         if not everywhere:
             missing.append(name)
             continue
@@ -295,16 +349,19 @@ def resolve(
         for key in identified:
             scores[key] = scores.get(key, 0.0) + math.log1p(total / len(identified))
             matched.setdefault(key, []).append((name, length))
-    # A name of several words that nothing contains: the user means something that
-    # is not here. Alone it may be a turn of phrase; beside another it is not.
+    # A name of several words that nothing contains, standing where the question
+    # names the document or a party to it: the user means something that is not
+    # here. Anywhere else it is a turn of phrase.
     unfound = [n for n in missing if len(n.tokens) >= 2 or n.all_caps]
-    if unfound and (found or len(unfound) >= 2):
+    if unfound and _refers_to_absent(question, read, unfound):
         return Resolution("unknown", reason="a named item is in no searchable document")
     if not scores:
         return Resolution("none", reason="no document's name or opening has these names")
     by_key = {c.key: c for c in candidates}
     several = _several(scores, matched)
     if several == "ambiguous":
+        if not _refers_to(question, read, (name.tokens for hits in matched.values() for name, _length in hits)):
+            return Resolution("none", reason="shared words, not a reference to one document")
         return Resolution("ambiguous", reason="more than one document fits a name equally")
     if several:
         if any(not (holding & set(several)) for _name_, holding in found):
@@ -318,7 +375,7 @@ def resolve(
         return Resolution("none", reason="only one name points to a document")
     if len(top) > 1:
         same = {frozenset(name.tokens for name, _length in matched[key]) for key in top}
-        if len(same) == 1:
+        if len(same) == 1 and _refers_to(question, read, next(iter(same))):
             return Resolution("ambiguous", reason=f"{len(top)} documents fit equally")
         return Resolution("none", reason="the question names several documents")
     key = top[0]
@@ -412,6 +469,108 @@ def identity_passages(engine: Engine, version_ids: Sequence[str]) -> dict[str, s
             )
         out[version] = chosen
     return out
+
+
+_TAG = re.compile(r"\[[^\[\]]*#[^\[\]]*\]")
+_FILE_NAME = re.compile(r"\S+\.(?:pdf|docx?|xlsx?|pptx?|txt|md|html?|csv|eml)\b", re.I)
+#: A name ending in one of these is a title or a section, not a party.
+_NOT_PARTY_ENDINGS = frozenset(
+    "agreement agreements contract contracts section article clause law act date term document appendix exhibit "
+    "schedule state".split()
+)
+#: Written straight before a word that describes an organisation or a place, not a party.
+_DESCRIBES = re.compile(r"(?:\b(?:a|an|state of|laws of|commonwealth of)\s+)$", re.I)
+#: What follows a party where a document introduces it.
+_INTRODUCES = re.compile(
+    r"^[\s,.]*(?:\(|(?:inc|incorporated|llc|l\.l\.c|ltd|limited|corp|corporation|company|plc|gmbh|llp|lp|s\.a|s\.p\.a|"
+    r"n\.v|b\.v|ag|pte)\b|(?:an?|the)\s+(?:[\w-]+\s+){0,4}(?:corporation|company|partnership|individual|entity|llc|"
+    r"trust|bank|association)\b)",
+    re.I,
+)
+_SUFFIX_WORDS = frozenset(
+    "inc incorporated llc ltd limited corp corporation company plc gmbh llp lp ag pte holdings".split()
+)
+
+
+def _stated_names(answer: str) -> list[tuple[list[str], int]]:
+    """Capitalised names an answer states, as `(words, end offset)`, split at "and", "&", "of" and commas.
+    Citation tags and file names are blanked, keeping offsets."""
+    text_ = _TAG.sub(lambda m: " " * len(m.group(0)), answer)
+    text_ = _FILE_NAME.sub(lambda m: " " * len(m.group(0)), text_)
+    out: list[tuple[list[str], int]] = []
+    run: list[str] = []
+    end = 0
+
+    def flush() -> None:
+        while run and run[0].casefold().rstrip(".") in _FUNCTION_WORDS | _JOINERS:
+            run.pop(0)
+        if run:
+            out.append((list(run), end))
+        run.clear()
+
+    for match in _PIECE.finditer(text_):
+        word = match.group()
+        if "\n" in text_[end : match.start()]:
+            flush()
+        if word[:1].isupper() and word.casefold().rstrip(".") not in _FUNCTION_WORDS:
+            run.append(word)
+            end = match.end()
+        elif word == "," and run:
+            following = text_[match.end() :].lstrip()[:12].split(" ")[0].strip(".,()").casefold()
+            if following.replace(".", "") not in _SUFFIX_WORDS:  # "Acme, Inc." stays one name
+                flush()
+        else:
+            flush()
+    flush()
+    return out
+
+
+def _introduced_as_party(words: Sequence[str], passage: str) -> bool:
+    """True when `passage` names `words` where it introduces who it is between."""
+    tokens = normalise(" ".join(words))
+    if not tokens or tokens[-1] in _NOT_PARTY_ENDINGS:
+        return False
+    flat = unicodedata.normalize("NFKC", " ".join(passage.split()))
+    pattern = r"(?<![^\W_])" + r"[\W_]*".join(re.escape(t) for t in tokens) + r"(?![^\W_])"
+    named = tokens[-1] in _SUFFIX_WORDS and len(tokens) >= 2
+    for match in re.finditer(pattern, flat, re.I):
+        if _DESCRIBES.search(flat[: match.start()]):
+            continue
+        if named or _INTRODUCES.match(flat[match.end() :]):
+            return True
+    return False
+
+
+def _written_in(words: Sequence[str], passages: Iterable[str]) -> bool:
+    needle = " " + " ".join(normalise(" ".join(words))) + " "
+    return any(needle in " " + " ".join(normalise(p)) + " " for p in passages)
+
+
+def cite_party_names(
+    answer: str, cited_texts: Sequence[str], passages: Sequence[tuple[str, str]],
+) -> tuple[str, list[str]]:
+    """Give each party name the answer states a citation of a passage naming it.
+
+    `passages` are `(citation label, text)` of the party passages the model was given from documents the answer
+    already cites. Where the answer states a name that no cited passage contains and one of them introduces that
+    name as a party, its label is added at the end of that line. Nothing else in the answer changes, no label is
+    invented, and a name no passage introduces is left as it is. Returns `(answer, labels added)`."""
+    support = list(cited_texts)
+    insert: list[tuple[int, str]] = []
+    added: list[str] = []
+    for words, end in _stated_names(answer):
+        if _written_in(words, support):
+            continue
+        for label, passage in passages:
+            if _introduced_as_party(words, passage):
+                support.append(passage)
+                added.append(label)
+                line_end = answer.find("\n", end)
+                insert.append((len(answer.rstrip()) if line_end < 0 else len(answer[:line_end].rstrip()), label))
+                break
+    for position, label in sorted(insert, key=lambda x: x[0], reverse=True):
+        answer = f"{answer[:position]} {label}{answer[position:]}"
+    return answer, added
 
 
 def versions_of(engine: Engine, chunk_ids: Sequence[str]) -> dict[str, str]:
