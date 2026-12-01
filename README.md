@@ -4,6 +4,7 @@ Docket is a local-first, evidence-backed work assistant. Point it at your folder
 
 ## Prerequisites
 
+- **Linux** is the verified platform for this branch. The library lock uses Unix file locking, and restore requires Linux atomic directory exchange. Windows and macOS are not verified or supported by these new operations.
 - **Python 3.12+** (`python3 --version`)
 - **[Ollama](https://ollama.com)** installed and running, with both required models pulled:
   ```bash
@@ -52,7 +53,11 @@ docket --version
 
 ## What Docket reads
 
-PDF, Word (`.docx`), Excel (`.xlsx`) and PowerPoint (`.pptx`) files. Legacy `.xls`, `.xlsm` and `.ppt` files are not supported. Spreadsheets are indexed row by row with their headers, and with the fiscal-year label, units and notes the workbook itself states, so questions like "What was July revenue in FY2025-26?" can find the right sheet.
+PDF, Word (`.docx`), Excel (`.xlsx`), PowerPoint (`.pptx`), plain text (`.txt`), Markdown (`.md`), CSV, saved HTML (`.html`, `.htm`) and email snapshots (`.eml`, `.mbox`). Legacy `.doc`, `.xls`, `.xlsm`, `.ppt`, Outlook `.msg`, images and recordings are not supported.
+
+Text and Markdown citations identify lines and headings. CSV keeps cell strings, leading zeros and quoted newlines, with record and column locators. HTML keeps visible text and link text, strips active content and fetches nothing. Spreadsheets retain row headers, fiscal-year labels, units and stated notes.
+
+Email citations identify the message, its stored version and body location. Plain text is preferred over HTML. Attachments are listed but never opened or extracted. Email reads a copied snapshot and never changes a mailbox. The default limit is 64 MiB per file and 1,000 messages: larger files are refused, and message overflow imports the first 1,000 with a **partial mailbox** notice. Original bytes stay unchanged in the evidence store.
 
 ## Interactive mode
 
@@ -114,8 +119,9 @@ By default, Docket stores its local index and data under `~/.local/share/docket`
 
 ## How answers behave
 
+- The full-screen UI shows **Searching...** immediately, before model work starts, then reports the current phase. This is progress reporting; answer text is not streamed.
 - Every answer cites the passages it used, like `[report.pdf #a1b2c3d4]`. If the evidence doesn't contain the answer, Docket says `I don't know based on the available evidence.` instead of guessing.
-- Answers can take 10–20 seconds, because the local model reasons before it answers. `DOCKET_ANSWER_THINK=false` makes them much faster (a few seconds) at the cost of some correct answers on harder questions.
+- Answer time depends on the local model, question and available resources. Thinking is on by default. `DOCKET_ANSWER_THINK=false` can reduce latency at the cost of correct answers on harder questions.
 - Naming a file explicitly, like `in Revenue-FY2024-25.xlsx`, restricts the search to that file. Topical words alone never do.
 - If a question doesn't say which fiscal year and several workbooks hold different values, Docket answers for each year (with units and source) and asks which one you meant.
 - Arithmetic across many rows (totals, averages, percentage changes) is done by the language model and is the weakest area: check those figures against the cited rows.
@@ -125,7 +131,7 @@ By default, Docket stores its local index and data under `~/.local/share/docket`
 A newer Docket upgrades its database automatically the first time it opens it, and an older Docket can no longer query or ingest against the upgraded database. **Back up your data directory before the first run after an upgrade:**
 
 ```bash
-cp -a ~/.local/share/docket ~/docket-backup        # or wherever DOCKET_DATA_DIR points
+docket backup ~/docket-backup-before-upgrade.zip
 git pull                         # or check out the branch or tag you want, from the repository root
 pipx install --force ./backend
 ```
@@ -157,10 +163,77 @@ All settings are environment variables with a `DOCKET_` prefix:
 | `DOCKET_QUERY_SCOPE_ENABLED` | `true` | restrict search when a file is named explicitly |
 | `DOCKET_QUERY_AMBIGUITY_ENABLED` | `true` | answer for each fiscal year when the question doesn't say which |
 | `DOCKET_EMBED_TOKENIZER` | `Qwen/Qwen3-Embedding-0.6B` | `heuristic` skips the tokenizer download |
+| `DOCKET_FEEDBACK_ENABLED` | `false` | opt in to private answer ratings and corrections |
+| `DOCKET_MAIL_MAX_BYTES` | `67108864` | refuse email files larger than this many bytes |
+| `DOCKET_MAIL_MAX_MESSAGES` | `1000` | first-message limit per mailbox, with a partial-import notice |
+
+## Check your setup
+
+```bash
+docket doctor
+```
+
+Doctor checks permissions, disk space, installed model names, index compatibility, database revision, terminal/display availability and the writer lock. It lists local Ollama models without loading one. Each failure includes a suggested fix; only blocking problems give a non-zero exit code.
+
+## Back up and restore
+
+```bash
+docket backup /path/outside-library/snapshot.zip
+DOCKET_DATA_DIR=/path/to/new-library docket restore /path/outside-library/snapshot.zip
+```
+
+Backup includes a consistent SQLite snapshot, search vectors, stored originals and manifests, preferences and private feedback. Omit the destination for a dated directory beside the library. Checksums and library checks run before publication. Backups contain private document content; keep them private.
+
+Restore verifies the snapshot before swapping it into place. A non-empty destination is refused unless you add `--force`. The previous library stays as a dated side copy, and a failed post-restore check rolls the swap back. Restart other Docket windows after restoring. Original user documents are never changed.
+
+## Remove retained library data
+
+Disconnect a folder in the Sources view first. Purge then explains what it will remove and asks for confirmation:
+
+```bash
+docket sources purge "Project notes"
+docket library clean          # preview only
+docket library clean --apply  # apply retention and trash cleanup
+```
+
+Purge removes stored passages, versions and index entries, retaining job history. Unshared stored originals enter trash; originals still referenced by another source remain. `--yes` skips the purge confirmation. Cleanup removes expired or pending library data and trash past its grace period. It does not automatically purge every disconnected source. Original user files are never deleted.
+
+## Use another local AI client
+
+```bash
+docket mcp --help
+```
+
+`docket mcp` serves read-only MCP over standard input/output; its help includes a client configuration example. It exposes scoped lexical search, verbatim passage reading and active-source listing. It calls no model, starts no ingestion and takes no writer lock. Empty scopes stay empty; revoked evidence disappears. Passage text is marked as untrusted document content. Use a local client if the documents must remain local; Docket cannot control where a client sends returned passages.
+
+## Private feedback
+
+Enable capture explicitly when starting the full-screen UI:
+
+```bash
+DOCKET_FEEDBACK_ENABLED=true docket
+```
+
+Press **F9** on an answer to mark it good or not good and optionally enter a one-line correction. The question, answer, cited passage IDs and versions stay in the private `feedback/` folder in the data directory. Feedback is never logged or used for training.
+
+Review a saved item against its cited evidence, then export a draft:
+
+```bash
+docket feedback review ITEM_ID --expected "Checked fact" --span "A verbatim quote of 20 to 60 characters"
+docket feedback export --gold-draft --out /path/to/new-private-draft.yaml
+```
+
+Only explicitly reviewed captures are exported. The export masks common sensitive patterns and remains **DRAFT**, with `reviewed: false`; unavailable evidence is skipped. Recheck quotes against a sanitized corpus before accepting a case. Pattern masking is not complete anonymisation.
+
+## Multiple Docket windows
+
+One process at a time may update a data directory. A second writer waits up to five seconds, then identifies the owning process, start time and operation. The full-screen UI says **Another Docket window is updating the library**. Questions, evidence views and source listing stay outside the writer lock. A crashed writer releases its OS lock automatically.
 
 ## Measuring accuracy
 
 `docket eval` runs a set of gold questions against a corpus and reports accuracy, retrieval recall and wrongful abstentions. Two public gold sets, a design-document set and a synthetic spreadsheet-heavy set, ship in [`evals/suites/`](evals/suites/README.md), together with the commands and the recorded results.
+
+New question results and eval question records include optional `latency_by_phase` values in seconds: scope resolution, rewrite, search, evidence resolution, prompt assembly, generation and citation validation. Skipped phases are zero; `overhead` accounts for unclassified work, and enabled computation can add `compute`. Query results also expose `latency_s`. Eval total latency includes a little runner overhead. Older run files still load without phase values.
 
 ## Desktop app
 
