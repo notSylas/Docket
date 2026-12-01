@@ -108,7 +108,7 @@ from docket.core.db.engine import get_session_factory
 from docket.infra.evidence.store import ContentAddressedStore
 from docket.infra.evidence.workbook_reader import WorkbookReader
 from docket.infra.parsing.tokens import get_token_counter
-from docket.services.documents import kag as kag_graph, routing
+from docket.services.documents import identity_first, kag as kag_graph, routing
 from docket.services.documents.layer import flag as flag_on
 from docket.infra.retrieval.hybrid import hybrid_search
 from docket.infra.retrieval.id_followup import followup_chunk_ids
@@ -121,6 +121,16 @@ logger = logging.getLogger(__name__)
 SOURCE_UNAVAILABLE_MESSAGE = (
     "A file you named is not available to search (it was removed, replaced by a newer "
     "version, or is not ready), so no other file was searched."
+)
+
+# Identity-first retrieval (flag value "first"): constant text that names nothing, so it cannot reveal whether a
+# document exists outside what the caller may search.
+UNKNOWN_DOCUMENT_MESSAGE = (
+    "Your question names a document or party that none of the documents available to this question mentions, "
+    "so no other document was searched."
+)
+AMBIGUOUS_DOCUMENT_MESSAGE = (
+    "More than one document fits the name in your question. Select the document you mean and ask again."
 )
 
 # M-B4: refusals for a multi-file question whose answer context cannot hold every file the question names. Neither
@@ -386,7 +396,7 @@ class QueryService:
             return None
         files = load_eligible_files(self._engine)
         # E1b (verbatim full file name, punctuation-safe) only with the M-B1 flag on: flag off is unchanged.
-        verbatim = flag_on(getattr(self._settings, "doc_identity_routing", "off"))
+        verbatim = flag_on(getattr(self._settings, "doc_identity_routing", "off")) or self._identity_first_on()
         signals = extract_signals(question, files, verbatim_names=verbatim)
         if not signals.scoped and standalone:
             alt = extract_signals(standalone, files, verbatim_names=verbatim)
@@ -937,8 +947,23 @@ class QueryService:
                 question, QueryMode.FAST, boundary, standalone, signals, TOO_MANY_SOURCES_MESSAGE,
                 AbstentionReason.CONTEXT_BUDGET_EXCEEDED, "more files were named than the answer can cover",
             )
-        doc_layer = self._get_doc_layer()
+        # Identity-first: only when nothing more explicit (a named file, a multi-file requirement) decides.
+        identity = None
+        if not named_ids and not required:
+            identity = self._identify(question, standalone, scope_ids, boundary)
+        if identity is not None and identity.status != "resolved":
+            return self._refuse_identity(question, QueryMode.FAST, boundary, standalone, identity)
+        doc_layer = self._get_doc_layer() if identity is None else None
         doc_info: dict[str, Any] = {}
+        if identity is not None:
+            # Narrow to the named documents: same filters, same grants, smaller set.
+            scope_ids = list(identity.version_ids)
+            scoped_to = list(identity.file_names)
+            if len(identity.groups) >= 2:
+                required = list(identity.groups)
+            if scope_sink is not None:
+                scope_sink["ids"] = list(scope_ids)
+            doc_info["identity_first"] = {"status": "resolved", "version_ids": list(scope_ids)}
         route_decision = None
         if doc_layer is not None and not named_ids:
             with phase("doc_route"):
@@ -961,8 +986,13 @@ class QueryService:
                 )
         search_scope = scope_ids
         with phase("search"):
-            ranked_chunks = self._hybrid(question, standalone, scope_ids)
-            ranked_chunks = self._ensure_named_coverage(question, standalone, ranked_chunks, signals, boundary)
+            if identity is None:
+                ranked_chunks = self._hybrid(question, standalone, scope_ids)
+                ranked_chunks = self._ensure_named_coverage(question, standalone, ranked_chunks, signals, boundary)
+            else:
+                ranked_chunks = self._identity_search(identity)
+        if self._identity_first_on() and not named_ids and ranked_chunks:
+            ranked_chunks = self._add_identity_passages(question, ranked_chunks, identity, doc_info)
         identity_on = doc_layer is not None and doc_layer.identity_on and not named_ids
         extra_scope = (
             doc_layer.routed_scope(route_decision, scope_ids)
@@ -991,9 +1021,9 @@ class QueryService:
             ranked_chunks = list(ranked_chunks) + added
             doc_info["added_chunks"] = len(added)
         kag_plan = None
-        if not named_ids and ranked_chunks and self._kag_on():
+        if not named_ids and identity is None and ranked_chunks and self._kag_on():
             ranked_chunks, kag_plan = self._kag_scope(question, standalone, scope_ids, ranked_chunks, doc_info)
-        if not ranked_chunks and named_ids:
+        if not ranked_chunks and (named_ids or identity is not None):
             # The named file yields nothing retrievable: say so; never widen the
             # search to other files behind the user's back.
             names = ", ".join(scoped_to or [])
@@ -1124,6 +1154,100 @@ class QueryService:
             "ambiguity": ambiguity.to_dict() if ambiguity is not None else None,
             "compute": compute_record,
         })
+
+    # -- identity-first retrieval (doc_identity_routing = "first", default off) ----
+
+    def _identity_first_on(self) -> bool:
+        return str(getattr(self._settings, "doc_identity_routing", "off")).lower() == "first"
+
+    def _identify(
+        self, question: str, standalone: str | None, scope_ids: list[str] | None, boundary: ResolvedScope | None,
+    ) -> identity_first.Resolution | None:
+        """The documents the question names, or a refusal. None when the flag is off, no document is clearly named,
+        or anything fails: the caller then searches exactly as without it. Only the versions in `scope_ids` (else
+        every eligible one) are candidates, so a result can narrow the scope and never widen it."""
+        if not self._identity_first_on():
+            return None
+        try:
+            with phase("doc_identity"):
+                found = identity_first.resolve_in_library(self._engine, question, scope_ids)
+                if found.status == "none" and standalone:
+                    found = identity_first.resolve_in_library(self._engine, standalone, scope_ids)
+        except Exception:  # noqa: BLE001
+            logger.warning("document identity resolution failed; searching as usual", exc_info=True)
+            return None
+        if scope_ids is not None and not set(found.version_ids) <= set(scope_ids):
+            logger.warning("document identity resolution left the scope; ignored")
+            return None
+        if found.status == "unknown" and boundary is not None and boundary.kind == ScopeKind.DOCUMENTS:
+            # The user picked the documents by hand: that selection says which documents the question is about.
+            return None
+        return None if found.status == "none" else found
+
+    def _refuse_identity(
+        self, question: str, mode: QueryMode, boundary: ResolvedScope | None, standalone: str | None,
+        found: identity_first.Resolution,
+    ) -> QueryResult:
+        """No search, no model call, a closed abstention code and a message that names nothing."""
+        ambiguous = found.status == "ambiguous"
+        return QueryResult(
+            question=question,
+            answer=AMBIGUOUS_DOCUMENT_MESSAGE if ambiguous else UNKNOWN_DOCUMENT_MESSAGE,
+            citations=[],
+            abstained=True,
+            validation_warnings=[found.reason],
+            mode=mode.value,
+            standalone_query=standalone,
+            scope_label=boundary.label if boundary is not None else None,
+            scope_file_count=boundary.file_count if boundary is not None else None,
+            abstention_reason=(
+                AbstentionReason.NO_EVIDENCE if ambiguous else AbstentionReason.SOURCE_UNAVAILABLE
+            ).value,
+            doc_layer={"identity_first": {"status": found.status}},
+        )
+
+    def _identity_search(self, identity: identity_first.Resolution) -> list:
+        """Search inside the named documents for the question without their names. With several documents each
+        gets its own search, interleaved by rank, so one document cannot crowd out another."""
+        if len(identity.groups) == 1:
+            return self._hybrid(identity.query, None, list(identity.groups[0]))
+        each = max(2, max(self._top_k, 1) // len(identity.groups))
+        per_document = [self._hybrid(identity.query, None, list(g), top_k=each) for g in identity.groups]
+        return [ranked[i] for i in range(each) for ranked in per_document if i < len(ranked)]
+
+    def _add_identity_passages(
+        self, question: str, ranked: list, identity: identity_first.Resolution | None, doc_info: dict[str, Any],
+    ) -> list:
+        """Add the passage saying who a document is between.
+
+        Named documents: always, directly after the best passage of each, so budget fitting keeps it. A question
+        that names none but asks who the parties are: one for each retrieved document, after every retrieved
+        passage in rank order, so budget fitting drops these first and never a retrieved one. Only versions already
+        inside the search scope are read. Any failure leaves `ranked` unchanged."""
+        from docket.infra.retrieval.hybrid import RankedChunk
+
+        try:
+            if identity is not None:
+                versions = list(identity.version_ids)
+            elif identity_first.asks_parties(question):
+                of = identity_first.versions_of(self._engine, [rc.chunk_id for rc in ranked])
+                versions = list(dict.fromkeys(of[rc.chunk_id] for rc in ranked if rc.chunk_id in of))
+            else:
+                return ranked
+            passages = identity_first.identity_passages(self._engine, versions)
+        except Exception:  # noqa: BLE001
+            logger.warning("identity passages unavailable; evidence unchanged", exc_info=True)
+            return ranked
+        have = {rc.chunk_id for rc in ranked}
+        extra = [
+            RankedChunk(chunk_id=passages[v], score=0.0)
+            for v in versions if v in passages and passages[v] not in have
+        ]
+        if not extra:
+            return ranked
+        doc_info.setdefault("identity_first", {"status": "none"})["identity_passages"] = len(extra)
+        head = len(identity.groups) if identity is not None else len(ranked)
+        return list(ranked[:head]) + extra + list(ranked[head:])
 
     def _kag_on(self) -> bool:
         return str(getattr(self._settings, "kag_scoping", "off")).lower() in ("on", "1", "true", "yes")
@@ -1699,6 +1823,20 @@ class QueryService:
                 warning="the named file is outside the selected scope",
             )
         required = self._required_groups(signals, boundary)
+        identity = None
+        if not run.scope_ids and not required:
+            identity = self._identify(question, standalone, effective, boundary)
+        if identity is not None:
+            if identity.status != "resolved":
+                run.extra_queries = []
+                return self._refuse_identity(question, QueryMode.AGENT, boundary, standalone, identity)
+            # Every search and read of this run stays inside the named documents.
+            effective = list(identity.version_ids)
+            run.scope_ids = list(identity.version_ids)
+            run.extra_queries = [identity.query]
+            scoped_to = list(identity.file_names)
+            if len(identity.groups) >= 2:
+                required = list(identity.groups)
         if len(required) > max(self._top_k, 1):
             run.extra_queries = []
             run.scope_ids = []
@@ -1714,6 +1852,9 @@ class QueryService:
             if boundary is not None and boundary.version_ids is not None
             else None
         )
+
+        if identity is not None:
+            run.boundary_ids = list(identity.version_ids)
 
         with phase("prompt_assembly"):
             system_prompt = AGENT_SYSTEM_PROMPT_WITH_HISTORY if history else AGENT_SYSTEM_PROMPT
@@ -1755,6 +1896,8 @@ class QueryService:
         if boundary is not None and boundary.version_ids is not None:
             # Belt and braces: the tools already refuse out-of-scope reads.
             resolved = [c for c in resolved if boundary.contains(c.evidence_version_id)]
+        if identity is not None:
+            resolved = [c for c in resolved if c.evidence_version_id in identity.version_ids]
         regenerated: tuple[str, str] | None = None
         if required:
             # M-B4: the agent's evidence must represent every named file; add what it never read, rewrite the answer

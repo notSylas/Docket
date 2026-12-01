@@ -258,6 +258,11 @@ class Settings(BaseSettings):
     # no clause retrieval. (M-B2: a question that names an unavailable file next to an available one is now
     # refused with SOURCE_UNAVAILABLE for ANY flag value, see services/query/service.py `_named_source_gap`.)
     # Not for production use until independently validated (see evals/suites/experiments/mb1b_report.md).
+    # "first" (EXPERIMENTAL) is identity-first retrieval, separate from "on": when the question names documents the
+    # caller may search (title plus party), search only inside them with the names removed from the search query and
+    # send each one's party passage; refuse a named document that is absent or ambiguous; for library-wide questions
+    # that ask who the parties are, add retrieved documents' party passages. Needs no document layer or re-chunking.
+    # See services/documents/identity_first.py.
     doc_identity_routing: str = "off"
 
     # Re-bracket citation labels the model copied without brackets (env
