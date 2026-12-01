@@ -1,0 +1,292 @@
+"""The flagged table path through the real `QueryService.ask`: real FTS5, LanceDB
+and structured records, a scripted model."""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+from types import SimpleNamespace
+
+import pytest
+from sqlalchemy import select
+
+from docket.core.config import Settings
+from docket.core.db.models import EvidenceVersion, VersionStatus
+from docket.infra.evidence.structure_store import delete_structures
+from docket.infra.inference.gateway import FakeInferenceGateway
+from docket.infra.retrieval.resolver import EvidenceResolver
+from docket.prompts.query import TABLE_PLAN_SYSTEM_PROMPT
+from docket.services.query.classifier import QueryMode
+from docket.services.query.scope import QueryScope
+from docket.services.query.service import QueryService
+from docket.services.tables.engine import TableEngine
+from docket.services.tables.errors import Refusal
+from docket.services.tables.plan import parse_plan
+from docket.services.tables.question import check_plan
+
+ORDERS = [
+    ["Order", "Region", "Status", "Units", "Amount (GBP)"],
+    ["O-1001", "North", "open", "5", "1,250.50"],
+    ["O-1002", "North", "closed", "3", "300.25"],
+    ["O-1003", "South", "closed", "0", "99.99"],
+    ["O-1004", "South", "open", "7", "45.00"],
+]
+
+
+class Scripted(FakeInferenceGateway):
+    """Answers planner calls with `plan`; every other call with a fixed text."""
+
+    def __init__(self):
+        super().__init__(canned_response="Ordinary answer.")
+        self.plan: object = {"operation": "none"}
+
+    def generate(self, *, system: str, prompt: str, **opts) -> str:
+        self.generate_calls.append({"system": system, "prompt": prompt, **opts})
+        if system == TABLE_PLAN_SYSTEM_PROMPT:
+            if isinstance(self.plan, Exception):
+                raise self.plan
+            if callable(self.plan):
+                return json.dumps(self.plan(prompt))
+            return self.plan if isinstance(self.plan, str) else json.dumps(self.plan)
+        return self.canned_response
+
+    def planner_calls(self) -> list[dict]:
+        return [c for c in self.generate_calls if c["system"] == TABLE_PLAN_SYSTEM_PROMPT]
+
+
+def _write(path, rows) -> None:
+    with open(path, "w", newline="", encoding="utf-8") as stream:
+        csv.writer(stream).writerows(rows)
+
+
+@pytest.fixture()
+def fx(env: SimpleNamespace, monkeypatch, tmp_path):
+    monkeypatch.setattr(env.pipeline, "_settings", Settings(structured_evidence=True))
+    _write(env.folder / "orders.csv", ORDERS)
+    store = env.pipeline._evidence_manager.store
+
+    def ingest() -> dict[str, str]:
+        result = env.pipeline.run_ingestion_for_source(env.source.id)
+        assert result.files_failed == 0
+        with env.session_factory() as session:
+            return {
+                v.file_path.rsplit("/", 1)[-1]: v.id for v in session.execute(
+                    select(EvidenceVersion).where(EvidenceVersion.status == VersionStatus.READY)).scalars()
+            }
+
+    gateway = Scripted()
+
+    def service(**overrides) -> QueryService:
+        settings = Settings(**{"table_query_enabled": True, "data_dir": tmp_path, **overrides})
+        assert settings.evidence_store_path == store.root
+        return QueryService(
+            engine=env.session_factory.kw["bind"], table=env.vector.table, gateway=gateway,
+            resolver=EvidenceResolver(env.session_factory), top_k=12, settings=settings,
+        )
+
+    versions = ingest()
+    table = TableEngine(env.session_factory, store).records(versions.values())
+    return SimpleNamespace(env=env, gw=gateway, service=service, ingest=ingest, versions=versions, store=store,
+                           record=table[versions["orders.csv"]])
+
+
+def f(column, value, op="eq"):
+    return {"column": column, "op": op, "value": value}
+
+
+def plan(operation="sum", table="T1", **rest):
+    if operation == "sum" and "column" not in rest:
+        rest["column"] = "Amount (GBP)"
+    return {"operation": operation, "table": table, **rest}
+
+
+def ask(fx, question, scope=None, mode=QueryMode.FAST, **settings):
+    return fx.service(**settings).ask(question, mode=mode, scope=scope)
+
+
+# -- answered ------------------------------------------------------------------------
+
+
+def test_a_computed_answer_is_cited_recorded_and_not_written_by_the_model(fx):
+    fx.gw.plan = plan(filters=[f("Region", "North")])
+    result = ask(fx, "What is the total Amount (GBP) for the North region?")
+
+    assert not result.abstained and result.table_query["status"] == "answered"
+    assert "Sum of Amount (GBP) over 2 rows where Region is North: 1,550.75 GBP" in result.answer
+    assert result.table_query["result"] == "1550.75" and result.table_query["verification"] == "verified"
+    assert [o["original"] for o in result.table_query["operands"]] == ["1,250.50", "300.25"]
+    assert [c["system"] for c in fx.gw.generate_calls] == [TABLE_PLAN_SYSTEM_PROMPT]  # no answering call
+    assert result.citations and all(c.citation_label in result.answer for c in result.citations)
+    resolved = EvidenceResolver(fx.env.session_factory).resolve_many([c.chunk_id for c in result.citations])
+    assert {"1,250.50", "300.25", "North"} <= {e.text for e in resolved}
+    assert {g.chunk_id for g in result.evidence_grants} == {c.chunk_id for c in result.citations}
+
+
+def test_the_planner_sees_headings_and_samples_and_is_deterministic(fx):
+    fx.gw.plan = plan("count", filters=[f("Status", "open")])
+    ask(fx, "How many orders are open?")
+    [call] = fx.gw.planner_calls()
+    assert 'column "Amount (GBP)"' in call["prompt"] and '"North", "South"' in call["prompt"]
+    assert call["options"]["temperature"] == 0.0 and call["think"] is False and call["format"] == "json"
+    assert "1,550.75" not in call["prompt"]
+
+
+def test_multi_step_routing_uses_the_same_table_path(fx):
+    fx.gw.plan = plan("difference", left={"filters": [f("Order", "O-1001")], "column": "Amount (GBP)"},
+                      right={"filters": [f("Order", "O-1002")], "column": "Amount (GBP)"})
+    result = ask(fx, "What is the difference between the amounts of O-1001 and O-1002?", mode=QueryMode.AGENT)
+    assert result.table_query["result"] == "950.25" and result.mode == "agent"
+
+
+def test_dollar_amounts_survive_answer_cleanup(fx):
+    _write(fx.env.folder / "usd.csv", [["Part", "Price"], ["alpha", "$100"], ["beta", "$40"]])
+    fx.ingest()
+    fx.gw.plan = plan("difference", left={"filters": [f("Part", "alpha")], "column": "Price"},
+                      right={"filters": [f("Part", "beta")], "column": "Price"})
+    result = ask(fx, "What is the difference in Price between alpha and beta in usd.csv?")
+    assert result.table_query["status"] == "answered", result.table_query
+    assert "$100" in result.answer and "$40" in result.answer and "60 USD" in result.answer
+
+
+# -- limitations and fallbacks ---------------------------------------------------------
+
+
+def test_unreliable_data_is_a_stated_limitation_with_no_model_answer(fx):
+    _write(fx.env.folder / "gaps.csv", [["Crate", "Mass"], ["c1", "4"], ["c2", ""]])
+    fx.ingest()
+    fx.gw.plan = plan(column="Mass")
+    result = ask(fx, "What is the total Mass in gaps.csv?")
+    assert result.abstained and result.abstention_reason == "INSUFFICIENT_SUPPORT"
+    assert result.table_query["status"] == "limitation"
+    assert result.table_query["refusal"]["code"] == "missing_values"
+    assert "did not calculate" in result.answer and not result.citations
+    assert len(fx.gw.generate_calls) == 1
+
+
+@pytest.mark.parametrize(("question", "proposed", "code"), [
+    ("What is the total Amount (GBP) for the North region?", plan(), "plan_mismatch"),  # condition dropped
+    ("What is the total Amount (GBP)?", plan(filters=[f("Region", "North")]), "plan_mismatch"),  # made up
+    ("What is the total Amount (GBP) for open orders in the North region?",
+     plan(filters=[f("Region", "North")]), "plan_mismatch"),
+    ("What is the total Amount (GBP) for orders not in the North region?",
+     plan(filters=[f("Region", "North")]), "plan_mismatch"),
+    ("What is the total Units of orders with Amount (GBP) over 100?",
+     plan(column="Units", filters=[f("Amount (GBP)", "100")]), "plan_mismatch"),
+    ("What is the total Units of orders with Amount (GBP) under 100?",
+     plan(column="Units", filters=[f("Amount (GBP)", "100", "gt")]), "plan_mismatch"),
+    ("What is the lowest Amount (GBP)?", plan("max", column="Amount (GBP)"), "plan_mismatch"),
+    ("What is the average Units?", plan(column="Units"), "plan_mismatch"),
+    ("What is the total Amount in USD?", plan(), "plan_mismatch"),
+    ("What is the median Units?", plan("average", column="Units"), "unsupported"),
+    ("What are the total Units in 2031?", plan(column="Units"), "plan_mismatch"),
+    ("What is the total Amount (GBP)?", {"operation": "none"}, "unsupported"),
+    ("What is the total Amount (GBP)?", "SELECT SUM(amount) FROM orders", "invalid_plan"),
+    ("What is the total Amount (GBP)?", {**plan(), "result": "999"}, "invalid_plan"),
+    ("What is the total Amount (GBP)?", plan(table="T9"), "unknown_table"),
+    ("What is the total Price?", plan(column="Price"), "unknown_column"),
+    ("What is the Amount (GBP) of order O-9999?",
+     plan("lookup", filters=[f("Order", "O-9999")], columns=["Amount (GBP)"]), "no_matching_row"),
+])
+def test_a_doubtful_plan_falls_back_to_the_ordinary_answer(fx, question, proposed, code):
+    fx.gw.plan = proposed
+    result = ask(fx, question)
+    assert result.table_query["status"] == "fallback", result.table_query
+    assert result.table_query["refusal"]["code"] == code
+    assert "result" not in result.table_query and "Computed by Docket" not in result.answer
+    assert len(fx.gw.generate_calls) >= 2  # the ordinary path answered
+
+
+def test_a_planner_failure_never_fails_the_question(fx):
+    fx.gw.plan = RuntimeError("model gone")
+    result = ask(fx, "What is the total Amount (GBP)?")
+    assert result.table_query["status"] == "fallback" and result.answer
+
+
+def test_two_tables_that_could_answer_need_the_file_to_be_named(fx):
+    _write(fx.env.folder / "returns.csv", [ORDERS[0], ["R-1", "North", "open", "1", "5.00"]])
+    versions = fx.ingest()
+
+    def picking(name):
+        """A planner that chooses the table of file `name`."""
+        def reply(prompt):
+            return plan(table=re.search(rf'(T\d+): file "{name}"', prompt).group(1))
+        return reply
+
+    fx.gw.plan = picking("returns.csv")
+    unclear = ask(fx, "What is the total Amount (GBP)?")
+    assert unclear.table_query["refusal"]["code"] == "ambiguous_table" and unclear.abstained
+
+    named = ask(fx, "What is the total Amount (GBP) in returns.csv?")
+    assert named.table_query["status"] == "answered" and named.table_query["result"] == "5.00"
+    assert named.table_query["table"]["evidence_version_id"] == versions["returns.csv"]
+
+    fx.gw.plan = picking("orders.csv")  # the other file than the one named
+    wrong = ask(fx, "What is the total Amount (GBP) in returns.csv?")
+    assert wrong.table_query["status"] != "answered"
+
+
+# -- scope, flags, compatibility ---------------------------------------------------------
+
+
+def test_only_tables_inside_the_selected_scope_are_offered_or_computed(fx):
+    _write(fx.env.folder / "secret.csv", [["Order", "Salary"], ["S-1", "90000"]])
+    versions = fx.ingest()
+    from docket.services.sources.documents import document_id_for
+
+    with fx.env.session_factory() as session:
+        row = session.get(EvidenceVersion, versions["orders.csv"])
+        selected = QueryScope.for_documents([document_id_for(row.source_id, row.file_path)])
+    fx.gw.plan = plan(column="Salary")
+    result = ask(fx, "What is the total Salary?", scope=selected)
+    assert "secret.csv" not in fx.gw.planner_calls()[0]["prompt"]
+    assert result.table_query["status"] == "fallback" and "90000" not in result.answer.replace(",", "")
+
+    fx.env.source_manager.deactivate_source(fx.env.source.id)
+    before = len(fx.gw.planner_calls())
+    gone = ask(fx, "What is the total Amount (GBP)?")
+    assert gone.table_query is None and len(fx.gw.planner_calls()) == before
+
+
+def test_off_by_default_and_off_changes_nothing(fx):
+    assert Settings().table_query_enabled is False
+    fx.gw.plan = plan()
+    result = ask(fx, "What is the total Amount (GBP)?", table_query_enabled=False)
+    assert result.table_query is None and not fx.gw.planner_calls()
+
+
+def test_no_planner_call_without_a_structured_table_or_in_a_follow_up(fx):
+    from docket.services.query.conversation import ConversationTurn
+
+    fx.service().ask("And the total?", mode=QueryMode.FAST,
+                     history=[ConversationTurn(question="q", answer="a")])
+    assert not fx.gw.planner_calls()
+
+    delete_structures(fx.store, list(fx.versions.values()))
+    result = ask(fx, "What is the total Amount (GBP)?")
+    assert result.table_query is None and not fx.gw.planner_calls()
+
+
+@pytest.mark.parametrize(("question", "proposed"), [
+    ("What is the total Amount (GBP)?", plan()),
+    ("How many orders are open?", plan("count", filters=[f("Status", "open")])),
+    ("Which is the highest Amount (GBP)?", plan("max", column="Amount (GBP)")),
+    ("How many orders have Units of at least 3?", plan("count", filters=[f("Units", "3", "gte")])),
+    ("What are the total Units in the North region with status open?",
+     plan(column="Units", filters=[f("Region", "North"), f("Status", "open")])),
+    ("List the Order for rows with Status other than open.",
+     plan("filter", filters=[f("Status", "open", "ne")], columns=["Order"])),
+])
+def test_faithful_plans_pass_the_question_checks(fx, question, proposed):
+    table = fx.record["tables"][0]
+    check_plan(parse_plan({**proposed, "table": table["id"]}), question, fx.record, table)
+
+
+def test_checks_do_not_prove_a_plan_right(fx):
+    """A known gap: the wrong column, with nothing in the words to show it."""
+    table = fx.record["tables"][0]
+    wrong = parse_plan(plan(table=table["id"], column="Units"))
+    try:
+        check_plan(wrong, "What is the total value of all orders?", fx.record, table)
+    except Refusal:
+        pytest.fail("if this is now detected, update the documented limitation")

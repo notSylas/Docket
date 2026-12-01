@@ -1,0 +1,163 @@
+"""From a question to a deterministic table result (flag-gated, experimental).
+
+1. Candidate tables are those whose rows the ordinary search just retrieved,
+   within the question's scope.
+2. One model call proposes an operation plan from the table headings and a few
+   sample values. It never supplies a result.
+3. The plan is validated, checked against the question, executed by the engine,
+   and checked for a second table that could equally be meant.
+4. The answer text is built from the result.
+
+`run` returns one of: ``answered`` (a result, labelled with its verification),
+``limitation`` (the request is clear but the data cannot support a reliable
+figure), ``fallback`` (no operation could be settled: the ordinary path should
+answer, claiming no verification) or ``not_applicable`` (no table involved).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+
+from docket.infra.retrieval.resolver import ResolvedEvidence
+from docket.prompts.query import TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
+from docket.services.tables.answer import render, render_limitation
+from docket.services.tables.engine import TableEngine
+from docket.services.tables.errors import Refusal
+from docket.services.tables.plan import parse_plan
+from docket.services.tables.question import check_only_table, check_plan, check_result
+from docket.services.tables.units import cell_text, parse_amount
+
+logger = logging.getLogger(__name__)
+
+_MAX_VALUES = 12
+_SAMPLE_ROWS = 3
+_MAX_TEXT = 60
+_RAW_LIMIT = 800
+
+
+@dataclass
+class TableOutcome:
+    status: str  # "answered", "limitation", "fallback" or "not_applicable"
+    record: dict = field(default_factory=dict)
+    answer: str | None = None
+    evidence: list[ResolvedEvidence] = field(default_factory=list)
+
+
+def _short(text: str) -> str:
+    text = " ".join(str(text).split())
+    return text if len(text) <= _MAX_TEXT else text[:_MAX_TEXT] + "…"
+
+
+def describe(alias: str, record: dict, table: dict) -> str:
+    """What the planner is shown of one table: names, a few values, no totals."""
+    sheet = f', sheet "{table["sheet"]}"' if table.get("sheet") else ""
+    lines = [f'{alias}: file "{record["identity"]["file_name"]}"{sheet}, {len(table["rows"])} rows']
+    for column in table["columns"][:30]:
+        values = [cell_text(c) for r in table["rows"] for c in r["cells"] if c["column_id"] == column["id"]]
+        distinct = list(dict.fromkeys(v for v in values if v.strip()))
+        words = [v for v in distinct if parse_amount(v) is None]
+        line = f'  column "{_short(column["name"])}"'
+        if words and len(words) == len(distinct) <= _MAX_VALUES:
+            line += ": values " + ", ".join(f'"{_short(v)}"' for v in distinct)
+        else:
+            line += ": for example " + ", ".join(f'"{_short(v)}"' for v in distinct[:_SAMPLE_ROWS])
+        lines.append(line)
+    return "\n".join(lines)
+
+
+class TableQuery:
+    def __init__(self, engine: TableEngine, gateway, *, model: str | None = None,
+                 num_predict: int = 384, max_tables: int = 6):
+        self._engine = engine
+        self._gateway = gateway
+        self._model = model
+        self._num_predict = num_predict
+        self._max_tables = max_tables
+
+    def candidates(
+        self, records: dict[str, dict], retrieved_chunk_ids: list[str], named_version_ids: Iterable[str]
+    ) -> list[tuple[str, dict, dict]]:
+        """Tables holding a retrieved passage, best ranked first; every table
+        of a file the question names."""
+        rank = {chunk_id: position for position, chunk_id in enumerate(retrieved_chunk_ids)}
+        named = set(named_version_ids)
+        found = []
+        for version_id, record in records.items():
+            for table in record["tables"]:
+                best = min(
+                    (rank[p] for row in table["rows"] for p in row["passages"] if p in rank),
+                    default=None,
+                )
+                if best is None and version_id not in named:
+                    continue
+                found.append((len(rank) if best is None else best, version_id, record, table))
+        found.sort(key=lambda item: item[0])
+        return [item[1:] for item in found[: self._max_tables]]
+
+    def _plan_call(self, question: str, candidates: list[tuple[str, dict, dict]]) -> str:
+        options: dict = {
+            "options": {"temperature": 0.0, "num_predict": self._num_predict},
+            "think": False, "format": "json",
+        }
+        if self._model:
+            options["model"] = self._model
+        described = [describe(f"T{n}", record, table) for n, (_, record, table) in enumerate(candidates, 1)]
+        return self._gateway.generate(
+            system=TABLE_PLAN_SYSTEM_PROMPT, prompt=table_plan_prompt(question, described), **options
+        ) or ""
+
+    def run(
+        self, question: str, allowed_version_ids: Iterable[str], retrieved_chunk_ids: list[str],
+        named_version_ids: Iterable[str] = (),
+    ) -> TableOutcome:
+        allowed = set(allowed_version_ids)
+        records = self._engine.records(allowed)
+        candidates = self.candidates(records, retrieved_chunk_ids, named_version_ids)
+        if not candidates:
+            return TableOutcome("not_applicable")
+        record: dict = {"tables_offered": [t["id"] for _, _, t in candidates]}
+        document = None
+        try:
+            raw = self._plan_call(question, candidates)
+            record["plan_raw"] = raw[:_RAW_LIMIT]
+            data = _json(raw)
+            chosen = None
+            if isinstance(data, dict) and data.get("operation") != "none":
+                aliases = {f"T{n}": item for n, item in enumerate(candidates, 1)}
+                chosen = aliases.get(str(data.get("table")))
+                if chosen is None:
+                    raise Refusal("unknown_table", "the plan names no table that was offered")
+                data = {**data, "table": chosen[2]["id"]}
+            plan = parse_plan(data if isinstance(data, dict) else raw)
+            assert chosen is not None
+            record["plan"] = plan.model_dump()
+            _, table_record, table = chosen
+            document = table_record["identity"]["file_name"]
+            check_plan(plan, question, table_record, table)
+            check_only_table(plan, question, chosen, records)
+            result = self._engine.execute(plan, allowed, records=records)
+            check_result(result, question, table_record, table)
+        except Refusal as refusal:
+            record.update(status="limitation" if refusal.is_limitation else "fallback",
+                          refusal=refusal.to_record())
+            if refusal.is_limitation:
+                return TableOutcome("limitation", record, render_limitation(refusal, document))
+            return TableOutcome("fallback", record)
+        except Exception as exc:  # noqa: BLE001 -- this path must never fail a question
+            logger.warning("table query failed; using the ordinary path", exc_info=True)
+            record.update(status="fallback", refusal={"code": "error", "message": type(exc).__name__})
+            return TableOutcome("fallback", record)
+        record.update(status="answered", **result.to_record())
+        return TableOutcome("answered", record, render(result), result.evidence)
+
+
+def _json(raw: str) -> object:
+    text = (raw or "").strip()
+    start, end = text.find("{"), text.rfind("}")
+    try:
+        return json.loads(text[start : end + 1]) if 0 <= start < end else None
+    except ValueError:
+        return None

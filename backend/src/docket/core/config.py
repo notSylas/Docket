@@ -287,6 +287,16 @@ class Settings(BaseSettings):
     compute_num_predict: int = 384
     compute_max_steps: int = 4
 
+    # Experimental deterministic table operations (env
+    # DOCKET_TABLE_QUERY_ENABLED=true): for a question about a table with
+    # structured evidence (see `structured_evidence`), a model proposes one
+    # typed operation, code checks and runs it, and the answer is built from the
+    # result. Off (default) = the question path is unchanged.
+    table_query_enabled: bool = False
+    table_query_model: str | None = None  # None = the generation model
+    table_query_num_predict: int = 384
+    table_query_max_tables: int = 6
+
     # 4, not 3: the minimum a well-behaved investigation needs is 3 agent
     # turns (search_knowledge -> read_evidence -> cited final answer). 3
     # left no headroom at all for `docket.services.agent.graph.build_agent`'s

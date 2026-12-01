@@ -92,6 +92,8 @@ from docket.services.query.scope import (
     resolve as resolve_scope,
 )
 from docket.services.query import table_rows
+from docket.services.tables.engine import TableEngine
+from docket.services.tables.query import TableQuery
 from docket.services.query.signals import (
     PeriodAmbiguity,
     QuerySignals,
@@ -100,6 +102,7 @@ from docket.services.query.signals import (
     has_period,
     find_named_sources,
     load_eligible_files,
+    load_eligible_versions,
     load_ineligible_names,
     load_version_identity,
     may_name_a_file,
@@ -200,6 +203,11 @@ class QueryResult(BaseModel):
     # {"status": "used"|"fallback", "plan"/"plan_raw", "derivation",
     # "fallback_reason"}. See `docket.services.query.compute`.
     compute: dict[str, Any] | None = None
+    # Deterministic table operation record (None unless the flagged path was
+    # tried): {"status": "answered"|"limitation"|"fallback", "plan",
+    # "operands", "result", "verification", "refusal", ...}. A result is only
+    # claimed as calculated when the status is "answered".
+    table_query: dict[str, Any] | None = None
     # Query scope the question ran inside (None = no scope was given): its human
     # label and how many eligible documents it held when resolved.
     scope_label: str | None = None
@@ -628,18 +636,31 @@ class QueryService:
         kwargs: dict[str, Any] = {"boundary": boundary} if boundary is not None else {}
         scope_sink: dict[str, Any] = {}
         kwargs["scope_sink"] = scope_sink
-        result = (
-            self._ask_agent(question, trimmed, run, **kwargs)
-            if mode == QueryMode.AGENT
-            else self._ask_fast(question, trimmed, on_delta=on_delta, **kwargs)
-        )
+        table_record: dict[str, Any] | None = None
+        table_result: QueryResult | None = None
+        if self._settings.table_query_enabled and not trimmed:
+            table_result, table_record = self._ask_table(question, mode, boundary, scope_sink)
+        if table_result is not None:
+            result = table_result
+        else:
+            result = (
+                self._ask_agent(question, trimmed, run, **kwargs)
+                if mode == QueryMode.AGENT
+                else self._ask_fast(question, trimmed, on_delta=on_delta, **kwargs)
+            )
+            if table_record is not None:
+                result = result.model_copy(update={"table_query": table_record})
         # Deterministic belt-and-suspenders for the system prompt's "no
         # LaTeX" instruction (see `docket.services.query.latex`'s docstring for why):
         # applied here, once, so neither path can add a new way to return an
         # answer without it. Citation tags are never a `normalize_latex`
         # target (see that module), so this can't disturb `result.citations`
         # or the validation already done inside `_ask_fast`/`_ask_agent`.
-        update: dict[str, Any] = {"answer": normalize_latex(result.answer)}
+        # A table answer is built by code from file values: nothing in it is
+        # LaTeX, and a pair of "$" amounts must not be read as such.
+        update: dict[str, Any] = (
+            {} if table_result is not None else {"answer": normalize_latex(result.answer)}
+        )
         update.update(self._tier_coverage(result))
         if not result.abstained and result.citations and "ids" in scope_sink:
             update["evidence_grants"] = self._citation_grants(
@@ -649,6 +670,65 @@ class QueryService:
             update["scope_label"] = boundary.label
             update["scope_file_count"] = boundary.file_count
         return result.model_copy(update=update)
+
+    @timed_phase("compute")
+    def _ask_table(
+        self, question: str, mode: QueryMode, boundary: ResolvedScope | None, scope_sink: dict[str, Any],
+    ) -> tuple[QueryResult | None, dict[str, Any] | None]:
+        """The flagged deterministic table path: ``(result, None)`` when it
+        answers or states a limitation, else ``(None, record)`` and the
+        ordinary path runs unchanged. Scope is the ordinary path's: named files
+        narrow it, nothing widens it."""
+        try:
+            signals = self._query_signals(question, None, None)
+            named_ids = (
+                list(signals.scope_version_ids)
+                if signals is not None and self._settings.query_scope_enabled
+                else []
+            )
+            if self._named_source_gap(signals, boundary):
+                return None, None
+            scope_ids, outside = self._combine_scope(named_ids, boundary)
+            if outside:
+                return None, None
+            allowed = (
+                list(scope_ids) if scope_ids is not None
+                else [v.version_id for v in load_eligible_versions(self._engine)]
+            )
+            ranked = self._hybrid(question, None, scope_ids)
+            outcome = TableQuery(
+                TableEngine(
+                    get_session_factory(self._engine),
+                    ContentAddressedStore(self._settings.evidence_store_path),
+                    max_pages=self._settings.parse_max_pages,
+                ),
+                self._gateway, model=self._settings.table_query_model,
+                num_predict=self._settings.table_query_num_predict,
+                max_tables=self._settings.table_query_max_tables,
+            ).run(question, allowed, [r.chunk_id for r in ranked], named_ids)
+        except Exception:  # noqa: BLE001 -- this path must never fail a question
+            logger.warning("table query failed; using the ordinary path", exc_info=True)
+            return None, None
+        if outcome.status == "not_applicable":
+            return None, None
+        if outcome.status == "fallback":
+            return None, outcome.record
+        cited = [e for e in outcome.evidence if e.citation_label in outcome.answer]
+        if outcome.status == "answered":
+            validation = validate_citations(outcome.answer, outcome.evidence)
+            if validation.uncited or validation.unknown_citations or not cited:
+                return None, {**outcome.record, "status": "fallback", "refusal": {"code": "citations"}}
+        scope_sink["ids"] = None if scope_ids is None else list(scope_ids)
+        limited = outcome.status == "limitation"
+        return QueryResult(
+            question=question, answer=outcome.answer,
+            citations=[Citation(citation_label=e.citation_label, chunk_id=e.chunk_id,
+                                source_display_name=e.source_display_name) for e in cited],
+            abstained=limited, validation_warnings=[], mode=mode.value,
+            abstention_reason=AbstentionReason.INSUFFICIENT_SUPPORT.value if limited else None,
+            scoped_to=list(signals.scope_files) if named_ids and signals is not None else None,
+            table_query=outcome.record,
+        ), None
 
     def _citation_grants(
         self,
