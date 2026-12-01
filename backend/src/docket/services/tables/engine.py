@@ -44,6 +44,7 @@ from docket.infra.parsing.values import derive_value
 VERIFIED, INFERRED, UNCHECKED = "verified", integrity.INFERRED, integrity.UNCHECKED
 MAX_LISTED_ROWS = 50
 MAX_OPERATION_ROWS = 10_000
+MAX_CHECKED_PDF_ROWS = 2_000  # the page checks compare rows with one another
 MAX_CITED_PASSAGES = 20
 
 
@@ -322,6 +323,8 @@ class TableEngine:
             )
         if not ctx.is_pdf:
             return
+        if len(rows) > MAX_CHECKED_PDF_ROWS:
+            raise Refusal("too_large", f"the PDF table has more than {MAX_CHECKED_PDF_ROWS:,} rows to check")
         for row in rows:
             reasons = integrity.inferred_reasons(ctx.table, row)
             if not reasons:

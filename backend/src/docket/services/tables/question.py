@@ -183,14 +183,16 @@ def check_only_table(plan: Plan, question: str, chosen: tuple[str, dict, dict], 
         return score
 
     mine = named(record, table)
+    chosen_position = next(i for i, t in enumerate(record["tables"]) if t["id"] == table["id"])
     rivals = []
     for other_version, other_record in records.items():
-        same_file = other_record["identity"]["content_hash"] == record["identity"]["content_hash"]
+        # The same bytes stored twice hold the same table, not a rival to it.
+        copy = (
+            other_version != version_id
+            and other_record["identity"]["content_hash"] == record["identity"]["content_hash"]
+        )
         for position, other in enumerate(other_record["tables"]):
-            if other["id"] == table["id"] or (
-                same_file and other_version != version_id and record["tables"][position]["columns"][0]["name"]
-                == other["columns"][0]["name"] and other.get("sheet") == table.get("sheet")
-            ):
+            if other["id"] == table["id"] or (copy and position == chosen_position):
                 continue
             if could_answer(other) and named(other_record, other) >= mine:
                 rivals.append(other_record["identity"]["file_name"]
