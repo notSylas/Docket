@@ -133,8 +133,8 @@ impl Theme {
     }
     pub fn name(self) -> &'static str {
         match self {
-            Self::Obsidian => "Obsidian & Silver",
-            Self::Porcelain => "Porcelain & Ink",
+            Self::Obsidian => "Paper & Morpho · Dark",
+            Self::Porcelain => "Paper & Morpho · Light",
         }
     }
     pub fn other(self) -> Self {
@@ -146,81 +146,79 @@ impl Theme {
     pub fn tokens(self) -> Tokens {
         match self {
             Self::Obsidian => {
-                // MediFlow audit 2.7 dark values; derived steps are mixes of those values only.
-                let (canvas, surface, raised) = (rgb(0x14161c), rgb(0x1e2129), rgb(0x262a35));
-                let accent = rgb(0x6b97ff);
+                // Warm umber surfaces, paper text, one morpho-blue accent.
+                let (canvas, surface, raised) = (rgb(0x211e1a), rgb(0x2b2621), rgb(0x332d27));
+                let (text, secondary, accent) = (rgb(0xebdfcc), rgb(0xc2b29d), rgb(0x65b9ef));
                 Tokens {
                     canvas,
-                    nav: canvas,
+                    nav: rgb(0x1c1916),
                     surface,
                     surface_secondary: raised,
-                    // selection/pressed tints kept light enough for accent text (checked by test)
-                    selection: mix(surface, accent, 0.14),
+                    selection: mix(surface, text, 0.06),
                     hover: mix(surface, raised, 0.6),
-                    pressed: mix(raised, accent, 0.05),
-                    text: rgb(0xffffff),
-                    secondary: rgb(0xa9afbd),
-                    // audit tertiary #8E8D8D measures 4.33:1 on raised (< 4.5); lightened to #9A9999
-                    disabled: rgb(0x9a9999),
-                    border: rgb(0x2b2f3a),
-                    control: rgb(0x7c8396),
+                    pressed: mix(raised, text, 0.02),
+                    text,
+                    secondary,
+                    disabled: rgb(0xb8a78f),
+                    border: rgb(0x514438),
+                    control: rgb(0xa39079),
                     accent,
-                    on_accent: rgb(0x0b0c10),
-                    accent_hover: mix(accent, rgb(0xffffff), 0.18),
-                    accent_pressed: mix(accent, rgb(0x000000), 0.12),
+                    on_accent: rgb(0x102333),
+                    accent_hover: mix(accent, rgb(0xffffff), 0.12),
+                    accent_pressed: mix(accent, rgb(0x000000), 0.08),
                     focus: accent,
-                    success: rgb(0x45d67f),
-                    warning: rgb(0xf0b84a),
-                    danger: rgb(0xff6369),
-                    info: accent,
-                    evidence: mix(surface, accent, 0.12),
+                    // Routine success/info stay neutral; warnings/errors retain
+                    // their semantic colors and existing descriptive labels.
+                    success: secondary,
+                    warning: rgb(0xeac17d),
+                    danger: rgb(0xffa095),
+                    info: secondary,
+                    evidence: mix(surface, text, 0.04),
                     card: surface,
-                    card_border: rgb(0x2b2f3a),
+                    card_border: rgb(0x514438),
                     is_dark: true,
                     raised,
-                    border_strong: rgb(0x3a3f4d),
-                    danger_fill: rgb(0xc4262c),
-                    shadow: Color32::from_black_alpha(110),
+                    border_strong: rgb(0x6d5b49),
+                    danger_fill: rgb(0x9e3430),
+                    shadow: Color32::from_black_alpha(95),
                     scrim: Color32::from_black_alpha(171),
                 }
             }
             Self::Porcelain => {
-                // MediFlow audit 2.7 light values. `raised` is white in the audit, so the secondary surface is
-                // a mix of canvas and border to keep a visible hierarchy.
-                let (canvas, surface, border) = (rgb(0xf4f6fb), rgb(0xffffff), rgb(0xe6e9f2));
-                let accent = rgb(0x1f5fff);
+                // Dusty paper, deep umber, morpho blue. The blue is slightly
+                // deeper than the mockup to stay legible on all paper surfaces.
+                let (canvas, surface, border) = (rgb(0xefe8da), rgb(0xf7f2e8), rgb(0xcfc3af));
+                let (text, secondary, accent) = (rgb(0x36271f), rgb(0x6c5a4b), rgb(0x00629e));
                 Tokens {
                     canvas,
-                    nav: canvas,
+                    nav: rgb(0xe7dfcf),
                     surface,
-                    surface_secondary: mix(canvas, border, 0.25),
-                    selection: mix(surface, accent, 0.06),
-                    hover: mix(canvas, border, 0.25),
-                    pressed: mix(canvas, border, 0.32),
-                    text: rgb(0x10131a),
-                    secondary: rgb(0x5b6478),
-                    disabled: rgb(0x6b6969),
+                    surface_secondary: rgb(0xe7dfcf),
+                    selection: mix(surface, text, 0.05),
+                    hover: mix(surface, text, 0.04),
+                    pressed: mix(surface, text, 0.06),
+                    text,
+                    secondary,
+                    disabled: rgb(0x70604f),
                     border,
-                    control: rgb(0x6b7488),
+                    control: rgb(0x88745f),
                     accent,
                     on_accent: rgb(0xffffff),
-                    accent_hover: mix(accent, rgb(0x000000), 0.12),
-                    accent_pressed: mix(accent, rgb(0x000000), 0.24),
+                    accent_hover: mix(accent, rgb(0x000000), 0.10),
+                    accent_pressed: mix(accent, rgb(0x000000), 0.20),
                     focus: accent,
-                    // audit #0A8F3F measures 4.19:1 on white (< 4.5) as text; darkened to #087A35
-                    success: rgb(0x087a35),
-                    warning: rgb(0x8a5a00),
-                    // audit #D61E24 is 4.52:1 on the secondary surface and fails on its own tint; darkened 10%
-                    danger: mix(rgb(0xd61e24), rgb(0x000000), 0.10),
-                    info: mix(accent, rgb(0x000000), 0.12),
-                    evidence: mix(surface, accent, 0.07),
+                    success: secondary,
+                    warning: rgb(0x805000),
+                    danger: rgb(0x9e3430),
+                    info: secondary,
+                    evidence: mix(surface, text, 0.03),
                     card: surface,
                     card_border: border,
                     is_dark: false,
                     raised: surface,
-                    border_strong: rgb(0xcbcbcb),
-                    danger_fill: rgb(0xd2281b),
-                    shadow: Color32::from_black_alpha(26),
+                    border_strong: rgb(0xb29f87),
+                    danger_fill: rgb(0x9e3430),
+                    shadow: Color32::from_black_alpha(20),
                     scrim: Color32::from_black_alpha(173),
                 }
             }

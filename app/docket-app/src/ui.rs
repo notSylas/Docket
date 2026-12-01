@@ -6,7 +6,10 @@ use crate::status_view::{
     self, AskGate, Chip, SourceView, SourcesState, StatusModel, StatusView, Tone,
 };
 use crate::theme::{Theme, Tokens};
+use crate::thinking_orb::{self, OrbState, ThinkingOrb};
+use docket_proto::api::Phase;
 use docket_proto::api::{AskResult, Citation, WorkerState};
+mod answer;
 mod documents;
 mod import;
 mod inspector;
@@ -81,6 +84,14 @@ impl AutoImport {
     }
 }
 
+/// Debug-only capture hooks use Docket's own framebuffer, never the desktop.
+struct FrameCapture {
+    path: PathBuf,
+    after: f64,
+    frame: usize,
+    frames: usize,
+}
+
 pub struct DocketApp {
     shell: Shell,
     library: library::LibraryState,
@@ -101,6 +112,8 @@ pub struct DocketApp {
     input: String,
     messages: Vec<Message>,
     asking: Option<(Pending, Instant)>,
+    activity_phase: Option<Phase>,
+    thinking_orb: ThinkingOrb,
     last_latency: Option<f64>,
     /// Capability captured for the submitted request, independent of later polls.
     active_tasks: bool,
@@ -114,14 +127,31 @@ pub struct DocketApp {
     auto_cite: bool,
     /// Which citation `DOCKET_APP_AUTOCITE` opens (its numeric value, default the first).
     auto_cite_nth: usize,
-    /// `DOCKET_APP_SHOT=file.ppm` (+ `DOCKET_APP_SHOT_AFTER` seconds): write this window's own framebuffer, then exit.
-    shot: Option<(PathBuf, f64, bool)>,
+    /// Debug capture: `DOCKET_APP_SHOT=file.ppm`, optional `_AFTER` seconds and
+    /// `DOCKET_APP_SHOT_FRAMES` (1–300 at 15 fps). Writes only this window, then exits.
+    shot: Option<FrameCapture>,
     import: import::ImportFlow,
     import_available: bool,
     docs: documents::DocumentsState,
     documents_available: bool,
     /// Debug builds only (`DOCKET_APP_AUTOIMPORT`, `_AUTOCANCEL`, `_AUTORETRY`): drive the import flow for acceptance runs.
     auto_import: AutoImport,
+}
+
+/// Only reported phases may select a detailed animation. Pending's default
+/// phase is optimistic, so a newly submitted/legacy request stays Working.
+fn assistant_activity(phase: Option<Phase>, stopping: bool) -> (OrbState, &'static str) {
+    if stopping {
+        return (OrbState::Stopped, "Stopping…");
+    }
+    match phase {
+        Some(Phase::Retrieving) => (OrbState::Searching, Phase::Retrieving.label()),
+        Some(Phase::Answering) => (OrbState::Generating, Phase::Answering.label()),
+        Some(Phase::Reading) => (OrbState::Working, Phase::Reading.label()),
+        Some(Phase::Validating) => (OrbState::Working, Phase::Validating.label()),
+        Some(Phase::Done) => (OrbState::Completed, Phase::Done.label()),
+        None => (OrbState::Working, "Working…"),
+    }
 }
 
 fn dot(ui: &mut egui::Ui, color: Color32) {
@@ -146,16 +176,18 @@ fn chip_label(chip: &Chip) -> String {
     }
 }
 
-fn draw_chip(ui: &mut egui::Ui, chip: &Chip, t: Tokens) {
+fn draw_chip(ui: &mut egui::Ui, chip: &Chip, t: Tokens, quiet: bool) {
     // The tone marker is part of the label, so the chip stays one control that wraps as a unit and the
     // state is never conveyed by color alone (the words carry it).
     let label = RichText::new(format!("\u{2022} {}", chip_label(chip)))
         .size(12.0)
-        .color(if chip.stale {
-            t.secondary
-        } else {
-            tone_color(chip.tone, t)
-        });
+        .color(
+            if chip.stale || (quiet && matches!(chip.tone, Tone::Good | Tone::Info)) {
+                t.secondary
+            } else {
+                tone_color(chip.tone, t)
+            },
+        );
     // Each menu is a direct child of the wrapping row, so it moves as one
     // control instead of squeezing its label into the remaining line width.
     ui.menu_button(if chip.stale { label.italics() } else { label }, |ui| {
@@ -284,6 +316,7 @@ impl DocketApp {
         theme.apply(&cc.egui_ctx);
         let mut shell = Shell::default();
         shell.theme = theme;
+        shell.reduced_motion = thinking_orb::load_reduced_motion();
         if hook_var!("DOCKET_APP_VIEW").as_deref() == Ok("library") {
             shell.destination = Destination::Library;
         }
@@ -313,6 +346,8 @@ impl DocketApp {
             input: String::new(),
             messages: Vec::new(),
             asking: None,
+            activity_phase: None,
+            thinking_orb: ThinkingOrb::default(),
             last_latency: None,
             active_tasks: false,
             stop_error: None,
@@ -331,7 +366,16 @@ impl DocketApp {
                     .ok()
                     .and_then(|v| v.parse().ok())
                     .unwrap_or(8.0);
-                (PathBuf::from(p), after, false)
+                FrameCapture {
+                    path: PathBuf::from(p),
+                    after,
+                    frame: 0,
+                    frames: hook_var!("DOCKET_APP_SHOT_FRAMES")
+                        .ok()
+                        .and_then(|v| v.parse::<usize>().ok())
+                        .unwrap_or(1)
+                        .clamp(1, 300),
+                }
             }),
             import: import::ImportFlow::default(),
             import_available: false,
@@ -475,6 +519,7 @@ impl DocketApp {
             Event::Phase(p) => {
                 if let Some((cur, _)) = &mut self.asking {
                     cur.set_phase(p);
+                    self.activity_phase = Some(p);
                 }
             }
             Event::Delta(t) => {
@@ -574,6 +619,8 @@ impl DocketApp {
         self.submitted_scopes.insert(self.messages.len(), submitted);
         self.input.clear();
         self.messages.push(Message::User(q.clone()));
+        self.activity_phase = None;
+        self.thinking_orb.reset();
         self.asking = Some((Pending::new(), Instant::now()));
         self.active_tasks = self.conn.tasks_v1;
         self.stop_error = None;
@@ -726,7 +773,7 @@ impl DocketApp {
             return self.status_bar(ui);
         }
         ui.horizontal_wrapped(|ui| {
-            let tone = |ok: bool| if ok { t.accent } else { t.danger };
+            let tone = |ok: bool| if ok { t.secondary } else { t.danger };
             dot(ui, tone(self.conn.service_up));
             ui.label(if self.conn.service_up {
                 "Service connected"
@@ -769,13 +816,19 @@ impl DocketApp {
         ui.spacing_mut().button_padding = egui::vec2(6.0, 4.0);
         ui.horizontal_wrapped(|ui| {
             for chip in &self.view.chips {
-                draw_chip(ui, chip, t);
+                draw_chip(
+                    ui,
+                    chip,
+                    t,
+                    self.shell.destination == Destination::Assistant,
+                );
                 ui.add_space(6.0);
             }
-            match self.last_latency {
-                Some(s) => ui.label(format!("Last answer: {s:.1} s")),
-                None => ui.label("Last answer: -"),
-            };
+            if let Some(s) = self.last_latency {
+                shell::caption(ui, format!("Last answer: {s:.1} s"), t);
+            } else if self.shell.destination != Destination::Assistant {
+                ui.label("Last answer: -");
+            }
             if !self.conn.note.is_empty() && self.conn.note.starts_with("could not stop") {
                 // A generic vertical separator fills the available row height.
                 // Bound it so wrapped rows cannot stretch and center labels
@@ -867,7 +920,7 @@ impl DocketApp {
                         ui.add_space(4.0);
                         ui.add(
                             egui::Label::new(
-                                RichText::new(question).size(18.0).line_height(Some(25.0)),
+                                RichText::new(question).size(16.0).line_height(Some(27.0)),
                             )
                             .selectable(true)
                             .wrap(),
@@ -942,41 +995,10 @@ impl DocketApp {
         t: Tokens,
     ) {
         for (pi, paragraph) in result.answer.split("\n\n").enumerate() {
-            let (segments, paragraph_order) = model::layout(paragraph, &result.citations);
             ui.push_id(("paragraph", idx, pi), |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing = egui::vec2(4.0, 2.0);
-                    ui.spacing_mut().interact_size.y = 28.0;
-                    for (si, segment) in segments.iter().enumerate() {
-                        match segment {
-                            Segment::Text(text) => {
-                                ui.add(
-                                    egui::Label::new(
-                                        RichText::new(*text).size(16.0).line_height(Some(24.0)),
-                                    )
-                                    .selectable(true)
-                                    .wrap(),
-                                );
-                            }
-                            Segment::Cite(n) => {
-                                let ci = paragraph_order[*n];
-                                let n = order.iter().position(|i| *i == ci).unwrap_or(*n);
-                                ui.push_id(si, |ui| {
-                                    self.citation_control(
-                                        ui,
-                                        idx,
-                                        n,
-                                        &result.citations[ci],
-                                        Some((pi, si)),
-                                        t,
-                                    )
-                                });
-                            }
-                        }
-                    }
-                });
+                self.answer_paragraph(ui, idx, pi, paragraph, result, order, t);
             });
-            ui.add_space(10.0);
+            ui.add_space(16.0);
         }
     }
 
@@ -1005,7 +1027,7 @@ impl DocketApp {
             },
             t,
         );
-        ui.add_space(12.0);
+        ui.add_space(18.0);
         let (_, order) = model::layout(&result.answer, &result.citations);
         if result.abstained {
             const STANDARD: &str = "I don't know based on the available evidence.";
@@ -1035,11 +1057,15 @@ impl DocketApp {
                 format!("Sources · {} · Select a citation to inspect", order.len()),
                 t,
             );
-            for (n, ci) in order.iter().enumerate() {
-                ui.push_id(("source", idx, n), |ui| {
-                    self.citation_control(ui, idx, n, &result.citations[*ci], None, t)
-                });
-            }
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = egui::vec2(8.0, 8.0);
+                for (n, ci) in order.iter().enumerate() {
+                    ui.push_id(("source", idx, n), |ui| {
+                        self.citation_control(ui, idx, n, &result.citations[*ci], None, t)
+                    });
+                }
+            });
         }
         ui.add_space(8.0);
         if components::button(ui, "Copy answer with sources", components::Variant::Outline)
@@ -1073,7 +1099,7 @@ impl DocketApp {
             .or_else(|| self.scope_unavailable().then(|| SCOPE_UNAVAILABLE.into()));
         egui::Panel::bottom("composer")
             .exact_size(
-                (if reason.is_some() { 180.0 } else { 150.0 })
+                (if reason.is_some() { 184.0 } else { 154.0 })
                     + if self.docs.selected.is_empty() { 0.0 } else { 62.0 },
             )
             .resizable(false)
@@ -1110,16 +1136,10 @@ impl DocketApp {
                         shell::input_frame(t)
                             .stroke(egui::Stroke::new(
                                 if focused { 2.0 } else { 1.0 },
-                                if focused { t.focus } else { t.control },
+                                if focused { t.focus } else { t.border },
                             ))
-                            .corner_radius(14)
-                            .inner_margin(12)
-                            .shadow(egui::Shadow {
-                                offset: [0, 2],
-                                blur: 10,
-                                spread: 0,
-                                color: t.shadow,
-                            })
+                            .corner_radius(10)
+                            .inner_margin(14)
                             .show(ui, |ui| {
                                 let send_shortcut = !self.shell.modal_open()
                                     && ui.ctx().memory(|m| {
@@ -1195,7 +1215,7 @@ impl DocketApp {
                                         let opts: Vec<&str> = labels.iter().map(String::as_str).collect();
                                         ui.add(
                                             shadcn_egui::components::select::Select::new("composer-scope", &mut current, &opts)
-                                                .width(240.0),
+                                                .width((ui.available_width() - 110.0).clamp(100.0, 240.0)),
                                         );
                                         if current != before {
                                             self.select_scope(ids.get(current).cloned().flatten());
@@ -1238,7 +1258,7 @@ impl DocketApp {
                                                         } else {
                                                             "Stop · Ctrl Shift X"
                                                         })
-                                                        .variant(shadcn_egui::components::button::ButtonVariant::Destructive),
+                                                        .variant(shadcn_egui::components::button::ButtonVariant::Outline),
                                                     )
                                                     .clicked()
                                                 {
@@ -1304,7 +1324,7 @@ impl DocketApp {
                         for (i, message) in msgs.iter().enumerate() {
                             ui.push_id(("message", i), |ui| match message {
                                 Message::User(q) => self.question_view(ui, i, q, t),
-                                Message::Answer { result, wall_s } => { let t = self.shell.theme.tokens(); components::card(t).show(ui, |ui| { ui.set_width(ui.available_width()); self.answer_card(ui, i, result, *wall_s) }); },
+                                Message::Answer { result, wall_s } => { let t = self.shell.theme.tokens(); components::card(t).inner_margin(22).corner_radius(8).shadow(egui::Shadow::NONE).show(ui, |ui| { ui.set_width(ui.available_width()); self.answer_card(ui, i, result, *wall_s) }); },
                                 Message::Cancelled => { shell::response_heading(ui, "Stopped", t); shell::caption(ui, model::STOPPED_TITLE, t); shell::caption(ui, model::STOPPED_NOTE, t); }
                                 Message::Discarded => { shell::response_heading(ui, "Response discarded after Stop", t); shell::caption(ui, "The answer completed before cancellation was confirmed. Its text was discarded. Docket cannot confirm that the language model stopped generating.", t); }
                                 Message::Error(error) => { shell::response_heading(ui, "Answer unavailable", t); ui.add(egui::Label::new(RichText::new(error).color(t.danger)).wrap()); shell::caption(ui, "Your next draft is kept. Review the local service or edit your question, then try again.", t); }
@@ -1315,9 +1335,14 @@ impl DocketApp {
                         if let Some((pending, since)) = &self.asking {
                             shell::response_heading(ui, if pending.stop_requested { "Stopping · partial text discarded" } else if pending.is_validating() { "Draft · checking citations" } else { "Draft · citations not checked" }, t);
                             ui.add_space(8.0);
-                            ui.horizontal(|ui| { components::spinner(ui); shell::caption(ui, format!("{} · {:.0} s", if pending.stop_requested { "Stopping…" } else { pending.phase.label() }, since.elapsed().as_secs_f32()), t); });
+                            let (orb_state, activity_label) = assistant_activity(self.activity_phase, pending.stop_requested);
+                            // The fixed-size activity slot keeps each animation and phase
+                            // transition out of the conversation's layout calculations.
+                            ui.horizontal(|ui| {
+                                self.thinking_orb.show(ui, orb_state, 28.0, t, self.shell.reduced_motion);
+                                shell::caption(ui, format!("{activity_label} · {:.0} s", since.elapsed().as_secs_f32()), t);
+                            });
                             if pending.is_draft() && !pending.stop_requested { ui.scope(|ui| { ui.visuals_mut().override_text_color = Some(t.secondary); shell::prose(ui, &pending.text, Tokens { text: t.secondary, ..t }); }); }
-                            ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
                         }
                     });
                 });
@@ -1366,12 +1391,10 @@ impl DocketApp {
         let available = (ui.available_width() - 48.0).max(100.0);
         let mut used = 0.0;
         let mut rows = 1;
-        let labels = self
-            .view
-            .chips
-            .iter()
-            .map(chip_label)
-            .chain(std::iter::once("Last answer: 999.9 s".into()));
+        let labels = self.view.chips.iter().map(chip_label).chain(
+            (self.last_latency.is_some() || self.shell.destination != Destination::Assistant)
+                .then(|| "Last answer: 999.9 s".into()),
+        );
         for label in labels {
             let width = ui
                 .painter()
@@ -1410,10 +1433,25 @@ impl DocketApp {
         {
             self.close_inspector();
         }
-        if let Some((path, after, requested)) = &mut self.shot {
-            if !*requested && self.epoch.elapsed().as_secs_f64() >= *after {
-                *requested = true;
-                let path = path.clone();
+        if let Some(capture) = &mut self.shot {
+            let now = self.epoch.elapsed().as_secs_f64();
+            if capture.frame < capture.frames && now >= capture.after {
+                let path = if capture.frames == 1 {
+                    capture.path.clone()
+                } else {
+                    capture.path.with_file_name(format!(
+                        "{}-{:04}.ppm",
+                        capture
+                            .path
+                            .file_stem()
+                            .unwrap_or_default()
+                            .to_string_lossy(),
+                        capture.frame
+                    ))
+                };
+                capture.frame += 1;
+                capture.after = now + 1.0 / 15.0;
+                let last = capture.frame == capture.frames;
                 ctx.request_screenshot(move |img| {
                     use std::io::Write;
                     let [w, h] = img.size;
@@ -1424,10 +1462,12 @@ impl DocketApp {
                     if let Ok(mut f) = std::fs::File::create(&path) {
                         let _ = f.write_all(&out);
                     }
-                    std::process::exit(0);
+                    if last {
+                        std::process::exit(0);
+                    }
                 });
             }
-            ctx.request_repaint_after(std::time::Duration::from_millis(250));
+            ctx.request_repaint_after(std::time::Duration::from_millis(66));
         }
         if self.auto_cite && self.inspector.is_none() {
             let nth = self.auto_cite_nth;
@@ -1475,7 +1515,11 @@ impl DocketApp {
             .resizable(false)
             .frame(
                 egui::Frame::new()
-                    .fill(t.surface_secondary)
+                    .fill(if self.shell.destination == Destination::Assistant {
+                        t.canvas
+                    } else {
+                        t.surface_secondary
+                    })
                     .inner_margin(egui::Margin::symmetric(16, 6)),
             )
             .show(ui, |ui| {
@@ -1532,7 +1576,7 @@ impl DocketApp {
                 if self.inspector.is_some() && ctx.content_rect().width() >= 1220.0 {
                     let max = (ui.available_width() - 360.0).clamp(340.0, 480.0);
                     egui::Panel::right("evidence-inspector")
-                        .default_size(384.0)
+                        .default_size(408.0)
                         .size_range(340.0..=max)
                         .resizable(true)
                         .frame(egui::Frame::new().fill(t.surface).inner_margin(16))
@@ -1627,6 +1671,8 @@ mod tests {
             input: "Keep my draft".into(),
             messages: vec![Message::User("Keep my conversation".into())],
             asking: None,
+            activity_phase: None,
+            thinking_orb: ThinkingOrb::default(),
             last_latency: None,
             active_tasks: false,
             stop_error: None,
@@ -1818,3 +1864,6 @@ mod acceptance_tests;
 
 #[cfg(test)]
 mod keyboard_tests;
+
+#[cfg(test)]
+mod orb_tests;

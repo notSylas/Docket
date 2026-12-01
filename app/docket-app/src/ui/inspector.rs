@@ -86,7 +86,8 @@ impl DocketApp {
             "Cached with this answer; up to 400 characters. Current access has not been rechecked.",
             t,
         );
-        shell::prose(
+        ui.add_space(12.0);
+        shell::passage_text(
             ui,
             if c.excerpt.is_empty() {
                 "Passage not available in this answer"
@@ -97,19 +98,14 @@ impl DocketApp {
         );
     }
     fn passage(ui: &mut egui::Ui, p: &Passage, selected: bool, t: Tokens) {
-        egui::Frame::new()
+        let passage = egui::Frame::new()
             .fill(if selected {
                 t.evidence
             } else {
                 t.surface_secondary
             })
-            .stroke(if selected {
-                egui::Stroke::new(1.5, t.accent)
-            } else {
-                egui::Stroke::new(1.0, t.card_border)
-            })
-            .inner_margin(14)
-            .corner_radius(components::RADIUS_CARD)
+            .inner_margin(18)
+            .corner_radius(6)
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 if let Some(heading) = &p.heading {
@@ -130,11 +126,22 @@ impl DocketApp {
                 if p.provisional {
                     shell::caption(ui, "Preview text · first-pass extraction", t);
                 }
-                shell::prose(ui, &readable_passage(&p.text, p.heading.as_deref()), t);
+                ui.add_space(12.0);
+                shell::passage_text(ui, &readable_passage(&p.text, p.heading.as_deref()), t);
                 if p.truncated {
                     shell::caption(ui, "… Text shortened", t);
                 }
             });
+        if selected {
+            let r = passage.response.rect;
+            ui.painter().line_segment(
+                [
+                    r.left_top() + egui::vec2(1.0, 8.0),
+                    r.left_bottom() - egui::vec2(-1.0, 8.0),
+                ],
+                egui::Stroke::new(2.0, t.accent),
+            );
+        }
     }
     pub(super) fn inspector_view(&mut self, ui: &mut egui::Ui) {
         let t = self.shell.theme.tokens();
@@ -176,11 +183,12 @@ impl DocketApp {
         });
         ui.add_space(components::space::SM);
         egui::ScrollArea::vertical().id_salt(("inspector",inspector.selection)).auto_shrink([false,false]).show(ui,|ui|{
-            components::card(t).show(ui,|ui|{
+            egui::Frame::new().fill(t.surface_secondary).inner_margin(16).corner_radius(8).show(ui,|ui|{
                 ui.set_width(ui.available_width());
                 components::section_label(ui,"DOCUMENT",t);
                 ui.add(egui::Label::new(RichText::new(&inspector.citation.source_display_name).size(16.0).strong()).wrap());
-                ui.add_space(components::space::XS);
+                ui.add_space(12.0);
+                components::section_label(ui,"VERIFICATION STATUS",t);
                 let (label,color)=verification_badge(&inspector.state,t);
                 components::pill(ui,label,color,t);
                 ui.add_space(components::space::XS);
@@ -208,7 +216,9 @@ impl DocketApp {
                     shell::caption(ui,"Stored passage · read on inspection, not continuously rechecked",t);
                     // Source name is returned by the authorized read, not generated.
                     if ok.passage.source_display_name!=inspector.citation.source_display_name {ui.add(egui::Label::new(&ok.passage.source_display_name).wrap());}
+                    ui.add_space(10.0);
                     Self::passage(ui,&ok.passage,true,t);
+                    ui.add_space(12.0);
                     if ok.passage.replaced_from.is_some(){shell::caption(ui,"A newer extraction of this same document version replaced the cited preview.",t);}
                     match ok.excerpt_matches_current_text {
                         Some(true)=>shell::caption(ui,"Textual consistency: the answer-time excerpt matches the stored text.",t),

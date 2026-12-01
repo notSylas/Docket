@@ -5,7 +5,7 @@ use eframe::egui::{self, RichText};
 pub const NAV_WIDTH: f32 = 216.0;
 pub const GUTTER: i8 = 24;
 /// Reading column cap (about 80 characters at the reading size) for conversation and answers.
-pub const READING_WIDTH: f32 = 720.0;
+pub const READING_WIDTH: f32 = 680.0;
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub enum Destination {
@@ -67,6 +67,7 @@ impl Command {
 #[derive(Default)]
 pub struct Shell {
     pub theme: Theme,
+    pub reduced_motion: bool,
     pub destination: Destination,
     /// What the header shows after the destination name (set by the app each frame).
     pub trail: String,
@@ -341,6 +342,11 @@ impl Shell {
                         ui.add_space(12.0);
                         caption(ui, "Your choice is remembered on this computer and used the next time Docket opens.", t);
                         ui.separator();
+                        if ui.checkbox(&mut self.reduced_motion, "Reduce motion").changed() {
+                            crate::thinking_orb::save_reduced_motion(self.reduced_motion);
+                        }
+                        caption(ui, "Use a static Assistant activity indicator.", t);
+                        ui.separator();
                         caption(ui, "Ctrl K · Commands\nCtrl 1 / Ctrl 2 · Assistant / Library\nCtrl Shift T · Switch theme\nCtrl Shift X · Stop (when supported)\nEnter · New line\nCtrl Enter · Ask from composer\nEsc · Close dialog", t);
                     });
                     if crate::components::button(ui, "Done", crate::components::Variant::Default).clicked() { self.close(ctx); }
@@ -470,6 +476,20 @@ pub fn prose(ui: &mut egui::Ui, text: &str, t: Tokens) {
     ui.add(egui::Label::new(job).selectable(true).wrap());
 }
 
+/// A comfortable passage measure; the text stays selectable and is never interpreted as markup.
+pub fn passage_text(ui: &mut egui::Ui, text: &str, t: Tokens) {
+    ui.add(
+        egui::Label::new(
+            RichText::new(text)
+                .size(16.0)
+                .line_height(Some(30.0))
+                .color(t.text),
+        )
+        .selectable(true)
+        .wrap(),
+    );
+}
+
 pub fn citation_link(
     ui: &mut egui::Ui,
     number: usize,
@@ -478,30 +498,40 @@ pub fn citation_link(
     current: bool,
     t: Tokens,
 ) -> egui::Response {
-    let response = ui
-        .scope(|ui| {
-            ui.visuals_mut().widgets.inactive.weak_bg_fill = t.surface_secondary;
-            ui.add_sized(
-                [ui.available_width(), 42.0],
-                egui::Button::new(
-                    RichText::new(format!("      [{number}]  {title}")).color(t.accent),
-                )
-                .right_text(
-                    RichText::new(if !current {
-                        "Cached excerpt"
-                    } else if selected {
-                        "Viewing passage"
-                    } else {
-                        "Inspect passage"
-                    })
-                    .size(crate::theme::ty::CAPTION)
-                    .color(if current { t.accent } else { t.secondary }),
-                )
-                .selected(selected)
-                .wrap(),
-            )
-        })
-        .inner;
+    let state = if !current {
+        " · Cached excerpt"
+    } else if selected {
+        " · Viewing"
+    } else {
+        ""
+    };
+    let label = format!("      [{number}] {title}{state}");
+    let width = (ui
+        .painter()
+        .layout_no_wrap(label.clone(), egui::FontId::proportional(13.0), t.accent)
+        .size()
+        .x
+        + 24.0)
+        .min(ui.available_width());
+    let response = ui.add_sized(
+        [width, 34.0],
+        egui::Button::new(RichText::new(label).size(13.0).color(t.accent))
+            .fill(if selected {
+                t.surface
+            } else {
+                t.surface_secondary
+            })
+            .stroke(egui::Stroke::new(
+                1.0,
+                if selected {
+                    t.accent
+                } else {
+                    egui::Color32::TRANSPARENT
+                },
+            ))
+            .selected(selected)
+            .wrap(),
+    );
     icon(
         ui.painter(),
         response.rect.left_center() + egui::vec2(20.0, 0.0),

@@ -44,6 +44,7 @@ mod model;
 mod shell;
 mod status_view;
 mod theme;
+mod thinking_orb;
 mod ui;
 
 /// `DOCKET_APP_SIZE=WIDTHxHEIGHT` overrides the first window size (screenshots and layout checks only).
