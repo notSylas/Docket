@@ -317,6 +317,13 @@ class Settings(BaseSettings):
     # change `claim_verification_shadow` or `claim_verification_semantic`, and does not widen scope. Off = unchanged.
     unified_engine_enabled: bool = False
 
+    # EXPERIMENTAL, DEFAULT OFF (env DOCKET_COVERAGE_GUARD_ENABLED=true; only has an effect together with
+    # `unified_engine_enabled`). E6.2 required-evidence coverage guard: when a question asks for known facts (term,
+    # governing law, ...) of identifiable documents, each (document x fact) is checked against the retrieved passages
+    # deterministically (no model call); gaps get ONE scoped retrieval retry, and what stays unsupported is stated as a
+    # limitation to the model and in a code-built note. Questions it cannot decompose are left exactly as without it.
+    coverage_guard_enabled: bool = False
+
     # 4, not 3: the minimum a well-behaved investigation needs is 3 agent
     # turns (search_knowledge -> read_evidence -> cited final answer). 3
     # left no headroom at all for `docket.services.agent.graph.build_agent`'s

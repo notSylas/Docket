@@ -91,6 +91,7 @@ from docket.services.query.scope import (
     empty_scope_message,
     resolve as resolve_scope,
 )
+from docket.services.query import coverage as coverage_guard
 from docket.services.query import table_rows, unified
 from docket.services.structure.reader import StructureReader
 from docket.services.tables.engine import TableEngine
@@ -657,6 +658,11 @@ class QueryService:
             if plan.force_fast and mode == QueryMode.AGENT and not mode_given:
                 mode = QueryMode.FAST  # the per-document evidence guarantees live on the fast path
             scope_sink["unified_plan"] = plan
+            if getattr(self._settings, "coverage_guard_enabled", False) and plan.route != unified.ROUTE_TABLE:
+                decomp = self._coverage_decompose(question, plan)
+                scope_sink["coverage_decomposition"] = decomp
+                if decomp.reliable and mode == QueryMode.AGENT and not mode_given:
+                    mode = QueryMode.FAST  # the per-document evidence checks live on the fast path
         unified.FORCE_IDENTITY.set(plan is not None and plan.force_identity)
         table_on = (
             plan.route == unified.ROUTE_TABLE if plan is not None
@@ -776,6 +782,90 @@ class QueryService:
         finally:
             unified.FORCE_IDENTITY.reset(token)
 
+    def _coverage_decompose(self, question: str, plan: unified.RoutePlan) -> coverage_guard.Decomposition:
+        """E6.2: the (document x fact) requirements of this question, or an undecomposed result. Deterministic, no
+        model call, library reads only; any failure or doubt means undecomposed (the ordinary path)."""
+        empty = coverage_guard.Decomposition((), ())
+        try:
+            facts = coverage_guard.requested_facts(question)
+            if not facts:
+                return empty
+            docs: list[coverage_guard.Document] = []
+            unresolved: list[dict[str, Any]] = []
+            source = "plan"
+            if plan.documents:
+                labels = list(plan.names)
+                for index, group in enumerate(plan.documents):
+                    label = labels[index] if index < len(labels) else f"document {index + 1}"
+                    docs.append(coverage_guard.Document(label, tuple(group)))
+            else:
+                source = "party-name alias"
+                cores = coverage_guard.organisation_cores(unified.without_clause_refs(question))
+                if not cores:
+                    return coverage_guard.Decomposition(tuple(facts), (), (), "no organisation name")
+                allowed = set(plan.scope_ids) if plan.scope_ids is not None else None
+                eligible = {
+                    v.version_id: v.path for v in load_eligible_versions(self._engine)
+                    if allowed is None or v.version_id in allowed
+                }
+                if not eligible or len(eligible) > identity_first.MAX_ROUTER_DOCS:
+                    return coverage_guard.Decomposition(tuple(facts), (), (), "library not inspectable")
+                rows = identity_first._openings(self._engine, sorted(eligible), identity_first.OPENING_CHUNKS)
+                openings = {v: " ".join(body for _c, body, _h in r)[: identity_first.OPENING_CHARS] for v, r in rows.items()}
+                group_of = {v: r[0][2] for v, r in rows.items() if r}
+                resolved, unresolved = coverage_guard.alias_documents(cores, openings, group_of)
+                for written, versions in resolved:
+                    docs.append(coverage_guard.Document(written, versions))
+            return coverage_guard.Decomposition(tuple(facts), tuple(docs), tuple(unresolved), source)
+        except Exception:  # decomposition must never fail a question
+            logger.warning("coverage decomposition failed; ordinary path", exc_info=True)
+            return empty
+
+    def _guard_cover(
+        self, decomp: coverage_guard.Decomposition, question: str, resolved: list[ResolvedEvidence],
+        have: set[str], protected: set[str], allowed: set[str], retry_spent: bool,
+    ) -> tuple[list[ResolvedEvidence], dict[str, Any], list[dict[str, Any]]]:
+        """E6.2: check every (document x fact), spend the ONE scoped retry on documents that lack support, and return
+        the limitations that remain. Scope is never widened: a retry searches only that document's authorized versions."""
+        rows = coverage_guard.assess(decomp, resolved)
+        info: dict[str, Any] = {**decomp.record(), "rows": rows, "retry_used": False}
+        weak = coverage_guard.needs_retry(rows)
+        if weak and retry_spent:
+            info["retry_skipped"] = "the single retry was already spent on document coverage"
+        elif weak:
+            info["retry_used"] = True
+            added: list[str] = []
+            facts_by_key = {f.key: f for f in decomp.facts}
+            for doc in decomp.documents:
+                lacking = [facts_by_key[r["fact"]] for r in weak if r["document"] == doc.label]
+                inside = [v for v in doc.versions if v in allowed]
+                if not lacking or not inside:
+                    continue
+                try:
+                    hits = self._hybrid(coverage_guard.retry_query(lacking), None, inside, top_k=3)
+                except Exception:
+                    logger.warning("coverage guard retry search failed", exc_info=True)
+                    continue
+                for rc in hits:
+                    if rc.chunk_id not in have:
+                        have.add(rc.chunk_id)
+                        added.append(rc.chunk_id)
+            if added:
+                try:
+                    more = [e for e in self._resolver.resolve_many(added) if e.evidence_version_id in allowed]
+                except ChunkNotFoundError:
+                    more = []
+                resolved = resolved + more
+                protected.update(e.chunk_id for e in more)
+                info["retry_added_passages"] = len(more)
+                info["rows_before_retry"] = rows
+                rows = coverage_guard.assess(decomp, resolved)
+                info["rows"] = rows
+        left = coverage_guard.limitations(rows, {f.key: f.label for f in decomp.facts})
+        info["limitations"] = left
+        info["status"] = "complete" if not left else "limited"
+        return resolved, info, left
+
     def _structured_evidence(
         self, plan: unified.RoutePlan, allowed: set[str]
     ) -> tuple[list[ResolvedEvidence], dict[str, Any]]:
@@ -809,7 +899,7 @@ class QueryService:
 
     def _unified_cover(
         self, plan: unified.RoutePlan, question: str, standalone: str | None, resolved: list[ResolvedEvidence],
-        scope_ids: list[str] | None, names: list[str],
+        scope_ids: list[str] | None, names: list[str], scope_sink: dict[str, Any] | None = None,
     ) -> tuple[list[ResolvedEvidence], frozenset[str], dict[str, Any]]:
         """Structured evidence for a cited clause, then required-versus-found coverage with AT MOST ONE targeted
         retrieval retry. Everything stays inside `scope_ids`; a missing item is reported, never substituted."""
@@ -862,6 +952,21 @@ class QueryService:
                 coverage.retry_added = len(more)
                 unified.assess(reqs, resolved, coverage)
         info["coverage"] = coverage.record()
+        decomp = (scope_sink or {}).get("coverage_decomposition")
+        if decomp is not None:
+            if decomp.reliable and plan.route != unified.ROUTE_TABLE:
+                try:
+                    resolved, guard, left = self._guard_cover(
+                        decomp, question, resolved, have, protected, allowed, coverage.retry_used
+                    )
+                    info["guard"] = guard
+                    if left and scope_sink is not None:
+                        scope_sink["coverage_limitations"] = left
+                except Exception:  # the guard is advisory; the ordinary evidence stands
+                    logger.warning("coverage guard failed; evidence unchanged", exc_info=True)
+                    info["guard"] = {"status": "error"}
+            else:
+                info["guard"] = decomp.record()
         return resolved, frozenset(protected), info
 
     def _unified_record(
@@ -1385,6 +1490,7 @@ class QueryService:
                 resolved, unified_protected, unified_info = self._unified_cover(
                     unified_plan, question, standalone, resolved, scope_ids,
                     list(identity.file_names) if identity is not None else list(unified_plan.names),
+                    scope_sink,
                 )
                 scope_sink["unified_info"] = unified_info
             except Exception:  # coverage is advisory; the ordinary evidence stands
@@ -1435,6 +1541,9 @@ class QueryService:
 
         if kag_plan is not None and kag_plan.clause_absent:
             system += kag_graph.absent_note(kag_plan, kag_graph.pick_cite_label(kag_plan, resolved))
+        guard_left = (scope_sink or {}).get("coverage_limitations") or []
+        if guard_left:
+            system += coverage_guard.model_instruction(guard_left)
 
         # Flagged deterministic compute stage: default off, and then nothing
         # below differs from the previous behaviour.
@@ -1467,6 +1576,9 @@ class QueryService:
             result = self._cite_parties(result, resolved, party_passages)
         if family_note and not result.abstained:
             result = result.model_copy(update={"answer": f"{result.answer}\n\n{family_note}"})
+        if guard_left and not result.abstained:
+            # Deterministic, code-built: says only what was not retrieved, never what the document contains.
+            result = result.model_copy(update={"answer": f"{result.answer}\n\n{coverage_guard.limitation_note(guard_left)}"})
         return result.model_copy(update={
             "doc_layer": doc_info or None,
             "standalone_query": standalone,
