@@ -310,3 +310,93 @@ def test_content_hash_is_identical_with_or_without_page_markers() -> None:
     assert any(c.page_start is not None for c in annotated_chunks)
     # ...while the plain run has none, as expected.
     assert all(c.page_start is None and c.page_end is None for c in plain_chunks)
+
+
+# ---------------------------------------------------------------------------
+# printed table caption as index context (experimental flag pdf_table_caption_context)
+# ---------------------------------------------------------------------------
+
+_CAPTION = "TABLE I-A. Selected Indicators, All FDIC-Insured Institutions*"
+_ROWS = "\n".join(f"| Row {n} | {n}.10 | {n}.20 |" for n in range(1, 6))
+_TABLE = f"|  | 2023 | 2022 |\n|---|---|---|\n{_ROWS}"
+
+
+def _captioned(lead: str, *, heading: str = "## QUARTERLY", table: str = _TABLE) -> str:
+    return f"{heading}\n\n{lead}\n\n{table}\n\n* Excludes branches.\n"
+
+
+def _context(units) -> list:
+    import json
+
+    return [json.loads(u.locator_json).get("context") if u.locator_json else None for u in units]
+
+
+def test_caption_context_is_off_by_default() -> None:
+    units, _ = chunk_document(_captioned(_CAPTION), _recipe())
+    assert _context(units) == [None]
+
+
+def test_caption_context_names_the_one_table_and_leaves_text_and_cells_alone(monkeypatch) -> None:
+    from docket.core.config import settings
+    from docket.infra.index.context import index_text_for_chunk
+
+    base_units, base_chunks = chunk_document(_captioned(_CAPTION), _recipe())
+    monkeypatch.setattr(settings, "pdf_table_caption_context", True)
+    units, chunks = chunk_document(_captioned(_CAPTION), _recipe())
+
+    assert _context(units) == [[_CAPTION]]
+    assert [c.text for c in chunks] == [c.text for c in base_chunks]  # verbatim: nothing added to the rows
+    assert [(c.page_start, c.page_end) for c in chunks] == [(c.page_start, c.page_end) for c in base_chunks]
+    table_chunk = next(c for c in chunks if "| Row 3 |" in c.text)
+    indexed = index_text_for_chunk("/lib/fdic.pdf", units[0].locator_json, table_chunk.heading, table_chunk.text)
+    assert indexed.startswith("fdic.pdf > QUARTERLY\nContext: TABLE I-A.")
+    assert indexed.endswith(table_chunk.text)
+    assert "heading_path" in units[0].locator_json and base_units[0].locator_json != units[0].locator_json
+
+
+def test_caption_context_is_not_guessed(monkeypatch) -> None:
+    from docket.core.config import settings
+
+    monkeypatch.setattr(settings, "pdf_table_caption_context", True)
+    two_tables = _captioned(_CAPTION, table=f"{_TABLE}\n\nTABLE I-B. Other\n\n{_TABLE}")
+    assert _context(chunk_document(two_tables, _recipe())[0]) == [None]  # which table is which: not said
+    assert _context(chunk_document(_captioned("Figures are in millions of dollars."), _recipe())[0]) == [None]
+    # The caption is the section's own heading: the breadcrumb already holds it.
+    assert _context(chunk_document(f"## {_CAPTION}\n\n{_TABLE}\n", _recipe())[0]) == [None]
+    # Prose that only mentions a table is not a caption.
+    assert _context(chunk_document(_captioned("Table I-A shows that margins fell."), _recipe())[0]) == [None]
+
+
+def test_caption_context_survives_page_markers(monkeypatch) -> None:
+    from docket.core.config import settings
+
+    monkeypatch.setattr(settings, "pdf_table_caption_context", True)
+    text = f"<!--PAGE:8-->\n## QUARTERLY\n\n{_CAPTION}\n<!--PAGE:8-->\n\n{_TABLE}\n"
+    units, _ = chunk_document(text, _recipe())
+    assert _context(units) == [[_CAPTION]]
+
+
+def test_caption_context_on_a_table_as_docling_emits_it(monkeypatch) -> None:
+    """FDIC Quarterly Table I-A as parsed: the caption is a plain paragraph under the page's "QUARTERLY" heading, the
+    table is padded, and the header cell above the row labels is blank. The rows keep every printed value."""
+    from docket.core.config import settings
+    from docket.infra.index.context import index_text_for_chunk
+
+    pad = lambda cells: "| " + " | ".join(c.ljust(8) for c in cells) + " |"
+    rows = [
+        ("Return on equity (%)", "11.50", "11.82", "12.21", "6.85", "11.38", "11.98", "8.60"),
+        ("Net interest margin (%)", "3.30", "2.95", "2.54", "2.82", "3.36", "3.40", "3.25"),
+        ("Number of failed institutions", "5", "0", "0", "4", "4", "0", "8"),
+    ]
+    table = "\n".join([pad(("",) + tuple(str(y) for y in range(2023, 2016, -1))), "|" + "---|" * 8, *(pad(r) for r in rows)])
+    text = f"<!--PAGE:8-->\n\n## QUARTERLY\n\n{_CAPTION.replace('. ', '.  ')}\n\n{table}\n\n* Excludes insured branches of foreign banks (IBAs).\n"
+    monkeypatch.setattr(settings, "pdf_table_caption_context", True)
+    units, chunks = chunk_document(text, _recipe())
+    body = next(c for c in chunks if "Net interest margin (%)" in c.text)
+    assert "| Net interest margin (%) | 3.30 | 2.95 | 2.54 | 2.82 | 3.36 | 3.40 | 3.25 |" in body.text
+    monkeypatch.setattr(settings, "pdf_table_caption_context", False)
+    _, plain = chunk_document(text, _recipe())
+    assert [(c.text, c.page_start, c.page_end) for c in chunks] == [(c.text, c.page_start, c.page_end) for c in plain]
+    assert body.page_start == 8  # chunk text and page provenance are the same with the flag off
+    indexed = index_text_for_chunk("fdic_qbp_2023q4.pdf", units[0].locator_json, body.heading, body.text)
+    assert "Context: TABLE I-A.  Selected Indicators, All FDIC-Insured Institutions*" in indexed.splitlines()[1]

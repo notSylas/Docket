@@ -163,12 +163,42 @@ def _iter_sections(markdown_text: str) -> list[tuple[str | None, str, list[str]]
     return sections
 
 
-def _heading_locator(heading_path: list[str]) -> str | None:
+def _heading_locator(heading_path: list[str], context: list[str] | None = None) -> str | None:
     """`locator_json` for a Docling section unit: its heading path as
-    structure (the leaf stays in `heading`). `None` before any heading."""
-    if not heading_path:
+    structure (the leaf stays in `heading`), plus the printed table caption as
+    index ``context`` when there is one. `None` when there is neither."""
+    locator: dict = {}
+    if heading_path:
+        locator["heading_path"] = heading_path
+    if context:
+        locator["context"] = context
+    return json.dumps(locator, sort_keys=True) if locator else None
+
+
+# A printed table caption: "TABLE I-A. Selected Indicators ...", "Table 3: Revenue", "Schedule B - Fees" (a separator after the id; prose that merely starts "Table 3 shows" is not).
+_CAPTION_RE = re.compile(
+    r"^\s*(?:table|schedule|exhibit)\s+(?>[A-Za-z0-9]+(?:[-.][A-Za-z0-9]+)*)\s*[.:\u2013\u2014-]\s*\S", re.IGNORECASE
+)
+_CAPTION_MAX_CHARS = 240
+
+
+def _table_caption(segments: list[tuple[str, list[str]]], heading: str | None) -> str | None:
+    """The printed caption of the one table in a section: the last non-empty
+    line of the text directly before it, when that line starts "Table <id>".
+    A section with several tables names none (a unit-level label cannot say which
+    table it belongs to), and a caption that is the section's own heading is
+    already in the heading breadcrumb."""
+    tables = [i for i, (kind, _) in enumerate(segments) if kind == "table"]
+    if len(tables) != 1 or tables[0] == 0 or segments[tables[0] - 1][0] != "text":
         return None
-    return json.dumps({"heading_path": heading_path}, sort_keys=True)
+    lines = [_strip_page_markers(line).strip() for line in segments[tables[0] - 1][1]]
+    lines = [line for line in lines if line]
+    if not lines:
+        return None
+    line = re.sub(r"^#{1,6}\s+", "", lines[-1])
+    if len(line) > _CAPTION_MAX_CHARS or not _CAPTION_RE.match(line) or line == (heading or "").strip():
+        return None
+    return line
 
 
 def split_into_units(markdown_text: str) -> list[EvidenceUnitDraft]:
@@ -511,6 +541,8 @@ def chunk_document(
         if not clean_text:
             continue
         unit_index = len(units)
+        segments = _segment_section(raw_section)
+        caption = _table_caption(segments, heading) if settings.pdf_table_caption_context else None
         units.append(
             EvidenceUnitDraft(
                 unit_index=unit_index,
@@ -519,13 +551,12 @@ def chunk_document(
                 content_hash=_sha256_hex(clean_text),
                 page_start=word_pages[0] if word_pages else None,
                 page_end=word_pages[-1] if word_pages else None,
-                locator_json=_heading_locator(heading_path),
+                locator_json=_heading_locator(heading_path, [caption] if caption else None),
             )
         )
 
         drafts: list[tuple[str, int | None, int | None]] = []
         page = section_start_page
-        segments = _segment_section(raw_section)
         if len(segments) > 1:
             # Prose and table(s) mixed: when the whole section fits the cap,
             # keep it as ONE newline-preserving chunk so a table is not

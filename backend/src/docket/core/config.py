@@ -108,6 +108,11 @@ class Settings(BaseSettings):
     # to a table. Off, any year found in a PDF table cell names that row (so a prose question that merely dates
     # its fact can be answered with "could not give a reliable answer from this table").
     table_row_years_need_table: bool = False
+    # Experimental, off (env DOCKET_PDF_TABLE_CAPTION_CONTEXT=true): the printed caption of the only table in a
+    # section ("TABLE I-A. Selected Indicators ...") is stored as the unit's index context, so the words of the
+    # caption match and embed with the table's rows. Chunk text, citations and table cells are unchanged. Applies
+    # when a PDF is read; documents already indexed are never re-read for it.
+    pdf_table_caption_context: bool = False
     # Reuse the parsed units/chunks/vectors of an identical READY file
     # instead of parsing it again (DOCKET_REUSE_DUPLICATE_CONTENT=false disables).
     reuse_duplicate_content: bool = True
