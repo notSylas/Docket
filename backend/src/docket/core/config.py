@@ -104,6 +104,10 @@ class Settings(BaseSettings):
     # (env DOCKET_TABLE_ROW_GROUNDING=0 disables). Query time only: stored
     # documents are not changed.
     table_row_grounding: bool = True
+    # Experimental, off: a bare calendar year in a question names a table row only when the question also refers
+    # to a table. Off, any year found in a PDF table cell names that row (so a prose question that merely dates
+    # its fact can be answered with "could not give a reliable answer from this table").
+    table_row_years_need_table: bool = False
     # Reuse the parsed units/chunks/vectors of an identical READY file
     # instead of parsing it again (DOCKET_REUSE_DUPLICATE_CONTENT=false disables).
     reuse_duplicate_content: bool = True

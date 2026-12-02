@@ -38,6 +38,10 @@ _CITATION = re.compile(r"\[[^\[\]]*#[^\[\]]*\]")
 # An identifier-like name: at least four characters, holding a digit.
 _IDENTIFIER = re.compile(r"(?<![\w.,/-])(?=[\w./-]*\d)[A-Za-z0-9][\w./-]{2,}[A-Za-z0-9%](?![\w/-])")
 _NUMBERISH = re.compile(r"[\w.%/-]*\d[\w.%/-]*")
+# A calendar year on its own, and the words by which a question refers to a table. A year in a question usually
+# dates a fact ("in 2022"); it picks out a table row only when the question is about a table.
+_YEAR = re.compile(r"(?:19|20)\d\d")
+_TABLE_CUE = re.compile(r"\b(?:tables?|rows?|columns?|schedules?|tabulated|spreadsheets?)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -112,12 +116,15 @@ def _written_in(value: str, text: str) -> bool:
     return re.search(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text, re.IGNORECASE) is not None
 
 
-def _names(question: str, row: Row) -> list[str]:
+def _names(question: str, row: Row, *, years_need_table: bool = False) -> list[str]:
     """What in the question picks out this row: an identifier standing in any of
     its cells; or the whole of its first cell, when the question also mentions
     one of the table's column headings ("the headcount at Brenmoor"). A name
     alone is not enough: contracts mention parties that also fill table cells."""
     asked = {m.group(0).casefold(): m.group(0) for m in _IDENTIFIER.finditer(question)}
+    skip_years = years_need_table and not _TABLE_CUE.search(question)
+    if skip_years:
+        asked = {key: value for key, value in asked.items() if not _YEAR.fullmatch(key)}
     found = []
     for cell in row.cells:
         for part in (cell, *cell.split()):
@@ -125,6 +132,8 @@ def _names(question: str, row: Row) -> list[str]:
             if name:
                 found.append(name)
     first = row.cells[0] if row.cells else ""
+    if skip_years and _YEAR.fullmatch(first):
+        return list(dict.fromkeys(found))
     if len(first) >= 4 and not found and _written_in(first, question) and _asks_a_column(question, row):
         found.append(first)
     return list(dict.fromkeys(found))
@@ -172,11 +181,14 @@ def damage(row: Row, others: list[Row]) -> str | None:
     return None
 
 
-def named_rows(question: str, chunks: list[ResolvedEvidence]) -> NamedRows:
+def named_rows(question: str, chunks: list[ResolvedEvidence], *, years_need_table: bool = False) -> NamedRows:
+    """The table rows the question names. With ``years_need_table`` a bare calendar year names a row only when the
+    question also refers to a table, so a prose question that dates its fact is not held to a table row (and is not
+    refused because some other passage holds a badly read table with that year in it)."""
     rows = pdf_rows(chunks)
     by_name: dict[str, dict[tuple[str, tuple[str, ...]], Row]] = {}
     for row in rows:
-        for name in _names(question, row):
+        for name in _names(question, row, years_need_table=years_need_table):
             # The same row stored twice (overlapping passages) counts once; the
             # first copy is from the better-ranked passage.
             by_name.setdefault(name, {}).setdefault((row.source, row.cells), row)

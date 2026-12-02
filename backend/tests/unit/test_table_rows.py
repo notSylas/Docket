@@ -182,7 +182,7 @@ class Replies(FakeInferenceGateway):
 
 @pytest.fixture()
 def ask(migrated_sqlite_engine, tmp_path: Path, monkeypatch, request):
-    def run(question, replies, text=TABLE, grounding=True, **kwargs):
+    def run(question, replies, text=TABLE, grounding=True, years_need_table=False, **kwargs):
         monkeypatch.setattr(service_tests, "CHUNK_TEXT", text)
         built = request.getfixturevalue("built_table")
         gateway = Replies()
@@ -190,7 +190,7 @@ def ask(migrated_sqlite_engine, tmp_path: Path, monkeypatch, request):
         label = f"[report.pdf #{built['chunk_id'][:12]}]"
         gateway.replies = [reply.replace("[T]", label) for reply in replies]
         service = service_tests._service(
-            migrated_sqlite_engine, table, gateway, built, settings=Settings(table_row_grounding=grounding),
+            migrated_sqlite_engine, table, gateway, built, settings=Settings(table_row_grounding=grounding, table_row_years_need_table=years_need_table),
         )
         return service.ask(question, **kwargs), gateway, label
 
@@ -283,3 +283,61 @@ def test_damaged_row_finalization_still_fails_closed_if_evidence_disappears(mode
     assert result.validation_warnings == ["cited evidence is no longer available"]
     assert result.citations == [] and result.completeness is None
     assert service._gateway.generate_calls == []
+
+
+# -- a year in a prose question does not make a table row required (table_row_years_need_table) ---------------------
+
+YEARS = "| Year | Revenue | Margin | Units | Note |\n|---|---|---|---|---|\n" + "\n".join(
+    f"| {year} | {10 + n}.5 | {n}.2% | {1000 + n} | ok |" for n, year in enumerate(range(2015, 2024))
+)
+YEARS_DAMAGED = YEARS + "\n| 2024 | 33.5 | 4.1% 7.7% | 1011 | ok |"
+PROSE_Q = "What did the letter say about revenue in 2021?"
+TABLE_Q = "In the table, what was the revenue for 2021?"
+
+
+def test_a_year_alone_names_a_row_only_when_the_question_is_about_a_table():
+    chunks = [_chunk(YEARS)]
+    assert table_rows.named_rows(PROSE_Q, chunks).rows  # existing behaviour, unchanged by default
+    assert not table_rows.named_rows(PROSE_Q, chunks, years_need_table=True).rows
+    assert table_rows.named_rows(TABLE_Q, chunks, years_need_table=True).rows
+    assert table_rows.named_rows("What is on the 2021 row?", chunks, years_need_table=True).rows
+
+
+def test_identifiers_are_unaffected_by_the_year_rule():
+    named = table_rows.named_rows(QUESTION, [_chunk()], years_need_table=True)
+    assert [row.cells[0] for _, row in named.rows] == ["N-2097"]
+    damaged = table_rows.named_rows("What is the stock for SL-1001?", [_chunk(_parts("| SL-1001 | Seal type B1 | 22 9 | 4.50 | B1-2 |"))], years_need_table=True)
+    assert damaged.damaged and not damaged.rows
+
+
+def test_a_damaged_year_row_is_ignored_for_a_prose_question_but_still_terminal_for_a_table_question():
+    chunks = [_chunk(YEARS_DAMAGED)]
+    ask_year = "2024"
+    assert table_rows.named_rows(f"What did the letter say about {ask_year}?", chunks).damaged  # existing behaviour
+    assert not table_rows.named_rows(f"What did the letter say about {ask_year}?", chunks, years_need_table=True).damaged
+    assert table_rows.named_rows(f"In the table, what was the margin for {ask_year}?", chunks, years_need_table=True).damaged
+
+
+def test_prose_answer_is_not_refused_when_an_unrelated_table_holds_the_year(ask):
+    prose = "Revenue rose to 99.9 in 2021 [T]."  # a number that is not in the table: fine either way
+    shared = "Revenue in 2021 was 1000 units, as in the 2022 row [T]."  # 1000 is in another row of the table
+    flag_off, _, label = ask(PROSE_Q, [shared, shared], text=YEARS)
+    assert flag_off.answer.startswith("I could not give a reliable answer from this table")
+    result, gateway, _ = ask(PROSE_Q, [shared], text=YEARS, years_need_table=True)
+    assert result.answer == shared.replace("[T]", label) and len(gateway.generate_calls) == 1
+    assert "Rows named in the question" not in gateway.generate_calls[0]["prompt"]
+    assert ask(PROSE_Q, [prose], text=YEARS, years_need_table=True)[0].answer.startswith("Revenue rose")
+
+
+def test_a_question_that_depends_on_the_table_is_still_checked(ask):
+    wrong = "Revenue for 2021 was 16.5 with units 1007 [T]."  # values of the 2022 row
+    result, gateway, _ = ask(TABLE_Q, [wrong, wrong], text=YEARS, years_need_table=True)
+    assert len(gateway.generate_calls) == 2
+    assert result.answer.startswith("I could not give a reliable answer from this table")
+
+
+def test_damaged_year_row_prose_question_reaches_the_model_and_table_question_does_not(ask):
+    result, gateway, _ = ask("What did the letter say about 2024?", ["It said little [T]."], text=YEARS_DAMAGED, years_need_table=True)
+    assert len(gateway.generate_calls) == 1 and result.answer.startswith("It said little")
+    result, gateway, _ = ask("In the table, what was the margin for 2024?", [], text=YEARS_DAMAGED, years_need_table=True)
+    assert gateway.generate_calls == [] and "can't give reliable values for 2024" in result.answer

@@ -1516,7 +1516,7 @@ class QueryService:
             )
             # Read from the passages that survived fitting, so every row shown
             # or cited is one the model was authorised to see.
-            named = table_rows.named_rows(question, resolved) if grounding_on else table_rows.NamedRows()
+            named = self._named_rows(question, resolved) if grounding_on else table_rows.NamedRows()
             if required and self._represent_groups(required, resolved)[1]:
                 return self._abstain_coverage(
                     question, QueryMode.FAST, boundary, standalone, signals, CONTEXT_TOO_SMALL_MESSAGE,
@@ -2100,7 +2100,7 @@ class QueryService:
 
         def rows_note(chunks: list[ResolvedEvidence]) -> str:
             # "" unless the question names a table row: the prompt is then unchanged.
-            return table_rows.note(table_rows.named_rows(question, chunks)) if row_grounding else ""
+            return table_rows.note(self._named_rows(question, chunks)) if row_grounding else ""
 
         def build(chunks: list[ResolvedEvidence]) -> str:
             return (
@@ -2146,6 +2146,11 @@ class QueryService:
             )
         return system, build(included), included, dropped
 
+    def _named_rows(self, question: str, chunks: list[ResolvedEvidence]) -> table_rows.NamedRows:
+        if self._settings.table_row_years_need_table:
+            return table_rows.named_rows(question, chunks, years_need_table=True)
+        return table_rows.named_rows(question, chunks)
+
     @timed_phase("citation_validation")
     def _finalize_answer(
         self, *, question: str, answer: str, resolved: list[ResolvedEvidence],
@@ -2161,7 +2166,7 @@ class QueryService:
         cannot prove that every claim is supported by its passage.
         """
         if self._settings.table_row_grounding:
-            named = table_rows.named_rows(question, resolved)
+            named = self._named_rows(question, resolved)
             if named.damaged:
                 # A damaged-row limitation is terminal on both answer paths.
                 # Coverage was checked before finalization; required=None only
