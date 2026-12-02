@@ -82,12 +82,16 @@ _CURRENCY_WORDS = frozenset(c.lower() for c in _CODES.split("|"))
 WINDOW_WORDS = 6
 
 
+def stems(words) -> frozenset[str]:
+    return frozenset(w[:6] for w in words)
+
+
 def window_words(before: str, after: str) -> frozenset[str]:
     """Content words within a few words of a value: what the value is about."""
     before = re.split(r"[.;:!?]\s", before)[-1]
     after = re.split(r"[.;:!?]\s", after)[0]
     near = _tokens(before)[-WINDOW_WORDS:] + _tokens(after)[:WINDOW_WORDS]
-    skip = STOPWORDS | _CURRENCY_WORDS | _TIME_UNITS | _WORD_NUMBERS.keys()
+    skip = STOPWORDS | _CURRENCY_WORDS | _TIME_UNITS | _WORD_NUMBERS.keys() | {"one"}
     return frozenset(w for w in near if w not in skip and len(w) > 2)
 
 
@@ -221,10 +225,13 @@ def mask_dates(text: str) -> str:
 
 _PLACE = r"(?:[A-Z][A-Za-z.]+(?:\s+(?:of\s+|and\s+)?[A-Z][A-Za-z.]+){0,3})"
 _LAW_RES = (
-    re.compile(rf"\b(?:governed\s+by|construed\s+(?:and\s+\w+\s+)?in\s+accordance\s+with|subject\s+to)\s+(?:and\s+\w+\s+)?(?:the\s+)?(?:internal\s+|substantive\s+)?laws?\s+of\s+(?:the\s+)?(?P<j>{_PLACE})"),
+    # "governed by ... the laws of X", also "construed/enforced/interpreted ... in accordance with the laws of X"
+    re.compile(rf"\b(?:governed|construed|interpreted|enforced)\b[^.;]{{0,160}}?\blaws?\s+of\s+(?:the\s+)?(?P<j>{_PLACE})"),
     re.compile(rf"\blaws?\s+of\s+(?:the\s+)?(?P<j>{_PLACE})\s+(?:shall\s+)?govern"),
     re.compile(rf"\bgoverned\s+by\s+(?:the\s+)?(?P<j>{_PLACE})\s+law"),
     re.compile(rf"\bgoverning\s+law\s+(?:is|shall\s+be|will\s+be)\s+(?:that\s+of\s+|the\s+laws?\s+of\s+)?(?:the\s+)?(?P<j>{_PLACE})"),
+    re.compile(rf"\blaws?\s+that\s+governs?\b[^.;]{{0,120}}?\bis\s+(?:the\s+)?(?P<j>{_PLACE})"),
+    re.compile(rf"\bgoverned\s+by\s+the\s+law\s+of\s+(?:the\s+)?(?P<j>{_PLACE})"),
 )
 _PLACE_PREFIX_RE = re.compile(r"^(?:the\s+)?(?:state|commonwealth|province|republic|kingdom)\s+of\s+", re.I)
 _PLACE_STOP = frozenset("law laws without agreement contract and or in at as to this that".split())

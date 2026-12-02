@@ -25,6 +25,7 @@ _ABBREVIATIONS = frozenset(
     "inc corp co ltd llc llp lp no nos mr mrs ms dr st sec art cl vs v etc eg ie cf al fig approx jan feb mar apr "
     "jun jul aug sep sept oct nov dec s.a n.v".split()
 )
+_REFERENCE_WORDS = frozenset("section sec article clause paragraph para exhibit schedule appendix annex item".split())
 _OPEN, _CLOSE = "", ""
 _QUOTE_RE = re.compile(r'"[^"\n]*"|“[^”\n]*”')
 _BULLET_RE = re.compile(r"^\s*(?:[-*•]+|\d{1,2}[.)])\s+")
@@ -48,6 +49,8 @@ def _split_sentences(line: str) -> list[str]:
         last = before[-1].lower().strip(".,;:()\"'") if before else ""
         if last in _ABBREVIATIONS or (len(last) == 1 and last.isalpha()):
             continue
+        if len(before) >= 2 and re.fullmatch(r"\d+(?:\.\d+)*", last) and before[-2].lower().strip("([") in _REFERENCE_WORDS:
+            continue  # "Section 24. GOVERNING LAW": a numbered heading, not a sentence end
         pieces.append(line[start : m.end()].strip())
         start = m.end()
     tail = line[start:].strip()
@@ -139,11 +142,21 @@ def extract_claims(answer: str, *, calculation: dict | None = None) -> list[Clai
                     blocks[-1].append(("", own))
                 continue
             blocks[-1].append((text, own))
+    merged: list[list[tuple[str, list[str]]]] = []
+    for block in blocks:
+        if merged and block and all(not text for text, _ in block):
+            # a block of citation tags alone (after a blank line) belongs to the block before it
+            merged[-1].append(("", [t for _, own in block for t in own]))
+        elif block:
+            merged.append(block)
+    blocks = merged
     claims: list[Claim] = []
     all_tags = list(dict.fromkeys(t for block in blocks for _, own in block for t in own))
     for block in blocks:
         block_tags = list(dict.fromkeys(t for _, own in block for t in own))
         for text, own in block:
+            if not text:
+                continue
             words = text.split()
             if len(words) < 3 or (text.endswith(":") and len(words) <= 14):
                 continue  # a heading or a lead-in such as "Specifically:", not a claim

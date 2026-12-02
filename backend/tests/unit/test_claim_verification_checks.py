@@ -53,9 +53,13 @@ def test_unrelated_number_is_insufficient_not_contradicted():
 
 
 def test_ambiguous_conflicting_figures_not_flagged():
-    e = ev("Notice of sixty (60) days is required for convenience; notice of thirty (30) days for cause.")
+    e = ev("Notice of sixty (60) days is required for convenience; notice of thirty (30) days is required for cause.")
     f = check_numbers(claim("Notice of ninety (90) days is required."), [e])
-    assert f.verdict is Verdict.INSUFFICIENT
+    assert f.verdict is Verdict.INSUFFICIENT and f.blocking
+    # a clearly better-bound figure wins even when another figure is present
+    e2 = ev("Termination for convenience needs sixty (60) days written notice. Cure periods last thirty (30) days.")
+    f = check_numbers(claim("Termination for convenience needs ninety (90) days written notice."), [e2])
+    assert f.verdict is Verdict.CONTRADICTED and "60" in f.reason
 
 
 def test_currency_mismatch_flagged_and_dollar_family_not():

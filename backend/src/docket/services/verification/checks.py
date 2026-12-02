@@ -29,6 +29,7 @@ from docket.services.verification.values import (
     ROLE_CUE_RE,
     content_words,
     distinctive_tokens,
+    stems,
     mask_dates,
     norm_ws,
     parse_dates,
@@ -106,6 +107,20 @@ def _same_unit_key(a: NumberMention, b: NumberMention) -> bool:
     return a.time_unit == b.time_unit
 
 
+def _unique_best(pool, *, key, score):
+    """The best-scoring item when exactly one distinct value (by ``key``) has the
+    top score and that score beats every other value's; otherwise None."""
+    if not pool:
+        return None
+    top: dict = {}
+    for p in pool:
+        top[key(p)] = max(top.get(key(p), 0), score(p))
+    ranked = sorted(top.items(), key=lambda kv: -kv[1])
+    if len(ranked) > 1 and ranked[0][1] == ranked[1][1]:
+        return None
+    return max((p for p in pool if key(p) == ranked[0][0]), key=score)
+
+
 def _show(m: NumberMention) -> str:
     return norm_ws(m.raw)
 
@@ -138,10 +153,13 @@ def check_numbers(claim: Claim, cited: Sequence[EvidenceItem]) -> Finding | None
             blocking = blocking or f"{_show(c)} appears in the evidence with a different unit"
             continue
         need = 1 if c.unit_key else 2
-        pool = [(i, e) for i, e in evidence if _same_unit_key(c, e) and len(e.context & c.context) >= need]
-        distinct = {e.value for _, e in pool}
-        if len(distinct) == 1:
-            i, e = pool[0]
+        pool = [(i, e, len(stems(e.context) & stems(c.context)))
+                for i, e in evidence if _same_unit_key(c, e)]
+        pool = [p for p in pool if p[2] >= need]
+        best = _unique_best(pool, key=lambda p: p[1].value, score=lambda p: p[2])
+        distinct = {p[1].value for p in pool}
+        if best is not None:
+            i, e, _ = best
             return Finding(
                 Verdict.CONTRADICTED,
                 f"claim says {_show(c)} but the cited evidence states {_show(e)} for the same "
@@ -176,7 +194,8 @@ def check_dates(claim: Claim, cited: Sequence[EvidenceItem]) -> Finding | None:
     claim_dates = parse_dates(claim.text)
     if not claim_dates:
         return None
-    sentence_classes = _date_classes(content_words(claim.text))
+    sentence_words = content_words(claim.text)
+    sentence_classes = _date_classes(sentence_words)
     evidence = [(item, d) for item in cited for d in parse_dates(item.text)]
     provenance = Provenance.EXTRACTED
     blocking: str | None = None
@@ -188,10 +207,12 @@ def check_dates(claim: Claim, cited: Sequence[EvidenceItem]) -> Finding | None:
                 provenance = Provenance.NORMALIZED
             continue
         classes = _date_classes(c.context) or sentence_classes
-        pool = [(i, e) for i, e in evidence if classes & _date_classes(e.context)]
-        distinct = {e.isos for _, e in pool}
-        if len(distinct) == 1:
-            i, e = pool[0]
+        wanted = stems(sentence_words | c.context)
+        pool = [(i, e, len(stems(e.context) & wanted)) for i, e in evidence if classes & _date_classes(e.context)]
+        distinct = {p[1].isos for p in pool}
+        best = _unique_best(pool, key=lambda p: p[1].isos, score=lambda p: p[2])
+        if best is not None:
+            i, e, _ = best
             return Finding(
                 Verdict.CONTRADICTED,
                 f"claim gives {', '.join(sorted(c.isos))} but the cited evidence gives {', '.join(sorted(e.isos))} "
