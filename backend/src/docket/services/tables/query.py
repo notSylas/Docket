@@ -71,12 +71,14 @@ def describe(alias: str, record: dict, table: dict) -> str:
 
 class TableQuery:
     def __init__(self, engine: TableEngine, gateway, *, model: str | None = None,
-                 num_predict: int = 384, max_tables: int = 6):
+                 num_predict: int = 384, max_tables: int = 6,
+                 wide_superlatives: bool = False):
         self._engine = engine
         self._gateway = gateway
         self._model = model
         self._num_predict = num_predict
         self._max_tables = max_tables
+        self._wide_superlatives = wide_superlatives
 
     def candidates(
         self, records: dict[str, dict], retrieved_chunk_ids: list[str], named_version_ids: Iterable[str]
@@ -112,11 +114,11 @@ class TableQuery:
 
     def run(
         self, question: str, allowed_version_ids: Iterable[str], retrieved_chunk_ids: list[str],
-        named_version_ids: Iterable[str] = (),
+        named_version_ids: Iterable[str] = (), name_hints: Iterable[str] = (),
     ) -> TableOutcome:
         allowed = set(allowed_version_ids)
         records = self._engine.records(allowed)
-        candidates = self.candidates(records, retrieved_chunk_ids, named_version_ids)
+        candidates = self.candidates(records, retrieved_chunk_ids, [*named_version_ids, *name_hints])
         if not candidates:
             return TableOutcome("not_applicable")
         record: dict = {"tables_offered": [t["id"] for _, _, t in candidates]}
@@ -137,7 +139,7 @@ class TableQuery:
             record["plan"] = plan.model_dump()
             _, table_record, table = chosen
             document = table_record["identity"]["file_name"]
-            check_plan(plan, question, table_record, table)
+            check_plan(plan, question, table_record, table, wide_superlatives=self._wide_superlatives)
             check_only_table(plan, question, chosen, records)
             result = self._engine.execute(plan, allowed, records=records)
             check_result(result, question, table_record, table)

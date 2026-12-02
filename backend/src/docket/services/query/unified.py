@@ -51,6 +51,15 @@ _TABLE_WORD_RE = re.compile(
     r"severity|page)\b",
     re.IGNORECASE,
 )
+# Spreadsheet recovery: a question that names tabular data by its kind ("the population CSV", "the housing workbook",
+# "the earthquake catalogue").
+_TABULAR_NOUN_RE = re.compile(
+    r"\b(?:csv|tsv|xlsx|xls|spreadsheet|workbook|worksheet|catalogue|catalog|data ?set)\b", re.IGNORECASE
+)
+_GENERIC_NAME_WORDS = frozenset(
+    "data dataset datasets csv tsv xlsx xls file files table tables sheet sheets the and new all".split()
+)
+_MAX_HINTS = 3
 # An identifier that carries a digit: "SO-4037", "E-017", "SKU-708", "FV-4020".
 _ID_RE = re.compile(r"\b[A-Za-z]{1,6}[-_/][A-Za-z0-9]*\d[A-Za-z0-9]*\b")
 _CLAUSE_RE = re.compile(
@@ -96,6 +105,31 @@ def row_identifiers(question: str) -> list[str]:
     return list(dict.fromkeys(_ID_RE.findall(question)))
 
 
+def tabular_noun(question: str) -> bool:
+    return bool(_TABULAR_NOUN_RE.search(question))
+
+
+def tabular_name_hints(question: str, files: dict[str, str]) -> tuple[str, ...]:
+    """Versions of tabular files whose name words appear in the question ("population" for
+    ``datahub_population.csv``): the files sharing the largest number of words with it, at most three, none
+    when no file shares a word. Words are the alphabetic parts of the file name; generic words ("data", "csv")
+    count for nothing. A hint only offers the file's tables to the table planner, which still has to name the
+    table and pass every check."""
+    asked = {w.lower() for w in re.findall(r"[A-Za-z]{3,}", question)}
+    asked |= {w[:-1] for w in asked if w.endswith("s")}
+    scores: dict[str, int] = {}
+    for version, path in files.items():
+        words = {w.lower() for w in re.findall(r"[A-Za-z]{3,}", PurePath(path).stem)} - _GENERIC_NAME_WORDS
+        hits = len(words & asked)
+        if hits:
+            scores[version] = hits
+    if not scores:
+        return ()
+    top = max(scores.values())
+    found = sorted(v for v, n in scores.items() if n == top)
+    return tuple(found[:_MAX_HINTS]) if len(found) <= _MAX_HINTS else ()
+
+
 def is_tabular(path: str) -> bool:
     return PurePath(path).suffix.lower() in TABULAR_SUFFIXES
 
@@ -123,11 +157,14 @@ class RoutePlan:
     names: tuple[str, ...] = ()
     scope_ids: tuple[str, ...] | None = None  # versions this question may search (None = every eligible one)
     notes: tuple[str, ...] = ()
+    hints: tuple[str, ...] = ()  # tabular versions whose file-name words the question uses (spreadsheet recovery)
 
     def record(self) -> dict[str, Any]:
         out: dict[str, Any] = {"route": self.route, "reason": self.reason}
         if self.notes:
             out["notes"] = list(self.notes)
+        if self.hints:
+            out["name_hints"] = list(self.hints)
         return out
 
 
@@ -148,6 +185,7 @@ def decide(
     eligible: dict[str, str],  # version id -> file path, every version this question may search
     has_structure: Callable[[str], bool],
     has_tables: Callable[[str], bool],
+    spreadsheet_recovery: bool = False,
 ) -> RoutePlan:
     """The route for one question. Deterministic; conservative: whatever is not clearly one route is `text`.
 
@@ -201,12 +239,17 @@ def decide(
         pdf_tables = False
         if one_document or len(others) <= MAX_INSPECTED_DOCUMENTS and len(in_scope) <= MAX_INSPECTED_DOCUMENTS:
             pdf_tables = any(has_tables(v) for v in others if has_structure(v))
+        hints: tuple[str, ...] = ()
+        if spreadsheet_recovery and tabular and not one_document and not names:
+            hints = tabular_name_hints(question, {v: eligible[v] for v in tabular})
+        recovered = bool(tabular) and spreadsheet_recovery and (bool(hints) or tabular_noun(question))
         if (tabular or pdf_tables) and (
             table_intent(question) or (pdf_tables and table_words(question)) or (one_document and tabular)
+            or recovered
         ):
             return RoutePlan(
                 ROUTE_TABLE, "table operation over in-scope tabular evidence", scope_ids=scope,
-                documents=tuple(groups), names=tuple(names), identifiers=ids,
+                documents=tuple(groups), names=tuple(names), identifiers=ids, hints=hints if recovered else (),
             )
 
     # E2: one document, a numbered or quoted clause, and a stored structure record.

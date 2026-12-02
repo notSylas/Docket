@@ -775,6 +775,7 @@ class QueryService:
                 eligible=eligible,
                 has_structure=lambda v: structure_path(store, v, STRUCTURE_SCHEMA_VERSION).exists(),
                 has_tables=lambda v: bool((record(v) or {}).get("tables")),
+                spreadsheet_recovery=bool(getattr(self._settings, "spreadsheet_recovery_enabled", False)),
             )
         except Exception:  # planning must never fail a question
             logger.warning("unified route planning failed; using the ordinary path", exc_info=True)
@@ -1011,16 +1012,21 @@ class QueryService:
                 else [v.version_id for v in load_eligible_versions(self._engine)]
             )
             ranked = self._hybrid(question, None, scope_ids)
+            recovery = bool(getattr(self._settings, "spreadsheet_recovery_enabled", False))
+            planned = scope_sink.get("unified_plan")
+            hints = [v for v in (getattr(planned, "hints", ()) or ()) if v in set(allowed)] if recovery else []
             outcome = TableQuery(
                 TableEngine(
                     get_session_factory(self._engine),
                     ContentAddressedStore(self._settings.evidence_store_path),
                     max_pages=self._settings.parse_max_pages,
+                    row_context=recovery,
                 ),
                 self._gateway, model=self._settings.table_query_model,
                 num_predict=self._settings.table_query_num_predict,
                 max_tables=self._settings.table_query_max_tables,
-            ).run(question, allowed, [r.chunk_id for r in ranked], named_ids)
+                wide_superlatives=recovery,
+            ).run(question, allowed, [r.chunk_id for r in ranked], named_ids, hints)
         except Exception:  # noqa: BLE001 -- this path must never fail a question
             logger.warning("table query failed; using the ordinary path", exc_info=True)
             return None, None

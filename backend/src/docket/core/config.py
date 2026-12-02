@@ -321,6 +321,15 @@ class Settings(BaseSettings):
     # change `claim_verification_shadow` or `claim_verification_semantic`, and does not widen scope. Off = unchanged.
     unified_engine_enabled: bool = False
 
+    # EXPERIMENTAL, DEFAULT OFF (env DOCKET_SPREADSHEET_RECOVERY_ENABLED=true; table routing only has an effect
+    # together with `unified_engine_enabled` and `table_query_enabled`). Spreadsheet recovery: (1) a question that names
+    # tabular data by kind or by file-name words ("the population CSV", "the earthquake catalogue") goes to the table
+    # path, with the tables of the files whose name words it uses offered even when retrieval found none of their
+    # rows; (2) min/max answers also name the row by its description column (a place, a name) when the table has
+    # exactly one; (3) a superlative that names a measure ("deepest", "longest") counts as a highest/lowest request in
+    # the plan check. Nothing else changes: every table refusal stays. Off = unchanged.
+    spreadsheet_recovery_enabled: bool = False
+
     # EXPERIMENTAL, DEFAULT OFF (env DOCKET_COVERAGE_GUARD_ENABLED=true; only has an effect together with
     # `unified_engine_enabled`). E6.2 required-evidence coverage guard: when a question asks for known facts (term,
     # governing law, ...) of identifiable documents, each (document x fact) is checked against the retrieved passages

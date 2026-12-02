@@ -231,8 +231,12 @@ def _matching(ctx: _Context, filters: list[Filter], *, every_row_must_be_decided
 
 
 class TableEngine:
-    def __init__(self, session_factory: sessionmaker, store: ContentAddressedStore, *, max_pages: int = 0):
+    def __init__(
+        self, session_factory: sessionmaker, store: ContentAddressedStore, *, max_pages: int = 0,
+        row_context: bool = False,
+    ):
         self._session_factory = session_factory
+        self._row_context = row_context
         self._store = store
         self._max_pages = max_pages
         self._reader = StructureReader(session_factory, store)
@@ -427,7 +431,7 @@ class TableEngine:
             },
             value=value, unit=None if unit is None else str(unit), relation=relation, rounded=rounded,
             row_ids=[r["id"] for r in rows], operands=operands, verification=verification, notes=notes,
-            row_labels=_labels(ctx.table, rows),
+            row_labels=_labels(ctx.table, rows, self._row_context),
             evidence=self._resolver.resolve_many(cited),
             evidence_complete=len(row_chunks) <= MAX_CITED_PASSAGES,
         )
@@ -589,12 +593,39 @@ class TableEngine:
         )
 
 
-def _labels(table: dict, rows: list[dict]) -> dict[str, str]:
+def _description_column(table: dict) -> dict | None:
+    """The column that says in words what each row is (a place, a name, a title), when the table has
+    exactly such a column besides the first: its values are words (they contain a space), none is a
+    number or a date, and nearly every one is different. ``None`` when no column qualifies or the
+    choice is not clear (two columns are equally good)."""
+    best: list[tuple[float, dict]] = []
+    for column in table["columns"][1:]:
+        values = [cell_text(_cell(r, column)).strip() for r in table["rows"]]
+        values = [v for v in values if v]
+        if len(values) < 2 or len(values) < 0.8 * len(table["rows"]):
+            continue
+        wordy = sum(" " in v and parse_amount(v) is None and not v[:4].isdigit() for v in values)
+        if wordy < 0.9 * len(values) or len(set(values)) < 0.9 * len(values):
+            continue
+        best.append((len(set(values)) / len(values), column))
+    best.sort(key=lambda item: -item[0])
+    if not best or (len(best) > 1 and best[0][0] == best[1][0]):
+        return None
+    return best[0][1]
+
+
+def _labels(table: dict, rows: list[dict], row_context: bool = False) -> dict[str, str]:
     first = table["columns"][0]
+    described = _description_column(table) if row_context else None
     out = {}
     for row in rows:
         text = cell_text(_cell(row, first)).strip()
-        out[row["id"]] = f"{first['name']} {text}" if text else describe_row(row)
+        label = f"{first['name']} {text}" if text else describe_row(row)
+        if described is not None:
+            more = cell_text(_cell(row, described)).strip()
+            if more:
+                label += f"; {described['name']} {more}"
+        out[row["id"]] = label
     return out
 
 

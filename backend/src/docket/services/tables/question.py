@@ -32,6 +32,9 @@ _UNSUPPORTED_RE = re.compile(
 )
 _AVERAGE_RE = re.compile(r"\b(?:average|mean)\b")
 _HIGHEST_RE = re.compile(r"\b(?:highest|largest|greatest|maximum|biggest|most expensive|latest)\b")
+# Superlatives that name a measure ("deepest" = highest depth): only read when spreadsheet recovery is on.
+_HIGHEST_WIDE_RE = re.compile(r"\b(?:deepest|longest|tallest|heaviest|widest|fastest|strongest|oldest|newest|hottest)\b")
+_LOWEST_WIDE_RE = re.compile(r"\b(?:shallowest|shortest|lightest|narrowest|slowest|weakest|youngest|coldest)\b")
 _LOWEST_RE = re.compile(r"\b(?:lowest|smallest|minimum|cheapest|earliest|fewest|(?<!at )least)\b")
 _DIFFERENCE_RE = re.compile(r"\b(?:difference|how much (?:more|less|higher|lower|bigger|smaller))\b")
 _CURRENCY_WORDS = {
@@ -61,7 +64,7 @@ def _names(record: dict, table: dict) -> list[str]:
     ) if x]
 
 
-def check_plan(plan: Plan, question: str, record: dict, table: dict) -> None:
+def check_plan(plan: Plan, question: str, record: dict, table: dict, *, wide_superlatives: bool = False) -> None:
     """Before execution: `Refusal("plan_mismatch" | "unsupported")`."""
     asked = fold(question)
     operation = plan.operation
@@ -103,6 +106,8 @@ def check_plan(plan: Plan, question: str, record: dict, table: dict) -> None:
     if operation == "average" and not _AVERAGE_RE.search(asked):
         mismatch("the question does not ask for an average")
     highest, lowest = bool(_HIGHEST_RE.search(asked)), bool(_LOWEST_RE.search(asked))
+    if wide_superlatives:
+        highest, lowest = highest or bool(_HIGHEST_WIDE_RE.search(asked)), lowest or bool(_LOWEST_WIDE_RE.search(asked))
     if operation == "max" and (lowest or not highest):
         mismatch("the question does not ask for the highest value")
     if operation == "min" and (highest or not lowest):
