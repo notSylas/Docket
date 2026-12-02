@@ -26,7 +26,7 @@ from docket.prompts.query import TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
 from docket.services.tables.answer import render, render_limitation
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import parse_plan
+from docket.services.tables.plan import Aggregate, Pairwise, parse_plan, plan_filters
 from docket.services.tables.question import check_only_table, check_plan, check_result
 from docket.services.tables.units import cell_text, parse_amount
 
@@ -72,13 +72,14 @@ def describe(alias: str, record: dict, table: dict) -> str:
 class TableQuery:
     def __init__(self, engine: TableEngine, gateway, *, model: str | None = None,
                  num_predict: int = 384, max_tables: int = 6,
-                 wide_superlatives: bool = False):
+                 wide_superlatives: bool = False, refuse_unmatched_filters: bool = False):
         self._engine = engine
         self._gateway = gateway
         self._model = model
         self._num_predict = num_predict
         self._max_tables = max_tables
         self._wide_superlatives = wide_superlatives
+        self._refuse_unmatched = refuse_unmatched_filters
 
     def candidates(
         self, records: dict[str, dict], retrieved_chunk_ids: list[str], named_version_ids: Iterable[str]
@@ -124,6 +125,7 @@ class TableQuery:
             return TableOutcome("not_applicable")
         record: dict = {"tables_offered": [t["id"] for _, _, t in candidates]}
         document = None
+        plan = None
         try:
             raw = self._plan_call(question, candidates)
             record["plan_raw"] = raw[:_RAW_LIMIT]
@@ -145,6 +147,15 @@ class TableQuery:
             result = self._engine.execute(plan, allowed, records=records)
             check_result(result, question, table_record, table)
         except Refusal as refusal:
+            if self._refuse_unmatched and refusal.code == "no_matching_row" and _numeric_with_filters(plan):
+                # A calculation whose model-proposed filters pick out no row must not be answered by the
+                # ordinary text path with an unverified figure: state that no reliable figure can be given.
+                record["refusal_before"] = refusal.to_record()
+                refusal = Refusal(
+                    "unsupported_filter",
+                    "the conditions proposed for this calculation match no row of the table, so the "
+                    "figure cannot be computed reliably",
+                )
             record.update(status="limitation" if refusal.is_limitation else "fallback",
                           refusal=refusal.to_record())
             if refusal.is_limitation:
@@ -156,6 +167,11 @@ class TableQuery:
             return TableOutcome("fallback", record)
         record.update(status="answered", **result.to_record())
         return TableOutcome("answered", record, render(result), result.evidence, document=document)
+
+
+def _numeric_with_filters(plan: object) -> bool:
+    """A calculation (sum, average, min, max, difference, compare) restricted by filters."""
+    return isinstance(plan, (Aggregate, Pairwise)) and bool(plan_filters(plan))
 
 
 def _json(raw: str) -> object:

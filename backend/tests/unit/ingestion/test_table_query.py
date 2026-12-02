@@ -290,3 +290,81 @@ def test_checks_do_not_prove_a_plan_right(fx):
         check_plan(wrong, "What is the total value of all orders?", fx.record, table)
     except Refusal:
         pytest.fail("if this is now detected, update the documented limitation")
+
+
+# -- unsupported model-introduced filters (spreadsheet recovery closeout) ---------------------------------
+
+
+@pytest.mark.parametrize(("question", "proposed"), [
+    ("What is the total Amount (GBP) for the North region?", plan(filters=[f("Region", "North")])),
+    ("What is the total Amount (GBP) for the north region?", plan(filters=[f("Region", "North")])),
+    ("What is the total Amount (GBP) where Status is 'open'?", plan(filters=[f("Status", "open")])),
+    ("What is the total Amount (GBP) for orders with Units above 4?",
+     plan(filters=[f("Units", "4", "gt")])),
+    ("What is the total Amount (GBP) of order O-1003?", plan(filters=[f("Order", "O-1003")])),
+])
+def test_filters_whose_values_are_in_the_question_pass_in_several_surface_forms(fx, question, proposed):
+    table = fx.record["tables"][0]
+    check_plan(parse_plan({**proposed, "table": table["id"]}), question, fx.record, table)
+
+
+@pytest.mark.parametrize(("question", "proposed"), [
+    ("What is the total Amount (GBP)?", plan(filters=[f("Order", "2024")])),  # a year nobody asked for
+    ("What is the total Amount (GBP)?", plan(filters=[f("Region", "East")])),  # an entity nobody named
+    ("What is the total Amount (GBP)?", plan(filters=[f("Units", "5", "gt")])),  # a threshold nobody set
+    ("What is the total Amount (GBP) for the North region?",
+     plan(filters=[f("Region", "North"), f("Order", "2024")])),  # one supported, one invented
+])
+def test_filters_the_question_does_not_support_are_refused(fx, question, proposed):
+    table = fx.record["tables"][0]
+    with pytest.raises(Refusal) as caught:
+        check_plan(parse_plan({**proposed, "table": table["id"]}), question, fx.record, table)
+    assert caught.value.code == "plan_mismatch"
+
+
+def _midlands(fx):
+    # The question names "Midlands": a filter value that is in the question, supported by its words, but no row has.
+    return "What is the total Amount (GBP) for the Midlands region?", plan(filters=[f("Region", "Midlands")])
+
+
+def test_a_calculation_whose_filters_match_no_row_is_refused_not_answered_from_text_when_recovering(fx):
+    question, proposed = _midlands(fx)
+    fx.gw.plan = proposed
+    result = ask(fx, question, spreadsheet_recovery_enabled=True)
+    assert result.abstained and result.table_query["status"] == "limitation"
+    assert result.table_query["refusal"]["code"] == "unsupported_filter"
+    assert result.table_query["refusal_before"]["code"] == "no_matching_row"
+    assert "did not calculate" in result.answer and not result.citations
+    assert len(fx.gw.generate_calls) == 1  # the ordinary text path was not asked
+
+
+def test_without_recovery_the_unmatched_calculation_still_falls_back_as_before(fx):
+    question, proposed = _midlands(fx)
+    fx.gw.plan = proposed
+    result = ask(fx, question)
+    assert result.table_query["status"] == "fallback" and result.table_query["refusal"]["code"] == "no_matching_row"
+    assert len(fx.gw.generate_calls) >= 2
+
+
+def test_a_lookup_that_matches_no_row_still_falls_back_to_the_ordinary_path_when_recovering(fx):
+    fx.gw.plan = plan("lookup", filters=[f("Order", "O-9999")], columns=["Amount (GBP)"])
+    result = ask(fx, "What is the Amount (GBP) of order O-9999?", spreadsheet_recovery_enabled=True)
+    assert result.table_query["status"] == "fallback" and result.table_query["refusal"]["code"] == "no_matching_row"
+    assert len(fx.gw.generate_calls) >= 2
+
+
+def test_the_guard_does_not_touch_a_calculation_that_matches_rows_or_other_refusals(fx):
+    fx.gw.plan = plan(filters=[f("Region", "North")])
+    ok = ask(fx, "What is the total Amount (GBP) for the North region?", spreadsheet_recovery_enabled=True)
+    assert ok.table_query["status"] == "answered" and ok.table_query["result"] == "1550.75"
+    fx.gw.plan = plan()  # condition dropped: still a plan_mismatch fallback, unchanged
+    dropped = ask(fx, "What is the total Amount (GBP) for the North region?", spreadsheet_recovery_enabled=True)
+    assert dropped.table_query["refusal"]["code"] == "plan_mismatch"
+
+
+def test_integrity_limitations_still_win_when_recovering(fx):
+    _write(fx.env.folder / "gaps.csv", [["Crate", "Mass"], ["c1", "4"], ["c2", ""]])
+    fx.ingest()
+    fx.gw.plan = plan(column="Mass")
+    result = ask(fx, "What is the total Mass in gaps.csv?", spreadsheet_recovery_enabled=True)
+    assert result.table_query["refusal"]["code"] == "missing_values" and result.abstained

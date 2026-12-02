@@ -7,7 +7,7 @@ from __future__ import annotations
 LIMITATIONS = frozenset({
     "ambiguous_column", "ambiguous_row", "ambiguous_table", "incompatible_units",
     "missing_values", "malformed_values", "incomplete_data", "unverified_data", "summary_rows",
-    "too_large",
+    "too_large", "unsupported_filter",
 })
 # The request could not be turned into an operation on this data: the ordinary
 # retrieval path may still answer it, with no claim of verification.

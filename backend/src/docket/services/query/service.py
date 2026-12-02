@@ -1025,7 +1025,7 @@ class QueryService:
                 self._gateway, model=self._settings.table_query_model,
                 num_predict=self._settings.table_query_num_predict,
                 max_tables=self._settings.table_query_max_tables,
-                wide_superlatives=recovery,
+                wide_superlatives=recovery, refuse_unmatched_filters=recovery,
             ).run(question, allowed, [r.chunk_id for r in ranked], named_ids, hints)
         except Exception:  # noqa: BLE001 -- this path must never fail a question
             logger.warning("table query failed; using the ordinary path", exc_info=True)
