@@ -19,10 +19,11 @@ decision is recorded in ``QueryResult.unified``. See `QueryService._unified_plan
 from __future__ import annotations
 
 import re
+from collections.abc import Callable, Iterable
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import PurePath
-from typing import Any, Callable, Iterable
+from typing import Any
 
 ROUTE_TEXT = "text"
 ROUTE_IDENTITY = "identity"

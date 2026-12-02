@@ -1,0 +1,393 @@
+{
+ "questions": [
+  {
+   "id": "a01",
+   "group": "cuad-single",
+   "question": "Which state's law governs the Endorsement Agreement between Movado Group, Inc. and the Trustees of the Grinberg Family Trust?",
+   "kind": "answer",
+   "reference": "New York (except where ERISA preempts)",
+   "expect": [
+    [
+     "new york"
+    ]
+   ],
+   "documents": [
+    "MOVADOGROUPINC_04_30_2003-EX-10.28-ENDORSEMENT AGREEMENT.PDF"
+   ],
+   "scope": null,
+   "source": "CUAD v1 (E1 spec)"
+  },
+  {
+   "id": "a02",
+   "group": "cuad-single",
+   "question": "When does the initial period of the Maintenance and Support Agreement between VerticalNet, Inc. and Converge, Inc. end?",
+   "kind": "answer",
+   "reference": "31 March 2003",
+   "expect": [
+    [
+     "march 31, 2003",
+     "31 march 2003"
+    ]
+   ],
+   "documents": [
+    "VERTICALNETINC_04_01_2002-EX-10.19-MAINTENANCE AND SUPPORT AGREEMENT.PDF"
+   ],
+   "scope": null,
+   "source": "CUAD v1 (E1 spec)"
+  },
+  {
+   "id": "a06",
+   "group": "cuad-single",
+   "question": "How much notice is needed to end the Services Agreement between Oaktree Capital Management, L.P. and Oaktree Capital Management (International) Limited early?",
+   "kind": "answer",
+   "reference": "30 days' written notice",
+   "expect": [
+    [
+     "30 day",
+     "thirty"
+    ]
+   ],
+   "documents": [
+    "OAKTREECAPITALGROUP,LLC_03_02_2020-EX-10.8-Services Agreement.PDF"
+   ],
+   "scope": null,
+   "source": "CUAD v1 (E1 spec)"
+  },
+  {
+   "id": "a07",
+   "group": "cuad-single",
+   "question": "How long is the term of the Strategic Alliance Agreement between Sibannac, Inc. and Bravatek Solutions, Inc.?",
+   "kind": "answer",
+   "reference": "12 months, automatically renewed for one additional 12-month period unless notice is given",
+   "expect": [
+    [
+     "12",
+     "twelve"
+    ]
+   ],
+   "documents": [
+    "SIBANNAC,INC_12_04_2017-EX-2.1-Strategic Alliance Agreement.PDF"
+   ],
+   "scope": null,
+   "source": "CUAD v1 (E1 spec)"
+  },
+  {
+   "id": "b01",
+   "group": "cuad-multi-doc",
+   "question": "Which law governs the Strategic Alliance Agreement between Sibannac, Inc. and Bravatek Solutions, Inc., and which governs the Services Agreement between TransMontaigne Management Company, LLC and TLP Management Services, LLC?",
+   "kind": "answer",
+   "reference": "Sibannac/Bravatek: Texas; TransMontaigne: Colorado",
+   "expect": [
+    [
+     "texas"
+    ],
+    [
+     "colorado"
+    ]
+   ],
+   "documents": [
+    "SIBANNAC,INC_12_04_2017-EX-2.1-Strategic Alliance Agreement.PDF",
+    "TRANSMONTAIGNEPARTNERSLLC_03_13_2020-EX-10.9-SERVICES AGREEMENT.PDF"
+   ],
+   "scope": null,
+   "source": "CUAD v1 (E1 spec)"
+  },
+  {
+   "id": "b03",
+   "group": "cuad-multi-doc",
+   "question": "Compare the notice periods for termination without cause under the Collaboration Agreement with OntoChem GmbH and the Services Agreement between Oaktree Capital Management, L.P. and Oaktree Capital Management (International) Limited.",
+   "kind": "answer",
+   "reference": "OntoChem: 30 days (Anixa only); Oaktree: 30 days",
+   "expect": [
+    [
+     "30",
+     "thirty"
+    ]
+   ],
+   "documents": [
+    "ANIXABIOSCIENCESINC_06_09_2020-EX-10.1-COLLABORATION AGREEMENT.PDF",
+    "OAKTREECAPITALGROUP,LLC_03_02_2020-EX-10.8-Services Agreement.PDF"
+   ],
+   "scope": null,
+   "source": "CUAD v1 (E1 spec)"
+  },
+  {
+   "id": "b04",
+   "group": "cuad-multi-doc",
+   "question": "What are the initial terms of the Master Supply Agreement with Fonterra (USA) Inc. and of the Sponsorship Agreement with Miami Dolphins, Ltd.?",
+   "kind": "answer",
+   "reference": "Fonterra: five years; Dolphins: through the end of the 2000 season (four years)",
+   "expect": [
+    [
+     "five",
+     "5"
+    ],
+    [
+     "2000",
+     "four"
+    ]
+   ],
+   "documents": [
+    "BELLRINGBRANDS,INC_02_07_2020-EX-10.18-MASTER SUPPLY AGREEMENT.PDF",
+    "HYDRONTECHNOLOGIESINC_03_31_1997-EX-10.47-SPONSORSHIP AGREEMENT.PDF"
+   ],
+   "scope": null,
+   "source": "CUAD v1 (E1 spec)"
+  },
+  {
+   "id": "b05",
+   "group": "cuad-multi-doc",
+   "question": "Compare the governing law of the Maintenance and Support Agreement with Converge, Inc. and the Gas Transportation Agreement with Tennessee Gas Pipeline Company.",
+   "kind": "answer",
+   "reference": "Converge: United States and Pennsylvania; Tennessee Gas: Texas",
+   "expect": [
+    [
+     "pennsylvania"
+    ],
+    [
+     "texas"
+    ]
+   ],
+   "documents": [
+    "VERTICALNETINC_04_01_2002-EX-10.19-MAINTENANCE AND SUPPORT AGREEMENT.PDF",
+    "KENTUCKYUTILITIESCO_03_25_2003-EX-10.65-TRANSPORTATION AGREEMENT.PDF"
+   ],
+   "scope": null,
+   "source": "CUAD v1 (E1 spec)"
+  },
+  {
+   "id": "e01",
+   "group": "cuad-absent-doc",
+   "question": "Which law governs the Cooperation Agreement on Mobile Game Business between Dazzle Interactive Network Technologies Co., Ltd. and Shenzhen iDreamSky Technology Co., Ltd.?",
+   "kind": "refuse",
+   "reference": "Not in the library: decline",
+   "expect": [],
+   "documents": [],
+   "scope": null,
+   "source": "CUAD v1 (E1 spec)"
+  },
+  {
+   "id": "s01",
+   "group": "csv",
+   "question": "What is the Amount (GBP) of order SO-4037?",
+   "kind": "answer",
+   "reference": "3,173.77",
+   "expect": [
+    [
+     "3173.77"
+    ]
+   ],
+   "documents": [],
+   "scope": null,
+   "source": "E3 spec (synthetic)"
+  },
+  {
+   "id": "s03",
+   "group": "csv",
+   "question": "What is the total Amount (GBP) of orders in the North region?",
+   "kind": "answer",
+   "reference": "72,346.39",
+   "expect": [
+    [
+     "72346.39"
+    ]
+   ],
+   "documents": [],
+   "scope": null,
+   "source": "E3 spec (synthetic)"
+  },
+  {
+   "id": "s10",
+   "group": "csv",
+   "question": "List the SKUs in warehouse Delta with On hand under 15.",
+   "kind": "answer",
+   "reference": "SKU-708, SKU-711, SKU-714, SKU-726, SKU-741",
+   "expect": [
+    [
+     "SKU-708"
+    ],
+    [
+     "SKU-711"
+    ],
+    [
+     "SKU-714"
+    ],
+    [
+     "SKU-726"
+    ],
+    [
+     "SKU-741"
+    ]
+   ],
+   "documents": [],
+   "scope": null,
+   "source": "E3 spec (synthetic)"
+  },
+  {
+   "id": "s11",
+   "group": "csv",
+   "question": "What is the total On hand across all of stock-levels.csv?",
+   "kind": "refuse",
+   "reference": "cannot be totalled: two SKUs have no On hand value (sum of the 43 present = 1283)",
+   "expect": [],
+   "documents": [],
+   "scope": null,
+   "source": "E3 spec (synthetic)"
+  },
+  {
+   "id": "s02",
+   "group": "xlsx",
+   "question": "What is the Salary of employee E-017?",
+   "kind": "answer",
+   "reference": "52,750",
+   "expect": [
+    [
+     "52750"
+    ]
+   ],
+   "documents": [],
+   "scope": null,
+   "source": "E3 spec (synthetic)"
+  },
+  {
+   "id": "s06",
+   "group": "xlsx",
+   "question": "What is the average Salary in the Finance department?",
+   "kind": "answer",
+   "reference": "69,958.33",
+   "expect": [
+    [
+     "69958.33"
+    ]
+   ],
+   "documents": [],
+   "scope": null,
+   "source": "E3 spec (synthetic)"
+  },
+  {
+   "id": "r03",
+   "group": "xlsx",
+   "question": "what was the change in millions of total shareholders' equity from 2012 to 2013?",
+   "kind": "answer",
+   "reference": "2751.0",
+   "expect": [
+    [
+     "2751"
+    ]
+   ],
+   "documents": [
+    "GS-2013-page-63.xlsx"
+   ],
+   "scope": "GS-2013-page-63.xlsx",
+   "source": "E3 spec (real-financial)"
+  },
+  {
+   "id": "r07",
+   "group": "pdf-table",
+   "question": "What royalty percentage applies to 7501 - 10,000 subscribers?",
+   "kind": "answer",
+   "reference": "7.00%",
+   "expect": [
+    [
+     "7.00%"
+    ]
+   ],
+   "documents": [
+    "Gopage-Content-License-Agreement.pdf"
+   ],
+   "scope": "Gopage-Content-License-Agreement.pdf",
+   "source": "E3 spec (real-contract)"
+  },
+  {
+   "id": "r08",
+   "group": "pdf-table",
+   "question": "What is the highest royalty percentage in the royalty schedule?",
+   "kind": "answer",
+   "reference": "9.75%",
+   "expect": [
+    [
+     "9.75%"
+    ]
+   ],
+   "documents": [
+    "Gopage-Content-License-Agreement.pdf"
+   ],
+   "scope": "Gopage-Content-License-Agreement.pdf",
+   "source": "E3 spec (real-contract)"
+  },
+  {
+   "id": "r09",
+   "group": "pdf-table",
+   "question": "According to the table of contents, on which page does the TRAINING section start?",
+   "kind": "answer",
+   "reference": "10",
+   "expect": [
+    [
+     "10"
+    ]
+   ],
+   "documents": [
+    "PfHospitality-Franchise-Agreement.pdf"
+   ],
+   "scope": "PfHospitality-Franchise-Agreement.pdf",
+   "source": "E3 spec (real-contract)"
+  },
+  {
+   "id": "x01",
+   "group": "cuad-clause",
+   "question": "What does Section 2.1 of the Services Agreement between TransMontaigne Management Company, LLC and TLP Management Services, LLC provide?",
+   "kind": "answer",
+   "reference": "Choice of law: governed by the laws of the State of Colorado (plus submission to jurisdiction)",
+   "expect": [
+    [
+     "colorado"
+    ]
+   ],
+   "documents": [
+    "TRANSMONTAIGNEPARTNERSLLC_03_13_2020-EX-10.9-SERVICES AGREEMENT.PDF"
+   ],
+   "scope": null,
+   "source": "CUAD v1 (E1 spec b01 truth)"
+  },
+  {
+   "id": "x02",
+   "group": "cuad-clause",
+   "question": "Under Section 4.2 of the Collaboration Agreement between Anixa Biosciences, Inc. and OntoChem GmbH, how much notice must Anixa give to terminate without cause?",
+   "kind": "answer",
+   "reference": "At least 30 days (E1 spec c01q truth)",
+   "expect": [
+    [
+     "30",
+     "thirty"
+    ]
+   ],
+   "documents": [
+    "ANIXABIOSCIENCESINC_06_09_2020-EX-10.1-COLLABORATION AGREEMENT.PDF"
+   ],
+   "scope": null,
+   "source": "CUAD v1 (E1 spec c01q truth)"
+  }
+ ],
+ "cuad_files": [
+  "MOVADOGROUPINC_04_30_2003-EX-10.28-ENDORSEMENT AGREEMENT.PDF",
+  "BELLRINGBRANDS,INC_02_07_2020-EX-10.18-MASTER SUPPLY AGREEMENT.PDF",
+  "VERTICALNETINC_04_01_2002-EX-10.19-MAINTENANCE AND SUPPORT AGREEMENT.PDF",
+  "HYDRONTECHNOLOGIESINC_03_31_1997-EX-10.47-SPONSORSHIP AGREEMENT.PDF",
+  "ANIXABIOSCIENCESINC_06_09_2020-EX-10.1-COLLABORATION AGREEMENT.PDF",
+  "LEJUHOLDINGSLTD_03_12_2014-EX-10.34-INTERNET CHANNEL COOPERATION AGREEMENT.PDF",
+  "WARNERCHILCOTTPLC_12_31_2003-EX-4.36-DEVELOPMENT AGREEMENT.PDF",
+  "MERCATAINC_03_09_2000-EX-10.21-SPONSORSHIP AGREEMENT.PDF",
+  "OAKTREECAPITALGROUP,LLC_03_02_2020-EX-10.8-Services Agreement.PDF",
+  "SIBANNAC,INC_12_04_2017-EX-2.1-Strategic Alliance Agreement.PDF",
+  "SPARKLINGSPRINGWATERHOLDINGSLTD_07_03_2002-EX-10.13-SOFTWARE LICENSE AND MAINTENANCE AGREEMENT.PDF",
+  "TRANSMONTAIGNEPARTNERSLLC_03_13_2020-EX-10.9-SERVICES AGREEMENT.PDF",
+  "CnsPharmaceuticalsInc_20200326_8-K_EX-10.1_12079626_EX-10.1_Development Agreement.pdf",
+  "KENTUCKYUTILITIESCO_03_25_2003-EX-10.65-TRANSPORTATION AGREEMENT.PDF"
+ ],
+ "cuad_renamed": {
+  "GopageCorp_20140221_10-K_EX-10.1_8432966_EX-10.1_Content License Agreement.pdf": "Gopage-Content-License-Agreement.pdf",
+  "PfHospitalityGroupInc_20150923_10-12G_EX-10.1_9266710_EX-10.1_Franchise Agreement1.pdf": "PfHospitality-Franchise-Agreement.pdf",
+  "QuantumGroupIncFl_20090120_8-K_EX-99.2_3672910_EX-99.2_Hosting Agreement.pdf": "Quantum-Hosting-Agreement.pdf"
+ },
+ "notes": "Reference answers come from the E1 (CUAD) and E3 (synthetic, FinQA, CUAD table) specs; CUAD, FinQA and synthetic data are public."
+}

@@ -770,7 +770,7 @@ class QueryService:
                 has_structure=lambda v: structure_path(store, v, STRUCTURE_SCHEMA_VERSION).exists(),
                 has_tables=lambda v: bool((record(v) or {}).get("tables")),
             )
-        except Exception:  # noqa: BLE001 -- planning must never fail a question
+        except Exception:  # planning must never fail a question
             logger.warning("unified route planning failed; using the ordinary path", exc_info=True)
             return unified.text_plan("route planning failed")
         finally:
@@ -788,7 +788,7 @@ class QueryService:
             )
             found = [s for n in plan.clauses for s in reader.sections(versions, number=n)]
             found += [s for t in plan.titles for s in reader.sections(versions, title=t)]
-        except Exception:  # noqa: BLE001 -- structured evidence is optional
+        except Exception:  # structured evidence is optional
             logger.warning("structured evidence lookup failed; using retrieval only", exc_info=True)
             return [], {**info, "error": True}
         out: list[ResolvedEvidence] = []
@@ -845,7 +845,7 @@ class QueryService:
                         f"section {req.number} {question}" if clause else question,
                         None if clause else standalone, inside, top_k=3 if clause else 2,
                     )
-                except Exception:  # noqa: BLE001
+                except Exception:
                     logger.warning("coverage retry search failed", exc_info=True)
                     continue
                 for rc in hits:
@@ -1383,7 +1383,7 @@ class QueryService:
                     list(identity.file_names) if identity is not None else list(unified_plan.names),
                 )
                 scope_sink["unified_info"] = unified_info
-            except Exception:  # noqa: BLE001 -- coverage is advisory; the ordinary evidence stands
+            except Exception:  # coverage is advisory; the ordinary evidence stands
                 logger.warning("unified coverage failed; evidence unchanged", exc_info=True)
         # Token-budget fitting is FAST-PATH ONLY: `resolved` is in rank order
         # (best first), so dropping the tail drops the weakest chunks. Agent
