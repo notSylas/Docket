@@ -1,0 +1,9 @@
+{
+ "generation_questions": ["a01", "a02", "a06", "a07", "b01", "b03", "b04", "b05", "x01", "x02", "r09", "abs1"],
+ "extra_questions": [
+  {"id": "abs1", "group": "abstain", "kind": "refuse", "scope": null,
+   "question": "What amount of insurance coverage must Sibannac maintain under the Strategic Alliance Agreement between Sibannac, Inc. and Bravatek Solutions, Inc.?",
+   "reference": "Not stated in the agreement: decline (no insurance clause)"}
+ ],
+ "plan_questions": ["s01", "s03", "s10", "s11", "s02", "s06", "r03", "r07", "r08", "r09"]
+}
