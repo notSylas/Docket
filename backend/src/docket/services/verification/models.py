@@ -81,7 +81,7 @@ class Claim:
     def inherited_citations(self) -> bool:
         return self.citation_scope != "sentence"
 
-    def with_provenance(self, provenance: Provenance) -> "Claim":
+    def with_provenance(self, provenance: Provenance) -> Claim:
         return replace(self, value_provenance=provenance)
 
 

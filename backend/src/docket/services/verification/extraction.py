@@ -22,23 +22,22 @@ from docket.services.verification.values import (
 )
 
 _ABBREVIATIONS = frozenset(
-    "inc corp co ltd llc llp lp no nos mr mrs ms dr st sec art cl vs v etc eg ie cf al fig approx jan feb mar apr "
-    "jun jul aug sep sept oct nov dec s.a n.v".split()
+    ["inc", "corp", "co", "ltd", "llc", "llp", "lp", "no", "nos", "mr", "mrs", "ms", "dr", "st", "sec", "art", "cl", "vs", "v", "etc", "eg", "ie", "cf", "al", "fig", "approx", "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec", "s.a", "n.v"]
 )
-_REFERENCE_WORDS = frozenset("section sec article clause paragraph para exhibit schedule appendix annex item".split())
+_REFERENCE_WORDS = frozenset(["section", "sec", "article", "clause", "paragraph", "para", "exhibit", "schedule", "appendix", "annex", "item"])
 _OPEN, _CLOSE = "", ""
 _QUOTE_RE = re.compile(r'"[^"\n]*"|“[^”\n]*”')
 _BULLET_RE = re.compile(r"^\s*(?:[-*•]+|\d{1,2}[.)])\s+")
 _BOUNDARY_RE = re.compile(rf"[.!?]+(?:\s*{_OPEN}T\d+{_CLOSE})*\s+")
 
-_EXCEPTION_RE = re.compile(r"\b(?:except|unless|excluding|excludes|other than|save for|exception)\b", re.I)
-_CONDITION_RE = re.compile(r"\b(?:if|provided that|subject to|in the event|upon|conditional|only when|where)\b", re.I)
+_EXCEPTION_RE = re.compile(r"\b(?:except|unless|excluding|excludes|other than|save for|exception)\b", re.IGNORECASE)
+_CONDITION_RE = re.compile(r"\b(?:if|provided that|subject to|in the event|upon|conditional|only when|where)\b", re.IGNORECASE)
 _NEGATION_RE = re.compile(
-    r"\b(?:not|no|never|nothing|neither|nor|cannot|without|none|does not|do not|may not|shall not|is not|are not)\b", re.I
+    r"\b(?:not|no|never|nothing|neither|nor|cannot|without|none|does not|do not|may not|shall not|is not|are not)\b", re.IGNORECASE
 )
 _RELATION_RE = re.compile(
     r"\b(?:between|counterpart(?:y|ies)|assign|terminate|renew|grants?|exclusive|obligat\w+|requires?|restricts?|"
-    r"licens\w+|owns?|employs?|supplies|distribut\w+)\b", re.I
+    r"licens\w+|owns?|employs?|supplies|distribut\w+)\b", re.IGNORECASE
 )
 
 
@@ -88,7 +87,7 @@ def _describe(text: str, kind: ClaimKind) -> dict[str, str | None]:
     if kind is ClaimKind.GOVERNING_LAW:
         out.update(attribute="governing law", value=parse_jurisdictions(text)[0])
     elif kind is ClaimKind.DATE:
-        iso = sorted(parse_dates(text)[0].isos)[0]
+        iso = min(parse_dates(text)[0].isos)
         out.update(attribute="date", value=iso)
     elif kind is ClaimKind.NUMBER:
         first = parse_numbers(mask_dates(text))[0]

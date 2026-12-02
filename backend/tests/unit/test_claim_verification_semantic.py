@@ -5,9 +5,20 @@ from __future__ import annotations
 
 import json
 
-from docket.services.verification.models import Claim, EvidenceItem, Method, Provenance, Rollup, Verdict
+from docket.services.verification.models import (
+    Claim,
+    EvidenceItem,
+    Method,
+    Provenance,
+    Rollup,
+    Verdict,
+)
 from docket.services.verification.semantic import (
-    LlmSemanticVerifier, SemanticResult, StubSemanticVerifier, build_prompt, parse_response,
+    LlmSemanticVerifier,
+    SemanticResult,
+    StubSemanticVerifier,
+    build_prompt,
+    parse_response,
 )
 from docket.services.verification.verifier import verify_answer
 

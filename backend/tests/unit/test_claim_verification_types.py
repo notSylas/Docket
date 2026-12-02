@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 from docket.services.verification.models import (
-    AnswerVerification, Claim, ClaimKind, ClaimVerification, Method, Provenance, Rollup, Verdict,
+    AnswerVerification,
+    Claim,
+    ClaimKind,
+    ClaimVerification,
+    Method,
+    Provenance,
+    Rollup,
+    Verdict,
 )
 
 

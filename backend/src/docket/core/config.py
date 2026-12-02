@@ -297,6 +297,19 @@ class Settings(BaseSettings):
     table_query_num_predict: int = 384
     table_query_max_tables: int = 6
 
+    # Experimental claim-level verification, SHADOW MODE ONLY (env
+    # DOCKET_CLAIM_VERIFICATION_SHADOW=true): after the final answer exists, its
+    # claims are checked against the passages it cited and the verdicts are
+    # recorded on `QueryResult.claim_verification`. The answer, its citations and
+    # its abstention are never changed. The checks are deterministic (about a
+    # millisecond); the optional semantic check (DOCKET_CLAIM_VERIFICATION_SEMANTIC)
+    # asks the local model one question per claim and adds seconds to `ask`.
+    # Both off (default) = the question path is unchanged.
+    claim_verification_shadow: bool = False
+    claim_verification_semantic: bool = False
+    claim_verification_model: str | None = None  # None = the generation model
+    claim_verification_budget_s: float = 30.0
+
     # 4, not 3: the minimum a well-behaved investigation needs is 3 agent
     # turns (search_knowledge -> read_evidence -> cited final answer). 3
     # left no headroom at all for `docket.services.agent.graph.build_agent`'s

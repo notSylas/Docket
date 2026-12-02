@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 from docket.services.verification.checks import (
-    check_dates, check_governing_law, check_numbers, check_parties, check_source, check_verbatim,
+    check_dates,
+    check_governing_law,
+    check_numbers,
+    check_parties,
+    check_source,
+    check_verbatim,
 )
 from docket.services.verification.models import Claim, EvidenceItem, Provenance, Verdict
 

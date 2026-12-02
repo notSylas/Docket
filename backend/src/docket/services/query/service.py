@@ -94,6 +94,7 @@ from docket.services.query.scope import (
 from docket.services.query import table_rows
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.query import TableQuery
+from docket.services.verification.shadow import shadow_verify
 from docket.services.query.signals import (
     PeriodAmbiguity,
     QuerySignals,
@@ -208,6 +209,10 @@ class QueryResult(BaseModel):
     # "operands", "result", "verification", "refusal", ...}. A result is only
     # claimed as calculated when the status is "answered".
     table_query: dict[str, Any] | None = None
+    # Shadow-mode claim verification record (None unless
+    # `settings.claim_verification_shadow` is on and it produced a result):
+    # {"rollup", "claims": [...], ...}. Advisory only; see `docket.services.verification`.
+    claim_verification: dict[str, Any] | None = None
     # Query scope the question ran inside (None = no scope was given): its human
     # label and how many eligible documents it held when resolved.
     scope_label: str | None = None
@@ -669,7 +674,28 @@ class QueryService:
         if boundary is not None:
             update["scope_label"] = boundary.label
             update["scope_file_count"] = boundary.file_count
-        return result.model_copy(update=update)
+        final = result.model_copy(update=update)
+        if getattr(getattr(self, "_settings", None), "claim_verification_shadow", False):
+            final = self._with_shadow_verification(final)
+        return final
+
+    def _with_shadow_verification(self, final: QueryResult) -> QueryResult:
+        """Attach the shadow claim-verification record. Any failure leaves the
+        result exactly as it was: this can never change, suppress or fail an answer."""
+        try:
+            record = shadow_verify(
+                answer=final.answer, abstained=final.abstained,
+                cited=[(c.citation_label, c.chunk_id) for c in final.citations],
+                resolver=self._resolver,
+                table_record=final.table_query if (final.table_query or {}).get("status") == "answered" else None,
+                gateway=self._gateway, semantic=self._settings.claim_verification_semantic,
+                model=self._settings.claim_verification_model,
+                budget_s=self._settings.claim_verification_budget_s,
+            )
+            return final if record is None else final.model_copy(update={"claim_verification": record})
+        except Exception:  # noqa: BLE001 -- advisory only
+            logger.warning("claim verification could not be attached", exc_info=True)
+            return final
 
     @timed_phase("compute")
     def _ask_table(

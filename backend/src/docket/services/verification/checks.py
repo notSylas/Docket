@@ -25,17 +25,17 @@ from docket.services.tables.units import parse_amount
 from docket.services.verification.models import Claim, EvidenceItem, Provenance, Verdict
 from docket.services.verification.values import (
     DOLLARS,
-    NumberMention,
     ROLE_CUE_RE,
+    NumberMention,
     content_words,
     distinctive_tokens,
-    stems,
     mask_dates,
     norm_ws,
     parse_dates,
     parse_jurisdictions,
     parse_numbers,
     parse_party_names,
+    stems,
 )
 
 
@@ -336,9 +336,8 @@ def recompute(record: dict) -> tuple[Decimal | None, str | None]:
     operands = record.get("operands") or []
     if op in ("count", "filter"):
         return Decimal(len(record.get("row_ids") or [])), None
-    if op in ("lookup", "compare"):
-        if op == "lookup":
-            return None, "a lookup has no computed number"
+    if op == "lookup":
+        return None, "a lookup has no computed number"
     values = [_operand_number(o) for o in operands]
     if any(v is None for v in values) or not values:
         return None, "an operand has no numeric value"

@@ -5,7 +5,11 @@ from __future__ import annotations
 import copy
 from decimal import Decimal
 
-from docket.services.verification.checks import check_calculation, recompute, recorded_matches_operands
+from docket.services.verification.checks import (
+    check_calculation,
+    recompute,
+    recorded_matches_operands,
+)
 from docket.services.verification.extraction import extract_claims
 from docket.services.verification.models import Provenance, Verdict
 

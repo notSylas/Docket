@@ -10,9 +10,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 STOPWORDS = frozenset(
-    "a an and are as at be been by for from has have in is it its of on or shall that the their this "
-    "to was were will with which who under per each any all such than then also may must not no can "
-    "other upon into out over within between both either neither only".split()
+    ["a", "an", "and", "are", "as", "at", "be", "been", "by", "for", "from", "has", "have", "in", "is", "it", "its", "of", "on", "or", "shall", "that", "the", "their", "this", "to", "was", "were", "will", "with", "which", "who", "under", "per", "each", "any", "all", "such", "than", "then", "also", "may", "must", "not", "no", "can", "other", "upon", "into", "out", "over", "within", "between", "both", "either", "neither", "only"]
 )
 
 _CODES = "USD|GBP|EUR|INR|JPY|CNY|CHF|AUD|CAD|NZD|SGD|HKD|SEK|NOK|DKK|ZAR|AED|BRL|MXN|KRW"
@@ -23,7 +21,7 @@ _SCALES = {
     "m": Decimal(10) ** 6, "billion": Decimal(10) ** 9, "bn": Decimal(10) ** 9, "b": Decimal(10) ** 9,
 }
 _TIME_UNITS = frozenset(
-    "day days month months year years week weeks hour hours business-day business-days".split()
+    ["day", "days", "month", "months", "year", "years", "week", "weeks", "hour", "hours", "business-day", "business-days"]
 )
 _WORD_NUMBERS = {
     w: Decimal(n) for w, n in (
@@ -35,7 +33,7 @@ _WORD_NUMBERS = {
 }
 _REF_BEFORE_RE = re.compile(
     r"(?:article|section|clause|sec\.?|paragraph|para\.?|exhibit|schedule|page|pages|appendix|annex|§|no\.?|#|item|row)\s*$",
-    re.I,
+    re.IGNORECASE,
 )
 
 _NUM_RE = re.compile(
@@ -44,11 +42,11 @@ _NUM_RE = re.compile(
          (?:\s?(?P<pct>%|percent\b|per\s?cent\b))?
          (?:\s?(?P<scale>thousand|million|billion|bn|mm|k|m|b)\b)?
          (?:\s?(?P<cur2>(?:{_CODES})(?![A-Za-z])))?""",
-    re.I | re.X,
+    re.IGNORECASE | re.VERBOSE,
 )
 _WORD_NUM_RE = re.compile(
     r"\b(" + "|".join(_WORD_NUMBERS) + r")(?:\s*\(\s*\d[\d,]*\s*\))?[\s-]+(" + "|".join(sorted(_TIME_UNITS, key=len, reverse=True)) + r")\b",
-    re.I,
+    re.IGNORECASE,
 )
 
 
@@ -121,7 +119,7 @@ def parse_numbers(text: str) -> list[NumberMention]:
         if start > 1 and work[start - 1] in "-/" and work[start - 2].isalnum():
             continue  # an identifier or range such as "SO-4037", not a quantity
         if end < len(work) and (work[end : end + 1].isalpha() and not m.group("scale") and not m.group("cur2")
-                                and re.match(r"(st|nd|rd|th)\b", work[end:], re.I)):
+                                and re.match(r"(st|nd|rd|th)\b", work[end:], re.IGNORECASE)):
             continue
         if end < len(work) and work[end] == "." and end + 1 < len(work) and work[end + 1].isdigit():
             continue
@@ -168,8 +166,8 @@ _MONTHS = {
 }
 _MON = "|".join(sorted(_MONTHS, key=len, reverse=True))
 _DATE_RES = (
-    re.compile(rf"\b(?P<m>{_MON})\.?\s+(?P<d>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<y>\d{{4}})\b", re.I),
-    re.compile(rf"\b(?P<d>\d{{1,2}})(?:st|nd|rd|th)?(?:\s+day)?(?:\s+of)?\s+(?P<m>{_MON})\.?,?\s+(?P<y>\d{{4}})\b", re.I),
+    re.compile(rf"\b(?P<m>{_MON})\.?\s+(?P<d>\d{{1,2}})(?:st|nd|rd|th)?,?\s+(?P<y>\d{{4}})\b", re.IGNORECASE),
+    re.compile(rf"\b(?P<d>\d{{1,2}})(?:st|nd|rd|th)?(?:\s+day)?(?:\s+of)?\s+(?P<m>{_MON})\.?,?\s+(?P<y>\d{{4}})\b", re.IGNORECASE),
     re.compile(r"\b(?P<y>\d{4})-(?P<mn>\d{2})-(?P<d>\d{2})\b"),
     re.compile(r"\b(?P<a>\d{1,2})[/.-](?P<b>\d{1,2})[/.-](?P<y>\d{4})\b"),
 )
@@ -233,9 +231,9 @@ _LAW_RES = (
     re.compile(rf"\blaws?\s+that\s+governs?\b[^.;]{{0,120}}?\bis\s+(?:the\s+)?(?P<j>{_PLACE})"),
     re.compile(rf"\bgoverned\s+by\s+the\s+law\s+of\s+(?:the\s+)?(?P<j>{_PLACE})"),
 )
-_PLACE_PREFIX_RE = re.compile(r"^(?:the\s+)?(?:state|commonwealth|province|republic|kingdom)\s+of\s+", re.I)
-_PLACE_STOP = frozenset("law laws without agreement contract and or in at as to this that".split())
-LAW_CUE_RE = re.compile(r"\bgovern(?:ed|ing|s)?\b|\bgoverning\s+law\b|\blaws?\s+of\b", re.I)
+_PLACE_PREFIX_RE = re.compile(r"^(?:the\s+)?(?:state|commonwealth|province|republic|kingdom)\s+of\s+", re.IGNORECASE)
+_PLACE_STOP = frozenset(["law", "laws", "without", "agreement", "contract", "and", "or", "in", "at", "as", "to", "this", "that"])
+LAW_CUE_RE = re.compile(r"\bgovern(?:ed|ing|s)?\b|\bgoverning\s+law\b|\blaws?\s+of\b", re.IGNORECASE)
 
 
 def normalize_place(raw: str) -> str:
@@ -262,12 +260,12 @@ _SUFFIX = r"(?:Inc|Incorporated|Corp|Corporation|Co|Company|LLC|L\.L\.C|LLP|LP|L
 _NAME_RE = re.compile(
     rf"\b((?:[A-Z][A-Za-z0-9&'.-]*\s+){{0,5}}[A-Z][A-Za-z0-9&'.-]*,?\s+{_SUFFIX}\b\.?)"
 )
-_NAME_SUFFIX_RE = re.compile(rf",?\s+{_SUFFIX}\b\.?$", re.I)
-_LEAD_WORDS = frozenset("the this that between and by with of among to from under a an".split())
+_NAME_SUFFIX_RE = re.compile(rf",?\s+{_SUFFIX}\b\.?$", re.IGNORECASE)
+_LEAD_WORDS = frozenset(["the", "this", "that", "between", "and", "by", "with", "of", "among", "to", "from", "under", "a", "an"])
 ROLE_CUE_RE = re.compile(
     r"\b(?:between|by\s+and|counterpart(?:y|ies)|part(?:y|ies)|licensor|licensee|distributor|supplier|customer|"
     r"vendor|buyer|seller|lessor|lessee|employer|employee|franchisor|franchisee|company|provider|client|"
-    r"manufacturer|agent|principal)\b", re.I,
+    r"manufacturer|agent|principal)\b", re.IGNORECASE,
 )
 
 
