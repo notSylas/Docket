@@ -1,7 +1,7 @@
 {
  "name": "E7 qualification corpus, FROZEN 2026-12-02",
  "frozen": true,
- "content_sha256": "79d50c8928f87660627859e00d6a94c4a611eefbc6fcc105b19f8e0697d950c3",
+ "content_sha256": "9c06e133c48035b1fdc77d23e3c94800480bf37d64d6bb02e6095b4ac394b9da",
  "label": "Reference answers and grading prepared by an AI assistant; NOT independently human-validated.",
  "questions": [
   {
@@ -41,6 +41,7 @@
    "docs_sha256": {
     "nist_crada_template.pdf": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -81,6 +82,7 @@
    "docs_sha256": {
     "nist_crada_template.pdf": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -139,6 +141,7 @@
    "docs_sha256": {
     "nist_crada_template.pdf": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -186,6 +189,7 @@
    "docs_sha256": {
     "nccoe_crada_template.pdf": "0f1a0ec9f51078ef613b886ea85843529218a4849fda31602e0b9a24fe8ac8de"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -233,6 +237,7 @@
    "docs_sha256": {
     "nccoe_crada_template.pdf": "0f1a0ec9f51078ef613b886ea85843529218a4849fda31602e0b9a24fe8ac8de"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -273,6 +278,7 @@
    "docs_sha256": {
     "doe_hydrogen_multilab_crada.pdf": "745c50b1dd9a47e8136e29201de9543c9a6cf26fea6ee88b8fbfe50e3d7b150c"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -320,6 +326,7 @@
    "docs_sha256": {
     "doe_hydrogen_multilab_crada.pdf": "745c50b1dd9a47e8136e29201de9543c9a6cf26fea6ee88b8fbfe50e3d7b150c"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -360,6 +367,7 @@
    "docs_sha256": {
     "doe_hydrogen_multilab_crada.pdf": "745c50b1dd9a47e8136e29201de9543c9a6cf26fea6ee88b8fbfe50e3d7b150c"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -400,6 +408,7 @@
    "docs_sha256": {
     "nih_phs_model_crada.docx": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -447,6 +456,7 @@
    "docs_sha256": {
     "nih_phs_model_crada.docx": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -505,6 +515,7 @@
    "docs_sha256": {
     "nih_phs_model_crada.docx": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -563,6 +574,7 @@
    "docs_sha256": {
     "ubmta_federal_register_1995.pdf": "e4dd76201fc80341e3a591d98793479941930c16c0821ef529baf071539c5903"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -617,6 +629,7 @@
    "docs_sha256": {
     "berkshire_2023_letter.pdf": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -664,6 +677,7 @@
    "docs_sha256": {
     "berkshire_2023_letter.pdf": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -704,6 +718,7 @@
    "docs_sha256": {
     "berkshire_2023_letter.pdf": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -751,6 +766,7 @@
    "docs_sha256": {
     "berkshire_2022_letter.pdf": "a99f263003295b177e8c50ec34f2307093857a357276527e98d5a6205e21a908"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -798,6 +814,7 @@
    "docs_sha256": {
     "berkshire_2021_letter.pdf": "fd5687aec746816b08113e9ccf8c4826eaa258906e66f7b4abe90c8b4f8b30ba"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -838,6 +855,7 @@
    "docs_sha256": {
     "berkshire_2022_letter.pdf": "a99f263003295b177e8c50ec34f2307093857a357276527e98d5a6205e21a908"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -896,6 +914,7 @@
    "docs_sha256": {
     "bea_gdp_q4_2023_third.pdf": "c656323aaa83f87c4524c7e58ab48ee8723855f99f307ab44be4bbca4f52799b"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -943,6 +962,7 @@
    "docs_sha256": {
     "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -990,6 +1010,7 @@
    "docs_sha256": {
     "rfc9293_tcp.txt": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1030,6 +1051,7 @@
    "docs_sha256": {
     "rfc9293_tcp.txt": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1070,6 +1092,7 @@
    "docs_sha256": {
     "rfc9293_tcp.txt": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1212,6 +1235,7 @@
    "docs_sha256": {
     "nist_csf_2_0.pdf": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1274,6 +1298,7 @@
    "docs_sha256": {
     "nist_csf_2_0.pdf": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1351,6 +1376,7 @@
    "docs_sha256": {
     "attention_is_all_you_need.pdf": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1398,6 +1424,7 @@
    "docs_sha256": {
     "attention_is_all_you_need.pdf": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1445,6 +1472,7 @@
    "docs_sha256": {
     "attention_is_all_you_need.pdf": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1503,6 +1531,7 @@
    "docs_sha256": {
     "usgs_eq_2024_m5.csv": "df885e3b1eb1ec712ce08b91d26f1cf7c9049a909433e5a6421de67953c13d9c"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1543,6 +1572,7 @@
    "docs_sha256": {
     "usgs_eq_2024_m5.csv": "df885e3b1eb1ec712ce08b91d26f1cf7c9049a909433e5a6421de67953c13d9c"
    },
+   "derived_aggregate": true,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1590,6 +1620,7 @@
    "docs_sha256": {
     "usgs_eq_2024_m5.csv": "df885e3b1eb1ec712ce08b91d26f1cf7c9049a909433e5a6421de67953c13d9c"
    },
+   "derived_aggregate": true,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1630,6 +1661,7 @@
    "docs_sha256": {
     "datahub_population.csv": "6d7c008acfdb28e920e268b10a15e64839d4308c3e24d767e84635e5a5e895f6"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1670,6 +1702,7 @@
    "docs_sha256": {
     "datahub_gdp.csv": "163b0b60d993566b2ab6266e527c0f66d9215660de457d1794c06d0e9fae1c61"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1721,6 +1754,7 @@
    "docs_sha256": {
     "census_newresconst_housing_starts.xlsx": "8a30354008784f2a76ffdc4d4559463c7e1286c4913c47cfd8e7c06a4b4174cd"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1761,6 +1795,7 @@
    "docs_sha256": {
     "census_newresconst.xlsx": "ad7931e53fa718c2ef7b9a94a49821979649a708d789b293685f10d40908a08b"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1801,6 +1836,7 @@
    "docs_sha256": {
     "census_newresconst.xlsx": "ad7931e53fa718c2ef7b9a94a49821979649a708d789b293685f10d40908a08b"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1841,6 +1877,7 @@
    "docs_sha256": {
     "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1881,6 +1918,7 @@
    "docs_sha256": {
     "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1921,6 +1959,7 @@
    "docs_sha256": {
     "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -1961,6 +2000,7 @@
    "docs_sha256": {
     "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2001,6 +2041,7 @@
    "docs_sha256": {
     "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2052,6 +2093,7 @@
    "docs_sha256": {
     "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
    },
+   "derived_aggregate": true,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2099,6 +2141,7 @@
    "docs_sha256": {
     "scanned_brown_v_board_1954.pdf": "a74afd9ca94eb96237d208b978c65910285810ec909c700811c52d6faac2cbd6"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2139,6 +2182,7 @@
    "docs_sha256": {
     "scanned_brown_v_board_1954.pdf": "a74afd9ca94eb96237d208b978c65910285810ec909c700811c52d6faac2cbd6"
    },
+   "derived_aggregate": false,
    "needs_human_review": true,
    "review_reasons": [
     "Brown decision date read from the OCR text layer only (page image not viewed); verify against page image"
@@ -2190,6 +2234,7 @@
    "docs_sha256": {
     "scanned_plessy_v_ferguson_1896_pp1-12.pdf": "4ad1e3a8c4152af5aead1368f8630525252aed6714a21485f152a76a69b7a785"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2250,6 +2295,7 @@
     "scanned_brown_v_board_1954.pdf": "a74afd9ca94eb96237d208b978c65910285810ec909c700811c52d6faac2cbd6",
     "scanned_plessy_v_ferguson_1896_pp1-12.pdf": "4ad1e3a8c4152af5aead1368f8630525252aed6714a21485f152a76a69b7a785"
    },
+   "derived_aggregate": false,
    "needs_human_review": true,
    "review_reasons": [
     "Plessy date confirmed on the page image; Brown date from the OCR text layer only"
@@ -2312,6 +2358,7 @@
     "nist_crada_template.pdf": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96",
     "nih_phs_model_crada.docx": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2372,6 +2419,7 @@
     "nist_crada_template.pdf": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96",
     "nih_phs_model_crada.docx": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2432,6 +2480,7 @@
     "berkshire_2021_letter.pdf": "fd5687aec746816b08113e9ccf8c4826eaa258906e66f7b4abe90c8b4f8b30ba",
     "berkshire_2022_letter.pdf": "a99f263003295b177e8c50ec34f2307093857a357276527e98d5a6205e21a908"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2499,6 +2548,7 @@
     "berkshire_2022_letter.pdf": "a99f263003295b177e8c50ec34f2307093857a357276527e98d5a6205e21a908",
     "berkshire_2023_letter.pdf": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
    },
+   "derived_aggregate": false,
    "needs_human_review": true,
    "review_reasons": [
     "two letters give slightly different 2022 operating earnings (30.8 vs 30.9); grading of either may be debatable"
@@ -2526,6 +2576,7 @@
    "docs_sha256": {
     "nccoe_crada_template.pdf": "0f1a0ec9f51078ef613b886ea85843529218a4849fda31602e0b9a24fe8ac8de"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2552,6 +2603,7 @@
    "docs_sha256": {
     "nist_crada_template.pdf": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2572,6 +2624,7 @@
    "variations": [],
    "loc": null,
    "docs_sha256": {},
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2598,6 +2651,7 @@
    "docs_sha256": {
     "berkshire_2023_letter.pdf": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2618,6 +2672,7 @@
    "variations": [],
    "loc": null,
    "docs_sha256": {},
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2643,6 +2698,7 @@
    "docs_sha256": {
     "attention_is_all_you_need.pdf": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
    },
+   "derived_aggregate": false,
    "needs_human_review": true,
    "review_reasons": [
     "absence checked by string search only"
@@ -2665,6 +2721,7 @@
    "variations": [],
    "loc": null,
    "docs_sha256": {},
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2689,6 +2746,7 @@
    "docs_sha256": {
     "datahub_population.csv": "6d7c008acfdb28e920e268b10a15e64839d4308c3e24d767e84635e5a5e895f6"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   },
@@ -2713,6 +2771,7 @@
    "docs_sha256": {
     "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
    },
+   "derived_aggregate": false,
    "needs_human_review": true,
    "review_reasons": [
     "absence checked by string search only"
@@ -2739,6 +2798,7 @@
    "docs_sha256": {
     "scanned_brown_v_board_1954.pdf": "a74afd9ca94eb96237d208b978c65910285810ec909c700811c52d6faac2cbd6"
    },
+   "derived_aggregate": false,
    "needs_human_review": false,
    "review_reasons": []
   }

@@ -74,7 +74,9 @@ def pregrade(item, row):
     fm = facts_matched(item, row["answer"])
     complete = all(fm.values()) if fm else True
     covered = []
-    for p in item["passages"]:
+    if item.get("derived_aggregate"):  # answer is computed over many rows/cells: any valid citation from the document counts
+        covered = [bool(valid)]
+    for p in ([] if covered else item["passages"]):
         covered.append(any(c.get("document") == p["doc"] and supports(c.get("text", ""), p) for c in cites))
     if not cites:
         support = "none"

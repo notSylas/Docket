@@ -120,6 +120,7 @@ def main(root):
         if it["id"] in REVIEW_REASON:
             review.append(REVIEW_REASON[it["id"]])
         it["docs_sha256"] = {n: docs[n]["sha256"] for n in it["docs"]}
+        it["derived_aggregate"] = it["id"] in DERIVED
         it["needs_human_review"] = bool(review)
         it["review_reasons"] = review
         out.append(it)
