@@ -1,0 +1,279 @@
+"""E5 unified answering engine: a thin, deterministic orchestration layer (experimental, default off).
+
+It adds no retrieval or answering machinery of its own. For one question it only decides WHICH of the existing
+capabilities run, from signals that are already computed without a model call, and checks that the evidence the
+answer will rest on covers what the question names:
+
+* ``text``            the ordinary hybrid retrieval path (default, and the fallback for anything uncertain);
+* ``identity``        E1 identity-first retrieval, when the question names one document;
+* ``structured``      E2 whole-clause or table-row evidence, when a stored structure record exists for the one
+                      document the question is about;
+* ``table``           E3 deterministic CSV/XLSX/PDF-table operations, when in-scope sources hold tables and the
+                      question states a table operation (E3 keeps all of its own refusals);
+* ``multi_document``  two or more named documents: each one's evidence is required and reported separately.
+
+Nothing here widens scope: every identifier it handles comes from the question's own authorized scope, and the
+decision is recorded in ``QueryResult.unified``. See `QueryService._unified_plan` for the wiring.
+"""
+
+from __future__ import annotations
+
+import re
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+from pathlib import PurePath
+from typing import Any, Callable, Iterable
+
+ROUTE_TEXT = "text"
+ROUTE_IDENTITY = "identity"
+ROUTE_STRUCTURED = "structured"
+ROUTE_TABLE = "table"
+ROUTE_MULTI = "multi_document"
+ROUTES = (ROUTE_TEXT, ROUTE_IDENTITY, ROUTE_STRUCTURED, ROUTE_TABLE, ROUTE_MULTI)
+
+# Set per question by `QueryService.ask`: identity-first retrieval is on for THIS question only (the setting itself
+# is never touched). Always assigned at the start of `ask`, so it cannot leak between questions.
+FORCE_IDENTITY: ContextVar[bool] = ContextVar("docket_unified_force_identity", default=False)
+
+TABULAR_SUFFIXES = (".csv", ".xlsx", ".xlsm", ".xls", ".tsv")
+# A document with more tables than this many in-scope candidates is not inspected for table structure.
+MAX_INSPECTED_DOCUMENTS = 5
+MAX_STRUCTURED_PASSAGES = 8
+
+_OPERATION_RE = re.compile(
+    r"\b(total|totals|sum|average|mean|median|how many|highest|lowest|largest|smallest|maximum|"
+    r"minimum|difference|list (?:the|all)|(?:under|over|above|below)\s+[\d$€£])",
+    re.IGNORECASE,
+)
+_TABLE_WORD_RE = re.compile(
+    r"\b(table|schedule|row|column|spreadsheet|worksheet|sheet|percentage|percent|rate|royalty|fee|price|"
+    r"severity|page)\b",
+    re.IGNORECASE,
+)
+# An identifier that carries a digit: "SO-4037", "E-017", "SKU-708", "FV-4020".
+_ID_RE = re.compile(r"\b[A-Za-z]{1,6}[-_/][A-Za-z0-9]*\d[A-Za-z0-9]*\b")
+_CLAUSE_RE = re.compile(
+    r"\b(?:section|sec\.|clause|article|paragraph|§)\s*(\d+(?:\.\d+){0,4})(?![\d])", re.IGNORECASE
+)
+_QUOTED_RE = re.compile(r"[\"“]([^\"”]{4,60})[\"”]")
+
+
+def table_intent(question: str) -> bool:
+    """True when the question states an operation over table values or names a row identifier."""
+    return bool(_OPERATION_RE.search(question) or _ID_RE.search(question))
+
+
+def table_words(question: str) -> bool:
+    return bool(_TABLE_WORD_RE.search(question))
+
+
+def clause_numbers(question: str) -> list[str]:
+    """Clause or section numbers the question refers to by number ("Section 2.5"), in order, without duplicates."""
+    return list(dict.fromkeys(m.group(1) for m in _CLAUSE_RE.finditer(question)))
+
+
+_CLAUSE_OF_RE = re.compile(
+    r"\b(?:section|clause|article|paragraph)\s+\d+(?:\.\d+)*(?:\s*\([a-z0-9]+\))*\s+(?:of|in)\s+(?:the\s+)?", re.IGNORECASE
+)
+
+
+def without_clause_refs(question: str) -> str:
+    """The question with "Section 2.1 of the" removed, for document-name resolution only: a leading capitalised
+    "Section ... of the Services Agreement" would otherwise read as one long document name."""
+    return _CLAUSE_OF_RE.sub("the ", question)
+
+
+def clause_titles(question: str) -> list[str]:
+    """Quoted clause headings ("Non-Compete Covenant"). A quoted file name is not a heading."""
+    return [
+        t.strip() for t in _QUOTED_RE.findall(question)
+        if not t.strip().lower().endswith((".pdf", ".docx", ".csv", ".xlsx", ".txt"))
+    ]
+
+
+def row_identifiers(question: str) -> list[str]:
+    return list(dict.fromkeys(_ID_RE.findall(question)))
+
+
+def is_tabular(path: str) -> bool:
+    return PurePath(path).suffix.lower() in TABULAR_SUFFIXES
+
+
+@dataclass(frozen=True)
+class Requirement:
+    """One thing the answer needs evidence for: a whole document, or a numbered clause inside one."""
+
+    kind: str  # "document" | "clause"
+    label: str  # a document name or "section 2.5": never more than the user typed
+    versions: tuple[str, ...]  # the authorized versions that can satisfy it
+    number: str | None = None
+
+
+@dataclass(frozen=True)
+class RoutePlan:
+    route: str
+    reason: str
+    force_identity: bool = False
+    force_fast: bool = False
+    clauses: tuple[str, ...] = ()
+    titles: tuple[str, ...] = ()
+    identifiers: tuple[str, ...] = ()
+    documents: tuple[tuple[str, ...], ...] = ()  # one tuple of versions per document the question is about
+    names: tuple[str, ...] = ()
+    scope_ids: tuple[str, ...] | None = None  # versions this question may search (None = every eligible one)
+    notes: tuple[str, ...] = ()
+
+    def record(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"route": self.route, "reason": self.reason}
+        if self.notes:
+            out["notes"] = list(self.notes)
+        return out
+
+
+def text_plan(reason: str, **kw: Any) -> RoutePlan:
+    return RoutePlan(ROUTE_TEXT, reason, **kw)
+
+
+def decide(
+    question: str,
+    *,
+    named_gap: bool,
+    outside_scope: bool,
+    scope_ids: list[str] | None,
+    named_groups: list[tuple[str, ...]],
+    named_names: list[str],
+    boundary_groups: list[tuple[str, ...]],
+    resolve_identity: Callable[[], Any],
+    eligible: dict[str, str],  # version id -> file path, every version this question may search
+    has_structure: Callable[[str], bool],
+    has_tables: Callable[[str], bool],
+) -> RoutePlan:
+    """The route for one question. Deterministic; conservative: whatever is not clearly one route is `text`.
+
+    `named_groups` are the question's own named files (two or more form a comparison); `boundary_groups` are the
+    documents the caller selected by hand; `resolve_identity` runs E1's name resolution (library lookup, no model).
+    `eligible` holds only versions inside the authorized scope, so every later step stays inside it."""
+    if named_gap or outside_scope:
+        return text_plan("named source unavailable or outside scope: the ordinary path refuses it")
+    searchable = scope_ids if scope_ids is not None else list(eligible)
+    searchable = [v for v in searchable if v in eligible]
+    scope = tuple(scope_ids) if scope_ids is not None else None
+    clauses, titles, ids = tuple(clause_numbers(question)), tuple(clause_titles(question)), tuple(row_identifiers(question))
+
+    groups: list[tuple[str, ...]] = [tuple(g) for g in named_groups if g]
+    names = list(named_names)
+    source = "named files"
+    if len(groups) < 2 and len(boundary_groups) >= 2:
+        groups, names, source = [tuple(g) for g in boundary_groups], [], "selected documents"
+    identity = None
+    if len(groups) < 2 and not named_groups and len(boundary_groups) < 2:
+        identity = resolve_identity()
+        if identity is not None and identity.status in ("ambiguous", "unknown"):
+            # E1's own refusal (a document the question names is absent or ambiguous): never substituted.
+            return RoutePlan(
+                ROUTE_IDENTITY, f"identity {identity.status}: refused rather than answered from other documents",
+                force_identity=True, force_fast=True, scope_ids=scope,
+            )
+        if identity is not None and identity.status == "resolved":
+            groups, names, source = [tuple(g) for g in identity.groups], list(identity.file_names), "identity-first"
+
+    if len(groups) >= 2:
+        return RoutePlan(
+            ROUTE_MULTI, f"{len(groups)} documents named ({source}): separate evidence for each",
+            force_identity=identity is not None, force_fast=True, documents=tuple(groups), names=tuple(names),
+            scope_ids=scope, clauses=clauses,
+        )
+
+    in_scope = [v for g in groups for v in g] or searchable
+    one_document = len(groups) == 1 or (len(boundary_groups) == 1 and not named_groups)
+    if len(groups) == 1:
+        in_scope = list(groups[0])
+    elif len(boundary_groups) == 1:
+        in_scope = [v for v in boundary_groups[0] if v in eligible] or in_scope
+        groups = [tuple(in_scope)]
+        one_document = True
+
+    # E3: deterministic table operations.
+    if in_scope:
+        tabular = [v for v in in_scope if is_tabular(eligible.get(v, "")) and has_structure(v)]
+        others = [v for v in in_scope if v not in tabular]
+        pdf_tables = False
+        if one_document or len(others) <= MAX_INSPECTED_DOCUMENTS and len(in_scope) <= MAX_INSPECTED_DOCUMENTS:
+            pdf_tables = any(has_tables(v) for v in others if has_structure(v))
+        if (tabular or pdf_tables) and (
+            table_intent(question) or (pdf_tables and table_words(question)) or (one_document and tabular)
+        ):
+            return RoutePlan(
+                ROUTE_TABLE, "table operation over in-scope tabular evidence", scope_ids=scope,
+                documents=tuple(groups), names=tuple(names), identifiers=ids,
+            )
+
+    # E2: one document, a numbered or quoted clause, and a stored structure record.
+    if one_document and (clauses or titles) and any(has_structure(v) for v in in_scope):
+        return RoutePlan(
+            ROUTE_STRUCTURED, "numbered or quoted clause in one document with structured evidence",
+            force_identity=identity is not None, documents=tuple(groups), names=tuple(names), scope_ids=scope,
+            clauses=clauses, titles=titles, force_fast=True,
+        )
+
+    # E1: the question identifies one document.
+    if identity is not None and identity.status == "resolved":
+        return RoutePlan(
+            ROUTE_IDENTITY, "the question names one document", force_identity=True, force_fast=True,
+            documents=tuple(groups), names=tuple(names), scope_ids=scope,
+        )
+    return text_plan("no document, clause or table signal", scope_ids=scope)
+
+
+@dataclass
+class Coverage:
+    """Required evidence versus found, and whether the single targeted retry was spent."""
+
+    required: list[dict[str, Any]] = field(default_factory=list)
+    retry_used: bool = False
+    retry_added: int = 0
+
+    def record(self) -> dict[str, Any]:
+        found = sum(1 for r in self.required if r["found"])
+        return {
+            "required": len(self.required), "found": found, "complete": found == len(self.required),
+            "retry_used": self.retry_used, "retry_added_passages": self.retry_added, "items": self.required,
+        }
+
+
+def clause_in_text(number: str, text: str) -> bool:
+    """Whether `text` carries the clause number as its own token ("2.5" but not "12.5" or "2.51")."""
+    return re.search(rf"(?<![\w.]){re.escape(number)}(?![\w]|\.\d)", text) is not None
+
+
+def requirements(plan: RoutePlan, names: Iterable[str] = ()) -> list[Requirement]:
+    """What the plan says the evidence must contain. Documents the question names, and clause numbers it cites for a
+    single document. Decomposition stops there: free-text sub-questions are never guessed."""
+    out: list[Requirement] = []
+    labels = list(names) or list(plan.names)
+    if plan.route in (ROUTE_MULTI, ROUTE_IDENTITY, ROUTE_STRUCTURED):
+        for index, group in enumerate(plan.documents):
+            label = labels[index] if index < len(labels) else f"document {index + 1}"
+            out.append(Requirement("document", label, tuple(group)))
+    if plan.route == ROUTE_STRUCTURED and len(plan.documents) == 1:
+        for number in plan.clauses:
+            out.append(Requirement("clause", f"section {number}", tuple(plan.documents[0]), number))
+    return out
+
+
+def assess(reqs: list[Requirement], evidence: list[Any], coverage: Coverage | None = None) -> Coverage:
+    """Mark each requirement found or missing in `evidence` (objects with `evidence_version_id`, `text`)."""
+    coverage = coverage or Coverage()
+    coverage.required = []
+    for req in reqs:
+        mine = [e for e in evidence if e.evidence_version_id in req.versions]
+        if req.kind == "clause":
+            hits = [e for e in mine if clause_in_text(req.number or "", e.text)]
+        else:
+            hits = mine
+        coverage.required.append({"kind": req.kind, "label": req.label, "evidence": len(hits), "found": bool(hits)})
+    return coverage
+
+
+def missing(coverage: Coverage) -> list[int]:
+    return [i for i, r in enumerate(coverage.required) if not r["found"]]

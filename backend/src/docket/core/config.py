@@ -310,6 +310,13 @@ class Settings(BaseSettings):
     claim_verification_model: str | None = None  # None = the generation model
     claim_verification_budget_s: float = 30.0
 
+    # EXPERIMENTAL, DEFAULT OFF (env DOCKET_UNIFIED_ENGINE_ENABLED=true). E5 unified answering engine: per question,
+    # deterministic heuristics (no model call) pick one existing route (ordinary retrieval, identity-first, structured
+    # clause evidence, deterministic table operations, or multi-document comparison), required evidence is checked
+    # with at most one targeted retrieval retry, and the decision is recorded in `QueryResult.unified`. It does not
+    # change `claim_verification_shadow` or `claim_verification_semantic`, and does not widen scope. Off = unchanged.
+    unified_engine_enabled: bool = False
+
     # 4, not 3: the minimum a well-behaved investigation needs is 3 agent
     # turns (search_knowledge -> read_evidence -> cited final answer). 3
     # left no headroom at all for `docket.services.agent.graph.build_agent`'s

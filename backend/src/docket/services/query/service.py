@@ -91,7 +91,8 @@ from docket.services.query.scope import (
     empty_scope_message,
     resolve as resolve_scope,
 )
-from docket.services.query import table_rows
+from docket.services.query import table_rows, unified
+from docket.services.structure.reader import StructureReader
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.query import TableQuery
 from docket.services.verification.shadow import shadow_verify
@@ -110,6 +111,8 @@ from docket.services.query.signals import (
 )
 from docket.core.db.engine import get_session_factory
 from docket.infra.evidence.store import ContentAddressedStore
+from docket.infra.evidence.structure_store import load_structure, structure_path
+from docket.infra.parsing.structure import SCHEMA_VERSION as STRUCTURE_SCHEMA_VERSION
 from docket.infra.evidence.workbook_reader import WorkbookReader
 from docket.infra.parsing.tokens import get_token_counter
 from docket.services.documents import identity_first, kag as kag_graph, routing
@@ -213,6 +216,9 @@ class QueryResult(BaseModel):
     # `settings.claim_verification_shadow` is on and it produced a result):
     # {"rollup", "claims": [...], ...}. Advisory only; see `docket.services.verification`.
     claim_verification: dict[str, Any] | None = None
+    # Unified-engine record (None unless `settings.unified_engine_enabled` and the question was planned):
+    # {"route", "reason", "executed", "coverage": {...}, ...}. Diagnostics only; see `query.unified`.
+    unified: dict[str, Any] | None = None
     # Query scope the question ran inside (None = no scope was given): its human
     # label and how many eligible documents it held when resolved.
     scope_label: str | None = None
@@ -624,6 +630,7 @@ class QueryService:
         normalization). Its failures are ignored; a generation failure
         mid-stream raises exactly as the non-streaming call would.
         """
+        mode_given = mode is not None
         with phase("scope_resolve"):
             if mode is None:
                 mode = self._classifier.classify(question)
@@ -643,7 +650,19 @@ class QueryService:
         kwargs["scope_sink"] = scope_sink
         table_record: dict[str, Any] | None = None
         table_result: QueryResult | None = None
-        if getattr(getattr(self, "_settings", None), "table_query_enabled", False) and not trimmed:
+        plan: unified.RoutePlan | None = None
+        unified_on = bool(getattr(getattr(self, "_settings", None), "unified_engine_enabled", False))
+        if unified_on and not trimmed:
+            plan = self._unified_plan(question, mode, mode_given, boundary)
+            if plan.force_fast and mode == QueryMode.AGENT and not mode_given:
+                mode = QueryMode.FAST  # the per-document evidence guarantees live on the fast path
+            scope_sink["unified_plan"] = plan
+        unified.FORCE_IDENTITY.set(plan is not None and plan.force_identity)
+        table_on = (
+            plan.route == unified.ROUTE_TABLE if plan is not None
+            else getattr(getattr(self, "_settings", None), "table_query_enabled", False)
+        )
+        if table_on and not trimmed:
             table_result, table_record = self._ask_table(question, mode, boundary, scope_sink)
         if table_result is not None:
             result = table_result
@@ -674,6 +693,8 @@ class QueryService:
         if boundary is not None:
             update["scope_label"] = boundary.label
             update["scope_file_count"] = boundary.file_count
+        if plan is not None:
+            update["unified"] = self._unified_record(plan, mode, table_result, table_record, scope_sink)
         final = result.model_copy(update=update)
         if getattr(getattr(self, "_settings", None), "claim_verification_shadow", False):
             final = self._with_shadow_verification(final)
@@ -696,6 +717,169 @@ class QueryService:
         except Exception:  # noqa: BLE001 -- advisory only
             logger.warning("claim verification could not be attached", exc_info=True)
             return final
+
+    # -- unified engine (settings.unified_engine_enabled, default off) ----------------------------------------------
+    # Composes the existing routes; adds no retrieval of its own. See `docket.services.query.unified`.
+
+    def _unified_plan(
+        self, question: str, mode: QueryMode, mode_given: bool, boundary: ResolvedScope | None
+    ) -> unified.RoutePlan:
+        """Pick the route for this question without a model call. Any failure, or anything uncertain, is `text`."""
+        if mode == QueryMode.AGENT and mode_given:
+            return unified.text_plan("agent mode was requested explicitly")
+        token = unified.FORCE_IDENTITY.set(True)  # verbatim file names and E1 resolution, for this decision only
+        try:
+            signals = self._query_signals(question, None, None)
+            named_ids = (
+                list(signals.scope_version_ids)
+                if signals is not None and self._settings.query_scope_enabled else []
+            )
+            gap = self._named_source_gap(signals, boundary)
+            scope_ids, outside = self._combine_scope(named_ids, boundary)
+            named_scope = [tuple(g) for g in getattr(signals, "named_scope", ())]
+            named_groups = (
+                named_scope if len(named_scope) >= 2 else [tuple(g) for g in getattr(signals, "named_groups", ())]
+            )
+            allowed = set(scope_ids) if scope_ids is not None else None
+            if allowed is not None:
+                named_groups = [tuple(v for v in g if v in allowed) for g in named_groups]
+            named_groups = [g for g in named_groups if g]
+            boundary_groups = (
+                [tuple(g) for g in getattr(boundary, "groups", ()) if g]
+                if boundary is not None and getattr(boundary, "kind", None) == ScopeKind.DOCUMENTS and not named_ids
+                else []
+            )
+            eligible = {
+                v.version_id: v.path for v in load_eligible_versions(self._engine)
+                if allowed is None or v.version_id in allowed
+            }
+            store = ContentAddressedStore(self._settings.evidence_store_path)
+            cache: dict[str, dict | None] = {}
+
+            def record(version_id: str) -> dict | None:
+                if version_id not in cache:
+                    cache[version_id] = load_structure(store, version_id, STRUCTURE_SCHEMA_VERSION)
+                return cache[version_id]
+
+            return unified.decide(
+                question, named_gap=gap, outside_scope=outside, scope_ids=scope_ids, named_groups=named_groups,
+                named_names=list(getattr(signals, "scope_files", []) or []) if len(named_groups) >= 2 else [],
+                boundary_groups=boundary_groups,
+                resolve_identity=lambda: self._identify(unified.without_clause_refs(question), None, scope_ids, boundary),
+                eligible=eligible,
+                has_structure=lambda v: structure_path(store, v, STRUCTURE_SCHEMA_VERSION).exists(),
+                has_tables=lambda v: bool((record(v) or {}).get("tables")),
+            )
+        except Exception:  # noqa: BLE001 -- planning must never fail a question
+            logger.warning("unified route planning failed; using the ordinary path", exc_info=True)
+            return unified.text_plan("route planning failed")
+        finally:
+            unified.FORCE_IDENTITY.reset(token)
+
+    def _structured_evidence(
+        self, plan: unified.RoutePlan, allowed: set[str]
+    ) -> tuple[list[ResolvedEvidence], dict[str, Any]]:
+        """E2: the whole clause(s) the question cites by number or quoted heading, as ordinary citable passages."""
+        info: dict[str, Any] = {"sections": 0, "passages": 0}
+        versions = [v for g in plan.documents for v in g if v in allowed]
+        try:
+            reader = StructureReader(
+                get_session_factory(self._engine), ContentAddressedStore(self._settings.evidence_store_path)
+            )
+            found = [s for n in plan.clauses for s in reader.sections(versions, number=n)]
+            found += [s for t in plan.titles for s in reader.sections(versions, title=t)]
+        except Exception:  # noqa: BLE001 -- structured evidence is optional
+            logger.warning("structured evidence lookup failed; using retrieval only", exc_info=True)
+            return [], {**info, "error": True}
+        out: list[ResolvedEvidence] = []
+        seen: set[str] = set()
+        for section in found[:3]:
+            info["sections"] += 1
+            if not section.complete:
+                info["incomplete"] = True
+            for e in section.evidence:
+                if (
+                    e.chunk_id not in seen and e.evidence_version_id in allowed
+                    and len(out) < unified.MAX_STRUCTURED_PASSAGES
+                ):
+                    seen.add(e.chunk_id)
+                    out.append(e)
+        info["passages"] = len(out)
+        return out, info
+
+    def _unified_cover(
+        self, plan: unified.RoutePlan, question: str, standalone: str | None, resolved: list[ResolvedEvidence],
+        scope_ids: list[str] | None, names: list[str],
+    ) -> tuple[list[ResolvedEvidence], frozenset[str], dict[str, Any]]:
+        """Structured evidence for a cited clause, then required-versus-found coverage with AT MOST ONE targeted
+        retrieval retry. Everything stays inside `scope_ids`; a missing item is reported, never substituted."""
+        allowed = (
+            set(scope_ids) if scope_ids is not None
+            else {v.version_id for v in load_eligible_versions(self._engine)}
+        )
+        info: dict[str, Any] = {}
+        protected: set[str] = set()
+        resolved = list(resolved)
+        have = {e.chunk_id for e in resolved}
+        if plan.route == unified.ROUTE_STRUCTURED:
+            extra, info["structured"] = self._structured_evidence(plan, allowed)
+            for e in extra:
+                protected.add(e.chunk_id)
+                if e.chunk_id not in have:
+                    have.add(e.chunk_id)
+                    resolved.append(e)
+        reqs = unified.requirements(plan, names)
+        coverage = unified.assess(reqs, resolved)
+        gaps = unified.missing(coverage)
+        if gaps:
+            coverage.retry_used = True  # the one retry: a single targeted search per missing item, then no more
+            added: list[str] = []
+            for index in gaps:
+                req = reqs[index]
+                inside = [v for v in req.versions if v in allowed]
+                if not inside:
+                    continue
+                clause = req.kind == "clause"
+                try:
+                    hits = self._hybrid(
+                        f"section {req.number} {question}" if clause else question,
+                        None if clause else standalone, inside, top_k=3 if clause else 2,
+                    )
+                except Exception:  # noqa: BLE001
+                    logger.warning("coverage retry search failed", exc_info=True)
+                    continue
+                for rc in hits:
+                    if rc.chunk_id not in have:
+                        have.add(rc.chunk_id)
+                        added.append(rc.chunk_id)
+            if added:
+                try:
+                    more = [e for e in self._resolver.resolve_many(added) if e.evidence_version_id in allowed]
+                except ChunkNotFoundError:
+                    more = []
+                resolved += more
+                protected.update(e.chunk_id for e in more)
+                coverage.retry_added = len(more)
+                unified.assess(reqs, resolved, coverage)
+        info["coverage"] = coverage.record()
+        return resolved, frozenset(protected), info
+
+    def _unified_record(
+        self, plan: unified.RoutePlan, mode: QueryMode, table_result: QueryResult | None,
+        table_record: dict[str, Any] | None, scope_sink: dict[str, Any],
+    ) -> dict[str, Any]:
+        rec = plan.record()
+        executed = plan.route
+        if plan.route == unified.ROUTE_TABLE:
+            executed = unified.ROUTE_TABLE if table_result is not None else unified.ROUTE_TEXT
+            if table_result is None:
+                rec["fell_back_from"] = unified.ROUTE_TABLE
+        rec["executed"] = executed
+        rec["mode"] = mode.value
+        if table_record is not None:
+            rec["table_status"] = table_record.get("status")
+        rec.update(scope_sink.get("unified_info") or {})
+        return rec
 
     @timed_phase("compute")
     def _ask_table(
@@ -1064,7 +1248,10 @@ class QueryService:
         # Identity-first: only when nothing more explicit (a named file, a multi-file requirement) decides.
         identity = None
         if not named_ids and not required:
-            identity = self._identify(question, standalone, scope_ids, boundary)
+            identity = self._identify(
+                unified.without_clause_refs(question) if (scope_sink or {}).get("unified_plan") is not None else question,
+                standalone, scope_ids, boundary,
+            )
         if identity is not None and identity.status != "resolved":
             return self._refuse_identity(question, QueryMode.FAST, boundary, standalone, identity)
         doc_layer = self._get_doc_layer() if identity is None else None
@@ -1187,6 +1374,17 @@ class QueryService:
             resolved, family_note = doc_layer.family_filter(resolved)
             if family_note:
                 doc_info["family_note"] = True
+        unified_plan = (scope_sink or {}).get("unified_plan")
+        unified_protected: frozenset[str] = frozenset()
+        if unified_plan is not None:
+            try:
+                resolved, unified_protected, unified_info = self._unified_cover(
+                    unified_plan, question, standalone, resolved, scope_ids,
+                    list(identity.file_names) if identity is not None else list(unified_plan.names),
+                )
+                scope_sink["unified_info"] = unified_info
+            except Exception:  # noqa: BLE001 -- coverage is advisory; the ordinary evidence stands
+                logger.warning("unified coverage failed; evidence unchanged", exc_info=True)
         # Token-budget fitting is FAST-PATH ONLY: `resolved` is in rank order
         # (best first), so dropping the tail drops the weakest chunks. Agent
         # chunks are in read order, not rank order, so the agent path has no
@@ -1200,6 +1398,7 @@ class QueryService:
                     question, QueryMode.FAST, boundary, standalone, signals, NO_COVERAGE_MESSAGE,
                     AbstentionReason.NO_EVIDENCE, "a named file has no retrievable evidence for this question",
                 )
+        protected = protected | unified_protected
         grounding_on = self._settings.table_row_grounding
         with phase("prompt_assembly"):
             system, prompt, resolved, dropped = self._fit_prompt(
@@ -1275,7 +1474,8 @@ class QueryService:
     # -- identity-first retrieval (doc_identity_routing = "first", default off) ----
 
     def _identity_first_on(self) -> bool:
-        return str(getattr(self._settings, "doc_identity_routing", "off")).lower() == "first"
+        # The unified engine turns identity-first retrieval on for one question at a time (never the setting).
+        return unified.FORCE_IDENTITY.get() or str(getattr(self._settings, "doc_identity_routing", "off")).lower() == "first"
 
     def _identify(
         self, question: str, standalone: str | None, scope_ids: list[str] | None, boundary: ResolvedScope | None,
