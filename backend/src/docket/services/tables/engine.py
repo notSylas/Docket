@@ -595,8 +595,8 @@ class TableEngine:
 
 def _description_column(table: dict) -> dict | None:
     """The column that says in words what each row is (a place, a name, a title), when the table has
-    exactly such a column besides the first: its values are words (they contain a space), none is a
-    number or a date, and nearly every one is different. ``None`` when no column qualifies or the
+    exactly such a column besides the first: its values are mostly words (they contain a space), none is a
+    number, and nearly every one is different. ``None`` when no column qualifies or the
     choice is not clear (two columns are equally good)."""
     best: list[tuple[float, dict]] = []
     for column in table["columns"][1:]:
@@ -604,8 +604,10 @@ def _description_column(table: dict) -> dict | None:
         values = [v for v in values if v]
         if len(values) < 2 or len(values) < 0.8 * len(table["rows"]):
             continue
-        wordy = sum(" " in v and parse_amount(v) is None and not v[:4].isdigit() for v in values)
-        if wordy < 0.9 * len(values) or len(set(values)) < 0.9 * len(values):
+        spoken = sum(" " in v for v in values)  # words, not codes or timestamps
+        if any(parse_amount(v) is not None for v in values) or spoken < 0.6 * len(values):
+            continue
+        if len(set(values)) < 0.9 * len(values):
             continue
         best.append((len(set(values)) / len(values), column))
     best.sort(key=lambda item: -item[0])

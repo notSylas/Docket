@@ -116,6 +116,7 @@ class TableQuery:
         self, question: str, allowed_version_ids: Iterable[str], retrieved_chunk_ids: list[str],
         named_version_ids: Iterable[str] = (), name_hints: Iterable[str] = (),
     ) -> TableOutcome:
+        name_hints = tuple(name_hints)
         allowed = set(allowed_version_ids)
         records = self._engine.records(allowed)
         candidates = self.candidates(records, retrieved_chunk_ids, [*named_version_ids, *name_hints])
@@ -140,7 +141,7 @@ class TableQuery:
             _, table_record, table = chosen
             document = table_record["identity"]["file_name"]
             check_plan(plan, question, table_record, table, wide_superlatives=self._wide_superlatives)
-            check_only_table(plan, question, chosen, records)
+            check_only_table(plan, question, chosen, records, frozenset(name_hints))
             result = self._engine.execute(plan, allowed, records=records)
             check_result(result, question, table_record, table)
         except Refusal as refusal:

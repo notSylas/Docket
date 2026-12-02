@@ -150,7 +150,10 @@ def check_result(result: OperationResult, question: str, record: dict, table: di
             raise Refusal("plan_mismatch", f"the question mentions {value!r}, which the operation ignores")
 
 
-def check_only_table(plan: Plan, question: str, chosen: tuple[str, dict, dict], records: dict[str, dict]) -> None:
+def check_only_table(
+    plan: Plan, question: str, chosen: tuple[str, dict, dict], records: dict[str, dict],
+    preferred: frozenset[str] = frozenset(),
+) -> None:
     """Refuse when another table in scope could equally be meant and the
     question does not say which: `Refusal("ambiguous_table")`."""
     version_id, record, table = chosen
@@ -173,10 +176,10 @@ def check_only_table(plan: Plan, question: str, chosen: tuple[str, dict, dict], 
             for f in filters
         )
 
-    def named(other_record: dict, other: dict) -> int:
+    def named(other_record: dict, other: dict, other_version: str = "") -> int:
         asked = fold(question)
         stem = fold(Path(other_record["identity"]["file_name"]).stem)
-        score = 0
+        score = 2 if other_version in preferred else 0  # the file's name words are the question's (recovery)
         words = [w for w in re.split(r"[\W_]+", stem) if w]
         if _contains(asked, fold(other_record["identity"]["file_name"])) or _contains(asked, stem) or (
             words and all(_contains(asked, w) for w in words)
@@ -187,7 +190,7 @@ def check_only_table(plan: Plan, question: str, chosen: tuple[str, dict, dict], 
             score += 1
         return score
 
-    mine = named(record, table)
+    mine = named(record, table, version_id)
     chosen_position = next(i for i, t in enumerate(record["tables"]) if t["id"] == table["id"])
     rivals = []
     for other_version, other_record in records.items():
@@ -199,7 +202,7 @@ def check_only_table(plan: Plan, question: str, chosen: tuple[str, dict, dict], 
         for position, other in enumerate(other_record["tables"]):
             if other["id"] == table["id"] or (copy and position == chosen_position):
                 continue
-            if could_answer(other) and named(other_record, other) >= mine:
+            if could_answer(other) and named(other_record, other, other_version) >= mine:
                 rivals.append(other_record["identity"]["file_name"]
                               + (f" ({other['sheet']})" if other.get("sheet") else ""))
     if rivals:

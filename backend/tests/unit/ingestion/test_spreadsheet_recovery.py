@@ -345,3 +345,38 @@ def test_recovery_needs_a_structured_tabular_file_and_does_not_touch_documents()
     assert plan.route == unified.ROUTE_TEXT
     plan = _decide("What does the contract say about the catalogue of fees?", recovery=True, structure=())
     assert plan.route == unified.ROUTE_TEXT
+
+
+def test_a_description_column_with_a_few_single_word_values_still_counts(lib):
+    rows = [["time", "mag", "place"], ["t1", "7.5", "2024 Noto Peninsula, Japan Earthquake"],
+            ["t2", "6.1", "Vanuatu"], ["t3", "6.3", "93 km SE of Sarangani, Philippines"],
+            ["t4", "6.0", "Kuril Islands region"]]
+    with open(lib.folder / "q3.csv", "w", newline="", encoding="utf-8") as stream:
+        csv.writer(stream).writerows(rows)
+    versions = lib.ingest()
+    rich = render(_plan(lib.context_engine, versions, "q3.csv", operation="max", column="mag"))
+    assert "place 2024 Noto Peninsula, Japan Earthquake" in rich
+
+
+def test_name_hints_decide_between_tables_that_share_their_columns(lib):
+    from docket.services.tables.question import check_only_table
+
+    for name, rows in (("population.csv", [["Country", "Year", "Value"], ["India", "2010", "1243"]]),
+                       ("gdp.csv", [["Country", "Year", "Value"], ["India", "2010", "1675"]])):
+        with open(lib.folder / name, "w", newline="", encoding="utf-8") as stream:
+            csv.writer(stream).writerows(rows)
+    versions = lib.ingest()
+    records = lib.engine.records(versions)
+    by_name = {r["identity"]["file_name"]: (v, r, r["tables"][0]) for v, r in records.items()}
+    from docket.services.tables.plan import parse_plan
+
+    chosen = by_name["population.csv"]
+    parsed = parse_plan({"table": chosen[2]["id"], "operation": "lookup", "columns": ["Value"],
+                         "filters": [_flt("Country", "India"), _flt("Year", "2010")]})
+    question = "What is India's value in 2010 in the CSV?"
+    with pytest.raises(Refusal) as caught:  # nothing says which of the two files is meant
+        check_only_table(parsed, question, chosen, records)
+    assert caught.value.code == "ambiguous_table"
+    check_only_table(parsed, question, chosen, records, frozenset({chosen[0]}))  # its name words were used
+    with pytest.raises(Refusal):  # both files named by the question's words: still ambiguous
+        check_only_table(parsed, question, chosen, records, frozenset(v for v, *_ in by_name.values()))
