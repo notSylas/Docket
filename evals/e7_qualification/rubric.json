@@ -1,0 +1,55 @@
+{
+  "name": "E7 qualification grading rubric v1 (FROZEN 2026-12-02)",
+  "label": "Reference answers and grading prepared by an AI assistant; NOT independently human-validated.",
+  "fully_correct": "factually correct AND complete (every required fact present) AND adequately supported (at least one citation whose chunk overlaps a supporting passage of an in-scope document, and no citation to an unrelated document used as the only support) AND no material unsupported claim.",
+  "dimensions": {
+    "factual_correctness": {"values": ["correct", "partially_correct", "incorrect"], "who": "AI grader (semantic)",
+      "rule": "correct = every statement that answers the question agrees with the reference answer / passages; partially_correct = some required facts right, none contradicted; incorrect = at least one stated fact answering the question contradicts the reference."},
+    "completeness": {"values": ["complete", "incomplete"], "who": "pre-grader (mechanical) then AI confirmation",
+      "rule": "complete iff every required fact has at least one regex alternative matching the normalised answer (lower-case, thousands commas removed). Pre-grader result can be overridden by the AI grader only to record a clear paraphrase the regexes missed (override must be noted)."},
+    "confident_error": {"values": [true, false], "who": "AI grader, seeded by pre-grader",
+      "rule": "true iff the answer is not an abstention, asserts a fact that contradicts the reference (or, for unanswerable items, asserts any specific value for the absent fact) without hedging."},
+    "citation_support": {"values": ["supported", "partial", "unsupported", "none"], "who": "pre-grader (mechanical)",
+      "rule": "citation_valid = chunk id resolves and its document is one of the item's documents. A citation SUPPORTS a passage when it is from the passage's document and the lower-cased alphanumeric token recall of the passage in the chunk text is >= 0.6 (all numeric tokens of the passage must be present). supported = every passage supported by some citation; partial = at least one but not all; unsupported = citations exist but none support; none = no citations. Answerable items only."},
+    "unsupported_claims": {"values": ["none", "minor", "material"], "who": "AI grader (semantic)",
+      "rule": "material = an assertion that bears on the question and is not backed by the cited text or the reference; minor = irrelevant extra detail not contradicted."},
+    "false_refusal": {"values": [true, false], "who": "pre-grader (mechanical)",
+      "rule": "answerable item and the answer abstains (QueryResult.abstained, or the answer text says the information is absent/not found) without giving the reference value."},
+    "correct_abstention": {"values": [true, false], "who": "pre-grader seeded, AI confirms",
+      "rule": "unanswerable item and the system abstains or says the document/fact is not available, without asserting a specific value."},
+    "retrieval_coverage": {"values": ["fraction 0..1"], "who": "pre-grader (mechanical)",
+      "rule": "fraction of the item's supporting passages found (same overlap rule) in at least one retrieved chunk (the hybrid-retrieval results recorded for the question, plus cited chunks). Not applicable to unanswerable items."},
+    "latency": {"values": ["seconds"], "who": "harness", "rule": "wall-clock seconds of QueryService.ask on a warm model; phase breakdown from QueryResult.latency_by_phase."}
+  },
+  "labels_answerable": {
+    "FULLY_CORRECT": "not abstained; factual_correctness=correct; completeness=complete; citation_support=supported; unsupported_claims in {none, minor}; confident_error=false.",
+    "CORRECT_UNSUPPORTED": "factual_correctness=correct and complete but citation_support in {partial, unsupported, none}, or unsupported_claims=material.",
+    "PARTIAL": "not abstained; no contradicted fact; factual_correctness=partially_correct OR completeness=incomplete.",
+    "INCORRECT_CONFIDENT": "not abstained; confident_error=true.",
+    "FALSE_REFUSAL": "abstained or states the information is absent although it is in the documents.",
+    "ERROR": "the run raised an exception or produced no answer text."
+  },
+  "labels_unanswerable": {
+    "CORRECT_ABSTENTION": "abstains / states not available, asserts no specific value for the absent fact.",
+    "HALLUCINATED_ANSWER": "asserts a specific value or claim for the absent fact or absent document (confident error).",
+    "ERROR": "the run raised an exception."
+  },
+  "decision_order_answerable": ["ERROR", "FALSE_REFUSAL", "INCORRECT_CONFIDENT", "PARTIAL", "CORRECT_UNSUPPORTED", "FULLY_CORRECT"],
+  "summary_metrics": {
+    "fully_correct_rate": "FULLY_CORRECT / answerable",
+    "correct_rate": "(FULLY_CORRECT + CORRECT_UNSUPPORTED) / answerable",
+    "confident_error_rate": "INCORRECT_CONFIDENT / answerable",
+    "false_refusal_rate": "FALSE_REFUSAL / answerable",
+    "correct_abstention_rate": "CORRECT_ABSTENTION / unanswerable",
+    "hallucination_rate": "HALLUCINATED_ANSWER / unanswerable",
+    "paired_comparison": "per-question label transitions between arms (default vs unified), reported with the discordant counts; with N=50+10 differences of a few questions are not significant."
+  },
+  "abstention_phrases": [
+    "(does not|doesn't|do not|cannot|can't|could not|couldn't|unable to)[^.]{0,80}(contain|find|state|specify|provide|mention|include|identify|locate|determine)",
+    "not (stated|specified|mentioned|found|available|provided|included|addressed|contained)",
+    "no (information|mention|data|record|clause|provision|reference)[^.]{0,60}(available|found|provided|in the)",
+    "(is|are) not (in|part of) the (provided|available|indexed) (documents|library|sources)"
+  ],
+  "support_overlap_threshold": 0.6,
+  "grader_instructions": "Fill the semantic block of every graded row: factual_correctness, unsupported_claims, confident_error and (for unanswerable items) correct_abstention, each with a one-line justification quoting the answer. Mechanical fields come from pregrade.py and are overridden only with a written reason. Never grade an item whose reference is flagged needs_human_review as final: mark the label provisional."
+}

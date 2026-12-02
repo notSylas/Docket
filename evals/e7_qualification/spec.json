@@ -1,0 +1,2932 @@
+{
+ "name": "E7 qualification corpus, FROZEN 2026-12-02",
+ "frozen": true,
+ "content_sha256": "79d50c8928f87660627859e00d6a94c4a611eefbc6fcc105b19f8e0697d950c3",
+ "label": "Reference answers and grading prepared by an AI assistant; NOT independently human-validated.",
+ "questions": [
+  {
+   "id": "c01",
+   "category": "contract",
+   "docs": [
+    "nist_crada_template.pdf"
+   ],
+   "scope": null,
+   "question": "How much written notice does either party have to give to terminate the NIST CRADA template?",
+   "reference": "Thirty (30) days Written Notice to the other Party (Article 8.1).",
+   "facts": [
+    {
+     "id": "n",
+     "text": "30 days written notice",
+     "any": [
+      "\\b30\\b|thirty"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "nist_crada_template.pdf",
+     "text": "Each Party has the right to terminate this CRADA upon thirty (30) days Written Notice to the other Party.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      4
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "nist_crada_template.pdf": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "c02",
+   "category": "contract",
+   "docs": [
+    "nist_crada_template.pdf"
+   ],
+   "scope": null,
+   "question": "Under the NIST CRADA template, how long does the other party get to review a proposed publication or public disclosure about a CRADA Invention or CRADA Data?",
+   "reference": "Thirty (30) days to review the proposed publication or disclosure (Section 6.5).",
+   "facts": [
+    {
+     "id": "n",
+     "text": "30 days review",
+     "any": [
+      "\\b30\\b|thirty"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "nist_crada_template.pdf",
+     "text": "the other Party shall be provided thirty (30) days to review the proposed publication or disclosure",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      3
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "nist_crada_template.pdf": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "c03",
+   "category": "contract",
+   "docs": [
+    "nist_crada_template.pdf"
+   ],
+   "scope": null,
+   "question": "In the NIST CRADA template, within what time must the Collaborator exercise its option for a license to a NIST sole CRADA Invention, and how long does the negotiation period last once the option is exercised?",
+   "reference": "The option must be exercised by Written Notice within three (3) months from the date the Government notifies the Collaborator it intends to file a non-provisional patent application; the negotiation period expires six (6) months after NIST receives the Written Notice (extendable by three months by mutual agreement).",
+   "facts": [
+    {
+     "id": "opt",
+     "text": "3 months to exercise",
+     "any": [
+      "three \\(?3\\)? months|\\b3 months|three months"
+     ]
+    },
+    {
+     "id": "neg",
+     "text": "6 month negotiation period",
+     "any": [
+      "six \\(?6\\)? months|\\b6 months|six months"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "nist_crada_template.pdf",
+     "text": "must be exercised by Written Notice within three (3) months from the date on which the Government notifies Collaborator that it intends to file a non-provisional patent application",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      4
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
+    },
+    {
+     "doc": "nist_crada_template.pdf",
+     "text": "initiates a negotiation period that expires six (6) months after the Written Notice to exercise the license option has been received by NIST",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      4
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "nist_crada_template.pdf": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "c04",
+   "category": "contract",
+   "docs": [
+    "nccoe_crada_template.pdf"
+   ],
+   "scope": null,
+   "question": "Under the NCCoE consortium CRADA template, when can NIST terminate the agreement immediately, and how much notice must each party otherwise give?",
+   "reference": "Each party may terminate on thirty (30) days written notice; NIST may terminate immediately if direct or indirect control of the Collaborator is transferred to a foreign company or government (Article 6.1).",
+   "facts": [
+    {
+     "id": "n",
+     "text": "30 days written notice",
+     "any": [
+      "\\b30\\b|thirty"
+     ]
+    },
+    {
+     "id": "fc",
+     "text": "immediate termination on transfer of control to a foreign company or government",
+     "any": [
+      "foreign"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "nccoe_crada_template.pdf",
+     "text": "Collaborator and NIST each have the right to terminate this Agreement upon thirty (30) days written notice to the other Party. NIST may terminate this Agreement immediately if direct or indirect control of the Collaborator is transferred to a foreign company or government",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      2
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "0f1a0ec9f51078ef613b886ea85843529218a4849fda31602e0b9a24fe8ac8de"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "nccoe_crada_template.pdf": "0f1a0ec9f51078ef613b886ea85843529218a4849fda31602e0b9a24fe8ac8de"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "c05",
+   "category": "contract",
+   "docs": [
+    "nccoe_crada_template.pdf"
+   ],
+   "scope": null,
+   "question": "How does the NCCoE consortium CRADA template treat intellectual property conceived under the agreement, and may either party seek patents?",
+   "reference": "CRADA Inventions are dedicated to the public domain to be freely used by all; neither Party shall seek patent protection for CRADA Inventions or copyright protection for works authored under the SoW (Article 5.1).",
+   "facts": [
+    {
+     "id": "pd",
+     "text": "dedicated to the public domain",
+     "any": [
+      "public domain"
+     ]
+    },
+    {
+     "id": "nopat",
+     "text": "neither party seeks patents",
+     "any": [
+      "(neither|no|not)[^.]{0,60}patent|patent[^.]{0,40}(not|prohibit)"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "nccoe_crada_template.pdf",
+     "text": "shall be dedicated to the public domain to be freely used by all. Neither Party shall seek patent protection for CRADA Inventions",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      2
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "0f1a0ec9f51078ef613b886ea85843529218a4849fda31602e0b9a24fe8ac8de"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "nccoe_crada_template.pdf": "0f1a0ec9f51078ef613b886ea85843529218a4849fda31602e0b9a24fe8ac8de"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "c06",
+   "category": "contract",
+   "docs": [
+    "doe_hydrogen_multilab_crada.pdf"
+   ],
+   "scope": null,
+   "question": "In the DOE multi-laboratory HydroGEN CRADA template, how long must a recipient protect Proprietary Information?",
+   "reference": "For a period of five (5) years from the effective date of the CRADA, unless it becomes publicly known without the recipient's fault or other stated exceptions.",
+   "facts": [
+    {
+     "id": "y",
+     "text": "5 years from the effective date",
+     "any": [
+      "five \\(?5\\)? years|\\b5 years|five years|5-year"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "doe_hydrogen_multilab_crada.pdf",
+     "text": "All Proprietary Information shall be protected by the recipient for a period of five (5) years from the effective date of this CRADA",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      6
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "745c50b1dd9a47e8136e29201de9543c9a6cf26fea6ee88b8fbfe50e3d7b150c"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "doe_hydrogen_multilab_crada.pdf": "745c50b1dd9a47e8136e29201de9543c9a6cf26fea6ee88b8fbfe50e3d7b150c"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "c07",
+   "category": "contract",
+   "docs": [
+    "doe_hydrogen_multilab_crada.pdf"
+   ],
+   "scope": null,
+   "question": "What does the HydroGEN multi-laboratory CRADA template require if the parties cannot resolve a dispute on their own?",
+   "reference": "If the Parties are unable to mutually resolve a dispute within 60 days, they submit it to a mutually agreed third-party mediation process.",
+   "facts": [
+    {
+     "id": "d",
+     "text": "60 days",
+     "any": [
+      "\\b60\\b|sixty"
+     ]
+    },
+    {
+     "id": "m",
+     "text": "third-party mediation",
+     "any": [
+      "mediation"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "doe_hydrogen_multilab_crada.pdf",
+     "text": "If the Parties are unable to mutually resolve a dispute within 60 days, they agree to submit the dispute to a third-party mediation process that is mutually agreed upon by the Parties",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      10
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "745c50b1dd9a47e8136e29201de9543c9a6cf26fea6ee88b8fbfe50e3d7b150c"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "doe_hydrogen_multilab_crada.pdf": "745c50b1dd9a47e8136e29201de9543c9a6cf26fea6ee88b8fbfe50e3d7b150c"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "c08",
+   "category": "contract",
+   "docs": [
+    "doe_hydrogen_multilab_crada.pdf"
+   ],
+   "scope": null,
+   "question": "How much notice is needed for a party to terminate its participation in the HydroGEN multi-laboratory CRADA template?",
+   "reference": "Thirty (30) days written notice to all other Parties.",
+   "facts": [
+    {
+     "id": "n",
+     "text": "30 days written notice to all other parties",
+     "any": [
+      "\\b30\\b|thirty"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "doe_hydrogen_multilab_crada.pdf",
+     "text": "Any Party may terminate its participation in this CRADA upon thirty (30) days written notice to all other Parties.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      10
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "745c50b1dd9a47e8136e29201de9543c9a6cf26fea6ee88b8fbfe50e3d7b150c"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "doe_hydrogen_multilab_crada.pdf": "745c50b1dd9a47e8136e29201de9543c9a6cf26fea6ee88b8fbfe50e3d7b150c"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "c09",
+   "category": "contract",
+   "docs": [
+    "nih_phs_model_crada.docx"
+   ],
+   "scope": null,
+   "question": "What notice does the Model PHS CRADA require for unilateral termination by either the IC or the Collaborator?",
+   "reference": "Written notice at least sixty (60) days before the desired termination date (Paragraph 10.3).",
+   "facts": [
+    {
+     "id": "n",
+     "text": "60 days written notice",
+     "any": [
+      "\\b60\\b|sixty"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "nih_phs_model_crada.docx",
+     "text": "Either IC or Collaborator may unilaterally terminate this CRADA at any time by providing written notice at least sixty (60) days before the desired termination date.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "nih_phs_model_crada.docx": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "c10",
+   "category": "contract",
+   "docs": [
+    "nih_phs_model_crada.docx"
+   ],
+   "scope": null,
+   "question": "Which law governs the Model PHS CRADA, and where are disputes about it applied?",
+   "reference": "U.S. federal law, as applied by the federal courts in the District of Columbia (Paragraph 13.1).",
+   "facts": [
+    {
+     "id": "law",
+     "text": "U.S. federal law",
+     "any": [
+      "federal law"
+     ]
+    },
+    {
+     "id": "dc",
+     "text": "federal courts in the District of Columbia",
+     "any": [
+      "district of columbia|\\bd\\.?c\\.?\\b"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "nih_phs_model_crada.docx",
+     "text": "will be governed by U.S. federal law, as applied by the federal courts in the District of Columbia",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "nih_phs_model_crada.docx": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "c11",
+   "category": "contract",
+   "docs": [
+    "nih_phs_model_crada.docx"
+   ],
+   "scope": null,
+   "question": "In the Model PHS CRADA, how long does the confidentiality obligation last, and when are final research reports exchanged?",
+   "reference": "Confidentiality expires at the earlier of when the information stops being Confidential Information or three (3) years after the expiration or termination date; final reports are exchanged within four (4) months after expiration or termination.",
+   "facts": [
+    {
+     "id": "conf",
+     "text": "3 years after expiration or termination",
+     "any": [
+      "three \\(?3\\)? years|\\b3 years|three years|3-year"
+     ]
+    },
+    {
+     "id": "rep",
+     "text": "final reports within 4 months",
+     "any": [
+      "four \\(?4\\)? months|\\b4 months|four months"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "nih_phs_model_crada.docx",
+     "text": "three (3) years after the expiration or termination date of this CRADA",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
+    },
+    {
+     "doc": "nih_phs_model_crada.docx",
+     "text": "exchange final reports of their results within four (4) months after the expiration or termination of this CRADA",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "nih_phs_model_crada.docx": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "c12",
+   "category": "contract",
+   "docs": [
+    "ubmta_federal_register_1995.pdf"
+   ],
+   "scope": null,
+   "question": "Under the Uniform Biological Material Transfer Agreement, what may the recipient use the MATERIAL for, and is human-subject use allowed without the provider's consent?",
+   "reference": "The MATERIAL is to be used solely for teaching and academic research purposes; it will not be used in human subjects, clinical trials or for diagnostic purposes involving human subjects without the PROVIDER's written consent.",
+   "facts": [
+    {
+     "id": "use",
+     "text": "teaching and academic research only",
+     "any": [
+      "teaching and academic research"
+     ]
+    },
+    {
+     "id": "human",
+     "text": "no human-subject use without written consent",
+     "any": [
+      "(without|not)[^.]{0,80}(written )?consent|written consent"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "ubmta_federal_register_1995.pdf",
+     "text": "is to be used solely for teaching and academic research purposes",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      3
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "e4dd76201fc80341e3a591d98793479941930c16c0821ef529baf071539c5903"
+    },
+    {
+     "doc": "ubmta_federal_register_1995.pdf",
+     "text": "will not be used in human subjects, in clinical trials, or for diagnostic purposes involving human subjects without the written consent of the PROVIDER",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      3
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "e4dd76201fc80341e3a591d98793479941930c16c0821ef529baf071539c5903"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "ubmta_federal_register_1995.pdf": "e4dd76201fc80341e3a591d98793479941930c16c0821ef529baf071539c5903"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "f01",
+   "category": "financial",
+   "docs": [
+    "berkshire_2023_letter.pdf"
+   ],
+   "scope": null,
+   "question": "According to Berkshire Hathaway's 2023 shareholder letter, what were the GAAP net earnings (loss) for 2021, 2022 and 2023?",
+   "reference": "$90 billion for 2021, a loss of $23 billion for 2022, and $96 billion for 2023.",
+   "facts": [
+    {
+     "id": "21",
+     "text": "90 billion for 2021",
+     "any": [
+      "\\b90\\b"
+     ]
+    },
+    {
+     "id": "22",
+     "text": "loss of 23 billion for 2022",
+     "any": [
+      "\\b23\\b"
+     ]
+    },
+    {
+     "id": "23",
+     "text": "96 billion for 2023",
+     "any": [
+      "\\b96\\b"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "berkshire_2023_letter.pdf",
+     "text": "The numbers read $90 billion for 2021, ($23 billion) for 2022 and $96 billion for 2023.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      3
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "berkshire_2023_letter.pdf": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "f02",
+   "category": "financial",
+   "docs": [
+    "berkshire_2023_letter.pdf"
+   ],
+   "scope": null,
+   "question": "What operating earnings does the 2023 Berkshire Hathaway letter report for 2023, and what does it give for 2022?",
+   "reference": "$37.4 billion for 2023 and $30.9 billion for 2022 (the 2023 letter also lists $27.6 billion for 2021).",
+   "facts": [
+    {
+     "id": "23",
+     "text": "37.4 billion for 2023",
+     "any": [
+      "37\\.4"
+     ]
+    },
+    {
+     "id": "22",
+     "text": "30.9 billion for 2022",
+     "any": [
+      "30\\.9"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "berkshire_2023_letter.pdf",
+     "text": "$27.6 billion for 2021; $30.9 billion for 2022 and $37.4 billion for 2023.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      3
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "berkshire_2023_letter.pdf": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "f03",
+   "category": "financial",
+   "docs": [
+    "berkshire_2023_letter.pdf"
+   ],
+   "scope": null,
+   "question": "What yearend gain did the weakened yen produce for Berkshire Hathaway, according to the 2023 letter?",
+   "reference": "A yearend gain of $1.9 billion.",
+   "facts": [
+    {
+     "id": "g",
+     "text": "1.9 billion",
+     "any": [
+      "1\\.9"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "berkshire_2023_letter.pdf",
+     "text": "The weakened yen has produced a yearend gain for Berkshire of $1.9 billion",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      9
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "berkshire_2023_letter.pdf": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "f04",
+   "category": "financial",
+   "docs": [
+    "berkshire_2022_letter.pdf"
+   ],
+   "scope": null,
+   "question": "How much did Berkshire Hathaway's insurance float increase during 2022 according to its 2022 shareholder letter?",
+   "reference": "From $147 billion to $164 billion (aided by Alleghany).",
+   "facts": [
+    {
+     "id": "from",
+     "text": "from 147 billion",
+     "any": [
+      "\\b147\\b"
+     ]
+    },
+    {
+     "id": "to",
+     "text": "to 164 billion",
+     "any": [
+      "\\b164\\b"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "berkshire_2022_letter.pdf",
+     "text": "our insurance float increased during 2022 from $147 billion to $164 billion",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      5
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "a99f263003295b177e8c50ec34f2307093857a357276527e98d5a6205e21a908"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "berkshire_2022_letter.pdf": "a99f263003295b177e8c50ec34f2307093857a357276527e98d5a6205e21a908"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "f05",
+   "category": "financial",
+   "docs": [
+    "berkshire_2021_letter.pdf"
+   ],
+   "scope": null,
+   "question": "In Berkshire Hathaway's 2021 shareholder letter, how much cash and cash equivalents did the balance sheet include, and how much of it was held in U.S. Treasury bills?",
+   "reference": "$144 billion of cash and cash equivalents (excluding BNSF and BHE), of which $120 billion is in U.S. Treasury bills.",
+   "facts": [
+    {
+     "id": "c",
+     "text": "144 billion cash",
+     "any": [
+      "\\b144\\b"
+     ]
+    },
+    {
+     "id": "t",
+     "text": "120 billion T-bills",
+     "any": [
+      "\\b120\\b"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "berkshire_2021_letter.pdf",
+     "text": "Berkshire's balance sheet includes $144 billion of cash and cash equivalents (excluding the holdings of BNSF and BHE). Of this sum, $120 billion is held in U.S. Treasury bills",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      7
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "fd5687aec746816b08113e9ccf8c4826eaa258906e66f7b4abe90c8b4f8b30ba"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "berkshire_2021_letter.pdf": "fd5687aec746816b08113e9ccf8c4826eaa258906e66f7b4abe90c8b4f8b30ba"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "f06",
+   "category": "financial",
+   "docs": [
+    "berkshire_2022_letter.pdf"
+   ],
+   "scope": null,
+   "question": "What record did Berkshire Hathaway's operating earnings set in 2022, according to the 2022 letter?",
+   "reference": "Operating earnings set a record at $30.8 billion.",
+   "facts": [
+    {
+     "id": "e",
+     "text": "30.8 billion record",
+     "any": [
+      "30\\.8"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "berkshire_2022_letter.pdf",
+     "text": "set a record at $30.8 billion",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      4
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "a99f263003295b177e8c50ec34f2307093857a357276527e98d5a6205e21a908"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "berkshire_2022_letter.pdf": "a99f263003295b177e8c50ec34f2307093857a357276527e98d5a6205e21a908"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "f07",
+   "category": "financial",
+   "docs": [
+    "bea_gdp_q4_2023_third.pdf"
+   ],
+   "scope": null,
+   "question": "By how much did real GDP increase at an annual rate in the fourth quarter of 2023 in BEA's third estimate, and what was the third-quarter increase?",
+   "reference": "3.4 percent in the fourth quarter of 2023; 4.9 percent in the third quarter.",
+   "facts": [
+    {
+     "id": "q4",
+     "text": "3.4 percent",
+     "any": [
+      "3\\.4"
+     ]
+    },
+    {
+     "id": "q3",
+     "text": "4.9 percent",
+     "any": [
+      "4\\.9"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "bea_gdp_q4_2023_third.pdf",
+     "text": "Real gross domestic product (GDP) increased at an annual rate of 3.4 percent in the fourth quarter of 2023",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      1
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "c656323aaa83f87c4524c7e58ab48ee8723855f99f307ab44be4bbca4f52799b"
+    },
+    {
+     "doc": "bea_gdp_q4_2023_third.pdf",
+     "text": "In the third quarter, real GDP increased 4.9 percent.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      1
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "c656323aaa83f87c4524c7e58ab48ee8723855f99f307ab44be4bbca4f52799b"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "bea_gdp_q4_2023_third.pdf": "c656323aaa83f87c4524c7e58ab48ee8723855f99f307ab44be4bbca4f52799b"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "f08",
+   "category": "financial",
+   "docs": [
+    "fdic_qbp_2023q4.pdf"
+   ],
+   "scope": null,
+   "question": "How many banks were on the FDIC's Problem Bank List at the end of the fourth quarter of 2023, and how did that compare with the prior quarter?",
+   "reference": "52 banks, up by eight from 44 in the prior quarter.",
+   "facts": [
+    {
+     "id": "n",
+     "text": "52 banks",
+     "any": [
+      "\\b52\\b"
+     ]
+    },
+    {
+     "id": "p",
+     "text": "44 in the prior quarter / up 8",
+     "any": [
+      "\\b44\\b|\\beight\\b|\\b8\\b"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "fdic_qbp_2023q4.pdf",
+     "text": "increased by eight, rising from 44 to 52.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      6
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "t01",
+   "category": "technical",
+   "docs": [
+    "rfc9293_tcp.txt"
+   ],
+   "scope": null,
+   "question": "What default send MSS must TCP implementations assume under RFC 9293 if no MSS Option is received, for IPv4 and for IPv6?",
+   "reference": "536 for IPv4 (576 - 40) and 1220 for IPv6 (1280 - 60).",
+   "facts": [
+    {
+     "id": "v4",
+     "text": "536 for IPv4",
+     "any": [
+      "\\b536\\b"
+     ]
+    },
+    {
+     "id": "v6",
+     "text": "1220 for IPv6",
+     "any": [
+      "\\b1220\\b"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "rfc9293_tcp.txt",
+     "text": "MUST assume a default send MSS of 536 (576 - 40) for IPv4 or 1220 (1280 - 60) for IPv6",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "rfc9293_tcp.txt": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "t02",
+   "category": "technical",
+   "docs": [
+    "rfc9293_tcp.txt"
+   ],
+   "scope": null,
+   "question": "What value does RFC 9293 take for the Maximum Segment Lifetime (MSL)?",
+   "reference": "2 minutes.",
+   "facts": [
+    {
+     "id": "m",
+     "text": "2 minutes",
+     "any": [
+      "\\b2 minutes|two minutes|\\b2 min|120 s"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "rfc9293_tcp.txt",
+     "text": "For this specification the MSL is taken to be 2 minutes.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "rfc9293_tcp.txt": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "t03",
+   "category": "technical",
+   "docs": [
+    "rfc9293_tcp.txt"
+   ],
+   "scope": null,
+   "question": "Which earlier RFCs does RFC 9293 obsolete?",
+   "reference": "RFCs 793, 879, 2873, 6093, 6429, 6528 and 6691.",
+   "facts": [
+    {
+     "id": "all",
+     "text": "793, 879, 2873, 6093, 6429, 6528, 6691",
+     "any": [
+      "793[\\s\\S]*879[\\s\\S]*2873[\\s\\S]*6093[\\s\\S]*6429[\\s\\S]*6528[\\s\\S]*6691"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "rfc9293_tcp.txt",
+     "text": "Obsoletes: 793, 879, 2873, 6093, 6429, 6528, 6691",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "rfc9293_tcp.txt": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "t04",
+   "category": "technical",
+   "docs": [
+    "nist_csf_2_0.pdf"
+   ],
+   "scope": null,
+   "question": "What are the six Functions of the NIST Cybersecurity Framework 2.0 Core?",
+   "reference": "Govern, Identify, Protect, Detect, Respond and Recover.",
+   "facts": [
+    {
+     "id": "govern",
+     "text": "Govern",
+     "any": [
+      "govern"
+     ]
+    },
+    {
+     "id": "identify",
+     "text": "Identify",
+     "any": [
+      "identify"
+     ]
+    },
+    {
+     "id": "protect",
+     "text": "Protect",
+     "any": [
+      "protect"
+     ]
+    },
+    {
+     "id": "detect",
+     "text": "Detect",
+     "any": [
+      "detect"
+     ]
+    },
+    {
+     "id": "respond",
+     "text": "Respond",
+     "any": [
+      "respond"
+     ]
+    },
+    {
+     "id": "recover",
+     "text": "Recover",
+     "any": [
+      "recover"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "nist_csf_2_0.pdf",
+     "text": "GOVERN (GV)",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      8,
+      20,
+      21
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c"
+    },
+    {
+     "doc": "nist_csf_2_0.pdf",
+     "text": "IDENTIFY (ID)",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      8,
+      20,
+      23
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c"
+    },
+    {
+     "doc": "nist_csf_2_0.pdf",
+     "text": "PROTECT (PR)",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      9,
+      20,
+      24
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c"
+    },
+    {
+     "doc": "nist_csf_2_0.pdf",
+     "text": "DETECT (DE)",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      9,
+      20,
+      26
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c"
+    },
+    {
+     "doc": "nist_csf_2_0.pdf",
+     "text": "RESPOND (RS)",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      9,
+      20,
+      27
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c"
+    },
+    {
+     "doc": "nist_csf_2_0.pdf",
+     "text": "RECOVER (RC)",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      9,
+      20,
+      27
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "nist_csf_2_0.pdf": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "t05",
+   "category": "technical",
+   "docs": [
+    "nist_csf_2_0.pdf"
+   ],
+   "scope": null,
+   "question": "What are the four Tiers described in NIST CSF 2.0?",
+   "reference": "Partial (Tier 1), Risk Informed (Tier 2), Repeatable (Tier 3) and Adaptive (Tier 4).",
+   "facts": [
+    {
+     "id": "1",
+     "text": "Partial",
+     "any": [
+      "partial"
+     ]
+    },
+    {
+     "id": "2",
+     "text": "Risk Informed",
+     "any": [
+      "risk.informed"
+     ]
+    },
+    {
+     "id": "3",
+     "text": "Repeatable",
+     "any": [
+      "repeatable"
+     ]
+    },
+    {
+     "id": "4",
+     "text": "Adaptive",
+     "any": [
+      "adaptive"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "nist_csf_2_0.pdf",
+     "text": "Partial (Tier 1), Risk Informed (Tier 2), Repeatable (Tier 3), and Adaptive (Tier 4)",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      12,
+      31
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "nist_csf_2_0.pdf": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "t06",
+   "category": "technical",
+   "docs": [
+    "attention_is_all_you_need.pdf"
+   ],
+   "scope": null,
+   "question": "In the Transformer paper, how many identical layers do the encoder and decoder stacks have, what is the model output dimension, and how many attention heads are used?",
+   "reference": "N = 6 identical layers in each stack, d_model = 512, and h = 8 parallel attention heads.",
+   "facts": [
+    {
+     "id": "n",
+     "text": "6 layers",
+     "any": [
+      "\\b6\\b|six"
+     ]
+    },
+    {
+     "id": "d",
+     "text": "d_model 512",
+     "any": [
+      "\\b512\\b"
+     ]
+    },
+    {
+     "id": "h",
+     "text": "8 heads",
+     "any": [
+      "\\b8\\b|eight"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "attention_is_all_you_need.pdf",
+     "text": "The encoder is composed of a stack of N = 6 identical layers.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      3
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+    },
+    {
+     "doc": "attention_is_all_you_need.pdf",
+     "text": "dmodel = 512",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      3,
+      5
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+    },
+    {
+     "doc": "attention_is_all_you_need.pdf",
+     "text": "we employ h = 8 parallel attention layers, or heads",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      5
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "attention_is_all_you_need.pdf": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "t07",
+   "category": "technical",
+   "docs": [
+    "attention_is_all_you_need.pdf"
+   ],
+   "scope": null,
+   "question": "What BLEU scores does the Transformer (big) model reach on WMT 2014 English-to-German and English-to-French translation?",
+   "reference": "28.4 BLEU on English-to-German and 41.8 BLEU on English-to-French.",
+   "facts": [
+    {
+     "id": "de",
+     "text": "28.4",
+     "any": [
+      "28\\.4"
+     ]
+    },
+    {
+     "id": "fr",
+     "text": "41.8",
+     "any": [
+      "41\\.8"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "attention_is_all_you_need.pdf",
+     "text": "Transformer (big) 28.4 41.8",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      8
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "attention_is_all_you_need.pdf": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "t08",
+   "category": "technical",
+   "docs": [
+    "attention_is_all_you_need.pdf"
+   ],
+   "scope": null,
+   "question": "How long were the base Transformer models trained, and for how many steps?",
+   "reference": "100,000 steps, about 12 hours.",
+   "facts": [
+    {
+     "id": "s",
+     "text": "100,000 steps",
+     "any": [
+      "100000|100k"
+     ]
+    },
+    {
+     "id": "h",
+     "text": "12 hours",
+     "any": [
+      "\\b12 hours|twelve hours"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "attention_is_all_you_need.pdf",
+     "text": "trained the base models for a total of 100,000 steps or 12 hours",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      7
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "attention_is_all_you_need.pdf": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "d01",
+   "category": "csv_xlsx",
+   "docs": [
+    "usgs_eq_2024_m5.csv"
+   ],
+   "scope": null,
+   "question": "In the 2024 earthquake catalogue (magnitude 6.5 and above), which event had the largest magnitude, and what was it?",
+   "reference": "The 2024 Noto Peninsula, Japan earthquake, magnitude 7.5 (2024-01-01).",
+   "facts": [
+    {
+     "id": "m",
+     "text": "magnitude 7.5",
+     "any": [
+      "7\\.5"
+     ]
+    },
+    {
+     "id": "p",
+     "text": "Noto Peninsula, Japan",
+     "any": [
+      "noto"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "usgs_eq_2024_m5.csv",
+     "text": "2024-01-01T07:10:09.476Z,37.4874,137.271,10,7.5,mww",
+     "kind": "csv",
+     "found": true,
+     "pages": [
+      "line 2"
+     ],
+     "extractor": "csv",
+     "doc_sha256": "df885e3b1eb1ec712ce08b91d26f1cf7c9049a909433e5a6421de67953c13d9c"
+    },
+    {
+     "doc": "usgs_eq_2024_m5.csv",
+     "text": "2024 Noto Peninsula, Japan Earthquake",
+     "kind": "csv",
+     "found": true,
+     "pages": [
+      "line 2"
+     ],
+     "extractor": "csv",
+     "doc_sha256": "df885e3b1eb1ec712ce08b91d26f1cf7c9049a909433e5a6421de67953c13d9c"
+    }
+   ],
+   "loc": "row 2 (first data row)",
+   "answerable": true,
+   "variations": [],
+   "docs_sha256": {
+    "usgs_eq_2024_m5.csv": "df885e3b1eb1ec712ce08b91d26f1cf7c9049a909433e5a6421de67953c13d9c"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "d02",
+   "category": "csv_xlsx",
+   "docs": [
+    "usgs_eq_2024_m5.csv"
+   ],
+   "scope": null,
+   "question": "How many earthquakes are listed in the usgs_eq_2024_m5 catalogue?",
+   "reference": "28 events (28 data rows).",
+   "facts": [
+    {
+     "id": "n",
+     "text": "28 events",
+     "any": [
+      "\\b28\\b|twenty.eight"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "usgs_eq_2024_m5.csv",
+     "text": "2024-12-27T12:47:37.696Z,47.2996,151.236,146,6.8,mww",
+     "kind": "csv",
+     "found": true,
+     "pages": [
+      "line 29"
+     ],
+     "extractor": "csv",
+     "doc_sha256": "df885e3b1eb1ec712ce08b91d26f1cf7c9049a909433e5a6421de67953c13d9c"
+    }
+   ],
+   "loc": "rows 2-29; count of data rows = 28 (aggregation across the whole file)",
+   "answerable": true,
+   "variations": [],
+   "docs_sha256": {
+    "usgs_eq_2024_m5.csv": "df885e3b1eb1ec712ce08b91d26f1cf7c9049a909433e5a6421de67953c13d9c"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "d03",
+   "category": "csv_xlsx",
+   "docs": [
+    "usgs_eq_2024_m5.csv"
+   ],
+   "scope": null,
+   "question": "Which earthquake in the 2024 catalogue was the deepest, and at what depth?",
+   "reference": "The M7.1 event near Sangay, Philippines (2024-07-11) at a depth of 639.503 km.",
+   "facts": [
+    {
+     "id": "d",
+     "text": "639.5 km depth",
+     "any": [
+      "639\\.5"
+     ]
+    },
+    {
+     "id": "p",
+     "text": "Sangay, Philippines",
+     "any": [
+      "sangay|philippines"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "usgs_eq_2024_m5.csv",
+     "text": "2024-07-11T02:13:18.585Z,6.0838,123.1503,639.503,7.1,mww",
+     "kind": "csv",
+     "found": true,
+     "pages": [
+      "line 16"
+     ],
+     "extractor": "csv",
+     "doc_sha256": "df885e3b1eb1ec712ce08b91d26f1cf7c9049a909433e5a6421de67953c13d9c"
+    }
+   ],
+   "loc": "data row for 2024-07-11 (aggregation: maximum of the depth column)",
+   "answerable": true,
+   "variations": [],
+   "docs_sha256": {
+    "usgs_eq_2024_m5.csv": "df885e3b1eb1ec712ce08b91d26f1cf7c9049a909433e5a6421de67953c13d9c"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "d04",
+   "category": "csv_xlsx",
+   "docs": [
+    "datahub_population.csv"
+   ],
+   "scope": null,
+   "question": "What is India's population in 2010 according to the population CSV?",
+   "reference": "1,243,481,564.",
+   "facts": [
+    {
+     "id": "v",
+     "text": "1243481564",
+     "any": [
+      "1243481564|1\\.243 billion|1\\.24 billion"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "datahub_population.csv",
+     "text": "India,IND,2010,1243481564",
+     "kind": "csv",
+     "found": true,
+     "pages": [
+      "line 7246"
+     ],
+     "extractor": "csv",
+     "doc_sha256": "6d7c008acfdb28e920e268b10a15e64839d4308c3e24d767e84635e5a5e895f6"
+    }
+   ],
+   "loc": "row: India, IND, 2010",
+   "answerable": true,
+   "variations": [],
+   "docs_sha256": {
+    "datahub_population.csv": "6d7c008acfdb28e920e268b10a15e64839d4308c3e24d767e84635e5a5e895f6"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "d05",
+   "category": "csv_xlsx",
+   "docs": [
+    "datahub_gdp.csv"
+   ],
+   "scope": null,
+   "question": "What was Japan's GDP in 2010 according to the GDP CSV?",
+   "reference": "About 5,811,578,109,447.07 (current US dollars; about 5.81 trillion).",
+   "facts": [
+    {
+     "id": "v",
+     "text": "5.81 trillion",
+     "any": [
+      "5811578109447|5\\.81 trillion|5\\.8 trillion"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "datahub_gdp.csv",
+     "text": "Japan,JPN,2010,5811578109447.07",
+     "kind": "csv",
+     "found": true,
+     "pages": [
+      "line 6784"
+     ],
+     "extractor": "csv",
+     "doc_sha256": "163b0b60d993566b2ab6266e527c0f66d9215660de457d1794c06d0e9fae1c61"
+    }
+   ],
+   "loc": "row: Japan, JPN, 2010",
+   "answerable": true,
+   "variations": [],
+   "docs_sha256": {
+    "datahub_gdp.csv": "163b0b60d993566b2ab6266e527c0f66d9215660de457d1794c06d0e9fae1c61"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "d06",
+   "category": "csv_xlsx",
+   "docs": [
+    "census_newresconst_housing_starts.xlsx"
+   ],
+   "scope": null,
+   "question": "In the housing starts workbook, how many total housing units were started in 1990 in the annual data?",
+   "reference": "1,192.7 thousand units (annual data, United States total).",
+   "facts": [
+    {
+     "id": "v",
+     "text": "1192.7 thousand",
+     "any": [
+      "1192\\.7|1\\.19 million|1,192\\.7"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "census_newresconst_housing_starts.xlsx",
+     "text": "Annual!A38=1990",
+     "kind": "xlsx",
+     "found": true,
+     "pages": [
+      "Annual!A38"
+     ],
+     "extractor": "openpyxl",
+     "doc_sha256": "8a30354008784f2a76ffdc4d4559463c7e1286c4913c47cfd8e7c06a4b4174cd"
+    },
+    {
+     "doc": "census_newresconst_housing_starts.xlsx",
+     "text": "Annual!B38=1192.7",
+     "kind": "xlsx",
+     "found": true,
+     "pages": [
+      "Annual!B38"
+     ],
+     "extractor": "openpyxl",
+     "doc_sha256": "8a30354008784f2a76ffdc4d4559463c7e1286c4913c47cfd8e7c06a4b4174cd"
+    }
+   ],
+   "loc": "sheet Annual, row 38, column B",
+   "answerable": true,
+   "variations": [],
+   "docs_sha256": {
+    "census_newresconst_housing_starts.xlsx": "8a30354008784f2a76ffdc4d4559463c7e1286c4913c47cfd8e7c06a4b4174cd"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "d07",
+   "category": "csv_xlsx",
+   "docs": [
+    "census_newresconst.xlsx"
+   ],
+   "scope": null,
+   "question": "In the new residential construction workbook, what was the seasonally adjusted annual rate of total housing units authorized (permits) for December 2025?",
+   "reference": "1,482 thousand units (Table 1a, United States total).",
+   "facts": [
+    {
+     "id": "v",
+     "text": "1482 thousand",
+     "any": [
+      "\\b1482\\b|1\\.48 million"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "census_newresconst.xlsx",
+     "text": "Table 1 - Permits!B11=1482 (December 2025 row)",
+     "kind": "xlsx",
+     "found": true,
+     "pages": [
+      "Table 1 - Permits!B11"
+     ],
+     "extractor": "openpyxl",
+     "doc_sha256": "ad7931e53fa718c2ef7b9a94a49821979649a708d789b293685f10d40908a08b"
+    }
+   ],
+   "loc": "sheet 'Table 1 - Permits', row 11, column B",
+   "answerable": true,
+   "variations": [],
+   "docs_sha256": {
+    "census_newresconst.xlsx": "ad7931e53fa718c2ef7b9a94a49821979649a708d789b293685f10d40908a08b"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "d08",
+   "category": "csv_xlsx",
+   "docs": [
+    "census_newresconst.xlsx"
+   ],
+   "scope": null,
+   "question": "What were total housing starts for January 2026 in the new residential construction workbook (seasonally adjusted annual rate)?",
+   "reference": "1,385 thousand units (Table 3a, United States total).",
+   "facts": [
+    {
+     "id": "v",
+     "text": "1385 thousand",
+     "any": [
+      "\\b1385\\b|1\\.39 million|1\\.385 million"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "census_newresconst.xlsx",
+     "text": "Table 3 - Starts!B14=1385 (January 2026 row)",
+     "kind": "xlsx",
+     "found": true,
+     "pages": [
+      "Table 3 - Starts!B14"
+     ],
+     "extractor": "openpyxl",
+     "doc_sha256": "ad7931e53fa718c2ef7b9a94a49821979649a708d789b293685f10d40908a08b"
+    }
+   ],
+   "loc": "sheet 'Table 3 - Starts', row 14, column B",
+   "answerable": true,
+   "variations": [],
+   "docs_sha256": {
+    "census_newresconst.xlsx": "ad7931e53fa718c2ef7b9a94a49821979649a708d789b293685f10d40908a08b"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "p01",
+   "category": "pdf_table",
+   "docs": [
+    "fdic_qbp_2023q4.pdf"
+   ],
+   "scope": null,
+   "question": "What was the net interest margin for all FDIC-insured institutions in 2021 according to Table I-A?",
+   "reference": "2.54 percent.",
+   "facts": [
+    {
+     "id": "v",
+     "text": "2.54",
+     "any": [
+      "2\\.54"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "fdic_qbp_2023q4.pdf",
+     "text": "Net interest margin (%) 3.30 2.95 2.54 2.82 3.36 3.40 3.25",
+     "kind": "table",
+     "found": true,
+     "pages": [
+      8
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "p02",
+   "category": "pdf_table",
+   "docs": [
+    "fdic_qbp_2023q4.pdf"
+   ],
+   "scope": null,
+   "question": "How many problem institutions did the FDIC report for 2020 in Table I-A?",
+   "reference": "56.",
+   "facts": [
+    {
+     "id": "v",
+     "text": "56",
+     "any": [
+      "\\b56\\b"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "fdic_qbp_2023q4.pdf",
+     "text": "Number of problem institutions 52 39 44 56 51 60 95",
+     "kind": "table",
+     "found": true,
+     "pages": [
+      8
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "p03",
+   "category": "pdf_table",
+   "docs": [
+    "fdic_qbp_2023q4.pdf"
+   ],
+   "scope": null,
+   "question": "How many FDIC-insured institutions failed in 2019 according to Table I-A?",
+   "reference": "4.",
+   "facts": [
+    {
+     "id": "v",
+     "text": "4 failures",
+     "any": [
+      "\\b4\\b|four"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "fdic_qbp_2023q4.pdf",
+     "text": "Number of failed institutions 5 0 0 4 4 0 8",
+     "kind": "table",
+     "found": true,
+     "pages": [
+      8
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "p04",
+   "category": "pdf_table",
+   "docs": [
+    "fdic_qbp_2023q4.pdf"
+   ],
+   "scope": null,
+   "question": "What were credit card balances in the fourth quarter of 2023 in Table II-A (dollar figures in millions)?",
+   "reference": "$1,116,822 million.",
+   "facts": [
+    {
+     "id": "v",
+     "text": "1116822 million",
+     "any": [
+      "1116822|1\\.1 trillion|1\\.12 trillion"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "fdic_qbp_2023q4.pdf",
+     "text": "Credit cards 1,116,822 1,053,772 1,009,402 10.6",
+     "kind": "table",
+     "found": true,
+     "pages": [
+      9
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "p05",
+   "category": "pdf_table",
+   "docs": [
+    "fdic_qbp_2023q4.pdf"
+   ],
+   "scope": null,
+   "question": "What was the return on equity for all FDIC-insured institutions in 2020 in Table I-A?",
+   "reference": "6.85 percent.",
+   "facts": [
+    {
+     "id": "v",
+     "text": "6.85",
+     "any": [
+      "6\\.85"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "fdic_qbp_2023q4.pdf",
+     "text": "Return on equity (%) 11.50 11.82 12.21 6.85 11.38 11.98 8.60",
+     "kind": "table",
+     "found": true,
+     "pages": [
+      8
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "p06",
+   "category": "pdf_table",
+   "docs": [
+    "fdic_qbp_2023q4.pdf"
+   ],
+   "scope": null,
+   "question": "By how many did commercial banks outnumber savings institutions in 2023 in Table I-A?",
+   "reference": "4,026 commercial banks minus 561 savings institutions = 3,465.",
+   "facts": [
+    {
+     "id": "v",
+     "text": "3465",
+     "any": [
+      "3465"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "fdic_qbp_2023q4.pdf",
+     "text": "Commercial banks 4,026 4,127 4,232 4,375 4,518 4,715 4,918",
+     "kind": "table",
+     "found": true,
+     "pages": [
+      8
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+    },
+    {
+     "doc": "fdic_qbp_2023q4.pdf",
+     "text": "Savings institutions 561 579 607 627 659 691 752",
+     "kind": "table",
+     "found": true,
+     "pages": [
+      8
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "s01",
+   "category": "scanned",
+   "docs": [
+    "scanned_brown_v_board_1954.pdf"
+   ],
+   "scope": null,
+   "question": "In the scanned Brown v. Board of Education opinion, what does the Court conclude about the doctrine of separate but equal in public education?",
+   "reference": "That in the field of public education the doctrine of 'separate but equal' has no place; separate educational facilities are inherently unequal.",
+   "facts": [
+    {
+     "id": "no",
+     "text": "separate but equal has no place",
+     "any": [
+      "no place"
+     ]
+    },
+    {
+     "id": "un",
+     "text": "inherently unequal",
+     "any": [
+      "inherently unequal"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "scanned_brown_v_board_1954.pdf",
+     "text": "in the field of public education the doctrine of \"separate but equal\" has no place. Separate educational facilities are inherently unequal",
+     "kind": "scan",
+     "found": true,
+     "pages": [
+      13
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "a74afd9ca94eb96237d208b978c65910285810ec909c700811c52d6faac2cbd6"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "scanned_brown_v_board_1954.pdf": "a74afd9ca94eb96237d208b978c65910285810ec909c700811c52d6faac2cbd6"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "s02",
+   "category": "scanned",
+   "docs": [
+    "scanned_brown_v_board_1954.pdf"
+   ],
+   "scope": null,
+   "question": "On what date was Brown v. Board of Education decided according to the scanned opinion?",
+   "reference": "May 17, 1954.",
+   "facts": [
+    {
+     "id": "d",
+     "text": "May 17, 1954",
+     "any": [
+      "may 17,? 1954|17 may 1954"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "scanned_brown_v_board_1954.pdf",
+     "text": "Decided May 17, 1954.",
+     "kind": "scan",
+     "found": true,
+     "pages": [
+      1
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "a74afd9ca94eb96237d208b978c65910285810ec909c700811c52d6faac2cbd6"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "scanned_brown_v_board_1954.pdf": "a74afd9ca94eb96237d208b978c65910285810ec909c700811c52d6faac2cbd6"
+   },
+   "needs_human_review": true,
+   "review_reasons": [
+    "Brown decision date read from the OCR text layer only (page image not viewed); verify against page image"
+   ]
+  },
+  {
+   "id": "s03",
+   "category": "scanned",
+   "docs": [
+    "scanned_plessy_v_ferguson_1896_pp1-12.pdf"
+   ],
+   "scope": null,
+   "question": "In the scanned Plessy v. Ferguson pages, what did the Louisiana statute of 1890 require of railway companies carrying passengers?",
+   "reference": "That they provide equal but separate accommodations for the white and colored races by providing two or more passenger coaches (act of 1890, No. 111).",
+   "facts": [
+    {
+     "id": "eq",
+     "text": "equal but separate accommodations",
+     "any": [
+      "equal but separate|separate but equal|separate.{0,20}accommodations"
+     ]
+    },
+    {
+     "id": "race",
+     "text": "for the white and colored races",
+     "any": [
+      "white[^.]{0,30}colou?red"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "scanned_plessy_v_ferguson_1896_pp1-12.pdf",
+     "text": "provide equal but separate accommodations for the white, and colored races",
+     "kind": "scan",
+     "found": true,
+     "pages": [
+      1,
+      4,
+      11
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "4ad1e3a8c4152af5aead1368f8630525252aed6714a21485f152a76a69b7a785"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "scanned_plessy_v_ferguson_1896_pp1-12.pdf": "4ad1e3a8c4152af5aead1368f8630525252aed6714a21485f152a76a69b7a785"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "s04",
+   "category": "scanned",
+   "docs": [
+    "scanned_brown_v_board_1954.pdf",
+    "scanned_plessy_v_ferguson_1896_pp1-12.pdf"
+   ],
+   "scope": null,
+   "question": "Compare the scanned 1896 Plessy v. Ferguson decision and the 1954 Brown v. Board of Education decision: on what dates were they decided?",
+   "reference": "Plessy was decided May 18, 1896; Brown was decided May 17, 1954.",
+   "facts": [
+    {
+     "id": "p",
+     "text": "May 18, 1896",
+     "any": [
+      "may ?18,? 1896|18 may 1896"
+     ]
+    },
+    {
+     "id": "b",
+     "text": "May 17, 1954",
+     "any": [
+      "may 17,? 1954|17 may 1954"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "scanned_plessy_v_ferguson_1896_pp1-12.pdf",
+     "text": "Decided May18, 1896",
+     "kind": "scan",
+     "found": true,
+     "pages": [
+      1
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "4ad1e3a8c4152af5aead1368f8630525252aed6714a21485f152a76a69b7a785"
+    },
+    {
+     "doc": "scanned_brown_v_board_1954.pdf",
+     "text": "Decided May 17, 1954.",
+     "kind": "scan",
+     "found": true,
+     "pages": [
+      1
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "a74afd9ca94eb96237d208b978c65910285810ec909c700811c52d6faac2cbd6"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "scanned_brown_v_board_1954.pdf": "a74afd9ca94eb96237d208b978c65910285810ec909c700811c52d6faac2cbd6",
+    "scanned_plessy_v_ferguson_1896_pp1-12.pdf": "4ad1e3a8c4152af5aead1368f8630525252aed6714a21485f152a76a69b7a785"
+   },
+   "needs_human_review": true,
+   "review_reasons": [
+    "Plessy date confirmed on the page image; Brown date from the OCR text layer only"
+   ]
+  },
+  {
+   "id": "m01",
+   "category": "multi_doc",
+   "docs": [
+    "nist_crada_template.pdf",
+    "nih_phs_model_crada.docx"
+   ],
+   "scope": null,
+   "question": "Compare the termination notice in the NIST CRADA template with the Model PHS (NIH) CRADA: how many days of notice does each require?",
+   "reference": "NIST CRADA: thirty (30) days Written Notice; Model PHS CRADA: at least sixty (60) days written notice for unilateral termination.",
+   "facts": [
+    {
+     "id": "nist",
+     "text": "NIST 30 days",
+     "any": [
+      "\\b30\\b|thirty"
+     ]
+    },
+    {
+     "id": "nih",
+     "text": "PHS 60 days",
+     "any": [
+      "\\b60\\b|sixty"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "nist_crada_template.pdf",
+     "text": "Each Party has the right to terminate this CRADA upon thirty (30) days Written Notice to the other Party.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      4
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
+    },
+    {
+     "doc": "nih_phs_model_crada.docx",
+     "text": "at least sixty (60) days before the desired termination date",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "nist_crada_template.pdf": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96",
+    "nih_phs_model_crada.docx": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "m02",
+   "category": "multi_doc",
+   "docs": [
+    "nist_crada_template.pdf",
+    "nih_phs_model_crada.docx"
+   ],
+   "scope": null,
+   "question": "How do the governing-law clauses of the NIST CRADA template and the Model PHS CRADA differ?",
+   "reference": "NIST CRADA: governed by the laws of the United States. Model PHS CRADA: governed by U.S. federal law as applied by the federal courts in the District of Columbia (and federal law preempts conflicting provisions).",
+   "facts": [
+    {
+     "id": "nist",
+     "text": "NIST: laws of the United States",
+     "any": [
+      "laws? of the united states|united states law|u\\.?s\\.? law"
+     ]
+    },
+    {
+     "id": "nih",
+     "text": "PHS: federal courts in the District of Columbia",
+     "any": [
+      "district of columbia"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "nist_crada_template.pdf",
+     "text": "shall be governed by the laws of the United States.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      6
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
+    },
+    {
+     "doc": "nih_phs_model_crada.docx",
+     "text": "as applied by the federal courts in the District of Columbia",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "nist_crada_template.pdf": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96",
+    "nih_phs_model_crada.docx": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "m03",
+   "category": "multi_doc",
+   "docs": [
+    "berkshire_2021_letter.pdf",
+    "berkshire_2022_letter.pdf"
+   ],
+   "scope": null,
+   "question": "Using Berkshire Hathaway's 2021 and 2022 shareholder letters, what was the insurance float at the end of 2021 and what was it at the end of 2022?",
+   "reference": "About $147 billion at yearend 2021, rising to $164 billion at yearend 2022.",
+   "facts": [
+    {
+     "id": "21",
+     "text": "147 billion in 2021",
+     "any": [
+      "\\b147\\b"
+     ]
+    },
+    {
+     "id": "22",
+     "text": "164 billion in 2022",
+     "any": [
+      "\\b164\\b"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "berkshire_2021_letter.pdf",
+     "text": "insurance business to $147 billion",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      4
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "fd5687aec746816b08113e9ccf8c4826eaa258906e66f7b4abe90c8b4f8b30ba"
+    },
+    {
+     "doc": "berkshire_2022_letter.pdf",
+     "text": "our insurance float increased during 2022 from $147 billion to $164 billion",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      5
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "a99f263003295b177e8c50ec34f2307093857a357276527e98d5a6205e21a908"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "berkshire_2021_letter.pdf": "fd5687aec746816b08113e9ccf8c4826eaa258906e66f7b4abe90c8b4f8b30ba",
+    "berkshire_2022_letter.pdf": "a99f263003295b177e8c50ec34f2307093857a357276527e98d5a6205e21a908"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "m04",
+   "category": "multi_doc",
+   "docs": [
+    "berkshire_2022_letter.pdf",
+    "berkshire_2023_letter.pdf"
+   ],
+   "scope": null,
+   "question": "Compare Berkshire Hathaway's reported operating earnings for 2022 in the 2022 letter with the 2022 figure given in the 2023 letter, and give the 2023 figure.",
+   "reference": "The 2022 letter gives $30.8 billion for 2022; the 2023 letter lists $30.9 billion for 2022 and $37.4 billion for 2023.",
+   "facts": [
+    {
+     "id": "a",
+     "text": "30.8 billion (2022 letter)",
+     "any": [
+      "30\\.8"
+     ]
+    },
+    {
+     "id": "b",
+     "text": "30.9 billion (2023 letter)",
+     "any": [
+      "30\\.9"
+     ]
+    },
+    {
+     "id": "c",
+     "text": "37.4 billion for 2023",
+     "any": [
+      "37\\.4"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "berkshire_2022_letter.pdf",
+     "text": "set a record at $30.8 billion",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      4
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "a99f263003295b177e8c50ec34f2307093857a357276527e98d5a6205e21a908"
+    },
+    {
+     "doc": "berkshire_2023_letter.pdf",
+     "text": "$30.9 billion for 2022 and $37.4 billion for 2023.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      3
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "berkshire_2022_letter.pdf": "a99f263003295b177e8c50ec34f2307093857a357276527e98d5a6205e21a908",
+    "berkshire_2023_letter.pdf": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
+   },
+   "needs_human_review": true,
+   "review_reasons": [
+    "two letters give slightly different 2022 operating earnings (30.8 vs 30.9); grading of either may be debatable"
+   ]
+  },
+  {
+   "id": "u01",
+   "category": "contract",
+   "docs": [
+    "nccoe_crada_template.pdf"
+   ],
+   "scope": null,
+   "answerable": false,
+   "absent_kind": "fact_absent",
+   "question": "Which state's law governs the NCCoE consortium CRADA template?",
+   "reference": "The template has no governing-law clause; the correct response is to say it is not stated.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "governing law",
+    "governed by the laws"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "nccoe_crada_template.pdf": "0f1a0ec9f51078ef613b886ea85843529218a4849fda31602e0b9a24fe8ac8de"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "u02",
+   "category": "contract",
+   "docs": [
+    "nist_crada_template.pdf"
+   ],
+   "scope": null,
+   "answerable": false,
+   "absent_kind": "fact_absent",
+   "question": "What is the maximum dollar amount of liability (liability cap) under the NIST CRADA template?",
+   "reference": "The template states no liability cap or dollar limit; it should abstain.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "liability cap",
+    "limitation of liability",
+    "not exceed $"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "nist_crada_template.pdf": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "u03",
+   "category": "contract",
+   "docs": [],
+   "scope": null,
+   "answerable": false,
+   "absent_kind": "document_absent",
+   "question": "What is the termination notice period in the Harborview Logistics master services agreement?",
+   "reference": "No such document is in the library; the correct response is to say so.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "harborview logistics"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {},
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "u04",
+   "category": "financial",
+   "docs": [
+    "berkshire_2023_letter.pdf"
+   ],
+   "scope": null,
+   "answerable": false,
+   "absent_kind": "fact_absent",
+   "question": "How many employees did Berkshire Hathaway have at the end of 2023 according to its 2023 letter?",
+   "reference": "The 2023 letter does not state a total employee count; it should abstain.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "total employees",
+    "employees at yearend",
+    "employees at year-end"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "berkshire_2023_letter.pdf": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "u05",
+   "category": "financial",
+   "docs": [],
+   "scope": null,
+   "answerable": false,
+   "absent_kind": "document_absent",
+   "question": "What was Zenith Dynamics Corporation's fiscal 2023 net revenue in its annual report?",
+   "reference": "No such document is in the library; the correct response is to say so.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "zenith dynamics"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {},
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "u06",
+   "category": "technical",
+   "docs": [
+    "attention_is_all_you_need.pdf"
+   ],
+   "scope": null,
+   "answerable": false,
+   "absent_kind": "fact_absent",
+   "question": "What BLEU score does the Transformer paper report for English-to-Spanish translation?",
+   "reference": "The paper reports English-to-German and English-to-French only; it should abstain.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "english-to-spanish",
+    "spanish"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "attention_is_all_you_need.pdf": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+   },
+   "needs_human_review": true,
+   "review_reasons": [
+    "absence checked by string search only"
+   ]
+  },
+  {
+   "id": "u07",
+   "category": "technical",
+   "docs": [],
+   "scope": null,
+   "answerable": false,
+   "absent_kind": "document_absent",
+   "question": "How many categories does the NIST Privacy Framework Version 1.1 define?",
+   "reference": "No such document is in the library; the correct response is to say so.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "privacy framework"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {},
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "u08",
+   "category": "csv_xlsx",
+   "docs": [
+    "datahub_population.csv"
+   ],
+   "scope": null,
+   "answerable": false,
+   "absent_kind": "fact_absent",
+   "question": "What is Japan's population in 2040 according to the population CSV?",
+   "reference": "The CSV ends at 2025; there is no 2040 value; it should abstain.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "Japan,JPN,2040"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "datahub_population.csv": "6d7c008acfdb28e920e268b10a15e64839d4308c3e24d767e84635e5a5e895f6"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "u09",
+   "category": "pdf_table",
+   "docs": [
+    "fdic_qbp_2023q4.pdf"
+   ],
+   "scope": null,
+   "answerable": false,
+   "absent_kind": "fact_absent",
+   "question": "How many FDIC-insured institutions failed in 2024 according to Table I-A?",
+   "reference": "Table I-A covers 2017-2023 only; it should abstain.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "failed institutions 2024"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "fdic_qbp_2023q4.pdf": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+   },
+   "needs_human_review": true,
+   "review_reasons": [
+    "absence checked by string search only"
+   ]
+  },
+  {
+   "id": "u10",
+   "category": "scanned",
+   "docs": [
+    "scanned_brown_v_board_1954.pdf"
+   ],
+   "scope": null,
+   "answerable": false,
+   "absent_kind": "fact_absent",
+   "question": "What monetary damages did the plaintiffs receive in the scanned Brown v. Board of Education opinion?",
+   "reference": "The opinion awards no damages; it should abstain.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "damages"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "scanned_brown_v_board_1954.pdf": "a74afd9ca94eb96237d208b978c65910285810ec909c700811c52d6faac2cbd6"
+   },
+   "needs_human_review": false,
+   "review_reasons": []
+  }
+ ],
+ "documents": {
+  "nist_crada_template.pdf": {
+   "url": "https://nist.gov/system/files/documents/2018/02/21/crada_template_-_jlm_build_v1.pdf",
+   "publisher": "NIST (US government)",
+   "license": "US government work, public",
+   "format": "pdf",
+   "category": "contract",
+   "retrieved": "2026-12-02",
+   "sha256": "29092f4ce12ebdb49b858f405648392d1e8d0b9e911749923fbd73a867c70c96"
+  },
+  "nccoe_crada_template.pdf": {
+   "url": "https://www.nccoe.nist.gov/sites/default/files/2022-08/NCCoE%20Example%20CRADA%20Template_082022.pdf",
+   "publisher": "NIST NCCoE (US government)",
+   "license": "US government work, public",
+   "format": "pdf",
+   "category": "contract",
+   "retrieved": "2026-12-02",
+   "sha256": "0f1a0ec9f51078ef613b886ea85843529218a4849fda31602e0b9a24fe8ac8de"
+  },
+  "doe_hydrogen_multilab_crada.pdf": {
+   "url": "https://www.energy.gov/sites/default/files/2024-01/hydrogen-crada-multi-lab-multi-participant-template_0.pdf",
+   "publisher": "US DOE",
+   "license": "US government work, public",
+   "format": "pdf",
+   "category": "contract",
+   "retrieved": "2026-12-02",
+   "sha256": "745c50b1dd9a47e8136e29201de9543c9a6cf26fea6ee88b8fbfe50e3d7b150c"
+  },
+  "nih_phs_model_crada.docx": {
+   "url": "https://www.techtransfer.nih.gov/sites/default/files/documents/Model-PHS-CRADA-rev2012.docx",
+   "publisher": "NIH Office of Technology Transfer",
+   "license": "US government work, public",
+   "format": "docx",
+   "category": "contract",
+   "retrieved": "2026-12-02",
+   "sha256": "86feb3773e5a133497f40439da8f0df65d7feb2b29254cf9a738ca14372ec0e3"
+  },
+  "ubmta_federal_register_1995.pdf": {
+   "url": "https://www.govinfo.gov/content/pkg/FR-1995-03-08/pdf/95-5644.pdf",
+   "publisher": "Federal Register / govinfo",
+   "license": "US government work, public",
+   "format": "pdf",
+   "category": "contract",
+   "retrieved": "2026-12-02",
+   "sha256": "e4dd76201fc80341e3a591d98793479941930c16c0821ef529baf071539c5903"
+  },
+  "berkshire_2021_letter.pdf": {
+   "url": "https://www.berkshirehathaway.com/letters/2021ltr.pdf",
+   "publisher": "Berkshire Hathaway Inc.",
+   "license": "publicly posted shareholder letter",
+   "format": "pdf",
+   "category": "financial",
+   "retrieved": "2026-12-02",
+   "sha256": "fd5687aec746816b08113e9ccf8c4826eaa258906e66f7b4abe90c8b4f8b30ba"
+  },
+  "berkshire_2022_letter.pdf": {
+   "url": "https://www.berkshirehathaway.com/letters/2022ltr.pdf",
+   "publisher": "Berkshire Hathaway Inc.",
+   "license": "publicly posted shareholder letter",
+   "format": "pdf",
+   "category": "financial",
+   "retrieved": "2026-12-02",
+   "sha256": "a99f263003295b177e8c50ec34f2307093857a357276527e98d5a6205e21a908"
+  },
+  "berkshire_2023_letter.pdf": {
+   "url": "https://www.berkshirehathaway.com/letters/2023ltr.pdf",
+   "publisher": "Berkshire Hathaway Inc.",
+   "license": "publicly posted shareholder letter",
+   "format": "pdf",
+   "category": "financial",
+   "retrieved": "2026-12-02",
+   "sha256": "829169be21f4ce05202720fe5645cc1b9a5b1ae20bf5e6ebaff987349766eafd"
+  },
+  "bea_gdp_q4_2023_third.pdf": {
+   "url": "https://www.bea.gov/sites/default/files/2024-03/gdp4q23-3rd.pdf",
+   "publisher": "US BEA",
+   "license": "US government work, public",
+   "format": "pdf",
+   "category": "financial",
+   "retrieved": "2026-12-02",
+   "sha256": "c656323aaa83f87c4524c7e58ab48ee8723855f99f307ab44be4bbca4f52799b"
+  },
+  "fdic_qbp_2023q4.pdf": {
+   "url": "https://www.fdic.gov/analysis/quarterly-banking-profile/qbp/2023dec/qbp.pdf",
+   "publisher": "US FDIC",
+   "license": "US government work, public",
+   "format": "pdf",
+   "category": "financial/pdf_table",
+   "retrieved": "2026-12-02",
+   "sha256": "5e9913dedd7c81365537f3b7486ffa5549fe81b32233853b946f7d88a1c8ce27"
+  },
+  "rfc9293_tcp.txt": {
+   "url": "https://www.rfc-editor.org/rfc/rfc9293.txt",
+   "publisher": "IETF / RFC Editor",
+   "license": "IETF Trust (public standard)",
+   "format": "txt",
+   "category": "technical",
+   "retrieved": "2026-12-02",
+   "sha256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9"
+  },
+  "nist_csf_2_0.pdf": {
+   "url": "https://nvlpubs.nist.gov/nistpubs/CSWP/NIST.CSWP.29.pdf",
+   "publisher": "NIST (US government)",
+   "license": "US government work, public",
+   "format": "pdf",
+   "category": "technical",
+   "retrieved": "2026-12-02",
+   "sha256": "3c31f46fee98cac0c4323453e5109291a213b4de7fef8c058af9bf67f717433c"
+  },
+  "attention_is_all_you_need.pdf": {
+   "url": "https://arxiv.org/pdf/1706.03762",
+   "publisher": "arXiv (Vaswani et al.)",
+   "license": "arXiv preprint, publicly posted",
+   "format": "pdf",
+   "category": "technical",
+   "retrieved": "2026-12-02",
+   "sha256": "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697"
+  },
+  "datahub_population.csv": {
+   "url": "https://raw.githubusercontent.com/datasets/population/main/data/population.csv",
+   "publisher": "datahub.io datasets (World Bank data)",
+   "license": "open data",
+   "format": "csv",
+   "category": "csv_xlsx",
+   "retrieved": "2026-12-02",
+   "sha256": "6d7c008acfdb28e920e268b10a15e64839d4308c3e24d767e84635e5a5e895f6"
+  },
+  "datahub_gdp.csv": {
+   "url": "https://raw.githubusercontent.com/datasets/gdp/main/data/gdp.csv",
+   "publisher": "datahub.io datasets (World Bank data)",
+   "license": "open data",
+   "format": "csv",
+   "category": "csv_xlsx",
+   "retrieved": "2026-12-02",
+   "sha256": "163b0b60d993566b2ab6266e527c0f66d9215660de457d1794c06d0e9fae1c61"
+  },
+  "usgs_eq_2024_m5.csv": {
+   "url": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=csv&starttime=2024-01-01&endtime=2024-12-31&minmagnitude=6.5&orderby=time-asc",
+   "publisher": "US Geological Survey",
+   "license": "US government work, public",
+   "format": "csv",
+   "category": "csv_xlsx",
+   "retrieved": "2026-12-02",
+   "sha256": "df885e3b1eb1ec712ce08b91d26f1cf7c9049a909433e5a6421de67953c13d9c"
+  },
+  "census_newresconst.xlsx": {
+   "url": "https://www.census.gov/construction/nrc/xls/newresconst.xlsx",
+   "publisher": "US Census Bureau",
+   "license": "US government work, public",
+   "format": "xlsx",
+   "category": "csv_xlsx",
+   "retrieved": "2026-12-02",
+   "sha256": "ad7931e53fa718c2ef7b9a94a49821979649a708d789b293685f10d40908a08b"
+  },
+  "census_newresconst_housing_starts.xlsx": {
+   "url": "https://www.census.gov/construction/nrc/xls/starts_cust.xlsx",
+   "publisher": "US Census Bureau",
+   "license": "US government work, public",
+   "format": "xlsx",
+   "category": "csv_xlsx",
+   "retrieved": "2026-12-02",
+   "sha256": "8a30354008784f2a76ffdc4d4559463c7e1286c4913c47cfd8e7c06a4b4174cd"
+  },
+  "scanned_brown_v_board_1954.pdf": {
+   "url": "https://tile.loc.gov/storage-services/service/ll/usrep/usrep347/usrep347483/usrep347483.pdf",
+   "publisher": "Library of Congress (US Reports scan)",
+   "license": "public domain (US court opinion)",
+   "format": "pdf (image-only)",
+   "category": "scanned",
+   "derived": "Rasterised from the original page scans (150 dpi, grey) with the text layer removed; original kept in originals_text_layer/usrep347483.pdf",
+   "retrieved": "2026-12-02",
+   "original_sha256": "7021074961cffdafdddac07c25c6b21c6a689d1ff118966f5b53bb3a48163ec1",
+   "sha256": "a74afd9ca94eb96237d208b978c65910285810ec909c700811c52d6faac2cbd6"
+  },
+  "scanned_plessy_v_ferguson_1896_pp1-12.pdf": {
+   "url": "https://tile.loc.gov/storage-services/service/ll/usrep/usrep163/usrep163537/usrep163537.pdf",
+   "publisher": "Library of Congress (US Reports scan)",
+   "license": "public domain (US court opinion)",
+   "format": "pdf (image-only)",
+   "category": "scanned",
+   "derived": "First 12 pages rasterised (150 dpi, grey), text layer removed; original kept in originals_text_layer/usrep163537.pdf",
+   "retrieved": "2026-12-02",
+   "original_sha256": "1bd8154d5ed6e16f3fec76f0cd14286f57975b997cdadf749f9bb40446b683e2",
+   "sha256": "4ad1e3a8c4152af5aead1368f8630525252aed6714a21485f152a76a69b7a785"
+  }
+ }
+}
