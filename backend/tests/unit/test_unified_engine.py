@@ -461,3 +461,53 @@ def test_shadow_alone_is_deterministic_and_the_semantic_flag_is_the_only_way_to_
     off = fx.svc(claim_verification_shadow=False).ask(ASHWORTH, mode=QueryMode.FAST)
     assert off.claim_verification is None
     assert shadow.answer == off.answer and shadow.citations == off.citations and shadow.abstained == off.abstained
+
+
+# -- E6: a duplicated PDF heading no longer ends the question, every other limitation still does ----------------
+
+
+def _limit(code, operation="lookup", document="Franchise.pdf"):
+    record = {"status": "limitation", "refusal": {"code": code}, "plan": {"operation": operation}}
+    return TableOutcome("limitation", record, "No figure is given.", [], document=document)
+
+
+def test_a_duplicated_pdf_heading_on_a_lookup_falls_back_to_the_text_path_under_unified(fx, monkeypatch):
+    service = fx.svc()
+    monkeypatch.setattr(service, "_unified_plan", lambda *a, **k: table_plan())
+    monkeypatch.setattr(service_module, "TableEngine", lambda *a, **k: None)
+    outcome = _limit("ambiguous_column")
+    monkeypatch.setattr(service_module, "TableQuery", lambda *a, **k: SimpleNamespace(run=lambda *x, **y: outcome))
+    r = service.ask("On what page does the TRAINING section start?", mode=QueryMode.FAST)
+    assert r.answer != outcome.answer and r.unified["executed"] == "text" and r.unified["fell_back_from"] == "table"
+    assert r.table_query["fallback_from"] == "ambiguous_pdf_header" and fx.gw.generate_calls
+
+
+@pytest.mark.parametrize("code", [
+    "ambiguous_row", "ambiguous_table", "incompatible_units", "missing_values", "malformed_values",
+    "incomplete_data", "unverified_data", "summary_rows", "too_large",
+])
+def test_every_other_limitation_stays_a_terminal_refusal_under_unified(fx, monkeypatch, code):
+    service = fx.svc()
+    monkeypatch.setattr(service, "_unified_plan", lambda *a, **k: table_plan())
+    monkeypatch.setattr(service_module, "TableEngine", lambda *a, **k: None)
+    outcome = _limit(code)
+    monkeypatch.setattr(service_module, "TableQuery", lambda *a, **k: SimpleNamespace(run=lambda *x, **y: outcome))
+    r = service.ask("What is the total?", mode=QueryMode.FAST)
+    assert r.abstained and r.answer == outcome.answer and r.unified["executed"] == "table" and fx.gw.generate_calls == []
+
+
+@pytest.mark.parametrize("operation,document", [("sum", "Franchise.pdf"), ("average", "Franchise.pdf"),
+                                                ("lookup", "staff.csv"), ("lookup", "book.xlsx")])
+def test_a_duplicated_heading_is_terminal_for_arithmetic_and_for_csv_xlsx(fx, monkeypatch, operation, document):
+    service = fx.svc()
+    monkeypatch.setattr(service, "_unified_plan", lambda *a, **k: table_plan())
+    monkeypatch.setattr(service_module, "TableEngine", lambda *a, **k: None)
+    outcome = _limit("ambiguous_column", operation, document)
+    monkeypatch.setattr(service_module, "TableQuery", lambda *a, **k: SimpleNamespace(run=lambda *x, **y: outcome))
+    r = service.ask("What is the total?", mode=QueryMode.FAST)
+    assert r.abstained and r.unified["executed"] == "table" and fx.gw.generate_calls == []
+
+
+def test_the_soft_fallback_is_off_outside_the_unified_route():
+    assert unified.soft_header_refusal(_limit("ambiguous_column"), True) is True
+    assert unified.soft_header_refusal(_limit("ambiguous_column"), False) is False

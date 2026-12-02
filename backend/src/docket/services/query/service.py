@@ -923,6 +923,10 @@ class QueryService:
             return None, None
         if outcome.status == "fallback":
             return None, outcome.record
+        if unified.soft_header_refusal(outcome, scope_sink.get("unified_plan") is not None):
+            # Unified route only: a PDF table whose layout gave two columns the same heading cannot be operated on
+            # by heading, but a plain lookup is still answerable from the cited text. No figure is computed.
+            return None, {**outcome.record, "status": "fallback", "fallback_from": "ambiguous_pdf_header"}
         cited = [e for e in outcome.evidence if e.citation_label in outcome.answer]
         if outcome.status == "answered":
             validation = validate_citations(outcome.answer, outcome.evidence)

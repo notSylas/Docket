@@ -44,6 +44,7 @@ class TableOutcome:
     record: dict = field(default_factory=dict)
     answer: str | None = None
     evidence: list[ResolvedEvidence] = field(default_factory=list)
+    document: str | None = None  # file name of the table the plan chose, when one was chosen
 
 
 def _short(text: str) -> str:
@@ -144,14 +145,14 @@ class TableQuery:
             record.update(status="limitation" if refusal.is_limitation else "fallback",
                           refusal=refusal.to_record())
             if refusal.is_limitation:
-                return TableOutcome("limitation", record, render_limitation(refusal, document))
+                return TableOutcome("limitation", record, render_limitation(refusal, document), document=document)
             return TableOutcome("fallback", record)
         except Exception as exc:  # noqa: BLE001 -- this path must never fail a question
             logger.warning("table query failed; using the ordinary path", exc_info=True)
             record.update(status="fallback", refusal={"code": "error", "message": type(exc).__name__})
             return TableOutcome("fallback", record)
         record.update(status="answered", **result.to_record())
-        return TableOutcome("answered", record, render(result), result.evidence)
+        return TableOutcome("answered", record, render(result), result.evidence, document=document)
 
 
 def _json(raw: str) -> object:

@@ -278,3 +278,25 @@ def assess(reqs: list[Requirement], evidence: list[Any], coverage: Coverage | No
 
 def missing(coverage: Coverage) -> list[int]:
     return [i for i, r in enumerate(coverage.required) if not r["found"]]
+
+
+# E3 operations that only read rows back; arithmetic over an ambiguous column is never softened.
+_READ_ONLY_OPERATIONS = frozenset({"lookup", "filter"})
+
+
+def soft_header_refusal(outcome: Any, unified_route: bool) -> bool:
+    """True when an E3 limitation may be handed to the ordinary text path instead of being final.
+
+    Only one case qualifies: ``ambiguous_column`` (two columns with the same heading) on a table that came from a
+    PDF (the repeated heading is a layout artefact, not data) for a read-back operation (lookup / filter). Every other
+    limitation (damaged or missing values, ambiguous rows or tables, units, incomplete or unverified data, summary
+    rows, size) stays a terminal refusal, as does any arithmetic over a duplicated heading and any CSV/XLSX table."""
+    if not unified_route or getattr(outcome, "status", None) != "limitation":
+        return False
+    record = outcome.record or {}
+    if (record.get("refusal") or {}).get("code") != "ambiguous_column":
+        return False
+    if (record.get("plan") or {}).get("operation") not in _READ_ONLY_OPERATIONS:
+        return False
+    document = getattr(outcome, "document", None)
+    return bool(document) and not is_tabular(document)
