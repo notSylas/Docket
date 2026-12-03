@@ -584,14 +584,57 @@ def versions_of(engine: Engine, chunk_ids: Sequence[str]) -> dict[str, str]:
     return out
 
 
-def resolve_in_library(engine: Engine, question: str, scope_ids: Sequence[str] | None) -> Resolution:
+_STEM_SPLIT = re.compile(r"[^0-9a-z]+")
+#: A file-name identity needs at least this many name words, all present in the question.
+MIN_STEM_WORDS = 2
+MIN_STEM_CHARS = 8
+
+
+def _stem_words(name: str) -> tuple[str, ...]:
+    stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", re.sub(r"\s*\(\d+\)\s*(?=\.[A-Za-z0-9]{1,5}$|$)", "", name))
+    return tuple(w for w in _STEM_SPLIT.split(stem.lower()) if w)
+
+
+def file_name_resolution(question: str, candidates: Sequence[Candidate]) -> Resolution:
+    """Which document the question names by the words of its file name ("NCCoE consortium CRADA template" for
+    nccoe_crada_template.pdf). Experimental fallback for when the capitalised-name resolver finds nothing.
+
+    A document is named when EVERY word of its file name occurs in the question, and the name has at least
+    `MIN_STEM_WORDS` words and `MIN_STEM_CHARS` characters. Exactly one such document (byte-identical copies are one):
+    resolved. Two or more different documents that are named equally well: ambiguous, and none is picked. A question
+    that only shares some of a name's words, or none: "none", which says nothing about whether a document exists."""
+    asked = set(_STEM_SPLIT.split(question.lower()))
+    named: list[tuple[Candidate, tuple[str, ...]]] = []
+    for cand in candidates:
+        words = _stem_words(PurePath(cand.name).name)
+        if len(words) >= MIN_STEM_WORDS and sum(map(len, words)) >= MIN_STEM_CHARS and set(words) <= asked:
+            named.append((cand, words))
+    if not named:
+        return Resolution("none", reason="no file name is fully named")
+    longest = max(len(w) for _, w in named)
+    best = [c for c, w in named if len(w) == longest]  # a longer name that is fully present is the more specific one
+    if len(best) > 1:
+        return Resolution(
+            "ambiguous", groups=tuple(c.version_ids for c in best), file_names=tuple(c.name for c in best),
+            query=question, reason="several documents are named equally well by their file names",
+        )
+    cand = best[0]
+    return Resolution(
+        "resolved", groups=(cand.version_ids,), file_names=(cand.name,), query=question,
+        reason="one document is named by its file name",
+    )
+
+
+def resolve_in_library(
+    engine: Engine, question: str, scope_ids: Sequence[str] | None, *, file_names: bool = False,
+) -> Resolution:
     """Resolve against the versions this question may search: eligible (active
     source, current version) and inside `scope_ids` when given."""
     eligible = {v.version_id: v.path for v in load_eligible_versions(engine)}
     if scope_ids is not None:
         allowed = set(scope_ids)
         eligible = {v: p for v, p in eligible.items() if v in allowed}
-    if not eligible or not question_names(question):
+    if not eligible or not (question_names(question) or file_names):
         return Resolution("none", reason="nothing to resolve")
     if len(eligible) > MAX_ROUTER_DOCS:
         return Resolution("none", reason="library too large to resolve names")
@@ -616,6 +659,8 @@ def resolve_in_library(engine: Engine, question: str, scope_ids: Sequence[str] |
             return {key_of[r[0]] for r in rows if r[0] in key_of}
 
     found = resolve(question, candidates, holders)
+    if file_names and found.status == "none":
+        found = file_name_resolution(question, candidates)
     if not set(found.version_ids) <= set(eligible):  # defence in depth: never outside eligible and scope
         return Resolution("none", reason="resolution left the allowed versions")
     return found

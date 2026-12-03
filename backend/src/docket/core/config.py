@@ -328,6 +328,15 @@ class Settings(BaseSettings):
     # change `claim_verification_shadow` or `claim_verification_semantic`, and does not widen scope. Off = unchanged.
     unified_engine_enabled: bool = False
 
+    # EXPERIMENTAL, DEFAULT OFF (env DOCKET_EXPLICIT_SOURCE_RESOLUTION=true). A question that explicitly names its
+    # source is held to it: (1) a document named by the words of its file name ("the NCCoE consortium CRADA template")
+    # resolves through E1 when the capitalised-name resolver finds nothing (unique full match only; a tie is
+    # ambiguous, never picked); (2) a table named by its printed identifier ("Table I-A") is resolved within the
+    # allowed scope to the evidence unit whose caption or heading carries it, and that unit's caption, table-row and
+    # footnote chunks are searched even when the caption is not in the global top-k. Identical identifiers in different
+    # documents are ambiguous and add nothing. An unresolved name is never treated as proof that nothing exists.
+    explicit_source_resolution: bool = False
+
     # EXPERIMENTAL, DEFAULT OFF (env DOCKET_SPREADSHEET_RECOVERY_ENABLED=true; table routing only has an effect
     # together with `unified_engine_enabled` and `table_query_enabled`). Spreadsheet recovery: (1) a question that names
     # tabular data by kind or by file-name words ("the population CSV", "the earthquake catalogue") goes to the table

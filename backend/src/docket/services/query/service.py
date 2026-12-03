@@ -118,7 +118,7 @@ from docket.infra.evidence.workbook_reader import WorkbookReader
 from docket.infra.parsing.tokens import get_token_counter
 from docket.services.documents import identity_first, kag as kag_graph, routing
 from docket.services.documents.layer import flag as flag_on
-from docket.infra.retrieval.hybrid import expand_table_captions, hybrid_search
+from docket.infra.retrieval.hybrid import expand_table_captions, hybrid_search, resolve_explicit_tables
 from docket.infra.retrieval.id_followup import followup_chunk_ids
 from docket.infra.retrieval.resolver import ChunkNotFoundError, EvidenceResolver, ResolvedEvidence
 
@@ -1609,9 +1609,10 @@ class QueryService:
             return None
         try:
             with phase("doc_identity"):
-                found = identity_first.resolve_in_library(self._engine, question, scope_ids)
+                by_file = bool(self._settings.explicit_source_resolution)
+                found = identity_first.resolve_in_library(self._engine, question, scope_ids, file_names=by_file)
                 if found.status == "none" and standalone:
-                    found = identity_first.resolve_in_library(self._engine, standalone, scope_ids)
+                    found = identity_first.resolve_in_library(self._engine, standalone, scope_ids, file_names=by_file)
         except Exception:  # noqa: BLE001
             logger.warning("document identity resolution failed; searching as usual", exc_info=True)
             return None
@@ -1870,6 +1871,11 @@ class QueryService:
 
     def _hybrid(self, question: str, standalone: str | None, scope_ids: list[str] | None, top_k: int | None = None):
         ranked = self._hybrid_ranked(question, standalone, scope_ids, top_k)
+        if self._settings.explicit_source_resolution:
+            self.last_table_identity = {}
+            ranked = resolve_explicit_tables(
+                self._engine, ranked, question, top_k or self._top_k, scope_ids, self.last_table_identity
+            )
         if self._settings.pdf_table_caption_context:
             ranked = expand_table_captions(self._engine, ranked, question, top_k or self._top_k, scope_ids)
         return ranked

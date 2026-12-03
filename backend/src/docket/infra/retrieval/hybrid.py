@@ -812,3 +812,142 @@ def expand_table_captions(
             break
         out.pop(drop)
     return out
+
+
+# ---------------------------------------------------------------- explicit table identity (flag explicit_source_resolution)
+
+_TABLE_REF = re.compile(
+    r"(?<![\w-])(Table|Schedule|Exhibit)\s+((?:[IVXLC]+|[A-Z]|\d+)(?:[-.][A-Za-z0-9]+)*)(?![\w-])", re.IGNORECASE
+)
+_TABLE_BUDGET = 8  # chunks added for all named tables together
+_TABLE_BODY_CHUNKS = 3
+_QUERY_WORD = re.compile(r"[a-z][a-z0-9]{3,}")
+_QUERY_STOP = {"what", "which", "when", "does", "were", "that", "this", "with", "from", "according", "table", "many",
+               "much", "have", "there", "their", "about", "would", "report", "reported"}
+_UNITS_NAMING_SQL = text(
+    "SELECT evidence_units.id, evidence_units.evidence_version_id, evidence_units.heading, evidence_units.locator_json "
+    "FROM evidence_units WHERE evidence_units.locator_json LIKE :like OR evidence_units.heading LIKE :like"
+)
+_VERSION_IDENTITY_SQL = text(
+    "SELECT id, content_hash, file_path FROM evidence_versions WHERE id IN :ids"
+).bindparams(bindparam("ids", expanding=True))
+_UNIT_CHUNKS_SQL = text(
+    "SELECT id, ordinal, text FROM chunks WHERE evidence_unit_id = :unit AND evidence_version_id = :version ORDER BY ordinal"
+)
+
+
+def _caption_strings(heading: str | None, locator_json: str | None) -> list[str]:
+    out = [heading] if heading else []
+    try:
+        loc = json.loads(locator_json or "{}")
+    except ValueError:
+        return out
+    for key in ("context", "heading_path"):
+        out.extend(str(x) for x in (loc.get(key) or []))
+    return out
+
+
+def named_tables(question: str) -> list[tuple[str, str]]:
+    """(kind, identifier) of every table the question names by its printed identifier ("Table I-A"), in order, once each."""
+    seen: dict[tuple[str, str], None] = {}
+    for m in _TABLE_REF.finditer(question):
+        ident = m.group(2)
+        if len(ident) == 1 and ident.islower():  # "table a" in prose
+            continue
+        seen.setdefault((m.group(1).title(), ident.upper()), None)
+    return list(seen)
+
+
+def resolve_explicit_tables(
+    engine: Engine,
+    ranked: list[RankedChunk],
+    question: str,
+    top_k: int,
+    scope_version_ids: list[str] | None = None,
+    trace: dict | None = None,
+) -> list[RankedChunk]:
+    """Hold a question that names a table to that table (flag `explicit_source_resolution`).
+
+    Each named table ("Table I-A") is looked up among the evidence units of the versions the question may search
+    (active source, ready version, inside `scope_version_ids`): a unit carries it when its stored caption context,
+    heading or heading path starts "Table <id>". Outcomes, recorded in `trace`:
+
+    * resolved: exactly one document has such a unit. The unit's caption chunk, its table-row chunks (the
+      `_TABLE_BODY_CHUNKS` that share most words with the question) and its footnote are put first in the result,
+      whether or not the caption was retrieved. They are chunks of the same version and keep their own ids, so scope
+      and citations are unchanged; the lowest-ranked other chunks make room.
+    * ambiguous: the identifier names units in more than one document. Nothing is added and nothing is picked.
+    * unresolved: no unit carries it (the table may be unlabelled, in another form, or not exist). Nothing is
+      added; this is NOT evidence that the table does not exist.
+
+    Identifiers are compared whole, so "I-A" never matches "II-A". With no table named the input list is returned
+    unchanged."""
+    from docket.services.documents.identity import canonical_key  # lazy: services import this module
+
+    refs = named_tables(question)
+    if trace is not None:
+        trace.clear()
+    if not refs or engine is None:
+        return ranked
+    with engine.connect() as conn:
+        eligible = {r[0] for r in conn.execute(_ELIGIBLE_VERSION_IDS_SQL, {
+            "active_status": SourceStatus.ACTIVE.name, "ready_status": VersionStatus.READY.name})}
+    if scope_version_ids is not None:
+        eligible &= set(scope_version_ids)
+    per_table = max(2, _TABLE_BUDGET // len(refs))
+    words = {w for w in _QUERY_WORD.findall(question.lower()) if w not in _QUERY_STOP}
+    front: list[str] = []
+    for kind, ident in refs:
+        pattern = re.compile(rf"^\W*{kind}\s+{re.escape(ident)}(?![\w-])", re.IGNORECASE)
+        printed = re.compile(rf"(?<![\w-]){kind}\s+{re.escape(ident)}(?![\w-])", re.IGNORECASE)
+        with engine.connect() as conn:
+            units = conn.execute(_UNITS_NAMING_SQL, {"like": f"%{ident}%"}).fetchall()
+        hits = [u for u in units if u[1] in eligible and any(pattern.match(s) for s in _caption_strings(u[2], u[3]))]
+        label = f"{kind} {ident}"
+        if not hits:
+            if trace is not None:
+                trace[label] = {"status": "unresolved"}
+            continue
+        # Byte-identical copies of one file are one document (the canonical copy is searched, as in E1);
+        # different content is a different document.
+        with engine.connect() as conn:
+            info = {
+                r[0]: (r[1], r[2]) for r in conn.execute(
+                    _VERSION_IDENTITY_SQL, {"ids": sorted({u[1] for u in hits})})
+            }
+        documents = {info[v][0] for v in {u[1] for u in hits} if v in info}
+        if len(documents) != 1:
+            if trace is not None:
+                trace[label] = {"status": "ambiguous", "documents": len(documents)}
+            continue
+        canonical = min((v for v in {u[1] for u in hits} if v in info), key=lambda v: canonical_key(info[v][1], v))
+        hits = [u for u in hits if u[1] == canonical]
+        picked: list[str] = []
+        for unit_id, version_id, _h, _l in hits:
+            with engine.connect() as conn:
+                chunks = conn.execute(_UNIT_CHUNKS_SQL, {"unit": unit_id, "version": version_id}).fetchall()
+            has_rows = [any(line.startswith("|") for line in body.split("\n")) for _i, _o, body in chunks]
+            body_ids = sorted(
+                (i for (i, _o, body), rows in zip(chunks, has_rows) if rows),
+                key=lambda i: (-sum(w in next(b for c, _o, b in chunks if c == i).lower() for w in words),
+                               next(o for c, o, _b in chunks if c == i)),
+            )[:_TABLE_BODY_CHUNKS]
+            caption = next((i for (i, _o, body), rows in zip(chunks, has_rows)
+                            if not rows and printed.search(body)), None)
+            last_body = max((n for n, rows in enumerate(has_rows) if rows), default=None)
+            foot = None
+            if last_body is not None and last_body + 1 < len(chunks) and not has_rows[last_body + 1]:
+                foot = chunks[last_body + 1][0]
+            order = {c[0]: n for n, c in enumerate(chunks)}
+            picked += sorted([x for x in (caption, *body_ids, foot) if x], key=order.__getitem__)
+        picked = list(dict.fromkeys(_filter_active_and_current(engine, picked)))[:per_table]
+        front.extend(picked)
+        if trace is not None:
+            trace[label] = {"status": "resolved", "chunks": len(picked)}
+    front = list(dict.fromkeys(front))
+    if not front:
+        return ranked
+    top_score = ranked[0].score if ranked else 1.0
+    head = [RankedChunk(chunk_id=c, score=top_score) for c in front]
+    rest = [rc for rc in ranked if rc.chunk_id not in set(front)]
+    return (head + rest)[: max(top_k, len(head))]
