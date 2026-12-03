@@ -215,5 +215,5 @@ def source_note(record: dict) -> str:
             f"{', '.join('Table ' + n for n in m['cited_tables'])}."
         )
     for source in record.get("sources", []):
-        lines.append(f"Source (verified from the cited passage): {source}")
+        lines.append(f"Cited source: {source}")
     return "\n\n" + "\n".join(lines) if lines else ""

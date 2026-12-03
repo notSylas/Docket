@@ -50,7 +50,7 @@ def test_a_supported_value_gets_a_source_line_built_from_metadata():
     record = source_check("How many institutions failed in 2019 according to Table I-A?",
                           "The number of failed institutions in 2019 was 4 [fdic.pdf #chk_a1].", cited)
     assert record == {"sources": [f"fdic.pdf, {CAPTION} (page 8)"]}
-    assert source_note(record) == f"\n\nSource (verified from the cited passage): fdic.pdf, {CAPTION} (page 8)"
+    assert source_note(record) == f"\n\nCited source: fdic.pdf, {CAPTION} (page 8)"
 
 
 def test_a_value_no_cited_passage_contains_is_reported_and_no_citation_is_substituted():
