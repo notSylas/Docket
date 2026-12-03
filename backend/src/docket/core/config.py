@@ -111,7 +111,9 @@ class Settings(BaseSettings):
     # Experimental, off (env DOCKET_PDF_TABLE_CAPTION_CONTEXT=true): the printed caption of the only table in a
     # section ("TABLE I-A. Selected Indicators ...") is stored as the unit's index context, so the words of the
     # caption match and embed with the table's rows. Chunk text, citations and table cells are unchanged. Applies
-    # when a PDF is read; documents already indexed are never re-read for it.
+    # when a PDF is read; documents already indexed are never re-read for it. At question time the same flag also
+    # brings in the table-row chunks of the unit whose caption-only chunk was retrieved, when the question names that
+    # table (at most 3 per caption, same version, ids unchanged).
     pdf_table_caption_context: bool = False
     # Reuse the parsed units/chunks/vectors of an identical READY file
     # instead of parsing it again (DOCKET_REUSE_DUPLICATE_CONTENT=false disables).

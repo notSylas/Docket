@@ -41,6 +41,7 @@ _NUMBERISH = re.compile(r"[\w.%/-]*\d[\w.%/-]*")
 # A calendar year on its own, and the words by which a question refers to a table. A year in a question usually
 # dates a fact ("in 2022"); it picks out a table row only when the question is about a table.
 _YEAR = re.compile(r"(?:19|20)\d\d")
+_YEAR_WORD = re.compile(r"(?<![\d.,])(?:19|20)\d\d(?![\d.,]\d)")
 _TABLE_CUE = re.compile(r"\b(?:tables?|rows?|columns?|schedules?|tabulated|spreadsheets?)\b", re.IGNORECASE)
 
 
@@ -116,13 +117,23 @@ def _written_in(value: str, text: str) -> bool:
     return re.search(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text, re.IGNORECASE) is not None
 
 
+def _year_heading_row(row: Row) -> bool:
+    """A column-heading row of a time series: two or more of its cells carry a calendar year ("2023 | 2022 | 2021",
+    "Dec. 31 2023 | Dec. 31 2022"). Its years label columns; they do not pick out the row."""
+    if row.cells and _YEAR.fullmatch(row.cells[0]):
+        return False  # a row labelled by its year is a data row
+    return sum(len(_YEAR_WORD.findall(cell)) for cell in row.cells) >= 2
+
+
 def _names(question: str, row: Row, *, years_need_table: bool = False) -> list[str]:
     """What in the question picks out this row: an identifier standing in any of
     its cells; or the whole of its first cell, when the question also mentions
     one of the table's column headings ("the headcount at Brenmoor"). A name
     alone is not enough: contracts mention parties that also fill table cells."""
     asked = {m.group(0).casefold(): m.group(0) for m in _IDENTIFIER.finditer(question)}
-    skip_years = years_need_table and not _TABLE_CUE.search(question)
+    # Years do not name a row when the question is not about a table, nor ever a column-heading row (a question that
+    # names its table still does not ask for the heading row).
+    skip_years = years_need_table and (not _TABLE_CUE.search(question) or _year_heading_row(row))
     if skip_years:
         asked = {key: value for key, value in asked.items() if not _YEAR.fullmatch(key)}
     found = []

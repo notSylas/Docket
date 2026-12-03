@@ -25,6 +25,7 @@ explicitly passes a `page_table` into `hybrid_search` -- gated end-to-end by
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -736,3 +737,78 @@ def flag_provisional(engine: Engine, ranked: list[RankedChunk]) -> list[RankedCh
         RankedChunk(rc.chunk_id, rc.score, provisional=True) if rc.chunk_id in flagged else rc
         for rc in ranked
     ]
+
+
+_MAX_TABLE_CHUNKS_PER_CAPTION = 3
+_MAX_TABLE_CHUNKS_ADDED = 4
+_CAPTION_ID = re.compile(r"^\s*(?:Table|Schedule|Exhibit)\s+([A-Za-z0-9]+(?:[-.][A-Za-z0-9]+)*)", re.IGNORECASE)
+_CAPTION_UNITS_SQL = text(
+    "SELECT chunks.id, chunks.evidence_unit_id, chunks.evidence_version_id, chunks.text, evidence_units.locator_json "
+    "FROM chunks JOIN evidence_units ON evidence_units.id = chunks.evidence_unit_id WHERE chunks.id IN :ids"
+).bindparams(bindparam("ids", expanding=True))
+_UNIT_TABLE_CHUNKS_SQL = text(
+    "SELECT id, text FROM chunks WHERE evidence_unit_id = :unit AND evidence_version_id = :version ORDER BY ordinal"
+)
+
+
+def expand_table_captions(
+    engine: Engine,
+    ranked: list[RankedChunk],
+    question: str,
+    top_k: int,
+    scope_version_ids: list[str] | None = None,
+) -> list[RankedChunk]:
+    """Bring in the table a retrieved caption names (flag `pdf_table_caption_context`).
+
+    When a retrieved chunk holds only a table's printed caption (no table rows) and the question names that table
+    ("Table I-A"), the table-row chunks of the SAME evidence unit are added right after it (at most
+    `_MAX_TABLE_CHUNKS_PER_CAPTION` per caption, `_MAX_TABLE_CHUNKS_ADDED` in all), and the list is cut back to
+    `top_k` by dropping the lowest-ranked other chunks (never the caption or the added rows). Chunks come from the caption's own evidence version (already in
+    scope when it was retrieved), are checked for an active source and a ready version, and keep their own ids, so
+    nothing about scope or citations changes. Nothing is added when no caption chunk is retrieved, when the question
+    does not name its table, or when the caption chunk already carries rows.
+    """
+    if not ranked or engine is None or not question:
+        return ranked
+    with engine.connect() as conn:
+        rows = conn.execute(_CAPTION_UNITS_SQL, {"ids": [rc.chunk_id for rc in ranked]}).fetchall()
+    info = {row[0]: row for row in rows}
+    present = {rc.chunk_id for rc in ranked}
+    out: list[RankedChunk] = []
+    added = 0
+    keep: set[str] = set()  # expanded caption chunks and the table chunks added after them
+    for rc in ranked:
+        out.append(rc)
+        row = info.get(rc.chunk_id)
+        if row is None or added >= _MAX_TABLE_CHUNKS_ADDED or any(line.startswith("|") for line in row[3].split("\n")):
+            continue
+        try:
+            context = json.loads(row[4] or "{}").get("context") or []
+        except (ValueError, AttributeError):
+            continue
+        ident = next((m.group(1) for m in (_CAPTION_ID.match(str(c)) for c in context) if m), None)
+        named = rf"(?<![\w-])(?:Table|Schedule|Exhibit)\s+{re.escape(ident)}(?![\w-])" if ident else None
+        # The question names the table AND this chunk is the one that prints its caption (not a footnote of the unit).
+        if not named or not re.search(named, question, re.IGNORECASE) or not re.search(named, row[3], re.IGNORECASE):
+            continue
+        if scope_version_ids is not None and row[2] not in scope_version_ids:
+            continue
+        with engine.connect() as conn:
+            siblings = conn.execute(_UNIT_TABLE_CHUNKS_SQL, {"unit": row[1], "version": row[2]}).fetchall()
+        wanted = [
+            cid for cid, body in siblings
+            if cid not in present and any(line.startswith("|") for line in body.split("\n"))
+        ][:_MAX_TABLE_CHUNKS_PER_CAPTION]
+        for cid in _filter_active_and_current(engine, wanted)[: _MAX_TABLE_CHUNKS_ADDED - added]:
+            out.append(RankedChunk(chunk_id=cid, score=rc.score))
+            present.add(cid)
+            keep.update((cid, rc.chunk_id))
+            added += 1
+    if not added:
+        return ranked
+    while len(out) > top_k:  # the lowest-ranked other chunks make room
+        drop = next((i for i in range(len(out) - 1, -1, -1) if out[i].chunk_id not in keep), None)
+        if drop is None:
+            break
+        out.pop(drop)
+    return out

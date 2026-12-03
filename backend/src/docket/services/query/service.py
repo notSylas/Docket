@@ -118,7 +118,7 @@ from docket.infra.evidence.workbook_reader import WorkbookReader
 from docket.infra.parsing.tokens import get_token_counter
 from docket.services.documents import identity_first, kag as kag_graph, routing
 from docket.services.documents.layer import flag as flag_on
-from docket.infra.retrieval.hybrid import hybrid_search
+from docket.infra.retrieval.hybrid import expand_table_captions, hybrid_search
 from docket.infra.retrieval.id_followup import followup_chunk_ids
 from docket.infra.retrieval.resolver import ChunkNotFoundError, EvidenceResolver, ResolvedEvidence
 
@@ -1869,6 +1869,12 @@ class QueryService:
         return layer if (layer.routing_on or layer.lookup_on or layer.family_on or layer.identity_on) else None
 
     def _hybrid(self, question: str, standalone: str | None, scope_ids: list[str] | None, top_k: int | None = None):
+        ranked = self._hybrid_ranked(question, standalone, scope_ids, top_k)
+        if self._settings.pdf_table_caption_context:
+            ranked = expand_table_captions(self._engine, ranked, question, top_k or self._top_k, scope_ids)
+        return ranked
+
+    def _hybrid_ranked(self, question: str, standalone: str | None, scope_ids: list[str] | None, top_k: int | None = None):
         return hybrid_search(
             engine=self._engine,
             table=self._table,

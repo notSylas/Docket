@@ -341,3 +341,49 @@ def test_damaged_year_row_prose_question_reaches_the_model_and_table_question_do
     assert len(gateway.generate_calls) == 1 and result.answer.startswith("It said little")
     result, gateway, _ = ask("In the table, what was the margin for 2024?", [], text=YEARS_DAMAGED, years_need_table=True)
     assert gateway.generate_calls == [] and "can't give reliable values for 2024" in result.answer
+
+
+# -- a year never names a column-heading row, even when the question names its table ---------------------------------
+
+SERIES_Q = "How many institutions failed in 2019 according to Table I-A?"
+
+
+def test_a_year_in_a_column_heading_row_is_not_a_named_row_when_the_flag_is_on():
+    chunks = [_chunk("|  | 2023 | 2022 | 2021 | 2020 | 2019 |\n|---|---|---|---|---|---|\n" + "\n".join(
+        f"| Measure {n} | {n}.1 | {n}.2 | {n}.3 | {n}.4 | {n}.5 |" for n in range(1, 9)))]
+    assert table_rows.named_rows(SERIES_Q, chunks).rows  # default: the heading row is named by "2019" (the false refusal)
+    assert not table_rows.named_rows(SERIES_Q, chunks, years_need_table=True).rows
+
+
+def test_heading_row_with_dated_labels_is_not_named():
+    text = ("| (dollar figures) | Dec. 31 2023 | Dec. 31 2023 | Dec. 31 2022 |\n|---|---|---|---|\n"
+            + "\n".join(f"| Item {n} | {n}.1 | {n}.2 | {n}.3 |" for n in range(1, 8)))
+    q = "What was the amount at the end of 2023 in Table II-A?"
+    default = table_rows.named_rows(q, [_chunk(text)])
+    assert default.rows or default.damaged  # default: the heading row is named (and refused as "read badly")
+    flagged = table_rows.named_rows(q, [_chunk(text)], years_need_table=True)
+    assert not flagged.rows and not flagged.damaged
+
+
+def test_a_row_labelled_by_its_year_is_still_named_for_a_table_question():
+    chunks = [_chunk(YEARS)]
+    assert table_rows.named_rows(TABLE_Q, chunks, years_need_table=True).rows
+    assert table_rows.named_rows("What is on the 2021 row?", chunks, years_need_table=True).rows
+
+
+def test_a_damaged_row_named_by_identifier_is_still_refused_with_year_headings():
+    heading = "| Ref | 2023 | 2022 | 2021 |\n|---|---|---|---|\n"
+    rows = "\n".join(f"| N-20{n}0 | {n}.1 | {n}.2 | {n}.3 |" for n in range(10, 17))
+    text = heading + rows + "\n| N-2099 | 5.1 5.2 | 7.2 | 8.3 |"
+    named = table_rows.named_rows("In the table, what is N-2099 for 2022?", [_chunk(text)], years_need_table=True)
+    assert named.damaged and not named.rows
+
+
+def test_a_heading_row_with_two_years_fused_in_one_cell_is_not_named():
+    text = ("|  | 2022 2020 | 9.34 10.17 | Note |\n|---|---|---|---|\n"
+            + "\n".join(f"| Item {n} | {n}.1 | {n}.2 | {n}.3 |" for n in range(1, 8)))
+    q = "What was the return on equity in 2020 in Table I-A?"
+    default = table_rows.named_rows(q, [_chunk(text)])
+    assert default.rows or default.damaged  # default: the heading row is named (and refused as "read badly")
+    flagged = table_rows.named_rows(q, [_chunk(text)], years_need_table=True)
+    assert not flagged.rows and not flagged.damaged
