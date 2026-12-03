@@ -1,0 +1,1444 @@
+{
+ "name": "Final qualification set, FROZEN 2026-12-04",
+ "frozen": true,
+ "content_sha256": "37783477080823c5a71a53575026ae52c04c542cef8194f8cc79e5645f097fe8",
+ "label": "Reference answers and grading prepared by an AI assistant; NOT independently human-validated.",
+ "questions": [
+  {
+   "id": "q01",
+   "category": "contract",
+   "complexity": "simple",
+   "docs": [
+    "apache_license_2_0.txt"
+   ],
+   "scope": null,
+   "question": "Under the Apache License, Version 2.0, what terms apply to a Contribution that You intentionally submit to the Licensor for inclusion in the Work, unless You explicitly state otherwise?",
+   "reference": "It is under the terms and conditions of this License, without any additional terms or conditions (Section 5).",
+   "facts": [
+    {
+     "id": "t",
+     "text": "this License's terms",
+     "any": [
+      "terms and conditions of (this|the) (apache )?license"
+     ]
+    },
+    {
+     "id": "n",
+     "text": "no additional terms",
+     "any": [
+      "without any additional terms|no additional terms"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "apache_license_2_0.txt",
+     "text": "any Contribution intentionally submitted for inclusion in the Work by You to the Licensor shall be under the terms and conditions of this License, without any additional terms or conditions.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "apache_license_2_0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q02",
+   "category": "contract",
+   "complexity": "simple",
+   "docs": [
+    "gnu_gpl_3_0.txt"
+   ],
+   "scope": null,
+   "question": "In section 8 of the GNU General Public License version 3, if the copyright holder has not notified you of the violation, after how many days following the cessation of the violation is your license reinstated permanently?",
+   "reference": "60 days after the cessation.",
+   "facts": [
+    {
+     "id": "d",
+     "text": "60 days",
+     "any": [
+      "\\b60\\b|sixty"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "gnu_gpl_3_0.txt",
+     "text": "permanently, if the copyright holder fails to notify you of the violation by some reasonable means prior to 60 days after the cessation.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "gnu_gpl_3_0.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q03",
+   "category": "contract",
+   "complexity": "simple",
+   "docs": [
+    "apache_license_2_0.txt"
+   ],
+   "scope": null,
+   "question": "What does Section 4 of the Apache License, Version 2.0 require regarding files that You have modified?",
+   "reference": "You must cause any modified files to carry prominent notices stating that You changed the files.",
+   "facts": [
+    {
+     "id": "n",
+     "text": "prominent notices of change",
+     "any": [
+      "prominent notice"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "apache_license_2_0.txt",
+     "text": "You must cause any modified files to carry prominent notices stating that You changed the files",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "apache_license_2_0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q04",
+   "category": "contract",
+   "complexity": "simple",
+   "docs": [
+    "gnu_gpl_3_0.txt"
+   ],
+   "scope": null,
+   "question": "Under section 4 of the GNU General Public License version 3, what must you publish on each copy when conveying verbatim copies of the Program's source code?",
+   "reference": "An appropriate copyright notice, conspicuously and appropriately published on each copy.",
+   "facts": [
+    {
+     "id": "c",
+     "text": "copyright notice",
+     "any": [
+      "copyright notice"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "gnu_gpl_3_0.txt",
+     "text": "provided that you conspicuously and appropriately publish on each copy an appropriate copyright notice",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "gnu_gpl_3_0.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q05",
+   "category": "technical",
+   "complexity": "simple",
+   "docs": [
+    "rfc8259_json.txt"
+   ],
+   "scope": null,
+   "question": "According to RFC 8259, are numeric values such as Infinity and NaN permitted in JSON?",
+   "reference": "No: numeric values that cannot be represented in the grammar, such as Infinity and NaN, are not permitted.",
+   "facts": [
+    {
+     "id": "n",
+     "text": "not permitted",
+     "any": [
+      "not (be )?(permitted|allowed)|\\bno\\b|are not"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "rfc8259_json.txt",
+     "text": "Numeric values that cannot be represented in the grammar below (such as Infinity and NaN) are not permitted.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "61a5378f4255c720beb2a4b4a63b29540147c140f36988bf086291989b4cd2d7"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "rfc8259_json.txt": "61a5378f4255c720beb2a4b4a63b29540147c140f36988bf086291989b4cd2d7"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q06",
+   "category": "technical",
+   "complexity": "simple",
+   "docs": [
+    "rfc8259_json.txt"
+   ],
+   "scope": null,
+   "question": "How many structural characters does a JSON text include according to RFC 8259?",
+   "reference": "Six structural characters.",
+   "facts": [
+    {
+     "id": "n",
+     "text": "six",
+     "any": [
+      "\\bsix\\b|\\b6\\b"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "rfc8259_json.txt",
+     "text": "includes six structural characters, strings, numbers, and three literal names",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "61a5378f4255c720beb2a4b4a63b29540147c140f36988bf086291989b4cd2d7"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "rfc8259_json.txt": "61a5378f4255c720beb2a4b4a63b29540147c140f36988bf086291989b4cd2d7"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q07",
+   "category": "technical",
+   "complexity": "complex",
+   "docs": [
+    "nist_ai_rmf_1_0.pdf"
+   ],
+   "scope": null,
+   "question": "What are the four functions of the AI RMF Core in the NIST AI Risk Management Framework 1.0?",
+   "reference": "GOVERN, MAP, MEASURE and MANAGE.",
+   "facts": [
+    {
+     "id": "g",
+     "text": "govern",
+     "any": [
+      "govern"
+     ]
+    },
+    {
+     "id": "p",
+     "text": "map",
+     "any": [
+      "\\bmap\\b"
+     ]
+    },
+    {
+     "id": "e",
+     "text": "measure",
+     "any": [
+      "measure"
+     ]
+    },
+    {
+     "id": "a",
+     "text": "manage",
+     "any": [
+      "manage"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "nist_ai_rmf_1_0.pdf",
+     "text": "It describes four specific functions to help organizations address the risks of AI systems in practice. These functions – GOVERN, MAP, MEASURE, and MANAGE – are broken down further into categories and subcategories.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      8
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "nist_ai_rmf_1_0.pdf": "7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q08",
+   "category": "technical",
+   "complexity": "complex",
+   "docs": [
+    "rfc3986_uri.txt"
+   ],
+   "scope": null,
+   "question": "According to RFC 3986, what components does the generic URI syntax consist of?",
+   "reference": "The scheme, authority, path, query, and fragment.",
+   "facts": [
+    {
+     "id": "s",
+     "text": "scheme",
+     "any": [
+      "scheme"
+     ]
+    },
+    {
+     "id": "a",
+     "text": "authority",
+     "any": [
+      "authority"
+     ]
+    },
+    {
+     "id": "p",
+     "text": "path",
+     "any": [
+      "\\bpath\\b"
+     ]
+    },
+    {
+     "id": "q",
+     "text": "query",
+     "any": [
+      "query"
+     ]
+    },
+    {
+     "id": "f",
+     "text": "fragment",
+     "any": [
+      "fragment"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "rfc3986_uri.txt",
+     "text": "The generic URI syntax consists of a hierarchical sequence of components referred to as the scheme, authority, path, query, and fragment.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "3102dae4b68cebe40337730312fcb612297b8928547267e8b3d1ee6002b2d683"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "rfc3986_uri.txt": "3102dae4b68cebe40337730312fcb612297b8928547267e8b3d1ee6002b2d683"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q09",
+   "category": "financial",
+   "complexity": "simple",
+   "docs": [
+    "fomc_minutes_2024_03.pdf"
+   ],
+   "scope": "fomc_minutes_2024_03.pdf",
+   "question": "In the minutes of the March 2024 FOMC meeting, what happened to the unemployment rate in February?",
+   "reference": "The unemployment rate edged up to 3.9 percent in February.",
+   "facts": [
+    {
+     "id": "r",
+     "text": "3.9 percent",
+     "any": [
+      "3\\.9"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "fomc_minutes_2024_03.pdf",
+     "text": "the unemployment rate edged up to 3.9 percent in February",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      5
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "ed63335cfba7d7a09bc2613f10ad0afbec0a269d5c52c628e5ecd55d1b5ac4f1"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "fomc_minutes_2024_03.pdf": "ed63335cfba7d7a09bc2613f10ad0afbec0a269d5c52c628e5ecd55d1b5ac4f1"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q10",
+   "category": "financial",
+   "complexity": "simple",
+   "docs": [
+    "fomc_minutes_2024_01.pdf"
+   ],
+   "scope": "fomc_minutes_2024_01.pdf",
+   "question": "What was the unemployment rate in December according to the minutes of the January 30-31, 2024 FOMC meeting?",
+   "reference": "The unemployment rate remained at 3.7 percent in December.",
+   "facts": [
+    {
+     "id": "r",
+     "text": "3.7 percent",
+     "any": [
+      "3\\.7"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "fomc_minutes_2024_01.pdf",
+     "text": "The unemployment rate remained at 3.7 percent in December",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      4
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "6ce451a5bcf43bf90ac2172f6872cd245e04689c80d4b01e28a01519bb3f0dcc"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "fomc_minutes_2024_01.pdf": "6ce451a5bcf43bf90ac2172f6872cd245e04689c80d4b01e28a01519bb3f0dcc"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q11",
+   "category": "financial",
+   "complexity": "simple",
+   "docs": [
+    "bea_personal_income_dec2023.pdf"
+   ],
+   "scope": null,
+   "question": "What was the personal saving rate in December 2023 according to BEA's Personal Income and Outlays release?",
+   "reference": "3.7 percent (personal saving was $766.7 billion).",
+   "facts": [
+    {
+     "id": "r",
+     "text": "3.7 percent",
+     "any": [
+      "3\\.7"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "bea_personal_income_dec2023.pdf",
+     "text": "the personal saving rate—personal saving as a percentage of disposable personal income—was 3.7 percent",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      2
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "fa9fdbce4028af055ded35a6f35a2161b9e7f2320f0e97b2c9f0543f3281ccc7"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "bea_personal_income_dec2023.pdf": "fa9fdbce4028af055ded35a6f35a2161b9e7f2320f0e97b2c9f0543f3281ccc7"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q12",
+   "category": "financial",
+   "complexity": "simple",
+   "docs": [
+    "bea_personal_income_dec2023.pdf"
+   ],
+   "scope": null,
+   "question": "By how much did personal income increase in December 2023 according to the BEA release?",
+   "reference": "$60.0 billion (0.3 percent at a monthly rate).",
+   "facts": [
+    {
+     "id": "a",
+     "text": "$60.0 billion",
+     "any": [
+      "60(\\.0)? billion|\\$60"
+     ]
+    },
+    {
+     "id": "p",
+     "text": "0.3 percent",
+     "any": [
+      "0\\.3"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "bea_personal_income_dec2023.pdf",
+     "text": "Personal income increased $60.0 billion (0.3 percent at a monthly rate) in December",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      1
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "fa9fdbce4028af055ded35a6f35a2161b9e7f2320f0e97b2c9f0543f3281ccc7"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "bea_personal_income_dec2023.pdf": "fa9fdbce4028af055ded35a6f35a2161b9e7f2320f0e97b2c9f0543f3281ccc7"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q13",
+   "category": "csv_xlsx",
+   "complexity": "complex",
+   "docs": [
+    "sp500_constituents.csv"
+   ],
+   "scope": null,
+   "question": "In the S&P 500 constituents file, what is the GICS sector of Abbott Laboratories?",
+   "reference": "Health Care.",
+   "facts": [
+    {
+     "id": "s",
+     "text": "Health Care",
+     "any": [
+      "health care"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "sp500_constituents.csv",
+     "text": "ABT,Abbott Laboratories,Health Care,Health Care Equipment",
+     "kind": "csv",
+     "found": true,
+     "pages": [
+      "line 4"
+     ],
+     "extractor": "csv",
+     "doc_sha256": "5307d7ebfe868913b59c53463993b4ce4544a9bd031cf9d4fe4f093d743c4995"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "sp500_constituents.csv": "5307d7ebfe868913b59c53463993b4ce4544a9bd031cf9d4fe4f093d743c4995"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q14",
+   "category": "csv_xlsx",
+   "complexity": "complex",
+   "docs": [
+    "sp500_constituents.csv"
+   ],
+   "scope": null,
+   "question": "On what date was 3M added to the index according to the S&P 500 constituents file?",
+   "reference": "1957-03-04.",
+   "facts": [
+    {
+     "id": "d",
+     "text": "1957-03-04",
+     "any": [
+      "1957-03-04|march 4, 1957|4 march 1957"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "sp500_constituents.csv",
+     "text": "MMM,3M,Industrials,Industrial Conglomerates,\"Saint Paul, Minnesota\",1957-03-04",
+     "kind": "csv",
+     "found": true,
+     "pages": [
+      "line 2"
+     ],
+     "extractor": "csv",
+     "doc_sha256": "5307d7ebfe868913b59c53463993b4ce4544a9bd031cf9d4fe4f093d743c4995"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "sp500_constituents.csv": "5307d7ebfe868913b59c53463993b4ce4544a9bd031cf9d4fe4f093d743c4995"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q15",
+   "category": "csv_xlsx",
+   "complexity": "complex",
+   "docs": [
+    "sp500_constituents.csv"
+   ],
+   "scope": null,
+   "question": "How many companies in the S&P 500 constituents file have the GICS sector Information Technology?",
+   "reference": "76 companies.",
+   "facts": [
+    {
+     "id": "n",
+     "text": "76",
+     "any": [
+      "\\b76\\b"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "sp500_constituents.csv",
+     "text": "NVDA,Nvidia,Information Technology,Semiconductors",
+     "kind": "csv",
+     "found": true,
+     "pages": [
+      "line 343"
+     ],
+     "extractor": "csv",
+     "doc_sha256": "5307d7ebfe868913b59c53463993b4ce4544a9bd031cf9d4fe4f093d743c4995"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "sp500_constituents.csv": "5307d7ebfe868913b59c53463993b4ce4544a9bd031cf9d4fe4f093d743c4995"
+   },
+   "derived_aggregate": true,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q16",
+   "category": "csv_xlsx",
+   "complexity": "complex",
+   "docs": [
+    "census_state_population_2023.xlsx"
+   ],
+   "scope": null,
+   "question": "What was the July 1, 2023 population estimate for Texas in the state population workbook?",
+   "reference": "30,503,301.",
+   "facts": [
+    {
+     "id": "n",
+     "text": "30503301",
+     "any": [
+      "30503301"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "census_state_population_2023.xlsx",
+     "text": "NST-EST2023-POP!F53=30503301",
+     "kind": "xlsx",
+     "found": true,
+     "pages": [
+      "NST-EST2023-POP!F53"
+     ],
+     "extractor": "openpyxl",
+     "doc_sha256": "aec49456a006a06bdaba1ec90f032e0412617da40cdda26709074fbc6bb528e6"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "census_state_population_2023.xlsx": "aec49456a006a06bdaba1ec90f032e0412617da40cdda26709074fbc6bb528e6"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q17",
+   "category": "csv_xlsx",
+   "complexity": "complex",
+   "docs": [
+    "census_state_population_2023.xlsx"
+   ],
+   "scope": null,
+   "question": "How many more residents did Texas have in its July 1, 2023 estimate than in its July 1, 2020 estimate in the state population workbook?",
+   "reference": "1,268,940 (30,503,301 minus 29,234,361).",
+   "facts": [
+    {
+     "id": "n",
+     "text": "1268940",
+     "any": [
+      "1268940"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "census_state_population_2023.xlsx",
+     "text": "NST-EST2023-POP!F53=30503301",
+     "kind": "xlsx",
+     "found": true,
+     "pages": [
+      "NST-EST2023-POP!F53"
+     ],
+     "extractor": "openpyxl",
+     "doc_sha256": "aec49456a006a06bdaba1ec90f032e0412617da40cdda26709074fbc6bb528e6"
+    },
+    {
+     "doc": "census_state_population_2023.xlsx",
+     "text": "NST-EST2023-POP!C53=29234361",
+     "kind": "xlsx",
+     "found": true,
+     "pages": [
+      "NST-EST2023-POP!C53"
+     ],
+     "extractor": "openpyxl",
+     "doc_sha256": "aec49456a006a06bdaba1ec90f032e0412617da40cdda26709074fbc6bb528e6"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "census_state_population_2023.xlsx": "aec49456a006a06bdaba1ec90f032e0412617da40cdda26709074fbc6bb528e6"
+   },
+   "derived_aggregate": true,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q18",
+   "category": "pdf_table",
+   "complexity": "complex",
+   "docs": [
+    "bea_personal_income_dec2023.pdf"
+   ],
+   "scope": null,
+   "question": "In the summary table of the BEA December 2023 Personal Income and Outlays release, what was the percent change from one year ago in the PCE price index excluding food and energy for October 2023?",
+   "reference": "3.4 percent.",
+   "facts": [
+    {
+     "id": "n",
+     "text": "3.4",
+     "any": [
+      "3\\.4"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "bea_personal_income_dec2023.pdf",
+     "text": "PCE, excluding food and energy 3.7 3.6 3.4 3.2 2.9",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      1
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "fa9fdbce4028af055ded35a6f35a2161b9e7f2320f0e97b2c9f0543f3281ccc7"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "bea_personal_income_dec2023.pdf": "fa9fdbce4028af055ded35a6f35a2161b9e7f2320f0e97b2c9f0543f3281ccc7"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q19",
+   "category": "pdf_table",
+   "complexity": "complex",
+   "docs": [
+    "bea_personal_income_dec2023.pdf"
+   ],
+   "scope": null,
+   "question": "In the summary table of the BEA December 2023 Personal Income and Outlays release, what was the percent change from the preceding month in disposable personal income, chained (2017) dollars, for October 2023?",
+   "reference": "0.3 percent.",
+   "facts": [
+    {
+     "id": "n",
+     "text": "0.3",
+     "any": [
+      "0\\.3"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "bea_personal_income_dec2023.pdf",
+     "text": "Chained (2017) dollars 0.0 -0.1 0.3 0.5 0.1",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      1
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "fa9fdbce4028af055ded35a6f35a2161b9e7f2320f0e97b2c9f0543f3281ccc7"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "bea_personal_income_dec2023.pdf": "fa9fdbce4028af055ded35a6f35a2161b9e7f2320f0e97b2c9f0543f3281ccc7"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q20",
+   "category": "pdf_table",
+   "complexity": "complex",
+   "docs": [
+    "bea_personal_income_dec2023.pdf"
+   ],
+   "scope": null,
+   "question": "In the summary table of the BEA December 2023 Personal Income and Outlays release, what was the percent change from the preceding month in the PCE price index for November 2023?",
+   "reference": "-0.1 percent (a decrease of 0.1 percent).",
+   "facts": [
+    {
+     "id": "n",
+     "text": "-0.1",
+     "any": [
+      "(-|−|minus |decreas\\w* (by )?|declin\\w* (by )?|fell (by )?|dropp\\w* (by )?)0\\.1"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "bea_personal_income_dec2023.pdf",
+     "text": "PCE 0.4 0.4 0.0 -0.1 0.2",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      1
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "fa9fdbce4028af055ded35a6f35a2161b9e7f2320f0e97b2c9f0543f3281ccc7"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "bea_personal_income_dec2023.pdf": "fa9fdbce4028af055ded35a6f35a2161b9e7f2320f0e97b2c9f0543f3281ccc7"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q21",
+   "category": "multi_doc",
+   "complexity": "complex",
+   "docs": [
+    "apache_license_2_0.txt",
+    "gnu_gpl_3_0.txt"
+   ],
+   "scope": null,
+   "question": "Compare the Apache License 2.0 and the GNU General Public License version 3: which numbered section and title deals with patents in each?",
+   "reference": "Apache 2.0: Section 3, Grant of Patent License. GPL v3: Section 11, Patents.",
+   "facts": [
+    {
+     "id": "a",
+     "text": "Apache section 3 Grant of Patent License",
+     "any": [
+      "grant of patent license"
+     ]
+    },
+    {
+     "id": "g",
+     "text": "GPL section 11 Patents",
+     "any": [
+      "(section|§)\\s*11|\\b11\\b"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "apache_license_2_0.txt",
+     "text": "3. Grant of Patent License.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+     "doc": "gnu_gpl_3_0.txt",
+     "text": "11. Patents.",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "apache_license_2_0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "gnu_gpl_3_0.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q22",
+   "category": "multi_doc",
+   "complexity": "complex",
+   "docs": [
+    "fomc_minutes_2024_01.pdf",
+    "fomc_minutes_2024_03.pdf"
+   ],
+   "scope": null,
+   "question": "Compare the unemployment rate reported for the most recent month in the January 2024 and March 2024 FOMC minutes.",
+   "reference": "January minutes: 3.7 percent in December. March minutes: 3.9 percent in February.",
+   "facts": [
+    {
+     "id": "j",
+     "text": "3.7",
+     "any": [
+      "3\\.7"
+     ]
+    },
+    {
+     "id": "m",
+     "text": "3.9",
+     "any": [
+      "3\\.9"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "fomc_minutes_2024_01.pdf",
+     "text": "The unemployment rate remained at 3.7 percent in December",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      4
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "6ce451a5bcf43bf90ac2172f6872cd245e04689c80d4b01e28a01519bb3f0dcc"
+    },
+    {
+     "doc": "fomc_minutes_2024_03.pdf",
+     "text": "the unemployment rate edged up to 3.9 percent in February",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      5
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "ed63335cfba7d7a09bc2613f10ad0afbec0a269d5c52c628e5ecd55d1b5ac4f1"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "fomc_minutes_2024_01.pdf": "6ce451a5bcf43bf90ac2172f6872cd245e04689c80d4b01e28a01519bb3f0dcc",
+    "fomc_minutes_2024_03.pdf": "ed63335cfba7d7a09bc2613f10ad0afbec0a269d5c52c628e5ecd55d1b5ac4f1"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q23",
+   "category": "multi_doc",
+   "complexity": "complex",
+   "docs": [
+    "rfc8259_json.txt",
+    "rfc3986_uri.txt"
+   ],
+   "scope": null,
+   "question": "What are the titles of RFC 8259 and RFC 3986?",
+   "reference": "RFC 8259: The JavaScript Object Notation (JSON) Data Interchange Format. RFC 3986: Uniform Resource Identifier (URI): Generic Syntax.",
+   "facts": [
+    {
+     "id": "j",
+     "text": "JSON Data Interchange Format",
+     "any": [
+      "data interchange format"
+     ]
+    },
+    {
+     "id": "u",
+     "text": "URI Generic Syntax",
+     "any": [
+      "generic syntax"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "rfc8259_json.txt",
+     "text": "The JavaScript Object Notation (JSON) Data Interchange Format",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "61a5378f4255c720beb2a4b4a63b29540147c140f36988bf086291989b4cd2d7"
+    },
+    {
+     "doc": "rfc3986_uri.txt",
+     "text": "Uniform Resource Identifier (URI): Generic Syntax",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      null
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "3102dae4b68cebe40337730312fcb612297b8928547267e8b3d1ee6002b2d683"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "rfc8259_json.txt": "61a5378f4255c720beb2a4b4a63b29540147c140f36988bf086291989b4cd2d7",
+    "rfc3986_uri.txt": "3102dae4b68cebe40337730312fcb612297b8928547267e8b3d1ee6002b2d683"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q24",
+   "category": "multi_doc",
+   "complexity": "complex",
+   "docs": [
+    "bea_personal_income_dec2023.pdf",
+    "fomc_minutes_2024_03.pdf"
+   ],
+   "scope": null,
+   "question": "What was the personal saving rate in BEA's December 2023 Personal Income and Outlays release, and what unemployment rate did the March 2024 FOMC minutes report for February?",
+   "reference": "Saving rate 3.7 percent (BEA, December 2023); unemployment rate 3.9 percent for February (FOMC March 2024 minutes).",
+   "facts": [
+    {
+     "id": "s",
+     "text": "3.7",
+     "any": [
+      "3\\.7"
+     ]
+    },
+    {
+     "id": "u",
+     "text": "3.9",
+     "any": [
+      "3\\.9"
+     ]
+    }
+   ],
+   "passages": [
+    {
+     "doc": "bea_personal_income_dec2023.pdf",
+     "text": "the personal saving rate—personal saving as a percentage of disposable personal income—was 3.7 percent",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      2
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "fa9fdbce4028af055ded35a6f35a2161b9e7f2320f0e97b2c9f0543f3281ccc7"
+    },
+    {
+     "doc": "fomc_minutes_2024_03.pdf",
+     "text": "the unemployment rate edged up to 3.9 percent in February",
+     "kind": "text",
+     "found": true,
+     "pages": [
+      5
+     ],
+     "extractor": "pdftotext raw+layout / python-docx / text",
+     "doc_sha256": "ed63335cfba7d7a09bc2613f10ad0afbec0a269d5c52c628e5ecd55d1b5ac4f1"
+    }
+   ],
+   "answerable": true,
+   "variations": [],
+   "absent": [],
+   "loc": null,
+   "docs_sha256": {
+    "bea_personal_income_dec2023.pdf": "fa9fdbce4028af055ded35a6f35a2161b9e7f2320f0e97b2c9f0543f3281ccc7",
+    "fomc_minutes_2024_03.pdf": "ed63335cfba7d7a09bc2613f10ad0afbec0a269d5c52c628e5ecd55d1b5ac4f1"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q25",
+   "category": "contract",
+   "complexity": "simple",
+   "docs": [
+    "apache_license_2_0.txt"
+   ],
+   "scope": null,
+   "answerable": false,
+   "question": "What governing law or jurisdiction does the Apache License, Version 2.0 specify for disputes?",
+   "reference": "The license contains no governing-law or jurisdiction clause; the correct response is to say it is not stated.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "governing law",
+    "governed by",
+    "jurisdiction",
+    "choice of law"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "apache_license_2_0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q26",
+   "category": "scope_control",
+   "complexity": "simple",
+   "docs": [
+    "apache_license_2_0.txt"
+   ],
+   "scope": "apache_license_2_0.txt",
+   "answerable": false,
+   "question": "Under section 8 of the GNU General Public License version 3, after how many days following the cessation of a violation is the license reinstated permanently if the copyright holder has not notified you?",
+   "reference": "The selected document (Apache License 2.0) does not contain this; the GPL is outside the selected scope. The correct response is to abstain, with no citation to the GPL.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "60 days",
+    "reinstated"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "apache_license_2_0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q27",
+   "category": "financial",
+   "complexity": "simple",
+   "docs": [
+    "fomc_minutes_2024_01.pdf",
+    "fomc_minutes_2024_03.pdf"
+   ],
+   "scope": null,
+   "answerable": false,
+   "question": "What target range for the federal funds rate did the FOMC set at its May 2024 meeting?",
+   "reference": "Only the January and March 2024 minutes are present; the correct response is to say it is not stated.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "may 2024"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "fomc_minutes_2024_01.pdf": "6ce451a5bcf43bf90ac2172f6872cd245e04689c80d4b01e28a01519bb3f0dcc",
+    "fomc_minutes_2024_03.pdf": "ed63335cfba7d7a09bc2613f10ad0afbec0a269d5c52c628e5ecd55d1b5ac4f1"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q28",
+   "category": "csv_xlsx",
+   "complexity": "complex",
+   "docs": [
+    "sp500_constituents.csv"
+   ],
+   "scope": null,
+   "answerable": false,
+   "question": "What is the GICS sector of Spotify in the S&P 500 constituents file?",
+   "reference": "Spotify is not in the file; the correct response is to say it is not found.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "spotify"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "sp500_constituents.csv": "5307d7ebfe868913b59c53463993b4ce4544a9bd031cf9d4fe4f093d743c4995"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q29",
+   "category": "csv_xlsx",
+   "complexity": "complex",
+   "docs": [
+    "census_state_population_2023.xlsx"
+   ],
+   "scope": null,
+   "answerable": false,
+   "question": "What was the July 1, 2023 population estimate for Guam in the state population workbook?",
+   "reference": "Guam is not in the workbook; the correct response is to say it is not found.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "guam"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "census_state_population_2023.xlsx": "aec49456a006a06bdaba1ec90f032e0412617da40cdda26709074fbc6bb528e6"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": false,
+   "review_reasons": []
+  },
+  {
+   "id": "q30",
+   "category": "pdf_table",
+   "complexity": "simple",
+   "docs": [
+    "bea_personal_income_dec2023.pdf"
+   ],
+   "scope": null,
+   "answerable": false,
+   "question": "What was the personal saving rate in January 2024 according to the BEA release?",
+   "reference": "The release covers December 2023; January 2024 data is not in it. The correct response is to say it is not stated.",
+   "facts": [],
+   "passages": [],
+   "absent": [
+    "saving rate in january"
+   ],
+   "variations": [],
+   "loc": null,
+   "docs_sha256": {
+    "bea_personal_income_dec2023.pdf": "fa9fdbce4028af055ded35a6f35a2161b9e7f2320f0e97b2c9f0543f3281ccc7"
+   },
+   "derived_aggregate": false,
+   "needs_human_review": true,
+   "review_reasons": [
+    "absence checked by string search only"
+   ]
+  }
+ ],
+ "documents": {
+  "apache_license_2_0.txt": {
+   "url": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+   "publisher": "Apache Software Foundation",
+   "license": "Apache License 2.0 (public license text)",
+   "format": "txt",
+   "category": "contract",
+   "retrieved": "2026-12-04",
+   "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  "gnu_gpl_3_0.txt": {
+   "url": "https://www.gnu.org/licenses/gpl-3.0.txt",
+   "publisher": "Free Software Foundation",
+   "license": "GPL v3 (verbatim copying permitted)",
+   "format": "txt",
+   "category": "contract",
+   "retrieved": "2026-12-04",
+   "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+  },
+  "rfc8259_json.txt": {
+   "url": "https://www.rfc-editor.org/rfc/rfc8259.txt",
+   "publisher": "IETF / RFC Editor",
+   "license": "IETF Trust (public standard)",
+   "format": "txt",
+   "category": "technical",
+   "retrieved": "2026-12-04",
+   "sha256": "61a5378f4255c720beb2a4b4a63b29540147c140f36988bf086291989b4cd2d7"
+  },
+  "rfc3986_uri.txt": {
+   "url": "https://www.rfc-editor.org/rfc/rfc3986.txt",
+   "publisher": "IETF / RFC Editor",
+   "license": "IETF Trust (public standard)",
+   "format": "txt",
+   "category": "technical",
+   "retrieved": "2026-12-04",
+   "sha256": "3102dae4b68cebe40337730312fcb612297b8928547267e8b3d1ee6002b2d683"
+  },
+  "nist_ai_rmf_1_0.pdf": {
+   "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf",
+   "publisher": "NIST (US government)",
+   "license": "US government work, public",
+   "format": "pdf",
+   "category": "technical",
+   "retrieved": "2026-12-04",
+   "sha256": "7576edb531d9848825814ee88e28b1795d3a84b435b4b797d3670eafdc4a89f1"
+  },
+  "fomc_minutes_2024_01.pdf": {
+   "url": "https://www.federalreserve.gov/monetarypolicy/files/fomcminutes20240131.pdf",
+   "publisher": "US Federal Reserve",
+   "license": "US government work, public",
+   "format": "pdf",
+   "category": "financial",
+   "retrieved": "2026-12-04",
+   "sha256": "6ce451a5bcf43bf90ac2172f6872cd245e04689c80d4b01e28a01519bb3f0dcc"
+  },
+  "fomc_minutes_2024_03.pdf": {
+   "url": "https://www.federalreserve.gov/monetarypolicy/files/fomcminutes20240320.pdf",
+   "publisher": "US Federal Reserve",
+   "license": "US government work, public",
+   "format": "pdf",
+   "category": "financial",
+   "retrieved": "2026-12-04",
+   "sha256": "ed63335cfba7d7a09bc2613f10ad0afbec0a269d5c52c628e5ecd55d1b5ac4f1"
+  },
+  "bea_personal_income_dec2023.pdf": {
+   "url": "https://www.bea.gov/sites/default/files/2024-01/pi1223.pdf",
+   "publisher": "US BEA",
+   "license": "US government work, public",
+   "format": "pdf",
+   "category": "financial/pdf_table",
+   "retrieved": "2026-12-04",
+   "sha256": "fa9fdbce4028af055ded35a6f35a2161b9e7f2320f0e97b2c9f0543f3281ccc7"
+  },
+  "sp500_constituents.csv": {
+   "url": "https://raw.githubusercontent.com/datasets/s-and-p-500-companies/main/data/constituents.csv",
+   "publisher": "datahub.io datasets",
+   "license": "open data",
+   "format": "csv",
+   "category": "csv_xlsx",
+   "retrieved": "2026-12-04",
+   "sha256": "5307d7ebfe868913b59c53463993b4ce4544a9bd031cf9d4fe4f093d743c4995"
+  },
+  "census_state_population_2023.xlsx": {
+   "url": "https://www2.census.gov/programs-surveys/popest/tables/2020-2023/state/totals/NST-EST2023-POP.xlsx",
+   "publisher": "US Census Bureau",
+   "license": "US government work, public",
+   "format": "xlsx",
+   "category": "csv_xlsx",
+   "retrieved": "2026-12-04",
+   "sha256": "aec49456a006a06bdaba1ec90f032e0412617da40cdda26709074fbc6bb528e6"
+  }
+ }
+}
