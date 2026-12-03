@@ -12,7 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-CANDIDATE = json.loads((Path(__file__).parent / "candidate.json").read_text())
+# E7_CANDIDATE_FILE selects another frozen candidate (e.g. candidate_recovery.json); unset = the historical candidate.json.
+CANDIDATE = json.loads((Path(os.environ.get("E7_CANDIDATE_FILE") or Path(__file__).parent / "candidate.json")).read_text())
 IGNORE = {"data_dir"}  # scratch location differs per run
 
 

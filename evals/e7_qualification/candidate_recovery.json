@@ -1,0 +1,82 @@
+{
+  "name": "E7 recovery candidate: unified engine + structured evidence + table query + post-E7b recovery flags, qwen3:14b think-on",
+  "frozen_on": "2026-12-03",
+  "git_commit": "0b220dff3fa02de38883a663331ff10b706c7932",
+  "git_branch_of_code": "feat/pdf-table-recovery",
+  "note": "Applied ONLY through DOCKET_* environment overrides (candidate.py with E7_CANDIDATE_FILE). Production defaults in core/config.py are unchanged. The historical candidate.json is untouched. Only the 'unified' arm is run.",
+  "settings": {
+    "gen_model": "qwen3:14b",
+    "embed_model": "qwen3-embedding:0.6b",
+    "vision_model": "qwen2.5vl:7b",
+    "answer_think": true,
+    "answer_temperature": 0.6,
+    "num_ctx": 8192,
+    "default_top_k": 12,
+    "retrieval_pool_k": 30,
+    "rewrite_model": null,
+    "compute_model": null,
+    "table_query_model": null,
+    "structured_evidence": true,
+    "table_query_enabled": true,
+    "unified_engine_enabled": true,
+    "claim_verification_shadow": false,
+    "claim_verification_semantic": false,
+    "coverage_guard_enabled": false,
+    "pdf_skip_ocr_with_text_layer": false,
+    "table_row_years_need_table": true,
+    "spreadsheet_recovery_enabled": true,
+    "pdf_table_caption_context": true,
+    "explicit_source_resolution": true
+  },
+  "env": {
+    "DOCKET_STRUCTURED_EVIDENCE": "true",
+    "DOCKET_TABLE_QUERY_ENABLED": "true",
+    "DOCKET_UNIFIED_ENGINE_ENABLED": "true",
+    "DOCKET_CLAIM_VERIFICATION_SHADOW": "false",
+    "DOCKET_CLAIM_VERIFICATION_SEMANTIC": "false",
+    "DOCKET_COVERAGE_GUARD_ENABLED": "false",
+    "DOCKET_GEN_MODEL": "qwen3:14b",
+    "DOCKET_EMBED_MODEL": "qwen3-embedding:0.6b",
+    "DOCKET_ANSWER_THINK": "true",
+    "DOCKET_ANSWER_TEMPERATURE": "0.6",
+    "DOCKET_NUM_CTX": "8192",
+    "DOCKET_TABLE_ROW_YEARS_NEED_TABLE": "true",
+    "DOCKET_SPREADSHEET_RECOVERY_ENABLED": "true",
+    "DOCKET_PDF_TABLE_CAPTION_CONTEXT": "true",
+    "DOCKET_EXPLICIT_SOURCE_RESOLUTION": "true"
+  },
+  "arms": {
+    "unified": {
+      "unified_engine_enabled": true,
+      "table_query_enabled": true
+    },
+    "default": {
+      "unified_engine_enabled": false,
+      "table_query_enabled": false
+    }
+  },
+  "context_trimming": "none beyond the default top-k (12 sent, pool 30) and the existing num_ctx 8192 budget fit",
+  "model_switching": "none (single generation model, single embedding model, no scheduler)",
+  "ollama_models": {
+    "qwen3:14b": {
+      "id": "bdbd181c33f2",
+      "size": "9.3 GB",
+      "quantization": "Q4_K_M",
+      "parameters": "14.8B"
+    },
+    "qwen3-embedding:0.6b": {
+      "id": "ac6da0dfba84",
+      "size": "639 MB",
+      "quantization": "Q8_0",
+      "parameters": "595.78M"
+    },
+    "qwen2.5vl:7b": {
+      "id": "5ced39dfa4ba",
+      "size": "6.0 GB",
+      "quantization": "Q4_K_M",
+      "parameters": "8.3B",
+      "role": "page-image description (ingest only)"
+    }
+  },
+  "ingest_note": "Clean scratch library, every document imported exactly once by harness.py import-corpus (one source), with the recovery flags on (PDF caption context, current spreadsheet extraction)."
+}
