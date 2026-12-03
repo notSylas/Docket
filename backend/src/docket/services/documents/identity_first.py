@@ -595,33 +595,87 @@ def _stem_words(name: str) -> tuple[str, ...]:
     return tuple(w for w in _STEM_SPLIT.split(stem.lower()) if w)
 
 
+_QUESTION_WORD = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
+#: File-name words must sit this close together in the question (words in between, beyond the name's own).
+MAX_EXTRA_WORDS = 2
+
+
+def _tightest_window(tokens: list[str], words: set[str]) -> tuple[int, int] | None:
+    """The shortest run of question tokens (start, end inclusive) holding every word, or None."""
+    positions = {w: [i for i, tok in enumerate(tokens) if tok == w] for w in words}
+    if any(not p for p in positions.values()):
+        return None
+    best: tuple[int, int] | None = None
+    for start in sorted({i for p in positions.values() for i in p}):
+        ends = []
+        for p in positions.values():
+            later = [i for i in p if i >= start]
+            if not later:
+                break
+            ends.append(min(later))
+        else:
+            end = max(ends)
+            if best is None or end - start < best[1] - best[0]:
+                best = (start, end)
+    return best
+
+
 def file_name_resolution(question: str, candidates: Sequence[Candidate]) -> Resolution:
-    """Which document the question names by the words of its file name ("NCCoE consortium CRADA template" for
+    """Which documents the question names by the words of their file names ("NCCoE consortium CRADA template" for
     nccoe_crada_template.pdf). Experimental fallback for when the capitalised-name resolver finds nothing.
 
-    A document is named when EVERY word of its file name occurs in the question, and the name has at least
-    `MIN_STEM_WORDS` words and `MIN_STEM_CHARS` characters. Exactly one such document (byte-identical copies are one):
-    resolved. Two or more different documents that are named equally well: ambiguous, and none is picked. A question
-    that only shares some of a name's words, or none: "none", which says nothing about whether a document exists."""
-    asked = set(_STEM_SPLIT.split(question.lower()))
-    named: list[tuple[Candidate, tuple[str, ...]]] = []
+    A document is *named* when all words of its file name sit close together in the question (the shortest run of
+    question words holding them has at most `MAX_EXTRA_WORDS` other words) and the name has at least
+    `MIN_STEM_WORDS` words and `MIN_STEM_CHARS` characters. Words that merely occur somewhere in the question are a
+    weak hint and name nothing ("NIST" in "when can NIST terminate" does not name the NIST template).
+
+    Named documents whose runs overlap are rival readings of the same words: a longer name containing the shorter
+    one wins; otherwise the tighter run wins; equally tight rivals are genuinely ambiguous ("ambiguous", no pick).
+    Named documents whose runs do not overlap are each requested: all are returned, one group per document (the
+    multi-document route; byte-identical copies are one document). Nothing named: "none", which says nothing about
+    whether a document exists, and the caller searches as usual."""
+    tokens = _QUESTION_WORD.findall(question.lower())
+    named = []  # (candidate, word set, start, end, extra)
     for cand in candidates:
         words = _stem_words(PurePath(cand.name).name)
-        if len(words) >= MIN_STEM_WORDS and sum(map(len, words)) >= MIN_STEM_CHARS and set(words) <= asked:
-            named.append((cand, words))
+        word_set = set(words)
+        if len(words) < MIN_STEM_WORDS or sum(map(len, words)) < MIN_STEM_CHARS:
+            continue
+        span = _tightest_window(tokens, word_set)
+        if span is None:
+            continue
+        extra = span[1] - span[0] + 1 - len(word_set)
+        if extra <= MAX_EXTRA_WORDS:
+            named.append((cand, word_set, span[0], span[1], extra))
     if not named:
-        return Resolution("none", reason="no file name is fully named")
-    longest = max(len(w) for _, w in named)
-    best = [c for c, w in named if len(w) == longest]  # a longer name that is fully present is the more specific one
-    if len(best) > 1:
+        return Resolution("none", reason="no file name is named closely enough")
+
+    def overlap(a, b) -> bool:
+        return a[2] <= b[3] and b[2] <= a[3]
+
+    # Clusters of rival readings (runs that overlap, directly or through a third).
+    clusters: list[list[tuple]] = []
+    for item in named:
+        touching = [c for c in clusters if any(overlap(item, other) for other in c)]
+        merged = [item] + [x for c in touching for x in c]
+        clusters = [c for c in clusters if c not in touching] + [merged]
+    chosen, tied = [], []
+    for cluster in clusters:
+        keep = [x for x in cluster if not any(x[1] < y[1] for y in cluster)]  # a longer name containing it wins
+        tightest = min(x[4] for x in keep)
+        keep = [x for x in keep if x[4] == tightest]
+        (chosen if len(keep) == 1 else tied).append(keep)
+    if tied:
+        rivals = [x for keep in tied for x in keep]
         return Resolution(
-            "ambiguous", groups=tuple(c.version_ids for c in best), file_names=tuple(c.name for c in best),
+            "ambiguous", groups=tuple(x[0].version_ids for x in rivals), file_names=tuple(x[0].name for x in rivals),
             query=question, reason="several documents are named equally well by their file names",
         )
-    cand = best[0]
+    picked = sorted((keep[0] for keep in chosen), key=lambda x: x[2])
     return Resolution(
-        "resolved", groups=(cand.version_ids,), file_names=(cand.name,), query=question,
-        reason="one document is named by its file name",
+        "resolved", groups=tuple(x[0].version_ids for x in picked), file_names=tuple(x[0].name for x in picked),
+        query=question,
+        reason="one document is named by its file name" if len(picked) == 1 else "several documents are each named by their file names",
     )
 
 

@@ -346,10 +346,27 @@ def test_without_recovery_the_unmatched_calculation_still_falls_back_as_before(f
     assert len(fx.gw.generate_calls) >= 2
 
 
-def test_a_lookup_that_matches_no_row_still_falls_back_to_the_ordinary_path_when_recovering(fx):
+def test_a_lookup_that_matches_no_row_is_not_answered_from_text_when_recovering(fx):
     fx.gw.plan = plan("lookup", filters=[f("Order", "O-9999")], columns=["Amount (GBP)"])
     result = ask(fx, "What is the Amount (GBP) of order O-9999?", spreadsheet_recovery_enabled=True)
+    assert result.abstained and result.table_query["status"] == "limitation" and not result.citations
+    assert result.table_query["refusal_before"]["code"] == "no_matching_row"
+    assert result.table_query["refusal_before"]["table_complete"] is True  # every row was read: absence may be stated
+    assert "no row matching" in result.answer and "O-9999" in result.answer
+    assert len(fx.gw.generate_calls) == 1  # the ordinary text path was not asked
+
+
+def test_a_lookup_that_matches_no_row_falls_back_as_before_without_recovery(fx):
+    fx.gw.plan = plan("lookup", filters=[f("Order", "O-9999")], columns=["Amount (GBP)"])
+    result = ask(fx, "What is the Amount (GBP) of order O-9999?")
     assert result.table_query["status"] == "fallback" and result.table_query["refusal"]["code"] == "no_matching_row"
+    assert len(fx.gw.generate_calls) >= 2
+
+
+def test_an_unresolved_plan_still_falls_back_to_text_when_recovering(fx):
+    fx.gw.plan = {"operation": "none"}
+    result = ask(fx, "What is the Amount (GBP) of order O-1?", spreadsheet_recovery_enabled=True)
+    assert result.table_query["status"] == "fallback" and result.table_query["refusal"]["code"] == "unsupported"
     assert len(fx.gw.generate_calls) >= 2
 
 

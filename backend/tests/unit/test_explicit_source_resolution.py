@@ -159,33 +159,61 @@ def _cands(*names):
     return [Candidate(key=f"k{i}", version_ids=(f"v{i}",), name=n, identity=()) for i, n in enumerate(names)]
 
 
-FILES = ["nist_crada_template.pdf", "nccoe_crada_template.pdf", "doe_hydrogen_multilab_crada.pdf", "berkshire_2022_letter.pdf",
-         "berkshire_2023_letter.pdf", "rfc9293_tcp.txt", "nist_csf_2_0.pdf"]
+FILES = ["nist_crada_template.pdf", "nccoe_crada_template.pdf", "nih_phs_model_crada.docx", "doe_hydrogen_multilab_crada.pdf",
+         "berkshire_2021_letter.pdf", "berkshire_2022_letter.pdf", "berkshire_2023_letter.pdf", "rfc9293_tcp.txt", "nist_csf_2_0.pdf"]
 
 
-def test_one_document_fully_named_by_its_file_name_is_resolved():
+def _names(question, files=FILES):
+    got = file_name_resolution(question, _cands(*files))
+    return got.status, got.file_names
+
+
+def test_one_document_named_by_its_file_name_words_is_resolved():
     got = file_name_resolution("Which state's law governs the NCCoE consortium CRADA template?", _cands(*FILES))
     assert got.status == "resolved" and got.file_names == ("nccoe_crada_template.pdf",) and got.groups == (("v1",),)
-    got = file_name_resolution("How much notice does the NIST CRADA template require?", _cands(*FILES))
-    assert got.file_names == ("nist_crada_template.pdf",)  # NCCoE shares two words but not "nccoe"
-    assert file_name_resolution("According to Berkshire 2022 letter, what was float?", _cands(*FILES)).file_names == ("berkshire_2022_letter.pdf",)
+    assert _names("How much notice does the NIST CRADA template require?") == ("resolved", ("nist_crada_template.pdf",))
+    assert _names("According to Berkshire 2022 letter, what was float?") == ("resolved", ("berkshire_2022_letter.pdf",))
 
 
-def test_partial_names_and_unnamed_documents_resolve_to_nothing_which_proves_nothing():
+def test_words_elsewhere_in_the_question_are_a_weak_hint_not_a_second_document():
+    # "NIST" appears, but away from "CRADA template": the NCCoE template is the one named (was a terminal refusal)
+    q = "Under the NCCoE consortium CRADA template, when can NIST terminate the agreement immediately?"
+    assert _names(q) == ("resolved", ("nccoe_crada_template.pdf",))
+    # the years of the other letters occur later in the sentence
+    q = "According to Berkshire Hathaway's 2023 shareholder letter, what were the earnings for 2021, 2022 and 2023?"
+    assert _names(q) == ("resolved", ("berkshire_2023_letter.pdf",))
+
+
+def test_two_documents_each_named_are_both_returned_for_the_multi_document_route():
+    got = file_name_resolution("Compare the notice in the NIST CRADA template with the Model PHS (NIH) CRADA.", _cands(*FILES))
+    assert got.status == "resolved" and got.file_names == ("nist_crada_template.pdf", "nih_phs_model_crada.docx")
+    assert got.groups == (("v0",), ("v2",))  # one group per document, in the order the question names them
+
+
+def test_inconclusive_hints_resolve_to_nothing_which_proves_nothing():
     for q in ("What does the CRADA template say about patents?", "What does the Berkshire letter say?",
-              "What notice does the Harborview Logistics master services agreement require?", "Explain the template."):
+              "What notice does the Harborview Logistics master services agreement require?", "Explain the template.",
+              "Compare Berkshire's operating earnings for 2022 in the 2022 letter with the figure in the 2023 letter."):
         got = file_name_resolution(q, _cands(*FILES))
         assert got.status == "none" and not got.groups
 
 
-def test_two_documents_named_equally_well_are_ambiguous_and_none_is_picked():
+def test_genuinely_ambiguous_explicit_references_are_still_ambiguous_and_none_is_picked():
     got = file_name_resolution("What is in the annual report summary?", _cands("annual_report_summary.pdf", "annual-report-summary.docx"))
     assert got.status == "ambiguous" and len(got.groups) == 2
 
 
-def test_a_more_specific_fully_named_file_wins_over_its_shorter_prefix():
+def test_a_longer_name_containing_the_shorter_one_wins_the_same_words():
     got = file_name_resolution("In the nist csf 2 0 draft profile, what is a Tier?", _cands("nist_csf_2_0.pdf", "nist_csf_2_0_draft_profile.pdf"))
     assert got.status == "resolved" and got.file_names == ("nist_csf_2_0_draft_profile.pdf",)
+    got = file_name_resolution("In the nist csf 2 0, what is a Tier?", _cands("nist_csf_2_0.pdf", "nist_csf_2_0_draft_profile.pdf"))
+    assert got.file_names == ("nist_csf_2_0.pdf",)
+
+
+def test_byte_identical_copies_are_one_group_and_scope_is_never_widened():
+    one = Candidate(key="k", version_ids=("v1", "v9"), name="nist_crada_template.pdf", identity=())
+    got = file_name_resolution("the NIST CRADA template", [one])
+    assert got.groups == (("v1", "v9"),)  # both copies, one document: only versions the caller already allowed
 
 
 def test_default_settings_leave_it_off():

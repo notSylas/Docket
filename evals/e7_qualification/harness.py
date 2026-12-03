@@ -164,9 +164,8 @@ def build_services(ctx, arms):
 
 def cmd_run(a):
     setup(a.work)
-    ids_for_check = a.ids.split(",") if a.ids else None
-    problems = corpus_integrity(Path(a.work).resolve() / "lib" / "docket.sqlite3", {
-        n: SPEC["documents"][n]["sha256"] for i in select(ids_for_check, None) for n in ITEMS[i]["docs"]})
+    # the library is always the whole corpus, so a run on a subset of questions checks all of it
+    problems = corpus_integrity(Path(a.work).resolve() / "lib" / "docket.sqlite3")
     if problems:
         sys.exit("library is not a clean copy of the corpus; refusing to run:\n  " + "\n  ".join(problems))
     from docket.core.db.models import EvidenceVersion, VersionStatus

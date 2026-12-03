@@ -147,15 +147,16 @@ class TableQuery:
             result = self._engine.execute(plan, allowed, records=records)
             check_result(result, question, table_record, table)
         except Refusal as refusal:
-            if self._refuse_unmatched and refusal.code == "no_matching_row" and _numeric_with_filters(plan):
-                # A calculation whose model-proposed filters pick out no row must not be answered by the
-                # ordinary text path with an unverified figure: state that no reliable figure can be given.
+            if self._refuse_unmatched and refusal.code == "no_matching_row" and plan_filters(plan):
+                # A valid lookup or calculation that picks out no row must not fall through to the ordinary text
+                # path, which would answer from some unrelated row. Absence is stated only when the whole table was
+                # read and checked; otherwise no figure can be given.
                 record["refusal_before"] = refusal.to_record()
-                refusal = Refusal(
-                    "unsupported_filter",
-                    "the conditions proposed for this calculation match no row of the table, so the "
-                    "figure cannot be computed reliably",
-                )
+                if refusal.details.get("table_complete"):
+                    message = f"the table has no row matching the request ({refusal.message[len('no row has '):]})"
+                else:
+                    message = "no row matches the conditions proposed for this question, so no figure can be given reliably"
+                refusal = Refusal("unsupported_filter", message)
             record.update(status="limitation" if refusal.is_limitation else "fallback",
                           refusal=refusal.to_record())
             if refusal.is_limitation:

@@ -108,6 +108,7 @@ class _Context:
     table: dict
     chunks: dict  # chunk id -> StoredChunk
     pages: integrity.PageText | None = None
+    problem: str | None = None  # what is known to be wrong with the table's structure
 
     @property
     def is_pdf(self) -> bool:
@@ -276,6 +277,7 @@ class TableEngine:
             chunks = {c.chunk_id: c for c in load_chunks(session, version_id)}
         ctx = _Context(version_id, record, table, chunks)
         problem = integrity.structure_problem(record, table)
+        ctx.problem = problem
         if table["header_basis"] == "none" or (problem or "").startswith("most columns"):
             raise Refusal("unverified_data", f"the table cannot be read reliably: {problem}")
         try:
@@ -362,7 +364,13 @@ class TableEngine:
         rows = _matching(ctx, filters, every_row_must_be_decided=False)
         said = " and ".join(f"{f.column} {f.op} {f.value!r}" for f in filters)
         if not rows:
-            raise Refusal("no_matching_row", f"no row has {said}")
+            # "no such row" is a claim about the whole table: the caller may state it only when every row was read and checked
+            try:
+                self._require_whole_table(ctx, ctx.problem)
+                complete = True
+            except Refusal:
+                complete = False
+            raise Refusal("no_matching_row", f"no row has {said}", table_complete=complete)
         if len(rows) > 1:
             raise Refusal(
                 "ambiguous_row", f"{len(rows)} rows have {said}, for example "
