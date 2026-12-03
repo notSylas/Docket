@@ -217,3 +217,34 @@ def source_note(record: dict) -> str:
     for source in record.get("sources", []):
         lines.append(f"Cited source: {source}")
     return "\n\n" + "\n".join(lines) if lines else ""
+
+
+#: Added to the context of a question that asks for several documents.
+MULTI_DOCUMENT_NOTE = (
+    "Several documents are asked about. Passages of each are above. If the passages of one document do not show a "
+    "requested fact, say that the retrieved passages do not show it; do not say the document lacks it.\n\n"
+)
+
+_ABSENCE = re.compile(
+    r"\b(?:does|do|did) not (?:specify|state|mention|provide|contain|include|give|list|say|show)\b"
+    r"|\bnot (?:specified|stated|mentioned|provided|included|given|listed|available)\b|\bno (?:information|mention|data)\b",
+    re.I,
+)
+
+
+def multi_document_note(answer: str, partial_name: str | None) -> str:
+    """The application's own limitations for an answer about several documents: that "not shown" is about the passages
+    retrieved and does not prove a document lacks the information, and, when only one document could be identified from
+    the question, that the others were looked for among the other allowed documents."""
+    lines = []
+    if partial_name:
+        lines.append(
+            f"Note: only {partial_name} could be identified from the question; the other document(s) it asks about were "
+            "not identified, so they were looked for among the other documents you may search."
+        )
+    if _ABSENCE.search(answer):
+        lines.append(
+            "Note: where the answer says something is not specified or provided, that describes the passages retrieved "
+            "for this question; it does not establish that the document lacks the information."
+        )
+    return "\n\n" + "\n".join(lines) if lines else ""

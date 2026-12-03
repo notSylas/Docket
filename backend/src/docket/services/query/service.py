@@ -56,6 +56,8 @@ from docket.services.query.conversation import ConversationTurn, format_history_
 from docket.services.query.citations import (
     CITATION_TAG_PATTERN,
     build_context_block,
+    MULTI_DOCUMENT_NOTE,
+    multi_document_note,
     source_check,
     source_note,
     repair_bare_citations,
@@ -334,6 +336,9 @@ class QueryService:
     """Ties classification, hybrid retrieval, the investigation agent,
     generation, and citation validation together behind one
     `ask(question) -> QueryResult` call."""
+
+    _multi_question = False  # the current question asks for several documents (see `_note_multi`)
+    _partial_name: str | None = None  # the one identified document when the others were not
 
     def __init__(
         self,
@@ -1371,6 +1376,7 @@ class QueryService:
             )
         if identity is not None and identity.status != "resolved":
             return self._refuse_identity(question, QueryMode.FAST, boundary, standalone, identity)
+        self._note_multi(identity)
         doc_layer = self._get_doc_layer() if identity is None else None
         doc_info: dict[str, Any] = {}
         if identity is not None:
@@ -1648,14 +1654,21 @@ class QueryService:
             doc_layer={"identity_first": {"status": found.status}},
         )
 
+    def _note_multi(self, identity: identity_first.Resolution | None) -> None:
+        """Remember, for this question only, that it asks for several documents (and which one was identified when
+        the others were not), so the answer is told not to claim absence and says what could not be identified."""
+        multi = bool(self._settings.explicit_source_resolution and identity is not None and len(identity.groups) >= 2)
+        self._multi_question = multi
+        self._partial_name = identity.file_names[0] if multi and identity.partial else None
+
     def _identity_search(self, identity: identity_first.Resolution) -> list:
         """Search inside the named documents for the question without their names. With several documents each
         gets its own search, interleaved by rank, so one document cannot crowd out another."""
         if len(identity.groups) == 1:
             return self._hybrid(identity.query, None, list(identity.groups[0]))
-        each = max(2, max(self._top_k, 1) // len(identity.groups))
-        per_document = [self._hybrid(identity.query, None, list(g), top_k=each) for g in identity.groups]
-        return [ranked[i] for i in range(each) for ranked in per_document if i < len(ranked)]
+        limit = max(self._top_k, 1)
+        per_document = [self._hybrid(identity.query, None, list(g), top_k=limit) for g in identity.groups]
+        return identity_first.allocate_evidence(per_document, limit)
 
     def _identity_passage_ids(self, versions: list[str]) -> dict[str, str]:
         """version id -> party passage chunk id; empty on any failure. `versions` must already be inside the
@@ -1761,7 +1774,8 @@ class QueryService:
 
         try:
             if identity is not None:
-                versions = list(identity.version_ids)
+                # with an unidentified document the group of all others is not one document: only the named one
+                versions = list(identity.groups[0]) if identity.partial else list(identity.version_ids)
             elif identity_first.asks_parties(question):
                 of = identity_first.versions_of(self._engine, [rc.chunk_id for rc in ranked])
                 versions = list(dict.fromkeys(of[rc.chunk_id] for rc in ranked if rc.chunk_id in of))
@@ -2125,6 +2139,7 @@ class QueryService:
         def build(chunks: list[ResolvedEvidence]) -> str:
             return (
                 f"{head}Context:\n{build_context_block(chunks)}\n\n{rows_note(chunks)}"
+                f"{MULTI_DOCUMENT_NOTE if self._multi_question else ''}"
                 f"Question: {question}\n\nAnswer:"
             )
 
@@ -2253,6 +2268,8 @@ class QueryService:
                 checked_record = None
         else:
             checked_record = None
+        if self._multi_question and not validation.is_abstention and not warnings:
+            answer += multi_document_note(answer, self._partial_name)
         result = QueryResult(
             question=question, answer=answer, citations=citations,
             abstained=validation.is_abstention, validation_warnings=warnings,
@@ -2387,6 +2404,7 @@ class QueryService:
         identity = None
         if not run.scope_ids and not required:
             identity = self._identify(question, standalone, effective, boundary)
+        self._note_multi(identity if identity is not None and identity.status == "resolved" else None)
         if identity is not None:
             if identity.status != "resolved":
                 run.extra_queries = []

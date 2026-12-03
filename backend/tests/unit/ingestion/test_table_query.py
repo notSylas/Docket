@@ -356,6 +356,30 @@ def test_a_lookup_that_matches_no_row_is_not_answered_from_text_when_recovering(
     assert len(fx.gw.generate_calls) == 1  # the ordinary text path was not asked
 
 
+def test_absence_is_not_claimed_when_the_table_may_be_incomplete(fx, monkeypatch):
+    from docket.services.tables.engine import TableEngine
+    from docket.services.tables.errors import Refusal
+
+    def unreliable(self, ctx, problem):
+        raise Refusal("incomplete_data", "only the first pages of this PDF were read")
+
+    monkeypatch.setattr(TableEngine, "_require_whole_table", unreliable)
+    fx.gw.plan = plan("lookup", filters=[f("Order", "O-9999")], columns=["Amount (GBP)"])
+    result = ask(fx, "What is the Amount (GBP) of order O-9999?", spreadsheet_recovery_enabled=True)
+    assert result.abstained and result.table_query["refusal_before"]["table_complete"] is False
+    assert "no figure can be given reliably" in result.answer and "has no row" not in result.answer
+    assert "no row matching" not in result.answer and len(fx.gw.generate_calls) == 1
+
+
+def test_terminal_integrity_refusals_stay_terminal_when_recovering(fx):
+    _write(fx.env.folder / "gaps2.csv", [["Crate", "Mass"], ["c1", "4"], ["c2", ""]])
+    fx.ingest()
+    fx.gw.plan = plan(column="Mass")
+    result = ask(fx, "What is the total Mass in gaps2.csv?", spreadsheet_recovery_enabled=True)
+    assert result.table_query["status"] == "limitation" and result.table_query["refusal"]["code"] == "missing_values"
+    assert result.abstained and len(fx.gw.generate_calls) == 1
+
+
 def test_a_lookup_that_matches_no_row_falls_back_as_before_without_recovery(fx):
     fx.gw.plan = plan("lookup", filters=[f("Order", "O-9999")], columns=["Amount (GBP)"])
     result = ask(fx, "What is the Amount (GBP) of order O-9999?")

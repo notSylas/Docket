@@ -192,10 +192,31 @@ def test_two_documents_each_named_are_both_returned_for_the_multi_document_route
 
 def test_inconclusive_hints_resolve_to_nothing_which_proves_nothing():
     for q in ("What does the CRADA template say about patents?", "What does the Berkshire letter say?",
-              "What notice does the Harborview Logistics master services agreement require?", "Explain the template.",
-              "Compare Berkshire's operating earnings for 2022 in the 2022 letter with the figure in the 2023 letter."):
+              "What notice does the Harborview Logistics master services agreement require?", "Explain the template."):
         got = file_name_resolution(q, _cands(*FILES))
         assert got.status == "none" and not got.groups
+
+
+def test_documents_that_differ_only_in_a_number_are_each_requested_when_the_question_asks_for_several():
+    q = "Compare Berkshire Hathaway's operating earnings for 2022 in the 2022 letter with the figure in the 2023 letter."
+    assert _names(q) == ("resolved", ("berkshire_2022_letter.pdf", "berkshire_2023_letter.pdf"))
+    q = "Using Berkshire Hathaway's 2021 and 2022 shareholder letters, what was the float at each year end?"
+    assert _names(q) == ("resolved", ("berkshire_2021_letter.pdf", "berkshire_2022_letter.pdf"))  # plural noun
+    # one letter named and several years asked about, with no sign that several documents are meant: one document
+    assert _names("According to Berkshire's 2023 shareholder letter, what were earnings for 2021, 2022 and 2023?") == (
+        "resolved", ("berkshire_2023_letter.pdf",))
+
+
+def test_a_comparison_that_names_only_one_document_is_incomplete_and_never_a_one_document_question():
+    got = file_name_resolution("How do the governing-law clauses of the NIST CRADA template and the Model PHS CRADA differ?",
+                               _cands(*FILES))
+    assert got.status == "resolved" and got.file_names == ("nist_crada_template.pdf",) and got.partial
+    # the same document named without any sign that more are required is an ordinary one-document question
+    assert not file_name_resolution("What is the governing law of the NIST CRADA template?", _cands(*FILES)).partial
+
+
+def test_uncertain_names_are_not_forced_when_a_comparison_names_no_document():
+    assert file_name_resolution("Compare the two agreements.", _cands(*FILES)).status == "none"
 
 
 def test_genuinely_ambiguous_explicit_references_are_still_ambiguous_and_none_is_picked():
@@ -218,3 +239,64 @@ def test_byte_identical_copies_are_one_group_and_scope_is_never_widened():
 
 def test_default_settings_leave_it_off():
     assert Settings().explicit_source_resolution is False
+
+
+# -- multi-document recovery: evidence allocation, scope, notes ------------------------------------------------
+
+
+class _R:
+    def __init__(self, chunk_id, score):
+        self.chunk_id, self.score = chunk_id, score
+
+
+def test_every_requested_document_keeps_its_floor_and_the_rest_goes_to_the_stronger_evidence():
+    from docket.services.documents.identity_first import allocate_evidence
+    strong = [_R(f"s{i}", 0.9 - 0.01 * i) for i in range(8)]
+    weak = [_R(f"w{i}", 0.2 - 0.01 * i) for i in range(8)]
+    got = [r.chunk_id for r in allocate_evidence([strong, weak], 8, floor=2)]
+    assert len(got) == 8 and got[:4] == ["s0", "w0", "s1", "w1"]            # each document keeps its floor first
+    assert sum(c.startswith("s") for c in got) == 6 and sum(c.startswith("w") for c in got) == 2  # not a fixed split
+    # a document with nothing relevant still holds its floor; one document cannot take the whole budget
+    got = [r.chunk_id for r in allocate_evidence([strong, weak[:2]], 6, floor=2)]
+    assert {"w0", "w1"} <= set(got) and len(got) == 6
+    assert allocate_evidence([], 6) == [] and [r.chunk_id for r in allocate_evidence([strong], 3)] == ["s0", "s1", "s2"]
+    # the floor shrinks when the budget cannot hold it, and a chunk shared by two lists is used once
+    a, b = [_R("x", 1.0), _R("y", 0.5)], [_R("x", 1.0), _R("z", 0.4)]
+    assert [r.chunk_id for r in allocate_evidence([a, b], 4)] == ["x", "y", "z"]
+
+
+def test_the_note_says_what_could_not_be_identified_and_never_that_a_document_lacks_the_information():
+    from docket.services.query.citations import multi_document_note
+    plain = multi_document_note("The 2021 float was $147 billion. The 2022 float is not specified in the context.", None)
+    assert "describes the passages retrieved" in plain and "does not establish" in plain
+    assert multi_document_note("Both require thirty days [a.pdf #chk_1].", None) == ""
+    partial = multi_document_note("NIST is governed by US law.", "nist_crada_template.pdf")
+    assert "only nist_crada_template.pdf could be identified" in partial and "does not establish" not in partial
+
+
+def test_two_resolved_groups_reach_the_multi_document_route_and_an_incomplete_request_keeps_its_unresolved_group():
+    from docket.services.documents.identity_first import OTHER_DOCUMENTS, Resolution
+    from docket.services.query import unified
+    from tests.unit.test_unified_engine import decide
+    resolved = Resolution("resolved", (("v_pdf",), ("v_pdf2",)), ("a.pdf", "b.pdf"), "q")
+    assert decide("Compare a and b", identity=resolved).route == unified.ROUTE_MULTI
+    partial = Resolution("resolved", (("v_pdf",), ("v_pdf2",)), ("a.pdf", OTHER_DOCUMENTS), "q", partial=True)
+    plan = decide("Compare a with the other", identity=partial)
+    assert plan.route == unified.ROUTE_MULTI and plan.names == ("a.pdf", OTHER_DOCUMENTS) and plan.force_fast
+
+
+def test_the_unidentified_group_is_only_the_other_documents_inside_the_authorized_scope(migrated_sqlite_engine):
+    from docket.services.documents.identity_first import OTHER_DOCUMENTS, resolve_in_library
+    engine = migrated_sqlite_engine
+    units = [_unit(v, f"eu_{v}", f"Table {n}. Indicators") for v, n in (("ev_a", "I-A"), ("ev_b", "II-A"), ("ev_c", "III-A"))]
+    _library(engine, units, hashes={"ev_a": "A", "ev_b": "B", "ev_c": "C"},
+             paths={"ev_a": "/x/nist_crada_template.pdf", "ev_b": "/x/other_agreement.pdf", "ev_c": "/x/third_agreement.pdf"})
+    q = "How do the governing-law clauses of the NIST CRADA template and the Model PHS CRADA differ?"
+    got = resolve_in_library(engine, q, ["ev_a", "ev_b"], file_names=True)
+    assert got.partial and got.groups == (("ev_a",), ("ev_b",)) and got.file_names[1] == OTHER_DOCUMENTS
+    assert "ev_c" not in got.version_ids                                # never outside the authorized scope
+    alone = resolve_in_library(engine, q, ["ev_a"], file_names=True)
+    assert alone.groups == (("ev_a",),)                                 # nothing else to search: no invented group
+    wider = resolve_in_library(engine, q, None, file_names=True)
+    assert wider.groups == (("ev_a",), ("ev_b", "ev_c"))
+    assert resolve_in_library(engine, "What is the governing law of the NIST CRADA template?", None, file_names=True).groups == (("ev_a",),)

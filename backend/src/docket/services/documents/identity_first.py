@@ -212,6 +212,9 @@ class Resolution:
     file_names: tuple[str, ...] = ()
     query: str = ""  # the question with the documents' names removed
     reason: str = ""
+    # True when the question asks for several documents but only one could be identified from the file names: the
+    # other required document(s) are not identified, and the caller must not treat this as a one-document question.
+    partial: bool = False
 
     @property
     def version_ids(self) -> tuple[str, ...]:
@@ -598,6 +601,67 @@ def _stem_words(name: str) -> tuple[str, ...]:
 _QUESTION_WORD = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
 #: File-name words must sit this close together in the question (words in between, beyond the name's own).
 MAX_EXTRA_WORDS = 2
+#: Label of the group of every other allowed document, searched for the documents a question needs but did not name.
+OTHER_DOCUMENTS = "other documents (not identified from the question)"
+
+
+def allocate_evidence(per_document: Sequence[Sequence], limit: int, floor: int = 2) -> list:
+    """Share `limit` evidence slots among documents searched one by one (each list best first, items with a fused
+    `score`). Every document is guaranteed `floor` slots, so none can be crowded out; the remaining slots go to the
+    best-scoring passages of any document, so a document with more relevant evidence gets more of the budget than
+    one with little, instead of a fixed equal split. Nothing is invented or reordered within a document."""
+    count = len(per_document)
+    if not count:
+        return []
+    floor = max(1, min(floor, limit // count))
+    chosen, seen = [], set()
+    for rank in range(floor):
+        for ranked in per_document:
+            if rank < len(ranked) and ranked[rank].chunk_id not in seen:
+                seen.add(ranked[rank].chunk_id)
+                chosen.append(ranked[rank])
+    extra = sorted(
+        (rc for ranked in per_document for rc in ranked[floor:] if rc.chunk_id not in seen), key=lambda rc: -rc.score
+    )
+    for rc in extra[: max(0, limit - len(chosen))]:
+        seen.add(rc.chunk_id)
+        chosen.append(rc)
+    return chosen
+
+
+def _norm(word: str) -> str:
+    """A word without a possessive or a plural s ("Hathaway's" -> "hathaway", "letters" -> "letter")."""
+    word = word[:-2] if word.endswith("'s") else word
+    return word[:-1] if len(word) > 3 and word.endswith("s") and not word.endswith("ss") else word
+
+
+#: Words that ask for more than one source ("compare X with Y", "how do X and Y differ").
+_MULTI_CUE = re.compile(r"\b(?:compar(?:e|es|ed|ing|ison)|contrast(?:s|ed)?|differ(?:s|ence|ences)?|versus|vs|both)\b", re.I)
+
+
+def _family_named(question_tokens: list[str], candidates: Sequence[Candidate], cue: bool) -> list[Candidate]:
+    """Documents whose names differ only in a number (berkshire_2021_letter, berkshire_2022_letter): when the
+    question uses the shared words and names more than one of the numbers ("Berkshire's 2021 and 2022 letters"), each
+    named number is a requested document. Requires a cue that more than one document is meant (a comparison word, or
+    the shared noun in the plural). One family only; anything less certain names nothing."""
+    tokens = {_norm(t) for t in question_tokens}
+    plural = set(question_tokens)
+    families: dict[tuple[str, ...], list[tuple[Candidate, list[str]]]] = {}
+    for cand in candidates:
+        words = [_norm(w) for w in _stem_words(PurePath(cand.name).name)]
+        base, numbers = tuple(w for w in words if not w.isdigit()), [w for w in words if w.isdigit()]
+        if numbers and len(base) >= 2:
+            families.setdefault(base, []).append((cand, numbers))
+    found = []
+    for base, members in families.items():
+        if len(members) < 2 or not all(w in tokens for w in base):
+            continue
+        if not (cue or any(w + "s" in plural for w in base)):
+            continue
+        hit = [c for c, numbers in members if all(n in tokens for n in numbers)]
+        if len(hit) >= 2:
+            found.append(hit)
+    return found[0] if len(found) == 1 else []
 
 
 def _tightest_window(tokens: list[str], words: set[str]) -> tuple[int, int] | None:
@@ -634,10 +698,12 @@ def file_name_resolution(question: str, candidates: Sequence[Candidate]) -> Reso
     Named documents whose runs do not overlap are each requested: all are returned, one group per document (the
     multi-document route; byte-identical copies are one document). Nothing named: "none", which says nothing about
     whether a document exists, and the caller searches as usual."""
-    tokens = _QUESTION_WORD.findall(question.lower())
+    raw_tokens = _QUESTION_WORD.findall(question.lower())
+    tokens = [_norm(w) for w in raw_tokens]
+    cue = bool(_MULTI_CUE.search(question))
     named = []  # (candidate, word set, start, end, extra)
     for cand in candidates:
-        words = _stem_words(PurePath(cand.name).name)
+        words = [_norm(w) for w in _stem_words(PurePath(cand.name).name)]
         word_set = set(words)
         if len(words) < MIN_STEM_WORDS or sum(map(len, words)) < MIN_STEM_CHARS:
             continue
@@ -648,6 +714,9 @@ def file_name_resolution(question: str, candidates: Sequence[Candidate]) -> Reso
         if extra <= MAX_EXTRA_WORDS:
             named.append((cand, word_set, span[0], span[1], extra))
     if not named:
+        family = _family_named(raw_tokens, candidates, cue)
+        if family:
+            return _named_resolution(question, family, "several documents are named by the words they share and their numbers")
         return Resolution("none", reason="no file name is named closely enough")
 
     def overlap(a, b) -> bool:
@@ -672,10 +741,25 @@ def file_name_resolution(question: str, candidates: Sequence[Candidate]) -> Reso
             query=question, reason="several documents are named equally well by their file names",
         )
     picked = sorted((keep[0] for keep in chosen), key=lambda x: x[2])
+    found = [x[0] for x in picked]
+    if len(found) < 2:
+        family = [c for c in _family_named(raw_tokens, candidates, cue) if c.key not in {f.key for f in found}]
+        if family and (found or len(family) >= 2):
+            return _named_resolution(question, found + family, "several documents are named by the words they share and their numbers")
+    if len(found) == 1 and cue:
+        # The question compares documents but names one: the others are required and unidentified.
+        got = _named_resolution(question, found, "one of several required documents is named by its file name")
+        return Resolution(got.status, got.groups, got.file_names, got.query, got.reason, partial=True)
+    return _named_resolution(
+        question, found,
+        "one document is named by its file name" if len(found) == 1 else "several documents are each named by their file names",
+    )
+
+
+def _named_resolution(question: str, found: Sequence[Candidate], reason: str) -> Resolution:
     return Resolution(
-        "resolved", groups=tuple(x[0].version_ids for x in picked), file_names=tuple(x[0].name for x in picked),
-        query=question,
-        reason="one document is named by its file name" if len(picked) == 1 else "several documents are each named by their file names",
+        "resolved", groups=tuple(c.version_ids for c in found), file_names=tuple(c.name for c in found),
+        query=question, reason=reason,
     )
 
 
@@ -715,6 +799,15 @@ def resolve_in_library(
     found = resolve(question, candidates, holders)
     if file_names and found.status == "none":
         found = file_name_resolution(question, candidates)
+    if found.partial and len(found.groups) == 1:
+        # The other required documents are unidentified: search the rest of the allowed documents for them, as a
+        # second group, instead of treating the question as being about the one named document alone.
+        rest = tuple(sorted(v for v in eligible if v not in set(found.version_ids)))
+        if rest:
+            found = Resolution(
+                "resolved", groups=(*found.groups, rest), file_names=(*found.file_names, OTHER_DOCUMENTS),
+                query=found.query, reason=found.reason, partial=True,
+            )
     if not set(found.version_ids) <= set(eligible):  # defence in depth: never outside eligible and scope
         return Resolution("none", reason="resolution left the allowed versions")
     return found
