@@ -127,3 +127,93 @@ def repair_bare_citations(answer: str, resolved_chunks: list[ResolvedEvidence]) 
         bare = label[1:-1]
         answer = re.sub(rf"(?<!\[){re.escape(bare)}(?!\w|\])", label, answer)
     return answer
+
+
+# ---------------------------------------------------------------- source check (flag explicit_source_resolution)
+
+_NUMBER = re.compile(r"(?<![\w.,])\d[\d,]*(?:\.\d+)?(?![\w])")
+_TABLE_NAME = re.compile(
+    r"(?<![\w-])(?:Table|Schedule|Exhibit)\s+((?:[IVXLC]+|[A-Z]|\d+)(?:[-.][A-Za-z0-9]+)*)(?![\w-])", re.IGNORECASE
+)
+_LIST_MARKER = re.compile(r"(?m)^\s*\d+[.)]\s")
+_PAGES = re.compile(r"\((pages? [\d–-]+)\)")
+# Answers the table-row guard wrote itself: they quote the stored row and need no further check.
+_GUARD_PREFIXES = ("I can't give reliable values for", "I could not give a reliable answer from this table")
+
+
+def _figures(text: str) -> set[str]:
+    return {m.group(0).replace(",", "").rstrip(".") for m in _NUMBER.finditer(text)}
+
+
+def _plain(text: str) -> str:
+    """Passage text with number spacing undone ("28 . 4" -> "28.4") and thousands commas removed."""
+    return re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", re.sub(r"(?<=\d)\s*\.\s*(?=\d)", ".", text))
+
+
+def table_caption(chunk: ResolvedEvidence) -> str | None:
+    """The table caption the application stored for the chunk's unit (None for most chunks)."""
+    from docket.infra.retrieval.resolver import printed_table_caption
+
+    return None if chunk.sheet else printed_table_caption({"context": chunk.context})
+
+
+def source_check(question: str, answer: str, cited: list[ResolvedEvidence]) -> dict | None:
+    """Compare an answer's own figures and table names with the passages it cites. Deterministic; it NEVER swaps a
+    citation and never rewrites a claim. Returns None when there is nothing to check, else a record:
+
+    * ``unsupported``: the answer states figures, and no cited passage contains any of them (figures that appear in
+      the question do not count). The answer is left as written and the record says so.
+    * ``misattributed``: the answer names a table identifier that none of the cited passages' stored captions carries.
+    * ``sources``: for cited passages that DO contain a stated figure and whose table caption the application stored,
+      the verified source description (file, caption, pages), built from evidence metadata and not from the answer.
+    """
+    body = _LIST_MARKER.sub(" ", CITATION_TAG_RE.sub(" ", answer))
+    if not body.strip() or not cited or body.lstrip().startswith(_GUARD_PREFIXES):
+        return None
+    named = {m.group(1).upper() for m in _TABLE_NAME.finditer(body)}
+    body_no_names = _TABLE_NAME.sub(" ", body)
+    figures = _figures(re.sub(r"(?i)\bpages?\s+\d+", " ", body_no_names)) - _figures(question)
+    plain = [(chunk, _plain(chunk.text)) for chunk in cited]
+    holding = [
+        chunk for chunk, text in plain
+        if any(re.search(rf"(?<![\w.,]){re.escape(f)}(?![\w])", text) for f in figures)
+    ]
+    record: dict = {}
+    if figures and not holding:
+        record["unsupported"] = sorted(figures)
+    captions = {chunk.chunk_id: table_caption(chunk) for chunk in cited}
+    verified_ids = {
+        m.group(1).upper() for caption in captions.values() if caption for m in [_TABLE_NAME.search(caption)] if m
+    }
+    if verified_ids and named - verified_ids:
+        record["misattributed"] = {"named": sorted(named - verified_ids), "cited_tables": sorted(verified_ids)}
+    sources = []
+    for chunk in holding:
+        caption = captions.get(chunk.chunk_id)
+        if caption:
+            pages = _PAGES.search(chunk.location or "")
+            line = f"{chunk.source_display_name}, {caption}" + (f" ({pages.group(1)})" if pages else "")
+            if line not in sources:
+                sources.append(line)
+    if sources:
+        record["sources"] = sources
+    return record or None
+
+
+def source_note(record: dict) -> str:
+    """The application's own text for a `source_check` record: what it verified, or what it could not."""
+    lines = []
+    if "unsupported" in record:
+        lines.append(
+            "Note: none of the cited passages contains the figure(s) stated above "
+            f"({', '.join(record['unsupported'])}); check the source before relying on them."
+        )
+    if "misattributed" in record:
+        m = record["misattributed"]
+        lines.append(
+            f"Note: the answer names {', '.join('Table ' + n for n in m['named'])}, but the cited passages are from "
+            f"{', '.join('Table ' + n for n in m['cited_tables'])}."
+        )
+    for source in record.get("sources", []):
+        lines.append(f"Source (verified from the cited passage): {source}")
+    return "\n\n" + "\n".join(lines) if lines else ""

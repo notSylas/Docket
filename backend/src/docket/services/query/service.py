@@ -56,6 +56,8 @@ from docket.services.query.conversation import ConversationTurn, format_history_
 from docket.services.query.citations import (
     CITATION_TAG_PATTERN,
     build_context_block,
+    source_check,
+    source_note,
     repair_bare_citations,
     validate_citations,
 )
@@ -1586,7 +1588,7 @@ class QueryService:
             # Deterministic, code-built: says only what was not retrieved, never what the document contains.
             result = result.model_copy(update={"answer": f"{result.answer}\n\n{coverage_guard.limitation_note(guard_left)}"})
         return result.model_copy(update={
-            "doc_layer": doc_info or None,
+            "doc_layer": {**(result.doc_layer or {}), **(doc_info or {})} or None,
             "standalone_query": standalone,
             "scoped_to": scoped_to,
             "ambiguity": ambiguity.to_dict() if ambiguity is not None else None,
@@ -2242,10 +2244,20 @@ class QueryService:
             for chunk in resolved
             if chunk.citation_label in validation.cited_labels
         ]
+        if self._settings.explicit_source_resolution and not validation.is_abstention and not warnings:
+            checked = source_check(question, answer, [c for c in resolved if c.citation_label in validation.cited_labels])
+            if checked:
+                answer += source_note(checked)
+                checked_record = checked
+            else:
+                checked_record = None
+        else:
+            checked_record = None
         result = QueryResult(
             question=question, answer=answer, citations=citations,
             abstained=validation.is_abstention, validation_warnings=warnings,
             mode=mode.value, dropped_chunk_ids=list(dropped_chunk_ids or []),
+            **({"doc_layer": {"source_check": checked_record}} if checked_record else {}),
         )
         if required and len(required) >= 2 and not result.abstained and not warnings:
             result = self._completeness_pass(

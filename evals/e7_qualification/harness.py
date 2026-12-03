@@ -5,6 +5,7 @@ Run with the backend venv, in isolated mode, from anywhere:
   $PY -I evals/e7_qualification/harness.py verify-spec CORPUS            # second-pass re-extraction of every passage
   $PY -I evals/e7_qualification/harness.py import-corpus WORK CORPUS [--ids c01,f02]   # scratch library WORK/lib
   $PY -I evals/e7_qualification/harness.py run WORK RUNDIR [--ids ..] [--limit N] [--arms default,unified] [--seed 7]
+  $PY -I evals/e7_qualification/harness.py check-corpus WORK [--ids ..]       # read-only: each document READY exactly once, hashes match the spec
   $PY -I evals/e7_qualification/harness.py grade-prep RUNDIR            # mechanical pre-grade -> RUNDIR/grade_prep.jsonl
   $PY -I evals/e7_qualification/harness.py summarize RUNDIR             # counts, latency, paired transitions
 CORPUS = local-archive/e7-qualification-corpus-2026-12-02 (documents are git-excluded); RUNDIR under
@@ -54,6 +55,62 @@ def setup(work):
     bad = candidate.verify()
     if bad:
         sys.exit("candidate deviates:\n" + "\n".join(bad))
+
+
+def corpus_integrity(db_path, expected=None):
+    """Deterministic, read-only check that a scratch library holds each corpus document exactly once.
+
+    `db_path` is the library's SQLite file (opened read-only with plain sqlite3: nothing is migrated or written);
+    `expected` maps file name -> sha256 (default: the spec's documents). Returns a list of problem strings, empty
+    when the library is clean. Detects what silently skews retrieval: more than one registered source (a second
+    import registers its folder again), the same file READY more than once (by path or by content hash), a READY
+    version with no chunks or with chunks duplicated across versions, a document that is missing, failed, unexpected
+    or whose stored hash differs from the spec. It reads only; it does not change how Docket de-duplicates."""
+    import sqlite3
+
+    expected = {n: d["sha256"] for n, d in SPEC["documents"].items()} if expected is None else expected
+    con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+    try:
+        sources = con.execute("SELECT COUNT(*) FROM sources").fetchone()[0]
+        versions = con.execute("SELECT id, file_path, content_hash, status FROM evidence_versions").fetchall()
+        chunks = dict(con.execute("SELECT evidence_version_id, COUNT(*) FROM chunks GROUP BY evidence_version_id").fetchall())
+    finally:
+        con.close()
+    problems = []
+    if sources != 1:
+        problems.append(f"{sources} sources are registered (one import should register one)")
+    ready = [v for v in versions if v[3] == "READY"]
+    by_name, by_hash = defaultdict(list), defaultdict(list)
+    for vid, path, chash, _status in ready:
+        by_name[Path(path).name].append(vid)
+        by_hash[chash].append(Path(path).name)
+    for name, ids in sorted(by_name.items()):
+        if len(ids) > 1:
+            problems.append(f"{name}: {len(ids)} READY versions")
+    for chash, names in sorted(by_hash.items()):
+        if len(set(names)) > 1:
+            problems.append(f"files with identical content are all READY: {sorted(set(names))}")
+    for vid, path, chash, status in versions:
+        name = Path(path).name
+        if status != "READY":
+            problems.append(f"{name}: version is {status}")
+        elif not chunks.get(vid):
+            problems.append(f"{name}: READY with no chunks")
+        if expected and name not in expected:
+            problems.append(f"{name}: not in the corpus spec")
+        elif expected and status == "READY" and chash != expected[name]:
+            problems.append(f"{name}: content hash differs from the spec")
+    for name in sorted(expected or {}):
+        if name not in by_name and not any(Path(p).name == name for _i, p, _c, _s in versions):
+            problems.append(f"{name}: not in the library")
+    return problems
+
+
+def cmd_check_corpus(a):
+    problems = corpus_integrity(Path(a.work).resolve() / "lib" / "docket.sqlite3", None if not a.ids else
+                                {n: SPEC["documents"][n]["sha256"] for i in a.ids.split(",") for n in ITEMS[i]["docs"]})
+    print("check-corpus:", "OK" if not problems else "\n  " + "\n  ".join(problems))
+    sys.exit(1 if problems else 0)
 
 
 def cmd_verify_spec(a):
@@ -107,6 +164,11 @@ def build_services(ctx, arms):
 
 def cmd_run(a):
     setup(a.work)
+    ids_for_check = a.ids.split(",") if a.ids else None
+    problems = corpus_integrity(Path(a.work).resolve() / "lib" / "docket.sqlite3", {
+        n: SPEC["documents"][n]["sha256"] for i in select(ids_for_check, None) for n in ITEMS[i]["docs"]})
+    if problems:
+        sys.exit("library is not a clean copy of the corpus; refusing to run:\n  " + "\n  ".join(problems))
     from docket.core.db.models import EvidenceVersion, VersionStatus
     from docket.interfaces.cli.context import AppContext
     from docket.services.query.scope import QueryScope
@@ -230,6 +292,7 @@ if __name__ == "__main__":
     s = sub.add_parser("import-corpus"); s.add_argument("work"); s.add_argument("corpus"); s.add_argument("--ids"); s.set_defaults(f=cmd_import)
     s = sub.add_parser("run"); s.add_argument("work"); s.add_argument("rundir"); s.add_argument("--ids"); s.add_argument("--limit", type=int)
     s.add_argument("--arms", default="default,unified"); s.add_argument("--seed", type=int, default=7); s.set_defaults(f=cmd_run)
+    s = sub.add_parser("check-corpus"); s.add_argument("work"); s.add_argument("--ids"); s.set_defaults(f=cmd_check_corpus)
     s = sub.add_parser("grade-prep"); s.add_argument("rundir"); s.set_defaults(f=cmd_grade_prep)
     s = sub.add_parser("summarize"); s.add_argument("rundir"); s.set_defaults(f=cmd_summarize)
     args = ap.parse_args()

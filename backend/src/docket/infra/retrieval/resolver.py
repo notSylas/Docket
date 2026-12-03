@@ -14,6 +14,7 @@ parts."
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -175,8 +176,25 @@ def format_location(
     segments = [s for s in segments if s]
     if segments:
         text = "Section: " + " > ".join(segments)
+        caption = printed_table_caption(locator)
+        if caption:  # the application's own record of which table this section holds, not the model's guess
+            text += f"; Table: {_clean(caption)}"
         return f"{text} ({pages})" if pages else text
     return f"Location: {pages}" if pages else None
+
+
+_TABLE_CAPTION = re.compile(r"^\s*(?:Table|Schedule|Exhibit)\s+[A-Za-z0-9]+(?:[-.][A-Za-z0-9]+)*(?![\w-])", re.IGNORECASE)
+
+
+def printed_table_caption(locator: object) -> str | None:
+    """The printed caption stored for a unit's table ("TABLE I-A. Selected Indicators ..."), or None. Only a stored
+    line that starts "Table|Schedule|Exhibit <id>" counts (see `pdf_table_caption_context`)."""
+    context = locator.get("context") if isinstance(locator, dict) else None
+    if isinstance(context, list):
+        for line in context:
+            if isinstance(line, str) and _TABLE_CAPTION.match(line):
+                return line.strip()
+    return None
 
 
 def _locator_sheet_and_context(locator_json: str | None) -> tuple[str | None, list[str]]:
