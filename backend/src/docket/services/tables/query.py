@@ -47,25 +47,41 @@ class TableOutcome:
     document: str | None = None  # file name of the table the plan chose, when one was chosen
 
 
-def _short(text: str) -> str:
+def _short(text: str, limit: int = _MAX_TEXT) -> str:
     text = " ".join(str(text).split())
-    return text if len(text) <= _MAX_TEXT else text[:_MAX_TEXT] + "…"
+    return text if len(text) <= limit else text[:limit] + "…"
+
+
+def _with_parent(row: dict, cell: dict, column: dict) -> str:
+    """A row label with the section it sits under ("Parent: / Label"); any other value as it is."""
+    text = cell_text(cell)
+    parents = (row.get("context") or {}).get("path")
+    if parents and column["index"] == 0 and text.strip():
+        return " / ".join([*parents, text])
+    return text
 
 
 def describe(alias: str, record: dict, table: dict) -> str:
     """What the planner is shown of one table: names, a few values, no totals."""
     sheet = f', sheet "{table["sheet"]}"' if table.get("sheet") else ""
     lines = [f'{alias}: file "{record["identity"]["file_name"]}"{sheet}, {len(table["rows"])} rows']
+    nested = any(r.get("context") for r in table["rows"])
     for column in table["columns"][:30]:
-        values = [cell_text(c) for r in table["rows"] for c in r["cells"] if c["column_id"] == column["id"]]
+        values = [
+            _with_parent(r, c, column) if nested else cell_text(c)
+            for r in table["rows"] for c in r["cells"] if c["column_id"] == column["id"]
+        ]
         distinct = list(dict.fromkeys(v for v in values if v.strip()))
         words = [v for v in distinct if parse_amount(v) is None]
+        limit = 120 if nested and column["index"] == 0 else _MAX_TEXT  # a "Parent / Label" name is kept whole
         line = f'  column "{_short(column["name"])}"'
         if words and len(words) == len(distinct) <= _MAX_VALUES:
-            line += ": values " + ", ".join(f'"{_short(v)}"' for v in distinct)
+            line += ": values " + ", ".join(f'"{_short(v, limit)}"' for v in distinct)
         else:
-            line += ": for example " + ", ".join(f'"{_short(v)}"' for v in distinct[:_SAMPLE_ROWS])
+            line += ": for example " + ", ".join(f'"{_short(v, limit)}"' for v in distinct[:_SAMPLE_ROWS])
         lines.append(line)
+    if nested:
+        lines.append('  a row listed as "Parent / Label" is the row Label under the section Parent; name it that way')
     return "\n".join(lines)
 
 

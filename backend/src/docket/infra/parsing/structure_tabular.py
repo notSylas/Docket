@@ -84,6 +84,20 @@ def _has_number(cells: list[CellData]) -> bool:
     return any(isinstance(c.value, (int, float, date, datetime)) and not isinstance(c.value, bool) for c in cells)
 
 
+def _year_row(cells: list[CellData]) -> bool:
+    """A row of whole-number calendar years only (2020, 2021, ...): headings of the columns, never data."""
+    values = [c.value for c in cells]
+    return (
+        len(cells) >= 2 and len(set(values)) == len(values)
+        and all(isinstance(v, int) and not isinstance(v, bool) and 1000 <= v <= 2999 for v in values)
+        and all(not c.is_formula and not c.is_error for c in cells)
+    )
+
+
+def _heading_cells(cells: list[CellData]) -> bool:
+    return _text_only(cells) or _year_row(cells)
+
+
 def _tidy(text: object) -> str:
     return " ".join(str(text).split())
 
@@ -103,8 +117,19 @@ def _header_band(sheet: SheetData) -> dict | None:
     if len(set(sheet.headers.values())) != 1:
         return None  # the first row is already a row of headings (or there is none)
     rows = list(sheet.rows)
+    def year_headings(i: int) -> bool:
+        """A row of years directly under a row of text, with other kinds of numbers below it."""
+        if i == 0 or i + 1 >= len(rows) or not _year_row(_filled(rows[i])):
+            return False
+        above, below = rows[i - 1], rows[i + 1]
+        return (
+            above.row == rows[i].row - 1 and len(_filled(above)) >= 2 and _text_only(_filled(above))
+            and below.row == rows[i].row + 1 and not _year_row(_filled(below))
+        )
+
     data_at = next(
-        (i for i, r in enumerate(rows) if len(_filled(r)) >= 2 and _has_number(_filled(r))), None
+        (i for i, r in enumerate(rows) if len(_filled(r)) >= 2 and _has_number(_filled(r)) and not year_headings(i)),
+        None,
     )
     if data_at is None:
         return None
@@ -118,12 +143,12 @@ def _header_band(sheet: SheetData) -> dict | None:
     run = [i]
     while run[0] - 1 >= 0 and rows[run[0] - 1].row == rows[run[0]].row - 1:
         above = _filled(rows[run[0] - 1])
-        if not above or not _text_only(above):
+        if not above or not _heading_cells(above):
             break
         run.insert(0, run[0] - 1)
     while run and len(_filled(rows[run[0]])) <= 1:
         run.pop(0)  # a title or caption line directly above the headings
-    if not run or len(run) > _MAX_BAND_ROWS or any(not _text_only(_filled(rows[k])) for k in run):
+    if not run or len(run) > _MAX_BAND_ROWS or any(not _heading_cells(_filled(rows[k])) for k in run):
         return None
     if len(_filled(rows[run[0]])) < 2:
         return None

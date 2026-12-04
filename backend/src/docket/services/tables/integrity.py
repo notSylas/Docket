@@ -63,10 +63,12 @@ def inferred_reasons(table: dict, row: dict) -> list[str]:
 def damaged_reason(table: dict, row: dict) -> str | None:
     """The existing check for a plainly badly read PDF row, applied to the
     structured rows."""
-    width = len(table["columns"])
+    # Columns added for a changed heading block stand for the column they repeat.
+    place = {i: c.get("block_origin", i) for i, c in enumerate(table["columns"])}
+    width = len({*place.values()})
 
     def as_row(item: dict) -> table_rows.Row:
-        by_column = {c["column"]: cell_text(c) for c in item["cells"]}
+        by_column = {place[c["column"]]: cell_text(c) for c in item["cells"]}
         cells = tuple(by_column.get(i, "").strip() for i in range(width))
         return table_rows.Row("", "", "table", None, cells)
 
@@ -151,9 +153,10 @@ def _union(box: dict, others: list[dict]) -> dict:
     }
 
 
-def _boxes(row: dict) -> list[tuple[int, int, float, float, float, float]]:
+def _boxes(row: dict, place: dict[int, int] | None = None) -> list[tuple[int, int, float, float, float, float]]:
     """``(column, columns spanned, left, right, low, high)`` per printed cell of
-    one row, with heights measured upwards whatever the box's origin."""
+    one row, with heights measured upwards whatever the box's origin. ``place`` maps a column added for a
+    changed heading block to the printed column it repeats."""
     out = []
     for cell in row["cells"]:
         box = cell.get("locator", {}).get("bbox")
@@ -161,7 +164,7 @@ def _boxes(row: dict) -> list[tuple[int, int, float, float, float, float]]:
             continue
         upwards = box.get("origin") != "TOPLEFT"
         low, high = sorted((box["b"], box["t"]) if upwards else (-box["b"], -box["t"]))
-        out.append((cell["column"], cell.get("column_span", 1), box["l"], box["r"], low, high))
+        out.append(((place or {}).get(cell["column"], cell["column"]), cell.get("column_span", 1), box["l"], box["r"], low, high))
     return out
 
 
@@ -169,13 +172,14 @@ def misplaced(table: dict, row: dict) -> str | None:
     """Whether a value of ``row`` is printed somewhere other than under its own
     column and on its own line: the sign of cells filed wrongly even though each
     one matches the page."""
-    mine = _boxes(row)
+    place = {i: c.get("block_origin", i) for i, c in enumerate(table["columns"])}
+    mine = _boxes(row, place)
     if not mine:
         return None
     part = row["locator"].get("part", 0)
     extents: dict[int, tuple[float, float]] = {}
-    for column in range(len(table["columns"])):
-        spans = [(b[2], b[3]) for other in table["rows"] for b in _boxes(other) if b[0] == column and b[1] == 1]
+    for column in sorted(set(place.values())):
+        spans = [(b[2], b[3]) for other in table["rows"] for b in _boxes(other, place) if b[0] == column and b[1] == 1]
         if spans:
             extents[column] = (median(s[0] for s in spans), median(s[1] for s in spans))
     for column, span, left, right, _low, _high in mine:
@@ -189,7 +193,7 @@ def misplaced(table: dict, row: dict) -> str | None:
     for other in table["rows"]:
         if other is row or other["locator"].get("part", 0) != part:
             continue
-        theirs = _boxes(other)
+        theirs = _boxes(other, place)
         if not theirs:
             continue
         line = median((b[4] + b[5]) / 2 for b in theirs)

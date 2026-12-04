@@ -26,6 +26,7 @@ import re
 from typing import Any
 
 from docket.infra.parsing.table_repair import _continues
+from docket.infra.parsing.table_sections import apply_sections
 from docket.infra.parsing.values import derive_value
 
 SCHEMA = "docket.structure"
@@ -437,4 +438,6 @@ def extract_docling(document: Any, parser_tables: dict[str, list[dict]] | None =
         if kind == "heading":
             block["parser_level"] = getattr(item, "level", 1)
         blocks.append(block)
+    for table in tables:
+        apply_sections(table)
     return {"blocks": blocks, "sections": build_sections(blocks), "tables": tables}

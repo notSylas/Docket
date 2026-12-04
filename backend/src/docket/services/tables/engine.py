@@ -18,6 +18,7 @@ them.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal, localcontext
@@ -148,10 +149,31 @@ def _cell(row: dict, column: dict) -> dict | None:
     return next((c for c in row["cells"] if c["column_id"] == column["id"]), None)
 
 
+# A sheet may mark the sub-parts of a list with a leading dot (".Texas" under "South"). Only that marker, and
+# only in front of a letter, is ignored when a text value is compared; the stored cell text is never changed.
+_SUBPART_MARK = re.compile(r"^[\s.]+(?=[^\W\d_])")
+_PATH_COLON = re.compile(r"\s*:(?=\s*/|\s*$)")
+
+
+def _label_key(text: str) -> str:
+    return fold(_SUBPART_MARK.sub("", text))
+
+
+def _path_key(parts: list[str]) -> str:
+    """A parent / label path in one comparable form: "Parent: / Label" and "Parent / Label" are the same."""
+    return _PATH_COLON.sub("", fold(" / ".join(_SUBPART_MARK.sub("", p) for p in parts)))
+
+
 def _same_value(ctx: _Context, column: dict, row: dict, cell: dict, wanted: str) -> bool:
     held = cell_text(cell)
     if fold(held) == fold(wanted):
         return True
+    if cell.get("value_type", "text") == "text":
+        if _label_key(held) == _label_key(wanted) and _label_key(held):
+            return True
+        parents = (row.get("context") or {}).get("path")
+        if parents and column["index"] == 0 and " / " in wanted and _path_key([*parents, held]) == _path_key([wanted]):
+            return True  # a row named with its parent: "Parent: / Label"
     asked_date = derive_value(wanted)
     if asked_date and asked_date["type"] == "date":
         if cell.get("value_type") == "date":
@@ -359,9 +381,17 @@ class TableEngine:
         if leftover:
             raise Refusal("incomplete_data", f"the table may not be complete: {leftover}")
 
-    def _single_row(self, ctx: _Context, filters: list[Filter]) -> tuple[dict, str, list[str]]:
-        """The one row the filters pick out, with how far it can be trusted."""
+    def _single_row(
+        self, ctx: _Context, filters: list[Filter], columns: list[dict] | None = None,
+    ) -> tuple[dict, str, list[str]]:
+        """The one row the filters pick out, with how far it can be trusted. ``columns`` are the columns
+        to be read from it: where a table's headings change part way down, a row whose label is printed in
+        two heading blocks is the one in the block the column belongs to."""
         rows = _matching(ctx, filters, every_row_must_be_decided=False)
+        if len(rows) > 1 and columns and any("block_origin" in c for c in ctx.table["columns"]):
+            blocks = {c.get("header_block", 0) for c in columns}
+            if len(blocks) == 1:
+                rows = [r for r in rows if r.get("header_block", 0) in blocks]
         said = " and ".join(f"{f.column} {f.op} {f.value!r}" for f in filters)
         if not rows:
             # "no such row" is a claim about the whole table: the caller may state it only when every row was read and checked
@@ -464,7 +494,7 @@ class TableEngine:
     def _lookup(self, ctx: _Context, plan: Lookup) -> OperationResult:
         columns = [ctx.column(name) for name in plan.columns]
         keys = [ctx.column(f.column) for f in plan.filters]
-        row, verification, notes = self._single_row(ctx, plan.filters)
+        row, verification, notes = self._single_row(ctx, plan.filters, columns)
         operands = [self._operand(ctx, "value", row, c, also=keys) for c in columns]
         return self._result(
             ctx, plan, rows=[row], columns=[*keys, *columns], operands=operands,
@@ -477,7 +507,7 @@ class TableEngine:
         for role, side in (("left", plan.left), ("right", plan.right)):
             column = ctx.column(side.column)
             keys = [ctx.column(f.column) for f in side.filters]
-            row, verification, side_notes = self._single_row(ctx, side.filters)
+            row, verification, side_notes = self._single_row(ctx, side.filters, [column])
             if integrity.summary_reason(row, [column]):
                 notes.append(f"{describe_row(row)} looks like a total line")
             number = ctx.number(column, row, qualifiers)

@@ -1,0 +1,114 @@
+"""Row context for tables read from PDFs: section labels and headings that change part way down.
+
+Two layouts that the parser reports as plain rows are read here, from the cells the table already holds:
+
+1. A **section label**: a row whose first cell is text ending in ``:`` and whose other cells are all empty
+   ("Disposable personal income:"). It stays a row, marked ``role: "section"``; the rows after it (until the
+   next section label) gain ``context: {"path": [label], ...}`` so a label repeated under several sections
+   ("Chained (2017) dollars") can be told apart by its parent.
+2. A **repeated sub-heading**: a row whose value cells all hold the same non-numeric text, filling every
+   value column (one cell spanning them, or the text repeated in each): "Percent change from month one year
+   ago" under a table headed "Percent change from preceding month". It stays a row, marked
+   ``role: "subheading"``; the rows after it are filed under new columns (``header_block`` 1, 2, ...) whose
+   heading is the old one with its last part replaced by the new text. Each new column says which column it
+   corresponds to (``block_origin``). Nothing is guessed: the reading is skipped unless the old headings have
+   at least two parts, the sub-heading covers every value column exactly, and the text is not a number.
+
+Both leave every cell value, locator and passage untouched; only row context, row role, and appended columns
+are added. A table with neither layout is returned exactly as it was.
+"""
+
+from __future__ import annotations
+
+from docket.infra.parsing.values import derive_value
+
+
+def _text(cell: dict) -> str:
+    return " ".join(str(cell.get("value") or "").split())
+
+
+def _filled(row: dict) -> list[dict]:
+    return [c for c in row["cells"] if _text(c)]
+
+
+def _is_section_label(row: dict) -> str | None:
+    filled = _filled(row)
+    if len(filled) != 1 or filled[0]["column"] != 0:
+        return None
+    text = _text(filled[0])
+    if not text.endswith(":") or derive_value(text) is not None:
+        return None
+    return text
+
+
+def _is_subheading(row: dict, width: int) -> str | None:
+    """The repeated text, when every value column (1..width-1) carries it and nothing else is there."""
+    values = [c for c in _filled(row) if c["column"] != 0]
+    if not values or width < 3:
+        return None
+    texts = {_text(c) for c in values}
+    if len(texts) != 1:
+        return None
+    text = texts.pop()
+    if derive_value(text) is not None or any(c.get("derived") for c in values):
+        return None
+    covered: set[int] = set()
+    for cell in values:
+        covered.update(range(cell["column"], cell["column"] + int(cell.get("column_span", 1))))
+    if covered != set(range(1, width)):
+        return None
+    if any(c["column"] == 0 and derive_value(_text(c)) is not None for c in _filled(row)):
+        return None
+    return text
+
+
+def apply_sections(table: dict) -> dict[str, int]:
+    """Annotate ``table`` (an extracted, not yet identified table) in place; returns what was found."""
+    found = {"sections": 0, "subheadings": 0}
+    columns = table["columns"]
+    width = len(columns)
+    if table.get("header_basis") != "parser_column_header" or width < 2:
+        return found
+    section: dict | None = None
+    block = 0
+    block_columns: dict[int, int] = {0: 0}  # original column index -> column index in the current block
+    for row in table["rows"]:
+        parser_row = row["locator"].get("parser_row")
+        label = _is_section_label(row)
+        if label is not None:
+            row["role"] = "section"
+            section = {"label": label, "row": parser_row}
+            found["sections"] += 1
+            continue
+        text = _is_subheading(row, width)
+        if text is not None:
+            current = [columns[block_columns.get(i, i)] for i in range(1, width)]
+            if any(len(c["header_path"]) < 2 for c in current) or all(c["header_path"][-1] == text for c in current):
+                text = None  # headings too short to replace a part of, or the same heading again
+        if text is not None:
+            first = next((c for c in _filled(row) if c["column"] == 0), None)
+            if first is not None:
+                section = {"label": _text(first), "row": parser_row}
+            row["role"] = "subheading"
+            block += 1
+            previous, block_columns = block_columns, {0: 0}
+            for original in range(1, width):
+                path = [*columns[previous.get(original, original)]["header_path"][:-1], text]
+                columns.append({
+                    "index": len(columns), "name": " / ".join(path), "header_path": path,
+                    "header_block": block, "block_origin": original,
+                    "header_provenance": {"basis": "inferred", "from_row": parser_row},
+                })
+                block_columns[original] = len(columns) - 1
+            found["subheadings"] += 1
+            continue
+        if section is not None:
+            row["context"] = {
+                "path": [section["label"]], "basis": "section_label_row", "source_row": section["row"],
+            }
+        if block:
+            row["header_block"] = block
+            for cell in row["cells"]:
+                if cell["column"] in block_columns and cell["column"] != 0:
+                    cell["column"] = block_columns[cell["column"]]
+    return found

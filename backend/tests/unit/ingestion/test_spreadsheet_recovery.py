@@ -380,3 +380,62 @@ def test_name_hints_decide_between_tables_that_share_their_columns(lib):
     check_only_table(parsed, question, chosen, records, frozenset({chosen[0]}))  # its name words were used
     with pytest.raises(Refusal):  # both files named by the question's words: still ambiguous
         check_only_table(parsed, question, chosen, records, frozenset(v for v, *_ in by_name.values()))
+
+
+# -- caption line, merged title, two-row heading with a row of years ---------------------------------------------
+
+
+def _census_like(path, *, caption=True, years=True):
+    """Row 1 an accessibility caption, row 2 a merged title, rows 3-4 a merged two-row heading whose second row
+    is a row of years, data from row 5 with dotted sub-part labels, a blank row, then merged footnotes."""
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.title = "POP"
+    if caption:
+        sheet["A1"] = "table with row headers in column A and column headers in rows 3 through 4. (leading dots indicate sub-parts)"
+        sheet.merge_cells("A1:D1")
+    sheet["A2"] = "Annual Estimates of the Resident Population"
+    sheet.merge_cells("A2:D2")
+    sheet["A3"], sheet["B3"], sheet["C3"] = "Area", "Base", "Estimate (as of July 1)"
+    sheet.merge_cells("A3:A4")
+    sheet.merge_cells("B3:B4")
+    sheet.merge_cells("C3:D3")
+    if years:
+        sheet["C4"], sheet["D4"] = 2022, 2023
+    data = [("United States", 100, 101, 102), (".Texas", 10, 11, 12), (".Utah", 1, 2, 3)]
+    for n, row in enumerate(data, 5):
+        for col, value in zip("ABCD", row):
+            sheet[f"{col}{n}"] = value
+    sheet["A9"] = "Vintage data products are associated with projects."
+    sheet.merge_cells("A9:D9")
+    sheet["A10"] = "Note: estimates are developed from a base."
+    sheet.merge_cells("A10:D10")
+    book.save(path)
+    return path
+
+
+def test_a_caption_a_title_and_a_two_row_heading_with_years_read_as_headings(tmp_path):
+    (table,) = _extract(_census_like(tmp_path / "c.xlsx"))
+    assert _names(table) == ["Area", "Base", "Estimate (as of July 1) / 2022", "Estimate (as of July 1) / 2023"]
+    assert table["header_basis"] == "sheet_header_band" and table["header_rows"] == [3, 4]
+    assert table["title_rows"] == [1]  # the caption line
+    assert [p["row"] for p in table["preamble"]] == [2]  # the merged title
+    assert [r["locator"]["row"] for r in table["rows"]] == [5, 6, 7]  # no heading, title or footnote rows
+    assert [n["row"] for n in table["notes_below"]] == [9, 10]
+    by_name = {c["name"]: c["header_provenance"] for c in table["columns"]}
+    assert by_name["Estimate (as of July 1) / 2023"] == {"basis": "inferred", "cells": ["C3", "D4"]}
+    texas = next(r for r in table["rows"] if r["locator"]["row"] == 6)
+    assert [(c["locator"]["cell"], c["value"]) for c in texas["cells"]] == [
+        ("A6", ".Texas"), ("B6", 10), ("C6", 11), ("D6", 12)]  # values and addresses as in the file
+
+
+def test_a_row_of_years_without_text_above_it_is_still_data(tmp_path):
+    """Years in the first rows of a plain sheet are values, not headings."""
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet["A1"] = "Title"
+    sheet["A2"], sheet["B2"] = 2021, 2022
+    sheet["A3"], sheet["B3"] = 5, 6
+    book.save(tmp_path / "y.xlsx")
+    (table,) = _extract(tmp_path / "y.xlsx")
+    assert table["header_basis"] == "first_non_empty_row"
