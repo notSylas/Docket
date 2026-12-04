@@ -6,6 +6,7 @@ from __future__ import annotations
 import pytest
 from _doc_identity_library import build_library
 from test_identity_first_service import ASHWORTH, prompt
+from sqlalchemy import text
 
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
@@ -15,7 +16,9 @@ from docket.prompts.query import ADAPTIVE_QUOTE_NOTE, SYSTEM_PROMPT
 from docket.services.query import adaptive
 from docket.services.query.adaptive import thinking_decision
 from docket.services.query.classifier import QueryMode
+from docket.services.query.scope import QueryScope
 from docket.services.query.service import QueryService
+from docket.services.sources.documents import document_id_for
 
 
 def decide(q, route="identity", n_documents=1, n_passages=3, has_history=False):
@@ -207,3 +210,89 @@ def test_quote_warning_only_with_the_flag(fx):
         gw.generate_calls.clear()
         r = svc(adaptive_thinking_enabled=flag).ask(ASHWORTH, mode=QueryMode.FAST)
         assert not any("quoted text" in w for w in r.validation_warnings)
+
+
+# -- a hand-selected single-document scope counts as the one resolved document ----------------------------------
+
+SCOPED_OK = "Which law governs the agreement?"
+
+
+@pytest.fixture
+def sx(migrated_sqlite_engine, tmp_path):
+    gw = FakeInferenceGateway(canned_response="The answer is in the text [x].")
+    table = build_library(migrated_sqlite_engine, tmp_path, gw)
+    sf = get_session_factory(migrated_sqlite_engine)
+
+    def scope(*version_ids):
+        ids = []
+        with migrated_sqlite_engine.connect() as c:
+            for v in version_ids:
+                src, path = c.execute(text("SELECT source_id, file_path FROM evidence_versions WHERE id=:v"),
+                                      {"v": v}).one()
+                ids.append(document_id_for(src, path))
+        return QueryScope.for_documents(ids)
+
+    def ask(q, scope=None, **kw):
+        gw.generate_calls.clear()
+        svc = QueryService(engine=migrated_sqlite_engine, table=table, gateway=gw, resolver=EvidenceResolver(sf),
+                           top_k=8, settings=Settings(unified_engine_enabled=True, adaptive_thinking_enabled=True,
+                                                      data_dir=tmp_path / "data", **kw))
+        return svc.ask(q, mode=QueryMode.FAST, scope=scope)
+
+    return gw, scope, ask
+
+
+def test_scoped_single_document_eligible_wording_thinks_off(sx):
+    gw, scope, ask = sx
+    r = ask(SCOPED_OK, scope("ev_p"))
+    assert r.unified["thinking"] == {"eligible": True, "reasons": [], "think": False}, r.unified["thinking"]
+    assert gw.generate_calls and all(c["think"] is False for c in gw.generate_calls)
+
+
+def test_scoped_single_document_ineligible_wording_thinks(sx):
+    gw, scope, ask = sx
+    r = ask("Which law governs the agreement unless otherwise agreed?", scope("ev_p"))
+    t = r.unified["thinking"]
+    assert not t["eligible"] and t["think"] is True and any(x.startswith("condition") for x in t["reasons"])
+    assert all(c["think"] is True for c in gw.generate_calls)
+
+
+def test_scope_of_two_documents_thinks(sx):
+    gw, scope, ask = sx
+    r = ask(SCOPED_OK, scope("ev_h1", "ev_h2"))
+    t = r.unified["thinking"]
+    assert not t["eligible"] and t["think"] is True, t
+    assert all(c["think"] is True for c in gw.generate_calls)
+
+
+def test_no_scope_and_no_resolved_document_thinks(sx):
+    gw, _, ask = sx
+    r = ask(SCOPED_OK)
+    t = r.unified["thinking"]
+    assert not t["eligible"] and "documents:0" in t["reasons"] and t["think"] is True
+    assert all(c["think"] is True for c in gw.generate_calls)
+
+
+def test_scoped_question_naming_another_document_thinks(sx):
+    gw, scope, ask = sx
+    r = ask("Under the Master License Agreement with Hazelnut Systems, which law governs?", scope("ev_p"))
+    t = r.unified["thinking"]
+    assert not t["eligible"] and t["think"] is True, t
+    assert all(c["think"] is True for c in gw.generate_calls)
+
+
+def test_scoped_route_and_passages_are_still_required(sx, monkeypatch):
+    gw, scope, ask = sx
+    seen = {}
+    real = adaptive.thinking_decision
+
+    def spy(q, **kw):
+        seen.update(kw)
+        return real(q, **kw)
+
+    monkeypatch.setattr(adaptive, "thinking_decision", spy)
+    ask(SCOPED_OK, scope("ev_p"))
+    assert seen["n_documents"] == 1 and seen["n_passages"] >= 1 and seen["route"] in ("text", "identity")
+    # the decision function itself still refuses another route, and no passages
+    assert "route:structured" in real(SCOPED_OK, route="structured", n_documents=1, n_passages=2, has_history=False).reasons
+    assert "no_passages" in real(SCOPED_OK, route="text", n_documents=1, n_passages=0, has_history=False).reasons

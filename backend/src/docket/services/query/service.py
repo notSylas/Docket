@@ -1586,7 +1586,7 @@ class QueryService:
         thinking_record: dict[str, Any] | None = None
         if getattr(self._settings, "adaptive_thinking_enabled", False):
             system += "\n\n" + ADAPTIVE_QUOTE_NOTE
-            thinking_record = self._adaptive_thinking(question, history, resolved, scope_sink)
+            thinking_record = self._adaptive_thinking(question, history, resolved, scope_sink, boundary)
             if scope_sink is not None:
                 scope_sink["thinking"] = thinking_record
 
@@ -1645,14 +1645,14 @@ class QueryService:
 
     def _adaptive_thinking(
         self, question: str, history: list[ConversationTurn] | None, resolved: list[ResolvedEvidence],
-        scope_sink: dict[str, Any] | None,
+        scope_sink: dict[str, Any] | None, boundary: ResolvedScope | None = None,
     ) -> dict[str, Any]:
         """Decide (before generation) whether this answer runs with thinking off, and arm the override for it."""
         plan = (scope_sink or {}).get("unified_plan")
         if plan is None:
             decision = adaptive.Decision(False, ["no_plan"])
         else:
-            groups = plan.documents
+            groups = plan.documents or self._selected_single_document(question, plan, boundary)
             versions = set(groups[0]) if len(groups) == 1 else set()
             n_passages = sum(1 for r in resolved if r.evidence_version_id in versions)
             decision = adaptive.thinking_decision(
@@ -1662,6 +1662,36 @@ class QueryService:
         adaptive.THINK_OVERRIDE.set(False if decision.eligible else None)
         think = False if decision.eligible else bool(self._settings.answer_think)
         return {"eligible": decision.eligible, "reasons": list(decision.reasons), "think": think}
+
+    def _selected_single_document(
+        self, question: str, plan: unified.RoutePlan, boundary: ResolvedScope | None
+    ) -> tuple[tuple[str, ...], ...]:
+        """The one document a hand-selected scope names, when the question text resolved none and names no other
+        document: the versions of that document, else (). A question that names a file outside the selection, an
+        identity refusal, or a selection of two or more documents never counts."""
+        if boundary is None or getattr(boundary, "kind", None) != ScopeKind.DOCUMENTS or boundary.empty:
+            return ()
+        selected = [tuple(g) for g in getattr(boundary, "groups", ()) if g]
+        if len(selected) != 1 or "refused" in plan.reason or "outside scope" in plan.reason:
+            return ()
+        try:
+            signals = self._query_signals(question, None, None)
+        except Exception:
+            return ()
+        if signals is not None and set(signals.scope_version_ids or ()) - set(selected[0]):
+            return ()
+        # The selection overrides identity resolution inside the scope, so look for a named document library-wide:
+        # a document that is named and is not this one (or is unknown or ambiguous) leaves the question ineligible.
+        try:
+            found = identity_first.resolve_in_library(
+                self._engine, unified.without_clause_refs(question), None,
+                file_names=bool(self._settings.explicit_source_resolution),
+            )
+        except Exception:  # noqa: BLE001
+            return ()
+        if found.status != "none" and not (found.status == "resolved" and set(found.version_ids) <= set(selected[0])):
+            return ()
+        return (selected[0],)
 
     # -- identity-first retrieval (doc_identity_routing = "first", default off) ----
 
