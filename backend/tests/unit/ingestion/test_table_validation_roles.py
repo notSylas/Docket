@@ -229,3 +229,100 @@ def test_only_a_failed_numeric_request_stays_structured():
 def test_the_limitation_text_is_plain_and_gives_no_figure():
     text = contract.render(contract.INVALID_PLAN, Refusal("plan_mismatch", "the filter 'X' is not in the question"), "a.csv")
     assert text.startswith("The table calculation in a.csv could not be completed") and "No figure is given." in text
+
+
+# -- a guessed answer in a filter on a requested column is normalized away -------------------------------------
+
+from docket.services.tables.query import TableQuery  # noqa: E402
+from docket.services.tables.question import normalize_plan  # noqa: E402
+
+NOV = "2023 / Nov. / Percent change from preceding month"
+BEA2 = _table(["Column 1", NOV, "2023 / Oct. / Percent change from preceding month"], "bea.pdf")
+Q_PCE = ("In the summary table of the BEA release, what was the percent change from the preceding month "
+         "in the PCE price index for November 2023?")
+
+
+def _guessed(question=Q_PCE):
+    return lookup([F("Column 1", "Price indexes: / PCE"), F(NOV, "0.4")], [NOV])
+
+
+def test_a_filter_on_a_requested_column_with_an_ungrounded_value_is_dropped_and_recorded():
+    fixed, notes = normalize_plan(_guessed(), Q_PCE)
+    assert [f.column for f in fixed.filters] == ["Column 1"] and fixed.columns == [NOV]
+    assert notes == [{"action": "dropped_filter_on_output_column", "column": NOV, "op": "eq", "value": "0.4",
+                      "reason": "the value is not in the question and its column is requested"}]
+    ok(Q_PCE, fixed, BEA2)                      # what remains still passes the unchanged grounding check
+
+
+def test_a_grounded_filter_on_a_requested_column_is_kept():
+    question = "Which GICS Sector has the company where GICS Sector is Health Care and what is the Security?"
+    proposed = lookup([F("GICS Sector", "Health Care"), F("Security", "Abbott")], ["GICS Sector"])
+    fixed, notes = normalize_plan(proposed, "Which Security, where GICS Sector is Health Care, is Abbott?")
+    assert notes == [] and fixed is proposed
+
+
+def test_an_invented_value_on_another_column_is_not_normalized_and_is_still_refused():
+    question = "What is the GICS sector of Abbott Laboratories?"
+    proposed = lookup([F("Security", "Abbott Laboratories"), F("Symbol", "SPOT")], ["GICS Sector"])
+    fixed, notes = normalize_plan(proposed, question)
+    assert notes == [] and fixed is proposed
+    refused(question, proposed)
+
+
+def test_only_lookup_and_filter_plans_are_normalized():
+    aggregate = plan("sum", column="CIK", filters=[F("CIK", "999")])
+    assert normalize_plan(aggregate, "What is the sum of the CIK?") == (aggregate, [])
+
+
+def test_if_every_filter_was_a_guess_nothing_is_left_to_pick_a_row_by():
+    only = lookup([F(NOV, "0.4")], [NOV])
+    fixed, notes = normalize_plan(only, Q_PCE)
+    assert fixed.filters == [] and len(notes) == 1
+
+
+class _Engine:
+    def __init__(self, fixture):
+        self.record, self.table = fixture[0], fixture[1]
+        self.record = {**self.record, "tables": [{**self.table, "id": "T"}]}
+        self.executed = None
+
+    def records(self, allowed):
+        return {"v1": self.record}
+
+    def execute(self, plan, allowed, records=None):
+        self.executed = plan
+        raise Refusal("no_matching_row", "no row has the requested values")
+
+
+class _Gateway:
+    def __init__(self, raw):
+        self.raw = raw
+
+    def generate(self, **_):
+        return self.raw
+
+
+def _run(proposed, question):
+    import json
+    engine = _Engine(BEA2)
+    tq = TableQuery(engine, _Gateway(json.dumps({**proposed.model_dump(), "table": "T1"})), numeric_contract=True)
+    return tq.run(question, ["v1"], [], named_version_ids=["v1"]), engine
+
+
+def test_the_planner_guess_no_longer_ends_in_a_false_refusal_and_is_recorded():
+    outcome, engine = _run(_guessed(), Q_PCE)
+    assert engine.executed is not None and [f.column for f in engine.executed.filters] == ["Column 1"]
+    assert outcome.record["normalized"][0]["value"] == "0.4"
+    assert outcome.record["refusal"]["code"] != "plan_mismatch"      # it reached execution
+
+
+def test_an_invented_filter_on_another_column_is_still_refused_by_the_query_path():
+    proposed = lookup([F("Column 1", "SPOT"), F(NOV, "0.4")], [NOV])
+    outcome, engine = _run(proposed, Q_PCE)
+    assert engine.executed is None and outcome.record["refusal"]["code"] == "plan_mismatch"
+
+
+def test_a_plan_whose_only_filter_is_a_guess_is_refused_as_before():
+    outcome, engine = _run(lookup([F(NOV, "0.4")], [NOV]), Q_PCE)
+    assert engine.executed is None and outcome.record["refusal"]["code"] == "plan_mismatch"
+    assert outcome.record["normalized"]

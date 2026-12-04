@@ -151,6 +151,31 @@ def _grounded(value: str, asked: str, asked_words: list[str], amounts: set) -> b
     return bool(parts) and all(_phrase_in(p, asked_words) for p in parts)
 
 
+def normalize_plan(plan: Plan, question: str) -> tuple[Plan, list[dict]]:
+    """Drop a model-guessed answer from a lookup/filter plan, before validation.
+
+    A filter on one of the plan's own OUTPUT columns whose value the question does not state is the planner's guess
+    at the answer, not a condition of the user's ("Nov. percent change = 0.4" when the question asks for that
+    percent change). It is removed and recorded. A grounded filter on an output column (the user really names the
+    value) stays, and so does every filter on any other column: those still meet the unchanged grounding check, so an
+    invented value for another column is refused as before. If no filter is left the plan is returned with an empty
+    filter list; the caller refuses it (a lookup needs at least one condition)."""
+    if plan.operation not in ("lookup", "filter"):
+        return plan, []
+    asked, asked_words, amounts = fold(question), _words(question), _amounts(question)
+    outputs = {fold(c) for c in plan.columns}
+    kept, dropped = [], []
+    for item in plan.filters:
+        if fold(item.column) in outputs and not _grounded(item.value, asked, asked_words, amounts):
+            dropped.append({"action": "dropped_filter_on_output_column", "column": item.column, "op": item.op,
+                            "value": item.value, "reason": "the value is not in the question and its column is requested"})
+        else:
+            kept.append(item)
+    if not dropped:
+        return plan, []
+    return plan.model_copy(update={"filters": kept}), dropped
+
+
 def _header_text(plan: Plan, table: dict) -> str:
     """Names and heading paths of the columns the plan uses."""
     wanted = {fold(c) for c in plan_columns(plan)}

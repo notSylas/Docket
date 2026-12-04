@@ -186,3 +186,30 @@ def test_front_matter_is_never_added_to_ordinary_questions_or_unauthorized_docum
 def test_a_named_file_gets_its_front_matter_for_a_title_question(engine):
     out, front, _ = _add(engine, "What is the title of the file rfc3986_uri.txt?", _ranked("ev_3986_3"), None, named=["ev_3986"], scope_ids=["ev_3986"])
     assert front == {"ev_3986_0"} and [r.chunk_id for r in out][:2] == ["ev_3986_3", "ev_3986_0"]
+
+
+def _release_date_document(engine):
+    """A document whose front matter carries a January 2024 release date and none of the question's words."""
+    with engine.begin() as c:
+        c.execute(text("UPDATE chunks SET text='News Release EMBARGOED UNTIL RELEASE AT 8:30 a.m. Friday, January 26, 2024 Personal Income and Outlays' WHERE id='ev_apache_0'"))
+
+
+def test_a_date_also_written_in_an_unrelated_front_matter_does_not_make_the_reference_ambiguous(engine):
+    _release_date_document(engine)
+    found = resolve_in_library(engine, Q22, None, file_names=True)
+    assert found.status == "resolved" and found.file_names == ("fomc_minutes_2024_01.pdf", "fomc_minutes_2024_03.pdf")
+    one = resolve_in_library(engine, "What did the January 2024 FOMC minutes say about inflation?", None, file_names=True)
+    assert one.groups == (("ev_jan",),)
+
+
+def test_the_narrowing_never_resolves_what_is_still_ambiguous_or_out_of_scope(engine):
+    _release_date_document(engine)
+    assert resolve_in_library(engine, "What did the FOMC minutes of 2024 say about inflation?", None, file_names=True).status == "none"
+    # no word of any document: two documents still fit the date, nothing is chosen
+    assert resolve_in_library(engine, "What happened in January 2024?", None, file_names=True).status == "none"
+    # a second FOMC document dated January 2024: the question names both equally, so it stays ambiguous
+    with engine.begin() as c:
+        c.execute(text("UPDATE evidence_versions SET file_path='/lib/fomc_minutes_2024_01b.pdf' WHERE id='ev_dec'"))
+        c.execute(text("UPDATE chunks SET text='Minutes of the Federal Open Market Committee January 9, 2024 and more words here.' WHERE id='ev_dec_1'"))
+    assert resolve_in_library(engine, "What did the January 2024 FOMC minutes say?", None, file_names=True).status == "none"
+    assert resolve_in_library(engine, Q22, ["ev_mar", "ev_apache"], file_names=True).status == "none"

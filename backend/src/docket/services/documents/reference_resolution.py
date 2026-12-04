@@ -196,10 +196,14 @@ def resolve_dates(question: str, docs: Sequence[Doc]) -> Outcome | None:
     basis: list[dict[str, Any]] = []
     for ref in refs:
         fits = [(d, how) for d in docs if (how := _matches(ref, d, fronts[d.key]))]
+        if len(fits) > 1:
+            # A date also written in another document's front matter (a release date) is not a second candidate when
+            # the question uses none of that document's own words: narrow to the documents the question also names.
+            fits = [(d, how) for d, how in fits if _shares_a_word(question, d, fronts[d.key])]
         if len(fits) != 1:
             return None  # none fits, or several fit equally well: not an identity
         doc, how = fits[0]
-        if ref.kind == "year" and not _shares_a_word(question, doc, fronts[doc.key]):
+        if not _shares_a_word(question, doc, fronts[doc.key]):
             return None
         basis.append({"reference": ref.text, "kind": "date", "document": doc.name, "matched_by": how})
         if doc.key not in keys:

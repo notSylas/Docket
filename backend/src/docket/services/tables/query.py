@@ -29,7 +29,7 @@ from docket.services.tables.answer import render, render_limitation
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import Aggregate, Pairwise, parse_plan, plan_filters
-from docket.services.tables.question import check_only_table, check_plan, check_result
+from docket.services.tables.question import check_only_table, check_plan, check_result, normalize_plan
 from docket.services.tables.units import cell_text, parse_amount
 
 logger = logging.getLogger(__name__)
@@ -160,6 +160,13 @@ class TableQuery:
                 data = {**data, "table": chosen[2]["id"]}
             plan = parse_plan(data if isinstance(data, dict) else raw)
             assert chosen is not None
+            normalized_plan, normalized = normalize_plan(plan, question)
+            if normalized:
+                record["normalized"] = normalized
+                if not normalized_plan.filters:  # nothing the user asked for is left to select a row by
+                    record["plan"] = plan.model_dump()
+                    raise Refusal("plan_mismatch", f"the filter value {normalized[0]['value']!r} is not in the question")
+                plan = normalized_plan
             record["plan"] = plan.model_dump()
             _, table_record, table = chosen
             document = table_record["identity"]["file_name"]
