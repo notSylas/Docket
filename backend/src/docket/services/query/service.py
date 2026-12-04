@@ -991,6 +991,10 @@ class QueryService:
         rec["mode"] = mode.value
         if table_record is not None:
             rec["table_status"] = table_record.get("status")
+        contract_record = (table_record or (table_result.table_query if table_result is not None else None) or {}).get(
+            "contract")
+        if contract_record:
+            rec["table_contract"] = contract_record.get("class")
         rec.update(scope_sink.get("unified_info") or {})
         return rec
 
@@ -1033,6 +1037,7 @@ class QueryService:
                 num_predict=self._settings.table_query_num_predict,
                 max_tables=self._settings.table_query_max_tables,
                 wide_superlatives=recovery, refuse_unmatched_filters=recovery,
+                numeric_contract=recovery or planned is not None,
             ).run(question, allowed, [r.chunk_id for r in ranked], named_ids, hints)
         except Exception:  # noqa: BLE001 -- this path must never fail a question
             logger.warning("table query failed; using the ordinary path", exc_info=True)
@@ -1041,7 +1046,9 @@ class QueryService:
             return None, None
         if outcome.status == "fallback":
             return None, outcome.record
-        if unified.soft_header_refusal(outcome, scope_sink.get("unified_plan") is not None):
+        if unified.soft_header_refusal(outcome, scope_sink.get("unified_plan") is not None) and not (
+            (outcome.record.get("contract") or {}).get("numeric")
+        ):
             # Unified route only: a PDF table whose layout gave two columns the same heading cannot be operated on
             # by heading, but a plain lookup is still answerable from the cited text. No figure is computed.
             return None, {**outcome.record, "status": "fallback", "fallback_from": "ambiguous_pdf_header"}

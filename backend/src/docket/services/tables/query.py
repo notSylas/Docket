@@ -10,7 +10,8 @@
 
 `run` returns one of: ``answered`` (a result, labelled with its verification),
 ``limitation`` (the request is clear but the data cannot support a reliable
-figure), ``fallback`` (no operation could be settled: the ordinary path should
+figure, or, with the numeric contract on, a numeric request that did not compute: see `tables.contract`),
+``fallback`` (no operation could be settled: the ordinary path should
 answer, claiming no verification) or ``not_applicable`` (no table involved).
 """
 
@@ -23,6 +24,7 @@ from dataclasses import dataclass, field
 
 from docket.infra.retrieval.resolver import ResolvedEvidence
 from docket.prompts.query import TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
+from docket.services.tables import contract
 from docket.services.tables.answer import render, render_limitation
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.errors import Refusal
@@ -88,7 +90,8 @@ def describe(alias: str, record: dict, table: dict) -> str:
 class TableQuery:
     def __init__(self, engine: TableEngine, gateway, *, model: str | None = None,
                  num_predict: int = 384, max_tables: int = 6,
-                 wide_superlatives: bool = False, refuse_unmatched_filters: bool = False):
+                 wide_superlatives: bool = False, refuse_unmatched_filters: bool = False,
+                 numeric_contract: bool = False):
         self._engine = engine
         self._gateway = gateway
         self._model = model
@@ -96,6 +99,7 @@ class TableQuery:
         self._max_tables = max_tables
         self._wide_superlatives = wide_superlatives
         self._refuse_unmatched = refuse_unmatched_filters
+        self._numeric_contract = numeric_contract
 
     def candidates(
         self, records: dict[str, dict], retrieved_chunk_ids: list[str], named_version_ids: Iterable[str]
@@ -142,6 +146,7 @@ class TableQuery:
         record: dict = {"tables_offered": [t["id"] for _, _, t in candidates]}
         document = None
         plan = None
+        table = None
         try:
             raw = self._plan_call(question, candidates)
             record["plan_raw"] = raw[:_RAW_LIMIT]
@@ -163,26 +168,48 @@ class TableQuery:
             result = self._engine.execute(plan, allowed, records=records)
             check_result(result, question, table_record, table)
         except Refusal as refusal:
-            if self._refuse_unmatched and refusal.code == "no_matching_row" and plan_filters(plan):
+            numeric = contract.numeric_request(question, plan, table)
+            if (
+                (self._refuse_unmatched or (self._numeric_contract and numeric))
+                and refusal.code == "no_matching_row" and plan is not None and plan_filters(plan)
+            ):
                 # A valid lookup or calculation that picks out no row must not fall through to the ordinary text
                 # path, which would answer from some unrelated row. Absence is stated only when the whole table was
-                # read and checked; otherwise no figure can be given.
+                # read and checked; otherwise no figure can be given reliably.
                 record["refusal_before"] = refusal.to_record()
                 if refusal.details.get("table_complete"):
                     message = f"the table has no row matching the request ({refusal.message[len('no row has '):]})"
                 else:
                     message = "no row matches the conditions proposed for this question, so no figure can be given reliably"
                 refusal = Refusal("unsupported_filter", message)
+            cls = contract.classify(refusal.code)
+            if not refusal.is_limitation and not numeric:
+                cls = contract.PROSE_FACT
+            record["contract"] = contract.record_for(cls, refusal.code, numeric=numeric)
             record.update(status="limitation" if refusal.is_limitation else "fallback",
                           refusal=refusal.to_record())
             if refusal.is_limitation:
                 return TableOutcome("limitation", record, render_limitation(refusal, document), document=document)
+            if self._numeric_contract and contract.stays_structured(refusal, question, plan, table):
+                record.update(status="limitation")
+                record["contract"]["final"] = True
+                return TableOutcome("limitation", record, contract.render(cls, refusal, document), document=document)
             return TableOutcome("fallback", record)
         except Exception as exc:  # noqa: BLE001 -- this path must never fail a question
             logger.warning("table query failed; using the ordinary path", exc_info=True)
+            refusal = Refusal("invalid_plan", "the table calculation failed unexpectedly")
+            numeric = contract.numeric_request(question, plan, table)
             record.update(status="fallback", refusal={"code": "error", "message": type(exc).__name__})
+            record["contract"] = contract.record_for(
+                contract.INVALID_PLAN if numeric else contract.PROSE_FACT, "error", numeric=numeric)
+            if self._numeric_contract and numeric:
+                record.update(status="limitation")
+                record["contract"]["final"] = True
+                return TableOutcome("limitation", record, contract.render(contract.INVALID_PLAN, refusal, document),
+                                    document=document)
             return TableOutcome("fallback", record)
         record.update(status="answered", **result.to_record())
+        record["contract"] = contract.record_for(contract.COMPUTED, "executed by the table engine", numeric=True)
         return TableOutcome("answered", record, render(result), result.evidence, document=document)
 
 

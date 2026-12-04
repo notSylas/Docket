@@ -409,3 +409,79 @@ def test_integrity_limitations_still_win_when_recovering(fx):
     fx.gw.plan = plan(column="Mass")
     result = ask(fx, "What is the total Mass in gaps.csv?", spreadsheet_recovery_enabled=True)
     assert result.table_query["refusal"]["code"] == "missing_values" and result.abstained
+
+
+# -- the numerical execution contract (recovery on) ---------------------------------------------------------------
+
+
+def _only_the_planner_called(fx):
+    assert [c["system"] for c in fx.gw.generate_calls] == [TABLE_PLAN_SYSTEM_PROMPT]
+
+
+def test_a_computed_answer_records_the_computed_class(fx):
+    fx.gw.plan = plan(filters=[f("Region", "North")])
+    result = ask(fx, "What is the total Amount (GBP) for the North region?", spreadsheet_recovery_enabled=True)
+    assert result.table_query["contract"]["class"] == "computed"
+
+
+@pytest.mark.parametrize(("question", "proposed", "cls"), [
+    ("What is the total Amount (GBP)?", {"operation": "none"}, "unresolved_intent"),
+    ("What is the total Amount (GBP) for the North region?", plan(), "invalid_plan"),  # condition dropped
+    ("How many orders are open?", plan("count", filters=[f("Status", "pending")]), "invalid_plan"),  # invented value
+    ("What is the median Units?", plan("average", column="Units"), "unresolved_intent"),
+    ("What is the total Price?", plan(column="Price"), "invalid_plan"),
+])
+def test_a_failed_numeric_question_is_a_limitation_with_no_generation_call_not_a_text_fallback(
+    fx, question, proposed, cls
+):
+    fx.gw.plan = proposed
+    result = ask(fx, question, spreadsheet_recovery_enabled=True)
+    assert result.abstained and result.table_query["status"] == "limitation" and not result.citations
+    assert result.table_query["contract"]["class"] == cls and result.table_query["contract"]["final"] is True
+    assert "could not be completed" in result.answer and "No figure is given." in result.answer
+    _only_the_planner_called(fx)
+
+
+def test_a_failed_lookup_of_a_numeric_column_is_final_but_a_text_column_still_falls_back(fx):
+    fx.gw.plan = plan("lookup", filters=[f("Order", "O-1002")], columns=["Amount (GBP)"])  # asked about O-1001
+    numeric = ask(fx, "What is the Amount (GBP) of order O-1001?", spreadsheet_recovery_enabled=True)
+    assert numeric.abstained and numeric.table_query["contract"]["class"] == "invalid_plan"
+    _only_the_planner_called(fx)
+
+    fx.gw.generate_calls.clear()
+    fx.gw.plan = plan("lookup", filters=[f("Order", "O-1002")], columns=["Region"])
+    text = ask(fx, "What is the Region of order O-1001?", spreadsheet_recovery_enabled=True)
+    assert text.table_query["status"] == "fallback" and text.table_query["contract"]["class"] == "prose_fact"
+    assert len(fx.gw.generate_calls) >= 2
+
+
+def test_a_prose_question_that_merely_contains_numbers_still_falls_through_to_text(fx):
+    fx.gw.plan = {"operation": "none"}
+    result = ask(fx, "What does section 8 say after 30 days?", spreadsheet_recovery_enabled=True)
+    assert result.table_query["status"] == "fallback" and result.table_query["contract"]["class"] == "prose_fact"
+    assert len(fx.gw.generate_calls) >= 2
+
+
+def test_a_numeric_planner_failure_is_a_limitation_when_the_contract_is_on(fx):
+    fx.gw.plan = RuntimeError("model gone")
+    result = ask(fx, "What is the total Amount (GBP)?", spreadsheet_recovery_enabled=True)
+    assert result.abstained and result.table_query["contract"]["class"] == "invalid_plan"
+
+
+def test_damaged_and_unmatched_data_have_their_own_classes(fx):
+    _write(fx.env.folder / "gaps3.csv", [["Crate", "Mass"], ["c1", "4"], ["c2", ""]])
+    fx.ingest()
+    fx.gw.plan = plan(column="Mass")
+    damaged = ask(fx, "What is the total Mass in gaps3.csv?", spreadsheet_recovery_enabled=True)
+    assert damaged.table_query["contract"]["class"] == "damaged_source"
+    question, proposed = _midlands(fx)
+    fx.gw.plan = proposed
+    unmatched = ask(fx, question, spreadsheet_recovery_enabled=True)
+    assert unmatched.table_query["contract"]["class"] == "no_matching_record"
+    fx.gw.plan = plan("sum", column="Units", filters=[f("Region", "North")])
+
+
+def test_the_contract_is_off_without_recovery_or_the_unified_route(fx):
+    fx.gw.plan = {"operation": "none"}
+    result = ask(fx, "What is the total Amount (GBP)?")
+    assert result.table_query["status"] == "fallback" and len(fx.gw.generate_calls) >= 2

@@ -5,6 +5,27 @@ condition dropped, a filter value it made up, "highest" read as lowest, or one
 of two similar tables picked silently. These deterministic checks refuse the
 cases that can be seen from the words of the question. They cannot prove the
 plan is right.
+
+Numbers in the question are judged by ROLE, not by their digits:
+
+* limit        "top 5", "first 3", "5 largest": the closed plan set cannot express it -> ``unsupported``;
+* document id  a number governed by a structural noun or an acronym ("table 5", "section 8", "RFC 3986"): it
+               selects the document or table (`check_only_table`), the plan need not repeat it;
+* temporal     years, "July 1", "Q3", dates: the plan must carry it, in a chosen column's heading path, in a
+               filter value, or in the file or sheet name;
+* threshold    a number governed by a comparator ("more than 500", "before 2020"): it must be kept as a filter
+               with the matching operator;
+* identifier   a number that is part of a name ("S&P 500", "3M", digits inside the file stem "sp500" or a
+               column name): it selects the data, the plan need not repeat it;
+* quantity     any other number: a user constraint, it must be preserved in a filter value.
+
+Every filter value must still be grounded in the question: its words, in order (a few words may sit between),
+case, punctuation and plural folded. A row label written "Parent / Label" is grounded when each part is.
+
+Calculations the plan set cannot do (median, ratio, variance, "percentage of", "share of", growth, grouping) are
+``unsupported``. The words "percent change" alone are not a calculation: a plain lookup or filter of a stored column
+whose heading carries the phrase is accepted ("what was the percent change from the preceding month ..."), unless the
+question asks to compute it (calculate, compute, work out, "growth between X and Y").
 """
 
 from __future__ import annotations
@@ -27,8 +48,13 @@ _DIRECTIONS = (
     ("after", "gt"), ("under", "lt"), ("below", "lt"), ("before", "lt"), ("since", "gte"),
 )
 _UNSUPPORTED_RE = re.compile(
-    r"\b(?:median|ratio|growth|variance|standard deviation|percent(?:age)? (?:of|change)|share of|"
-    r"proportion|per cent of|group(?:ed)? by|for each|by (?:region|month|year))\b"
+    r"\b(?:median|ratio|variance|standard deviation|proportion|group(?:ed)? by|for each|by (?:region|month|year))\b"
+)
+# Phrases that name a calculation but are also column headings ("Percent change from preceding month").
+_HEADING_CALC_RE = re.compile(r"\b(?:percent(?:age)? (?:of|change)|per cent of|share of|growth)\b")
+_COMPUTE_RE = re.compile(
+    r"\b(?:calculate|compute|work out|derive|how much (?:did|has|have|does)\b.*\b(?:grow|grew|increase|rise|change)"
+    r"|(?:percent(?:age)? change|growth|change)\s+(?:between|from\s+\S+\s+to))\b"
 )
 _AVERAGE_RE = re.compile(r"\b(?:average|mean)\b")
 _HIGHEST_RE = re.compile(r"\b(?:highest|largest|greatest|maximum|biggest|most expensive|latest)\b")
@@ -49,6 +75,21 @@ def _contains(text: str, phrase: str) -> bool:
     return bool(phrase) and re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text) is not None
 
 
+_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+           "november", "december")
+_MONTH_RE = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?"
+_STRUCTURAL = frozenset(
+    "table tables section sections sec clause clauses article articles page pages figure figures fig chart appendix "
+    "schedule exhibit row rows column columns sheet chapter part item note notes line lines paragraph version rfc "
+    "iso id no number nr annex tab step rule law act".split()
+)
+_LIMIT_BEFORE = re.compile(r"\b(?:top|first|last|bottom|best|worst)\s+$")
+_LIMIT_AFTER = re.compile(r"^\s*(?:largest|smallest|highest|lowest|biggest|most|least|top|best|worst|cheapest)\b")
+_TIME_AFTER = re.compile(r"^\s*(?:day|week|month|year|hour|minute|second|quarter|period)s?\b")
+_PUNCT = re.compile(r"[^\w\s]|_")
+_STOP_AFTER = ("percent", "%")
+
+
 def _tokens(question: str) -> list[str]:
     return [t.rstrip(".,'’").lstrip(",.") for t in _NUMBERED_RE.findall(question)]
 
@@ -64,41 +105,181 @@ def _names(record: dict, table: dict) -> list[str]:
     ) if x]
 
 
+def _words(text: str) -> list[str]:
+    return _PUNCT.sub(" ", fold(text).replace("&", " & ")).split()
+
+
+def _forms(word: str) -> set[str]:
+    out = {word}
+    if word.endswith("es") and len(word) > 4:
+        out.add(word[:-2])
+    if word.endswith("s") and len(word) > 3:
+        out.add(word[:-1])
+    return out
+
+
+def _phrase_in(phrase: str, asked_words: list[str], max_gap: int = 3) -> bool:
+    """The phrase's words occur in order in the question, at most `max_gap` other words between neighbours
+    (punctuation and plurals folded)."""
+    wanted = _words(phrase)
+    if not wanted:
+        return False
+    for start, word in enumerate(asked_words):
+        if not _forms(word) & _forms(wanted[0]):
+            continue
+        position, ok = start, True
+        for nxt in wanted[1:]:
+            window = asked_words[position + 1: position + 2 + max_gap]
+            hit = next((i for i, w in enumerate(window) if _forms(w) & _forms(nxt)), None)
+            if hit is None:
+                ok = False
+                break
+            position += hit + 1
+        if ok:
+            return True
+    return False
+
+
+def _grounded(value: str, asked: str, asked_words: list[str], amounts: set) -> bool:
+    """A filter value comes from the question: as written, as a number the question states, or word for word
+    (a row label "Parent / Label" is grounded when each part is)."""
+    folded = fold(value)
+    parsed = parse_amount(value)
+    if _contains(asked, folded) or (parsed and parsed[0] in amounts):
+        return True
+    parts = [p for p in (x.strip() for x in value.split(" / ")) if p.strip(" :")]
+    return bool(parts) and all(_phrase_in(p, asked_words) for p in parts)
+
+
+def _header_text(plan: Plan, table: dict) -> str:
+    """Names and heading paths of the columns the plan uses."""
+    wanted = {fold(c) for c in plan_columns(plan)}
+    found: list[str] = []
+    for column in table["columns"]:
+        path = column.get("header_path") or []
+        if fold(column["name"]) in wanted or (path and fold(path[-1]) in wanted):
+            found += [fold(column["name"]), *(fold(p) for p in path)]
+    return " | ".join(found)
+
+
+def _numeric_roles(question: str, names: list[str]) -> list[tuple[str, str, str]]:
+    """``(token, role, month)`` for each number (`month` only for the day of a month) in the question: limit, document, temporal, threshold, identifier or
+    quantity. The rules are general and look only at the words around the number."""
+    roles: list[tuple[str, str, str]] = []
+    lowered = question.lower()
+    name_words = {w for n in names for w in _words(n)}
+    for match in _NUMBERED_RE.finditer(question):
+        token = match.group(0).rstrip(".,'’").lstrip(",.")
+        if not token:
+            continue
+        before, after = lowered[: match.start()], lowered[match.end():]
+        core = re.search(r"\d[\d,.]*\d|\d", token)
+        digits = core.group(0).replace(",", "") if core else token
+        prev = re.search(r"([^\s]+)\s*$", question[: match.start()])
+        prev_word = prev.group(1) if prev else ""
+        prev_clean = prev_word.strip("(\"'“,.:;").lower()
+        if _LIMIT_BEFORE.search(before) and not _TIME_AFTER.match(after) or _LIMIT_AFTER.match(after) and token.isdigit() and len(token) <= 3:
+            roles.append((token, "limit", ""))
+        elif prev_clean in _STRUCTURAL or (
+            re.fullmatch(r"[A-Z]{2,}", prev_word.strip("(\"'“,.:;")) and prev_clean not in _CURRENCY_WORDS
+            and not re.fullmatch(r"(?:1\d|2\d)\d{2}", token)
+        ) or token.startswith("#"):
+            roles.append((token, "document", ""))
+        elif re.fullmatch(r"[Qq]\d", token) or re.fullmatch(r"\d{4}-\d{2}(?:-\d{2})?|\d{1,2}/\d{1,2}/\d{2,4}", token) or re.fullmatch(
+            rf"{_MONTH_RE}", prev_clean
+        ) and token.isdigit() and len(token) <= 2 or re.match(rf"\s*{_MONTH_RE}\b", after) and token.isdigit() and len(token) <= 2:
+            month = prev_clean if re.fullmatch(_MONTH_RE, prev_clean) else (re.match(rf"\s*({_MONTH_RE})", after) or [""])[0].strip()
+            roles.append((token, "temporal", month[:3]))
+        elif any(re.search(rf"\b{re.escape(w)}\s+(?:\S+\s+)?$", before) for w, _ in _DIRECTIONS):
+            roles.append((token, "threshold", ""))
+        elif re.fullmatch(r"(?:1\d|2\d)\d{2}", token):
+            roles.append((token, "temporal", ""))
+        elif re.search(r"[A-Za-z]", token) and re.fullmatch(r"\d+[A-Z][A-Za-z&]*|[A-Za-z&]+\d+[A-Za-z]*", token):
+            roles.append((token, "identifier", ""))
+        elif "&" in prev_word or (
+            prev_word[:1].isupper() and prev_clean not in name_words and token.isdigit() and before.strip()
+            and not re.search(r"[.?!]\s*$", before)
+        ):
+            roles.append((token, "identifier", ""))
+        elif len(digits) >= 3 and any(digits in n for n in names) and not any(
+            after.lstrip().startswith(u) for u in _STOP_AFTER
+        ):
+            roles.append((token, "identifier", ""))
+        else:
+            roles.append((token, "quantity", ""))
+    return roles
+
+
+def _temporal_found(token: str, month: str, headers: str, filters_text: str, names_text: str) -> bool:
+    word = fold(token)
+    if re.fullmatch(r"\d{1,2}", word):  # a day of the month: "July 1" in the headings or a filter value
+        mon = re.escape(month) + r"[a-z]*\.?" if month else _MONTH_RE
+        pattern = rf"\b{mon}\s*{word}\b|\b{word}\s*{mon}"
+        return any(re.search(pattern, text) for text in (headers, filters_text))
+    return any(_contains(text, word) or word in re.split(r"[\W_]+", text) for text in (headers, filters_text, names_text))
+
+
 def check_plan(plan: Plan, question: str, record: dict, table: dict, *, wide_superlatives: bool = False) -> None:
     """Before execution: `Refusal("plan_mismatch" | "unsupported")`."""
     asked = fold(question)
+    asked_words = _words(question)
     operation = plan.operation
     filters = plan_filters(plan)
     names = _names(record, table)
+    headers = _header_text(plan, table)
 
     def mismatch(message: str) -> None:
         raise Refusal("plan_mismatch", message)
 
     if _UNSUPPORTED_RE.search(asked):
         raise Refusal("unsupported", "the question asks for a calculation that is not supported")
+    for found in _HEADING_CALC_RE.finditer(asked):
+        phrase = found.group(0).replace("percentage", "percent")
+        stored = operation in ("lookup", "filter") and phrase in headers.replace("percentage", "percent")
+        if not stored or _COMPUTE_RE.search(asked):
+            raise Refusal("unsupported", "the question asks for a calculation that is not supported")
     amounts = _amounts(question)
     for item in filters:
         value = fold(item.value)
-        parsed = parse_amount(item.value)
-        if not _contains(asked, value) and not (parsed and parsed[0] in amounts):
+        if not _grounded(item.value, asked, asked_words, amounts):
             mismatch(f"the filter value {item.value!r} is not in the question")
-        for words, expected in _DIRECTIONS:
-            if re.search(rf"\b{words}\s+(?:\S+\s+)?{re.escape(value)}(?!\w)", asked):
-                if item.op != expected:
-                    mismatch(f"the question says {words!r} {item.value!r}, the plan does not")
+        for candidate in dict.fromkeys([value, fold(item.value.split(" / ")[-1].strip(" :"))]):
+            hit = False
+            for words, expected in _DIRECTIONS:
+                if re.search(rf"\b{words}\s+(?:\S+\s+)?{re.escape(candidate)}(?!\w)", asked):
+                    hit = True
+                    if item.op != expected:
+                        mismatch(f"the question says {words!r} {item.value!r}, the plan does not")
+                    break
+            if hit:
                 break
     used = [fold(f.value) for f in filters]
     used_amounts = {p[0] for p in (parse_amount(f.value) for f in filters) if p}
-    for token in _tokens(question):
+    filters_text = " | ".join(used)
+    names_text = " | ".join(  # a period in the file or sheet name scopes the whole table
+        fold(x) for x in (record["identity"]["file_name"], Path(record["identity"]["file_name"]).stem,
+                          table.get("sheet") or "") if x)
+    for token, role, month in _numeric_roles(question, names):
         word = fold(token)
         parsed = parse_amount(token)
-        if (
-            any(_contains(v, word) for v in used) or (parsed and parsed[0] in used_amounts)
-            or any(_contains(n, word) or word in n.split() or word in re.split(r"[\W_]+", n) for n in names)
-        ):
+        if role == "limit":
+            raise Refusal("unsupported", f"the question asks for a limited number of results ({token}), "
+                                         "which the supported operations cannot express")
+        if role in ("document", "identifier"):
+            continue
+        if any(_contains(v, word) for v in used) or (parsed and parsed[0] in used_amounts):
+            continue
+        if role == "temporal":
+            if not _temporal_found(token, month, headers, filters_text, names_text):
+                mismatch(f"the question mentions the period {token!r}, which the plan does not use")
+            continue
+        if role == "quantity" and any(_contains(n, word) or word in n.split() or word in re.split(r"[\W_]+", n)
+                                      for n in names):
             continue
         mismatch(f"the question mentions {token!r}, which the operation does not use")
-    if _NEGATION_RE.search(asked) and not any(f.op == "ne" for f in filters):
+    negations = [m for m in _NEGATION_RE.finditer(asked)
+                 if not any(" ".join(_words(asked[m.start():])[:3]) in " ".join(_words(v)) for v in used)]
+    if negations and not any(f.op == "ne" for f in filters):
         mismatch("the question excludes something and the plan does not")
     columns = " ".join(fold(c) for c in plan_columns(plan))
     if _AVERAGE_RE.search(asked) and operation != "average" and not _AVERAGE_RE.search(columns):

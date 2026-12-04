@@ -511,3 +511,15 @@ def test_a_duplicated_heading_is_terminal_for_arithmetic_and_for_csv_xlsx(fx, mo
 def test_the_soft_fallback_is_off_outside_the_unified_route():
     assert unified.soft_header_refusal(_limit("ambiguous_column"), True) is True
     assert unified.soft_header_refusal(_limit("ambiguous_column"), False) is False
+
+
+def test_a_numeric_table_limitation_is_never_handed_to_the_text_path_even_for_a_pdf_lookup(fx, monkeypatch):
+    service = fx.svc()
+    monkeypatch.setattr(service, "_unified_plan", lambda *a, **k: table_plan())
+    monkeypatch.setattr(service_module, "TableEngine", lambda *a, **k: None)
+    outcome = _limit("ambiguous_column")
+    outcome.record["contract"] = {"class": "ambiguous_data", "numeric": True}
+    monkeypatch.setattr(service_module, "TableQuery", lambda *a, **k: SimpleNamespace(run=lambda *x, **y: outcome))
+    r = service.ask("What was the total?", mode=QueryMode.FAST)
+    assert r.abstained and r.answer == outcome.answer and r.unified["executed"] == "table"
+    assert r.unified["table_contract"] == "ambiguous_data" and fx.gw.generate_calls == []
