@@ -269,6 +269,24 @@ def test_an_invented_value_on_another_column_is_not_normalized_and_is_still_refu
     refused(question, proposed)
 
 
+def test_a_real_constraint_spelled_differently_is_never_dropped():
+    # "more than five" is a genuine threshold the planner wrote as 5: the value is not in the question text, but the
+    # question states a comparator and a spelled-out amount, so nothing is dropped and the plan is judged as before
+    question = "What is the Security whose CIK is more than five hundred thousand?"
+    proposed = lookup([F("CIK", "500000", "gt")], ["CIK"])
+    fixed, notes = normalize_plan(proposed, question)
+    assert notes == [] and fixed is proposed
+    proposed = lookup([F("CIK", "3")], ["CIK"])
+    assert normalize_plan(proposed, "What is the Security whose CIK is three?") == (proposed, [])
+
+
+def test_only_equality_filters_of_a_single_row_lookup_are_dropped():
+    many = plan("filter", columns=["CIK"], filters=[F("CIK", "999")])
+    assert normalize_plan(many, "Show the CIK values") == (many, [])
+    ranged = lookup([F("CIK", "999", "gt"), F("Security", "Abbott")], ["CIK"])
+    assert normalize_plan(ranged, "Show the CIK of Abbott") == (ranged, [])
+
+
 def test_only_lookup_and_filter_plans_are_normalized():
     aggregate = plan("sum", column="CIK", filters=[F("CIK", "999")])
     assert normalize_plan(aggregate, "What is the sum of the CIK?") == (aggregate, [])

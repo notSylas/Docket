@@ -151,6 +151,12 @@ def _grounded(value: str, asked: str, asked_words: list[str], amounts: set) -> b
     return bool(parts) and all(_phrase_in(p, asked_words) for p in parts)
 
 
+_CONDITION_WORDS_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(w) for w, _ in _DIRECTIONS) + r"|between|within|up to|zero|one|two|three|four|five|six|seven|"
+    r"eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|million|billion|half|dozen)\b"
+)
+
+
 def normalize_plan(plan: Plan, question: str) -> tuple[Plan, list[dict]]:
     """Drop a model-guessed answer from a lookup/filter plan, before validation.
 
@@ -160,13 +166,15 @@ def normalize_plan(plan: Plan, question: str) -> tuple[Plan, list[dict]]:
     value) stays, and so does every filter on any other column: those still meet the unchanged grounding check, so an
     invented value for another column is refused as before. If no filter is left the plan is returned with an empty
     filter list; the caller refuses it (a lookup needs at least one condition)."""
-    if plan.operation not in ("lookup", "filter"):
-        return plan, []
+    if plan.operation != "lookup":
+        return plan, []  # a filter (many rows) could lose a real condition; only a single-row lookup is normalized
     asked, asked_words, amounts = fold(question), _words(question), _amounts(question)
+    if _CONDITION_WORDS_RE.search(asked):
+        return plan, []  # the question states a threshold or a spelled-out amount: a filter may be a real constraint
     outputs = {fold(c) for c in plan.columns}
     kept, dropped = [], []
     for item in plan.filters:
-        if fold(item.column) in outputs and not _grounded(item.value, asked, asked_words, amounts):
+        if item.op == "eq" and fold(item.column) in outputs and not _grounded(item.value, asked, asked_words, amounts):
             dropped.append({"action": "dropped_filter_on_output_column", "column": item.column, "op": item.op,
                             "value": item.value, "reason": "the value is not in the question and its column is requested"})
         else:
