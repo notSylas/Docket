@@ -65,6 +65,7 @@ from docket.services.query.citations import (
 )
 from docket.services.query.latex import normalize_latex
 from docket.prompts.query import (
+    ADAPTIVE_QUOTE_NOTE,
     COMPUTE_PLAN_SYSTEM_PROMPT,
     compute_note,
     compute_plan_prompt,
@@ -96,7 +97,7 @@ from docket.services.query.scope import (
     resolve as resolve_scope,
 )
 from docket.services.query import coverage as coverage_guard
-from docket.services.query import table_rows, unified
+from docket.services.query import adaptive, table_rows, unified
 from docket.services.structure.reader import StructureReader
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.query import TableQuery
@@ -671,6 +672,7 @@ class QueryService:
                 if decomp.reliable and mode == QueryMode.AGENT and not mode_given:
                     mode = QueryMode.FAST  # the per-document evidence checks live on the fast path
         unified.FORCE_IDENTITY.set(plan is not None and plan.force_identity)
+        adaptive.THINK_OVERRIDE.set(None)
         table_on = (
             plan.route == unified.ROUTE_TABLE if plan is not None
             else getattr(getattr(self, "_settings", None), "table_query_enabled", False)
@@ -687,6 +689,7 @@ class QueryService:
             )
             if table_record is not None:
                 result = result.model_copy(update={"table_query": table_record})
+        adaptive.THINK_OVERRIDE.set(None)
         # Deterministic belt-and-suspenders for the system prompt's "no
         # LaTeX" instruction (see `docket.services.query.latex`'s docstring for why):
         # applied here, once, so neither path can add a new way to return an
@@ -708,6 +711,8 @@ class QueryService:
             update["scope_file_count"] = boundary.file_count
         if plan is not None:
             update["unified"] = self._unified_record(plan, mode, table_result, table_record, scope_sink)
+            if scope_sink.get("thinking") is not None:
+                update["unified"]["thinking"] = scope_sink["thinking"]
         final = result.model_copy(update=update)
         if getattr(getattr(self, "_settings", None), "claim_verification_shadow", False):
             final = self._with_shadow_verification(final)
@@ -1578,6 +1583,13 @@ class QueryService:
                         [(o.file, o.fiscal_year, o.context_lines) for o in ambiguity.options]
                     )
 
+        thinking_record: dict[str, Any] | None = None
+        if getattr(self._settings, "adaptive_thinking_enabled", False):
+            system += "\n\n" + ADAPTIVE_QUOTE_NOTE
+            thinking_record = self._adaptive_thinking(question, history, resolved, scope_sink)
+            if scope_sink is not None:
+                scope_sink["thinking"] = thinking_record
+
         if kag_plan is not None and kag_plan.clause_absent:
             system += kag_graph.absent_note(kag_plan, kag_graph.pick_cite_label(kag_plan, resolved))
         guard_left = (scope_sink or {}).get("coverage_limitations") or []
@@ -1618,6 +1630,11 @@ class QueryService:
         if guard_left and not result.abstained:
             # Deterministic, code-built: says only what was not retrieved, never what the document contains.
             result = result.model_copy(update={"answer": f"{result.answer}\n\n{coverage_guard.limitation_note(guard_left)}"})
+        if thinking_record is not None and not result.abstained and result.citations:
+            cited = {c.chunk_id for c in result.citations}
+            note = adaptive.quote_warning(result.answer, [r.text for r in resolved if r.chunk_id in cited])
+            if note:
+                result = result.model_copy(update={"validation_warnings": [*result.validation_warnings, note]})
         return result.model_copy(update={
             "doc_layer": {**(result.doc_layer or {}), **(doc_info or {})} or None,
             "standalone_query": standalone,
@@ -1625,6 +1642,26 @@ class QueryService:
             "ambiguity": ambiguity.to_dict() if ambiguity is not None else None,
             "compute": compute_record,
         })
+
+    def _adaptive_thinking(
+        self, question: str, history: list[ConversationTurn] | None, resolved: list[ResolvedEvidence],
+        scope_sink: dict[str, Any] | None,
+    ) -> dict[str, Any]:
+        """Decide (before generation) whether this answer runs with thinking off, and arm the override for it."""
+        plan = (scope_sink or {}).get("unified_plan")
+        if plan is None:
+            decision = adaptive.Decision(False, ["no_plan"])
+        else:
+            groups = plan.documents
+            versions = set(groups[0]) if len(groups) == 1 else set()
+            n_passages = sum(1 for r in resolved if r.evidence_version_id in versions)
+            decision = adaptive.thinking_decision(
+                question, route=plan.route, n_documents=len(groups), n_passages=n_passages,
+                has_history=bool(history),
+            )
+        adaptive.THINK_OVERRIDE.set(False if decision.eligible else None)
+        think = False if decision.eligible else bool(self._settings.answer_think)
+        return {"eligible": decision.eligible, "reasons": list(decision.reasons), "think": think}
 
     # -- identity-first retrieval (doc_identity_routing = "first", default off) ----
 
@@ -2178,7 +2215,10 @@ class QueryService:
         """Sampling for the answering path (fast path and citation repair)."""
         return {
             "options": {"temperature": self._settings.answer_temperature},
-            "think": self._settings.answer_think,
+            "think": (
+                override if (override := adaptive.THINK_OVERRIDE.get()) is not None
+                else self._settings.answer_think
+            ),
         }
 
     def _append_id_followups(

@@ -178,6 +178,11 @@ class Settings(BaseSettings):
     # per call; other `generate` callers are unaffected.
     answer_temperature: float = 0.6
     answer_think: bool = True
+    # EXPERIMENTAL QUALIFICATION POLICY, DEFAULT OFF (env DOCKET_ADAPTIVE_THINKING_ENABLED=true). Fast-path answers
+    # to questions that meet the frozen eligibility rules (`docket.services.query.adaptive`) are generated with
+    # thinking off; every other question keeps `answer_think`. Also appends one no-quoting sentence to the system
+    # prompt and warns (never rewrites) about quoted text absent from the cited passages. Off = unchanged.
+    adaptive_thinking_enabled: bool = False
     # Follow-up query rewrite (Upgrade doc 05 section 5): with history on the
     # fast path, one local-model call turns the latest question into a
     # standalone search query; retrieval then fuses the original and the

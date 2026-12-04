@@ -72,6 +72,11 @@ answered from the Context, respond with the abstention sentence as usual.
 
 SYSTEM_PROMPT_WITH_HISTORY = SYSTEM_PROMPT + _HISTORY_NOTE
 
+# Appended to the system prompt only with `Settings.adaptive_thinking_enabled` (experimental, default off).
+ADAPTIVE_QUOTE_NOTE = (
+    "Do not quote the source unless the question asks for exact wording; answer in your own words and cite."
+)
+
 
 AGENT_SYSTEM_PROMPT = f"""You are a careful investigative assistant. Use the \
 search_knowledge and read_evidence tools to find and read evidence before \
