@@ -36,12 +36,13 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import PurePath
 from typing import Callable, Iterable, Sequence
 
 from sqlalchemy import Engine, bindparam, text
 
+from docket.services.documents import reference_resolution
 from docket.services.documents.identity import MAX_ROUTER_DOCS, canonical_key
 from docket.services.query.signals import load_eligible_versions
 
@@ -215,6 +216,8 @@ class Resolution:
     # True when the question asks for several documents but only one could be identified from the file names: the
     # other required document(s) are not identified, and the caller must not treat this as a one-document question.
     partial: bool = False
+    # How each reference was resolved (date / identifier resolution): [{"reference", "kind", "document", "matched_by"}].
+    basis: tuple = field(default=(), compare=False)
 
     @property
     def version_ids(self) -> tuple[str, ...]:
@@ -763,6 +766,37 @@ def _named_resolution(question: str, found: Sequence[Candidate], reason: str) ->
     )
 
 
+def _reference_resolution(
+    question: str, candidates: Sequence[Candidate], openings: dict[str, list[tuple[str, str, str]]], fallback: Resolution,
+) -> Resolution:
+    """Documents the question names by a date or an identifier ("January 2024", "RFC 8259"), read from verified file
+    names and front matter. `fallback` (nothing resolved) when no reference fits exactly one document each."""
+    docs = [
+        reference_resolution.Doc(c.key, c.name, c.version_ids, tuple(body for _id, body, _h in openings[c.version_ids[0]]))
+        for c in candidates
+    ]
+    outcome = reference_resolution.resolve(question, docs)
+    if outcome is None:
+        return fallback
+    by_key = {c.key: c for c in candidates}
+    found = [by_key[k] for k in outcome.keys]
+    return Resolution(
+        "resolved", groups=tuple((c.version_ids[0],) for c in found), file_names=tuple(c.name for c in found),
+        query=question, reason=outcome.reason, basis=outcome.basis,
+    )
+
+
+def front_chunk_ids(engine: Engine, version_ids: Sequence[str], count: int = 2) -> dict[str, list[str]]:
+    """For each version, the ids of its first `count` front-matter chunks (by position). The caller passes only
+    versions it is allowed to search."""
+    out: dict[str, list[str]] = {}
+    for version, rows in _openings(engine, sorted(set(version_ids)), 6).items():
+        chosen = reference_resolution.front_chunks([(chunk, body) for chunk, body, _h in rows], count)
+        if chosen:
+            out[version] = chosen
+    return out
+
+
 def resolve_in_library(
     engine: Engine, question: str, scope_ids: Sequence[str] | None, *, file_names: bool = False,
 ) -> Resolution:
@@ -799,6 +833,8 @@ def resolve_in_library(
     found = resolve(question, candidates, holders)
     if file_names and found.status == "none":
         found = file_name_resolution(question, candidates)
+    if file_names and found.status == "none":
+        found = _reference_resolution(question, candidates, openings, found)
     if found.partial and len(found.groups) == 1:
         # The other required documents are unidentified: search the rest of the allowed documents for them, as a
         # second group, instead of treating the question as being about the one named document alone.

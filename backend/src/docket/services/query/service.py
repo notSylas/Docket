@@ -120,7 +120,7 @@ from docket.infra.evidence.structure_store import load_structure, structure_path
 from docket.infra.parsing.structure import SCHEMA_VERSION as STRUCTURE_SCHEMA_VERSION
 from docket.infra.evidence.workbook_reader import WorkbookReader
 from docket.infra.parsing.tokens import get_token_counter
-from docket.services.documents import identity_first, kag as kag_graph, routing
+from docket.services.documents import identity_first, kag as kag_graph, reference_resolution, routing
 from docket.services.documents.layer import flag as flag_on
 from docket.infra.retrieval.hybrid import expand_table_captions, hybrid_search, resolve_explicit_tables
 from docket.infra.retrieval.id_followup import followup_chunk_ids
@@ -774,16 +774,27 @@ class QueryService:
                     cache[version_id] = load_structure(store, version_id, STRUCTURE_SCHEMA_VERSION)
                 return cache[version_id]
 
-            return unified.decide(
+            seen: list = []
+
+            def resolve_identity():
+                found = self._identify(unified.without_clause_refs(question), None, scope_ids, boundary)
+                seen.append(found)
+                return found
+
+            plan = unified.decide(
                 question, named_gap=gap, outside_scope=outside, scope_ids=scope_ids, named_groups=named_groups,
                 named_names=list(getattr(signals, "scope_files", []) or []) if len(named_groups) >= 2 else [],
                 boundary_groups=boundary_groups,
-                resolve_identity=lambda: self._identify(unified.without_clause_refs(question), None, scope_ids, boundary),
+                resolve_identity=resolve_identity,
                 eligible=eligible,
                 has_structure=lambda v: structure_path(store, v, STRUCTURE_SCHEMA_VERSION).exists(),
                 has_tables=lambda v: bool((record(v) or {}).get("tables")),
                 spreadsheet_recovery=bool(getattr(self._settings, "spreadsheet_recovery_enabled", False)),
             )
+            basis = tuple(getattr(seen[0], "basis", ()) or ()) if seen else ()
+            if basis and plan.documents:
+                plan = dataclass_replace(plan, resolution=basis)
+            return plan
         except Exception:  # planning must never fail a question
             logger.warning("unified route planning failed; using the ordinary path", exc_info=True)
             return unified.text_plan("route planning failed")
@@ -1425,6 +1436,11 @@ class QueryService:
         party_passages: frozenset[str] = frozenset()
         if self._identity_first_on() and not named_ids and ranked_chunks:
             ranked_chunks, party_passages = self._add_identity_passages(question, ranked_chunks, identity, doc_info)
+        front_ids: frozenset[str] = frozenset()
+        if ranked_chunks and self._settings.explicit_source_resolution:
+            ranked_chunks, front_ids = self._add_front_matter(
+                question, ranked_chunks, identity, named_ids, scope_ids, boundary, doc_info,
+            )
         identity_on = doc_layer is not None and doc_layer.identity_on and not named_ids
         extra_scope = (
             doc_layer.routed_scope(route_decision, scope_ids)
@@ -1513,6 +1529,8 @@ class QueryService:
                     list(identity.file_names) if identity is not None else list(unified_plan.names),
                     scope_sink,
                 )
+                if doc_info.get("front_matter"):
+                    unified_info = {**(unified_info or {}), "front_matter": doc_info["front_matter"]}
                 scope_sink["unified_info"] = unified_info
             except Exception:  # coverage is advisory; the ordinary evidence stands
                 logger.warning("unified coverage failed; evidence unchanged", exc_info=True)
@@ -1529,7 +1547,7 @@ class QueryService:
                     question, QueryMode.FAST, boundary, standalone, signals, NO_COVERAGE_MESSAGE,
                     AbstentionReason.NO_EVIDENCE, "a named file has no retrievable evidence for this question",
                 )
-        protected = protected | unified_protected
+        protected = protected | unified_protected | front_ids
         grounding_on = self._settings.table_row_grounding
         with phase("prompt_assembly"):
             system, prompt, resolved, dropped = self._fit_prompt(
@@ -1803,6 +1821,75 @@ class QueryService:
         doc_info.setdefault("identity_first", {"status": "none"})["identity_passages"] = len(extra)
         head = len(identity.groups) if identity is not None else len(ranked)
         return list(ranked[:head]) + extra + list(ranked[head:]), ids
+
+    def _add_front_matter(
+        self, question: str, ranked: list, identity: identity_first.Resolution | None, named_ids: list[str],
+        scope_ids: list[str] | None, boundary: ResolvedScope | None, doc_info: dict[str, Any],
+    ) -> tuple[list, frozenset[str]]:
+        """A question asking for the title, author or date of a document gets the document's own front-matter
+        chunks (flag `explicit_source_resolution`): running headers repeated on every page otherwise outrank the
+        title page. Only documents the question names (or the user selected) and that are inside the search scope;
+        the chunks sit right after each document's best passage and count toward the evidence budget (the list is
+        cut back to the larger of its original length and `top_k`, from the tail). Any failure leaves `ranked` unchanged."""
+        from docket.infra.retrieval.hybrid import RankedChunk
+
+        try:
+            if not reference_resolution.asks_document_metadata(question):
+                return ranked, frozenset()
+            if identity is not None:
+                versions = list(identity.groups[0]) if identity.partial else list(identity.version_ids)
+            elif named_ids:
+                versions = list(named_ids)
+            elif boundary is not None and boundary.kind == ScopeKind.DOCUMENTS and 0 < len(boundary.groups) <= 3:
+                versions = [g[0] for g in boundary.groups]
+            else:
+                return ranked, frozenset()
+            if scope_ids is not None:
+                versions = [v for v in versions if v in set(scope_ids)]
+            if not versions:
+                return ranked, frozenset()
+            front = identity_first.front_chunk_ids(self._engine, versions, 2)
+            of = identity_first.versions_of(self._engine, [rc.chunk_id for rc in ranked])
+            have = {rc.chunk_id for rc in ranked}
+            first = {}
+            for rc in ranked:
+                first.setdefault(of.get(rc.chunk_id), rc.chunk_id)
+            new: list = []
+            added: list[str] = []
+            for rc in ranked:
+                new.append(rc)
+                version = of.get(rc.chunk_id)
+                if version in front and first.get(version) == rc.chunk_id:
+                    for chunk_id in front[version]:
+                        if chunk_id not in have:
+                            have.add(chunk_id)
+                            added.append(chunk_id)
+                            new.append(RankedChunk(chunk_id=chunk_id, score=0.0))
+            # versions with no retrieved chunk at all: their front matter goes after the retrieved ones
+            for version in versions:
+                for chunk_id in front.get(version, []):
+                    if chunk_id not in have:
+                        have.add(chunk_id)
+                        added.append(chunk_id)
+                        new.append(RankedChunk(chunk_id=chunk_id, score=0.0))
+            if not added:
+                ids = [c for v in versions for c in front.get(v, [])]
+                return ranked, frozenset(ids)
+            keep = {c for v in versions for c in front.get(v, [])}
+            # same budget as before: drop the weakest retrieved passages that are not front matter
+            overflow = len(new) - max(len(ranked), self._top_k)
+            if overflow > 0:
+                for index in range(len(new) - 1, -1, -1):
+                    if overflow == 0:
+                        break
+                    if new[index].chunk_id not in keep:
+                        del new[index]
+                        overflow -= 1
+            doc_info["front_matter"] = {"documents": len(front), "chunks_added": len(added), "chunks": sorted(keep)}
+            return new, frozenset(keep)
+        except Exception:  # noqa: BLE001
+            logger.warning("front matter unavailable; evidence unchanged", exc_info=True)
+            return ranked, frozenset()
 
     def _kag_on(self) -> bool:
         return str(getattr(self._settings, "kag_scoping", "off")).lower() in ("on", "1", "true", "yes")

@@ -158,6 +158,7 @@ class RoutePlan:
     scope_ids: tuple[str, ...] | None = None  # versions this question may search (None = every eligible one)
     notes: tuple[str, ...] = ()
     hints: tuple[str, ...] = ()  # tabular versions whose file-name words the question uses (spreadsheet recovery)
+    resolution: tuple[dict[str, Any], ...] = ()  # date / identifier references and the documents they resolved to
 
     def record(self) -> dict[str, Any]:
         out: dict[str, Any] = {"route": self.route, "reason": self.reason}
@@ -165,6 +166,8 @@ class RoutePlan:
             out["notes"] = list(self.notes)
         if self.hints:
             out["name_hints"] = list(self.hints)
+        if self.resolution:
+            out["resolved_references"] = [dict(r) for r in self.resolution]
         return out
 
 
