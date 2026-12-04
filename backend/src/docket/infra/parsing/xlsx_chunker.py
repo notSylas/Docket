@@ -42,6 +42,7 @@ from openpyxl.utils import get_column_letter
 
 from docket.core.config import settings
 from docket.infra.parsing.chunker import ChunkDraft, EvidenceUnitDraft
+from docket.infra.parsing.structure_tabular import SheetLayout, sheet_layout
 from docket.infra.parsing.xlsx_context import build_sheet_contexts, row_context
 from docket.infra.parsing.tokens import TokenCounter, get_token_counter, part_locator, split_to_fit
 from docket.infra.parsing.xlsx_wrapper import (
@@ -72,14 +73,21 @@ def _error_reason(cell: CellData) -> str:
     return "stored value is an error literal"
 
 
-def _cell_fragment(sheet: SheetData, cell: CellData) -> str | None:
+def _cell_fragment(
+    sheet: SheetData, cell: CellData, band_paths: list[list[str]] | None = None
+) -> str | None:
     """Render one cell as a `"Header: value (...)"` text fragment, or `None`
     for a merge's non-anchor cell (no independent value -- see
-    `xlsx_wrapper._build_sheet`'s docstring)."""
+    `xlsx_wrapper._build_sheet`'s docstring). `band_paths`, for a row of a
+    table under a heading band, are the structured column headings (the same
+    paths the table record uses): the label is the whole path, not the sheet's
+    title row."""
     if cell.merged_non_anchor:
         return None
 
     label = sheet.headers.get(cell.column, f"Column {get_column_letter(cell.column)}")
+    if band_paths is not None and cell.column <= len(band_paths) and band_paths[cell.column - 1]:
+        label = " / ".join(band_paths[cell.column - 1])
 
     if cell.is_error:
         # Doc 02 section 4: reject/flag formula-result errors rather than
@@ -111,8 +119,16 @@ def _cell_fragment(sheet: SheetData, cell: CellData) -> str | None:
     return fragment
 
 
-def _row_text(sheet: SheetData, row: RowData) -> str:
+def _row_text(
+    sheet: SheetData, row: RowData, layout: SheetLayout | None = None
+) -> str:
     header_line = f"Sheet: {sheet.name} | Row: {row.row}"
+    band_paths = None
+    if layout is not None:
+        if layout.band is not None and row.row in layout.table_rows:
+            band_paths = layout.band["paths"]
+        if row.row in layout.parents:
+            header_line += f" | Section: {layout.parents[row.row]}"
     notes: list[str] = []
     if row.hidden:
         notes.append("hidden row")
@@ -121,7 +137,7 @@ def _row_text(sheet: SheetData, row: RowData) -> str:
     if notes:
         header_line += " [" + "; ".join(notes) + "]"
 
-    fragments = [f for f in (_cell_fragment(sheet, c) for c in row.cells) if f]
+    fragments = [f for f in (_cell_fragment(sheet, c, band_paths) for c in row.cells) if f]
     if not fragments:
         return ""
     return header_line + "\n" + "\n".join(fragments)
@@ -188,8 +204,9 @@ def chunk_workbook(
     )
 
     for sheet in workbook.sheets:
+        layout = sheet_layout(sheet) if sheet.header_row is not None else None
         for row in sheet.rows:
-            text = _row_text(sheet, row)
+            text = _row_text(sheet, row, layout)
             if not text:
                 continue
 

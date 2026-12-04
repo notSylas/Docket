@@ -28,7 +28,7 @@ from docket.infra.parsing.xlsx_wrapper import ParsedWorkbook, XlsxParser
 from docket.services.structure.passages import link_passages, load_chunks
 
 #: Bumped when the same file would produce a different record.
-BUILDER_VERSION = "2"
+BUILDER_VERSION = "3"
 
 
 class StructureUnavailable(Exception):

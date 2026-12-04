@@ -439,3 +439,41 @@ def test_a_row_of_years_without_text_above_it_is_still_data(tmp_path):
     book.save(tmp_path / "y.xlsx")
     (table,) = _extract(tmp_path / "y.xlsx")
     assert table["header_basis"] == "first_non_empty_row"
+
+
+# -- section rows as parents of the rows below ---------------------------------------------------------------------
+
+
+def _sectioned(path):
+    """The same year appears under two merged section rows: the label alone is ambiguous, the section tells it apart."""
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet["A1"] = "Net generation"
+    sheet.merge_cells("A1:C1")
+    sheet["A3"], sheet["B3"], sheet["C3"] = "Period", "Coal", "Gas"
+    sheet["A2"] = "(Thousand Megawatthours)"
+    n = 4
+    for label, rows in (("Annual Totals", [(2024, 10, 20), (2025, 11, 21)]), ("Year to Date", [(2024, 1, 2), (2025, 4, 5)])):
+        sheet[f"A{n}"] = label
+        sheet.merge_cells(f"A{n}:C{n}")
+        n += 1
+        for row in rows:
+            for col, value in zip("ABC", row):
+                sheet[f"{col}{n}"] = value
+            n += 1
+    book.save(path)
+
+
+def test_a_year_label_under_a_section_is_told_apart_by_its_section(lib):
+    _sectioned(lib.folder / "gen.xlsx")
+    versions = lib.ingest()
+    with pytest.raises(Refusal) as caught:
+        _plan(lib.context_engine, versions, "gen.xlsx", operation="lookup", filters=[_flt("Period", "2025")], columns=["Gas"])
+    assert caught.value.code == "ambiguous_row"
+    result = _plan(lib.context_engine, versions, "gen.xlsx", operation="difference",
+                   left={"filters": [_flt("Period", "Annual Totals / 2025")], "column": "Gas"},
+                   right={"filters": [_flt("Period", "Annual Totals / 2024")], "column": "Gas"})
+    assert result.value == "1"  # 21 - 20; the Year to Date rows (5, 2) are never read
+    result = _plan(lib.context_engine, versions, "gen.xlsx", operation="lookup",
+                   filters=[_flt("Period", "Year to Date / 2025")], columns=["Gas"])
+    assert [o.original for o in result.operands] == ["5"]

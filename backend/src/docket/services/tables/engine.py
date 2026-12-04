@@ -171,9 +171,12 @@ def _same_value(ctx: _Context, column: dict, row: dict, cell: dict, wanted: str)
     if cell.get("value_type", "text") == "text":
         if _label_key(held) == _label_key(wanted) and _label_key(held):
             return True
-        parents = (row.get("context") or {}).get("path")
-        if parents and column["index"] == 0 and " / " in wanted and _path_key([*parents, held]) == _path_key([wanted]):
-            return True  # a row named with its parent: "Parent: / Label"
+    parents = (row.get("context") or {}).get("path")
+    if (
+        parents and column["index"] == 0 and " / " in wanted and cell.get("value_type", "text") in ("text", "number")
+        and _path_key([*parents, held]) == _path_key([wanted])
+    ):
+        return True  # a row named with its parent: "Parent: / Label" (a year label under "Annual Totals" is a number)
     asked_date = derive_value(wanted)
     if asked_date and asked_date["type"] == "date":
         if cell.get("value_type") == "date":

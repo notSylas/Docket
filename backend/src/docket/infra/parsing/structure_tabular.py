@@ -6,6 +6,7 @@ and no change to how it is chunked.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date, datetime, time
 from decimal import Decimal
 
@@ -200,8 +201,8 @@ def _header_band(sheet: SheetData) -> dict | None:
     }
 
 
-def _sheet_table(sheet: SheetData) -> dict:
-    band = _header_band(sheet)
+def _table_rows(sheet: SheetData, band: dict | None) -> tuple[list, list[dict]]:
+    """The rows of a sheet that belong to its table, and the footnote lines below them."""
     rows_in = list(sheet.rows)
     notes: list[dict] = []
     if band is not None:
@@ -210,6 +211,61 @@ def _sheet_table(sheet: SheetData) -> dict:
             last = rows_in.pop()  # footnote and source lines below the data are not rows of it
             if _filled(last):
                 notes.insert(0, {"row": last.row, "text": _tidy(_filled(last)[0].value)})
+    return rows_in, notes
+
+
+def _section_label(row, width: int) -> str | None:
+    """The label of a section row: one text cell in the first column, merged across the whole width of the
+    table, nothing else on the row ("Annual Totals", "Year 2025"). A label that is merely followed by empty
+    cells is a row with missing values, not a section, so the merge is required."""
+    filled = _filled(row)
+    if len(filled) != 1 or filled[0].column != 1 or not isinstance(filled[0].value, str):
+        return None
+    cell = filled[0]
+    if not cell.merged_range or cell.is_formula or cell.is_error:
+        return None
+    low_col, low_row, high_col, high_row = range_boundaries(cell.merged_range)
+    if low_col != 1 or high_col < width or low_row != high_row:
+        return None
+    text = _tidy(cell.value)
+    return None if not text or derive_value(text) is not None else text
+
+
+@dataclass
+class SheetLayout:
+    """How a sheet reads as one table: its heading band, which rows are the table's, and the sections in it."""
+    band: dict | None
+    table_rows: set[int]
+    sections: dict[int, str]  # row number of a section row -> its label
+    parents: dict[int, str]  # row number of a row under a section -> the section's label
+    section_source: dict[int, int]  # row number of a row under a section -> the section row
+
+
+def sheet_layout(sheet: SheetData) -> SheetLayout:
+    band = _header_band(sheet)
+    rows_in, _notes = _table_rows(sheet, band)
+    width = max({c.column for row in rows_in for c in row.cells} | set(sheet.headers), default=0)
+    sections: dict[int, str] = {}
+    parents: dict[int, str] = {}
+    source: dict[int, int] = {}
+    current: tuple[int, str] | None = None
+    for position, row in enumerate(rows_in):
+        label = None if row.row == sheet.header_row else _section_label(row, width)
+        following = rows_in[position + 1] if position + 1 < len(rows_in) else None
+        if label is not None and following is not None and len(_filled(following)) >= 2:
+            sections[row.row] = label
+            current = (row.row, label)
+            continue
+        if current is not None:
+            parents[row.row] = current[1]
+            source[row.row] = current[0]
+    return SheetLayout(band, {r.row for r in rows_in}, sections, parents, source)
+
+
+def _sheet_table(sheet: SheetData) -> dict:
+    layout = sheet_layout(sheet)
+    band = layout.band
+    rows_in, notes = _table_rows(sheet, band)
     used = set(sheet.headers) | {c.column for row in rows_in for c in row.cells}
     width = max(used, default=0)
     columns = []
@@ -238,7 +294,15 @@ def _sheet_table(sheet: SheetData) -> dict:
         locator = {"sheet": sheet.name, "row": row.row, "range": f"{letters[0]}{row.row}:{letters[-1]}{row.row}"}
         if row.hidden:
             locator["hidden"] = True
-        rows.append({"locator": locator, "cells": cells})
+        entry: dict = {"locator": locator, "cells": cells}
+        if row.row in layout.sections:
+            entry["role"] = "section"
+        elif row.row in layout.parents:
+            entry["context"] = {
+                "path": [layout.parents[row.row]], "basis": "section_label_row",
+                "source_row": layout.section_source[row.row],
+            }
+        rows.append(entry)
     table = {
         "sheet": sheet.name, "columns": columns, "rows": rows,
         "header_basis": "first_non_empty_row", "header_row": sheet.header_row,

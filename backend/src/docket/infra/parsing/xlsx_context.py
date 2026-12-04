@@ -36,7 +36,7 @@ from docket.infra.parsing.xlsx_wrapper import ParsedWorkbook, RowData, SheetData
 
 # Bump when the context rules above change: it is part of the xlsx chunk recipe,
 # so already-ingested workbooks are reported stale (`docket ingest --rechunk`).
-XLSX_CONTEXT_VERSION = 1
+XLSX_CONTEXT_VERSION = 2  # 2: row text carries the heading-band path and the section label
 
 ITEM_MAX_CHARS = 80
 SHEET_CONTEXT_MAX_CHARS = 270
