@@ -19,7 +19,7 @@ MAX_FILTERS = 6
 MAX_COLUMNS = 12
 MAX_IN_VALUES = 12
 
-_Name = Annotated[str, Field(min_length=1, max_length=200)]
+_Name = Annotated[str, Field(min_length=1, max_length=4096)]
 
 
 class _Strict(BaseModel):
@@ -35,6 +35,9 @@ class Filter(_Strict):
     op: Literal["eq", "ne", "gt", "gte", "lt", "lte", "in"] = "eq"
     value: _Name | None = None
     values: Annotated[list[_Name], Field(min_length=2, max_length=MAX_IN_VALUES)] | None = None
+    # Internal binding to actual source rows, after semantic validation. Legacy
+    # callers omit this; it never substitutes for matching the source value.
+    row_ids: Annotated[list[_Name], Field(min_length=1, max_length=MAX_IN_VALUES)] | None = None
 
     @model_validator(mode="after")
     def _one_form(self) -> "Filter":

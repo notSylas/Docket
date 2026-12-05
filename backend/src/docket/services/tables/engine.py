@@ -116,6 +116,9 @@ class _Context:
         return self.record["kind"] == "document"
 
     def column(self, name: str) -> dict:
+        by_id = [c for c in self.table["columns"] if c["id"] == name]
+        if by_id:
+            return by_id[0]
         wanted = fold(name)
         found = [
             c for c in self.table["columns"]
@@ -224,8 +227,14 @@ def _ordered(ctx: _Context, column: dict, row: dict, cell: dict, item: Filter) -
 
 def _matching(ctx: _Context, filters: list[Filter], *, every_row_must_be_decided: bool) -> list[dict]:
     resolved = [(ctx.column(f.column), f) for f in filters]
+    row_ids = {r["id"] for r in ctx.table["rows"]}
+    for _, item in resolved:
+        if item.row_ids is not None and not set(item.row_ids) <= row_ids:
+            raise Refusal("unknown_row", "a selected row is not in this authorized table")
     found = []
     for row in ctx.table["rows"]:
+        if any(f.row_ids is not None and row["id"] not in f.row_ids for _, f in resolved):
+            continue
         keep = True
         for column, item in resolved:
             cell = _cell(row, column)

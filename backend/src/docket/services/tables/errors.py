@@ -13,6 +13,7 @@ LIMITATIONS = frozenset({
 # retrieval path may still answer it, with no claim of verification.
 FALLBACKS = frozenset({
     "invalid_plan", "unknown_table", "unknown_column", "no_matching_row", "unsupported", "plan_mismatch",
+    "unknown_row", "unresolved_selection", "unauthorized", "invalid_support", "incomplete_evidence", "source_changed",
 })
 
 
