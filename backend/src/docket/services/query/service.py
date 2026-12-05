@@ -1040,6 +1040,11 @@ class QueryService:
             )
             if self._named_source_gap(signals, boundary):
                 return None, None
+            routed = scope_sink.get("unified_plan")
+            if not named_ids and routed is not None and getattr(routed, "resolution", ()):
+                # documents the question identified by date or identifier ("the June 2024 release"): the tables of
+                # those documents are the candidates, not whichever table the whole library ranks first
+                named_ids = [v for group in (getattr(routed, "documents", ()) or ()) for v in group]
             scope_ids, outside = self._combine_scope(named_ids, boundary)
             if outside:
                 return None, None
