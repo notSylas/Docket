@@ -131,12 +131,28 @@ def cmd_oracle(a):
         print(case["id"], {k: row.get(k) for k in ("executed", "correct", "legacy_check_plan", "refusal")})
 
 
+class _CountingEmbedder:
+    """The repository gateway's embedding call, counted (the only model the A3 variant uses; never a generative call)."""
+
+    def __init__(self, gateway):
+        self._g, self.calls, self.seconds = gateway, 0, 0.0
+
+    def embed_batch(self, texts):
+        t0 = time.perf_counter()
+        try:
+            return self._g.embed_batch(texts)
+        finally:
+            self.calls += 1
+            self.seconds += time.perf_counter() - t0
+
+
 # ------------------------------------------------------------------ replay (candidate engine direct)
 def cmd_replay(a):
     from docket.services.tables import candidates as C
     from docket.services.tables.captions import DocumentCaptions
     variant = getattr(C, a.variant)
-    ctx, engine, allowed_all = env(a.work, 0.25 if a.variant in ("A2", "A3") else 0.0)
+    ctx, engine, allowed_all = env(a.work, 0.25 if variant.construction_fixes else 0.0)
+    embedder = _CountingEmbedder(ctx.gateway) if getattr(variant, "semantic", False) else None
     recs_all, files = by_file(engine, allowed_all)
     idx = table_index(recs_all)
     for case in CASES:
@@ -146,8 +162,8 @@ def cmd_replay(a):
         row = {"id": case["id"], "mode": "replay", "variant": a.variant, "group": case["group"], "expect": case["expect"], "expressible": case["expressible"]}
         t0 = time.perf_counter()
         capf = DocumentCaptions(engine, allowed, recs) if variant.captions else None
-        gen = C.generate(case["question"], recs, allowed, context=ctxf, limit=a.limit, variant=variant, captions=capf)
-        sel = C.select(gen)
+        gen = C.generate(case["question"], recs, allowed, context=ctxf, limit=a.limit, variant=variant, captions=capf)  # lexical stage
+        sel = C.select(gen, embedder=embedder) if embedder else C.select(gen)
         big = C.generate(case["question"], recs, allowed, context=ctxf, limit=100000, variant=variant, captions=capf)
         osig = None
         if case["oracle"]:
@@ -155,7 +171,7 @@ def cmd_replay(a):
             osig = plan_sig(plan, list(idx[plan.table]))
         sigs = lambda g: [plan_sig(c.plan, list(idx[c.table_id])) for c in g.candidates]  # noqa: E731
         s32, sbig = sigs(gen), sigs(big)
-        row.update(considered=gen.considered, final=len(gen.candidates), pruned=gen.pruned, rejected=gen.rejected,
+        row.update(semantic=(sel.semantic if getattr(sel, "semantic", None) else None), considered=gen.considered, final=len(gen.candidates), pruned=gen.pruned, rejected=gen.rejected,
                    tables_considered=gen.tables_considered, tables_linked=gen.tables_linked,
                    unbound_entities=gen.unbound_entities, unbound_periods=gen.unbound_periods,
                    seconds_generate=gen.seconds_generate, seconds_rank=gen.seconds_rank,
@@ -165,13 +181,20 @@ def cmd_replay(a):
                    status=sel.status, margin=round(sel.margin, 4) if sel.margin is not None else None, reason=sel.reason,
                    top1_sig=json.loads(s32[0]) if s32 else None, oracle_sig=json.loads(osig) if osig else None,
                    top1_semantic=(bool(osig) and sel.status == "selected" and sel.candidate is not None and plan_sig(sel.candidate.plan, list(idx[sel.candidate.table_id])) == osig),
+                   top1_features=(({k: v for k, v in sel.candidate.features.items() if k in ("coverage", "unexplained", "unexplained_share", "explained", "qualifiers", "penalty", "parent_penalty", "periods_bound")}) if sel.candidate is not None else None),
                    top5=[{"sig": json.loads(s), "score": round(c.score, 3)} for s, c in zip(s32[:5], gen.candidates[:5])])
         # execution through the full engine (authorization, execution, provenance)
         from docket.services.tables.candidates import CandidateEngine
+        if embedder:
+            embedder.calls, embedder.seconds = 0, 0.0
         t1 = time.perf_counter()
-        out = CandidateEngine(engine, limit=a.limit, variant=variant, captions=(lambda v, t: capf(v, t)) if capf else None).run(case["question"], allowed, [], [])
+        out = CandidateEngine(engine, limit=a.limit, variant=variant, captions=(lambda v, t: capf(v, t)) if capf else None,
+                              **({"embedder": embedder} if embedder else {})).run(case["question"], allowed, [], [])
         row.update(outcome=out.status, answer=(out.answer or "")[:400], seconds_end_to_end=round(time.perf_counter() - t0, 4),
-                   seconds_run=round(time.perf_counter() - t1, 4), generative_calls=0)
+                   seconds_run=round(time.perf_counter() - t1, 4), generative_calls=0,
+                   embed_calls=(embedder.calls if embedder else 0), embed_seconds=(round(embedder.seconds, 4) if embedder else 0.0))
+        if embedder:
+            embedder.calls, embedder.seconds = 0, 0.0
         # value-based: the computed result (or, for a lookup, the looked-up operand), never "any number in the text"
         rec = out.record or {}
         computed = rec.get("result") if rec.get("result") is not None else _lookup_value(rec)
@@ -203,6 +226,7 @@ def cmd_live(a):
     over = dict(cand.arm_overrides("adaptive"))
     if a.arm == "candidate":
         over["candidate_engine_enabled"] = True
+        over["candidate_engine_variant"] = a.variant
     svc = QueryService(engine=ctx.engine, table=ctx.vector_writer.table, gateway=ctx.gateway, resolver=ctx.resolver,
                        settings=Settings(**over), manifest_guard=ctx.index_manifest_guard)
     with ctx.session_factory() as s:

@@ -1056,17 +1056,30 @@ class QueryService:
             recovery = bool(getattr(self._settings, "spreadsheet_recovery_enabled", False))
             planned = scope_sink.get("unified_plan")
             hints = [v for v in (getattr(planned, "hints", ()) or ()) if v in set(allowed)] if recovery else []
+            candidate_on = getattr(self._settings, "candidate_engine_enabled", False)
+            variant = None
+            if candidate_on:
+                from docket.services.tables import candidates as candidate_module
+                variant = getattr(candidate_module, self._settings.candidate_engine_variant)
             table_engine = TableEngine(
                 get_session_factory(self._engine),
                 ContentAddressedStore(self._settings.evidence_store_path),
                 max_pages=self._settings.parse_max_pages,
                 row_context=recovery,
+                # the engine's integrity tolerance is part of the A2+ presets only (default engines are unchanged)
+                overlap_tolerance=0.25 if variant is not None and variant.construction_fixes else 0.0,
             )
-            if getattr(self._settings, "candidate_engine_enabled", False):
-                # DIR-01 research path (opt-in): programs are built from authorized records and ranked, not generated
+            if candidate_on:
+                # DIR-01/02 research path (opt-in): programs are built from authorized records and ranked, not generated
+                from docket.services.tables.captions import DocumentCaptions
                 from docket.services.tables.candidates import CandidateEngine
-                outcome = CandidateEngine(table_engine, limit=self._settings.candidate_engine_limit).run(
-                    question, allowed, [r.chunk_id for r in ranked], [*named_ids, *hints])
+                captions = None
+                if variant.captions:
+                    captions = DocumentCaptions(table_engine, allowed, table_engine.records(allowed))
+                outcome = CandidateEngine(
+                    table_engine, limit=self._settings.candidate_engine_limit, variant=variant, captions=captions,
+                    **({"embedder": self._gateway} if getattr(variant, "semantic", False) else {}),
+                ).run(question, allowed, [r.chunk_id for r in ranked], [*named_ids, *hints])
             else:
                 outcome = TableQuery(
                     table_engine, self._gateway, model=self._settings.table_query_model,

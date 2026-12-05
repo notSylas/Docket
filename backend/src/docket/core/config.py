@@ -322,6 +322,9 @@ class Settings(BaseSettings):
     # call; an unresolved or ambiguous request is stated as a limitation, never answered from another entity.
     candidate_engine_enabled: bool = False
     candidate_engine_limit: int = 32
+    # Ablation preset of the candidate engine (A0 = DIR-01 as first built, A1 representation, A2 + construction/operation
+    # fixes and the engine's opt-in integrity tolerance, A2P/A3 see `candidates.py`). Only read when the engine is enabled.
+    candidate_engine_variant: str = "A0"
 
     # Experimental claim-level verification, SHADOW MODE ONLY (env
     # DOCKET_CLAIM_VERIFICATION_SHADOW=true): after the final answer exists, its

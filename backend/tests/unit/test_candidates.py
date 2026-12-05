@@ -478,3 +478,251 @@ def test_a0_reproduces_the_dir01_signatures_and_scores(question, rec, status, ex
         assert sel.status == status and gen.variant == "A0"
         assert [(c.signature, c.score) for c in gen.candidates[:len(expected)]] == expected
         assert not any("year_provenance" in c.features or "qualifiers" in c.features for c in gen.candidates)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# A1 / A2 golden regressions: the ablation presets must not move when new, default-off switches are added
+# ---------------------------------------------------------------------------------------------------------------
+
+_A1_GOLDEN = [
+    ("What is the Mass g of Cy?", PENGUINS, "selected", [("lookup#0#Name|eq|cy#Mass g", 9.65), ("average#0#Name|eq|cy#Mass g", 7.9)]),
+    ("How many Adelie penguins on Dream island weigh more than 3600 grams?", PENGUINS, "selected",
+     [("count#0#Island|eq|dream;Mass g|gt|3600;Species|eq|adelie#", 9.154518),
+      ("count#0#Island|eq|dream;Species|eq|adelie#", 6.354518)]),
+    ("What is the average Mass g of penguins on Dream island?", PENGUINS, "selected",
+     [("average#0#Island|eq|dream#Mass g", 9.46364), ("max#0#Island|eq|dream#Mass g", 4.454518)]),
+]
+
+_A2_GOLDEN = [
+    ("What is the Mass g of Cy?", PENGUINS, "selected",
+     [("lookup#0#Name|eq|cy#Mass g", 9.65), ("average#0#Name|eq|cy#Mass g", 7.9), ("max#0#Name|eq|cy#Mass g", 7.9)]),
+    ("How many Adelie penguins on Dream island weigh more than 3600 grams?", PENGUINS, "selected",
+     [("count#0#Island|eq|dream;Mass g|gt|3600;Species|eq|adelie#", 9.154518),
+      ("count#0#Island|eq|dream;Species|eq|adelie#", 6.354518)]),
+    ("What is the average Mass g of penguins on Dream island?", PENGUINS, "selected",
+     [("average#0#Island|eq|dream#Mass g", 9.46364), ("max#0#Island|eq|dream#Mass g", 4.454518),
+      ("min#0#Island|eq|dream#Mass g", 4.454518)]),
+    ("What is the total net generation of natural gas in January, February and March 2025?", power(), "selected",
+     [("sum#0#Period|in|year 2025 m:feb+year 2025 m:jan+year 2025 m:mar#Net Generation Natural Gas", 12.3),
+      ("sum#0#Period|in|year 2025 m:feb+year 2025 m:jan+year 2025 m:mar#Net Generation Coal", 7.554561)]),
+    ("What is the difference in natural gas generation between March 2025 and January 2025?", power(), "selected",
+     [("difference#0#Period|eq|year 2025 m:mar&&Period|eq|year 2025 m:jan#Net Generation Natural Gas,Net Generation Natural Gas", 10.75),
+      ("compare#0#Period|eq|year 2025 m:mar&&Period|eq|year 2025 m:jan#Net Generation Natural Gas,Net Generation Natural Gas", 5.162716)]),
+    ("What was personal saving in Feb. 2024?", _BEA_SMALL, "selected", [("lookup#0#Line|eq|personal saving#2024 / Feb.", 9.05)]),
+    ("What was the percent change of natural gas in January 2025?", power(), "unresolved", [("count#0#Period|eq|year 2025 m:jan#", -2.0)]),
+    ("What was the net generation of natural gas in January 2025?", power(), "selected",
+     [("lookup#0#Period|eq|year 2025 m:jan#Net Generation Natural Gas", 9.75),
+      ("average#0#Period|eq|year 2025 m:jan#Net Generation Natural Gas", 8.0)]),
+]
+
+
+@pytest.mark.parametrize("name,golden", [("A1", _A1_GOLDEN), ("A2", _A2_GOLDEN)])
+def test_a1_and_a2_signatures_and_scores_are_frozen(name, golden):
+    from docket.services.tables import candidates as C
+    variant = getattr(C, name)
+    for question, rec, status, expected in golden:
+        gen, sel = run(question, rec, variant=variant)
+        assert gen.variant == name and sel.status == status, question
+        assert [(c.signature, c.score) for c in gen.candidates[:len(expected)]] == expected, question
+        assert not any(k in c.features for c in gen.candidates for k in ("doc_affinity", "unexplained_share"))
+
+
+def test_new_switches_are_off_in_every_older_preset():
+    from docket.services.tables.candidates import A0, A1, A2, A2P, A3
+    for preset in (A0, A1, A2):
+        assert not (preset.doc_affinity or preset.instruction_words or preset.row_scan or preset.semantic)
+    assert (A2P.name, A3.name) == ("A2P", "A3") and A3.semantic and not A2P.semantic and A2P.row_scan
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# document affinity
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def test_document_period_is_kept_apart_from_data_periods():
+    c = extract_constraints("According to the June 2024 release, what was the Mass g of Cy in 2023?")
+    assert [p.raw for p in c.document_periods] == ["June 2024"] and [p.raw for p in c.periods] == ["2023"]
+    assert extract_constraints("What is the Mass g of Cy?").document_periods == ()
+
+
+@pytest.mark.parametrize("name,expected", [
+    ("report_2024_06.csv", [("2024", "jun")]), ("report-2024-06-15.pdf", [("2024", "jun")]), ("rpt202406.xlsx", [("2024", "jun")]),
+    ("Report_JUNE_2024.csv", [("2024", "jun")]), ("2024_march_report.csv", [("2024", "mar")]), ("annual_2023.csv", [("2023", None)]),
+    ("report_final.csv", []), ("data_20240615.csv", []),
+])
+def test_file_name_dates(name, expected):
+    from docket.services.tables.candidates import file_dates
+    assert file_dates(name) == expected
+
+
+def _doc(name, version, value):
+    return record(["Name", "Mass g"], [["Cy", value], ["Di", value + 1]], name=name, version=version)
+
+
+def test_doc_affinity_picks_the_document_the_question_names_and_is_neutral_without_dates():
+    from docket.services.tables.candidates import A2, A2P
+    question = "According to the June 2024 release, what is the Mass g of Cy?"
+    june, may = _doc("report_2024_06.csv", "v6", 1), _doc("report_2024_05.csv", "v5", 2)
+    gen0, before = run(question, june, may, variant=A2)
+    assert before.status != "selected" and gen0.candidates[0].score == gen0.candidates[1].score  # a tie without the file-name evidence
+    gen, sel = run(question, june, may, variant=A2P)
+    assert sel.status == "selected" and sel.candidate.version_id == "v6"
+    assert sel.candidate.features["doc_affinity"] == 3.0
+    assert sel.runner_up.features["doc_affinity"] == -3.0 and sel.margin >= 6.0
+    for names in (("report_a.csv", "report_b.csv"), ("report_2024.csv", "report_final.csv")):  # no comparable date: neutral
+        a, b = _doc(names[0], "va", 1), _doc(names[1], "vb", 2)
+        gen1, neutral = run(question, a, b, variant=A2P)
+        assert neutral.status != "selected", names  # still a tie: the file names say nothing, so nothing is picked
+        assert gen1.candidates[0].score == gen1.candidates[1].score and gen1.candidates[0].features["doc_affinity"] == 0.0
+    # the only authorized document states another month: penalised, but with no rival it is still not "rescued" or hidden
+    gen, only = run(question, may, variant=A2P)
+    assert gen.candidates[0].features["doc_affinity"] == -3.0
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# instruction words and unexplained content words
+# ---------------------------------------------------------------------------------------------------------------
+
+
+def test_instruction_words_are_not_content_and_do_not_lower_the_score():
+    from docket.services.tables.candidates import A2, A2P
+    plain = "What is the Mass g of Cy?"
+    styled = "Please tell me, to two decimals and rounded to the nearest, approximately what is the Mass g of Cy exactly?"
+    t = extract_constraints(styled, fixes=True, instruction_words=True).tokens
+    assert not set(t) & {"round", "rounded", "decimal", "nearest", "approximately", "please", "exactly", "two"}
+    assert "two" in extract_constraints("Which two penguins", fixes=True, instruction_words=True).tokens  # a number word elsewhere stays
+    assert "thousand" in extract_constraints("sales in thousand dollars", fixes=True, instruction_words=True).tokens
+    base = run(plain, PENGUINS, variant=A2P)[0].candidates[0]
+    styled_best = run(styled, PENGUINS, variant=A2P)[0].candidates[0]
+    assert styled_best.signature == base.signature and styled_best.score >= base.score - 1e-9
+    assert run(styled, PENGUINS, variant=A2)[0].candidates[0].score < base.score  # the old behaviour lowered it
+
+
+def test_a_program_that_explains_a_content_word_beats_one_that_never_mentions_it():
+    from docket.services.tables.candidates import A2P
+    both = record(["Name", "Mass g", "Gross Mass g"], [["Cy", 4, 40], ["Di", 5, 50]], name="t.csv", version="vt")
+    gen, sel = run("What is the gross Mass g of Cy?", both, variant=A2P)
+    assert sel.status == "selected" and sel.candidate.features["targets"] == ["Gross Mass g"]
+    ranked = {tuple(c.features["targets"]): c for c in gen.candidates if c.features["operation"] == "lookup"}
+    other = ranked[("Mass g",)]
+    assert "gross" in other.features["unexplained"] and other.features["unexplained_share"] > 0
+    assert ranked[("Gross Mass g",)].features["unexplained_share"] == 0.0
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# row scan: count of one row's cells across a period range
+# ---------------------------------------------------------------------------------------------------------------
+
+_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug"]
+
+
+def monthly(values, *, drop=None, blank=None, bad=None, name="monthly.csv", version="vm"):
+    cols = ["Item", *((f"{m} 2024", ["Sales", f"{m} 2024"]) for m in _MONTHS if m != drop)]
+    rows = []
+    for item, base in (("Widget revenue", values), ("Gadget revenue", [v + 5 for v in values])):
+        row = [item]
+        for m, v in zip(_MONTHS, base, strict=True):
+            if m == drop:
+                continue
+            row.append(None if (blank == m and item == "Widget revenue") else "n/a" if (bad == m and item == "Widget revenue") else v)
+        rows.append(row)
+    return record(cols, rows, name=name, version=version)
+
+
+_VALUES = [10, 20, 30, 40, 50, 60, 70, 80]
+_SCAN_Q = "In how many of the months from January 2024 through June 2024 was Widget revenue at least 25?"
+
+
+def _scan_candidate(rec, question=_SCAN_Q):
+    from docket.services.tables.candidates import A2P
+    gen, sel = run(question, rec, variant=A2P)
+    return gen, sel
+
+
+def test_row_scan_is_built_over_the_contiguous_range_and_beats_other_programs():
+    from docket.services.tables.rowscan import RowScan
+    gen, sel = _scan_candidate(monthly(_VALUES))
+    assert sel.status == "selected" and isinstance(sel.candidate.plan, RowScan), (sel.reason, [c.signature for c in gen.candidates[:3]])
+    plan = sel.candidate.plan
+    assert plan.columns == tuple(f"{m} 2024" for m in _MONTHS[:6]) and (plan.op, plan.number) == ("gte", Decimal(25))
+    assert [(f.column, f.value) for f in plan.filters] == [("Item", "Widget revenue")]
+    assert sel.candidate.signature.startswith("row_scan#0#Item|eq|widget revenue#Jan 2024,")
+    assert sel.candidate.features["operation"] == "row_scan" and sel.candidate.features["cue"] > 0
+    assert sel.candidate.features["thresholds_missed"] == 0 and sel.candidate.features["periods_bound"] == 2
+    # the same question without the switch builds no scan
+    from docket.services.tables.candidates import A2
+    assert not any(c.signature.startswith("row_scan") for c in run(_SCAN_Q, monthly(_VALUES), variant=A2)[0].candidates)
+    # endpoints can be written "between X and Y", and the year may be stated once
+    _, sel2 = _scan_candidate(monthly(_VALUES), "In how many months between March 2024 and August 2024 was Gadget revenue below 60?")
+    assert sel2.status == "selected" and sel2.candidate.plan.columns[0] == "Mar 2024" and sel2.candidate.plan.columns[-1] == "Aug 2024"
+    _, sel3 = _scan_candidate(monthly(_VALUES), "In how many of the months from March through August 2024 was Gadget revenue below 60?")
+    assert sel3.status == "selected" and sel3.candidate.plan.columns == sel2.candidate.plan.columns
+
+
+def test_row_scan_range_must_be_complete():
+    gen, sel = _scan_candidate(monthly(_VALUES, drop="Apr"))
+    assert not any(c.signature.startswith("row_scan") for c in gen.candidates)
+    assert gen.rejected.get("range_incomplete", 0) > 0 and sel.status != "selected"
+
+
+def test_row_scan_counting_is_decimal_exact_and_a_bad_cell_is_a_refusal_not_a_skip():
+    from docket.services.tables.errors import Refusal
+    from docket.services.tables.rowscan import RowScan, count_cells
+    plan = RowScan("t", (), ("a", "b", "c", "d"), "gte", Decimal("25.10"))
+    op = lambda col, text: SimpleNamespace(column=col, original=text, chunk_ids=(f"c-{col}",))  # noqa: E731
+    out = count_cells([op("a", "25.10"), op("b", "25.0999"), op("c", "1,030.5"), op("d", "(3.0)")], plan)
+    assert out.count == 2 and [c["meets"] for c in out.cells] == [True, False, True, False]
+    for operands, code in (([op("a", "1"), op("b", None), op("c", "9"), op("d", "9")], "missing_values"),
+                           ([op("a", "1"), op("b", "  "), op("c", "9"), op("d", "9")], "missing_values"),
+                           ([op("a", "1"), op("b", "n/a"), op("c", "9"), op("d", "9")], "malformed_values"),
+                           ([op("a", "1"), op("b", "2"), op("c", "9")], "missing_values")):
+        with pytest.raises(Refusal) as caught:
+            count_cells(operands, plan)
+        assert caught.value.code == code
+
+
+def test_row_scan_predicts_a_refusal_for_a_blank_cell():
+    gen, sel = _scan_candidate(monthly(_VALUES, blank="Mar"))
+    scan = next(c for c in gen.candidates if c.signature.startswith("row_scan"))
+    assert scan.features["predicted_refusal"] == "missing_values"
+
+
+@pytest.fixture()
+def monthly_csv(lib):
+    def write(name, values, blank=None):
+        header = ["Item", *(f"{m} 2024" for m in _MONTHS)]
+        rows = [["Widget revenue", *("" if m == blank else str(v) for m, v in zip(_MONTHS, values, strict=True))],
+                ["Gadget revenue", *(str(v + 5) for v in values)]]
+        _csv(lib, name, [header, *rows])
+    return lib, write
+
+
+def test_db_row_scan_counts_and_cites_every_month(monthly_csv):
+    from docket.services.tables.candidates import A2P
+    lib, write = monthly_csv
+    write("sales.csv", _VALUES)
+    ids = lib.ingest()
+    outcome = CandidateEngine(lib.engine, variant=A2P).run(_SCAN_Q, [ids["sales.csv"]])
+    info = outcome.record["candidate_engine"]
+    assert outcome.status == "answered", (info, outcome.answer)
+    # Jan..Jun = 10 20 30 40 50 60; at least 25 -> 30, 40, 50, 60
+    assert outcome.record["result"] == "4" and outcome.record["operation"] == "row_scan"
+    assert "Count of columns at least 25: 4 of 6" in outcome.answer
+    lines = [ln for ln in outcome.answer.splitlines() if ln.startswith("- ")]
+    assert len(lines) == 6 and all("[" in ln and "sales.csv" in ln for ln in lines)  # every month carries a citation
+    assert [ln.split(":")[0][2:] for ln in lines] == [f"{m} 2024" for m in _MONTHS[:6]]
+    assert "(meets)" in lines[2] and "(does not meet)" in lines[1]
+    cells = outcome.record["row_scan"]["cells"]
+    assert len(cells) == 6 and all(cell["chunk_ids"] for cell in cells)  # provenance: operand chunk ids
+    assert outcome.evidence and info["model_calls"] == 0 and info["embed_calls"] == 0 and info["variant"] == "A2P"
+    assert all(e.citation_label in outcome.answer for e in outcome.evidence if e.chunk_id in {i for c in cells for i in c["chunk_ids"]})
+
+
+def test_db_row_scan_with_a_blank_month_refuses_instead_of_skipping(monthly_csv):
+    from docket.services.tables.candidates import A2P
+    lib, write = monthly_csv
+    write("gap.csv", _VALUES, blank="Mar")
+    ids = lib.ingest()
+    outcome = CandidateEngine(lib.engine, variant=A2P).run(_SCAN_Q, [ids["gap.csv"]])
+    assert outcome.status == "limitation" and outcome.evidence == []
+    assert outcome.record["refusal"]["code"] == "missing_values" and "Count of columns" not in outcome.answer

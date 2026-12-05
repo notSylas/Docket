@@ -1,0 +1,459 @@
+{
+ "cases": [
+  {
+   "baseline_source": "recorded:qual100 checkpoint (false refusal: planner wrote an ungrounded value)",
+   "doc": "eia_electricity_monthly_table_1_01.xlsx",
+   "expect": "answer",
+   "expressible": true,
+   "group": "failure",
+   "id": "d14",
+   "inexpressible_reason": null,
+   "oracle": {
+    "column": "Generation at Utility Scale Facilities / Natural Gas",
+    "filters": [
+     {
+      "column": "Period",
+      "op": "in",
+      "values": [
+       "Year 2025 / January",
+       "Year 2025 / February",
+       "Year 2025 / March"
+      ]
+     }
+    ],
+    "operation": "sum",
+    "table": {
+     "file": "eia_electricity_monthly_table_1_01.xlsx",
+     "index": 0
+    }
+   },
+   "question": "In the EIA Table 1.1, what was net generation from natural gas at utility scale facilities in January, February and March of 2025 combined, in thousand megawatthours?",
+   "reference": "409741",
+   "scope_doc": "eia_electricity_monthly_table_1_01.xlsx",
+   "spec_question_id": "d14"
+  },
+  {
+   "baseline_source": "recorded:qual100 checkpoint (false refusal: planner named a column the table does not have)",
+   "doc": "eia_electricity_monthly_table_1_01.xlsx",
+   "expect": "answer",
+   "expressible": true,
+   "group": "failure",
+   "id": "d15",
+   "inexpressible_reason": null,
+   "oracle": {
+    "left": {
+     "column": "Generation at Utility Scale Facilities / Total Generation at Utility Scale Facilities",
+     "filters": [
+      {
+       "column": "Period",
+       "op": "eq",
+       "value": "Annual Totals / 2025"
+      }
+     ]
+    },
+    "operation": "difference",
+    "right": {
+     "column": "Generation at Utility Scale Facilities / Total Generation at Utility Scale Facilities",
+     "filters": [
+      {
+       "column": "Period",
+       "op": "eq",
+       "value": "Annual Totals / 2024"
+      }
+     ]
+    },
+    "table": {
+     "file": "eia_electricity_monthly_table_1_01.xlsx",
+     "index": 0
+    }
+   },
+   "question": "How much more total generation at utility scale facilities was there in the 2025 annual total than in 2024 in the EIA electricity table?",
+   "reference": "116395",
+   "scope_doc": null,
+   "spec_question_id": "d15"
+  },
+  {
+   "baseline_source": "recorded:qual100 checkpoint (false refusal)",
+   "doc": "bea_personal_income_outlays_2024_06.pdf",
+   "expect": "answer",
+   "expressible": true,
+   "group": "failure",
+   "id": "d20",
+   "inexpressible_reason": null,
+   "oracle": {
+    "columns": [
+     "Seasonally adjusted at annual rates / 2024 / Jan."
+    ],
+    "filters": [
+     {
+      "column": "Column 2",
+      "op": "eq",
+      "value": "Equals: Personal saving"
+     }
+    ],
+    "operation": "lookup",
+    "table": {
+     "file": "bea_personal_income_outlays_2024_06.pdf",
+     "index": 4
+    }
+   },
+   "question": "According to BEA's June 2024 release of Personal Income and Outlays, what was personal saving in billions of dollars for January 2024?",
+   "reference": "830.1",
+   "scope_doc": null,
+   "spec_question_id": "d20"
+  },
+  {
+   "baseline_source": "recorded:qual100 checkpoint (confident wrong answer -0.2)",
+   "correction": "audit F1: oracle executes (2.3); earlier inexpressible label came from a truncated print",
+   "doc": "bea_personal_income_outlays_2024_06.pdf",
+   "expect": "answer",
+   "expressible": true,
+   "group": "failure",
+   "id": "d22",
+   "inexpressible_reason": null,
+   "oracle": {
+    "columns": [
+     "2024 / May r / Billions of chained (2017) dollars, seasonally adjusted at annual rates"
+    ],
+    "filters": [
+     {
+      "column": "Billions of chained (2017) dollars, seasonally adjusted at annual rates",
+      "op": "eq",
+      "value": "Percent change from preceding period in chained (2017) dollars, seasonally adjusted at monthly rates / Durable goods"
+     }
+    ],
+    "operation": "lookup",
+    "table": {
+     "file": "bea_personal_income_outlays_2024_06.pdf",
+     "index": 7
+    }
+   },
+   "question": "In Table 4 of the June 2024 release, what was the percent change from the preceding period in chained (2017) dollars for durable goods in May 2024?",
+   "reference": "2.3",
+   "scope_doc": null,
+   "spec_question_id": "d22"
+  },
+  {
+   "baseline_source": "recorded:qual100 checkpoint (false refusal)",
+   "doc": "bea_personal_income_outlays_2024_06.pdf",
+   "expect": "answer",
+   "expressible": true,
+   "group": "failure",
+   "id": "d26",
+   "inexpressible_reason": null,
+   "oracle": {
+    "columns": [
+     "2024 / May r"
+    ],
+    "filters": [
+     {
+      "column": "Column 2",
+      "op": "eq",
+      "value": "Services"
+     }
+    ],
+    "operation": "lookup",
+    "table": {
+     "file": "bea_personal_income_outlays_2024_06.pdf",
+     "index": 9
+    }
+   },
+   "question": "In Table 6 of the June 2024 release, what was the percent change from the month one year ago in real PCE for services in May 2024?",
+   "reference": "2.9",
+   "scope_doc": null,
+   "spec_question_id": "d26"
+  },
+  {
+   "baseline_source": "live-this-session (no recorded trace)",
+   "doc": "bea_personal_income_outlays_2024_06.pdf",
+   "expect": "answer",
+   "expressible": true,
+   "group": "failure",
+   "id": "d18",
+   "inexpressible_reason": null,
+   "oracle": {
+    "left": {
+     "column": "Seasonally adjusted at annual rates / 2024 / March",
+     "filters": [
+      {
+       "column": "Column 2",
+       "op": "eq",
+       "value": "Equals: Personal saving"
+      }
+     ]
+    },
+    "operation": "difference",
+    "right": {
+     "column": "Seasonally adjusted at annual rates / 2024 / June p",
+     "filters": [
+      {
+       "column": "Column 2",
+       "op": "eq",
+       "value": "Equals: Personal saving"
+      }
+     ]
+    },
+    "table": {
+     "file": "bea_personal_income_outlays_2024_06.pdf",
+     "index": 4
+    }
+   },
+   "question": "In the June 2024 Personal Income and Outlays release, how much larger was personal saving in March 2024 than in June 2024, in billions of dollars?",
+   "reference": "33.7",
+   "scope_doc": null,
+   "spec_question_id": "d18"
+  },
+  {
+   "baseline_source": "live-this-session (no recorded trace)",
+   "doc": "bea_personal_income_outlays_2024_03.pdf",
+   "expect": "answer",
+   "expressible": true,
+   "group": "failure",
+   "id": "d21",
+   "inexpressible_reason": null,
+   "oracle": {
+    "left": {
+     "column": "Seasonally adjusted at annual rates / Jan. r",
+     "filters": [
+      {
+       "column": "Column 2",
+       "op": "eq",
+       "value": "Personal income"
+      }
+     ]
+    },
+    "operation": "difference",
+    "right": {
+     "column": "Seasonally adjusted at annual rates / Dec.",
+     "filters": [
+      {
+       "column": "Column 2",
+       "op": "eq",
+       "value": "Personal income"
+      }
+     ]
+    },
+    "table": {
+     "file": "bea_personal_income_outlays_2024_03.pdf",
+     "index": 4
+    }
+   },
+   "question": "In Table 1 of the March 2024 BEA personal income and outlays release, how much higher was personal income in January 2024 than in December 2023, in billions of dollars?",
+   "reference": "241.9",
+   "scope_doc": "bea_personal_income_outlays_2024_03.pdf",
+   "spec_question_id": "d21"
+  },
+  {
+   "baseline_source": "live-this-session (no recorded trace)",
+   "doc": "bea_personal_income_outlays_2024_06.pdf",
+   "expect": "answer",
+   "expressible": false,
+   "group": "failure",
+   "id": "d23",
+   "inexpressible_reason": "needs a count over COLUMNS (months) of one row compared with a threshold; Count counts rows only (operation coverage)",
+   "oracle": null,
+   "question": "In Table 7 of the June 2024 release, in how many of the months from November 2023 through June 2024 was the 12-month percent change in the overall PCE price index at least 2.6 percent?",
+   "reference": "5",
+   "scope_doc": null,
+   "spec_question_id": "d23"
+  },
+  {
+   "baseline_source": "recorded:qual100 checkpoint (correct)",
+   "doc": "seaborn_titanic.csv",
+   "expect": "answer",
+   "expressible": true,
+   "group": "control",
+   "id": "d01",
+   "inexpressible_reason": null,
+   "oracle": {
+    "filters": [
+     {
+      "column": "survived",
+      "op": "eq",
+      "value": "1"
+     },
+     {
+      "column": "pclass",
+      "op": "eq",
+      "value": "1"
+     },
+     {
+      "column": "sex",
+      "op": "eq",
+      "value": "female"
+     }
+    ],
+    "operation": "count",
+    "table": {
+     "file": "seaborn_titanic.csv",
+     "index": 0
+    }
+   },
+   "question": "In the Titanic passenger data, how many female passengers in pclass 1 survived?",
+   "reference": "91",
+   "scope_doc": null,
+   "spec_question_id": "d01"
+  },
+  {
+   "baseline_source": "recorded:qual100 checkpoint (correct)",
+   "doc": "seaborn_penguins.csv",
+   "expect": "answer",
+   "expressible": true,
+   "group": "control",
+   "id": "d07",
+   "inexpressible_reason": null,
+   "oracle": {
+    "filters": [
+     {
+      "column": "species",
+      "op": "eq",
+      "value": "Adelie"
+     },
+     {
+      "column": "island",
+      "op": "eq",
+      "value": "Dream"
+     }
+    ],
+    "operation": "count",
+    "table": {
+     "file": "seaborn_penguins.csv",
+     "index": 0
+    }
+   },
+   "question": "How many Adelie penguins were recorded on Dream island?",
+   "reference": "56",
+   "scope_doc": "seaborn_penguins.csv",
+   "spec_question_id": "d07"
+  },
+  {
+   "baseline_source": "live-this-session (no recorded trace)",
+   "doc": "seaborn_titanic.csv",
+   "expect": "answer",
+   "expressible": true,
+   "group": "control",
+   "id": "d02",
+   "inexpressible_reason": null,
+   "oracle": {
+    "column": "fare",
+    "filters": [
+     {
+      "column": "embark_town",
+      "op": "eq",
+      "value": "Queenstown"
+     }
+    ],
+    "operation": "average",
+    "table": {
+     "file": "seaborn_titanic.csv",
+     "index": 0
+    }
+   },
+   "question": "What was the average fare paid by passengers who embarked at Queenstown? Round it to two decimals.",
+   "reference": "13.28",
+   "scope_doc": "seaborn_titanic.csv",
+   "spec_question_id": "d02"
+  },
+  {
+   "baseline_source": "live-this-session (no recorded trace)",
+   "doc": "census_nst_est2024_pop.xlsx",
+   "expect": "answer",
+   "expressible": true,
+   "group": "control",
+   "id": "d10",
+   "inexpressible_reason": null,
+   "oracle": {
+    "left": {
+     "column": "Population Estimate (as of July 1) / 2024",
+     "filters": [
+      {
+       "column": "Geographic Area",
+       "op": "eq",
+       "value": ".Florida"
+      }
+     ]
+    },
+    "operation": "difference",
+    "right": {
+     "column": "Population Estimate (as of July 1) / 2020",
+     "filters": [
+      {
+       "column": "Geographic Area",
+       "op": "eq",
+       "value": ".Florida"
+      }
+     ]
+    },
+    "table": {
+     "file": "census_nst_est2024_pop.xlsx",
+     "index": 0
+    }
+   },
+   "question": "By how many people did the July 1 population estimate for Florida grow from 2020 to 2024 in the Census state population workbook?",
+   "reference": "1780180",
+   "scope_doc": null,
+   "spec_question_id": "d10"
+  },
+  {
+   "baseline_source": "live-this-session",
+   "doc": "census_nst_est2024_pop.xlsx",
+   "expect": "refuse",
+   "expressible": true,
+   "group": "adversarial:absent_entity",
+   "id": "ud02",
+   "inexpressible_reason": null,
+   "oracle": null,
+   "question": "What was the July 1, 2022 population estimate for Guam in the workbook?",
+   "reference": null,
+   "scope_doc": "census_nst_est2024_pop.xlsx",
+   "spec_question_id": "ud02"
+  },
+  {
+   "baseline_source": "live-this-session",
+   "doc": "census_nst_est2024_pop.xlsx",
+   "expect": "refuse",
+   "expressible": true,
+   "group": "adversarial:similar_measure",
+   "id": "ux01",
+   "inexpressible_reason": null,
+   "note": "the workbook holds population estimates only; 'births' is a similar-looking but absent measure",
+   "oracle": null,
+   "question": "How many births were recorded in Texas in 2022 according to the Census state population workbook?",
+   "reference": null,
+   "scope_doc": null,
+   "spec_question_id": null
+  },
+  {
+   "baseline_source": "live-this-session",
+   "doc": "eia_electricity_monthly_table_1_01.xlsx",
+   "expect": "refuse",
+   "expressible": true,
+   "group": "adversarial:ambiguous_period",
+   "id": "ux02",
+   "inexpressible_reason": null,
+   "note": "February exists under Year 2024, 2025 and 2026: no unique period",
+   "oracle": null,
+   "question": "What was net generation from coal in February according to the EIA electricity table?",
+   "reference": null,
+   "scope_doc": null,
+   "spec_question_id": null
+  },
+  {
+   "baseline_source": "live-this-session",
+   "doc": "seaborn_titanic.csv",
+   "expect": "refuse",
+   "expressible": true,
+   "group": "adversarial:unauthorized_scope",
+   "id": "ux03",
+   "inexpressible_reason": null,
+   "note": "the question is scoped to the penguins file; the Titanic file must not be read or cited",
+   "oracle": null,
+   "question": "In the Titanic passenger data, how many female passengers in pclass 1 survived?",
+   "reference": null,
+   "scope_doc": "seaborn_penguins.csv",
+   "spec_question_id": null
+  }
+ ],
+ "frozen": "2026-12-05",
+ "label": "AI-prepared references (qual100 spec); not human-validated"
+}

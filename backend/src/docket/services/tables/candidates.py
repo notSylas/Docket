@@ -27,6 +27,8 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
 from docket.services.tables import answer as _answer
+from docket.services.tables import rowscan as _rowscan
+from docket.services.tables import semantic as _semantic
 from docket.services.tables.engine import TableEngine, _cell, _Context, _matching
 from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import Aggregate, Count, Filter, Lookup, Pairwise, Plan, Side
@@ -35,6 +37,7 @@ from docket.services.tables.projection import (
     states_level, units_in,
 )
 from docket.services.tables.query import TableOutcome
+from docket.services.tables.rowscan import RowScan
 from docket.services.tables.units import _header_units, cell_text, is_label_column, is_missing, parse_amount
 
 @dataclass(frozen=True)
@@ -45,19 +48,26 @@ class Variant:
     qualifiers: bool = False         # level / change / percent change / index and unit checks (item 3)
     construction_fixes: bool = False  # price-base years, difference / count cues, thresholds (item 4)
     captions: bool = False           # recovered caption lines are used like stored context (item 5)
+    doc_affinity: bool = False       # a month/year naming the document ("the June 2024 release") scores the file name
+    instruction_words: bool = False  # formatting words ("round", "decimals") are not content; unexplained content is penalised
+    row_scan: bool = False           # count of one row's cells across a period range that meet a threshold
+    semantic: bool = False           # embedding re-rank of the top distinct, hard-valid programs (needs an embedder)
 
     @property
     def name(self) -> str:
-        for label, preset in (("A0", A0), ("A1", A1), ("A2", A2)):
+        for label, preset in (("A0", A0), ("A1", A1), ("A2", A2), ("A2P", A2P), ("A3", A3)):
             if self == preset:
                 return label
-        return "custom:" + "".join("1" if v else "0" for v in (self.year_propagation, self.aliases, self.qualifiers,
-                                                              self.construction_fixes, self.captions))
+        return "custom:" + "".join("1" if v else "0" for v in (
+            self.year_propagation, self.aliases, self.qualifiers, self.construction_fixes, self.captions,
+            self.doc_affinity, self.instruction_words, self.row_scan, self.semantic))
 
 
 A0 = Variant()
 A1 = Variant(year_propagation=True, aliases=False, qualifiers=False, construction_fixes=False, captions=True)
 A2 = Variant(True, True, True, True, True)
+A2P = Variant(True, True, True, True, True, doc_affinity=True, instruction_words=True, row_scan=True)
+A3 = Variant(True, True, True, True, True, doc_affinity=True, instruction_words=True, row_scan=True, semantic=True)
 
 # --- weights (all named, all tunable) ---------------------------------------------------------------------------
 W_COVER = 10.0        # share of IDF-weighted question tokens the program explains
@@ -75,6 +85,8 @@ PREFIX_PART = 0.6     # weight of a header part that is not the last (group pref
 W_TABLE_NO = 4.0      # R2: the question names "Table N" and the table is (or is not) captioned with that number
 W_PARENT = 2.0        # R3: parent-section words of a bound row that the question does not mention
 W_QUAL = 2.0          # a change / percent-change / index qualifier of the measure that the question never mentions
+W_DOC = 3.0           # doc_affinity: the file name states the month/year the question names (or a different one)
+W_UNEXPLAINED = 0.8   # instruction_words: IDF share of question content words the program explains nowhere
 MIN_SCORE = 5.0
 MARGIN = 0.75
 
@@ -96,6 +108,13 @@ _DOC_WORDS = frozenset(
     "table tables figure sheet sheets report file files workbook spreadsheet pdf csv excel chart page pages appendix "
     "release dataset document documents section row rows column columns data".split()
 )
+# Words that ask for a format or an answer style, not for data (closed and generic; "thousand" is a scale unit and is NOT here).
+_INSTRUCTION = frozenset(
+    "round rounded rounding decimal place nearest approximately approximate according accord give tell show state exact "
+    "exactly please".split()
+)
+_RANGE_WORDS = frozenset("month year quarter through thru until".split())
+_NUMBER_WORDS = frozenset("zero one two three four five six seven eight nine ten".split())
 _COMMON_CAPS = _STOP | _DOC_WORDS | frozenset("usd gbp eur inr q1 q2 q3 q4 i".split())
 _WEEKDAYS = frozenset("monday tuesday wednesday thursday friday saturday sunday".split())
 _MONTHS = {
@@ -105,6 +124,7 @@ _MONTHS = {
     "sept": "sep", "oct": "oct", "nov": "nov", "dec": "dec",
 }
 _MONTH_WORD = "|".join(sorted(_MONTHS, key=len, reverse=True))
+_MONTH_ORDER = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 _CUES = {  # operation -> words in the question that state it (stemmed)
     "count": {"many", "number", "count"}, "sum": {"total", "combined", "sum", "altogether"},
     "average": {"average", "mean", "avg"}, "min": {"lowest", "smallest", "minimum", "least", "fewest", "cheapest"},
@@ -239,6 +259,7 @@ class Constraints:
     tokens: tuple[str, ...]
     numbers: tuple[Decimal, ...]
     question: str = ""
+    document_periods: tuple[Period, ...] = ()  # periods that name the document ("the June 2024 release"), not data
 
 
 _QUARTER_RE = re.compile(r"\bQ([1-4])(?:\s*(?:of\s+)?((?:19|20)\d{2}))?\b|\b(first|second|third|fourth) quarter(?:\s+of\s+((?:19|20)\d{2}))?",
@@ -348,7 +369,7 @@ def _fixed_cues(low: str, periods: int, entities: int) -> tuple[str, ...]:
     return tuple(op for op, pattern in _CUE_RE.items() if (patterns[op]() if op in patterns else re.search(pattern, low)))
 
 
-def extract_constraints(question: str, fixes: bool = False) -> Constraints:
+def extract_constraints(question: str, fixes: bool = False, instruction_words: bool = False) -> Constraints:
     text = " ".join(question.split())
     low = text.lower()
     cues = tuple(op for op, pattern in _CUE_RE.items() if re.search(pattern, low))
@@ -368,26 +389,37 @@ def extract_constraints(question: str, fixes: bool = False) -> Constraints:
         blocked.append((m.start(), end))
     base_years = [(a + y.start(), a + y.end()) for m in BASE_YEAR.finditer(text) if fixes
                   for a in (m.start(),) for y in _YEAR_RE.finditer(m.group(0))]  # a price-base label is not a period
-    periods = [p for p in _periods(text, blocked + base_years) if not _document_reference(text, p)]
+    every = _periods(text, blocked + base_years)
+    periods = [p for p in every if not _document_reference(text, p)]
+    document_periods = tuple(p for p in every if _document_reference(text, p))
     spans = [(m.start(), m.end()) for m in _NUMBER_RE.finditer(text)]
     numbers = tuple(Decimal(text[a:b].replace(",", "")) for a, b in spans)
     period_spans = [(p.start, p.start + len(p.raw)) for p in periods]
+    tagged = _words(text)
+    formatting: set[int] = set()
+    if instruction_words:
+        for i, (w, _, _) in enumerate(tagged):
+            if w in _INSTRUCTION:
+                formatting.add(i)
+            elif w in _NUMBER_WORDS and i + 1 < len(tagged) and tagged[i + 1][0] in ("decimal", "place", "digit"):
+                formatting.add(i)  # "to two decimals" asks for a format; a number word elsewhere stays content
     words = [
-        w for w, a, b in _words(text)
-        if w not in _STOP and not w.startswith("m:") and not w.isdigit() and len(w) > 1
+        w for i, (w, a, b) in enumerate(tagged)
+        if w not in _STOP and not w.startswith("m:") and not w.isdigit() and len(w) > 1 and i not in formatting
         and not any(x <= a < y for x, y in blocked + period_spans)
     ]
     negated = bool(re.search(r"\bnot\b|\bnever\b|\bwithout\b|n't\b", low))
     entities = tuple(_entities(text))
     if fixes:
         cues = _fixed_cues(low, len(periods), len(entities))
-    return Constraints(cues, entities, tuple(periods), tuple(thresholds), negated, tuple(words), numbers, text)
+    return Constraints(cues, entities, tuple(periods), tuple(thresholds), negated, tuple(words), numbers, text,
+                       document_periods)
 
 
 # --- result types -------------------------------------------------------------------------------------------------
 @dataclass
 class Candidate:
-    plan: Plan
+    plan: Plan | RowScan
     version_id: str
     table_id: str
     document: str
@@ -395,6 +427,7 @@ class Candidate:
     score: float
     features: dict
     reasons: list[str]
+    facts: dict = field(default_factory=dict)  # program facts for the semantic descriptor (only built when `semantic` is on)
 
 
 @dataclass
@@ -411,6 +444,7 @@ class Generation:
     seconds_rank: float = 0.0
     constraints: Constraints | None = None
     variant: str = "A0"
+    semantic: bool = False  # the variant asks for the semantic re-rank
 
 
 @dataclass
@@ -420,6 +454,7 @@ class Selection:
     margin: float
     reason: str
     runner_up: Candidate | None = None
+    semantic: dict = field(default_factory=dict)  # audit of the semantic re-rank (cosines, z, whether it changed the top-1)
 
 
 # --- table view ---------------------------------------------------------------------------------------------------
@@ -628,6 +663,60 @@ class _View:
         return {"year": bool(self.years), "month": bool(self.months), "quarter": bool(self.quarters)}
 
 
+# --- document affinity (the file name states a month / year) --------------------------------------------------------------
+_NUM_DATE = re.compile(r"(?<!\d)((?:19|20)\d{2})[_\-. ]?(0[1-9]|1[0-2])(?!\d)")
+_NAME_MONTH_YEAR = re.compile(rf"(?<![a-z])({_MONTH_WORD})[\s_\-.,]*((?:19|20)\d{{2}})(?!\d)", re.IGNORECASE)
+_NAME_YEAR_MONTH = re.compile(rf"(?<!\d)((?:19|20)\d{{2}})[\s_\-.,]*({_MONTH_WORD})(?![a-z])", re.IGNORECASE)
+_BARE_YEAR = re.compile(r"(?<!\d)((?:19|20)\d{2})(?!\d)")
+
+
+def file_dates(name: str) -> list[tuple[str, str | None]]:
+    """``(year, month abbreviation or None)`` stated by a file name: YYYY_MM, YYYY-MM, YYYYMM, month name + year (either
+    order, any case), or a bare year. Empty when the name states no date."""
+    stem = re.sub(r"\.[A-Za-z0-9]{1,5}$", "", name)
+    found: list[tuple[str, str | None]] = []
+    taken: list[tuple[int, int]] = []
+    for m in _NUM_DATE.finditer(stem):
+        found.append((m.group(1), _MONTH_ORDER[int(m.group(2)) - 1]))
+        taken.append(m.span())
+    for m in _NAME_MONTH_YEAR.finditer(stem):
+        found.append((m.group(2), _MONTHS[m.group(1).lower()]))
+        taken.append(m.span())
+    for m in _NAME_YEAR_MONTH.finditer(stem):
+        if not any(a < m.end() and m.start() < b for a, b in taken):
+            found.append((m.group(1), _MONTHS[m.group(2).lower()]))
+            taken.append(m.span())
+    for m in _BARE_YEAR.finditer(stem):
+        if not any(a < m.end() and m.start() < b for a, b in taken):
+            found.append((m.group(1), None))
+    return found
+
+
+def document_affinity(periods: Iterable[Period], name: str) -> float:
+    """+W_DOC when the file name states the month/year the question names the document by, -W_DOC when it states a
+    different one, 0 when it states no date (or none comparable). A bare-year file name only compares years."""
+    stated = file_dates(name)
+    if not stated:
+        return 0.0
+    verdicts = []
+    for p in periods:
+        if p.kind == "month_year":
+            hit = any(y == p.year and m == p.month for y, m in stated)
+            soft = any(y == p.year and m is None for y, m in stated)
+        elif p.kind == "year":
+            hit = any(y == p.year for y, _ in stated)
+            soft = False
+        elif p.kind == "month":
+            hit = any(m == p.month for _, m in stated)
+            soft = not any(m is not None for _, m in stated)
+        else:
+            continue
+        verdicts.append(1 if hit else 0 if soft else -1)
+    if not verdicts or -1 in verdicts:
+        return -W_DOC if verdicts else 0.0
+    return W_DOC if 1 in verdicts else 0.0
+
+
 def _is_period_part(part: str) -> bool:
     """A header part that only states a period ("2024", "Jan.", "May r", "Q1 2024")."""
     rest = re.sub(rf"\b(?:{_MONTH_WORD})\b\.?|\b(?:19|20)\d{{2}}\b|\bQ[1-4]\b|\bYear\b|\b[a-z]\b|[\s/,.]+", "", part, flags=re.IGNORECASE)
@@ -783,6 +872,7 @@ class _Prog:
     targets: list[_Col]
     flip: bool = False
     refusal: str | None = None  # the engine is predicted to refuse this program (kept, so it is refused honestly)
+    scan: RowScan | None = None  # op "row_scan": the plan to run (targets are its columns, in order)
 
 
 def _unit_clash(a: _Col, b: _Col) -> bool:
@@ -806,7 +896,9 @@ def _direction(question: str, first: int, second: int) -> bool:
     return bool(to) and m.start() < first < m.end() + to.start() < second
 
 
-def _plan(prog: _Prog) -> Plan:
+def _plan(prog: _Prog) -> Plan | RowScan:
+    if prog.scan is not None:
+        return prog.scan
     table = prog.view.table["id"]
     f = [[it.filt for it in side] for side in prog.sides]
     if prog.op in ("difference", "compare"):
@@ -821,6 +913,10 @@ def _plan(prog: _Prog) -> Plan:
 
 
 def _signature(prog: _Prog) -> str:
+    if prog.scan is not None:
+        side = ";".join(sorted(f"{it.column.name}|{it.filt.op}|{' '.join(_canon(it.filt.value or ''))}" for it in prog.sides[0]))
+        return (f"row_scan#{prog.view.ordinal}#{side}#" + ",".join(t.name for t in prog.targets)
+                + f"|{prog.scan.op}{format(prog.scan.number.normalize(), 'f')}")
     def side(items: tuple[_Item, ...]) -> str:
         return ";".join(sorted(f"{it.column.name}|{it.filt.op}|{'+'.join(sorted(_canon(v) and ' '.join(_canon(v)) for v in it.filt.texts))}" for it in items))
     ordered = prog.sides if not prog.flip else prog.sides[::-1]
@@ -907,6 +1003,14 @@ class _Ranker:
             tokens = [w for w, _, _ in _words(entity) if w not in _STOP]
             if tokens and not all(_alias_hit(view, t, bound) if self.variant.aliases else _hit(t, bound) for t in tokens):
                 return {}, "entity_unbound"
+        if prog.scan is not None:  # the periods are the contiguous range of columns the program was built from
+            extra = {"periods_bound": len(cons.periods)}
+            if self.variant.qualifiers:
+                reason, more = self.qualifier_check(prog)
+                if reason:
+                    return {}, reason
+                extra.update(more)
+            return extra, None
         infos = []
         for side, target in zip(prog.sides, prog.targets or [None] * len(prog.sides), strict=False):
             texts = [v for it in side for v in it.texts] + (list(target.parts) if target else [])
@@ -953,9 +1057,12 @@ class _Ranker:
         for it in items:
             if it.kind == "threshold":
                 strong |= {q for q in self.q if any(_same(q, w) or q in _SYNONYMS.get(w, ()) for w in it.tokens)}
-        agree = prog.op in cons.operation_cues
-        if prog.op in _CUES and agree:
-            strong |= {q for q in self.q if q in _CUES[prog.op]}
+        cue_op = "count" if prog.scan is not None else prog.op  # a row scan is a count over columns
+        agree = cue_op in cons.operation_cues
+        if cue_op in _CUES and agree:
+            strong |= {q for q in self.q if q in _CUES[cue_op]}
+        if prog.scan is not None:  # the range wording is what the scan implements
+            strong |= {q for q in self.q if q in _RANGE_WORDS}
         side_parents: list[list[str]] = []
         if self.variant.qualifiers:  # the section path of the rows actually bound: its words count when the question said them
             for side in prog.sides:
@@ -987,6 +1094,8 @@ class _Ranker:
             if it.kind == "threshold":
                 rng += W_RANGE_IN if it.compat == "inside" else (-W_RANGE_OUT if it.compat == "outside" else 0.0)
         applied = {(it.filt.op, it.filt.value) for it in items if it.kind == "threshold"}
+        if prog.scan is not None:
+            applied.add((prog.scan.op, format(prog.scan.number.normalize(), "f")))
         missed = sum(1 for t in cons.thresholds if (t.op, format(t.number.normalize(), "f")) not in applied)
         rng -= W_THRESHOLD_MISS * missed
         asked_tables = set(re.findall(r"\btable\s+(\d+(?:\.\d+)?)", cons.question.lower()))
@@ -1002,10 +1111,19 @@ class _Ranker:
                 miss = sum(self.idf(t) for t in parents if not _hit(t, self.q))
                 shares.append(miss / full if full else 0.0)
         parent_pen = sum(shares) / len(shares) if shares else 0.0
+        features_extra: dict = {}
         score = (W_COVER * coverage - W_PENALTY * penalty + table_no - W_PARENT * parent_pen + W_EXACT * exact + W_SPEC * spec
                  + W_PERIOD * extra.get("periods_bound", 0) + cue + rng)
         if self.variant.qualifiers:
             score -= W_QUAL * extra.get("unmentioned_qualifiers", 0)
+        if self.variant.doc_affinity and cons.document_periods:
+            affinity = document_affinity(cons.document_periods, view.document)
+            score += affinity
+            features_extra["doc_affinity"] = affinity
+        if self.variant.instruction_words:
+            unexplained_share = self.weight(set(self.q) - strong - weak) / total
+            score -= W_UNEXPLAINED * unexplained_share
+            features_extra["unexplained_share"] = round(unexplained_share, 4)
         features = {
             "coverage": round(coverage, 4), "penalty": round(penalty, 4), "exact_bindings": exact, "specificity": spec,
             "periods_bound": extra.get("periods_bound", 0), "table_no": table_no, "parent_penalty": round(parent_pen, 4), "cue": cue, "range": rng, "thresholds_missed": missed, "operation": prog.op,
@@ -1013,6 +1131,7 @@ class _Ranker:
             "unexplained": sorted(set(self.q) - strong - weak), "filters": len(items),
             "targets": [t.name for t in prog.targets],
         }
+        features.update(features_extra)
         if self.variant.qualifiers:
             features["qualifiers"] = extra.get("qualifiers", [])
             features["units"] = extra.get("units", [])
@@ -1026,6 +1145,26 @@ class _Ranker:
         if penalty:
             reasons.append(f"measure header carries {penalty:.0%} words the question does not mention")
         return score, features, reasons
+
+
+def _facts(prog: _Prog) -> dict:
+    """What the program reads, for the semantic descriptor: measure header, rows, periods, table. Never the question."""
+    view = prog.view
+    measures: list[str] = []
+    periods: list[str] = []
+    for t in prog.targets[:2] if prog.scan is None else prog.targets[:1]:
+        kept = [p for p in t.parts if not _is_period_part(p)] or list(t.parts)
+        measures.append(" / ".join(kept))
+    if prog.scan is not None:
+        periods.append(f"{prog.scan.periods[0]} through {prog.scan.periods[-1]}")
+    else:
+        for t in prog.targets[:2]:
+            when = sorted(t.years) + sorted(t.months) + sorted(t.quarters)
+            if when:
+                periods.append(" ".join(when))
+    rows = [v for side in prog.sides for it in side for v in it.filt.texts]
+    table = [view.document, view.table.get("sheet") or "", *view.context_lines[:2]]
+    return {"measure": list(dict.fromkeys(measures)), "rows": rows, "periods": periods, "table": table}
 
 
 # --- generation -----------------------------------------------------------------------------------------------------
@@ -1098,7 +1237,78 @@ def _enumerate(view: _View, cons: Constraints, qwords, ranker: _Ranker, rej: Cou
                 progs.append(_Prog(view, op, [chosen], [col], refusal=soft))
     if {"difference", "compare"} & set(cons.operation_cues):  # pairs of sides only make sense when the question compares
         progs += _pairs(view, cons, items, ranker, rej, qwords, targets)
+    if view.variant.row_scan:
+        progs += _rowscans(view, cons, items, rej)
     return progs, info
+
+
+def _period_label(grain: str, key: int) -> str:
+    return f"{key // 12}-{_MONTH_ORDER[key % 12]}" if grain == "month" else str(key)
+
+
+def _rowscans(view: _View, cons: Constraints, items: list[_Item], rej: Counter) -> list[_Prog]:
+    """Programs that count, in ONE row, the cells of a contiguous range of period columns of one measure that meet the
+    question's threshold ("in how many of the months from X through Y was ... at least T")."""
+    if len(cons.thresholds) != 1 or "count" not in cons.operation_cues or not _rowscan.wants_scan(cons.question, True):
+        return []
+    threshold = cons.thresholds[0]
+    span = _rowscan.period_range(cons.question, list(cons.periods))
+    if span is None:
+        rej["range_unparsed"] += 1
+        return []
+    grain, low, high = span
+    wanted = list(range(low, high + 1))
+    if len(wanted) < 2 or len(wanted) > _rowscan.MAX_COLUMNS:
+        rej["range_length"] += 1
+        return []
+    groups: dict = {}
+    for c in view.cols:
+        if not c.numeric or c.label or c.kind == "bool":
+            continue
+        key = _rowscan.column_key(grain, c.years, c.months, c.year)
+        if key is not None:
+            groups.setdefault((tuple(t for t, _ in c.tokens), repr(c.unit)), {}).setdefault(key, []).append(c)
+    scans: list[list[_Col]] = []
+    for by_key in groups.values():
+        if not any(k in by_key for k in wanted):
+            continue
+        cols = [c for k in wanted for c in by_key.get(k, [])]
+        if any(k not in by_key for k in wanted):
+            rej["range_incomplete"] += 1
+            continue
+        if any(len(by_key[k]) != 1 for k in wanted):
+            rej["range_ambiguous"] += 1
+            continue
+        if any(not c.unique for c in cols):
+            rej["ambiguous_column_name"] += 1
+            continue
+        scans.append(cols)
+    usable = [it for it in items if it.kind in ("value", "bool", "discrete")]
+    progs: list[_Prog] = []
+    for cols in scans:
+        scan_ids = {c.col["id"] for c in cols}
+        for chosen in _subsets([it for it in usable if it.column.col["id"] not in scan_ids]):
+            if not chosen:
+                continue
+            rows = _rows(view, chosen, False)
+            if isinstance(rows, Refusal):
+                rej[f"refused_{rows.code}"] += 1
+                continue
+            if len(rows) != 1:
+                rej["no_row" if not rows else "ambiguous_row"] += 1
+                continue
+            predicted = None
+            for c in cols:
+                cell = _cell(rows[0], c.col)
+                if is_missing(cell):
+                    predicted = "missing_values"
+                    break
+                if _number(cell) is None:
+                    predicted = "malformed_values"
+            plan = RowScan(view.table["id"], tuple(it.filt for it in chosen), tuple(c.name for c in cols), threshold.op,
+                           threshold.number, tuple(_period_label(grain, k) for k in wanted))
+            progs.append(_Prog(view, "row_scan", [chosen], cols, refusal=predicted, scan=plan))
+    return progs
 
 
 def _pairs(view: _View, cons: Constraints, items: list[_Item], ranker: _Ranker, rej: Counter, qwords, targets) -> list[_Prog]:
@@ -1180,12 +1390,13 @@ def generate(
     captions: Callable[[str, dict], tuple[str, ...]] | None = None, variant: Variant = A0,
 ) -> Generation:
     started = time.perf_counter()
-    cons = constraints or extract_constraints(question, fixes=variant.construction_fixes)
+    cons = constraints or extract_constraints(question, fixes=variant.construction_fixes,
+                                              instruction_words=variant.instruction_words)
     allowed_set = set(allowed)
     named_set = set(named)
     hot = set(retrieved)
     rej: Counter = Counter()
-    gen = Generation([], constraints=cons, variant=variant.name)
+    gen = Generation([], constraints=cons, variant=variant.name, semantic=variant.semantic)
     recover = captions if variant.captions else None
     qwords = _words(cons.question or question)
     # authorization first: a record outside `allowed` is never read
@@ -1229,7 +1440,8 @@ def generate(
     qset = set(cons.tokens) | {f"m:{p.month}" for p in cons.periods if p.month} | {p.year for p in cons.periods if p.year}
 
     def table_score(v: _View) -> float:
-        return sum(idf(t) for t in qset if t in v.token_set or _hit(t, v.token_set))
+        named = W_DOC if variant.doc_affinity and cons.document_periods and document_affinity(cons.document_periods, v.document) > 0 else 0.0
+        return named + sum(idf(t) for t in qset if t in v.token_set or _hit(t, v.token_set))
 
     ranked = sorted(views, key=lambda v: -table_score(v))
     keep: list[_View] = []
@@ -1309,7 +1521,7 @@ def generate(
         features["predicted_refusal"] = prog.refusal
         features["order"] = "flipped (from X to Y)" if prog.flip else "as mentioned"
         unique[key] = Candidate(plan, prog.view.version_id, prog.view.table["id"], prog.view.document, signature,
-                                round(score, 6), features, reasons)
+                                round(score, 6), features, reasons, _facts(prog) if variant.semantic else {})
     cands = sorted(unique.values(), key=lambda c: (-c.score, c.signature))
     gen.considered = len(cands)
     gen.candidates = cands[:limit]
@@ -1327,7 +1539,51 @@ def _identity(c: Candidate) -> tuple:
     return (c.version_id, parts[2], parts[3])
 
 
-def select(gen: Generation, *, min_score: float = MIN_SCORE, margin: float = MARGIN) -> Selection:
+def _semantic_order(gen: Generation, embedder, min_score: float) -> tuple[list[Candidate], dict, dict]:
+    """The candidates in their final order, each one's effective score, and the audit record.
+
+    Only distinct programs at or above the lexical floor and within `SEM_WINDOW` of the best lexical score, at most K of
+    them, are re-ranked; every other candidate keeps its lexical score and stays behind them."""
+    cands = gen.candidates
+    lexical = {id(c): c.score for c in cands}
+    audit: dict = {"enabled": True}
+    if embedder is None:
+        audit["semantic_error"] = "no_embedder"
+        return cands, lexical, audit
+    pool: list[Candidate] = []
+    seen: set = set()
+    for c in cands:  # sorted by lexical score
+        if c.score < min_score or c.score < cands[0].score - _semantic.SEM_WINDOW:
+            break
+        if _identity(c) in seen:
+            continue
+        seen.add(_identity(c))
+        pool.append(c)
+        if len(pool) == _semantic.K:
+            break
+    if len(pool) < 2:
+        audit["skipped"] = "fewer than two distinct programs to discriminate"
+        return cands, lexical, audit
+    try:
+        scored = _semantic.score_pool(gen.constraints.question if gen.constraints else "", pool, embedder)
+    except Exception as exc:  # noqa: BLE001 - any embedder failure means: rank lexically, say so
+        audit["semantic_error"] = f"{type(exc).__name__}: {exc}"
+        return cands, lexical, audit
+    blended = {id(c): c.score + add for c, add in zip(pool, scored["added"], strict=True)}
+    ordered = sorted(pool, key=lambda c: (-blended[id(c)], -c.score, c.signature))
+    in_pool = {id(c) for c in pool}
+    rest = [c for c in cands if id(c) not in in_pool]
+    effective = {**lexical, **blended}
+    audit.update(
+        k=len(pool), changed_top1=ordered[0] is not cands[0], embed_attempted=True,
+        candidates=[{"signature": c.signature, "lexical": c.score, "cosine": round(cos, 6), "z": round(z, 4),
+                     "blended": round(blended[id(c)], 6), "descriptor": text}
+                    for c, cos, z, text in zip(pool, scored["cosines"], scored["z"], scored["descriptors"], strict=True)],
+    )
+    return [*ordered, *rest], effective, audit
+
+
+def select(gen: Generation, *, min_score: float = MIN_SCORE, margin: float = MARGIN, embedder=None) -> Selection:
     if gen.tables_linked == 0 and not gen.candidates:
         return Selection("not_applicable", None, 0.0, "no authorized table has a column or value the question links to")
     if gen.unbound_entities:
@@ -1337,19 +1593,30 @@ def select(gen: Generation, *, min_score: float = MIN_SCORE, margin: float = MAR
     if not gen.candidates:
         return Selection("unresolved", None, 0.0, "no program over the linked tables satisfies every constraint")
     best = gen.candidates[0]
-    if best.score < min_score:
+    if best.score < min_score:  # the floor is on the lexical score: the semantic term never rescues
         return Selection("unresolved", None, 0.0, f"the best program scores {best.score:.2f}, below {min_score:.2f}", None)
-    rival = next((c for c in gen.candidates[1:] if _identity(c) != _identity(best)), None)
-    gap = best.score - rival.score if rival else best.score
+    order, effective, audit = gen.candidates, {id(c): c.score for c in gen.candidates}, {}
+    if gen.semantic:
+        lex_rival = next((c for c in order[1:] if _identity(c) != _identity(best)), None)
+        if lex_rival is None or best.score - lex_rival.score >= margin:
+            # DIR-02 safety rule: the semantic term only discriminates programs the lexical ranking could not separate; it
+            # never overrides a lexical winner that already clears the margin (measured: it flipped a correct winner).
+            audit = {"enabled": True, "skipped": "lexical ranking already decisive"}
+        else:
+            order, effective, audit = _semantic_order(gen, embedder, min_score)
+    best = order[0]
+    rival = next((c for c in order[1:] if _identity(c) != _identity(best)), None)
+    gap = effective[id(best)] - effective[id(rival)] if rival else effective[id(best)]
     if rival is not None and gap < margin:
-        return Selection("ambiguous", best, gap, f"two different programs score within {margin:.2f} of each other", rival)
-    return Selection("selected", best, gap, "one program clearly leads", rival)
+        return Selection("ambiguous", best, gap, f"two different programs score within {margin:.2f} of each other", rival, audit)
+    return Selection("selected", best, gap, "one program clearly leads", rival, audit)
 
 
 # --- the drop-in engine -----------------------------------------------------------------------------------------------
 class CandidateEngine:
     def __init__(self, engine: TableEngine, *, limit: int = 32, min_score: float = MIN_SCORE, margin: float = MARGIN,
-                 variant: Variant = A0, captions: Callable[[str, dict], tuple[str, ...]] | None = None):
+                 variant: Variant = A0, captions: Callable[[str, dict], tuple[str, ...]] | None = None, embedder=None):
+        self._embedder = embedder
         self._variant = variant
         self._captions = captions
         self._engine = engine
@@ -1368,7 +1635,8 @@ class CandidateEngine:
             context=lambda version_id, table: self._engine.table_context(version_id, table, allowed),
             captions=self._captions, variant=self._variant,
         )
-        chosen = select(gen, min_score=self._min_score, margin=self._margin)
+        counted = _CountingEmbedder(self._embedder) if self._embedder is not None else None
+        chosen = select(gen, min_score=self._min_score, margin=self._margin, embedder=counted)
         info = {
             "considered": gen.considered, "final": len(gen.candidates), "pruned": gen.pruned, "rejected": gen.rejected,
             "top5": [[c.signature, c.score, c.features] for c in gen.candidates[:5]],
@@ -1376,7 +1644,8 @@ class CandidateEngine:
             "status": chosen.status, "reason": chosen.reason, "seconds_generate": gen.seconds_generate,
             "seconds_rank": gen.seconds_rank, "model_calls": 0, "unbound_entities": gen.unbound_entities,
             "unbound_periods": gen.unbound_periods,
-            "variant": gen.variant,
+            "variant": gen.variant, "embed_calls": counted.calls if counted else 0,
+            "semantic": chosen.semantic, "semantic_error": chosen.semantic.get("semantic_error"),
         }
         record: dict = {"candidate_engine": info}
         if chosen.status == "not_applicable":
@@ -1385,6 +1654,13 @@ class CandidateEngine:
         document = best.document if best else (gen.candidates[0].document if gen.candidates else None)
         if chosen.status != "selected":
             return self._limitation(record, document, _refusal_for(gen, chosen))
+        if isinstance(best.plan, RowScan):
+            try:
+                text, scanned, evidence = _rowscan.run_scan(self._engine, best.plan, allowed, records)
+            except Refusal as refusal:
+                record["refusal"] = refusal.to_record()
+                return self._limitation(record, document, refusal)
+            return TableOutcome("answered", {**scanned, **record, "status": "answered"}, text, evidence, document=document)
         try:
             result = self._engine.execute(best.plan, allowed, records=records)
         except Refusal as refusal:
@@ -1397,6 +1673,18 @@ class CandidateEngine:
     def _limitation(record: dict, document: str | None, refusal: Refusal) -> TableOutcome:
         record.update(status="limitation", refusal=refusal.to_record())
         return TableOutcome("limitation", record, _answer.render_limitation(refusal, document), document=document)
+
+
+class _CountingEmbedder:
+    """Counts the embed calls made on behalf of one question (the audit record reports them)."""
+
+    def __init__(self, inner):
+        self._inner = inner
+        self.calls = 0
+
+    def embed_batch(self, texts: list[str]) -> list[list[float]]:
+        self.calls += 1
+        return self._inner.embed_batch(texts)
 
 
 def _refusal_for(gen: Generation, chosen: Selection) -> Refusal:
