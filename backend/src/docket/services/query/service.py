@@ -1056,19 +1056,25 @@ class QueryService:
             recovery = bool(getattr(self._settings, "spreadsheet_recovery_enabled", False))
             planned = scope_sink.get("unified_plan")
             hints = [v for v in (getattr(planned, "hints", ()) or ()) if v in set(allowed)] if recovery else []
-            outcome = TableQuery(
-                TableEngine(
-                    get_session_factory(self._engine),
-                    ContentAddressedStore(self._settings.evidence_store_path),
-                    max_pages=self._settings.parse_max_pages,
-                    row_context=recovery,
-                ),
-                self._gateway, model=self._settings.table_query_model,
-                num_predict=self._settings.table_query_num_predict,
-                max_tables=self._settings.table_query_max_tables,
-                wide_superlatives=recovery, refuse_unmatched_filters=recovery,
-                numeric_contract=recovery or planned is not None,
-            ).run(question, allowed, [r.chunk_id for r in ranked], named_ids, hints)
+            table_engine = TableEngine(
+                get_session_factory(self._engine),
+                ContentAddressedStore(self._settings.evidence_store_path),
+                max_pages=self._settings.parse_max_pages,
+                row_context=recovery,
+            )
+            if getattr(self._settings, "candidate_engine_enabled", False):
+                # DIR-01 research path (opt-in): programs are built from authorized records and ranked, not generated
+                from docket.services.tables.candidates import CandidateEngine
+                outcome = CandidateEngine(table_engine, limit=self._settings.candidate_engine_limit).run(
+                    question, allowed, [r.chunk_id for r in ranked], [*named_ids, *hints])
+            else:
+                outcome = TableQuery(
+                    table_engine, self._gateway, model=self._settings.table_query_model,
+                    num_predict=self._settings.table_query_num_predict,
+                    max_tables=self._settings.table_query_max_tables,
+                    wide_superlatives=recovery, refuse_unmatched_filters=recovery,
+                    numeric_contract=recovery or planned is not None,
+                ).run(question, allowed, [r.chunk_id for r in ranked], named_ids, hints)
         except Exception:  # noqa: BLE001 -- this path must never fail a question
             logger.warning("table query failed; using the ordinary path", exc_info=True)
             return None, None
