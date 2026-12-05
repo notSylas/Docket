@@ -291,7 +291,10 @@ Reply with ONE JSON object and nothing else, in one of these forms:
 Rules:
 - "table" is one of the table labels given (T1, T2, ...).
 - Copy column names exactly as given. Copy filter values from the question.
-- A filter "op" is one of: eq, ne, gt, gte, lt, lte.
+- A filter "op" is one of: eq, ne, gt, gte, lt, lte, in.
+- For a sum, average, min, max, count or filter over SEVERAL named rows (for example three months, or several \
+names), use one filter {"column": "<name>", "op": "in", "values": ["<row 1>", "<row 2>", ...]} listing every \
+row the question names. Never use "in" for lookup, difference or compare.
 - Include every condition the question states, and no other.
 - lookup: values of the one row the question names. filter: list all rows meeting a condition.
 - count: how many rows. sum: the total of a column. max or min: the highest or lowest value of a column.

@@ -148,7 +148,22 @@ def _grounded(value: str, asked: str, asked_words: list[str], amounts: set) -> b
     if _contains(asked, folded) or (parsed and parsed[0] in amounts):
         return True
     parts = [p for p in (x.strip() for x in value.split(" / ")) if p.strip(" :")]
-    return bool(parts) and all(_phrase_in(p, asked_words) for p in parts)
+    if not parts:
+        return False
+    *parents, label = parts
+    return _phrase_in(label, asked_words) and all(
+        _phrase_in(p, asked_words) or _phrase_in(_without_period_kind(p), asked_words) for p in parents
+    )
+
+
+# Words that only say what kind of period a section heading is ("Year 2025", "Fiscal 2023"): the question's own
+# "2025" grounds such a parent without repeating the kind word. Applied to the parent parts of a "Parent / Label" value.
+_PERIOD_KIND = frozenset({"year", "fiscal", "calendar"})
+
+
+def _without_period_kind(part: str) -> str:
+    kept = [w for w in part.split() if fold(w) not in _PERIOD_KIND]
+    return " ".join(kept) if kept and any(ch.isdigit() for ch in " ".join(kept)) else part
 
 
 _CONDITION_WORDS_RE = re.compile(
@@ -273,21 +288,22 @@ def check_plan(plan: Plan, question: str, record: dict, table: dict, *, wide_sup
             raise Refusal("unsupported", "the question asks for a calculation that is not supported")
     amounts = _amounts(question)
     for item in filters:
-        value = fold(item.value)
-        if not _grounded(item.value, asked, asked_words, amounts):
-            mismatch(f"the filter value {item.value!r} is not in the question")
-        for candidate in dict.fromkeys([value, fold(item.value.split(" / ")[-1].strip(" :"))]):
-            hit = False
-            for words, expected in _DIRECTIONS:
-                if re.search(rf"\b{words}\s+(?:\S+\s+)?{re.escape(candidate)}(?!\w)", asked):
-                    hit = True
-                    if item.op != expected:
-                        mismatch(f"the question says {words!r} {item.value!r}, the plan does not")
+        for text in item.texts:
+            value = fold(text)
+            if not _grounded(text, asked, asked_words, amounts):
+                mismatch(f"the filter value {text!r} is not in the question")
+            for candidate in dict.fromkeys([value, fold(text.split(" / ")[-1].strip(" :"))]):
+                hit = False
+                for words, expected in _DIRECTIONS:
+                    if re.search(rf"\b{words}\s+(?:\S+\s+)?{re.escape(candidate)}(?!\w)", asked):
+                        hit = True
+                        if item.op != expected:
+                            mismatch(f"the question says {words!r} {text!r}, the plan does not")
+                        break
+                if hit:
                     break
-            if hit:
-                break
-    used = [fold(f.value) for f in filters]
-    used_amounts = {p[0] for p in (parse_amount(f.value) for f in filters) if p}
+    used = [fold(t) for f in filters for t in f.texts]
+    used_amounts = {p[0] for p in (parse_amount(t) for f in filters for t in f.texts) if p}
     filters_text = " | ".join(used)
     names_text = " | ".join(  # a period in the file or sheet name scopes the whole table
         fold(x) for x in (record["identity"]["file_name"], Path(record["identity"]["file_name"]).stem,
@@ -344,7 +360,7 @@ def check_result(result: OperationResult, question: str, record: dict, table: di
     if stated and held & set(_CURRENCY_WORDS.values()) and not stated & held:
         raise Refusal("plan_mismatch", f"the question asks about {', '.join(sorted(stated))}")
     filters = plan_filters(result.plan)
-    used = " | ".join(fold(f.value) for f in filters)
+    used = " | ".join(fold(t) for f in filters for t in f.texts)
     names = " | ".join(_names(record, table))
     rows = [r for r in table["rows"] if r["id"] in set(result.row_ids)]
     mentioned: dict[str, set[str]] = {}

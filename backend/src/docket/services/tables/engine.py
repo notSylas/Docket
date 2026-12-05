@@ -87,7 +87,7 @@ class OperationResult:
     def to_record(self) -> dict:
         return {
             "operation": self.operation, "plan": self.plan.model_dump(), "table": self.table,
-            "filters": [f.model_dump() for f in _all_filters(self.plan)],
+            "filters": [f.model_dump(exclude_none=True) for f in _all_filters(self.plan)],
             "operands": [o.to_record() for o in self.operands], "row_ids": self.row_ids,
             "result": self.value, "unit": self.unit, "relation": self.relation, "rounded": self.rounded,
             "verification": self.verification, "notes": self.notes,
@@ -247,13 +247,43 @@ def _matching(ctx: _Context, filters: list[Filter], *, every_row_must_be_decided
             assert cell is not None
             if item.op in ("eq", "ne"):
                 keep = _same_value(ctx, column, row, cell, item.value) == (item.op == "eq")
+            elif item.op == "in":
+                keep = any(_same_value(ctx, column, row, cell, v) for v in item.values)
             else:
                 keep = _ordered(ctx, column, row, cell, item)
             if not keep:
                 break
         if keep:
             found.append(row)
+    for column, item in resolved:
+        if item.op == "in":
+            _require_every_label(ctx, column, found, item)
     return found
+
+
+def _require_every_label(ctx: _Context, column: dict, rows: list[dict], item: Filter) -> None:
+    """An ``in`` filter is complete or it refuses: each listed value must be the label of exactly one of the rows
+    that pass every filter. A value that picks out no row (the sum would silently leave it out) or several rows (it is
+    not clear which is meant) never yields a partial result."""
+    missing, doubled = [], []
+    for wanted in item.values:
+        hits = [r for r in rows if (c := _cell(r, column)) is not None and _same_value(ctx, column, r, c, wanted)]
+        if not hits:
+            missing.append(wanted)
+        elif len(hits) > 1:
+            doubled.append((wanted, hits))
+    if missing:
+        raise Refusal(
+            "incomplete_data",
+            f"no row has {column['name']} {', '.join(repr(m) for m in missing)} (of the {len(item.values)} requested), "
+            "so the result would leave it out",
+        )
+    if doubled:
+        wanted, hits = doubled[0]
+        raise Refusal(
+            "ambiguous_row", f"{len(hits)} rows have {column['name']} {wanted!r}, for example "
+            + " and ".join(describe_row(r) for r in hits[:2]), row_ids=[r["id"] for r in hits[:20]],
+        )
 
 
 class TableEngine:
@@ -395,7 +425,7 @@ class TableEngine:
             blocks = {c.get("header_block", 0) for c in columns}
             if len(blocks) == 1:
                 rows = [r for r in rows if r.get("header_block", 0) in blocks]
-        said = " and ".join(f"{f.column} {f.op} {f.value!r}" for f in filters)
+        said = " and ".join(f"{f.column} {f.op} {f.shown!r}" for f in filters)
         if not rows:
             # "no such row" is a claim about the whole table: the caller may state it only when every row was read and checked
             try:

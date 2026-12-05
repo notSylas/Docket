@@ -18,6 +18,15 @@ or compare, or a lookup or filter of a column that holds numbers, or, with no pl
 figure ("how many", "total", "average", "difference", ...). Questions that merely contain numbers ("what does section 8
 say after 30 days"), non-numeric lookups (a sector, a date added) and tables that do not apply keep falling back to
 ordinary retrieval, flagged ``prose_fact``.
+
+Wrong routing is not a failed calculation (`misrouted`). A table was offered only because a retrieved passage sat
+in it. When the question is about a document's prose and every offered table is a table found inside a PDF, and the
+question engages none of them (it names no word of any column heading, no table number, no row label or cell text),
+then no calculation over table cells was asked for, and a refusal that arose from the proposal stage (no supported
+operation, plan mismatch, unknown column or table, invalid plan) means "this is not a table question". The request
+returns to ordinary retrieval and generation, flagged ``prose_fact`` with ``misrouted``. Everything else stays final:
+a spreadsheet or CSV in the offered tables (its cells are the data), a question that engages an offered table,
+and every limitation (damaged, ambiguous, incomplete or unverified data) and no-matching-row result.
 """
 
 from __future__ import annotations
@@ -65,6 +74,57 @@ def classify(code: str) -> str:
 
 def numeric_question(question: str) -> bool:
     return bool(_NUMERIC_QUESTION_RE.search(fold(question)))
+
+
+_WORD_RE = re.compile(r"[a-z][a-z0-9'-]*")
+_TABLE_REF_RE = re.compile(r"\b(?:table|tables|figure|exhibit|appendix)\s+[a-z]?\d")
+# Words that say how a figure is wanted, or that join a sentence together; they never identify a table.
+_NOT_ABOUT_A_TABLE = frozenset(
+    "the and for are was were has have had did does not with from that this than then into over under also only both "
+    "other same what which when where who whom whose why how many much number numbers count counts total totals "
+    "percent percentage average mean amount amounts value values all any each its their there these those about "
+    "between among such more most less least can could would should will may might shall one two three four five six "
+    "seven eight nine ten per set had ago".split()
+)
+_MAX_NAME_WORDS = 8
+_SENTENCE_OVERLAP = 3
+# A refusal at the proposal stage; it says nothing about the data.
+_ROUTING_CODES = frozenset({"unsupported", "plan_mismatch", "unknown_column", "unknown_table", "invalid_plan"})
+
+
+def _content_words(text: str) -> set[str]:
+    return {w for w in _WORD_RE.findall(fold(text)) if len(w) >= 3 and w not in _NOT_ABOUT_A_TABLE}
+
+
+def engages(question: str, table: dict) -> bool:
+    """Does the question refer to this table: a heading word, a table number, a row label or a cell text?"""
+    asked = fold(question)
+    if _TABLE_REF_RE.search(asked):
+        return True
+    asked_words = _content_words(question)
+    for column in table["columns"]:
+        heading = " ".join([column["name"], *(column.get("header_path") or [])])
+        # A heading that is a whole sentence is text the parser took for a header, not a column name: it engages only
+        # when the question shares several of its words.
+        needed = 1 if len(set(_WORD_RE.findall(fold(column["name"])))) <= _MAX_NAME_WORDS else _SENTENCE_OVERLAP
+        if len(asked_words & _content_words(heading)) >= needed:
+            return True
+    padded = f" {' '.join(_WORD_RE.findall(asked))} "
+    for row in table["rows"]:
+        for cell in row["cells"]:
+            text = " ".join(_WORD_RE.findall(fold(cell_text(cell))))
+            if len(text) >= 4 and parse_amount(text) is None and f" {text} " in padded:
+                return True
+    return False
+
+
+def misrouted(refusal: Refusal, question: str, offered: list[tuple[str, dict, dict]]) -> bool:
+    """True when this refusal means the question was never a calculation over table cells (see the docstring)."""
+    return (
+        refusal.code in _ROUTING_CODES and bool(offered)
+        and all(record["kind"] == "document" for _, record, _ in offered)
+        and not any(engages(question, table) for _, _, table in offered)
+    )
 
 
 def _holds_numbers(table: dict, name: str) -> bool:

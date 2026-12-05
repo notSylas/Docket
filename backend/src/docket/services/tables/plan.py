@@ -11,12 +11,13 @@ import json
 import re
 from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
 
 from docket.services.tables.errors import Refusal
 
 MAX_FILTERS = 6
 MAX_COLUMNS = 12
+MAX_IN_VALUES = 12
 
 _Name = Annotated[str, Field(min_length=1, max_length=200)]
 
@@ -26,9 +27,34 @@ class _Strict(BaseModel):
 
 
 class Filter(_Strict):
+    """A condition on one column. ``in`` selects several named rows at once (several months, several names):
+    it carries ``values`` (two or more, all different) instead of ``value``, and the engine requires every listed
+    value to match exactly one row (see `engine._matching`)."""
+
     column: _Name
-    op: Literal["eq", "ne", "gt", "gte", "lt", "lte"] = "eq"
-    value: _Name
+    op: Literal["eq", "ne", "gt", "gte", "lt", "lte", "in"] = "eq"
+    value: _Name | None = None
+    values: Annotated[list[_Name], Field(min_length=2, max_length=MAX_IN_VALUES)] | None = None
+
+    @model_validator(mode="after")
+    def _one_form(self) -> "Filter":
+        if self.op == "in":
+            if self.values is None or self.value is not None:
+                raise ValueError("an 'in' filter has `values` (a list) and no `value`")
+            if len({v.strip().casefold() for v in self.values}) != len(self.values):
+                raise ValueError("an 'in' filter lists each value once")
+        elif self.value is None or self.values is not None:
+            raise ValueError("this filter has one `value` and no `values`")
+        return self
+
+    @property
+    def texts(self) -> list[str]:
+        """The value(s) the filter names, as written."""
+        return list(self.values) if self.op == "in" else [self.value]  # type: ignore[list-item]
+
+    @property
+    def shown(self) -> str:
+        return ", ".join(self.texts)
 
 
 class Side(_Strict):
@@ -36,6 +62,21 @@ class Side(_Strict):
 
     filters: Annotated[list[Filter], Field(min_length=1, max_length=MAX_FILTERS)]
     column: _Name
+
+    @model_validator(mode="after")
+    def _single_row(self) -> "Side":
+        _no_in(self.filters, "a side of a difference or comparison")
+        return self
+
+
+def _no_in(filters: list[Filter], where: str) -> None:
+    if any(f.op == "in" for f in filters):
+        raise ValueError(f"an 'in' filter selects several rows; {where} needs exactly one row")
+
+
+def _at_most_one_in(filters: list[Filter]) -> None:
+    if sum(f.op == "in" for f in filters) > 1:
+        raise ValueError("at most one 'in' filter per plan")
 
 
 class _Plan(_Strict):
@@ -49,6 +90,11 @@ class Lookup(_Plan):
     filters: Annotated[list[Filter], Field(min_length=1, max_length=MAX_FILTERS)]
     columns: Annotated[list[_Name], Field(min_length=1, max_length=MAX_COLUMNS)]
 
+    @model_validator(mode="after")
+    def _single_row(self) -> "Lookup":
+        _no_in(self.filters, "a lookup")
+        return self
+
 
 class Select(_Plan):
     """Columns of every row matching the filters."""
@@ -57,11 +103,21 @@ class Select(_Plan):
     filters: Annotated[list[Filter], Field(min_length=1, max_length=MAX_FILTERS)]
     columns: Annotated[list[_Name], Field(min_length=1, max_length=MAX_COLUMNS)]
 
+    @model_validator(mode="after")
+    def _checked(self) -> "Select":
+        _at_most_one_in(self.filters)
+        return self
+
 
 class Aggregate(_Plan):
     operation: Literal["sum", "average", "min", "max"]
     column: _Name
     filters: Annotated[list[Filter], Field(max_length=MAX_FILTERS)] = []
+
+    @model_validator(mode="after")
+    def _checked(self) -> "Aggregate":
+        _at_most_one_in(self.filters)
+        return self
 
 
 class Count(_Plan):
@@ -70,6 +126,11 @@ class Count(_Plan):
     operation: Literal["count"]
     column: _Name | None = None
     filters: Annotated[list[Filter], Field(max_length=MAX_FILTERS)] = []
+
+    @model_validator(mode="after")
+    def _checked(self) -> "Count":
+        _at_most_one_in(self.filters)
+        return self
 
 
 class Pairwise(_Plan):

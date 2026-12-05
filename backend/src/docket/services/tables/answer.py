@@ -6,9 +6,9 @@ from decimal import Decimal
 
 from docket.services.tables.engine import MAX_CITED_PASSAGES, VERIFIED, OperationResult, Operand
 from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Filter, Pairwise
+from docket.services.tables.plan import Aggregate, Count, Filter, Pairwise
 
-_SIGNS = {"eq": "is", "ne": "is not", "gt": "is over", "gte": "is at least", "lt": "is under", "lte": "is at most"}
+_SIGNS = {"eq": "is", "ne": "is not", "gt": "is over", "gte": "is at least", "lt": "is under", "lte": "is at most", "in": "is one of"}
 _AGGREGATES = {"sum": "Sum", "average": "Average", "min": "Lowest", "max": "Highest"}
 _EMPTY = "empty (no value; not zero)"
 
@@ -19,7 +19,7 @@ def _clean(text: str) -> str:
 
 
 def _said(filters: list[Filter]) -> str:
-    return " and ".join(f"{_clean(f.column)} {_SIGNS[f.op]} {_clean(f.value)}" for f in filters)
+    return " and ".join(f"{_clean(f.column)} {_SIGNS[f.op]} {_clean(f.shown)}" for f in filters)
 
 
 def _amount(number: str, unit: str | None) -> str:
@@ -91,6 +91,12 @@ def render(result: OperationResult) -> str:
                 f"{_AGGREGATES[result.operation]} of {_clean(plan.column)} over {len(result.row_ids)} rows{where}: "
                 f"{value}{approx}{named} {cites(*(holders or operands))}"
             )
+    if isinstance(result.plan, (Aggregate, Count)) and any(f.op == "in" for f in result.plan.filters):
+        # Several rows were selected by name: show each operand, so the calculation can be checked by eye.
+        lines.append("Values used:")
+        for operand in operands:
+            label = _clean(result.row_labels.get(operand.row_id, operand.row_id))
+            lines.append(f"- {label}: {_clean(operand.original or '')} {cites(operand)}")
     document = _clean(result.table["document"])
     sheet = f", sheet {_clean(result.table['sheet'])}" if result.table.get("sheet") else ""
     lines += [f"Note: {_clean(note)}." for note in result.notes]

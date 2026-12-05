@@ -485,3 +485,82 @@ def test_the_contract_is_off_without_recovery_or_the_unified_route(fx):
     fx.gw.plan = {"operation": "none"}
     result = ask(fx, "What is the total Amount (GBP)?")
     assert result.table_query["status"] == "fallback" and len(fx.gw.generate_calls) >= 2
+
+
+# -- several named rows: the `in` filter (complete or refused) ---------------------------------------------------------
+
+
+def _in(column, *values):
+    return {"column": column, "op": "in", "values": list(values)}
+
+
+def test_a_sum_over_several_named_rows_is_exact_cited_and_lists_every_operand(fx):
+    fx.gw.plan = plan(column="Units", filters=[_in("Order", "O-1001", "O-1002", "O-1004")])
+    result = ask(fx, "What are the total Units of orders O-1001, O-1002 and O-1004?", spreadsheet_recovery_enabled=True)
+    assert not result.abstained and result.table_query["status"] == "answered"
+    assert result.table_query["result"] == "15"
+    assert [o["original"] for o in result.table_query["operands"]] == ["5", "3", "7"]
+    assert "Order is one of O-1001, O-1002, O-1004" in result.answer and "Values used:" in result.answer
+    assert result.answer.count("[orders.csv") >= 3 and result.table_query["contract"]["class"] == "computed"
+    _only_the_planner_called(fx)
+
+
+def test_an_in_filter_is_combined_with_other_filters_and_other_operations(fx):
+    fx.gw.plan = plan("average", column="Units", filters=[_in("Order", "O-1001", "O-1002"), f("Region", "North")])
+    result = ask(fx, "What is the average Units of orders O-1001 and O-1002 in the North region?")
+    assert result.table_query["result"] == "4"
+    fx.gw.plan = plan("count", filters=[_in("Order", "O-1001", "O-1004"), f("Status", "open")])
+    result = ask(fx, "How many of orders O-1001 and O-1004 have Status open?")
+    assert result.table_query["result"] == "2"
+    # a listed row that fails another filter is a missing row, not silently dropped
+    fx.gw.plan = plan("count", filters=[_in("Order", "O-1001", "O-1003"), f("Status", "open")])
+    result = ask(fx, "How many of orders O-1001 and O-1003 have Status open?", spreadsheet_recovery_enabled=True)
+    assert result.abstained and result.table_query["refusal"]["code"] == "incomplete_data"
+
+
+def test_an_in_filter_never_gives_a_partial_sum(fx):
+    # O-1009 is named in the question and the plan but is not in the table: refuse, never 15 - 7.
+    fx.gw.plan = plan(column="Units", filters=[_in("Order", "O-1001", "O-1002", "O-1009")])
+    result = ask(fx, "What are the total Units of orders O-1001, O-1002 and O-1009?", spreadsheet_recovery_enabled=True)
+    assert result.abstained and result.table_query["status"] == "limitation"
+    assert result.table_query["refusal"]["code"] == "incomplete_data" and "O-1009" in result.answer
+    assert not result.table_query.get("result")
+    _only_the_planner_called(fx)
+
+
+def test_an_in_value_that_matches_several_rows_is_ambiguous_not_summed(fx):
+    fx.gw.plan = plan(column="Units", filters=[_in("Region", "North", "South")])
+    result = ask(fx, "What are the total Units for the North and South regions?", spreadsheet_recovery_enabled=True)
+    assert result.abstained and result.table_query["refusal"]["code"] == "ambiguous_row"
+
+
+def test_an_in_value_not_in_the_question_is_refused(fx):
+    fx.gw.plan = plan(column="Units", filters=[_in("Order", "O-1001", "O-1002")])
+    result = ask(fx, "What are the total Units of order O-1001 and the others?", spreadsheet_recovery_enabled=True)
+    assert result.abstained and result.table_query["contract"]["class"] == "invalid_plan"
+
+
+@pytest.mark.parametrize("bad", [
+    {"operation": "sum", "table": "T1", "column": "Units", "filters": [{"column": "Order", "op": "in", "value": "O-1001"}]},
+    {"operation": "sum", "table": "T1", "column": "Units", "filters": [_in("Order", "O-1001")]},  # one value
+    {"operation": "sum", "table": "T1", "column": "Units", "filters": [_in("Order", "O-1001", "o-1001")]},  # repeated
+    {"operation": "sum", "table": "T1", "column": "Units", "filters": [
+        {"column": "Order", "op": "eq", "values": ["a", "b"]}]},
+    {"operation": "lookup", "table": "T1", "columns": ["Units"], "filters": [_in("Order", "O-1001", "O-1002")]},
+    {"operation": "difference", "table": "T1", "left": {"column": "Units", "filters": [_in("Order", "a", "b")]},
+     "right": {"column": "Units", "filters": [f("Order", "O-1001")]}},
+    {"operation": "sum", "table": "T1", "column": "Units", "filters": [_in("Order", "a", "b"), _in("Region", "c", "d")]},
+])
+def test_malformed_in_filters_do_not_parse(bad):
+    with pytest.raises(Refusal) as caught:
+        parse_plan(bad)
+    assert caught.value.code == "invalid_plan"
+
+
+def test_a_year_section_label_is_grounded_by_the_question_year():
+    from docket.services.tables.question import _grounded, _words
+    q = "What was net generation in January, February and March of 2025 combined?"
+    for value in ("Year 2025 / January", "Year 2025 / March"):
+        assert _grounded(value, q.lower(), _words(q), set())
+    assert not _grounded("Year 2024 / January", q.lower(), _words(q), set())
+    assert not _grounded("Year 2025 / April", q.lower(), _words(q), set())

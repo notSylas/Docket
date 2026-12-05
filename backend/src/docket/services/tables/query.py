@@ -192,6 +192,13 @@ class TableQuery:
             cls = contract.classify(refusal.code)
             if not refusal.is_limitation and not numeric:
                 cls = contract.PROSE_FACT
+            if self._numeric_contract and numeric and contract.misrouted(refusal, question, candidates):
+                # Wrong routing, not a failed calculation: no offered table is what the question is about, so the
+                # ordinary text path answers it (with its own citation checks); no table figure is claimed.
+                record["contract"] = contract.record_for(
+                    contract.PROSE_FACT, refusal.code, numeric=numeric, misrouted=True)
+                record.update(status="fallback", refusal=refusal.to_record())
+                return TableOutcome("fallback", record)
             record["contract"] = contract.record_for(cls, refusal.code, numeric=numeric)
             record.update(status="limitation" if refusal.is_limitation else "fallback",
                           refusal=refusal.to_record())
