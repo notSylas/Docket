@@ -1069,6 +1069,7 @@ class QueryService:
                 # the engine's integrity tolerance is part of the A2+ presets only (default engines are unchanged)
                 overlap_tolerance=0.25 if variant is not None and variant.construction_fixes else 0.0,
                 unit_provenance=bool(getattr(self._settings, "table_unit_provenance", False)),
+                unit_suffixes=bool(getattr(self._settings, "table_unit_suffixes", False)),
             )
             if candidate_on:
                 # DIR-01/02 research path (opt-in): programs are built from authorized records and ranked, not generated
@@ -1090,6 +1091,8 @@ class QueryService:
                     numeric_contract=recovery or planned is not None,
                     expose_repeats=bool(getattr(self._settings, "planner_repeated_labels", False)),
                     single_word_heading=bool(getattr(self._settings, "heading_single_word_grounding", False)),
+                    typed_schema=bool(getattr(self._settings, "planner_typed_schema", False)),
+                    source_grounding=bool(getattr(self._settings, "planner_source_grounding", False)),
                 ).run(question, allowed, [r.chunk_id for r in ranked], named_ids, hints)
         except Exception:  # noqa: BLE001 -- this path must never fail a question
             logger.warning("table query failed; using the ordinary path", exc_info=True)

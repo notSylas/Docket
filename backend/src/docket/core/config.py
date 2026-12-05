@@ -371,6 +371,12 @@ class Settings(BaseSettings):
     planner_repeated_labels: bool = False
     # a one-word, unique block-heading overlap may ground a "Block / Label" filter value (default: three words)
     heading_single_word_grounding: bool = False
+    # H2-A: the planner's JSON schema is compiled from the execution models (one branch per operation). Off by default.
+    planner_typed_schema: bool = False
+    # H2-A: two source-supported grounding rules in the plan check (shared type words; an average measure the question names).
+    planner_source_grounding: bool = False
+    # H2-A: read a snake_case unit suffix ("_pct", "_g") when the same table states its other units that way.
+    table_unit_suffixes: bool = False
 
     # EXPERIMENTAL, DEFAULT OFF (env DOCKET_COVERAGE_GUARD_ENABLED=true; only has an effect together with
     # `unified_engine_enabled`). E6.2 required-evidence coverage guard: when a question asks for known facts (term,

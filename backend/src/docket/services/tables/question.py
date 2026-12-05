@@ -36,7 +36,7 @@ from pathlib import Path
 from docket.services.tables.entities import check_entity_plan, check_entity_result
 from docket.services.tables.engine import _SUBPART_MARK, OperationResult
 from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Plan, plan_columns, plan_filters
+from docket.services.tables.plan import Lookup, Pairwise, Plan, Select, plan_columns, plan_filters
 from docket.services.tables.units import cell_text, fold, is_label_column, parse_amount, strip_accounting_prefix
 
 _NUMBERED_RE = re.compile(r"[^\s?!;:()\"']*\d[^\s?!;:()\"']*")
@@ -217,7 +217,64 @@ def block_row(value: str, asked_words: list[str], table: dict, min_run: int | No
     return None
 
 
-def _grounded(value: str, asked: str, asked_words: list[str], amounts: set, table: dict | None = None, min_run: int | None = None) -> bool:
+def _column_values(table: dict, name: str) -> list[str]:
+    """The distinct stored texts of the column called `name` (case-folded match on the heading)."""
+    ids = {c["id"] for c in table["columns"] if fold(c["name"]) == fold(name)}
+    seen: dict[str, str] = {}
+    for row in table["rows"]:
+        for cell in row["cells"]:
+            if cell["column_id"] in ids:
+                text = " ".join(cell_text(cell).split())
+                if text:
+                    seen.setdefault(fold(text), text)
+    return list(seen.values())
+
+
+def _shared_type_words(value: str, asked_words: list[str], column: list[str]) -> bool:
+    """Source-supported partial naming: the question names only part of a stored column value, and that is enough
+    because (1) what it leaves out are words every distinct value of the column carries ("Hospital" in a column of
+    hospitals), and (2) the words it does name belong to exactly one distinct value. Never a fuzzy or prefix match."""
+    words = _words(value)
+    if len(words) < 2 or len(column) < 2:
+        return False
+    sets = [set(_words(v)) for v in column]
+    common = set.intersection(*sets)
+    named = [w for w in words if w not in common]
+    if not named or len(named) == len(words) or not all(w in common for w in words if w not in named):
+        return False
+    if not _phrase_in(" ".join(named), asked_words, max_gap=0):
+        return False
+    return sum(1 for ws in sets if set(named) <= ws) == 1
+
+
+def _average_measure_named(asked_words: list[str], measures: list[str]) -> bool:
+    """"average stay" with the stored measure column "avg_stay_days": the question's word after "average"/"mean" is a
+    word of a measure column whose own name says it is an average/mean. The stored column, not the operation, is the
+    average the question asks for (so `max` over it is "the longest average")."""
+    marks = {"average", "avg", "mean"}
+    for i, word in enumerate(asked_words):
+        if word not in {"average", "mean"}:
+            continue
+        follow = next((w for w in asked_words[i + 1:i + 3] if w not in _FUNCTION_WORDS), None)
+        if follow is None:
+            continue
+        for column in measures:
+            tokens = [t for t in re.split(r"[\W_]+", fold(column)) if t]
+            if marks & set(tokens) and any(_forms(follow) & _forms(t) for t in tokens if t not in marks):
+                return True
+    return False
+
+
+def _measure_columns(plan: Plan) -> list[str]:
+    if isinstance(plan, Pairwise):
+        return [plan.left.column, plan.right.column]
+    if isinstance(plan, (Lookup, Select)):
+        return list(plan.columns)
+    return [plan.column] if plan.column else []
+
+
+def _grounded(value: str, asked: str, asked_words: list[str], amounts: set, table: dict | None = None, min_run: int | None = None,
+              shared_words_in: list[str] | None = None) -> bool:
     """A filter value comes from the question: as written, as a number the question states, or word for word
     (a row label "Parent / Label" is grounded when each part is). A stored label's accounting prefix ("Equals:") is
     not required in the question. With `table`, a "Block / Label" value whose label is in the question and whose
@@ -234,7 +291,9 @@ def _grounded(value: str, asked: str, asked_words: list[str], amounts: set, tabl
         _phrase_in(p, asked_words) or _phrase_in(_without_period_kind(p), asked_words) for p in parents
     ):
         return True
-    return table is not None and block_row(value, asked_words, table, min_run) is not None
+    if table is not None and block_row(value, asked_words, table, min_run) is not None:
+        return True
+    return shared_words_in is not None and _shared_type_words(value, asked_words, shared_words_in)
 
 
 # Words that only say what kind of period a section heading is ("Year 2025", "Fiscal 2023"): the question's own
@@ -361,7 +420,7 @@ def _stored_blocks(plan: Plan, asked_words: list[str], table: dict) -> str:
 
 def check_plan(
     plan: Plan, question: str, record: dict, table: dict, *, wide_superlatives: bool = False,
-    context: tuple[str, ...] = (), heading_min_run: int | None = None,
+    context: tuple[str, ...] = (), heading_min_run: int | None = None, source_grounding: bool = False,
 ) -> None:
     """Before execution: `Refusal("plan_mismatch" | "unsupported")`. `context`: lines printed with the table
     (its caption), used only to recognise a stored measure such as "percent change"."""
@@ -388,7 +447,8 @@ def check_plan(
     for item in filters:
         for text in item.texts:
             value = fold(text)
-            if not _grounded(text, asked, asked_words, amounts, table, heading_min_run):
+            if not _grounded(text, asked, asked_words, amounts, table, heading_min_run,
+                             _column_values(table, item.column) if source_grounding else None):
                 mismatch(f"the filter value {text!r} is not in the question")
             for candidate in dict.fromkeys([value, fold(text.split(" / ")[-1].strip(" :"))]):
                 hit = False
@@ -429,7 +489,9 @@ def check_plan(
     if negations and not any(f.op == "ne" for f in filters):
         mismatch("the question excludes something and the plan does not")
     columns = " ".join(fold(c) for c in plan_columns(plan))
-    if _AVERAGE_RE.search(asked) and operation != "average" and not _AVERAGE_RE.search(columns):
+    if _AVERAGE_RE.search(asked) and operation != "average" and not _AVERAGE_RE.search(columns) and not (
+        source_grounding and operation != "sum" and _average_measure_named(asked_words, _measure_columns(plan))
+    ):
         mismatch("the question asks for an average")
     if operation == "average" and not _AVERAGE_RE.search(asked):
         mismatch("the question does not ask for an average")

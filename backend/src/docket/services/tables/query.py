@@ -24,6 +24,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from docket.infra.retrieval.resolver import ResolvedEvidence
+from docket.services.tables.plan_schema import plan_json_schema
 from docket.prompts.query import TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
 from docket.services.tables import contract
 from docket.services.tables.answer import render, render_limitation
@@ -196,7 +197,9 @@ class TableQuery:
                  num_predict: int = 384, max_tables: int = 6,
                  wide_superlatives: bool = False, refuse_unmatched_filters: bool = False,
                  numeric_contract: bool = False, expose_repeats: bool = False,
-                 single_word_heading: bool = False):
+                 single_word_heading: bool = False, typed_schema: bool = False, source_grounding: bool = False):
+        self._typed_schema = typed_schema
+        self._source_grounding = source_grounding
         self._expose_repeats = expose_repeats
         self._heading_min_run = 1 if single_word_heading else None
         self._engine = engine
@@ -242,7 +245,7 @@ class TableQuery:
             "options": {"temperature": 0.0, "num_predict": self._num_predict},
             "think": False,
             # the operation, the table label and the filter operator can only be ones that exist (Ollama enforces it)
-            "format": _plan_schema(len(candidates)),
+            "format": plan_json_schema(len(candidates)) if self._typed_schema else _plan_schema(len(candidates)),
         }
         if self._model:
             options["model"] = self._model
@@ -305,7 +308,8 @@ class TableQuery:
                 raise Refusal("entity_mismatch", "the selected table does not bind the explicit entity constraint")
             document = table_record["identity"]["file_name"]
             check_plan(plan, question, table_record, table, wide_superlatives=self._wide_superlatives,
-                       context=self._context(chosen[0], table, allowed), heading_min_run=self._heading_min_run)
+                       context=self._context(chosen[0], table, allowed), heading_min_run=self._heading_min_run,
+                       source_grounding=self._source_grounding)
             check_only_table(plan, question, chosen, records, frozenset(name_hints),
                              captions=lambda v, t: self._context(v, t, allowed))
             result = self._engine.execute(plan, allowed, records=records)

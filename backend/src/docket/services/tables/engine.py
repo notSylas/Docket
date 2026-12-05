@@ -318,9 +318,10 @@ def caption_lines(text: str) -> tuple[str, ...]:
 class TableEngine:
     def __init__(
         self, session_factory: sessionmaker, store: ContentAddressedStore, *, max_pages: int = 0,
-        row_context: bool = False, overlap_tolerance: float = 0.0, unit_provenance: bool = False,
+        row_context: bool = False, overlap_tolerance: float = 0.0, unit_provenance: bool = False, unit_suffixes: bool = False,
     ):
         self._unit_provenance = unit_provenance
+        self._unit_suffixes = unit_suffixes
         self._table_lines: dict[str, tuple[str, ...]] = {}
         self._session_factory = session_factory
         self._row_context = row_context
@@ -617,7 +618,7 @@ class TableEngine:
             lines = self._table_lines[ctx.table["id"]] = self.table_context(ctx.version_id, ctx.table, {ctx.version_id})
         return _unit_info_for(
             ctx.table, column, row, _cell(row, column), row_lines=ctx.sheet_units(row), table_lines=lines,
-            qualifiers=unit_columns(ctx.table, ctx.table["rows"]),
+            qualifiers=unit_columns(ctx.table, ctx.table["rows"]), suffix_units=self._unit_suffixes,
         )
 
     def _operand(

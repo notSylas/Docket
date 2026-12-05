@@ -317,9 +317,32 @@ def _statements(text: str, scope: str, origin: str, *, table_level: bool) -> lis
     return found
 
 
+# A snake_case suffix that is a unit abbreviation the plain heading reader does not take ("_pct", "_g"). It is read only
+# when the same table states its other units the same way ("flipper_length_mm", "avg_stay_days"): the convention is the
+# source's own evidence. A lone "report_g" in a table with no such convention stays unknown.
+_SUFFIX_UNITS = {"pct": ("percent", True), "g": ("g", False)}
+
+
+def _suffix_statement(table: dict, column: dict) -> list[dict]:
+    name = str(column.get("name") or "")
+    stem, _, tail = name.casefold().rpartition("_")
+    if not stem or tail not in _SUFFIX_UNITS:
+        return []
+    for other in table.get("columns") or []:
+        o_stem, _, o_tail = str(other.get("name") or "").casefold().rpartition("_")
+        if other is column or other.get("id") == column.get("id") or not o_stem or o_tail in _SUFFIX_UNITS:
+            continue
+        measures = _header_units(o_tail)[2]
+        if measures:
+            measure, percent = _SUFFIX_UNITS[tail]
+            return [{"scope": "column", "origin": f"column name suffix '_{tail}' (as in {other['name']!r})", "text": name,
+                     "currency": [], "scale": [], "measure": [] if percent else [measure], "percent": percent}]
+    return []
+
+
 def unit_info(
     table: dict, column: dict, row: dict, cell: dict | None, *, row_lines: list[str] = (), table_lines: list[str] = (),
-    qualifiers: list[dict] = (),
+    qualifiers: list[dict] = (), suffix_units: bool = False,
 ) -> UnitInfo:
     """Unit statements for one cell from the cell itself, the row's own unit column, the column heading and the table's
     title / caption / preamble, each recorded with its original text and where it came from."""
@@ -341,6 +364,8 @@ def unit_info(
             sources.append({"scope": "row", "origin": f"column {q['name']}", "text": word, "currency": sorted(codes), "scale": [],
                             "measure": [] if codes else [word.casefold()], "percent": False})
     sources += _statements(" ".join(column.get("header_path") or []), "column", f"column heading {column['name']!r}", table_level=False)
+    if suffix_units and not any(x["measure"] or x["percent"] for x in sources if x["scope"] == "column"):
+        sources += _suffix_statement(table, column)
     for line in [*row_lines, *table_lines]:
         sources += _statements(line, "table", "sheet or table text", table_level=True)
     for item in table.get("preamble") or []:
