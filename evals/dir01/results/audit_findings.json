@@ -1,0 +1,32 @@
+{
+ "frozen": "2026-12-06",
+ "note": "Audit of DIR-01 by the same model that produced it (Claude, this repository's session; the request called it Codex). Independence is limited; claims were re-checked mechanically against source files and recorded artifacts. AI review, not human verification.",
+ "git": {"a6de6b6_in_history": false, "dir01_commits": ["7547cb6", "08ec5f1", "40b7005"], "start_head": "e00cf3d", "stash_preserved": true},
+ "reproduced": {"live_baseline": "12/22, confident wrong d18 d10, 34 gen calls", "live_candidate": "11/22, confident wrong d18, 5 gen calls", "replay_dev": "5/12", "replay_heldout": "6/10", "recall_at_32": "7/8", "top1": "5/8", "adversarial": "8/8 both"},
+ "confirmed": [
+  "No model call in candidates.py (no gateway/embedding import); the 5 candidate-arm generations are all on questions the router sent to the text path (d20, d18 x2, h10, ha4).",
+  "Authorization: CandidateEngine.run loads records only through TableEngine.records -> restrict_versions(allowed) before any content read; generate() additionally ignores any record outside `allowed`. Zero citations outside scope in either arm.",
+  "No gold leakage in the engine: reference/oracle appear only in the runner and summary, never in candidates.py. Hand grades agree with a mechanical reference-number match on all 30 live answers.",
+  "References checked against the sources: csv/xlsx cases recomputed in plain Python (d01 91, d02 13.28, d07 56, d10 1,780,180, d14 409,741, h01-h08), BEA cases against pdftotext of the PDFs (d18 33.7, d20 830.1, d21 241.9, d22 2.3, d23 5, h09 23,397.0, h10 3.5).",
+  "d18 and h10 routed to the multi_document text path; no candidate_engine record exists for them (bypass confirmed). d20 routed to the identity text path.",
+  "Latency: both live numbers are the wall time of QueryService.ask (retrieval included); replay numbers exclude retrieval and are not comparable to the live ones."
+ ],
+ "defects_in_dir01_report": [
+  {"id": "F1", "what": "d22 was declared inexpressible (identical column names). FALSE: the full names are unique ('2024 / May r / Billions of chained (2017) dollars, ...'); I judged from a truncated print. The oracle executes (2.3). Oracle feasibility is 9/12, not 8/12; the candidate engine's d22 failure is a ranking/construction failure, not representation.", "severity": "material"},
+  {"id": "F2", "what": "Candidate was credited with d20 although the candidate engine never ran (identity text path). Engine-attributable correct answers: candidate 10/22, existing path 12/22 (9 table engine + 3 text path).", "severity": "material"},
+  {"id": "F3", "what": "The 'failure' labels of the dev set come from the earlier 25-document run. In the 7-document scratch library the existing path fails only d15, d18, d21, d23 of the 8; d14, d22, d26 pass. The candidate fixes none of the reproduced baseline failures; it wins d10, h01 and loses d22, d26, h06 (paired: 2 wins, 3 losses, 25 ties).", "severity": "material"},
+  {"id": "F4", "what": "Held-out questions use the same seven documents and were written after dev diagnostics and after revisions R1-R4 (made on BEA/EIA structure). They separate questions, not documents. Treat as regression/near-held-out, not unseen-document evidence.", "severity": "moderate"},
+  {"id": "F5", "what": "Hand grade for baseline d10 (-1,780,180 'first minus second' for a 'grow from 2020 to 2024' question) counts as wrong; if read as correct the existing path is 13/22. Sensitivity noted.", "severity": "minor"},
+  {"id": "F6", "what": "d21 refusal is not an extraction error: Table 1 row values equal the PDF text. The engine's misplaced() guard flags 32 of 50 rows because column 9's box overlaps column 10's median extent by 0.9 pt (adjacent right-aligned numeric column and Line column). Sub-point overlap noise, not misplacement.", "severity": "root-cause correction"},
+  {"id": "F7", "what": "h09 failure cause confirmed as representation: years appear in the PDF as a spanning header row (2023 over Aug-Dec, 2024 over Jan-Mar) but the stored column names carry a year only on 'Oct. 2023' and 'Feb. r 2024'. Table 2 of the March release (d20 twin) has no stored caption although the PDF prints 'Table 2. ... Change from Preceding Period'.", "severity": "root-cause confirmation"},
+  {"id": "F8", "what": "d02: the engine's refusal on two blank embark_town rows is a legitimate conservative safeguard; the reference silently ignores those rows. Not a defect to weaken.", "severity": "note"},
+  {"id": "F9", "what": "d26: 'PCE' is defined in the source itself ('Personal consumption expenditures (PCE)') so the entity is source-supported but not bound; 'percent change' wrongly fires a difference cue; h06 'how many more' fires the count cue (defect confirmed in candidates.py).", "severity": "root-cause confirmation"}
+ ],
+ "corrected_dev_oracle_feasibility": "9/12 (d21 and d02 are engine refusals on feasible programs, d23 needs count-across-columns)",
+ "methodology_corrections_for_dir02": [
+  "Grade live arms by whether the arm's own mechanism produced the answer (route recorded); report engine-attributable and end-to-end separately.",
+  "Never classify a case inexpressible without executing the oracle; print full names.",
+  "Dev failure labels are re-derived from the current library baseline, not inherited.",
+  "Held-out v2 must use cases not inspected during DIR-02 development and is still AI-prepared."
+ ]
+}
