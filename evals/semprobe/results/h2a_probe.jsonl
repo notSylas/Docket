@@ -1,0 +1,1 @@
+{"id": "probe_f12_left_instruction", "raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Harbor\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"June\", \"July\", \"August\"]}]}", "parser_accepts": true, "has_left": false}

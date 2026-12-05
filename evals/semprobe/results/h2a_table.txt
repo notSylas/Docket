@@ -1,0 +1,23 @@
+variant | n | struct valid | semantic ok | answered | exact answer | false refusal | confident wrong | provenance | unit on correct | reads outside | median s
+V0 H1 off (recorded raws, replay) | 12 | 9 | 6 | 5 | 5 | 7 | 0 | 5 | 0 | 0 | -
+V1 H1 only (recorded raws, replay) | 12 | 9 | 9 | 9 | 9 | 3 | 0 | 9 | 7 | 0 | -
+V2 H1 + typed schema (live, 12 new calls) | 12 | 12 | 12 | 11 | 11 | 1 | 0 | 11 | 9 | 0 | 1.42
+V3 V2 + grounding/units (replay of V2 raws) | 12 | 12 | 12 | 12 | 12 | 0 | 0 | 12 | 10 | 0 | -
+
+per case (S=semantic, A=answer correct):
+f02 V0:--/limi V1:--/limi V2:S-/limi V3:SA/answ
+f03 V0:SA/answ V1:SA/answ V2:SA/answ V3:SA/answ
+f05 V0:--/limi V1:SA/answ V2:SA/answ V3:SA/answ
+f06 V0:--/limi V1:SA/answ V2:SA/answ V3:SA/answ
+f07 V0:SA/answ V1:SA/answ V2:SA/answ V3:SA/answ
+f08 V0:--/limi V1:SA/answ V2:SA/answ V3:SA/answ
+f09 V0:--/fall V1:--/fall V2:SA/answ V3:SA/answ
+f10 V0:SA/answ V1:SA/answ V2:SA/answ V3:SA/answ
+f12 V0:--/fall V1:--/fall V2:SA/answ V3:SA/answ
+f20 V0:SA/answ V1:SA/answ V2:SA/answ V3:SA/answ
+f22 V0:S-/limi V1:SA/answ V2:SA/answ V3:SA/answ
+f23 V0:SA/answ V1:SA/answ V2:SA/answ V3:SA/answ
+f04 V0:na V1:na V2:--/limi V3:--/limi
+f16 V0:na V1:na V2:S-/limi V3:S-/limi
+
+V2 live latency (14 calls) total s: median 1.42 max 4.48 | model-only median 1.4

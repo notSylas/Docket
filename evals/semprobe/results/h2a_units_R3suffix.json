@@ -1,0 +1,874 @@
+[
+ {
+  "id": "f01",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 24,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "599",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   []
+  ],
+  "hierarchy_ok": null,
+  "result_unit": null,
+  "unit_expected": null,
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "not_stated"
+  ],
+  "operand_unit_correct": false,
+  "unit_source": null,
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "hospital_admissions.csv"
+  ]
+ },
+ {
+  "id": "f02",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 24,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "8.0",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   []
+  ],
+  "hierarchy_ok": null,
+  "result_unit": "days",
+  "unit_expected": "days",
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": [
+   "avg_stay_days",
+   "column",
+   "column heading 'avg_stay_days'"
+  ],
+  "provenance_ok": true,
+  "guard": "refuses: plan_mismatch",
+  "guard_message": "the question asks for an average",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "hospital_admissions.csv"
+  ]
+ },
+ {
+  "id": "f03",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 24,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "7",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   []
+  ],
+  "hierarchy_ok": null,
+  "result_unit": null,
+  "unit_expected": null,
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "not_stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": null,
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "hospital_admissions.csv"
+  ]
+ },
+ {
+  "id": "f04",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 24,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "33.9",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   []
+  ],
+  "hierarchy_ok": null,
+  "result_unit": "%",
+  "unit_expected": "%",
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": [
+   "admissions_change_pct",
+   "column",
+   "column name suffix '_pct' (as in 'avg_stay_days')"
+  ],
+  "provenance_ok": true,
+  "guard": "refuses: plan_mismatch",
+  "guard_message": "the filter value 'Riverside Hospital' is not in the question",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "hospital_admissions.csv"
+  ]
+ },
+ {
+  "id": "f05",
+  "variant": "R3",
+  "sections_in_table": true,
+  "table_bytes_rows": 12,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": false,
+    "code": "ambiguous_row",
+    "missing_kind": null,
+    "message": "2 rows have Line item eq 'Grants', for example sheet Budget row 8 and sheet Budget row 14"
+   },
+   {
+    "form": "qualified",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "qualified",
+  "value": "345",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   [
+    "Expenditure"
+   ]
+  ],
+  "hierarchy_ok": true,
+  "result_unit": "USD thousands",
+  "unit_expected": "USD thousands",
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": [
+   "in thousands of dollars",
+   "table",
+   "sheet or table text"
+  ],
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "municipal_budget.xlsx"
+  ]
+ },
+ {
+  "id": "f06",
+  "variant": "R3",
+  "sections_in_table": true,
+  "table_bytes_rows": 12,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": false,
+    "code": "ambiguous_row",
+    "missing_kind": null,
+    "message": "2 rows have Line item eq 'Other', for example sheet Budget row 9 and sheet Budget row 15"
+   },
+   {
+    "form": "qualified",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "qualified",
+  "value": "128",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   [
+    "Revenue"
+   ]
+  ],
+  "hierarchy_ok": true,
+  "result_unit": "USD thousands",
+  "unit_expected": "USD thousands",
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": [
+   "in thousands of dollars",
+   "table",
+   "sheet or table text"
+  ],
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "municipal_budget.xlsx"
+  ]
+ },
+ {
+  "id": "f07",
+  "variant": "R3",
+  "sections_in_table": true,
+  "table_bytes_rows": 12,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "8221",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   [
+    "Revenue"
+   ]
+  ],
+  "hierarchy_ok": true,
+  "result_unit": "USD thousands",
+  "unit_expected": "USD thousands",
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": [
+   "in thousands of dollars",
+   "table",
+   "sheet or table text"
+  ],
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "municipal_budget.xlsx"
+  ]
+ },
+ {
+  "id": "f08",
+  "variant": "R3",
+  "sections_in_table": true,
+  "table_bytes_rows": 12,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "258",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   [
+    "Revenue"
+   ]
+  ],
+  "hierarchy_ok": true,
+  "result_unit": "USD thousands",
+  "unit_expected": "USD thousands",
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": [
+   "in thousands of dollars",
+   "table",
+   "sheet or table text"
+  ],
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "municipal_budget.xlsx"
+  ]
+ },
+ {
+  "id": "f09",
+  "variant": "R3",
+  "sections_in_table": true,
+  "table_bytes_rows": 12,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "6986",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   [
+    "Expenditure"
+   ]
+  ],
+  "hierarchy_ok": true,
+  "result_unit": "USD thousands",
+  "unit_expected": "USD thousands",
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": [
+   "in thousands of dollars",
+   "table",
+   "sheet or table text"
+  ],
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "municipal_budget.xlsx"
+  ]
+ },
+ {
+  "id": "f10",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 12,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "128",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   []
+  ],
+  "hierarchy_ok": null,
+  "result_unit": "mm",
+  "unit_expected": "mm",
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": [
+   "mm",
+   "table",
+   "sheet or table text"
+  ],
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "station_rainfall.xlsx"
+  ]
+ },
+ {
+  "id": "f11",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 12,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "358",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   []
+  ],
+  "hierarchy_ok": null,
+  "result_unit": "mm",
+  "unit_expected": "mm",
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": [
+   "mm",
+   "table",
+   "sheet or table text"
+  ],
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "station_rainfall.xlsx"
+  ]
+ },
+ {
+  "id": "f12",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 12,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "355",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   []
+  ],
+  "hierarchy_ok": null,
+  "result_unit": "mm",
+  "unit_expected": "mm",
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": [
+   "mm",
+   "table",
+   "sheet or table text"
+  ],
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "station_rainfall.xlsx"
+  ]
+ },
+ {
+  "id": "f13",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 12,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "9",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   []
+  ],
+  "hierarchy_ok": null,
+  "result_unit": null,
+  "unit_expected": null,
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": [
+   "mm",
+   "table",
+   "sheet or table text"
+  ],
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "station_rainfall.xlsx"
+  ]
+ },
+ {
+  "id": "f14",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 20,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "3",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   []
+  ],
+  "hierarchy_ok": null,
+  "result_unit": null,
+  "unit_expected": null,
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "not_stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": null,
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "school_scores.csv"
+  ]
+ },
+ {
+  "id": "f15",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 20,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "65.9",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   []
+  ],
+  "hierarchy_ok": null,
+  "result_unit": null,
+  "unit_expected": null,
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "not_stated"
+  ],
+  "operand_unit_correct": false,
+  "unit_source": null,
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "school_scores.csv"
+  ]
+ },
+ {
+  "id": "f16",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 20,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "98",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   []
+  ],
+  "hierarchy_ok": null,
+  "result_unit": null,
+  "unit_expected": null,
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "not_stated"
+  ],
+  "operand_unit_correct": false,
+  "unit_source": null,
+  "provenance_ok": true,
+  "guard": "refuses: plan_mismatch",
+  "guard_message": "the question does not ask for the highest value",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "school_scores.csv"
+  ]
+ },
+ {
+  "id": "f17",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 1035,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "397",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   []
+  ],
+  "hierarchy_ok": null,
+  "result_unit": null,
+  "unit_expected": null,
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "not_stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": null,
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "seaborn_planets.csv"
+  ]
+ },
+ {
+  "id": "f18",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 344,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": false,
+    "code": "missing_values",
+    "missing_kind": null,
+    "message": "body_mass_g has no value in 1 of 124 matching rows (first: record 341); empty is not zero"
+   }
+  ],
+  "executes_by_name": false,
+  "refusal": {
+   "form": "plain",
+   "ok": false,
+   "code": "missing_values",
+   "missing_kind": null,
+   "message": "body_mass_g has no value in 1 of 124 matching rows (first: record 341); empty is not zero"
+  },
+  "unit_info_without_execution": [
+   "stated",
+   "g"
+  ]
+ },
+ {
+  "id": "f19",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 344,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": false,
+    "code": "missing_values",
+    "missing_kind": "empty",
+    "message": "flipper_length_mm is empty in record 5, so whether that row counts is unknown"
+   }
+  ],
+  "executes_by_name": false,
+  "refusal": {
+   "form": "plain",
+   "ok": false,
+   "code": "missing_values",
+   "missing_kind": "empty",
+   "message": "flipper_length_mm is empty in record 5, so whether that row counts is unknown"
+  },
+  "unit_info_without_execution": [
+   "stated",
+   "mm"
+  ]
+ },
+ {
+  "id": "f20",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 57,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "7823022",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   []
+  ],
+  "hierarchy_ok": null,
+  "result_unit": null,
+  "unit_expected": null,
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "not_stated"
+  ],
+  "operand_unit_correct": false,
+  "unit_source": null,
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "census_nst_est2024_pop.xlsx"
+  ]
+ },
+ {
+  "id": "f21",
+  "variant": "R3",
+  "sections_in_table": false,
+  "table_bytes_rows": 57,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "68872831",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   []
+  ],
+  "hierarchy_ok": null,
+  "result_unit": null,
+  "unit_expected": null,
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "not_stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": null,
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "census_nst_est2024_pop.xlsx"
+  ]
+ },
+ {
+  "id": "f22",
+  "variant": "R3",
+  "sections_in_table": true,
+  "table_bytes_rows": 54,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "312801",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   [
+    "Annual Totals"
+   ]
+  ],
+  "hierarchy_ok": true,
+  "result_unit": "thousands megawatthours",
+  "unit_expected": "thousands megawatthours",
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": [
+   "Thousand Megawatthours",
+   "table",
+   "sheet or table text"
+  ],
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "eia_electricity_monthly_table_1_01.xlsx"
+  ]
+ },
+ {
+  "id": "f23",
+  "variant": "R3",
+  "sections_in_table": true,
+  "table_bytes_rows": 54,
+  "attempts": [
+   {
+    "form": "plain",
+    "ok": true
+   }
+  ],
+  "executes_by_name": true,
+  "form": "plain",
+  "value": "771537",
+  "value_correct": true,
+  "operands_match_truth": true,
+  "row_paths": [
+   [
+    "Annual Totals"
+   ]
+  ],
+  "hierarchy_ok": true,
+  "result_unit": "thousands megawatthours",
+  "unit_expected": "thousands megawatthours",
+  "unit_result_correct": true,
+  "operand_unit_statuses": [
+   "stated"
+  ],
+  "operand_unit_correct": true,
+  "unit_source": [
+   "Thousand Megawatthours",
+   "table",
+   "sheet or table text"
+  ],
+  "provenance_ok": true,
+  "guard": "accepts",
+  "reads_outside_scope": false,
+  "cited_documents": [
+   "eia_electricity_monthly_table_1_01.xlsx"
+  ]
+ }
+]

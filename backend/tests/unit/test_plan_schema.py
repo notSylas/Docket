@@ -104,3 +104,15 @@ def test_recorded_model_output_agrees_with_parser():
 def test_only_offered_table_labels_are_admitted():
     assert not _schema_ok({"operation": "sum", "table": "T3", "column": "Cost"}, tables=2)
     assert _schema_ok({"operation": "sum", "table": "T2", "column": "Cost"}, tables=2)
+
+
+def test_schema_validity_is_not_semantic_correctness():
+    """A plan can be admitted by the schema and the parser and still answer another question: the wrong measure,
+    or the right two rows subtracted the wrong way round. The schema does not (cannot) catch these; the plan check and
+    the oracle comparison do, so a valid structure is never treated as a verified plan."""
+    wrong_measure = {"operation": "sum", "table": "T1", "column": "Revenue", "filters": [F]}
+    reversed_pair = {"operation": "difference", "table": "T1",
+                     "left": {"filters": [{"column": "Year", "op": "eq", "value": "FY2021"}], "column": "Cost"},
+                     "right": {"filters": [{"column": "Year", "op": "eq", "value": "FY2024"}], "column": "Cost"}}
+    for plan in (wrong_measure, reversed_pair):
+        assert _parser_ok(plan) and _schema_ok(plan)

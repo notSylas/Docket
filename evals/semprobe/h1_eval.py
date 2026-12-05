@@ -66,7 +66,7 @@ def fingerprint(operands):
 
 def main():
     ctx, base, allowed_all = R.env(sys.argv[1], 0.0)
-    engine = TableEngine(base._session_factory, base._store, max_pages=base._max_pages, row_context=True, unit_provenance=UNITS)
+    engine = TableEngine(base._session_factory, base._store, max_pages=base._max_pages, row_context=True, unit_provenance=UNITS, unit_suffixes=bool(os.environ.get("H1_SUFFIX")))
     recs_all, files = R.by_file(engine, allowed_all)
     cases = {c["id"]: c for c in R.CASES}
     truth_file = HERE / "results" / "h1_truth.json"
