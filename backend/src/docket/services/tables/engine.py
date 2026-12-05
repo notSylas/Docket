@@ -38,8 +38,8 @@ from docket.services.tables.plan import (
     Aggregate, Count, Filter, Lookup, Pairwise, Plan, Select, parse_plan,
 )
 from docket.services.tables.units import (
-    Number, Unit, cell_text, common_unit, describe_row, fold, is_missing, parse_amount, read_number,
-    unit_columns,
+    Number, Unit, accounting_prefix, cell_text, common_unit, describe_row, fold, is_missing, parse_amount,
+    read_number, strip_accounting_prefix, unit_columns,
 )
 from docket.infra.parsing.values import derive_value
 
@@ -174,6 +174,12 @@ def _same_value(ctx: _Context, column: dict, row: dict, cell: dict, wanted: str)
         return True
     if cell.get("value_type", "text") == "text":
         if _label_key(held) == _label_key(wanted) and _label_key(held):
+            return True
+        # "Equals: Personal saving" is the row "Personal saving"; "Less: X" and "Plus: X" stay different rows.
+        if (
+            accounting_prefix(held) and not accounting_prefix(wanted)
+            and _label_key(strip_accounting_prefix(held)) == _label_key(wanted) and _label_key(wanted)
+        ):
             return True
     parents = (row.get("context") or {}).get("path")
     if (
@@ -317,6 +323,21 @@ class TableEngine:
             if record is not None and record["tables"]:
                 found[version_id] = record
         return found
+
+    def table_context(self, version_id: str, table: dict, allowed_version_ids: Iterable[str]) -> tuple[str, ...]:
+        """Text lines stored with the table's own passages (its printed caption and the headings above it), for
+        an authorized version only; empty when the version is out of scope or has none."""
+        allowed = set(restrict_versions(allowed_version_ids))
+        if version_id not in allowed:
+            return ()
+        wanted = {p for row in table["rows"] for p in row["passages"]}
+        with self._session_factory() as session:
+            chunks = load_chunks(session, version_id)
+        lines: list[str] = []
+        for chunk in chunks:
+            if chunk.chunk_id in wanted:
+                lines += [c for c in chunk.locator.get("context") or [] if isinstance(c, str)]
+        return tuple(dict.fromkeys(lines))[:12]
 
     def execute(
         self, plan: Plan | dict | str, allowed_version_ids: Iterable[str], *,

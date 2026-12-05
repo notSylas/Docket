@@ -290,7 +290,9 @@ Reply with ONE JSON object and nothing else, in one of these forms:
 
 Rules:
 - "table" is one of the table labels given (T1, T2, ...).
-- Copy column names exactly as given. Copy filter values from the question.
+- Copy column names exactly as listed, whole (every part before and after " / "); never shorten one or invent one.
+- Copy filter values from the question. A row label that is listed as "Section / Label" is written with its \
+Section when the question names that section's period or heading.
 - A filter "op" is one of: eq, ne, gt, gte, lt, lte, in.
 - For a sum, average, min, max, count or filter over SEVERAL named rows (for example three months, or several \
 names), use one filter {"column": "<name>", "op": "in", "values": ["<row 1>", "<row 2>", ...]} listing every \

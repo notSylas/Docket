@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 
 from docket.services.tables.engine import MAX_CITED_PASSAGES, VERIFIED, OperationResult, Operand
@@ -11,6 +12,7 @@ from docket.services.tables.plan import Aggregate, Count, Filter, Pairwise
 _SIGNS = {"eq": "is", "ne": "is not", "gt": "is over", "gte": "is at least", "lt": "is under", "lte": "is at most", "in": "is one of"}
 _AGGREGATES = {"sum": "Sum", "average": "Average", "min": "Lowest", "max": "Highest"}
 _EMPTY = "empty (no value; not zero)"
+_MARKED = re.compile(r"\b(?:equals|equal to|plus|less|add|minus):\s", re.IGNORECASE)
 
 
 def _clean(text: str) -> str:
@@ -97,6 +99,13 @@ def render(result: OperationResult) -> str:
         for operand in operands:
             label = _clean(result.row_labels.get(operand.row_id, operand.row_id))
             lines.append(f"- {label}: {_clean(operand.original or '')} {cites(operand)}")
+    stored = [
+        _clean(label) for row_id in result.row_ids[:5] if (label := result.row_labels.get(row_id))
+        and _MARKED.search(label)
+    ]
+    if stored and not all(label in "\n".join(lines) for label in stored):
+        # the stored label carries its accounting marker ("Equals:", "Less:"): say which row was read
+        lines.append("Row label as stored: " + "; ".join(dict.fromkeys(stored)) + ".")
     document = _clean(result.table["document"])
     sheet = f", sheet {_clean(result.table['sheet'])}" if result.table.get("sheet") else ""
     lines += [f"Note: {_clean(note)}." for note in result.notes]

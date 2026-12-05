@@ -64,25 +64,50 @@ def _with_parent(row: dict, cell: dict, column: dict) -> str:
     return text
 
 
+_MAX_LABELS = 80  # a nested table's row labels are listed in full up to this many
+_MAX_DETAILED_COLUMNS = 40
+_MAX_NAMED_COLUMNS = 200
+
+
+def _units_line(table: dict) -> str | None:
+    """The unit text a sheet prints above its headings ("(Thousand Megawatthours)"), if any."""
+    texts = []
+    for item in table.get("preamble") or []:
+        cells = item.get("cells") if isinstance(item, dict) else None
+        texts += [v.strip() for v in (cells or {}).values() if isinstance(v, str) and v.strip()]
+    return "; ".join(dict.fromkeys(texts))[:200] or None
+
+
 def describe(alias: str, record: dict, table: dict) -> str:
-    """What the planner is shown of one table: names, a few values, no totals."""
+    """What the planner is shown of one table: exact names (never shortened, so they can be copied), the row
+    labels of a sectioned table in full, a few values, no totals."""
     sheet = f', sheet "{table["sheet"]}"' if table.get("sheet") else ""
     lines = [f'{alias}: file "{record["identity"]["file_name"]}"{sheet}, {len(table["rows"])} rows']
+    units = _units_line(table)
+    if units:
+        lines.append(f"  units as printed: {units}")
     nested = any(r.get("context") for r in table["rows"])
-    for column in table["columns"][:30]:
+    columns = table["columns"]
+    for column in columns[:_MAX_DETAILED_COLUMNS]:
         values = [
             _with_parent(r, c, column) if nested else cell_text(c)
             for r in table["rows"] for c in r["cells"] if c["column_id"] == column["id"]
         ]
         distinct = list(dict.fromkeys(v for v in values if v.strip()))
         words = [v for v in distinct if parse_amount(v) is None]
-        limit = 120 if nested and column["index"] == 0 else _MAX_TEXT  # a "Parent / Label" name is kept whole
-        line = f'  column "{_short(column["name"])}"'
-        if words and len(words) == len(distinct) <= _MAX_VALUES:
+        labels = nested and column["index"] == 0
+        limit = 120 if labels else _MAX_TEXT  # a "Parent / Label" name is kept whole
+        line = f'  column "{" ".join(str(column["name"]).split())}"'
+        if words and len(words) == len(distinct) <= (_MAX_LABELS if labels else _MAX_VALUES):
             line += ": values " + ", ".join(f'"{_short(v, limit)}"' for v in distinct)
         else:
             line += ": for example " + ", ".join(f'"{_short(v, limit)}"' for v in distinct[:_SAMPLE_ROWS])
         lines.append(line)
+    rest = columns[_MAX_DETAILED_COLUMNS:_MAX_NAMED_COLUMNS]
+    if rest:
+        lines.append("  more columns (names only): " + ", ".join(f'"{" ".join(str(c["name"]).split())}"' for c in rest))
+    if len(columns) > _MAX_NAMED_COLUMNS:
+        lines.append(f"  ({len(columns) - _MAX_NAMED_COLUMNS} further columns not shown)")
     if nested:
         lines.append('  a row listed as "Parent / Label" is the row Label under the section Parent; name it that way')
     return "\n".join(lines)
@@ -134,6 +159,11 @@ class TableQuery:
             system=TABLE_PLAN_SYSTEM_PROMPT, prompt=table_plan_prompt(question, described), **options
         ) or ""
 
+    def _context(self, version_id: str, table: dict, allowed: set[str]) -> tuple[str, ...]:
+        """Caption lines stored with the table (authorized versions only); none from an engine that has no store."""
+        reader = getattr(self._engine, "table_context", None)
+        return tuple(reader(version_id, table, allowed)) if reader else ()
+
     def run(
         self, question: str, allowed_version_ids: Iterable[str], retrieved_chunk_ids: list[str],
         named_version_ids: Iterable[str] = (), name_hints: Iterable[str] = (),
@@ -175,7 +205,8 @@ class TableQuery:
             if entity_requested and requested_entity(question, table) is None:
                 raise Refusal("entity_mismatch", "the selected table does not bind the explicit entity constraint")
             document = table_record["identity"]["file_name"]
-            check_plan(plan, question, table_record, table, wide_superlatives=self._wide_superlatives)
+            check_plan(plan, question, table_record, table, wide_superlatives=self._wide_superlatives,
+                       context=self._context(chosen[0], table, allowed))
             check_only_table(plan, question, chosen, records, frozenset(name_hints))
             result = self._engine.execute(plan, allowed, records=records)
             check_result(result, question, table_record, table)

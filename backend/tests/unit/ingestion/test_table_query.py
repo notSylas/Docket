@@ -568,3 +568,47 @@ def test_a_year_section_label_is_grounded_by_the_question_year():
         assert _grounded(value, q.lower(), _words(q), set())
     assert not _grounded("Year 2024 / January", q.lower(), _words(q), set())
     assert not _grounded("Year 2025 / April", q.lower(), _words(q), set())
+
+
+# -- structural grounding of stored label prefixes, through the real ask -------------------------------------------
+
+SAVING = [
+    ["Line", "Jan.", "Feb."],
+    ["Personal income", "23,560.0", "23,626.3"],
+    ["Less: Personal outlays", "22,729.9", "22,800.0"],
+    ["Equals: Personal saving", "830.1", "826.3"],
+]
+
+
+def test_a_row_stored_with_an_accounting_prefix_is_answered_through_ask_with_its_label_kept(fx):
+    _write(fx.env.folder / "saving.csv", SAVING)
+    fx.ingest()
+    question = "In saving.csv, what was personal saving in Jan.?"
+    for written in ("Equals: Personal saving", "Personal saving"):
+        fx.gw.generate_calls.clear()
+        fx.gw.plan = plan("lookup", filters=[f("Line", written)], columns=["Jan."])
+        result = ask(fx, question)
+        assert result.table_query["status"] == "answered", result.answer
+        assert [o["original"] for o in result.table_query["operands"]] == ["830.1"]
+        assert "Equals: Personal saving" in result.answer and "[saving.csv" in result.answer  # stored label kept
+        _only_the_planner_called(fx)
+
+    for bad in (f("Line", "Equals: Total income"), f("Line", "Less: Personal saving")):  # invented / wrong marker
+        fx.gw.plan = plan("lookup", filters=[bad], columns=["Jan."])
+        result = ask(fx, question)
+        assert result.abstained and result.table_query["status"] != "answered"
+        assert "830.1" not in result.answer
+
+
+def test_a_prefix_relaxation_never_reaches_a_table_outside_the_selected_scope(fx):
+    _write(fx.env.folder / "saving.csv", SAVING)
+    versions = fx.ingest()
+    from docket.services.sources.documents import document_id_for
+
+    with fx.env.session_factory() as session:
+        row = session.get(EvidenceVersion, versions["orders.csv"])
+        selected = QueryScope.for_documents([document_id_for(row.source_id, row.file_path)])
+    fx.gw.plan = plan("lookup", filters=[f("Line", "Equals: Personal saving")], columns=["Jan."])
+    result = ask(fx, "What was personal saving in Jan.?", scope=selected)
+    assert "saving.csv" not in fx.gw.planner_calls()[0]["prompt"]
+    assert result.table_query["status"] != "answered" and "830.1" not in result.answer

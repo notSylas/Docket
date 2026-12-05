@@ -219,3 +219,19 @@ def common_unit(numbers: list[Number]) -> Unit:
             "the values are not stated in the same unit: " + "; ".join(sorted(map(str, units))),
         )
     return units[0]
+
+
+# Statement markers a financial table prints in front of a row label ("Equals: Personal saving", "Less: Personal
+# outlays"). They keep their accounting meaning in the stored label and the answer; they are not words a user has
+# to repeat, but two labels that differ only in the marker are different rows.
+_ACCOUNTING_PREFIX = re.compile(r"^\s*(equals|equal to|plus|less|add|minus)\s*:\s*(?=\S)", re.IGNORECASE)
+
+
+def accounting_prefix(text: str) -> str:
+    """The folded marker a label starts with ("less"), or ""."""
+    found = _ACCOUNTING_PREFIX.match(text)
+    return found.group(1).casefold() if found else ""
+
+
+def strip_accounting_prefix(text: str) -> str:
+    return _ACCOUNTING_PREFIX.sub("", text, count=1)

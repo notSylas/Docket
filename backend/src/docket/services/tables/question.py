@@ -34,10 +34,10 @@ import re
 from pathlib import Path
 
 from docket.services.tables.entities import check_entity_plan, check_entity_result
-from docket.services.tables.engine import OperationResult
+from docket.services.tables.engine import _SUBPART_MARK, OperationResult
 from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import Plan, plan_columns, plan_filters
-from docket.services.tables.units import cell_text, fold, parse_amount
+from docket.services.tables.units import cell_text, fold, parse_amount, strip_accounting_prefix
 
 _NUMBERED_RE = re.compile(r"[^\s?!;:()\"']*\d[^\s?!;:()\"']*")
 _NEGATION_RE = re.compile(r"\b(?:not|except|excluding|exclude[sd]?|without|other than|apart from)\b|n't\b")
@@ -141,20 +141,94 @@ def _phrase_in(phrase: str, asked_words: list[str], max_gap: int = 3) -> bool:
     return False
 
 
-def _grounded(value: str, asked: str, asked_words: list[str], amounts: set) -> bool:
+_STOP_RUN = frozenset({"the", "a", "an"})
+_MIN_HEADING_RUN = 3  # words of a block heading the question must repeat, in order, to single out its block
+
+
+def _norm_part(text: str) -> str:
+    return fold(_SUBPART_MARK.sub("", strip_accounting_prefix(text))).strip(" :")
+
+
+def _label_column(table: dict) -> dict | None:
+    return next((c for c in table["columns"] if c.get("index") == 0), table["columns"][0] if table["columns"] else None)
+
+
+def _labelled_rows(table: dict) -> list[tuple[dict, list[str], str]]:
+    """``(row, parent headings, label)`` for every row of the table that has a label."""
+    column = _label_column(table)
+    if column is None:
+        return []
+    found = []
+    for row in table["rows"]:
+        cell = next((c for c in row["cells"] if c["column_id"] == column["id"]), None)
+        label = cell_text(cell).strip() if cell else ""
+        if label:
+            found.append((row, list((row.get("context") or {}).get("path") or []), label))
+    return found
+
+
+def _longest_run(asked_words: list[str], text: str) -> int:
+    """The most consecutive words (articles ignored) the question and the text share."""
+    a = [w for w in asked_words if w not in _STOP_RUN]
+    b = [w for w in _words(text) if w not in _STOP_RUN]
+    best = 0
+    previous = [0] * (len(b) + 1)
+    for x in a:
+        current = [0] * (len(b) + 1)
+        for j, y in enumerate(b, 1):
+            if _forms(x) & _forms(y):
+                current[j] = previous[j - 1] + 1
+                best = max(best, current[j])
+        previous = current
+    return best
+
+
+def block_row(value: str, asked_words: list[str], table: dict) -> dict | None:
+    """The one stored row a "Block / Label" value names, when the question grounds the label and only the block
+    heading is not repeated word for word.
+
+    The value must be exactly the stored path of one row (parents and label, accounting prefixes aside). If other
+    rows carry the same label, the question must repeat at least `_MIN_HEADING_RUN` words of THIS row's block
+    headings, in order, and more of them than of any other such row's: otherwise the row is not singled out by the
+    question and nothing is accepted."""
+    parts = [p.strip() for p in value.split(" / ") if p.strip(" :")]
+    if len(parts) < 2 or not _phrase_in(strip_accounting_prefix(parts[-1]), asked_words):
+        return None
+    wanted = [_norm_part(p) for p in parts]
+    same = [(row, parents, label) for row, parents, label in _labelled_rows(table) if _norm_part(label) == wanted[-1]]
+    named = [item for item in same if [_norm_part(x) for x in (*item[1], item[2])] == wanted]
+    if len(named) != 1:
+        return None
+    if len(same) == 1:
+        return named[0][0]
+
+    def strength(item: tuple[dict, list[str], str]) -> int:
+        return max((_longest_run(asked_words, parent) for parent in item[1]), default=0)
+
+    mine = strength(named[0])
+    if mine >= _MIN_HEADING_RUN and all(strength(other) < mine for other in same if other is not named[0]):
+        return named[0][0]
+    return None
+
+
+def _grounded(value: str, asked: str, asked_words: list[str], amounts: set, table: dict | None = None) -> bool:
     """A filter value comes from the question: as written, as a number the question states, or word for word
-    (a row label "Parent / Label" is grounded when each part is)."""
+    (a row label "Parent / Label" is grounded when each part is). A stored label's accounting prefix ("Equals:") is
+    not required in the question. With `table`, a "Block / Label" value whose label is in the question and whose
+    block heading is only partly repeated is grounded when `block_row` singles that one row out."""
     folded = fold(value)
     parsed = parse_amount(value)
     if _contains(asked, folded) or (parsed and parsed[0] in amounts):
         return True
-    parts = [p for p in (x.strip() for x in value.split(" / ")) if p.strip(" :")]
+    parts = [p for p in (strip_accounting_prefix(x.strip()) for x in value.split(" / ")) if p.strip(" :")]
     if not parts:
         return False
     *parents, label = parts
-    return _phrase_in(label, asked_words) and all(
+    if _phrase_in(label, asked_words) and all(
         _phrase_in(p, asked_words) or _phrase_in(_without_period_kind(p), asked_words) for p in parents
-    )
+    ):
+        return True
+    return table is not None and block_row(value, asked_words, table) is not None
 
 
 # Words that only say what kind of period a section heading is ("Year 2025", "Fiscal 2023"): the question's own
@@ -268,8 +342,23 @@ def _temporal_found(token: str, month: str, headers: str, filters_text: str, nam
     return any(_contains(text, word) or word in re.split(r"[\W_]+", text) for text in (headers, filters_text, names_text))
 
 
-def check_plan(plan: Plan, question: str, record: dict, table: dict, *, wide_superlatives: bool = False) -> None:
-    """Before execution: `Refusal("plan_mismatch" | "unsupported")`."""
+def _stored_blocks(plan: Plan, asked_words: list[str], table: dict) -> str:
+    """The block headings (parents) of the rows the plan's "Block / Label" filter values name, as folded text."""
+    found: list[str] = []
+    for item in plan_filters(plan):
+        for text in item.texts:
+            row = block_row(text, asked_words, table) if " / " in text else None
+            if row is not None:
+                found += [fold(p) for r, parents, _ in _labelled_rows(table) if r is row for p in parents]
+    return " | ".join(found)
+
+
+def check_plan(
+    plan: Plan, question: str, record: dict, table: dict, *, wide_superlatives: bool = False,
+    context: tuple[str, ...] = (),
+) -> None:
+    """Before execution: `Refusal("plan_mismatch" | "unsupported")`. `context`: lines printed with the table
+    (its caption), used only to recognise a stored measure such as "percent change"."""
     check_entity_plan(question, table, plan_filters(plan))  # Independent of selected row IDs.
     asked = fold(question)
     asked_words = _words(question)
@@ -285,14 +374,15 @@ def check_plan(plan: Plan, question: str, record: dict, table: dict, *, wide_sup
         raise Refusal("unsupported", "the question asks for a calculation that is not supported")
     for found in _HEADING_CALC_RE.finditer(asked):
         phrase = found.group(0).replace("percentage", "percent")
-        stored = operation in ("lookup", "filter") and phrase in headers.replace("percentage", "percent")
+        stored_text = " | ".join([headers, _stored_blocks(plan, asked_words, table), *(fold(c) for c in context)])
+        stored = operation in ("lookup", "filter") and phrase in stored_text.replace("percentage", "percent")
         if not stored or _COMPUTE_RE.search(asked):
             raise Refusal("unsupported", "the question asks for a calculation that is not supported")
     amounts = _amounts(question)
     for item in filters:
         for text in item.texts:
             value = fold(text)
-            if not _grounded(text, asked, asked_words, amounts):
+            if not _grounded(text, asked, asked_words, amounts, table):
                 mismatch(f"the filter value {text!r} is not in the question")
             for candidate in dict.fromkeys([value, fold(text.split(" / ")[-1].strip(" :"))]):
                 hit = False
