@@ -68,10 +68,41 @@ def cell_text(cell: dict | None) -> str:
     return "" if value is None else str(value)
 
 
+_NOT_APPLICABLE = frozenset({"n/a", "na", "n.a.", "not applicable", "-", "–", "—"})
+_SUPPRESSED = frozenset({"(d)", "d", "w", "x", "(x)", "(s)", "s", "*", "withheld", "suppressed", "nm", "n.m.", "(nm)"})
+
+
+def missing_kind(cell: dict | None) -> str:
+    """Why a cell holds no usable value, as the source states it: ``empty`` (nothing stored), ``not_applicable``,
+    ``suppressed`` (a withheld-value marker) or ``unknown_marker``. A missing value is never zero; an explicit
+    ``0`` is a value and is not missing."""
+    if cell is None:
+        return "empty"
+    if cell.get("merged_into_anchor"):
+        return "merged_continuation"
+    text = fold(cell_text(cell))
+    if text == "":
+        return "empty"
+    if text in _NOT_APPLICABLE:
+        return "not_applicable"
+    if text in _SUPPRESSED:
+        return "suppressed"
+    return "unknown_marker"
+
+
 def is_missing(cell: dict | None) -> bool:
     if cell is None or cell.get("merged_into_anchor"):
         return True
     return cell.get("value_type") != "boolean" and fold(cell_text(cell)) in MISSING_TEXT
+
+
+def measure_tokens(part: str) -> set[str]:
+    """Measurement words inside ONE parenthetical. A token that is also an ordinary English word or a one-letter symbol
+    ("in", "a", "m", "min") is a unit only when it is the entire parenthetical ("(in)", "(m)"), never one word of a
+    phrase: "(in thousands of dollars)" states a scale and a currency, not inches."""
+    tokens = re.findall(r"[a-z°²³0-9]+", part.lower())
+    whole = "".join(tokens)
+    return {w for w in tokens if w in _MEASURES and (w not in _PAREN_ONLY or (len(tokens) == 1 and w == whole))}
 
 
 def _header_units(header: str) -> tuple[set[str], set[str], set[str], bool]:
@@ -86,7 +117,7 @@ def _header_units(header: str) -> tuple[set[str], set[str], set[str], bool]:
         words, more = parse_unit_text(part)
         currencies |= words
         scales |= more
-        measures |= {w for w in re.findall(r"[a-z°²³0-9]+", part.lower()) if w in _MEASURES}
+        measures |= measure_tokens(part)
     outside = _PAREN_RE.sub(" ", header).lower()
     measures |= {
         w for w in re.split(r"[^a-z°0-9]+", outside) if w in _MEASURES and w not in _PAREN_ONLY
@@ -145,7 +176,8 @@ def read_number(
     where = f"{column['name']} in {describe_row(row)}"
     if is_missing(cell):
         raise Refusal(
-            "missing_values", f"{where} has no value (it is not treated as zero)", row_ids=[row["id"]]
+            "missing_values", f"{where} has no value ({missing_kind(cell).replace('_', ' ')}; it is not treated as zero)",
+            row_ids=[row["id"]], missing_kind=missing_kind(cell),
         )
     assert cell is not None
     kind = cell.get("value_type")
@@ -180,8 +212,7 @@ def read_number(
             currencies = currencies or stated_currency
             scales = scales or stated_scale
             # the measure a sheet prints in parentheses above its headings: "(Thousand Megawatthours)"
-            printed = " ".join(_PAREN_RE.findall(" ".join(sheet_units))).lower()
-            measures = {w for w in re.findall(r"[a-z°²³0-9]+", printed) if w in _MEASURES}
+            measures = set().union(*(measure_tokens(part) for part in _PAREN_RE.findall(" ".join(sheet_units))), set())
     for qualifier in qualifiers or []:
         value = next((c for c in row["cells"] if c["column_id"] == qualifier["id"]), None)
         if is_missing(value):
@@ -245,3 +276,94 @@ def is_label_column(column: dict) -> bool:
     is set when the table was read)."""
     flag = column.get("label_column")
     return bool(flag) if flag is not None else column.get("index") == 0
+
+
+# --- unit provenance (opt-in: `TableEngine(unit_provenance=True)`) ------------------------------------------------------
+_SCOPES = ("cell", "row", "column", "table")  # most specific first
+
+
+@dataclass(frozen=True)
+class UnitInfo:
+    """What the source states about the unit of one cell, where it states it, and whether the statements agree.
+
+    ``status``: ``stated`` (at least one source statement, no disagreement), ``conflict`` (two statements of the same kind
+    disagree: the unit is NOT chosen) or ``not_stated`` (nothing in the source; never inferred from the numbers)."""
+    status: str
+    unit: Unit | None
+    sources: tuple[dict, ...]
+    conflicts: tuple[str, ...] = ()
+
+    def to_record(self) -> dict:
+        return {"status": self.status, "unit": None if self.unit is None else str(self.unit),
+                "sources": [dict(s) for s in self.sources], "conflicts": list(self.conflicts)}
+
+
+def _statements(text: str, scope: str, origin: str, *, table_level: bool) -> list[dict]:
+    """Unit statements one piece of source text makes: its parentheticals ("(in thousands of dollars)", "(mm)") and, for a
+    column heading, the heading itself. Table-level text is read ONLY inside parentheses, and a one-letter symbol there
+    is not read at all (footnote markers such as "(a)" are not units)."""
+    found: list[dict] = []
+    parts = _PAREN_RE.findall(text) if table_level else [text, *_PAREN_RE.findall(text)]
+    for part in parts:
+        if table_level:
+            currencies, scales = parse_unit_text(part)
+            measures = {m for m in measure_tokens(part) if len(m) > 1}
+            percent = False
+        else:
+            currencies, scales, measures, percent = _header_units(part)
+        if currencies or scales or measures or percent:
+            found.append({"scope": scope, "origin": origin, "text": " ".join(part.split())[:200],
+                          "currency": sorted(currencies), "scale": sorted(scales), "measure": sorted(measures), "percent": percent})
+    return found
+
+
+def unit_info(
+    table: dict, column: dict, row: dict, cell: dict | None, *, row_lines: list[str] = (), table_lines: list[str] = (),
+    qualifiers: list[dict] = (),
+) -> UnitInfo:
+    """Unit statements for one cell from the cell itself, the row's own unit column, the column heading and the table's
+    title / caption / preamble, each recorded with its original text and where it came from."""
+    sources: list[dict] = []
+    if cell is not None:
+        for code in sorted(_format_currency(cell.get("number_format", ""))):
+            sources.append({"scope": "cell", "origin": "number format", "text": cell["number_format"], "currency": [code],
+                            "scale": [], "measure": [], "percent": False})
+        if cell.get("display_scale"):
+            sources.append({"scope": "cell", "origin": "number format", "text": cell["number_format"] if cell.get("number_format") else "",
+                            "currency": [], "scale": [f"displayed in {cell['display_scale']}"], "measure": [], "percent": False})
+        if cell.get("derived", {}).get("percent"):
+            sources.append({"scope": "cell", "origin": "value", "text": cell_text(cell), "currency": [], "scale": [], "measure": [], "percent": True})
+    for q in qualifiers:
+        v = next((c for c in row["cells"] if c["column_id"] == q["id"]), None)
+        if v is not None and not is_missing(v):
+            word = cell_text(v).strip()
+            codes = set(_CODE_RE.findall(word.upper())) | parse_unit_text(word)[0]
+            sources.append({"scope": "row", "origin": f"column {q['name']}", "text": word, "currency": sorted(codes), "scale": [],
+                            "measure": [] if codes else [word.casefold()], "percent": False})
+    sources += _statements(" ".join(column.get("header_path") or []), "column", f"column heading {column['name']!r}", table_level=False)
+    for line in [*row_lines, *table_lines]:
+        sources += _statements(line, "table", "sheet or table text", table_level=True)
+    for item in table.get("preamble") or []:
+        for coord, text in ((item.get("cells") or {}) if isinstance(item, dict) else {}).items():
+            if isinstance(text, str):
+                sources += [{**s, "origin": f"sheet preamble {coord}"} for s in _statements(text, "table", "", table_level=True)]
+    # de-duplicate identical statements
+    unique, seen = [], set()
+    for s in sources:
+        key = (s["scope"], s["text"], tuple(s["currency"]), tuple(s["scale"]), tuple(s["measure"]), s["percent"])
+        if key not in seen:
+            seen.add(key)
+            unique.append(s)
+    if not unique:
+        return UnitInfo("not_stated", None, ())
+    conflicts: list[str] = []
+    chosen: dict[str, str | None] = {}
+    for label in ("currency", "scale", "measure"):
+        values = {v for s in unique for v in s[label]}
+        if len(values) > 1:
+            conflicts.append(f"{label}: {', '.join(sorted(values))}")
+        chosen[label] = next(iter(values)) if len(values) == 1 else None
+    percent = any(s["percent"] for s in unique)
+    if conflicts:
+        return UnitInfo("conflict", None, tuple(unique), tuple(conflicts))
+    return UnitInfo("stated", Unit(chosen["currency"], chosen["scale"], chosen["measure"], percent), tuple(unique))

@@ -167,10 +167,15 @@ def _labelled_rows(table: dict) -> list[tuple[dict, list[str], str]]:
     return found
 
 
-def _longest_run(asked_words: list[str], text: str) -> int:
+_FUNCTION_WORDS = frozenset(
+    "to from of in on at by for with and or as is was were are be been than then that this these those it its into over under "
+    "between during after before per via not no".split())
+
+
+def _longest_run(asked_words: list[str], text: str, drop: frozenset = frozenset()) -> int:
     """The most consecutive words (articles ignored) the question and the text share."""
-    a = [w for w in asked_words if w not in _STOP_RUN]
-    b = [w for w in _words(text) if w not in _STOP_RUN]
+    a = [w for w in asked_words if w not in _STOP_RUN and w not in drop]
+    b = [w for w in _words(text) if w not in _STOP_RUN and w not in drop]
     best = 0
     previous = [0] * (len(b) + 1)
     for x in a:
@@ -183,7 +188,7 @@ def _longest_run(asked_words: list[str], text: str) -> int:
     return best
 
 
-def block_row(value: str, asked_words: list[str], table: dict) -> dict | None:
+def block_row(value: str, asked_words: list[str], table: dict, min_run: int | None = None) -> dict | None:
     """The one stored row a "Block / Label" value names, when the question grounds the label and only the block
     heading is not repeated word for word.
 
@@ -203,15 +208,16 @@ def block_row(value: str, asked_words: list[str], table: dict) -> dict | None:
         return named[0][0]
 
     def strength(item: tuple[dict, list[str], str]) -> int:
-        return max((_longest_run(asked_words, parent) for parent in item[1]), default=0)
+        drop = _FUNCTION_WORDS if min_run is not None and min_run < _MIN_HEADING_RUN else frozenset()  # one-word mode: content words only
+        return max((_longest_run(asked_words, parent, drop) for parent in item[1]), default=0)
 
     mine = strength(named[0])
-    if mine >= _MIN_HEADING_RUN and all(strength(other) < mine for other in same if other is not named[0]):
+    if mine >= (_MIN_HEADING_RUN if min_run is None else min_run) and all(strength(other) < mine for other in same if other is not named[0]):
         return named[0][0]
     return None
 
 
-def _grounded(value: str, asked: str, asked_words: list[str], amounts: set, table: dict | None = None) -> bool:
+def _grounded(value: str, asked: str, asked_words: list[str], amounts: set, table: dict | None = None, min_run: int | None = None) -> bool:
     """A filter value comes from the question: as written, as a number the question states, or word for word
     (a row label "Parent / Label" is grounded when each part is). A stored label's accounting prefix ("Equals:") is
     not required in the question. With `table`, a "Block / Label" value whose label is in the question and whose
@@ -228,7 +234,7 @@ def _grounded(value: str, asked: str, asked_words: list[str], amounts: set, tabl
         _phrase_in(p, asked_words) or _phrase_in(_without_period_kind(p), asked_words) for p in parents
     ):
         return True
-    return table is not None and block_row(value, asked_words, table) is not None
+    return table is not None and block_row(value, asked_words, table, min_run) is not None
 
 
 # Words that only say what kind of period a section heading is ("Year 2025", "Fiscal 2023"): the question's own
@@ -355,7 +361,7 @@ def _stored_blocks(plan: Plan, asked_words: list[str], table: dict) -> str:
 
 def check_plan(
     plan: Plan, question: str, record: dict, table: dict, *, wide_superlatives: bool = False,
-    context: tuple[str, ...] = (),
+    context: tuple[str, ...] = (), heading_min_run: int | None = None,
 ) -> None:
     """Before execution: `Refusal("plan_mismatch" | "unsupported")`. `context`: lines printed with the table
     (its caption), used only to recognise a stored measure such as "percent change"."""
@@ -382,7 +388,7 @@ def check_plan(
     for item in filters:
         for text in item.texts:
             value = fold(text)
-            if not _grounded(text, asked, asked_words, amounts, table):
+            if not _grounded(text, asked, asked_words, amounts, table, heading_min_run):
                 mismatch(f"the filter value {text!r} is not in the question")
             for candidate in dict.fromkeys([value, fold(text.split(" / ")[-1].strip(" :"))]):
                 hit = False

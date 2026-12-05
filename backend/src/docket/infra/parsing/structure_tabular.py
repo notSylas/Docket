@@ -6,12 +6,13 @@ and no change to how it is chunked.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from decimal import Decimal
 
 from openpyxl.utils import get_column_letter, range_boundaries
 
+from docket.core.config import settings
 from docket.infra.parsing.text_family import ParsedText, csv_rows
 from docket.infra.parsing.values import derive_value
 from docket.infra.parsing.xlsx_wrapper import CellData, ParsedWorkbook, SheetData
@@ -237,29 +238,112 @@ class SheetLayout:
     band: dict | None
     table_rows: set[int]
     sections: dict[int, str]  # row number of a section row -> its label
-    parents: dict[int, str]  # row number of a row under a section -> the section's label
+    parents: dict[int, str]  # row number of a row under a section -> the section's label (the whole path, " / "-joined)
     section_source: dict[int, int]  # row number of a row under a section -> the section row
+    paths: dict[int, list[str]] = field(default_factory=dict)  # row number -> the section path above it
+    evidence: dict[int, list[str]] = field(default_factory=dict)  # section row -> why it is one ("merged", "bold", ...)
 
 
-def sheet_layout(sheet: SheetData) -> SheetLayout:
+def _numeric_cells(row) -> dict[int, float]:
+    return {c.column: float(c.value) for c in row.cells
+            if c.column > 1 and isinstance(c.value, (int, float)) and not isinstance(c.value, bool) and not c.is_error}
+
+
+def _inferred_label(row) -> tuple[str, CellData] | None:
+    """A label row that is NOT merged: one text cell in the first column and nothing else on the row. Whether it is a
+    section is decided by `_section_evidence`; on its own it is a data row with missing values."""
+    filled = _filled(row)
+    if len(filled) != 1 or filled[0].column != 1 or not isinstance(filled[0].value, str):
+        return None
+    cell = filled[0]
+    if cell.is_formula or cell.is_error:
+        return None
+    text = _tidy(cell.value)
+    return None if not text or derive_value(text) is not None else (text, cell)
+
+
+def _subtotal_row(rows: list, i: int) -> int | None:
+    """Index of the first later row whose numbers equal, column by column, the sum of the numeric rows between the label
+    row ``i`` and it (at least two rows, at least two columns): the block's own total line. Arithmetic in the file is
+    structural evidence that the rows above belong together under the label."""
+    sums: dict[int, float] = {}
+    counted = 0
+    for j in range(i + 1, len(rows)):
+        numbers = _numeric_cells(rows[j])
+        if counted >= 2 and len(numbers) >= 2 and all(
+            c in sums and abs(sums[c] - v) <= max(1e-9, 1e-9 * abs(v)) for c, v in numbers.items()
+        ) and any(abs(v) > 0 for v in numbers.values()):
+            return j
+        if numbers:
+            counted += 1
+            for c, v in numbers.items():
+                sums[c] = sums.get(c, 0.0) + v
+    return None
+
+
+def _section_evidence(rows: list, position: int, cell: CellData) -> list[str]:
+    """Layout evidence that an unmerged label row heads the rows below it; empty when there is none (then it is a row
+    with missing values, as before): a bold label, rows below it indented deeper than it, or a later total line that
+    equals the sum of the rows between."""
+    found: list[str] = []
+    following = rows[position + 1] if position + 1 < len(rows) else None
+    if cell.bold:
+        found.append("bold")
+    first = next((c for c in following.cells if c.column == 1), None) if following is not None else None
+    if first is not None and first.indent > cell.indent:
+        found.append("indent")
+    total = _subtotal_row(rows, position)
+    if total is not None:
+        found.append(f"subtotal_row:{rows[total].row}")
+    return found
+
+
+def sheet_layout(sheet: SheetData, *, evidence: bool | None = None) -> SheetLayout:
+    """``evidence`` (default: ``settings.spreadsheet_section_evidence``) also reads unmerged label rows as sections when the
+    layout supports it (see `_section_evidence`) and nests sections by indent; off, only merged section rows count."""
+    if evidence is None:
+        evidence = settings.spreadsheet_section_evidence
     band = _header_band(sheet)
     rows_in, _notes = _table_rows(sheet, band)
     width = max({c.column for row in rows_in for c in row.cells} | set(sheet.headers), default=0)
     sections: dict[int, str] = {}
     parents: dict[int, str] = {}
     source: dict[int, int] = {}
-    current: tuple[int, str] | None = None
+    paths: dict[int, list[str]] = {}
+    why: dict[int, list[str]] = {}
+    stack: list[tuple[int, str, int]] = []  # (indent, label, row)
     for position, row in enumerate(rows_in):
-        label = None if row.row == sheet.header_row else _section_label(row, width)
+        label, reasons, indent = None, [], 0
+        if row.row != sheet.header_row:
+            label = _section_label(row, width)
+            if label is not None:
+                reasons = ["merged"]
+            elif evidence:
+                found = _inferred_label(row)
+                if found is not None:
+                    reasons = _section_evidence(rows_in, position, found[1])
+                    label, indent = (found[0], found[1].indent) if reasons else (None, 0)
+            if label is not None and reasons == ["merged"]:
+                indent = next(iter(_filled(row))).indent
         following = rows_in[position + 1] if position + 1 < len(rows_in) else None
-        if label is not None and following is not None and len(_filled(following)) >= 2:
+        nested = (evidence and following is not None and _inferred_label(following) is not None
+                  and _inferred_label(following)[1].indent > indent)  # a deeper section label directly below
+        if label is not None and following is not None and (len(_filled(following)) >= 2 or nested):
+            while stack and stack[-1][0] >= indent:
+                stack.pop()
+            if stack:  # a nested section row carries the path above it
+                paths[row.row] = [x[1] for x in stack]
+                parents[row.row] = " / ".join(paths[row.row])
+                source[row.row] = stack[-1][2]
+            stack.append((indent, label, row.row))
             sections[row.row] = label
-            current = (row.row, label)
+            why[row.row] = reasons
             continue
-        if current is not None:
-            parents[row.row] = current[1]
-            source[row.row] = current[0]
-    return SheetLayout(band, {r.row for r in rows_in}, sections, parents, source)
+        if stack:
+            paths[row.row] = [x[1] for x in stack]
+            parents[row.row] = " / ".join(paths[row.row])
+            source[row.row] = stack[-1][2]
+    return SheetLayout(band, {r.row for r in rows_in}, sections, parents, source, paths, why)
 
 
 def _sheet_table(sheet: SheetData) -> dict:
@@ -297,11 +381,17 @@ def _sheet_table(sheet: SheetData) -> dict:
         entry: dict = {"locator": locator, "cells": cells}
         if row.row in layout.sections:
             entry["role"] = "section"
-        elif row.row in layout.parents:
-            entry["context"] = {
-                "path": [layout.parents[row.row]], "basis": "section_label_row",
+            if layout.evidence.get(row.row) not in (None, ["merged"]):
+                entry["section_evidence"] = layout.evidence[row.row]  # unmerged label read as a section: why
+        if row.row in layout.parents:
+            context = {
+                "path": list(layout.paths.get(row.row) or [layout.parents[row.row]]), "basis": "section_label_row",
                 "source_row": layout.section_source[row.row],
             }
+            if layout.evidence.get(layout.section_source[row.row]) not in (None, ["merged"]):
+                context["basis"] = "section_row_layout_evidence"
+                context["evidence"] = layout.evidence[layout.section_source[row.row]]
+            entry["context"] = context
         rows.append(entry)
     table = {
         "sheet": sheet.name, "columns": columns, "rows": rows,

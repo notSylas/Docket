@@ -82,6 +82,8 @@ class CellData:
     scaling_hint: str | None  # e.g. "thousands", detected from number_format
     merged_range: str | None  # e.g. "B2:D2" if this cell is a merge anchor
     merged_non_anchor: bool  # True for a cell swallowed into someone else's merge
+    bold: bool = False  # the cell's font is bold (layout evidence for a section label)
+    indent: int = 0  # the cell's alignment indent level (layout evidence for hierarchy)
 
 
 @dataclass
@@ -371,6 +373,8 @@ def _build_sheet(sheet_name: str, value_ws, formula_ws) -> SheetData:
                     scaling_hint=_scaling_hint(number_format),
                     merged_range=merged_range_str,
                     merged_non_anchor=False,
+                    bold=bool(getattr(value_cell.font, "b", False)),
+                    indent=int(getattr(value_cell.alignment, "indent", 0) or 0),
                 )
             )
 

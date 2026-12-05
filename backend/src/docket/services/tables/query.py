@@ -108,7 +108,7 @@ def _grouped(table: dict, column: dict, distinct: list[str], question: str = "")
     return out, example
 
 
-def describe(alias: str, record: dict, table: dict, question: str = "") -> str:
+def describe(alias: str, record: dict, table: dict, question: str = "", *, expose_repeats: bool = False) -> str:
     """What the planner is shown of one table: exact names (never shortened, so they can be copied), the row
     labels of a sectioned table in full, a few values, no totals."""
     sheet = f', sheet "{table["sheet"]}"' if table.get("sheet") else ""
@@ -124,6 +124,21 @@ def describe(alias: str, record: dict, table: dict, question: str = "") -> str:
             for r in table["rows"] for c in r["cells"] if c["column_id"] == column["id"]
         ]
         distinct = list(dict.fromkeys(v for v in values if v.strip()))
+        if expose_repeats and is_label_column(column):
+            # a label that occurs on several rows with the same parent (or none) is NOT one row: say so, with the rows
+            places: dict[str, list[str]] = {}
+            for r in table["rows"]:
+                for c in r["cells"]:
+                    if c["column_id"] == column["id"] and r.get("role") not in ("section", "subheading"):
+                        loc = r["locator"]
+                        places.setdefault(_with_parent(r, c, column) if nested else cell_text(c), []).append(
+                            str(loc.get("row", loc.get("record", r.get("index", "?")))))
+            marked = [f"{v} (this label is on {len(places[v])} different rows: {', '.join(places[v][:6])}; the question must say which)"
+                      if len(places.get(v, [])) > 1 else v for v in distinct]
+            if marked != distinct:
+                words = [v for v in marked if parse_amount(v) is None]
+                lines.append(f'  column "{" ".join(str(column["name"]).split())}": values ' + ", ".join(f'"{_short(v, 300)}"' for v in marked))
+                continue
         words = [v for v in distinct if parse_amount(v) is None]
         labels = nested and is_label_column(column)
         if column.get("label_column") is False:  # a line-number column: numbers that count rows, not a name to filter on
@@ -180,7 +195,10 @@ class TableQuery:
     def __init__(self, engine: TableEngine, gateway, *, model: str | None = None,
                  num_predict: int = 384, max_tables: int = 6,
                  wide_superlatives: bool = False, refuse_unmatched_filters: bool = False,
-                 numeric_contract: bool = False):
+                 numeric_contract: bool = False, expose_repeats: bool = False,
+                 single_word_heading: bool = False):
+        self._expose_repeats = expose_repeats
+        self._heading_min_run = 1 if single_word_heading else None
         self._engine = engine
         self._gateway = gateway
         self._model = model
@@ -230,7 +248,7 @@ class TableQuery:
             options["model"] = self._model
         described = []
         for n, (version_id, record, table) in enumerate(candidates, 1):
-            text = describe(f"T{n}", record, table, question)
+            text = describe(f"T{n}", record, table, question, expose_repeats=self._expose_repeats)
             caption = [c for c in self._context(version_id, table, {version_id}) if c.strip()][:3]
             if caption:  # the printed title and headings above the table ("Table 6. Real ... Percent Change ...")
                 head, _, rest = text.partition("\n")
@@ -287,7 +305,7 @@ class TableQuery:
                 raise Refusal("entity_mismatch", "the selected table does not bind the explicit entity constraint")
             document = table_record["identity"]["file_name"]
             check_plan(plan, question, table_record, table, wide_superlatives=self._wide_superlatives,
-                       context=self._context(chosen[0], table, allowed))
+                       context=self._context(chosen[0], table, allowed), heading_min_run=self._heading_min_run)
             check_only_table(plan, question, chosen, records, frozenset(name_hints),
                              captions=lambda v, t: self._context(v, t, allowed))
             result = self._engine.execute(plan, allowed, records=records)

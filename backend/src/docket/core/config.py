@@ -363,6 +363,14 @@ class Settings(BaseSettings):
     # exactly one; (3) a superlative that names a measure ("deepest", "longest") counts as a highest/lowest request in
     # the plan check. Nothing else changes: every table refusal stays. Off = unchanged.
     spreadsheet_recovery_enabled: bool = True
+    # H1 (doc 46); experimental, all off: section rows without a merge, read from layout evidence (bold, indent, a subtotal row)
+    spreadsheet_section_evidence: bool = False
+    # unit statements with their source text and location on every operand, lookups included; conflicts stay explicit
+    table_unit_provenance: bool = False
+    # the planner is shown a repeated row label with the number of times and the source rows it occurs on
+    planner_repeated_labels: bool = False
+    # a one-word, unique block-heading overlap may ground a "Block / Label" filter value (default: three words)
+    heading_single_word_grounding: bool = False
 
     # EXPERIMENTAL, DEFAULT OFF (env DOCKET_COVERAGE_GUARD_ENABLED=true; only has an effect together with
     # `unified_engine_enabled`). E6.2 required-evidence coverage guard: when a question asks for known facts (term,

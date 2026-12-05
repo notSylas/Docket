@@ -39,7 +39,7 @@ from docket.services.tables.plan import (
 )
 from docket.services.tables.units import (
     Number, Unit, accounting_prefix, cell_text, common_unit, describe_row, fold, is_label_column, is_missing, parse_amount,
-    read_number, strip_accounting_prefix, unit_columns,
+    UnitInfo, read_number, strip_accounting_prefix, unit_columns, unit_info as _unit_info_for,
 )
 from docket.infra.parsing.values import derive_value
 
@@ -63,6 +63,7 @@ class Operand:
     unit: str | None
     locator: dict
     chunk_ids: tuple[str, ...]
+    unit_info: dict | None = None  # what the source states about the unit and where (only with `unit_provenance`)
 
     def to_record(self) -> dict:
         return {**self.__dict__, "chunk_ids": list(self.chunk_ids)}
@@ -317,8 +318,10 @@ def caption_lines(text: str) -> tuple[str, ...]:
 class TableEngine:
     def __init__(
         self, session_factory: sessionmaker, store: ContentAddressedStore, *, max_pages: int = 0,
-        row_context: bool = False, overlap_tolerance: float = 0.0,
+        row_context: bool = False, overlap_tolerance: float = 0.0, unit_provenance: bool = False,
     ):
+        self._unit_provenance = unit_provenance
+        self._table_lines: dict[str, tuple[str, ...]] = {}
         self._session_factory = session_factory
         self._row_context = row_context
         self._overlap_tolerance = overlap_tolerance
@@ -584,17 +587,37 @@ class TableEngine:
         headings = self._heading_chunks(ctx, columns, row_chunks[:MAX_CITED_PASSAGES])
         cited = list(dict.fromkeys([*row_chunks[:MAX_CITED_PASSAGES], *headings]))
         identity = ctx.record["identity"]
+        if self._unit_provenance and operands and plan.operation != "count":  # a count is not in the unit of what was counted
+            infos = [o.unit_info for o in operands if o.unit_info]
+            if any(i["status"] == "conflict" for i in infos):
+                notes.append("the source states conflicting units for these values: " + "; ".join(sorted({c for i in infos for c in i["conflicts"]})))
+                unit = None
+            elif infos and all(i["status"] == "stated" for i in infos) and len({i["unit"] for i in infos}) == 1:
+                if unit is None or str(unit) == "no stated unit":
+                    unit = infos[0]["unit"]
+                first = infos[0]["sources"][0]
+                notes.append(f"unit {infos[0]['unit']} stated in the source as {first['text']!r} ({first['scope']}: {first['origin']})".replace(" ()", ""))
+        identity_unit = unit
         return OperationResult(
             plan=plan, operation=plan.operation,
             table={
                 "table_id": ctx.table["id"], "document": identity["file_name"], "sheet": ctx.table.get("sheet"),
                 "evidence_version_id": ctx.version_id, "content_hash": identity["content_hash"],
             },
-            value=value, unit=None if unit is None else str(unit), relation=relation, rounded=rounded,
+            value=value, unit=None if identity_unit is None else str(identity_unit), relation=relation, rounded=rounded,
             row_ids=[r["id"] for r in rows], operands=operands, verification=verification, notes=notes,
             row_labels=_labels(ctx.table, rows, self._row_context),
             evidence=self._resolver.resolve_many(cited),
             evidence_complete=len(row_chunks) <= MAX_CITED_PASSAGES,
+        )
+
+    def _unit_of(self, ctx: _Context, row: dict, column: dict) -> UnitInfo:
+        lines = self._table_lines.get(ctx.table["id"])
+        if lines is None:
+            lines = self._table_lines[ctx.table["id"]] = self.table_context(ctx.version_id, ctx.table, {ctx.version_id})
+        return _unit_info_for(
+            ctx.table, column, row, _cell(row, column), row_lines=ctx.sheet_units(row), table_lines=lines,
+            qualifiers=unit_columns(ctx.table, ctx.table["rows"]),
         )
 
     def _operand(
@@ -603,11 +626,20 @@ class TableEngine:
     ) -> Operand:
         """``also``: columns whose passages support this operand (the filters)."""
         cell = _cell(row, column)
+        unit = None if number is None else str(number.unit)
+        info = None
+        if self._unit_provenance:
+            found = self._unit_of(ctx, row, column)
+            info = found.to_record()
+            if found.status == "stated" and unit in (None, "no stated unit"):
+                unit = str(found.unit)
+            elif found.status == "conflict":
+                unit = None
         return Operand(
             role=role, row_id=row["id"], column_id=column["id"], column=column["name"],
             original=None if cell is None or is_missing(cell) and not cell_text(cell) else cell_text(cell),
             number=None if number is None else format(number.value, "f"),
-            unit=None if number is None else str(number.unit),
+            unit=unit, unit_info=info,
             locator={**row["locator"], **(cell or {}).get("locator", {})},
             chunk_ids=tuple(self._chunks_for(ctx, row, [column, *(also or [])])),
         )
