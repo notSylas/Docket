@@ -1,0 +1,1757 @@
+[
+ {
+  "id": "f01",
+  "question": "Add up every discharge logged for Riverside Hospital's oncology ward over the six months.",
+  "file": "hospital_admissions.csv",
+  "note": "",
+  "program": {
+   "operation": "sum",
+   "column": "discharges",
+   "filters": [
+    {
+     "column": "hospital",
+     "op": "eq",
+     "value": "Riverside Hospital"
+    },
+    {
+     "column": "ward",
+     "op": "eq",
+     "value": "Oncology"
+    }
+   ]
+  },
+  "reference_frozen": "599",
+  "reference_corrected": "599",
+  "expressible": true,
+  "executes": true,
+  "value": "599",
+  "result_unit": "no stated unit",
+  "answer": "Sum of discharges over 6 rows where hospital is Riverside Hospital and ward is Oncology: 599 [hospital_admissions.csv #chk_b339c381] [hospit",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_29393f21b40b4496b210e829",
+    "column": "discharges",
+    "original": "97",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 14,
+     "column": 5
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_57060f58f87deb55f3489480",
+    "column": "discharges",
+    "original": "51",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 15,
+     "column": 5
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_90b8d49cdbbc8f1f029721bc",
+    "column": "discharges",
+    "original": "74",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 16,
+     "column": 5
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_a5caef9976b38d376592edf8",
+    "column": "discharges",
+    "original": "117",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 17,
+     "column": 5
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_99c1076cbb7650464815dc74",
+    "column": "discharges",
+    "original": "126",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 18,
+     "column": 5
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_70327d2af6092824ffd4e2d5",
+    "column": "discharges",
+    "original": "134",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 19,
+     "column": 5
+    },
+    "chunks": 3
+   }
+  ],
+  "operand_count": 6,
+  "source_unit_text": [
+   "admissions",
+   "discharges",
+   "avg_stay_days",
+   "admissions_change_pct"
+  ],
+  "table_preamble": null
+ },
+ {
+  "id": "f02",
+  "question": "What was the longest average stay, in days, reported for any maternity ward record?",
+  "file": "hospital_admissions.csv",
+  "note": "MAX over rows of the measure; NOT an average",
+  "program": {
+   "operation": "max",
+   "column": "avg_stay_days",
+   "filters": [
+    {
+     "column": "ward",
+     "op": "eq",
+     "value": "Maternity"
+    }
+   ]
+  },
+  "reference_frozen": "8.0",
+  "reference_corrected": "8.0",
+  "expressible": true,
+  "executes": true,
+  "value": "8.0",
+  "result_unit": "days",
+  "answer": "Highest of avg_stay_days over 12 rows where ward is Maternity: 8.0 days, for hospital Northgate Hospital [hospital_admissions.csv #chk_2c5ef",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_c63f6a60284e8e88d8daf466",
+    "column": "avg_stay_days",
+    "original": "8.0",
+    "unit": "days",
+    "locator": {
+     "record": 8,
+     "column": 6
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_e894caa55d730c28f245c04e",
+    "column": "avg_stay_days",
+    "original": "7.1",
+    "unit": "days",
+    "locator": {
+     "record": 9,
+     "column": 6
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_49ae94b12ca4f7baf434223d",
+    "column": "avg_stay_days",
+    "original": "6.8",
+    "unit": "days",
+    "locator": {
+     "record": 10,
+     "column": 6
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_731319b4b84891229cc8b2a8",
+    "column": "avg_stay_days",
+    "original": "3.4",
+    "unit": "days",
+    "locator": {
+     "record": 11,
+     "column": 6
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_dda2a7512110081bbaa4a3d3",
+    "column": "avg_stay_days",
+    "original": "6.8",
+    "unit": "days",
+    "locator": {
+     "record": 12,
+     "column": 6
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_f9c50c071bb7074b25646acf",
+    "column": "avg_stay_days",
+    "original": "6.7",
+    "unit": "days",
+    "locator": {
+     "record": 13,
+     "column": 6
+    },
+    "chunks": 3
+   }
+  ],
+  "operand_count": 12,
+  "source_unit_text": [
+   "admissions",
+   "discharges",
+   "avg_stay_days",
+   "admissions_change_pct"
+  ],
+  "table_preamble": null
+ },
+ {
+  "id": "f03",
+  "question": "In how many monthly records did Northgate Hospital admit more than 100 patients?",
+  "file": "hospital_admissions.csv",
+  "note": "",
+  "program": {
+   "operation": "count",
+   "filters": [
+    {
+     "column": "hospital",
+     "op": "eq",
+     "value": "Northgate Hospital"
+    },
+    {
+     "column": "admissions",
+     "op": "gt",
+     "value": "100"
+    }
+   ]
+  },
+  "reference_frozen": "7",
+  "reference_corrected": "7",
+  "expressible": true,
+  "executes": true,
+  "value": "7",
+  "result_unit": "None",
+  "answer": "Count of rows where hospital is Northgate Hospital and admissions is over 100: 7 [hospital_admissions.csv #chk_15e5cd55] [hospital_admission",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_419b38ae311c3a60514bd9fb",
+    "column": "hospital",
+    "original": "Northgate Hospital",
+    "unit": null,
+    "locator": {
+     "record": 2,
+     "column": 1
+    },
+    "chunks": 2
+   },
+   {
+    "role": "value",
+    "row_id": "sr_8f3d9dc2fec41cda64b0c4cb",
+    "column": "hospital",
+    "original": "Northgate Hospital",
+    "unit": null,
+    "locator": {
+     "record": 4,
+     "column": 1
+    },
+    "chunks": 2
+   },
+   {
+    "role": "value",
+    "row_id": "sr_bde2a04a0955365becc94a69",
+    "column": "hospital",
+    "original": "Northgate Hospital",
+    "unit": null,
+    "locator": {
+     "record": 5,
+     "column": 1
+    },
+    "chunks": 2
+   },
+   {
+    "role": "value",
+    "row_id": "sr_c63f6a60284e8e88d8daf466",
+    "column": "hospital",
+    "original": "Northgate Hospital",
+    "unit": null,
+    "locator": {
+     "record": 8,
+     "column": 1
+    },
+    "chunks": 2
+   },
+   {
+    "role": "value",
+    "row_id": "sr_e894caa55d730c28f245c04e",
+    "column": "hospital",
+    "original": "Northgate Hospital",
+    "unit": null,
+    "locator": {
+     "record": 9,
+     "column": 1
+    },
+    "chunks": 2
+   },
+   {
+    "role": "value",
+    "row_id": "sr_49ae94b12ca4f7baf434223d",
+    "column": "hospital",
+    "original": "Northgate Hospital",
+    "unit": null,
+    "locator": {
+     "record": 10,
+     "column": 1
+    },
+    "chunks": 2
+   }
+  ],
+  "operand_count": 7,
+  "source_unit_text": [
+   "admissions",
+   "discharges",
+   "avg_stay_days",
+   "admissions_change_pct"
+  ],
+  "table_preamble": null
+ },
+ {
+  "id": "f04",
+  "question": "For the Riverside oncology ward, by what percentage did admissions change in Mar 2025 compared with the month before?",
+  "file": "hospital_admissions.csv",
+  "note": "stored percent column, not recomputed",
+  "program": {
+   "operation": "lookup",
+   "columns": [
+    "admissions_change_pct"
+   ],
+   "filters": [
+    {
+     "column": "hospital",
+     "op": "eq",
+     "value": "Riverside Hospital"
+    },
+    {
+     "column": "ward",
+     "op": "eq",
+     "value": "Oncology"
+    },
+    {
+     "column": "month",
+     "op": "eq",
+     "value": "Mar 2025"
+    }
+   ]
+  },
+  "reference_frozen": "33.9",
+  "reference_corrected": "33.9",
+  "expressible": true,
+  "executes": true,
+  "value": "33.9",
+  "result_unit": "None",
+  "answer": "Where hospital is Riverside Hospital and ward is Oncology and month is Mar 2025:\n- admissions_change_pct: 33.9 [hospital_admissions.csv #chk",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_90b8d49cdbbc8f1f029721bc",
+    "column": "admissions_change_pct",
+    "original": "33.9",
+    "unit": null,
+    "locator": {
+     "record": 16,
+     "column": 7
+    },
+    "chunks": 4
+   }
+  ],
+  "operand_count": 1,
+  "source_unit_text": [
+   "admissions",
+   "discharges",
+   "avg_stay_days",
+   "admissions_change_pct"
+  ],
+  "table_preamble": null
+ },
+ {
+  "id": "f05",
+  "question": "Under expenditure, how much went to Grants in FY2023?",
+  "file": "municipal_budget.xlsx",
+  "note": "second stored Grants row (Expenditure section); the section parent is NOT stored: section-qualified repeated label",
+  "program": {
+   "operation": "lookup",
+   "columns": [
+    "FY2023"
+   ],
+   "filters": [
+    {
+     "column": "Line item",
+     "op": "eq",
+     "value": "Grants",
+     "_nth": 1
+    }
+   ]
+  },
+  "reference_frozen": "345",
+  "reference_corrected": "345",
+  "expressible": true,
+  "executes": true,
+  "value": "345",
+  "result_unit": "None",
+  "answer": "Where Line item is Grants:\n- FY2023: 345 [municipal_budget.xlsx #chk_568b6240]\nComputed by Docket from the table in municipal_budget.xlsx, s",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_0caaa9b6e5441ac4fef9ddb1",
+    "column": "FY2023",
+    "original": "345",
+    "unit": null,
+    "locator": {
+     "range": "A14:E14",
+     "row": 14,
+     "sheet": "Budget",
+     "cell": "D14"
+    },
+    "chunks": 1
+   }
+  ],
+  "operand_count": 1,
+  "source_unit_text": [
+   "Sheet: Budget | Row: 2 Municipal operating budget: (in thousands of dollars)",
+   "Sheet: Budget | Row: 4 Municipal operating budget: Line item Column B: FY2021 Column C: FY2022 Column D: FY2023 Column E: FY2024",
+   "(in thousands of dollars)"
+  ],
+  "table_preamble": [
+   {
+    "cells": {
+     "A2": "(in thousands of dollars)"
+    },
+    "row": 2
+   }
+  ]
+ },
+ {
+  "id": "f06",
+  "question": "How much revenue came from Other sources in FY2022?",
+  "file": "municipal_budget.xlsx",
+  "note": "section-qualified repeated label",
+  "program": {
+   "operation": "lookup",
+   "columns": [
+    "FY2022"
+   ],
+   "filters": [
+    {
+     "column": "Line item",
+     "op": "eq",
+     "value": "Other",
+     "_nth": 0
+    }
+   ]
+  },
+  "reference_frozen": "128",
+  "reference_corrected": "128",
+  "expressible": true,
+  "executes": true,
+  "value": "128",
+  "result_unit": "None",
+  "answer": "Where Line item is Other:\n- FY2022: 128 [municipal_budget.xlsx #chk_d3be9cd6]\nComputed by Docket from the table in municipal_budget.xlsx, sh",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_611f6a640b9e14e0a1f1e451",
+    "column": "FY2022",
+    "original": "128",
+    "unit": null,
+    "locator": {
+     "range": "A9:E9",
+     "row": 9,
+     "sheet": "Budget",
+     "cell": "C9"
+    },
+    "chunks": 1
+   }
+  ],
+  "operand_count": 1,
+  "source_unit_text": [
+   "Sheet: Budget | Row: 2 Municipal operating budget: (in thousands of dollars)",
+   "Sheet: Budget | Row: 4 Municipal operating budget: Line item Column B: FY2021 Column C: FY2022 Column D: FY2023 Column E: FY2024",
+   "(in thousands of dollars)"
+  ],
+  "table_preamble": [
+   {
+    "cells": {
+     "A2": "(in thousands of dollars)"
+    },
+    "row": 2
+   }
+  ]
+ },
+ {
+  "id": "f07",
+  "question": "What did total revenue come to in FY2024?",
+  "file": "municipal_budget.xlsx",
+  "note": "stored total row",
+  "program": {
+   "operation": "lookup",
+   "columns": [
+    "FY2024"
+   ],
+   "filters": [
+    {
+     "column": "Line item",
+     "op": "eq",
+     "value": "Total revenue"
+    }
+   ]
+  },
+  "reference_frozen": "8221",
+  "reference_corrected": "8221",
+  "expressible": true,
+  "executes": true,
+  "value": "8221",
+  "result_unit": "None",
+  "answer": "Where Line item is Total revenue:\n- FY2024: 8221 [municipal_budget.xlsx #chk_0337864a]\nComputed by Docket from the table in municipal_budget",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_cf14eb81c8427ebb7f552396",
+    "column": "FY2024",
+    "original": "8221",
+    "unit": null,
+    "locator": {
+     "range": "A10:E10",
+     "row": 10,
+     "sheet": "Budget",
+     "cell": "E10"
+    },
+    "chunks": 1
+   }
+  ],
+  "operand_count": 1,
+  "source_unit_text": [
+   "Sheet: Budget | Row: 2 Municipal operating budget: (in thousands of dollars)",
+   "Sheet: Budget | Row: 4 Municipal operating budget: Line item Column B: FY2021 Column C: FY2022 Column D: FY2023 Column E: FY2024",
+   "(in thousands of dollars)"
+  ],
+  "table_preamble": [
+   {
+    "cells": {
+     "A2": "(in thousands of dollars)"
+    },
+    "row": 2
+   }
+  ]
+ },
+ {
+  "id": "f08",
+  "question": "By how much did sales tax revenue increase between FY2021 and FY2024?",
+  "file": "municipal_budget.xlsx",
+  "note": "difference of two columns of one row",
+  "program": {
+   "operation": "difference",
+   "left": {
+    "column": "FY2024",
+    "filters": [
+     {
+      "column": "Line item",
+      "op": "eq",
+      "value": "Sales tax",
+      "_nth": 0
+     }
+    ]
+   },
+   "right": {
+    "column": "FY2021",
+    "filters": [
+     {
+      "column": "Line item",
+      "op": "eq",
+      "value": "Sales tax",
+      "_nth": 0
+     }
+    ]
+   }
+  },
+  "reference_frozen": "258",
+  "reference_corrected": "258",
+  "expressible": true,
+  "executes": true,
+  "value": "258",
+  "result_unit": "USD thousands in",
+  "answer": "- FY2024 where Line item is Sales tax: 2667 [municipal_budget.xlsx #chk_3202bf14]\n- FY2021 where Line item is Sales tax: 2409 [municipal_bud",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "left",
+    "row_id": "sr_b48b65896d09d630b03400d9",
+    "column": "FY2024",
+    "original": "2667",
+    "unit": "USD thousands in",
+    "locator": {
+     "range": "A7:E7",
+     "row": 7,
+     "sheet": "Budget",
+     "cell": "E7"
+    },
+    "chunks": 1
+   },
+   {
+    "role": "right",
+    "row_id": "sr_b48b65896d09d630b03400d9",
+    "column": "FY2021",
+    "original": "2409",
+    "unit": "USD thousands in",
+    "locator": {
+     "range": "A7:E7",
+     "row": 7,
+     "sheet": "Budget",
+     "cell": "B7"
+    },
+    "chunks": 1
+   }
+  ],
+  "operand_count": 2,
+  "source_unit_text": [
+   "Sheet: Budget | Row: 2 Municipal operating budget: (in thousands of dollars)",
+   "Sheet: Budget | Row: 4 Municipal operating budget: Line item Column B: FY2021 Column C: FY2022 Column D: FY2023 Column E: FY2024",
+   "(in thousands of dollars)"
+  ],
+  "table_preamble": [
+   {
+    "cells": {
+     "A2": "(in thousands of dollars)"
+    },
+    "row": 2
+   }
+  ]
+ },
+ {
+  "id": "f09",
+  "question": "What was spent on salaries and utilities together in FY2022?",
+  "file": "municipal_budget.xlsx",
+  "note": "",
+  "program": {
+   "operation": "sum",
+   "column": "FY2022",
+   "filters": [
+    {
+     "column": "Line item",
+     "op": "in",
+     "values": [
+      "Salaries",
+      "Utilities"
+     ]
+    }
+   ]
+  },
+  "reference_frozen": "6986",
+  "reference_corrected": "6986",
+  "expressible": true,
+  "executes": true,
+  "value": "6986",
+  "result_unit": "USD thousands in",
+  "answer": "Sum of FY2022 over 2 rows where Line item is one of Salaries, Utilities: 6,986 USD thousands in [municipal_budget.xlsx #chk_13033df2] [munic",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_5d0996ed10d25dc8846bf37b",
+    "column": "FY2022",
+    "original": "6682",
+    "unit": "USD thousands in",
+    "locator": {
+     "range": "A12:E12",
+     "row": 12,
+     "sheet": "Budget",
+     "cell": "C12"
+    },
+    "chunks": 1
+   },
+   {
+    "role": "value",
+    "row_id": "sr_edfe152c499ecb133bf7d9f4",
+    "column": "FY2022",
+    "original": "304",
+    "unit": "USD thousands in",
+    "locator": {
+     "range": "A13:E13",
+     "row": 13,
+     "sheet": "Budget",
+     "cell": "C13"
+    },
+    "chunks": 1
+   }
+  ],
+  "operand_count": 2,
+  "source_unit_text": [
+   "Sheet: Budget | Row: 2 Municipal operating budget: (in thousands of dollars)",
+   "Sheet: Budget | Row: 4 Municipal operating budget: Line item Column B: FY2021 Column C: FY2022 Column D: FY2023 Column E: FY2024",
+   "(in thousands of dollars)"
+  ],
+  "table_preamble": [
+   {
+    "cells": {
+     "A2": "(in thousands of dollars)"
+    },
+    "row": 2
+   }
+  ]
+ },
+ {
+  "id": "f10",
+  "question": "How many millimetres fell at Hillside in March?",
+  "file": "station_rainfall.xlsx",
+  "note": "unit mm and year 2025 only in the title row",
+  "program": {
+   "operation": "lookup",
+   "columns": [
+    "Hillside"
+   ],
+   "filters": [
+    {
+     "column": "Month",
+     "op": "eq",
+     "value": "March"
+    }
+   ]
+  },
+  "reference_frozen": "128",
+  "reference_corrected": "128",
+  "expressible": true,
+  "executes": true,
+  "value": "128",
+  "result_unit": "None",
+  "answer": "Where Month is March:\n- Hillside: 128 [station_rainfall.xlsx #chk_0f479a9f]\nComputed by Docket from the table in station_rainfall.xlsx, shee",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_68201c327e92f3ab93324280",
+    "column": "Hillside",
+    "original": "128",
+    "unit": null,
+    "locator": {
+     "range": "A6:F6",
+     "row": 6,
+     "sheet": "Rainfall",
+     "cell": "C6"
+    },
+    "chunks": 1
+   }
+  ],
+  "operand_count": 1,
+  "source_unit_text": [
+   "Sheet: Rainfall | Row: 3 Monthly rainfall by station, 2025 (mm): Month Column B: Harbor Column C: Hillside Column D: Valley Column E: Other stations Column F: All stations",
+   "January",
+   "February",
+   "March"
+  ],
+  "table_preamble": []
+ },
+ {
+  "id": "f11",
+  "question": "Across all stations, how much rain was recorded in July?",
+  "file": "station_rainfall.xlsx",
+  "note": "the stored All-stations column, not a recomputed sum",
+  "program": {
+   "operation": "lookup",
+   "columns": [
+    "All stations"
+   ],
+   "filters": [
+    {
+     "column": "Month",
+     "op": "eq",
+     "value": "July"
+    }
+   ]
+  },
+  "reference_frozen": "358",
+  "reference_corrected": "358",
+  "expressible": true,
+  "executes": true,
+  "value": "358",
+  "result_unit": "None",
+  "answer": "Where Month is July:\n- All stations: 358 [station_rainfall.xlsx #chk_70a3acb7]\nComputed by Docket from the table in station_rainfall.xlsx, s",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_1c3ed217d1fbfba8bbdb0ae6",
+    "column": "All stations",
+    "original": "358",
+    "unit": null,
+    "locator": {
+     "range": "A10:F10",
+     "row": 10,
+     "sheet": "Rainfall",
+     "cell": "F10"
+    },
+    "chunks": 1
+   }
+  ],
+  "operand_count": 1,
+  "source_unit_text": [
+   "Sheet: Rainfall | Row: 3 Monthly rainfall by station, 2025 (mm): Month Column B: Harbor Column C: Hillside Column D: Valley Column E: Other stations Column F: All stations",
+   "January",
+   "February",
+   "March"
+  ],
+  "table_preamble": []
+ },
+ {
+  "id": "f12",
+  "question": "What was Harbor's combined rainfall for June, July and August?",
+  "file": "station_rainfall.xlsx",
+  "note": "",
+  "program": {
+   "operation": "sum",
+   "column": "Harbor",
+   "filters": [
+    {
+     "column": "Month",
+     "op": "in",
+     "values": [
+      "June",
+      "July",
+      "August"
+     ]
+    }
+   ]
+  },
+  "reference_frozen": "355",
+  "reference_corrected": "355",
+  "expressible": true,
+  "executes": true,
+  "value": "355",
+  "result_unit": "no stated unit",
+  "answer": "Sum of Harbor over 3 rows where Month is one of June, July, August: 355 [station_rainfall.xlsx #chk_f744d715] [station_rainfall.xlsx #chk_70",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_c2721e0344d9a88b31070706",
+    "column": "Harbor",
+    "original": "81",
+    "unit": "no stated unit",
+    "locator": {
+     "range": "A9:F9",
+     "row": 9,
+     "sheet": "Rainfall",
+     "cell": "B9"
+    },
+    "chunks": 1
+   },
+   {
+    "role": "value",
+    "row_id": "sr_1c3ed217d1fbfba8bbdb0ae6",
+    "column": "Harbor",
+    "original": "115",
+    "unit": "no stated unit",
+    "locator": {
+     "range": "A10:F10",
+     "row": 10,
+     "sheet": "Rainfall",
+     "cell": "B10"
+    },
+    "chunks": 1
+   },
+   {
+    "role": "value",
+    "row_id": "sr_1a58d0b33f23506c489148cb",
+    "column": "Harbor",
+    "original": "159",
+    "unit": "no stated unit",
+    "locator": {
+     "range": "A11:F11",
+     "row": 11,
+     "sheet": "Rainfall",
+     "cell": "B11"
+    },
+    "chunks": 1
+   }
+  ],
+  "operand_count": 3,
+  "source_unit_text": [
+   "Sheet: Rainfall | Row: 3 Monthly rainfall by station, 2025 (mm): Month Column B: Harbor Column C: Hillside Column D: Valley Column E: Other stations Column F: All stations",
+   "January",
+   "February",
+   "March"
+  ],
+  "table_preamble": []
+ },
+ {
+  "id": "f13",
+  "question": "For how many months did Valley record more than 100 mm?",
+  "file": "station_rainfall.xlsx",
+  "note": "",
+  "program": {
+   "operation": "count",
+   "filters": [
+    {
+     "column": "Valley",
+     "op": "gt",
+     "value": "100"
+    }
+   ]
+  },
+  "reference_frozen": "9",
+  "reference_corrected": "9",
+  "expressible": true,
+  "executes": true,
+  "value": "9",
+  "result_unit": "None",
+  "answer": "Count of rows where Valley is over 100: 9 [station_rainfall.xlsx #chk_a337f121] [station_rainfall.xlsx #chk_93c6567c] [station_rainfall.xlsx",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_05dcb1e4ce76a4f6229a7556",
+    "column": "Valley",
+    "original": "122",
+    "unit": null,
+    "locator": {
+     "range": "A5:F5",
+     "row": 5,
+     "sheet": "Rainfall",
+     "cell": "D5"
+    },
+    "chunks": 1
+   },
+   {
+    "role": "value",
+    "row_id": "sr_d405397acd50b8d43d7ab135",
+    "column": "Valley",
+    "original": "152",
+    "unit": null,
+    "locator": {
+     "range": "A7:F7",
+     "row": 7,
+     "sheet": "Rainfall",
+     "cell": "D7"
+    },
+    "chunks": 1
+   },
+   {
+    "role": "value",
+    "row_id": "sr_e31d70bca832771f9b7b9a62",
+    "column": "Valley",
+    "original": "138",
+    "unit": null,
+    "locator": {
+     "range": "A8:F8",
+     "row": 8,
+     "sheet": "Rainfall",
+     "cell": "D8"
+    },
+    "chunks": 1
+   },
+   {
+    "role": "value",
+    "row_id": "sr_c2721e0344d9a88b31070706",
+    "column": "Valley",
+    "original": "149",
+    "unit": null,
+    "locator": {
+     "range": "A9:F9",
+     "row": 9,
+     "sheet": "Rainfall",
+     "cell": "D9"
+    },
+    "chunks": 1
+   },
+   {
+    "role": "value",
+    "row_id": "sr_1c3ed217d1fbfba8bbdb0ae6",
+    "column": "Valley",
+    "original": "134",
+    "unit": null,
+    "locator": {
+     "range": "A10:F10",
+     "row": 10,
+     "sheet": "Rainfall",
+     "cell": "D10"
+    },
+    "chunks": 1
+   },
+   {
+    "role": "value",
+    "row_id": "sr_1a58d0b33f23506c489148cb",
+    "column": "Valley",
+    "original": "117",
+    "unit": null,
+    "locator": {
+     "range": "A11:F11",
+     "row": 11,
+     "sheet": "Rainfall",
+     "cell": "D11"
+    },
+    "chunks": 1
+   }
+  ],
+  "operand_count": 9,
+  "source_unit_text": [
+   "Sheet: Rainfall | Row: 3 Monthly rainfall by station, 2025 (mm): Month Column B: Harbor Column C: Hillside Column D: Valley Column E: Other stations Column F: All stations",
+   "January",
+   "February",
+   "March"
+  ],
+  "table_preamble": []
+ },
+ {
+  "id": "f14",
+  "question": "How many pupils in class 7B got above 80 in science?",
+  "file": "school_scores.csv",
+  "note": "",
+  "program": {
+   "operation": "count",
+   "filters": [
+    {
+     "column": "class",
+     "op": "eq",
+     "value": "7B"
+    },
+    {
+     "column": "science",
+     "op": "gt",
+     "value": "80"
+    }
+   ]
+  },
+  "reference_frozen": "3",
+  "reference_corrected": "3",
+  "expressible": true,
+  "executes": true,
+  "value": "3",
+  "result_unit": "None",
+  "answer": "Count of rows where class is 7B and science is over 80: 3 [school_scores.csv #chk_5d19630f] [school_scores.csv #chk_fdd08540] [school_scores",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_b6acc9258b2de4a8fa58eadb",
+    "column": "class",
+    "original": "7B",
+    "unit": null,
+    "locator": {
+     "record": 17,
+     "column": 2
+    },
+    "chunks": 2
+   },
+   {
+    "role": "value",
+    "row_id": "sr_8615468ef39e5f127016c09e",
+    "column": "class",
+    "original": "7B",
+    "unit": null,
+    "locator": {
+     "record": 19,
+     "column": 2
+    },
+    "chunks": 2
+   },
+   {
+    "role": "value",
+    "row_id": "sr_a3a58a330d4b0caf4f4843ca",
+    "column": "class",
+    "original": "7B",
+    "unit": null,
+    "locator": {
+     "record": 20,
+     "column": 2
+    },
+    "chunks": 2
+   }
+  ],
+  "operand_count": 3,
+  "source_unit_text": [
+   "class",
+   "math",
+   "science",
+   "reading"
+  ],
+  "table_preamble": null
+ },
+ {
+  "id": "f15",
+  "question": "What is the mean reading mark for class 7A?",
+  "file": "school_scores.csv",
+  "note": "",
+  "program": {
+   "operation": "average",
+   "column": "reading",
+   "filters": [
+    {
+     "column": "class",
+     "op": "eq",
+     "value": "7A"
+    }
+   ]
+  },
+  "reference_frozen": "65.9",
+  "reference_corrected": "65.9",
+  "expressible": true,
+  "executes": true,
+  "value": "65.9",
+  "result_unit": "no stated unit",
+  "answer": "Average of reading over 10 rows where class is 7A: 65.9 [school_scores.csv #chk_ab96c906] [school_scores.csv #chk_42b12f86] [school_scores.c",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_a1a3832cd21995a56c0bec2c",
+    "column": "reading",
+    "original": "70",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 2,
+     "column": 5
+    },
+    "chunks": 2
+   },
+   {
+    "role": "value",
+    "row_id": "sr_9d987d37dab6e946dbf35540",
+    "column": "reading",
+    "original": "90",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 3,
+     "column": 5
+    },
+    "chunks": 2
+   },
+   {
+    "role": "value",
+    "row_id": "sr_eec6b8c66b34c4b0aa4b4abf",
+    "column": "reading",
+    "original": "77",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 4,
+     "column": 5
+    },
+    "chunks": 2
+   },
+   {
+    "role": "value",
+    "row_id": "sr_b370421ea4b3ace13ca31e56",
+    "column": "reading",
+    "original": "67",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 5,
+     "column": 5
+    },
+    "chunks": 2
+   },
+   {
+    "role": "value",
+    "row_id": "sr_30cf609e0c2c926a799407d2",
+    "column": "reading",
+    "original": "73",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 6,
+     "column": 5
+    },
+    "chunks": 2
+   },
+   {
+    "role": "value",
+    "row_id": "sr_0ad537115792385a3311d3de",
+    "column": "reading",
+    "original": "74",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 7,
+     "column": 5
+    },
+    "chunks": 2
+   }
+  ],
+  "operand_count": 10,
+  "source_unit_text": [
+   "class",
+   "math",
+   "science",
+   "reading"
+  ],
+  "table_preamble": null
+ },
+ {
+  "id": "f16",
+  "question": "What was the top maths score among the 7B pupils?",
+  "file": "school_scores.csv",
+  "note": "",
+  "program": {
+   "operation": "max",
+   "column": "math",
+   "filters": [
+    {
+     "column": "class",
+     "op": "eq",
+     "value": "7B"
+    }
+   ]
+  },
+  "reference_frozen": "98",
+  "reference_corrected": "98",
+  "expressible": true,
+  "executes": true,
+  "value": "98",
+  "result_unit": "no stated unit",
+  "answer": "Highest of math over 10 rows where class is 7B: 98, for student 7B-06 [school_scores.csv #chk_86549069] [school_scores.csv #chk_5d19630f] [s",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_b6acc9258b2de4a8fa58eadb",
+    "column": "math",
+    "original": "98",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 17,
+     "column": 3
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_50aabc8967520e2739ef4a54",
+    "column": "math",
+    "original": "88",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 12,
+     "column": 3
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_2cea72e0b3572fd624820b71",
+    "column": "math",
+    "original": "58",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 13,
+     "column": 3
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_4a892e64d6bfdf684c869314",
+    "column": "math",
+    "original": "50",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 14,
+     "column": 3
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_afa1a79419d16b4e643a72b8",
+    "column": "math",
+    "original": "78",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 15,
+     "column": 3
+    },
+    "chunks": 3
+   },
+   {
+    "role": "value",
+    "row_id": "sr_9ca3919f3c245ef748db857c",
+    "column": "math",
+    "original": "97",
+    "unit": "no stated unit",
+    "locator": {
+     "record": 16,
+     "column": 3
+    },
+    "chunks": 3
+   }
+  ],
+  "operand_count": 10,
+  "source_unit_text": [
+   "class",
+   "math",
+   "science",
+   "reading"
+  ],
+  "table_preamble": null
+ },
+ {
+  "id": "f17",
+  "question": "How many exoplanets in the table were found by the Transit method?",
+  "file": "seaborn_planets.csv",
+  "note": "",
+  "program": {
+   "operation": "count",
+   "filters": [
+    {
+     "column": "method",
+     "op": "eq",
+     "value": "Transit"
+    }
+   ]
+  },
+  "reference_frozen": "397",
+  "reference_corrected": "397",
+  "expressible": true,
+  "executes": true,
+  "value": "397",
+  "result_unit": "None",
+  "answer": "Count of rows where method is Transit: 397 [seaborn_planets.csv #chk_1624d8b0] [seaborn_planets.csv #chk_86800dd6] [seaborn_planets.csv #chk",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_0951e90e032ed0a6a7591e75",
+    "column": "method",
+    "original": "Transit",
+    "unit": null,
+    "locator": {
+     "record": 93,
+     "column": 1
+    },
+    "chunks": 1
+   },
+   {
+    "role": "value",
+    "row_id": "sr_1aef5ca7622cd8dcbb84cf2d",
+    "column": "method",
+    "original": "Transit",
+    "unit": null,
+    "locator": {
+     "record": 94,
+     "column": 1
+    },
+    "chunks": 1
+   },
+   {
+    "role": "value",
+    "row_id": "sr_04a80e2ac4cd98f64c42d023",
+    "column": "method",
+    "original": "Transit",
+    "unit": null,
+    "locator": {
+     "record": 95,
+     "column": 1
+    },
+    "chunks": 1
+   },
+   {
+    "role": "value",
+    "row_id": "sr_96f2fac97caa98d3aba8df91",
+    "column": "method",
+    "original": "Transit",
+    "unit": null,
+    "locator": {
+     "record": 96,
+     "column": 1
+    },
+    "chunks": 1
+   },
+   {
+    "role": "value",
+    "row_id": "sr_9ffac0c753fa5cca2731b6c6",
+    "column": "method",
+    "original": "Transit",
+    "unit": null,
+    "locator": {
+     "record": 97,
+     "column": 1
+    },
+    "chunks": 1
+   },
+   {
+    "role": "value",
+    "row_id": "sr_639a85a692e647de7d411d62",
+    "column": "method",
+    "original": "Transit",
+    "unit": null,
+    "locator": {
+     "record": 98,
+     "column": 1
+    },
+    "chunks": 1
+   }
+  ],
+  "operand_count": 397,
+  "source_unit_text": [
+   "orbital_period",
+   "mass",
+   "distance",
+   "year"
+  ],
+  "table_preamble": null
+ },
+ {
+  "id": "f18",
+  "question": "What is the combined body mass in grams of the Gentoo penguins on Biscoe island?",
+  "file": "seaborn_penguins.csv",
+  "note": "source has a blank body_mass_g in a matching row",
+  "program": {
+   "operation": "sum",
+   "column": "body_mass_g",
+   "filters": [
+    {
+     "column": "species",
+     "op": "eq",
+     "value": "Gentoo"
+    },
+    {
+     "column": "island",
+     "op": "eq",
+     "value": "Biscoe"
+    }
+   ]
+  },
+  "reference_frozen": "624350",
+  "reference_corrected": "624350",
+  "expressible": true,
+  "executes": false,
+  "refusal": {
+   "code": "missing_values",
+   "message": "body_mass_g has no value in 1 of 124 matching rows (first: record 341); empty is not zero",
+   "row_ids": [
+    "sr_4ea3919cb57cd36afa71b2f7"
+   ]
+  },
+  "source_unit_text": [
+   "bill_depth_mm",
+   "flipper_length_mm",
+   "body_mass_g",
+   "sex"
+  ],
+  "table_preamble": null
+ },
+ {
+  "id": "f19",
+  "question": "How many penguins have a flipper longer than 210 mm?",
+  "file": "seaborn_penguins.csv",
+  "note": "source has blank flipper_length_mm cells",
+  "program": {
+   "operation": "count",
+   "filters": [
+    {
+     "column": "flipper_length_mm",
+     "op": "gt",
+     "value": "210"
+    }
+   ]
+  },
+  "reference_frozen": "100",
+  "reference_corrected": "100",
+  "expressible": true,
+  "executes": false,
+  "refusal": {
+   "code": "missing_values",
+   "message": "flipper_length_mm is empty in record 5, so whether that row counts is unknown",
+   "row_ids": [
+    "sr_587c695eac8ca149b884a721"
+   ]
+  },
+  "source_unit_text": [
+   "bill_depth_mm",
+   "flipper_length_mm",
+   "body_mass_g",
+   "sex"
+  ],
+  "table_preamble": null
+ },
+ {
+  "id": "f20",
+  "question": "How many more residents did Texas have than Florida in 2023?",
+  "file": "census_nst_est2024_pop.xlsx",
+  "note": "difference of two rows of one column",
+  "program": {
+   "operation": "difference",
+   "left": {
+    "column": "Population Estimate (as of July 1) / 2023",
+    "filters": [
+     {
+      "column": "Geographic Area",
+      "op": "eq",
+      "value": "Texas"
+     }
+    ]
+   },
+   "right": {
+    "column": "Population Estimate (as of July 1) / 2023",
+    "filters": [
+     {
+      "column": "Geographic Area",
+      "op": "eq",
+      "value": "Florida"
+     }
+    ]
+   }
+  },
+  "reference_frozen": "7823022",
+  "reference_corrected": "7823022",
+  "expressible": true,
+  "executes": true,
+  "value": "7823022",
+  "result_unit": "no stated unit",
+  "answer": "- Population Estimate (as of July 1) / 2023 where Geographic Area is Texas: 30727890 [census_nst_est2024_pop.xlsx #chk_7ad7fdfa]\n- Populatio",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "left",
+    "row_id": "sr_ed28edf203b74d41b84fb440",
+    "column": "Population Estimate (as of July 1) / 2023",
+    "original": "30727890",
+    "unit": "no stated unit",
+    "locator": {
+     "range": "A53:G53",
+     "row": 53,
+     "sheet": "NST-EST2024-POP",
+     "cell": "F53"
+    },
+    "chunks": 1
+   },
+   {
+    "role": "right",
+    "row_id": "sr_c8b80d9d2905081a22d11789",
+    "column": "Population Estimate (as of July 1) / 2023",
+    "original": "22904868",
+    "unit": "no stated unit",
+    "locator": {
+     "range": "A19:G19",
+     "row": 19,
+     "sheet": "NST-EST2024-POP",
+     "cell": "F19"
+    },
+    "chunks": 1
+   }
+  ],
+  "operand_count": 2,
+  "source_unit_text": [
+   "Annual Estimates of the Resident Population for the United States, Regions, Sta\u2026"
+  ],
+  "table_preamble": [
+   {
+    "cells": {
+     "A2": "Annual Estimates of the Resident Population for the United States, Regions, States, District of Columbia, and Puerto Rico: April 1, 2020 to July 1, 2024"
+    },
+    "row": 2
+   }
+  ]
+ },
+ {
+  "id": "f21",
+  "question": "What was the Midwest population estimate for 2021?",
+  "file": "census_nst_est2024_pop.xlsx",
+  "note": "",
+  "program": {
+   "operation": "lookup",
+   "columns": [
+    "Population Estimate (as of July 1) / 2021"
+   ],
+   "filters": [
+    {
+     "column": "Geographic Area",
+     "op": "eq",
+     "value": "Midwest"
+    }
+   ]
+  },
+  "reference_frozen": "68872831",
+  "reference_corrected": "68872831",
+  "expressible": true,
+  "executes": true,
+  "value": "68872831",
+  "result_unit": "None",
+  "answer": "Where Geographic Area is Midwest:\n- Population Estimate (as of July 1) / 2021: 68872831 [census_nst_est2024_pop.xlsx #chk_65746d74]\nComputed",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_3975f8919e1ba0f4287ccaa9",
+    "column": "Population Estimate (as of July 1) / 2021",
+    "original": "68872831",
+    "unit": null,
+    "locator": {
+     "range": "A7:G7",
+     "row": 7,
+     "sheet": "NST-EST2024-POP",
+     "cell": "D7"
+    },
+    "chunks": 1
+   }
+  ],
+  "operand_count": 1,
+  "source_unit_text": [
+   "Annual Estimates of the Resident Population for the United States, Regions, Sta\u2026"
+  ],
+  "table_preamble": [
+   {
+    "cells": {
+     "A2": "Annual Estimates of the Resident Population for the United States, Regions, States, District of Columbia, and Puerto Rico: April 1, 2020 to July 1, 2024"
+    },
+    "row": 2
+   }
+  ]
+ },
+ {
+  "id": "f22",
+  "question": "By how much did annual coal generation fall from 2019 to 2024 in the EIA net generation table?",
+  "file": "eia_electricity_monthly_table_1_01.xlsx",
+  "note": "'fall from 2019 to 2024': 2019 minus 2024; 2024 also exists under Year to Date (a different quantity)",
+  "program": {
+   "operation": "difference",
+   "left": {
+    "column": "Generation at Utility Scale Facilities / Coal",
+    "filters": [
+     {
+      "column": "Period",
+      "op": "eq",
+      "value": "Annual Totals / 2019"
+     }
+    ]
+   },
+   "right": {
+    "column": "Generation at Utility Scale Facilities / Coal",
+    "filters": [
+     {
+      "column": "Period",
+      "op": "eq",
+      "value": "Annual Totals / 2024"
+     }
+    ]
+   }
+  },
+  "reference_frozen": "467415",
+  "reference_corrected": "312801",
+  "expressible": true,
+  "executes": true,
+  "value": "312801",
+  "result_unit": "thousands megawatthours",
+  "answer": "- Generation at Utility Scale Facilities / Coal where Period is Annual Totals / 2019: 964957 [eia_electricity_monthly_table_1_01.xlsx #chk_6",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "left",
+    "row_id": "sr_19ddee37e09a8b96427276da",
+    "column": "Generation at Utility Scale Facilities / Coal",
+    "original": "964957",
+    "unit": "thousands megawatthours",
+    "locator": {
+     "range": "A9:P9",
+     "row": 9,
+     "sheet": "Table_1_01",
+     "cell": "B9"
+    },
+    "chunks": 1
+   },
+   {
+    "role": "right",
+    "row_id": "sr_067d25eb65ec9f54b635671b",
+    "column": "Generation at Utility Scale Facilities / Coal",
+    "original": "652156",
+    "unit": "thousands megawatthours",
+    "locator": {
+     "range": "A14:P14",
+     "row": 14,
+     "sheet": "Table_1_01",
+     "cell": "B14"
+    },
+    "chunks": 1
+   }
+  ],
+  "operand_count": 2,
+  "source_unit_text": [
+   "(Thousand Megawatthours)"
+  ],
+  "table_preamble": [
+   {
+    "cells": {
+     "A2": "(Thousand Megawatthours)"
+    },
+    "row": 2
+   }
+  ]
+ },
+ {
+  "id": "f23",
+  "question": "In the annual totals, how much nuclear generation was there in 2022?",
+  "file": "eia_electricity_monthly_table_1_01.xlsx",
+  "note": "",
+  "program": {
+   "operation": "lookup",
+   "columns": [
+    "Generation at Utility Scale Facilities / Nuclear"
+   ],
+   "filters": [
+    {
+     "column": "Period",
+     "op": "eq",
+     "value": "Annual Totals / 2022"
+    }
+   ]
+  },
+  "reference_frozen": "771537",
+  "reference_corrected": "771537",
+  "expressible": true,
+  "executes": true,
+  "value": "771537",
+  "result_unit": "None",
+  "answer": "Where Period is Annual Totals / 2022:\n- Generation at Utility Scale Facilities / Nuclear: 771537 [eia_electricity_monthly_table_1_01.xlsx #c",
+  "value_matches_reference": true,
+  "operands": [
+   {
+    "role": "value",
+    "row_id": "sr_115f6e7631179cc45aee2b95",
+    "column": "Generation at Utility Scale Facilities / Nuclear",
+    "original": "771537",
+    "unit": null,
+    "locator": {
+     "range": "A12:P12",
+     "row": 12,
+     "sheet": "Table_1_01",
+     "cell": "G12"
+    },
+    "chunks": 1
+   }
+  ],
+  "operand_count": 1,
+  "source_unit_text": [
+   "(Thousand Megawatthours)"
+  ],
+  "table_preamble": [
+   {
+    "cells": {
+     "A2": "(Thousand Megawatthours)"
+    },
+    "row": 2
+   }
+  ]
+ }
+]

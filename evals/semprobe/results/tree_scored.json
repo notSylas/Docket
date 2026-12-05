@@ -1,0 +1,82 @@
+[
+ {
+  "id": "f02",
+  "strict_valid": true,
+  "strict_problem": "",
+  "semantic_strict": false,
+  "diff_strict": "shape differs",
+  "semantic_lenient": false,
+  "diff_lenient": "shape differs",
+  "guard": "not translatable to the closed language"
+ },
+ {
+  "id": "f03",
+  "strict_valid": true,
+  "strict_problem": "",
+  "semantic_strict": false,
+  "diff_strict": "filters differ",
+  "semantic_lenient": false,
+  "diff_lenient": "filters differ",
+  "guard": "refuses: plan_mismatch"
+ },
+ {
+  "id": "f05",
+  "strict_valid": true,
+  "strict_problem": "",
+  "semantic_strict": false,
+  "diff_strict": "required section qualifier missing: expenditure",
+  "semantic_lenient": false,
+  "diff_lenient": "required section qualifier missing: expenditure",
+  "guard": "accepts"
+ },
+ {
+  "id": "f08",
+  "strict_valid": true,
+  "strict_problem": "",
+  "semantic_strict": true,
+  "diff_strict": "",
+  "semantic_lenient": true,
+  "diff_lenient": "",
+  "guard": "accepts"
+ },
+ {
+  "id": "f09",
+  "strict_valid": false,
+  "strict_problem": "node n2 (aggregate) lacks ['column']",
+  "semantic_strict": false,
+  "diff_strict": "'' != 'fy2022'",
+  "semantic_lenient": true,
+  "diff_lenient": "",
+  "guard": "accepts"
+ },
+ {
+  "id": "f10",
+  "strict_valid": true,
+  "strict_problem": "",
+  "semantic_strict": true,
+  "diff_strict": "",
+  "semantic_lenient": true,
+  "diff_lenient": "",
+  "guard": "accepts"
+ },
+ {
+  "id": "f20",
+  "strict_valid": true,
+  "strict_problem": "",
+  "semantic_strict": true,
+  "diff_strict": "",
+  "semantic_lenient": true,
+  "diff_lenient": "",
+  "guard": "accepts"
+ },
+ {
+  "id": "f22",
+  "strict_valid": true,
+  "strict_problem": "",
+  "semantic_strict": true,
+  "diff_strict": "",
+  "semantic_lenient": true,
+  "diff_lenient": "",
+  "guard": "refuses: plan_mismatch"
+ }
+]

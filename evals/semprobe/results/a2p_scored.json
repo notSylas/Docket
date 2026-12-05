@@ -1,0 +1,58 @@
+[
+ {
+  "id": "f02",
+  "decision": "answered/selected",
+  "value": "5.475",
+  "semantic_correct": false,
+  "diff": "'average' != 'max'"
+ },
+ {
+  "id": "f03",
+  "decision": "limitation/ambiguous",
+  "value": null,
+  "semantic_correct": true,
+  "diff": ""
+ },
+ {
+  "id": "f05",
+  "decision": "limitation/ambiguous",
+  "value": null,
+  "semantic_correct": false,
+  "diff": "'average' != 'cell'"
+ },
+ {
+  "id": "f08",
+  "decision": "answered/selected",
+  "value": "2",
+  "semantic_correct": false,
+  "diff": "shape differs"
+ },
+ {
+  "id": "f09",
+  "decision": "limitation/unresolved",
+  "value": null,
+  "semantic_correct": false,
+  "diff": "'average' != 'sum'"
+ },
+ {
+  "id": "f10",
+  "decision": "limitation/unresolved",
+  "value": null,
+  "semantic_correct": false,
+  "diff": "shape differs"
+ },
+ {
+  "id": "f20",
+  "decision": "limitation/unresolved",
+  "value": null,
+  "semantic_correct": false,
+  "diff": "'average' != 'difference'"
+ },
+ {
+  "id": "f22",
+  "decision": "limitation/unresolved",
+  "value": null,
+  "semantic_correct": false,
+  "diff": "no candidate program"
+ }
+]
