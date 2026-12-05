@@ -51,7 +51,7 @@ def has_number(text, ref):
 
 
 # ------------------------------------------------------------------ environment
-def env(work):
+def env(work, tolerance=0.0):
     from docket.core.db.engine import get_session_factory
     from docket.infra.evidence.store import ContentAddressedStore
     from docket.services.query.signals import load_eligible_versions
@@ -59,7 +59,7 @@ def env(work):
     common.setup(work)
     ctx = common.context()
     engine = TableEngine(get_session_factory(ctx.engine), ContentAddressedStore(ctx.settings.evidence_store_path),
-                         max_pages=ctx.settings.parse_max_pages, row_context=True)
+                         max_pages=ctx.settings.parse_max_pages, row_context=True, overlap_tolerance=tolerance)
     versions = {}
     for v in load_eligible_versions(ctx.engine):
         versions[v.file_name if hasattr(v, "file_name") else v.version_id] = v.version_id
@@ -134,18 +134,21 @@ def cmd_oracle(a):
 # ------------------------------------------------------------------ replay (candidate engine direct)
 def cmd_replay(a):
     from docket.services.tables import candidates as C
-    ctx, engine, allowed_all = env(a.work)
+    from docket.services.tables.captions import DocumentCaptions
+    variant = getattr(C, a.variant)
+    ctx, engine, allowed_all = env(a.work, 0.25 if a.variant in ("A2", "A3") else 0.0)
     recs_all, files = by_file(engine, allowed_all)
     idx = table_index(recs_all)
     for case in CASES:
         allowed = scope_ids(case, files, allowed_all)
         recs = engine.records(allowed)
         ctxf = lambda v, t, _al=allowed: engine.table_context(v, t, _al)  # noqa: E731
-        row = {"id": case["id"], "mode": "replay", "group": case["group"], "expect": case["expect"], "expressible": case["expressible"]}
+        row = {"id": case["id"], "mode": "replay", "variant": a.variant, "group": case["group"], "expect": case["expect"], "expressible": case["expressible"]}
         t0 = time.perf_counter()
-        gen = C.generate(case["question"], recs, allowed, context=ctxf, limit=a.limit)
+        capf = DocumentCaptions(engine, allowed, recs) if variant.captions else None
+        gen = C.generate(case["question"], recs, allowed, context=ctxf, limit=a.limit, variant=variant, captions=capf)
         sel = C.select(gen)
-        big = C.generate(case["question"], recs, allowed, context=ctxf, limit=100000)
+        big = C.generate(case["question"], recs, allowed, context=ctxf, limit=100000, variant=variant, captions=capf)
         osig = None
         if case["oracle"]:
             plan, _vid = resolve_oracle(case, recs_all, files)
@@ -166,7 +169,7 @@ def cmd_replay(a):
         # execution through the full engine (authorization, execution, provenance)
         from docket.services.tables.candidates import CandidateEngine
         t1 = time.perf_counter()
-        out = CandidateEngine(engine, limit=a.limit).run(case["question"], allowed, [], [])
+        out = CandidateEngine(engine, limit=a.limit, variant=variant, captions=(lambda v, t: capf(v, t)) if capf else None).run(case["question"], allowed, [], [])
         row.update(outcome=out.status, answer=(out.answer or "")[:400], seconds_end_to_end=round(time.perf_counter() - t0, 4),
                    seconds_run=round(time.perf_counter() - t1, 4), generative_calls=0)
         # value-based: the computed result (or, for a lookup, the looked-up operand), never "any number in the text"
@@ -279,7 +282,7 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(required=True)
     for name, fn in (("oracle", cmd_oracle), ("replay", cmd_replay), ("live", cmd_live)):
         s = sub.add_parser(name); s.add_argument("work"); s.add_argument("out"); s.add_argument("--limit", type=int, default=32)
-        s.add_argument("--arm", default="baseline"); s.add_argument("--ids"); s.set_defaults(f=fn)
+        s.add_argument("--arm", default="baseline"); s.add_argument("--variant", default="A0"); s.add_argument("--ids"); s.set_defaults(f=fn)
     s = sub.add_parser("report"); s.add_argument("dir"); s.set_defaults(f=cmd_report)
     args = ap.parse_args()
     args.f(args)

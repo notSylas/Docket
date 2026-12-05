@@ -168,10 +168,12 @@ def _boxes(row: dict, place: dict[int, int] | None = None) -> list[tuple[int, in
     return out
 
 
-def misplaced(table: dict, row: dict) -> str | None:
+def misplaced(table: dict, row: dict, tolerance: float = 0.0) -> str | None:
     """Whether a value of ``row`` is printed somewhere other than under its own
     column and on its own line: the sign of cells filed wrongly even though each
-    one matches the page."""
+    one matches the page. ``tolerance`` (default 0, the original behaviour) is the share of a value's own printed
+    width that may overlap another column's usual extent before it counts as reaching into it: neighbouring
+    right-aligned columns can touch by a fraction of a point without any value being misfiled."""
     place = {i: c.get("block_origin", i) for i, c in enumerate(table["columns"])}
     mine = _boxes(row, place)
     if not mine:
@@ -188,7 +190,8 @@ def misplaced(table: dict, row: dict) -> str | None:
             left < extents[c][1] and right > extents[c][0] for c in own if c in extents
         ):
             return "a value is not printed under its column"
-        if any(left < r and right > lft for c, (lft, r) in extents.items() if c not in own):
+        if any(min(right, r) - max(left, lft) > tolerance * (right - left) and left < r and right > lft
+               for c, (lft, r) in extents.items() if c not in own):
             return "a value reaches into another column"
     for other in table["rows"]:
         if other is row or other["locator"].get("part", 0) != part:

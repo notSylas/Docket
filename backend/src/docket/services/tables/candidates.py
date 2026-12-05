@@ -30,8 +30,34 @@ from docket.services.tables import answer as _answer
 from docket.services.tables.engine import TableEngine, _cell, _Context, _matching
 from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import Aggregate, Count, Filter, Lookup, Pairwise, Plan, Side
+from docket.services.tables.projection import (
+    BASE_YEAR, SPECIAL_QUALIFIERS, measure_qualifiers, mentions_percent, propagate_header_years, source_aliases,
+    states_level, units_in,
+)
 from docket.services.tables.query import TableOutcome
 from docket.services.tables.units import _header_units, cell_text, is_label_column, is_missing, parse_amount
+
+@dataclass(frozen=True)
+class Variant:
+    """Ablation switches. `A0` is the DIR-01 behaviour, bit for bit; every switch only adds source-supported structure."""
+    year_propagation: bool = False   # header years carried over a run of month-only columns (item 1)
+    aliases: bool = False            # acronyms defined in the table's own labels (item 2)
+    qualifiers: bool = False         # level / change / percent change / index and unit checks (item 3)
+    construction_fixes: bool = False  # price-base years, difference / count cues, thresholds (item 4)
+    captions: bool = False           # recovered caption lines are used like stored context (item 5)
+
+    @property
+    def name(self) -> str:
+        for label, preset in (("A0", A0), ("A1", A1), ("A2", A2)):
+            if self == preset:
+                return label
+        return "custom:" + "".join("1" if v else "0" for v in (self.year_propagation, self.aliases, self.qualifiers,
+                                                              self.construction_fixes, self.captions))
+
+
+A0 = Variant()
+A1 = Variant(year_propagation=True, aliases=False, qualifiers=False, construction_fixes=False, captions=True)
+A2 = Variant(True, True, True, True, True)
 
 # --- weights (all named, all tunable) ---------------------------------------------------------------------------
 W_COVER = 10.0        # share of IDF-weighted question tokens the program explains
@@ -48,6 +74,7 @@ NAME_SHARE = 0.5      # a token explained only by file name / caption counts thi
 PREFIX_PART = 0.6     # weight of a header part that is not the last (group prefixes)
 W_TABLE_NO = 4.0      # R2: the question names "Table N" and the table is (or is not) captioned with that number
 W_PARENT = 2.0        # R3: parent-section words of a bound row that the question does not mention
+W_QUAL = 2.0          # a change / percent-change / index qualifier of the measure that the question never mentions
 MIN_SCORE = 5.0
 MARGIN = 0.75
 
@@ -109,6 +136,15 @@ _THRESHOLDS = {  # phrase -> (op, noun the comparative implies)
     "at most": ("lte", ""), "no more than": ("lte", ""), "not more than": ("lte", ""), "up to": ("lte", ""),
     "maximum of": ("lte", ""), "exactly": ("eq", ""), "equal to": ("eq", ""),
 }
+_THRESHOLDS_FIX = {
+    **_THRESHOLDS, "no fewer than": ("gte", ""), "not fewer than": ("gte", ""), "no greater than": ("lte", ""),
+    "not greater than": ("lte", ""),
+}
+_THRESHOLD_RE_FIX = re.compile(
+    r"(?<![\w])(?P<cue>" + "|".join(sorted(map(re.escape, _THRESHOLDS_FIX), key=len, reverse=True)) + r")\s+\$?"
+    r"(?P<num>\d+(?:,\d{3})*(?:\.\d+)?)(?:\s*(?P<scale>million|billion|thousand|trillion|bn|k|m)\b)?"
+    r"(?:\s+(?P<unit>[A-Za-z%]+))?", re.IGNORECASE,
+)
 _THRESHOLD_RE = re.compile(
     r"(?<![\w])(?P<cue>" + "|".join(sorted(map(re.escape, _THRESHOLDS), key=len, reverse=True)) + r")\s+\$?"
     r"(?P<num>\d+(?:,\d{3})*(?:\.\d+)?)(?:\s*(?P<scale>million|billion|thousand|trillion|bn|k|m)\b)?"
@@ -289,13 +325,37 @@ def _document_reference(text: str, period: Period) -> bool:
     return bool(_DOC_NOUN_RE.match(text[period.start + len(period.raw):]))
 
 
-def extract_constraints(question: str) -> Constraints:
+_PCT_CHANGE = re.compile(r"\b(?:percent(?:age)?|pct)\s+change\b|%\s*change\b", re.IGNORECASE)
+_HOWMANY_COMPARE = re.compile(r"\bhow many\b(?:\s+[\w-]+){0,4}?\s+(?:more|fewer|less|greater)\b(?!\s+than\s+\$?\d)")
+_MOVE = re.compile(r"\b(?:grew|grow|grown|growth|increased?|decreased?|fell|rose|dropped|declined)\b")
+_FROM_TO = re.compile(r"\b(?:from|between)\b.+?\b(?:to|and|until|through)\b")
+
+
+def _fixed_cues(low: str, periods: int, entities: int) -> tuple[str, ...]:
+    """Operation cues with the DIR-01 construction defects removed: "percent change" is a measure, not a difference;
+    "how many more/fewer ... than" is a difference, never a count; "at least" is a threshold, not a minimum."""
+    compare = _HOWMANY_COMPARE.search(low)
+    plain = _PCT_CHANGE.sub(" ", low)
+    pairs = periods >= 2 or entities >= 2
+    moved = bool(_MOVE.search(plain) and _FROM_TO.search(plain))
+    changed = bool(re.search(r"\bchange[ds]?\b", plain) and _FROM_TO.search(plain) and pairs)
+    patterns = {
+        "count": lambda: not compare and re.search(_CUE_RE["count"], low),
+        "min": lambda: re.search(r"\b(?:lowest|smallest|minimum|fewest|cheapest)\b|(?<!at )\bleast\b", low),
+        "difference": lambda: compare or moved or changed or re.search(
+            r"\bdifference\b|\bhow much (?:more|less|larger|higher|lower|greater|smaller|bigger)\b", low),
+    }
+    return tuple(op for op, pattern in _CUE_RE.items() if (patterns[op]() if op in patterns else re.search(pattern, low)))
+
+
+def extract_constraints(question: str, fixes: bool = False) -> Constraints:
     text = " ".join(question.split())
     low = text.lower()
     cues = tuple(op for op, pattern in _CUE_RE.items() if re.search(pattern, low))
     thresholds: list[Threshold] = []
     blocked: list[tuple[int, int]] = []
-    for m in _THRESHOLD_RE.finditer(text):
+    threshold_re, table = (_THRESHOLD_RE_FIX, _THRESHOLDS_FIX) if fixes else (_THRESHOLD_RE, _THRESHOLDS)
+    for m in threshold_re.finditer(text):
         number = Decimal(m.group("num").replace(",", ""))
         if m.group("scale"):
             number *= _SCALES[m.group("scale").lower()]
@@ -303,10 +363,12 @@ def extract_constraints(question: str) -> Constraints:
         if unit in _STOP or unit in _MONTHS or unit.isdigit():
             unit = ""
         end = m.end("unit") if unit else (m.end("scale") if m.group("scale") else m.end("num"))
-        op, link = _THRESHOLDS[m.group("cue").lower()]
+        op, link = table[m.group("cue").lower()]
         thresholds.append(Threshold(op, number, text[m.start():end], unit, link, m.start()))
         blocked.append((m.start(), end))
-    periods = [p for p in _periods(text, blocked) if not _document_reference(text, p)]
+    base_years = [(a + y.start(), a + y.end()) for m in BASE_YEAR.finditer(text) if fixes
+                  for a in (m.start(),) for y in _YEAR_RE.finditer(m.group(0))]  # a price-base label is not a period
+    periods = [p for p in _periods(text, blocked + base_years) if not _document_reference(text, p)]
     spans = [(m.start(), m.end()) for m in _NUMBER_RE.finditer(text)]
     numbers = tuple(Decimal(text[a:b].replace(",", "")) for a, b in spans)
     period_spans = [(p.start, p.start + len(p.raw)) for p in periods]
@@ -316,7 +378,10 @@ def extract_constraints(question: str) -> Constraints:
         and not any(x <= a < y for x, y in blocked + period_spans)
     ]
     negated = bool(re.search(r"\bnot\b|\bnever\b|\bwithout\b|n't\b", low))
-    return Constraints(cues, tuple(_entities(text)), tuple(periods), tuple(thresholds), negated, tuple(words), numbers, text)
+    entities = tuple(_entities(text))
+    if fixes:
+        cues = _fixed_cues(low, len(periods), len(entities))
+    return Constraints(cues, entities, tuple(periods), tuple(thresholds), negated, tuple(words), numbers, text)
 
 
 # --- result types -------------------------------------------------------------------------------------------------
@@ -345,6 +410,7 @@ class Generation:
     seconds_generate: float = 0.0
     seconds_rank: float = 0.0
     constraints: Constraints | None = None
+    variant: str = "A0"
 
 
 @dataclass
@@ -374,6 +440,8 @@ class _Col:
     truthy: str | None = None
     falsy: str | None = None
     unit: tuple = ()
+    year: str | None = None      # the year a month-only header resolves to (variant year_propagation)
+    year_prov: str = ""          # explicit | inferred_by_sequence | unresolved
 
     @property
     def numeric(self) -> bool:
@@ -395,6 +463,11 @@ def _number(cell: dict | None) -> Decimal | None:
         return None
     parsed = parse_amount(cell_text(cell))
     return parsed[0] if parsed else None
+
+
+def _strip_base(text: str) -> str:
+    """A price-base year ("chained (2017) dollars", "2017=100") is a label, not a period: blank its digits."""
+    return BASE_YEAR.sub(lambda m: re.sub(r"(?:19|20)\d{2}", " ", m.group(0)), text)
 
 
 def _pinfo(texts: Iterable[str]) -> tuple[set, set, set]:
@@ -419,7 +492,14 @@ def _path(row: dict) -> tuple[str, ...]:
 class _View:
     """One authorized table, read once into the forms the generator needs."""
 
-    def __init__(self, version_id: str, record: dict, ordinal: int, caption: tuple[str, ...] = ()):
+    def __init__(self, version_id: str, record: dict, ordinal: int, caption: tuple[str, ...] = (), variant: Variant = A0):
+        self.variant = variant
+        self.doc_aliases: dict = {}
+        self.context_lines: list[str] = []
+        self.preamble_lines: list[str] = []
+        self.recovered = False
+        self.aliases: dict[str, tuple[str, ...]] = {}
+        self.alias_canon: dict[str, tuple[str, ...]] = {}
         self.version_id = version_id
         self.record = record
         self.table = record["tables"][ordinal]
@@ -431,6 +511,7 @@ class _View:
         names = [self.document, self.table.get("sheet") or "", *caption]
         for item in self.table.get("preamble") or []:
             names += [str(v) for v in (item.get("cells") or {}).values()] if isinstance(item, dict) else [str(item)]
+        self.preamble_lines = names[2 + len(caption):]
         self.doc_numbers: set = set()
         self.table_numbers = {n for text in names for n in re.findall(r"\btable\s+(\d+(?:\.\d+)?)", text.lower())}
         self.name_tokens = {w for text in names for w, _, _ in _words(text.replace("_", " "))}
@@ -439,6 +520,11 @@ class _View:
         for c in self.cols:
             c.unique = counts[" ".join(c.name.split()).casefold()] == 1
         self.by_id = {c.col["id"]: c for c in self.cols}
+        if variant.year_propagation:
+            for c, (year, how) in zip(self.cols, propagate_header_years([c.parts for c in self.cols]), strict=True):
+                c.year, c.year_prov = year, how
+                if year:
+                    c.years.add(year)
         texts = [t for c in self.cols for t in c.parts]
         self.values: dict[tuple, list[tuple[_Col, str, tuple[str, ...]]]] = {}
         seen: set = set()
@@ -457,12 +543,59 @@ class _View:
                 if tokens and not all(t in _STOP for t in tokens) and not (not c.label and all(t.isdigit() for t in tokens)):
                     self.values.setdefault(tokens, []).append((c, text, key[2]))
                     texts.append(" / ".join((*key[2], text)))
-        self.years, self.months, self.quarters = _pinfo(texts)
+        self.years, self.months, self.quarters = _pinfo([_strip_base(t) for t in texts] if variant.construction_fixes else texts)
+        self.years |= {c.year for c in self.cols if c.year}
+        if variant.aliases:
+            self._build_aliases()
         self.token_set = set(self.name_tokens) | {t for c in self.cols for t, _ in c.tokens} | {t for k in self.values for t in k}
+
+    def add_context(self, lines: Iterable[str], *, recovered: bool = False) -> None:
+        """Caption lines (stored context, or recovered from the source) name the table like its file name does."""
+        lines = list(lines)
+        self.name_tokens |= {w for line in lines for w, _, _ in _words(line)}
+        self.table_numbers |= {n for line in lines for n in re.findall(r"\btable\s+(\d+(?:\.\d+)?)", line.lower())}
+        self.token_set |= self.name_tokens
+        self.context_lines += lines
+        self.recovered = self.recovered or (recovered and bool(lines))
+        if self.variant.aliases:
+            self._build_aliases()
+            self.token_set |= {t for k in self.values for t in k}
+
+    def _build_aliases(self) -> None:
+        """Acronyms the table itself defines "(ACR)" bind to their expansion and back: extra lookup keys for the values
+        whose words are the expansion (or the acronym), and the parenthetical never blocks the bare label."""
+        sources = [*(p for c in self.cols for p in c.parts), *self.preamble_lines, *self.context_lines]
+        for row in self.table["rows"]:
+            sources += list(_path(row))
+            if row.get("role") == "section" and row.get("cells"):
+                sources.append(cell_text(row["cells"][0]))
+        for entries in self.values.values():
+            for _, text, path in entries:
+                sources += [text, *path]
+        self.aliases = source_aliases(sources)
+        for acr, expansion in self.doc_aliases.items():  # defined elsewhere in the same document: still the source's own definition
+            self.aliases.setdefault(acr, expansion)
+        self.alias_canon = {a: tuple(w for w in _canon(" ".join(e)) if w not in _STOP) for a, e in self.aliases.items()}
+        added: list[tuple[tuple, tuple]] = []
+        for tokens, entries in self.values.items():
+            for entry in entries:
+                bare = _canon(re.sub(r"\([^)]*\)", " ", entry[1]))
+                core = tuple(w for w in bare if w not in _STOP)
+                if bare and bare != tokens:
+                    added.append((bare, entry))
+                for acr, expansion in self.alias_canon.items():
+                    if core == expansion:
+                        added.append(((acr,), entry))
+                    elif core == (acr,):
+                        added.append((_canon(" ".join(self.aliases[acr])), entry))
+        for key, entry in added:
+            held = self.values.setdefault(key, []) if key else []
+            if key and not any(e[0] is entry[0] and e[1] == entry[1] and e[2] == entry[2] for e in held):
+                held.append(entry)
 
     def _column(self, col: dict) -> _Col:
         parts = [p for p in (col.get("header_path") or [col["name"]]) if isinstance(p, str)] or [col["name"]]
-        years, months, quarters = _pinfo(parts)
+        years, months, quarters = _pinfo([_strip_base(p) for p in parts] if self.variant.construction_fixes else parts)
         kept = [p for p in parts if not _is_period_part(p)]
         tokens = []
         for index, part in enumerate(kept):
@@ -657,6 +790,12 @@ def _unit_clash(a: _Col, b: _Col) -> bool:
     return bool(any(ua) and any(ub) and ua != ub)
 
 
+def _units_incompatible(a: _Col, b: _Col) -> bool:
+    """Two measures a difference would subtract must state the same units; one stated and one missing is not enough."""
+    ua, ub = units_in(a.parts), units_in(b.parts)
+    return bool(ua) != bool(ub) or ua != ub
+
+
 def _direction(question: str, first: int, second: int) -> bool:
     """True when the question's own wording ("from X to Y") makes the later-mentioned side the left operand."""
     low = question.lower()
@@ -689,11 +828,69 @@ def _signature(prog: _Prog) -> str:
     return f"{prog.op}#{prog.view.ordinal}#" + "&&".join(side(s) for s in ordered) + f"#{targets}"
 
 
+def _alias_hit(view: _View, token: str, pool: Iterable[str]) -> bool:
+    """A question word is explained by the table's own alias: the acronym through its expansion words, or the
+    expansion words through the acronym (both read from the table's definitions, never built in)."""
+    pool = set(pool)
+    if _hit(token, pool):
+        return True
+    expansion = view.alias_canon.get(token)
+    if expansion and all(_hit(w, pool) for w in expansion):
+        return True
+    return any(token in words and _hit(acr, pool) for acr, words in view.alias_canon.items())
+
+
+def _row_paths(view: _View, side: tuple[_Item, ...]) -> set[tuple[str, ...]]:
+    if not side:
+        return set()
+    rows = _rows(view, side, False)
+    return set() if isinstance(rows, Refusal) else {_path(r) for r in rows if _path(r)}
+
+
 class _Ranker:
-    def __init__(self, cons: Constraints, idf: Callable[[str], float]):
+    def __init__(self, cons: Constraints, idf: Callable[[str], float], variant: Variant = A0):
         self.cons = cons
         self.idf = idf
+        self.variant = variant
         self.q = list(dict.fromkeys(cons.tokens))
+        question = [cons.question]
+        self.q_special = measure_qualifiers(question, strict=True) & SPECIAL_QUALIFIERS
+        self.q_level = states_level(question) and not self.q_special
+        self.q_percent = mentions_percent(question)
+
+    def qualifiers(self, prog: _Prog) -> tuple[list[frozenset[str]], list[frozenset[str]]]:
+        """Per side: qualifier set and unit words of the measure, read from header parts, the bound rows' section path
+        and, only when those say nothing, the table's caption and preamble."""
+        view, out, units = prog.view, [], []
+        for side, target in zip(prog.sides, prog.targets, strict=False):
+            paths = [part for path in sorted(_row_paths(view, side)) for part in path]
+            found = measure_qualifiers([*target.parts, *paths])
+            context = [*view.context_lines, *view.preamble_lines]
+            if found == {"level"}:
+                wider = measure_qualifiers(context)
+                found = wider if wider != {"level"} else found
+            out.append(found)
+            units.append(units_in([*target.parts, *paths]) or units_in(context))
+        return out, units
+
+    def qualifier_check(self, prog: _Prog) -> tuple[str | None, dict]:
+        if not prog.targets:
+            return None, {}
+        sets, units = self.qualifiers(prog)
+        hard = self.q_special & {"change", "percent_change", "index"}
+        if len(sets) == 2 and prog.targets[0] is not prog.targets[1] and \
+                (sets[0] & SPECIAL_QUALIFIERS) != (sets[1] & SPECIAL_QUALIFIERS):
+            return "measure_qualifier", {}
+        found = frozenset().union(*sets)
+        movers = found & {"change", "percent_change", "index"}
+        effective = found | ({"change"} if prog.op == "difference" else set())
+        if hard and not hard <= effective:
+            return "measure_qualifier", {}
+        if not hard and self.q_level and movers:
+            return "measure_qualifier", {}
+        unmentioned = movers - self.q_special - ({"percent_change"} if self.q_percent else set())
+        return None, {"qualifiers": sorted(found), "unmentioned_qualifiers": len(unmentioned) if not hard else 0,
+                      "units": sorted(frozenset().union(*units))}
 
     def weight(self, tokens: Iterable[str]) -> float:
         return sum(self.idf(t) for t in tokens)
@@ -704,14 +901,19 @@ class _Ranker:
         items = [it for side in prog.sides for it in side]
         bound = {t for it in items for t in it.tokens} | view.name_tokens
         bound |= {t for c in (*prog.targets, *(it.column for it in items)) for t, _ in c.tokens}
+        if self.variant.aliases:
+            bound |= {t for side in prog.sides for path in _row_paths(view, side) for part in path for t in _canon(part)}
         for entity in cons.entities:
             tokens = [w for w, _, _ in _words(entity) if w not in _STOP]
-            if tokens and not all(_hit(t, bound) for t in tokens):
+            if tokens and not all(_alias_hit(view, t, bound) if self.variant.aliases else _hit(t, bound) for t in tokens):
                 return {}, "entity_unbound"
         infos = []
         for side, target in zip(prog.sides, prog.targets or [None] * len(prog.sides), strict=False):
             texts = [v for it in side for v in it.texts] + (list(target.parts) if target else [])
-            infos.append((*_pinfo(texts), texts))
+            info = _pinfo(texts)
+            if self.variant.year_propagation and target is not None:
+                info = (info[0] | target.years, info[1], info[2])
+            infos.append((*info, texts))
         if not prog.targets:
             infos = [(*_pinfo([v for it in items for v in it.texts]), [v for it in items for v in it.texts])]
         if len(infos) == 2 and len(cons.periods) >= 2:  # the side mentioned first states the period mentioned first
@@ -733,7 +935,13 @@ class _Ranker:
                 got += 1
             elif needs:
                 return {}, "period_unbound"
-        return {"periods_bound": got}, None
+        extra = {"periods_bound": got}
+        if self.variant.qualifiers:
+            reason, more = self.qualifier_check(prog)
+            if reason:
+                return {}, reason
+            extra.update(more)
+        return extra, None
 
     def score(self, prog: _Prog, extra: dict) -> tuple[float, dict, list[str]]:
         cons, view = self.cons, prog.view
@@ -748,6 +956,15 @@ class _Ranker:
         agree = prog.op in cons.operation_cues
         if prog.op in _CUES and agree:
             strong |= {q for q in self.q if q in _CUES[prog.op]}
+        side_parents: list[list[str]] = []
+        if self.variant.qualifiers:  # the section path of the rows actually bound: its words count when the question said them
+            for side in prog.sides:
+                paths = _row_paths(view, side)
+                if len(paths) == 1:
+                    words = [t for part in next(iter(paths)) for t in _canon(part)
+                             if t not in _STOP and not t.isdigit() and not t.startswith("m:")]
+                    side_parents.append(words)
+                    strong |= {q for q in self.q if _hit(q, words)}
         strong &= set(self.q)  # a value's parent words only count when the question said them
         weak = {q for q in self.q if _hit(q, view.name_tokens)} - strong
         total = self.weight(self.q) or 1.0
@@ -777,9 +994,9 @@ class _Ranker:
         if asked_tables & (view.doc_numbers | view.table_numbers):  # some table of this document is captioned with it
             table_no = W_TABLE_NO if asked_tables & view.table_numbers else -W_TABLE_NO
         shares = []
-        for it in items:
-            parents = [t for t in _canon(" ".join(x for x in it.path if isinstance(x, str)))
-                       if t not in _STOP and not t.isdigit() and not t.startswith("m:")]
+        for parents in (side_parents if self.variant.qualifiers else
+                        [[t for t in _canon(" ".join(x for x in it.path if isinstance(x, str)))
+                          if t not in _STOP and not t.isdigit() and not t.startswith("m:")] for it in items]):
             if parents:
                 full = sum(self.idf(t) for t in parents)
                 miss = sum(self.idf(t) for t in parents if not _hit(t, self.q))
@@ -787,6 +1004,8 @@ class _Ranker:
         parent_pen = sum(shares) / len(shares) if shares else 0.0
         score = (W_COVER * coverage - W_PENALTY * penalty + table_no - W_PARENT * parent_pen + W_EXACT * exact + W_SPEC * spec
                  + W_PERIOD * extra.get("periods_bound", 0) + cue + rng)
+        if self.variant.qualifiers:
+            score -= W_QUAL * extra.get("unmentioned_qualifiers", 0)
         features = {
             "coverage": round(coverage, 4), "penalty": round(penalty, 4), "exact_bindings": exact, "specificity": spec,
             "periods_bound": extra.get("periods_bound", 0), "table_no": table_no, "parent_penalty": round(parent_pen, 4), "cue": cue, "range": rng, "thresholds_missed": missed, "operation": prog.op,
@@ -794,6 +1013,13 @@ class _Ranker:
             "unexplained": sorted(set(self.q) - strong - weak), "filters": len(items),
             "targets": [t.name for t in prog.targets],
         }
+        if self.variant.qualifiers:
+            features["qualifiers"] = extra.get("qualifiers", [])
+            features["units"] = extra.get("units", [])
+        if self.variant.year_propagation:
+            features["year_provenance"] = [t.year_prov for t in prog.targets]
+        if self.variant.captions and view.recovered:
+            features["caption_provenance"] = "recovered"
         reasons = [f"explains {coverage:.0%} of the question's weighted terms", f"operation {prog.op} "
                    + ("agrees with" if agree else "is a default for") + f" cues {list(cons.operation_cues) or 'none'}"]
         reasons += [f"filter {it.column.name} {it.filt.op} {it.filt.shown}" for it in items]
@@ -816,8 +1042,12 @@ def _enumerate(view: _View, cons: Constraints, qwords, ranker: _Ranker, rej: Cou
         (p.year and p.year in c.years) or (p.month and p.month in c.months) or (p.quarter and p.quarter in c.quarters)
         for p in cons.periods)}
     info = {"items": items, "links": links, "period_cols": period_cols}
-    targets = sorted((c for c in view.cols if (links[c.col["id"]] > 0 or c.col["id"] in period_cols) and not c.label),
-                     key=lambda c: -links[c.col["id"]])[:6]
+    if view.variant.construction_fixes and cons.periods:
+        # a column that states the question's period leads: otherwise equally linked period columns beyond the sixth are never tried
+        key = lambda c: (c.col["id"] not in period_cols, -links[c.col["id"]])  # noqa: E731
+    else:
+        key = lambda c: -links[c.col["id"]]  # noqa: E731
+    targets = sorted((c for c in view.cols if (links[c.col["id"]] > 0 or c.col["id"] in period_cols) and not c.label), key=key)[:6]
     # label columns can be targets too when the question names them (lookups of a label)
     targets += [c for c in view.cols if c.label and links[c.col["id"]] > 0][:2]
     progs: list[_Prog] = []
@@ -947,14 +1177,16 @@ def generate(
     question: str, records: dict[str, dict], allowed: Iterable[str], *,
     context: Callable[[str, dict], tuple[str, ...]] | None = None, limit: int = 32,
     constraints: Constraints | None = None, named: Iterable[str] = (), retrieved: Iterable[str] = (),
+    captions: Callable[[str, dict], tuple[str, ...]] | None = None, variant: Variant = A0,
 ) -> Generation:
     started = time.perf_counter()
-    cons = constraints or extract_constraints(question)
+    cons = constraints or extract_constraints(question, fixes=variant.construction_fixes)
     allowed_set = set(allowed)
     named_set = set(named)
     hot = set(retrieved)
     rej: Counter = Counter()
-    gen = Generation([], constraints=cons)
+    gen = Generation([], constraints=cons, variant=variant.name)
+    recover = captions if variant.captions else None
     qwords = _words(cons.question or question)
     # authorization first: a record outside `allowed` is never read
     visible = []
@@ -970,7 +1202,21 @@ def generate(
             if table.get("header_basis") == "none":
                 rej["unreadable_table"] += 1
                 continue
-            views.append(_View(version_id, record, ordinal))
+            views.append(_View(version_id, record, ordinal, variant=variant))
+    if variant.aliases:  # an acronym one table of a document defines holds for its other tables; conflicting definitions are dropped
+        for version_id in visible:
+            mine = [v for v in views if v.version_id == version_id]
+            pooled: dict = {}
+            clash: set = set()
+            for v in mine:
+                for acr, expansion in v.aliases.items():
+                    if pooled.setdefault(acr, expansion) != expansion:
+                        clash.add(acr)
+            shared = {a: e for a, e in pooled.items() if a not in clash}
+            for v in mine:
+                v.doc_aliases = shared
+                v._build_aliases()
+                v.token_set |= {t for k in v.values for t in k}
     gen.tables_considered = len(views)
     df: Counter = Counter()
     for v in views:
@@ -992,23 +1238,24 @@ def generate(
         if (len(keep) < MAX_TABLES and table_score(v) > 0) or pinned:
             keep.append(v)
     asked_numbers = set(re.findall(r"\btable\s+(\d+(?:\.\d+)?)", cons.question.lower()))
-    if context is not None and asked_numbers:  # R2b: "Table N" in the question pins the table captioned with N
+    if (context is not None or recover is not None) and asked_numbers:  # R2b: "Table N" pins the table captioned with N
         kept_docs = {v.version_id for v in keep}
         for v in ranked:
             if v in keep or v.version_id not in kept_docs:
                 continue
-            lines = context(v.version_id, v.table)
+            lines = [*(context(v.version_id, v.table) if context is not None else ()),
+                     *(recover(v.version_id, v.table) if recover is not None else ())]
             if asked_numbers & {n for line in lines for n in re.findall(r"\btable\s+(\d+(?:\.\d+)?)", line.lower())}:
                 keep.append(v)
-    if context is not None:  # captions only for the shortlisted tables
+    if context is not None or recover is not None:  # captions only for the shortlisted tables
         for v in keep:
-            lines = context(v.version_id, v.table)
-            v.name_tokens |= {w for line in lines for w, _, _ in _words(line)}
-            v.table_numbers |= {n for line in lines for n in re.findall(r"\btable\s+(\d+(?:\.\d+)?)", line.lower())}
-            v.token_set |= v.name_tokens
+            if context is not None:
+                v.add_context(context(v.version_id, v.table))
+            if recover is not None:
+                v.add_context(recover(v.version_id, v.table), recovered=True)
     for v in keep:  # R2: the table numbers the document's shortlisted tables are captioned with
         v.doc_numbers = set().union(*(w.table_numbers for w in keep if w.version_id == v.version_id))
-    ranker = _Ranker(cons, idf)
+    ranker = _Ranker(cons, idf, variant)
     programs: list[_Prog] = []
     all_values: set = set()
     for v in keep:
@@ -1022,7 +1269,8 @@ def generate(
     for entity in cons.entities:
         tokens = [w for w, _, _ in _words(entity) if w not in _STOP]
         bound_somewhere = any(
-            tokens and all(_hit(t, v.token_set) for t in tokens) for v in keep)
+            tokens and all((_alias_hit(v, t, v.token_set) if variant.aliases else _hit(t, v.token_set)) for t in tokens)
+            for v in keep)
         if tokens and not bound_somewhere:
             gen.unbound_entities.append(entity)
     for p in cons.periods:
@@ -1038,6 +1286,9 @@ def generate(
     for prog in programs:
         reason = None
         if len(prog.sides) == 2 and prog.targets[0] is not prog.targets[1] and _unit_clash(*prog.targets):
+            reason = "unit_mismatch"
+        elif variant.qualifiers and len(prog.sides) == 2 and prog.targets[0] is not prog.targets[1] \
+                and _units_incompatible(*prog.targets):
             reason = "unit_mismatch"
         extra: dict = {}
         if reason is None:
@@ -1097,7 +1348,10 @@ def select(gen: Generation, *, min_score: float = MIN_SCORE, margin: float = MAR
 
 # --- the drop-in engine -----------------------------------------------------------------------------------------------
 class CandidateEngine:
-    def __init__(self, engine: TableEngine, *, limit: int = 32, min_score: float = MIN_SCORE, margin: float = MARGIN):
+    def __init__(self, engine: TableEngine, *, limit: int = 32, min_score: float = MIN_SCORE, margin: float = MARGIN,
+                 variant: Variant = A0, captions: Callable[[str, dict], tuple[str, ...]] | None = None):
+        self._variant = variant
+        self._captions = captions
         self._engine = engine
         self._limit = limit
         self._min_score = min_score
@@ -1112,6 +1366,7 @@ class CandidateEngine:
         gen = generate(
             question, records, allowed, limit=self._limit, named=named_version_ids, retrieved=retrieved_chunk_ids,
             context=lambda version_id, table: self._engine.table_context(version_id, table, allowed),
+            captions=self._captions, variant=self._variant,
         )
         chosen = select(gen, min_score=self._min_score, margin=self._margin)
         info = {
@@ -1121,6 +1376,7 @@ class CandidateEngine:
             "status": chosen.status, "reason": chosen.reason, "seconds_generate": gen.seconds_generate,
             "seconds_rank": gen.seconds_rank, "model_calls": 0, "unbound_entities": gen.unbound_entities,
             "unbound_periods": gen.unbound_periods,
+            "variant": gen.variant,
         }
         record: dict = {"candidate_engine": info}
         if chosen.status == "not_applicable":

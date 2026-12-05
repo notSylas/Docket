@@ -104,3 +104,17 @@ def test_why_a_row_is_inferred():
     assert len(inferred_reasons(table, row)) == 1
     row["continued"] = [{}]
     assert "rejoined" in inferred_reasons({}, row)[0]
+
+
+def test_a_sub_point_touch_between_neighbours_is_noise_only_with_a_tolerance():
+    table = _grid()
+    box = table["rows"][2]["cells"][0]["locator"]["bbox"]
+    box.update(l=10, r=100.4)  # 0.4 pt into the next column's usual extent (100 to 150): 0.4 / 90.4 of its width
+    assert "another column" in misplaced(table, table["rows"][2])  # default: unchanged, strict
+    assert misplaced(table, table["rows"][2], tolerance=0.1) is None
+
+
+def test_a_real_intrusion_is_still_noticed_with_a_tolerance():
+    table = _grid()
+    table["rows"][2]["cells"][0]["locator"]["bbox"].update(l=60, r=130)  # 30 of its 70 points sit in the next column
+    assert "column" in misplaced(table, table["rows"][2], tolerance=0.1)

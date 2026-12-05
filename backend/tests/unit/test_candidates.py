@@ -442,3 +442,39 @@ def test_db_unbound_entity_is_a_limitation_not_another_row(orders):
     outcome = CandidateEngine(lib.engine).run("What is the amount for order O-9999?", [ids["orders.csv"]])
     assert outcome.status == "limitation" and outcome.evidence == []
     assert "99.99" not in outcome.answer and "No figure is given" in outcome.answer
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# A0 golden regression: the DIR-01 behaviour, captured before the ablation switches existed
+# ---------------------------------------------------------------------------------------------------------------
+
+_BEA_SMALL = record(
+    ["Line", ("2024 / Jan.", ["Seasonally adjusted", "2024", "Jan."]), ("2024 / Feb.", ["Seasonally adjusted", "2024", "Feb."])],
+    [["Equals: Personal saving", 10, 12], ["Less: Personal outlays", 20, 22]], name="bea.pdf", version="vb", kind="workbook")
+
+_A0_GOLDEN = [
+    ("What is the Mass g of Cy?", PENGUINS, "selected", [("lookup#0#Name|eq|cy#Mass g", 9.65)]),
+    ("How many Adelie penguins on Dream island weigh more than 3600 grams?", PENGUINS, "selected",
+     [("count#0#Island|eq|dream;Mass g|gt|3600;Species|eq|adelie#", 9.154518)]),
+    ("What is the average Mass g of penguins on Dream island?", PENGUINS, "selected",
+     [("average#0#Island|eq|dream#Mass g", 9.46364)]),
+    ("What is the total net generation of natural gas in January, February and March 2025?", power(), "selected",
+     [("sum#0#Period|in|year 2025 m:feb+year 2025 m:jan+year 2025 m:mar#Net Generation Natural Gas", 12.3)]),
+    ("What is the difference in natural gas generation between March 2025 and January 2025?", power(), "selected",
+     [("difference#0#Period|eq|year 2025 m:mar&&Period|eq|year 2025 m:jan#Net Generation Natural Gas,Net Generation Natural Gas", 10.75),
+      ("compare#0#Period|eq|year 2025 m:mar&&Period|eq|year 2025 m:jan#Net Generation Natural Gas,Net Generation Natural Gas", 5.162716)]),
+    ("What was personal saving in Feb. 2024?", _BEA_SMALL, "selected", [("lookup#0#Line|eq|personal saving#2024 / Feb.", 9.05)]),
+    ("How many more Adelie than Gentoo penguins are there?", PENGUINS, "unresolved", []),
+    ("What was the percent change of natural gas in January 2025?", power(), "unresolved",
+     [("lookup#0#Period|eq|year 2025 m:jan#Net Generation Natural Gas", 2.523818)]),
+]
+
+
+@pytest.mark.parametrize("question,rec,status,expected", _A0_GOLDEN)
+def test_a0_reproduces_the_dir01_signatures_and_scores(question, rec, status, expected):
+    from docket.services.tables.candidates import A0
+    for kwargs in ({}, {"variant": A0}, {"variant": A0, "captions": lambda v, t: ("Table 9 recovered caption",)}):
+        gen, sel = run(question, rec, **kwargs)
+        assert sel.status == status and gen.variant == "A0"
+        assert [(c.signature, c.score) for c in gen.candidates[:len(expected)]] == expected
+        assert not any("year_provenance" in c.features or "qualifiers" in c.features for c in gen.candidates)

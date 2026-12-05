@@ -305,13 +305,23 @@ def _require_every_label(ctx: _Context, column: dict, rows: list[dict], item: Fi
         )
 
 
+_CAPTION = re.compile(r"(Table\s+\d+(?:\.\d+)?\s*[.:].*)$", re.IGNORECASE)
+
+
+def caption_lines(text: str) -> tuple[str, ...]:
+    """The "Table N. title" lines of printed page text, last one first-class (the nearest to the table)."""
+    found = [" ".join(m.group(1).split()) for line in text.replace("\r", "\n").split("\n") if (m := _CAPTION.search(line))]
+    return tuple(found[-1:])
+
+
 class TableEngine:
     def __init__(
         self, session_factory: sessionmaker, store: ContentAddressedStore, *, max_pages: int = 0,
-        row_context: bool = False,
+        row_context: bool = False, overlap_tolerance: float = 0.0,
     ):
         self._session_factory = session_factory
         self._row_context = row_context
+        self._overlap_tolerance = overlap_tolerance
         self._store = store
         self._max_pages = max_pages
         self._reader = StructureReader(session_factory, store)
@@ -406,6 +416,38 @@ class TableEngine:
 
     # -- verification ---------------------------------------------------------
 
+    def recovered_caption(self, version_id: str, table: dict, allowed_version_ids: Iterable[str]) -> tuple[str, ...]:
+        """The printed caption ("Table 2. ...") found in the PDF text layer above the table's first row, for a table
+        whose stored context holds none. Only an authorized PDF version is read; nothing is invented: when the page
+        does not print a caption line above the table, the result is empty."""
+        allowed = set(restrict_versions(allowed_version_ids))
+        if version_id not in allowed:
+            return ()
+        record = self._reader.record(version_id, allowed)
+        if record is None or not record["identity"]["file_name"].lower().endswith(".pdf"):
+            return ()
+        first = next((r for r in table["rows"] if (r.get("locator") or {}).get("page")), None)
+        cell = next((c for c in (first or {}).get("cells", []) if (c.get("locator") or {}).get("bbox")), None)
+        if first is None or cell is None:
+            return ()
+        ctx = _Context(version_id, record, table, {})
+        try:
+            pages = self._page_text(ctx)
+            if pages is None:
+                return ()
+            page = first["locator"]["page"]
+            width, height = pages.size(page)
+            box = cell["locator"]["bbox"]
+            top_of_row = box["t"] if box.get("origin") != "TOPLEFT" else height - box["t"]
+            region = {"l": 0.0, "r": width, "b": top_of_row, "t": height, "origin": "BOTTOMLEFT"}
+            text = pages.within(page, region)
+        except Exception:  # noqa: BLE001 -- an unreadable page simply yields no caption
+            return ()
+        finally:
+            if ctx.pages is not None:
+                ctx.pages.close()
+        return caption_lines(text)
+
     def _page_text(self, ctx: _Context) -> integrity.PageText | None:
         if ctx.pages is None:
             with self._session_factory() as session:
@@ -437,7 +479,7 @@ class TableEngine:
         for row in rows:
             reasons = integrity.inferred_reasons(ctx.table, row)
             if not reasons:
-                bad = integrity.damaged_reason(ctx.table, row) or integrity.misplaced(ctx.table, row)
+                bad = integrity.damaged_reason(ctx.table, row) or integrity.misplaced(ctx.table, row, self._overlap_tolerance)
                 if bad:
                     reasons.append(f"it was read badly ({bad})")
             if reasons:
@@ -494,7 +536,7 @@ class TableEngine:
             return row, VERIFIED, []
         # A row Docket rebuilt has no positions to hold to; it is labelled below.
         damaged = integrity.damaged_reason(ctx.table, row) or (
-            None if integrity.inferred_reasons(ctx.table, row) else integrity.misplaced(ctx.table, row)
+            None if integrity.inferred_reasons(ctx.table, row) else integrity.misplaced(ctx.table, row, self._overlap_tolerance)
         )
         if damaged:
             raise Refusal(
