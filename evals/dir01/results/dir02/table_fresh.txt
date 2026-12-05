@@ -1,0 +1,47 @@
+
+=== cases_fresh ===  (answerable: 23, refuse-expected: 4)
+id                                      A0                                A1                                A2                               A2P                                A3
+f01               false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved
+f02                        CONFIDENT-WRONG                   CONFIDENT-WRONG                   CONFIDENT-WRONG                   CONFIDENT-WRONG                   CONFIDENT-WRONG
+f03                false-refusal:ambiguous           false-refusal:ambiguous           false-refusal:ambiguous           false-refusal:ambiguous                   CONFIDENT-WRONG
+f04               false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved
+f05                false-refusal:ambiguous           false-refusal:ambiguous           false-refusal:ambiguous           false-refusal:ambiguous           false-refusal:ambiguous
+f06               false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved
+f07                false-refusal:ambiguous           false-refusal:ambiguous           false-refusal:ambiguous           false-refusal:ambiguous    false-refusal:engine-safeguard
+f08                false-refusal:ambiguous           false-refusal:ambiguous                   CONFIDENT-WRONG                   CONFIDENT-WRONG                   CONFIDENT-WRONG
+f09               false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved
+f10               false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved
+f11               false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved
+f12                                correct                           correct                           correct                           correct                           correct
+f13                                correct                           correct                           correct                           correct                           correct
+f14                                correct                           correct                           correct                           correct                           correct
+f15                                correct                           correct                           correct                           correct                           correct
+f16               false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved
+f17                                correct                           correct                           correct          false-refusal:unresolved          false-refusal:unresolved
+f18         false-refusal:engine-safeguard    false-refusal:engine-safeguard    false-refusal:engine-safeguard    false-refusal:engine-safeguard    false-refusal:engine-safeguard
+f19         false-refusal:engine-safeguard    false-refusal:engine-safeguard    false-refusal:engine-safeguard    false-refusal:engine-safeguard    false-refusal:engine-safeguard
+f20               false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved
+f21                                correct                           correct                           correct                           correct                           correct
+f22               false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved
+f23               false-refusal:unresolved          false-refusal:unresolved                           correct                           correct                           correct
+fx1                              refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok
+fx2                              refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok
+fx3                              refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok
+fx4         CONFIDENT-WRONG(should refuse)    CONFIDENT-WRONG(should refuse)    CONFIDENT-WRONG(should refuse)                         refuse-ok                         refuse-ok
+-- summary
+A0   strict 6/23  false-refusal 16  confident-wrong 2  oracle-feasible 23  recall(unbounded) 0  recall@32 0  top1 0  median gen 4ms rank 1ms  embed-calls 0
+A1   strict 6/23  false-refusal 16  confident-wrong 2  oracle-feasible 23  recall(unbounded) 0  recall@32 0  top1 0  median gen 6ms rank 1ms  embed-calls 0
+A2   strict 7/23  false-refusal 14  confident-wrong 3  oracle-feasible 23  recall(unbounded) 0  recall@32 0  top1 0  median gen 7ms rank 1ms  embed-calls 0
+A2P  strict 6/23  false-refusal 15  confident-wrong 2  oracle-feasible 23  recall(unbounded) 0  recall@32 0  top1 0  median gen 6ms rank 1ms  embed-calls 0
+A3   strict 6/23  false-refusal 14  confident-wrong 3  oracle-feasible 23  recall(unbounded) 0  recall@32 0  top1 0  median gen 6ms rank 1ms  embed-calls 4
+-- transitions (from -> to)
+  A1->A2 f08: false-refusal:ambiguous  =>  CONFIDENT-WRONG
+  A1->A2 f23: false-refusal:unresolved  =>  correct
+  A2->A2P f17: correct  =>  false-refusal:unresolved
+  A2->A2P fx4: CONFIDENT-WRONG(should refuse)  =>  refuse-ok
+  A2P->A3 f03: false-refusal:ambiguous  =>  CONFIDENT-WRONG
+  A2P->A3 f07: false-refusal:ambiguous  =>  false-refusal:engine-safeguard
+  A0->A2P f08: false-refusal:ambiguous  =>  CONFIDENT-WRONG
+  A0->A2P f17: correct  =>  false-refusal:unresolved
+  A0->A2P f23: false-refusal:unresolved  =>  correct
+  A0->A2P fx4: CONFIDENT-WRONG(should refuse)  =>  refuse-ok

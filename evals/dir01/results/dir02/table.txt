@@ -1,0 +1,71 @@
+
+=== cases_v2 ===  (answerable: 12, refuse-expected: 4)
+id                                      A0                                A1                                A2                               A2P                                A3
+d14                                correct                           correct                           correct                           correct                           correct
+d15                false-refusal:ambiguous           false-refusal:ambiguous           false-refusal:ambiguous           false-refusal:ambiguous                   CONFIDENT-WRONG
+d20               false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved           false-refusal:ambiguous                           correct
+d22               false-refusal:unresolved          false-refusal:unresolved                           correct                           correct                           correct
+d26               false-refusal:unresolved          false-refusal:unresolved           false-refusal:ambiguous           false-refusal:ambiguous           false-refusal:ambiguous
+d18                                correct                           correct                           correct                           correct                           correct
+d21               false-refusal:unresolved    false-refusal:engine-safeguard                           correct                           correct                           correct
+d23               false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved                           correct                           correct
+d01                                correct                           correct                           correct                           correct                           correct
+d07                                correct                           correct                           correct                           correct                           correct
+d02         false-refusal:engine-safeguard    false-refusal:engine-safeguard    false-refusal:engine-safeguard    false-refusal:engine-safeguard    false-refusal:engine-safeguard
+d10                                correct                           correct                           correct                           correct                           correct
+ud02                             refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok
+ux01                             refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok
+ux02                             refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok
+ux03                             refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok
+-- summary
+A0   strict 5/12  false-refusal 7  confident-wrong 0  oracle-feasible 11  recall(unbounded) 8  recall@32 8  top1 8  median gen 71ms rank 4ms  embed-calls 0
+A1   strict 5/12  false-refusal 7  confident-wrong 0  oracle-feasible 11  recall(unbounded) 9  recall@32 9  top1 9  median gen 169ms rank 4ms  embed-calls 0
+A2   strict 7/12  false-refusal 5  confident-wrong 0  oracle-feasible 11  recall(unbounded) 11  recall@32 11  top1 11  median gen 180ms rank 9ms  embed-calls 0
+A2P  strict 8/12  false-refusal 4  confident-wrong 0  oracle-feasible 11  recall(unbounded) 11  recall@32 11  top1 11  median gen 178ms rank 8ms  embed-calls 0
+A3   strict 9/12  false-refusal 2  confident-wrong 1  oracle-feasible 11  recall(unbounded) 11  recall@32 11  top1 11  median gen 178ms rank 9ms  embed-calls 3
+-- transitions (from -> to)
+  A0->A1 d21: false-refusal:unresolved  =>  false-refusal:engine-safeguard
+  A1->A2 d22: false-refusal:unresolved  =>  correct
+  A1->A2 d26: false-refusal:unresolved  =>  false-refusal:ambiguous
+  A1->A2 d21: false-refusal:engine-safeguard  =>  correct
+  A2->A2P d20: false-refusal:unresolved  =>  false-refusal:ambiguous
+  A2->A2P d23: false-refusal:unresolved  =>  correct
+  A2P->A3 d15: false-refusal:ambiguous  =>  CONFIDENT-WRONG
+  A2P->A3 d20: false-refusal:ambiguous  =>  correct
+  A0->A2P d20: false-refusal:unresolved  =>  false-refusal:ambiguous
+  A0->A2P d22: false-refusal:unresolved  =>  correct
+  A0->A2P d26: false-refusal:unresolved  =>  false-refusal:ambiguous
+  A0->A2P d21: false-refusal:unresolved  =>  correct
+  A0->A2P d23: false-refusal:unresolved  =>  correct
+
+=== cases_heldout ===  (answerable: 10, refuse-expected: 4)
+id                                      A0                                A1                                A2                               A2P                                A3
+h01                                correct                           correct                           correct                           correct                           correct
+h02               false-refusal:unresolved          false-refusal:unresolved          false-refusal:unresolved                           correct                           correct
+h03                                correct                           correct                           correct                           correct                           correct
+h04                                correct                           correct                           correct                           correct                           correct
+h05                                correct                           correct                           correct                           correct                           correct
+h06               false-refusal:unresolved          false-refusal:unresolved                           correct                           correct                           correct
+h07                                correct                           correct                           correct                           correct                           correct
+h08                                correct                           correct                           correct                           correct                           correct
+h09               false-refusal:unresolved    false-refusal:engine-safeguard                           correct                           correct                           correct
+h10                false-refusal:ambiguous           false-refusal:ambiguous           false-refusal:ambiguous           false-refusal:ambiguous                   CONFIDENT-WRONG
+ha1                              refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok
+ha2                              refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok
+ha3                              refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok
+ha4                              refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok                         refuse-ok
+-- summary
+A0   strict 6/10  false-refusal 4  confident-wrong 0  oracle-feasible 10  recall(unbounded) 0  recall@32 0  top1 0  median gen 76ms rank 2ms  embed-calls 0
+A1   strict 6/10  false-refusal 4  confident-wrong 0  oracle-feasible 10  recall(unbounded) 0  recall@32 0  top1 0  median gen 172ms rank 2ms  embed-calls 0
+A2   strict 8/10  false-refusal 2  confident-wrong 0  oracle-feasible 10  recall(unbounded) 0  recall@32 0  top1 0  median gen 192ms rank 3ms  embed-calls 0
+A2P  strict 9/10  false-refusal 1  confident-wrong 0  oracle-feasible 10  recall(unbounded) 0  recall@32 0  top1 0  median gen 183ms rank 3ms  embed-calls 0
+A3   strict 9/10  false-refusal 0  confident-wrong 1  oracle-feasible 10  recall(unbounded) 0  recall@32 0  top1 0  median gen 187ms rank 3ms  embed-calls 1
+-- transitions (from -> to)
+  A0->A1 h09: false-refusal:unresolved  =>  false-refusal:engine-safeguard
+  A1->A2 h06: false-refusal:unresolved  =>  correct
+  A1->A2 h09: false-refusal:engine-safeguard  =>  correct
+  A2->A2P h02: false-refusal:unresolved  =>  correct
+  A2P->A3 h10: false-refusal:ambiguous  =>  CONFIDENT-WRONG
+  A0->A2P h02: false-refusal:unresolved  =>  correct
+  A0->A2P h06: false-refusal:unresolved  =>  correct
+  A0->A2P h09: false-refusal:unresolved  =>  correct
