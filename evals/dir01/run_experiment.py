@@ -15,7 +15,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import common  # noqa: E402
 
-CASES = json.loads((HERE / "cases.json").read_text())["cases"]
+import os
+CASES = json.loads((HERE / os.environ.get("DIR01_CASES", "cases.json")).read_text())["cases"]
 
 
 # ------------------------------------------------------------------ semantic signature (id independent)
