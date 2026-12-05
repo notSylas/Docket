@@ -55,6 +55,11 @@ def _engine():
     with e.begin() as c:
         c.execute(text("CREATE TABLE evidence_units (id TEXT, unit_kind TEXT, locator_json TEXT)"))
         c.execute(text("CREATE TABLE chunks (id TEXT, evidence_version_id TEXT, ordinal INT, text TEXT, evidence_unit_id TEXT)"))
+        # bridging reads neighbours only of eligible versions (READY version of an ACTIVE source)
+        c.execute(text("CREATE TABLE evidence_versions (id TEXT, source_id TEXT, status TEXT)"))
+        c.execute(text("CREATE TABLE sources (id TEXT, status TEXT)"))
+        c.execute(text("INSERT INTO evidence_versions VALUES ('v', 's', 'READY')"))
+        c.execute(text("INSERT INTO sources VALUES ('s', 'ACTIVE')"))
         rows = [("c0", 0, "Intro sentence. All control frames MUST have a payload ", 0, 55),
                 ("c1", 1, "length of 125 bytes or less and MUST NOT be fragmented. Next topic starts.", 55, 120),
                 ("c2", 2, "Unrelated.", 130, 140)]

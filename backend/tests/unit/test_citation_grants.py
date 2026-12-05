@@ -133,8 +133,10 @@ def ask_with(svc, lib, result, scope_ids, boundary, monkeypatch):
 
     svc._ask_fast = fake_fast
     svc._tier_coverage = lambda r: {}
+    from docket.services.query import authorization as auth  # the decorator that binds the caller's boundary
     from docket.services.query import service as mod
 
+    monkeypatch.setattr(auth, "resolve", lambda engine, sc: boundary)
     monkeypatch.setattr(mod, "resolve_scope", lambda engine, sc: boundary)
     return svc.ask("q", scope=object() if boundary is not None else None)
 

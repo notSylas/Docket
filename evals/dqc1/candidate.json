@@ -1,0 +1,49 @@
+{
+ "name": "DQC-1 integrated candidate: production defaults + H1 representation (4 flags) + typed planner schema + source grounding + unit suffixes (frozen before any sealed run)",
+ "frozen_on": "2026-12-06",
+ "git_commit": "recorded in every run record by candidate.py (git rev-parse HEAD); the run refuses a dirty backend/src",
+ "git_branch_of_code": "feat/pdf-table-recovery",
+ "note": "Applied ONLY through DOCKET_* environment overrides. Production defaults in core/config.py are unchanged (the seven flags default False). Every other setting equals the code default, including the production recovery settings (spreadsheet_recovery_enabled etc.) and the Qwen3:14b configuration; candidate.py verify flags any other deviation. A2P, A3 and the compositional planner are not part of the code path.",
+ "settings": {
+  "spreadsheet_section_evidence": true,
+  "table_unit_provenance": true,
+  "planner_repeated_labels": true,
+  "heading_single_word_grounding": true,
+  "planner_typed_schema": true,
+  "planner_source_grounding": true,
+  "table_unit_suffixes": true
+ },
+ "env": {
+  "DOCKET_SPREADSHEET_SECTION_EVIDENCE": "true",
+  "DOCKET_TABLE_UNIT_PROVENANCE": "true",
+  "DOCKET_PLANNER_REPEATED_LABELS": "true",
+  "DOCKET_HEADING_SINGLE_WORD_GROUNDING": "true",
+  "DOCKET_PLANNER_TYPED_SCHEMA": "true",
+  "DOCKET_PLANNER_SOURCE_GROUNDING": "true",
+  "DOCKET_TABLE_UNIT_SUFFIXES": "true"
+ },
+ "arms": {
+  "dqc1": {}
+ },
+ "ollama_models": {
+  "qwen3:14b": {
+   "id": "bdbd181c33f2",
+   "size": "9.3 GB",
+   "quantization": "Q4_K_M",
+   "parameters": "14.8B"
+  },
+  "qwen3-embedding:0.6b": {
+   "id": "ac6da0dfba84",
+   "size": "639 MB",
+   "quantization": "Q8_0",
+   "parameters": "595.78M"
+  },
+  "qwen2.5vl:7b": {
+   "id": "5ced39dfa4ba",
+   "size": "6.0 GB",
+   "quantization": "Q4_K_M",
+   "parameters": "8.3B",
+   "role": "page-image description (ingest only)"
+  }
+ }
+}

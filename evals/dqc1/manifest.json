@@ -1,0 +1,115 @@
+{
+ "name": "DQC-1",
+ "git": {
+  "candidate_sha256": "03848c1114268c08bf527d076918904280206c6b7eaecebb98d671cf53f2b06e",
+  "git_commit": "cf4d754a46cf5b429b9556a669d75146e46cf3fc",
+  "git_branch": "feat/pdf-table-recovery",
+  "backend_src_clean": true,
+  "backend_src_status": []
+ },
+ "candidate_json_sha256": "03848c1114268c08bf527d076918904280206c6b7eaecebb98d671cf53f2b06e",
+ "candidate_flags": {
+  "spreadsheet_section_evidence": true,
+  "table_unit_provenance": true,
+  "planner_repeated_labels": true,
+  "heading_single_word_grounding": true,
+  "planner_typed_schema": true,
+  "planner_source_grounding": true,
+  "table_unit_suffixes": true
+ },
+ "inference_settings": {
+  "gen_model": "qwen3:14b",
+  "embed_model": "qwen3-embedding:0.6b",
+  "vision_model": "qwen2.5vl:7b",
+  "answer_think": true,
+  "answer_temperature": 0.6,
+  "num_ctx": 8192,
+  "default_top_k": 12,
+  "retrieval_pool_k": 30,
+  "table_query_model": null,
+  "table_query_num_predict": 384,
+  "table_query_max_tables": 6,
+  "table_query_enabled": true,
+  "unified_engine_enabled": true,
+  "spreadsheet_recovery_enabled": true,
+  "adaptive_thinking_enabled": true,
+  "structured_evidence": true,
+  "coverage_guard_enabled": false,
+  "claim_verification_shadow": false,
+  "claim_verification_semantic": false
+ },
+ "ollama": {
+  "version": "ollama version is 0.32.15",
+  "models": {
+   "qwen3-embedding:0.6b": {
+    "digest": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "size": 639150858,
+    "details": {
+     "parent_model": "/Users/ollama/.ollama/models/blobs/sha256-06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+     "format": "gguf",
+     "family": "qwen3",
+     "families": [
+      "qwen3"
+     ],
+     "parameter_size": "595.78M",
+     "quantization_level": "Q8_0",
+     "context_length": 32768,
+     "embedding_length": 1024
+    }
+   },
+   "qwen2.5vl:7b": {
+    "digest": "5ced39dfa4bac325dc183dd1e4febaa1c46b3ea28bce48896c8e69c1e79611cc",
+    "size": 5969245856,
+    "details": {
+     "parent_model": "",
+     "format": "gguf",
+     "family": "qwen25vl",
+     "families": [
+      "qwen25vl"
+     ],
+     "parameter_size": "8.3B",
+     "quantization_level": "Q4_K_M",
+     "context_length": 128000,
+     "embedding_length": 3584
+    }
+   },
+   "qwen3:14b": {
+    "digest": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+    "size": 9276198565,
+    "details": {
+     "parent_model": "",
+     "format": "gguf",
+     "family": "qwen3",
+     "families": [
+      "qwen3"
+     ],
+     "parameter_size": "14.8B",
+     "quantization_level": "Q4_K_M",
+     "context_length": 40960,
+     "embedding_length": 5120
+    }
+   }
+  }
+ },
+ "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+ "packages": {
+  "pydantic": "2.13.5",
+  "sqlalchemy": "2.0.54",
+  "openpyxl": "3.1.5",
+  "lancedb": "0.39.0",
+  "ollama": "0.6.2",
+  "httpx": "0.28.1",
+  "jsonschema": "4.26.0",
+  "pytest": "9.1.1"
+ },
+ "platform": "Linux-6.8.0-146-generic-x86_64-with-glibc2.39",
+ "hardware": {
+  "cpu": "Model name:                              AMD Ryzen 9 9950X3D 16-Core Processor",
+  "mem_total": "MemTotal:       31938004 kB",
+  "gpu": "GPU[0]\t\t: VRAM Total Memory (B): 17095983104\nGPU[1]\t\t: VRAM Total Memory (B): 536870912\nGPU[0]\t\t: Card Series: \t\tAMD Radeon RX 9070 XT"
+ },
+ "rust_daemon": {
+  "docketd_binary": "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/app/target/debug/docketd",
+  "built": "2026-12-01 12:25:12.082148050 +0530"
+ }
+}

@@ -51,6 +51,10 @@ class _SpyTable:
     def __init__(self, table, wheres):
         self._t, self._wheres = table, wheres
 
+    @property
+    def schema(self):
+        return self._t.schema
+
     def search(self, *a, **k):
         spy = self
 
@@ -186,8 +190,9 @@ def test_equivalence_with_legacy_incl_scope(migrated_sqlite_engine, tmp_path, ga
                 assert all(vs[c] in allowed for c in b)
 
 
-def test_large_scope_uses_postfilter_and_matches_legacy(migrated_sqlite_engine, tmp_path, gateway, monkeypatch):
-    monkeypatch.setattr(hybrid, "_SCOPE_PREFILTER_MAX", 3)
+def test_large_scope_is_always_a_prefilter_and_matches_legacy(migrated_sqlite_engine, tmp_path, gateway, monkeypatch):
+    # retrieval no longer has a post-filter threshold (`_SCOPE_PREFILTER_MAX` was removed: authorization is always a
+    # prefilter); the scalable path must still return what the legacy path returns for an explicit scope.
     recs = [_rec(f"chk_{i}", f"ev_{i}", f"t{i}") for i in range(30)]
     _insert_metadata(migrated_sqlite_engine, recs)
     writer = LanceIndexWriter(tmp_path / "lancedb")
