@@ -57,6 +57,7 @@ from docket.services.query.citations import (
     CITATION_TAG_PATTERN,
     build_context_block,
     MULTI_DOCUMENT_NOTE,
+    absence_note,
     multi_document_note,
     source_check,
     source_note,
@@ -123,11 +124,16 @@ from docket.infra.evidence.workbook_reader import WorkbookReader
 from docket.infra.parsing.tokens import get_token_counter
 from docket.services.documents import identity_first, kag as kag_graph, reference_resolution, routing
 from docket.services.documents.layer import flag as flag_on
+from docket.infra.retrieval.clauses import ask_clauses, clauses_for_documents, document_markers
+from docket.infra.retrieval.continuity import bridge_boundaries
 from docket.infra.retrieval.hybrid import expand_table_captions, hybrid_search, resolve_explicit_tables
 from docket.infra.retrieval.id_followup import followup_chunk_ids
 from docket.infra.retrieval.resolver import ChunkNotFoundError, EvidenceResolver, ResolvedEvidence
 
 logger = logging.getLogger(__name__)
+
+#: Passages of each ask of a multi-part question (searched alone inside its document) that are guaranteed evidence.
+ASK_RESERVE = 2
 
 # Shown when a question names a file that cannot be searched (M-B2; flag-independent). Names nothing: the same
 # text for a revoked, superseded, pending, unknown or out-of-scope file, so it cannot reveal which one it was.
@@ -1437,7 +1443,7 @@ class QueryService:
                 ranked_chunks = self._hybrid(question, standalone, scope_ids)
                 ranked_chunks = self._ensure_named_coverage(question, standalone, ranked_chunks, signals, boundary)
             else:
-                ranked_chunks = self._identity_search(identity)
+                ranked_chunks = self._identity_search(identity, question)
         party_passages: frozenset[str] = frozenset()
         if self._identity_first_on() and not named_ids and ranked_chunks:
             ranked_chunks, party_passages = self._add_identity_passages(question, ranked_chunks, identity, doc_info)
@@ -1553,6 +1559,8 @@ class QueryService:
                     AbstentionReason.NO_EVIDENCE, "a named file has no retrievable evidence for this question",
                 )
         protected = protected | unified_protected | front_ids
+        # A sentence cut by a chunk boundary is completed from the adjacent chunk (bounded; same chunk ids and labels).
+        resolved = bridge_boundaries(self._engine, resolved)
         grounding_on = self._settings.table_row_grounding
         with phase("prompt_assembly"):
             system, prompt, resolved, dropped = self._fit_prompt(
@@ -1753,14 +1761,35 @@ class QueryService:
         self._multi_question = multi
         self._partial_name = identity.file_names[0] if multi and identity.partial else None
 
-    def _identity_search(self, identity: identity_first.Resolution) -> list:
+    def _identity_search(self, identity: identity_first.Resolution, question: str = "") -> list:
         """Search inside the named documents for the question without their names. With several documents each
         gets its own search, interleaved by rank, so one document cannot crowd out another."""
         if len(identity.groups) == 1:
             return self._hybrid(identity.query, None, list(identity.groups[0]))
         limit = max(self._top_k, 1)
         per_document = [self._hybrid(identity.query, None, list(g), top_k=limit) for g in identity.groups]
-        return identity_first.allocate_evidence(per_document, limit)
+        # Each ask of a multi-part question is also searched on its own inside the document it names (an ask that
+        # names none is searched in every document), and that ask's best passages are guaranteed a slot: the
+        # whole-question ranking is blurred across the asks and can leave one ask's passage below filler.
+        asks = ask_clauses(question or identity.query)
+        reserved: list = []
+        if asks:
+            markers = [
+                document_markers(
+                    name, [b.get("reference", "") for b in identity.basis if str(b.get("document", "")).lower() == name.lower()]
+                ) if name != identity_first.OTHER_DOCUMENTS else set()
+                for name in identity.file_names
+            ]
+            if len(markers) == len(identity.groups):
+                for group, own in zip(identity.groups, clauses_for_documents(asks, markers)):
+                    for ask in own:
+                        for rc in self._hybrid(ask, None, list(group), top_k=ASK_RESERVE):
+                            if all(rc.chunk_id != r.chunk_id for r in reserved):
+                                reserved.append(rc)
+        reserved = reserved[: max(limit // 2, 1)]
+        chosen = identity_first.allocate_evidence(per_document, limit - len(reserved))
+        have = {rc.chunk_id for rc in reserved}
+        return [*reserved, *(rc for rc in chosen if rc.chunk_id not in have)][:limit]
 
     def _identity_passage_ids(self, versions: list[str]) -> dict[str, str]:
         """version id -> party passage chunk id; empty on any failure. `versions` must already be inside the
@@ -2434,6 +2463,8 @@ class QueryService:
             checked_record = None
         if self._multi_question and not validation.is_abstention and not warnings:
             answer += multi_document_note(answer, self._partial_name)
+        elif not validation.is_abstention and not warnings:
+            answer += absence_note(answer)
         result = QueryResult(
             question=question, answer=answer, citations=citations,
             abstained=validation.is_abstention, validation_warnings=warnings,

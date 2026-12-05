@@ -227,9 +227,21 @@ MULTI_DOCUMENT_NOTE = (
 
 _ABSENCE = re.compile(
     r"\b(?:does|do|did) not (?:specify|state|mention|provide|contain|include|give|list|say|show)\b"
-    r"|\bnot (?:specified|stated|mentioned|provided|included|given|listed|available)\b|\bno (?:information|mention|data)\b",
+    r"|\bnot (?:specified|stated|mentioned|provided|included|given|listed|available)\b|\bno (?:information|mention|data)\b"
+    r"|\bnot explicitly\b|\bno [a-z ]{1,40}? (?:is|are|was|were) (?:explicitly )?(?:outlined|specified|stated|mentioned|provided|listed|described)\b",
     re.I,
 )
+
+
+ABSENCE_NOTE = (
+    "Note: where the answer says something is not specified or provided, that describes the passages retrieved "
+    "for this question; it does not establish that the document lacks the information."
+)
+
+
+def absence_note(answer: str) -> str:
+    """The retrieval-limit note alone, for any answer (one document or several) that says something is not shown."""
+    return "\n\n" + ABSENCE_NOTE if _ABSENCE.search(answer) else ""
 
 
 def multi_document_note(answer: str, partial_name: str | None) -> str:
@@ -243,8 +255,5 @@ def multi_document_note(answer: str, partial_name: str | None) -> str:
             "not identified, so they were looked for among the other documents you may search."
         )
     if _ABSENCE.search(answer):
-        lines.append(
-            "Note: where the answer says something is not specified or provided, that describes the passages retrieved "
-            "for this question; it does not establish that the document lacks the information."
-        )
+        lines.append(ABSENCE_NOTE)
     return "\n\n" + "\n".join(lines) if lines else ""
