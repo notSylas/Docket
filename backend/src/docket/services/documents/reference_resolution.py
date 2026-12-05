@@ -208,7 +208,8 @@ def resolve_dates(question: str, docs: Sequence[Doc]) -> Outcome | None:
             return None  # several fit equally well: not an identity
         doc, how = fits[0]
         if not _shares_a_word(question, doc, fronts[doc.key]):
-            return None
+            unmatched.append(ref)  # the date is also another document's, but the question uses none of its words
+            continue
         basis.append({"reference": ref.text, "kind": "date", "document": doc.name, "matched_by": how})
         if doc.key not in keys:
             keys.append(doc.key)
