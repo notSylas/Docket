@@ -191,7 +191,8 @@ class TableQuery:
         self._numeric_contract = numeric_contract
 
     def candidates(
-        self, records: dict[str, dict], retrieved_chunk_ids: list[str], named_version_ids: Iterable[str]
+        self, records: dict[str, dict], retrieved_chunk_ids: list[str], named_version_ids: Iterable[str],
+        question: str = "", allowed: Iterable[str] = (),
     ) -> list[tuple[str, dict, dict]]:
         """Tables holding a retrieved passage, best ranked first; every table
         of a file the question names."""
@@ -207,6 +208,14 @@ class TableQuery:
                 if best is None and version_id not in named:
                     continue
                 found.append((len(rank) if best is None else best, version_id, record, table))
+        numbers = set(re.findall(r"\btable\s+(\d+)\b", question.lower()))
+        if numbers:
+            permitted = set(allowed)
+            for index, (_, version_id, _record, table) in enumerate(found):
+                if version_id in named:  # "Table 6" in the question: the table captioned "Table 6." of a named file leads
+                    printed = set(re.findall(r"\btable\s+(\d+)\b", " ".join(self._context(version_id, table, permitted)).lower()))
+                    if numbers & printed:
+                        found[index] = (-1, version_id, _record, table)
         found.sort(key=lambda item: item[0])
         return [item[1:] for item in found[: self._max_tables]]
 
@@ -243,7 +252,7 @@ class TableQuery:
         name_hints = tuple(name_hints)
         allowed = set(allowed_version_ids)
         records = self._engine.records(allowed)
-        candidates = self.candidates(records, retrieved_chunk_ids, [*named_version_ids, *name_hints])
+        candidates = self.candidates(records, retrieved_chunk_ids, [*named_version_ids, *name_hints], question, allowed)
         if not candidates:
             return TableOutcome("not_applicable")
         record: dict = {"tables_offered": [t["id"] for _, _, t in candidates]}
