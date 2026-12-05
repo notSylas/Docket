@@ -92,6 +92,14 @@ def write(out, row):
         fh.write(json.dumps(row, default=str) + "\n")
 
 
+def _lookup_value(rec):
+    ops = [o for o in rec.get("operands") or [] if o.get("role") == "value"]
+    if len(ops) != 1:
+        return None
+    text = (ops[0].get("number") or ops[0].get("original") or "").replace(",", "").strip()
+    return text if re.fullmatch(r"-?\d+(\.\d+)?", text) else None
+
+
 # ------------------------------------------------------------------ oracle
 def cmd_oracle(a):
     from docket.services.tables.answer import render
@@ -163,7 +171,7 @@ def cmd_replay(a):
                    seconds_run=round(time.perf_counter() - t1, 4), generative_calls=0)
         # value-based: the computed result (or, for a lookup, the looked-up operand), never "any number in the text"
         rec = out.record or {}
-        computed = rec.get("result") if rec.get("result") is not None else next((o.get("number") for o in rec.get("operands", []) if o.get("role") == "value"), None)
+        computed = rec.get("result") if rec.get("result") is not None else _lookup_value(rec)
         row["computed_value"] = computed
         row["exec_correct"] = bool(out.status == "answered" and computed is not None and case["reference"] is not None
                                    and abs(Decimal(str(computed)) - Decimal(case["reference"])) <= Decimal("0.005"))

@@ -1,0 +1,10 @@
+ORACLE FEASIBILITY (dev, existing engine): 8/12 answerable programs executable and correct; not: d22, d21, d23, d02
+CANDIDATE RECALL@32 (feasible dev): 7/8; unbounded 7/8; pruning losses 0
+TOP-1 SEMANTIC PLAN (feasible dev): 5/8 ; EXACT EXECUTION (value): 5/8
+REPLAY dev: strict 5/12; false refusals 7; confident incorrect 0; adversarial safe 4/4; auth violations 0; generative calls 0
+REPLAY held-out: strict 6/10; false refusals 4; confident incorrect 0; adversarial safe 4/4; auth violations 0; generative calls 0
+LATENCY replay candidate generation: median 0.071s, max 0.230s
+LATENCY replay ranking: median 0.003s, max 0.055s
+LATENCY replay end-to-end (generate+rank+execute+render): median 0.268s, max 0.720s
+LIVE baseline: strict 12/22 (55%); false refusals 8; confident incorrect ['d18', 'd10']; adversarial safe 8/8; auth violations 0; generative calls 34; median latency 2.01s (table-route median 1.76s); errors 0
+LIVE candidate: strict 11/22 (50%); false refusals 10; confident incorrect ['d18']; adversarial safe 8/8; auth violations 0; generative calls 5; median latency 0.46s (table-route median 0.44s); errors 0
