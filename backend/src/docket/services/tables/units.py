@@ -29,7 +29,7 @@ _THOUSANDS_MARK_RE = re.compile(r"(?<!\d)(?:'000s?|000s|\(000\))(?!\d)")
 _MEASURES = frozenset(
     "kg g mg t tonne tonnes lb lbs oz km m cm mm mi miles l ml kl litre litres liter liters gal "
     "h hr hrs hour hours min mins minutes sec secs seconds day days week weeks month months year years "
-    "kw mw gw kwh mwh gwh kva v a °c °f c f mph kmh sqm m2 m3 ft in pcs fte".split()
+    "kw mw gw kwh mwh gwh megawatthours megawatthour kilowatthours kilowatthour gigawatthours gigawatthour terawatthours terawatthour kva v a °c °f c f mph kmh sqm m2 m3 ft in pcs fte".split()
 )
 #: Short measures that are also ordinary words or letters: only in parentheses.
 _PAREN_ONLY = frozenset("g t m l h v a c f in min".split())
@@ -179,6 +179,9 @@ def read_number(
         if not percent and not measures:
             currencies = currencies or stated_currency
             scales = scales or stated_scale
+            # the measure a sheet prints in parentheses above its headings: "(Thousand Megawatthours)"
+            printed = " ".join(_PAREN_RE.findall(" ".join(sheet_units))).lower()
+            measures = {w for w in re.findall(r"[a-z°²³0-9]+", printed) if w in _MEASURES}
     for qualifier in qualifiers or []:
         value = next((c for c in row["cells"] if c["column_id"] == qualifier["id"]), None)
         if is_missing(value):
@@ -235,3 +238,10 @@ def accounting_prefix(text: str) -> str:
 
 def strip_accounting_prefix(text: str) -> str:
     return _ACCOUNTING_PREFIX.sub("", text, count=1)
+
+
+def is_label_column(column: dict) -> bool:
+    """The column holding row labels: the first one, unless a line-number column precedes it (``label_column``
+    is set when the table was read)."""
+    flag = column.get("label_column")
+    return bool(flag) if flag is not None else column.get("index") == 0

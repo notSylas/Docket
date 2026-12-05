@@ -129,6 +129,51 @@ def repair_bare_citations(answer: str, resolved_chunks: list[ResolvedEvidence]) 
     return answer
 
 
+# ---------------------------------------------------------------- deterministic citation compilation
+
+_SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9*#\-])|\n+")
+_WORD = re.compile(r"[A-Za-z][A-Za-z'-]{3,}")
+_STOP = frozenset("this that with from have were which their there about what when also than into been such".split())
+_MIN_SHARE = 0.5
+
+
+def _claim_numbers(text: str) -> set[str]:
+    return {m.group(0).replace(",", "").rstrip(".") for m in re.finditer(r"(?<![\w.,])\d[\d,]*(?:\.\d+)?(?![\w])", text)}
+
+
+def compile_citations(answer: str, resolved: list[ResolvedEvidence]) -> tuple[str, list[str]]:
+    """Make the answer's attributions come from the application, not the model.
+
+    A bracketed tag that is not the label of a chunk that was in the prompt is removed (a mangled or invented
+    filename or chunk id never reaches the user). When no real tag is left, each sentence that states something
+    is attributed to the one supplied chunk that holds ALL of its figures and most of its content words; a sentence
+    no chunk supports stays uncited, so the answer is refused rather than regenerated. Returns ``(answer, removed)``.
+    """
+    valid = {c.citation_label for c in resolved}
+    removed = sorted({t for t in CITATION_TAG_RE.findall(answer) if t not in valid})
+    for tag in removed:
+        answer = answer.replace(tag, "")
+    answer = re.sub(r"[ \t]+([.,;:])", r"\1", re.sub(r"[ \t]{2,}", " ", answer))
+    if any(label in answer for label in valid) or answer.strip() == ABSTENTION_PHRASE or not answer.strip():
+        return answer, removed
+    pieces = []
+    for sentence in _SENTENCE.split(answer):
+        stripped = sentence.strip()
+        words = {w.casefold() for w in _WORD.findall(stripped)} - _STOP
+        numbers = _claim_numbers(stripped)
+        best, best_share = None, 0.0
+        if stripped and (numbers or len(words) >= 3):
+            for chunk in resolved:
+                text = chunk.text.replace(",", "")
+                if numbers and not all(n in text for n in numbers):
+                    continue
+                share = len([w for w in words if w in text.casefold()]) / max(len(words), 1)
+                if share > best_share:
+                    best, best_share = chunk, share
+        pieces.append(f"{stripped} {best.citation_label}" if best is not None and best_share >= _MIN_SHARE else stripped)
+    return "\n".join(pieces), removed
+
+
 # ---------------------------------------------------------------- source check (flag explicit_source_resolution)
 
 _NUMBER = re.compile(r"(?<![\w.,])\d[\d,]*(?:\.\d+)?(?![\w])")

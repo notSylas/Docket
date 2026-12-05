@@ -98,7 +98,7 @@ class Settings(BaseSettings):
     # also keep the section, clause and table structure of files read from now
     # on, as separate files in the evidence store. Off by default; chunks,
     # citations and the database are the same either way.
-    structured_evidence: bool = False
+    structured_evidence: bool = True
     # Copy the PDF table rows a question names to the end of the context, say so
     # when such a row was read badly, and check the answer's numbers against it
     # (env DOCKET_TABLE_ROW_GROUNDING=0 disables). Query time only: stored
@@ -107,14 +107,14 @@ class Settings(BaseSettings):
     # Experimental, off: a bare calendar year in a question names a table row only when the question also refers
     # to a table. Off, any year found in a PDF table cell names that row (so a prose question that merely dates
     # its fact can be answered with "could not give a reliable answer from this table").
-    table_row_years_need_table: bool = False
+    table_row_years_need_table: bool = True
     # Experimental, off (env DOCKET_PDF_TABLE_CAPTION_CONTEXT=true): the printed caption of the only table in a
     # section ("TABLE I-A. Selected Indicators ...") is stored as the unit's index context, so the words of the
     # caption match and embed with the table's rows. Chunk text, citations and table cells are unchanged. Applies
     # when a PDF is read; documents already indexed are never re-read for it. At question time the same flag also
     # brings in the table-row chunks of the unit whose caption-only chunk was retrieved, when the question names that
     # table (at most 3 per caption, same version, ids unchanged).
-    pdf_table_caption_context: bool = False
+    pdf_table_caption_context: bool = True
     # Reuse the parsed units/chunks/vectors of an identical READY file
     # instead of parsing it again (DOCKET_REUSE_DUPLICATE_CONTENT=false disables).
     reuse_duplicate_content: bool = True
@@ -182,7 +182,7 @@ class Settings(BaseSettings):
     # to questions that meet the frozen eligibility rules (`docket.services.query.adaptive`) are generated with
     # thinking off; every other question keeps `answer_think`. Also appends one no-quoting sentence to the system
     # prompt and warns (never rewrites) about quoted text absent from the cited passages. Off = unchanged.
-    adaptive_thinking_enabled: bool = False
+    adaptive_thinking_enabled: bool = True
     # Follow-up query rewrite (Upgrade doc 05 section 5): with history on the
     # fast path, one local-model call turns the latest question into a
     # standalone search query; retrieval then fuses the original and the
@@ -290,6 +290,9 @@ class Settings(BaseSettings):
     # DOCKET_BARE_CITATION_REPAIR=0 disables). Exact-label only; see
     # citations.repair_bare_citations.
     bare_citation_repair: bool = True
+    # Citations are compiled by the application (unknown tags removed, unattributed sentences matched to the
+    # supplied evidence) instead of asking the model for the whole answer again.
+    deterministic_citations: bool = True
 
     # Deterministic compute stage in the fast path (Upgrade doc 05 section 8
     # candidate move; env DOCKET_COMPUTE_STAGE_ENABLED). When on and the
@@ -308,7 +311,7 @@ class Settings(BaseSettings):
     # structured evidence (see `structured_evidence`), a model proposes one
     # typed operation, code checks and runs it, and the answer is built from the
     # result. Off (default) = the question path is unchanged.
-    table_query_enabled: bool = False
+    table_query_enabled: bool = True
     table_query_model: str | None = None  # None = the generation model
     table_query_num_predict: int = 384
     table_query_max_tables: int = 6
@@ -331,7 +334,7 @@ class Settings(BaseSettings):
     # clause evidence, deterministic table operations, or multi-document comparison), required evidence is checked
     # with at most one targeted retrieval retry, and the decision is recorded in `QueryResult.unified`. It does not
     # change `claim_verification_shadow` or `claim_verification_semantic`, and does not widen scope. Off = unchanged.
-    unified_engine_enabled: bool = False
+    unified_engine_enabled: bool = True
 
     # EXPERIMENTAL, DEFAULT OFF (env DOCKET_EXPLICIT_SOURCE_RESOLUTION=true). A question that explicitly names its
     # source is held to it: (1) a document named by the words of its file name ("the NCCoE consortium CRADA template")
@@ -340,7 +343,7 @@ class Settings(BaseSettings):
     # allowed scope to the evidence unit whose caption or heading carries it, and that unit's caption, table-row and
     # footnote chunks are searched even when the caption is not in the global top-k. Identical identifiers in different
     # documents are ambiguous and add nothing. An unresolved name is never treated as proof that nothing exists.
-    explicit_source_resolution: bool = False
+    explicit_source_resolution: bool = True
 
     # EXPERIMENTAL, DEFAULT OFF (env DOCKET_SPREADSHEET_RECOVERY_ENABLED=true; table routing only has an effect
     # together with `unified_engine_enabled` and `table_query_enabled`). Spreadsheet recovery: (1) a question that names
@@ -349,7 +352,7 @@ class Settings(BaseSettings):
     # rows; (2) min/max answers also name the row by its description column (a place, a name) when the table has
     # exactly one; (3) a superlative that names a measure ("deepest", "longest") counts as a highest/lowest request in
     # the plan check. Nothing else changes: every table refusal stays. Off = unchanged.
-    spreadsheet_recovery_enabled: bool = False
+    spreadsheet_recovery_enabled: bool = True
 
     # EXPERIMENTAL, DEFAULT OFF (env DOCKET_COVERAGE_GUARD_ENABLED=true; only has an effect together with
     # `unified_engine_enabled`). E6.2 required-evidence coverage guard: when a question asks for known facts (term,

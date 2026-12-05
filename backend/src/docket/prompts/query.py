@@ -293,6 +293,8 @@ Rules:
 - Copy column names exactly as listed, whole (every part before and after " / "); never shorten one or invent one.
 - Copy filter values from the question. A row label that is listed as "Section / Label" is written with its \
 Section when the question names that section's period or heading.
+- A filter selects rows by a label or value written in the question. When the table's column headings are periods \
+(months, years), the period asked for is a column named in "columns", not a filter. Never filter on a number copied from the table.
 - A filter "op" is one of: eq, ne, gt, gte, lt, lte, in.
 - For a sum, average, min, max, count or filter over SEVERAL named rows (for example three months, or several \
 names), use one filter {"column": "<name>", "op": "in", "values": ["<row 1>", "<row 2>", ...]} listing every \

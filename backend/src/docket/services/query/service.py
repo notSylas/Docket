@@ -62,6 +62,7 @@ from docket.services.query.citations import (
     multi_document_note,
     source_check,
     source_note,
+    compile_citations,
     repair_bare_citations,
     validate_citations,
 )
@@ -2408,11 +2409,14 @@ class QueryService:
 
         if self._settings.bare_citation_repair:
             answer = repair_bare_citations(answer, resolved)
+        compiled = self._settings.deterministic_citations
+        if compiled:
+            answer, _removed = compile_citations(answer, resolved)  # attribution is built here, never regenerated
         validation = validate_citations(answer, resolved)
         invalid = bool(answer.strip()) and not validation.is_abstention and (
             validation.uncited or bool(validation.unknown_citations)
         )
-        if invalid and resolved and allow_citation_retry:
+        if invalid and resolved and allow_citation_retry and not compiled:
             with phase("generation"):
                 answer = self._gateway.generate(
                     system=retry_system,

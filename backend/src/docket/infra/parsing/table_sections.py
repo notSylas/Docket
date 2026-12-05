@@ -41,6 +41,31 @@ def _is_section_label(row: dict) -> str | None:
     return text
 
 
+def _is_block_heading(row: dict, line_numbered: bool) -> str | None:
+    """A line-numbered table prints each block's heading alone in the first column, without a colon ("Percent
+    change from preceding period in chained (2017) dollars ..."): text of several words, nothing else on the row."""
+    filled = _filled(row)
+    if not line_numbered or len(filled) != 1 or filled[0]["column"] != 0:
+        return None
+    text = _text(filled[0])
+    if len(text.split()) < 3 or derive_value(text) is not None:
+        return None
+    return text
+
+
+def _line_numbered(table: dict) -> bool:
+    """The first column holds line numbers: 1, 2, 3 ... counted up by one, on at least three rows."""
+    numbers = []
+    for row in table["rows"]:
+        first = next((_text(c) for c in row["cells"] if c["column"] == 0), "")
+        if first.isdigit():
+            numbers.append(int(first))
+    return (
+        len(numbers) >= 3 and numbers[0] <= 2 and all(b == a + 1 for a, b in zip(numbers, numbers[1:]))
+        and len(table["columns"]) >= 3
+    )
+
+
 def _is_subheading(row: dict, width: int) -> str | None:
     """The repeated text, when every value column (1..width-1) carries it and nothing else is there."""
     values = [c for c in _filled(row) if c["column"] != 0]
@@ -69,12 +94,16 @@ def apply_sections(table: dict) -> dict[str, int]:
     width = len(columns)
     if table.get("header_basis") != "parser_column_header" or width < 2:
         return found
+    line_numbered = _line_numbered(table)
+    if line_numbered:
+        table["columns"][1]["label_column"] = True
+        table["columns"][0]["label_column"] = False
     section: dict | None = None
     block = 0
     block_columns: dict[int, int] = {0: 0}  # original column index -> column index in the current block
     for row in table["rows"]:
         parser_row = row["locator"].get("parser_row")
-        label = _is_section_label(row)
+        label = _is_section_label(row) or _is_block_heading(row, line_numbered)
         if label is not None:
             row["role"] = "section"
             section = {"label": label, "row": parser_row}

@@ -38,7 +38,7 @@ from docket.services.tables.plan import (
     Aggregate, Count, Filter, Lookup, Pairwise, Plan, Select, parse_plan,
 )
 from docket.services.tables.units import (
-    Number, Unit, accounting_prefix, cell_text, common_unit, describe_row, fold, is_missing, parse_amount,
+    Number, Unit, accounting_prefix, cell_text, common_unit, describe_row, fold, is_label_column, is_missing, parse_amount,
     read_number, strip_accounting_prefix, unit_columns,
 )
 from docket.infra.parsing.values import derive_value
@@ -125,6 +125,9 @@ class _Context:
             c for c in self.table["columns"]
             if wanted in (fold(c["name"]), fold((c["header_path"] or [None])[-1]))
         ]
+        exact = [c for c in found if fold(c["name"]) == wanted]
+        if len(exact) == 1:
+            return exact[0]  # the whole name beats a column that only ends with it
         if not found:
             raise Refusal("unknown_column", f"the table has no column {name!r}")
         if len(found) > 1:
@@ -183,7 +186,7 @@ def _same_value(ctx: _Context, column: dict, row: dict, cell: dict, wanted: str)
             return True
     parents = (row.get("context") or {}).get("path")
     if (
-        parents and column["index"] == 0 and " / " in wanted and cell.get("value_type", "text") in ("text", "number")
+        parents and is_label_column(column) and " / " in wanted and cell.get("value_type", "text") in ("text", "number")
         and _path_key([*parents, held]) == _path_key([wanted])
     ):
         return True  # a row named with its parent: "Parent: / Label" (a year label under "Annual Totals" is a number)
@@ -334,10 +337,19 @@ class TableEngine:
         with self._session_factory() as session:
             chunks = load_chunks(session, version_id)
         lines: list[str] = []
-        for chunk in chunks:
+        first = None
+        for position, chunk in enumerate(chunks):
             if chunk.chunk_id in wanted:
                 lines += [c for c in chunk.locator.get("context") or [] if isinstance(c, str)]
-        return tuple(dict.fromkeys(lines))[:12]
+                first = position if first is None else min(first, position)
+        # the printed title and headings sit in the short text passages just before the table's own passages
+        above: list[str] = []
+        for chunk in reversed(chunks[max(0, (first or 0) - 4): first or 0]):
+            text = " ".join(chunk.text.split())
+            if text.startswith("|") or len(text) > 300:
+                break
+            above.insert(0, text.lstrip("# ").strip())
+        return tuple(dict.fromkeys([*above, *lines]))[:12]
 
     def execute(
         self, plan: Plan | dict | str, allowed_version_ids: Iterable[str], *,

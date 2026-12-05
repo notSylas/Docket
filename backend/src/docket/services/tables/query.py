@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
@@ -31,7 +32,7 @@ from docket.services.tables.engine import TableEngine
 from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import Aggregate, Pairwise, parse_plan, plan_filters
 from docket.services.tables.question import check_only_table, check_plan, check_result, normalize_plan
-from docket.services.tables.units import cell_text, parse_amount
+from docket.services.tables.units import cell_text, is_label_column, parse_amount
 
 logger = logging.getLogger(__name__)
 
@@ -59,7 +60,7 @@ def _with_parent(row: dict, cell: dict, column: dict) -> str:
     """A row label with the section it sits under ("Parent: / Label"); any other value as it is."""
     text = cell_text(cell)
     parents = (row.get("context") or {}).get("path")
-    if parents and column["index"] == 0 and text.strip():
+    if parents and is_label_column(column) and text.strip():
         return " / ".join([*parents, text])
     return text
 
@@ -78,7 +79,36 @@ def _units_line(table: dict) -> str | None:
     return "; ".join(dict.fromkeys(texts))[:200] or None
 
 
-def describe(alias: str, record: dict, table: dict) -> str:
+def _grouped(table: dict, column: dict, distinct: list[str], question: str = "") -> tuple[list[str], str] | None:
+    """The row labels of a table whose sections have long headings, each heading stated once; None when the
+    sections are short enough to repeat in every row."""
+    sections: dict[str, list[str]] = {}
+    for row in table["rows"]:
+        path = (row.get("context") or {}).get("path") or []
+        cell = next((c for c in row["cells"] if c["column_id"] == column["id"]), None)
+        text = cell_text(cell).strip() if cell else ""
+        if text and row.get("role") not in ("section", "subheading"):
+            sections.setdefault(" / ".join(path), []).append(text)
+    named = [k for k in sections if k]
+    if len(named) < 1 or max((len(k) for k in named), default=0) < 60:
+        return None
+    asked = set(re.findall(r"[a-z0-9]+", question.lower()))
+
+    def overlap(heading: str) -> float:  # the section whose heading best matches the question's words comes first
+        words = set(re.findall(r"[a-z0-9]+", heading.lower()))
+        return (len(asked & words) - 0.5 * len(words - asked)) if words else 0.0
+
+    ordered = dict(sorted(sections.items(), key=lambda kv: -overlap(kv[0])))
+    example = next(f"{k} / {v[0]}" for k, v in ordered.items() if k)
+    example = " ".join(example.split())
+    out = []
+    for heading, labels in ordered.items():
+        head = f'section "{" ".join(heading.split())}"' if heading else "no section"
+        out.append(f"    {head}: " + ", ".join(f'"{" ".join(x.split())}"' for x in dict.fromkeys(labels)))
+    return out, example
+
+
+def describe(alias: str, record: dict, table: dict, question: str = "") -> str:
     """What the planner is shown of one table: exact names (never shortened, so they can be copied), the row
     labels of a sectioned table in full, a few values, no totals."""
     sheet = f', sheet "{table["sheet"]}"' if table.get("sheet") else ""
@@ -95,9 +125,18 @@ def describe(alias: str, record: dict, table: dict) -> str:
         ]
         distinct = list(dict.fromkeys(v for v in values if v.strip()))
         words = [v for v in distinct if parse_amount(v) is None]
-        labels = nested and column["index"] == 0
-        limit = 120 if labels else _MAX_TEXT  # a "Parent / Label" name is kept whole
+        labels = nested and is_label_column(column)
+        if column.get("label_column") is False:  # a line-number column: numbers that count rows, not a name to filter on
+            lines.append(f'  column "{" ".join(str(column["name"]).split())}": line numbers 1, 2, 3 ...; never use them in a filter')
+            continue
+        limit = 260 if labels else _MAX_TEXT  # a "Parent / Label" name is kept whole
         line = f'  column "{" ".join(str(column["name"]).split())}"'
+        groups = _grouped(table, column, distinct, question) if labels and words and len(words) == len(distinct) <= _MAX_LABELS else None
+        if groups:
+            lines.append(line + ": row names, grouped under the section heading they sit below")
+            lines += groups[0]
+            lines.append(f'    a row inside a section is named with its whole heading, " / ", then its label, e.g. "{groups[1]}"')
+            continue
         if words and len(words) == len(distinct) <= (_MAX_LABELS if labels else _MAX_VALUES):
             line += ": values " + ", ".join(f'"{_short(v, limit)}"' for v in distinct)
         else:
@@ -111,6 +150,30 @@ def describe(alias: str, record: dict, table: dict) -> str:
     if nested:
         lines.append('  a row listed as "Parent / Label" is the row Label under the section Parent; name it that way')
     return "\n".join(lines)
+
+
+def _plan_schema(tables: int) -> dict:
+    flt = {
+        "type": "object",
+        "properties": {
+            "column": {"type": "string"}, "op": {"enum": ["eq", "ne", "gt", "gte", "lt", "lte", "in"]},
+            "value": {"type": "string"}, "values": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["column", "op"],
+    }
+    filters = {"type": "array", "items": flt}
+    side = {"type": "object", "properties": {"filters": filters, "column": {"type": "string"}}, "required": ["column"]}
+    return {
+        "type": "object",
+        "properties": {
+            "operation": {"enum": ["lookup", "filter", "sum", "average", "min", "max", "count",
+                                   "difference", "compare", "none"]},
+            "table": {"enum": [f"T{n}" for n in range(1, max(tables, 1) + 1)]},
+            "filters": filters, "columns": {"type": "array", "items": {"type": "string"}},
+            "column": {"type": "string"}, "left": side, "right": side,
+        },
+        "required": ["operation"],
+    }
 
 
 class TableQuery:
@@ -150,11 +213,20 @@ class TableQuery:
     def _plan_call(self, question: str, candidates: list[tuple[str, dict, dict]]) -> str:
         options: dict = {
             "options": {"temperature": 0.0, "num_predict": self._num_predict},
-            "think": False, "format": "json",
+            "think": False,
+            # the operation, the table label and the filter operator can only be ones that exist (Ollama enforces it)
+            "format": _plan_schema(len(candidates)),
         }
         if self._model:
             options["model"] = self._model
-        described = [describe(f"T{n}", record, table) for n, (_, record, table) in enumerate(candidates, 1)]
+        described = []
+        for n, (version_id, record, table) in enumerate(candidates, 1):
+            text = describe(f"T{n}", record, table, question)
+            caption = [c for c in self._context(version_id, table, {version_id}) if c.strip()][:3]
+            if caption:  # the printed title and headings above the table ("Table 6. Real ... Percent Change ...")
+                head, _, rest = text.partition("\n")
+                text = "\n".join([head, "  printed above the table: " + " | ".join(_short(c, 200) for c in caption), rest])
+            described.append(text)
         return self._gateway.generate(
             system=TABLE_PLAN_SYSTEM_PROMPT, prompt=table_plan_prompt(question, described), **options
         ) or ""
@@ -207,7 +279,8 @@ class TableQuery:
             document = table_record["identity"]["file_name"]
             check_plan(plan, question, table_record, table, wide_superlatives=self._wide_superlatives,
                        context=self._context(chosen[0], table, allowed))
-            check_only_table(plan, question, chosen, records, frozenset(name_hints))
+            check_only_table(plan, question, chosen, records, frozenset(name_hints),
+                             captions=lambda v, t: self._context(v, t, allowed))
             result = self._engine.execute(plan, allowed, records=records)
             check_result(result, question, table_record, table)
         except Refusal as refusal:
