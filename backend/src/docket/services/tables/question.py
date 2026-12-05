@@ -33,6 +33,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from docket.services.tables.entities import check_entity_plan, check_entity_result
 from docket.services.tables.engine import OperationResult
 from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import Plan, plan_columns, plan_filters
@@ -269,6 +270,7 @@ def _temporal_found(token: str, month: str, headers: str, filters_text: str, nam
 
 def check_plan(plan: Plan, question: str, record: dict, table: dict, *, wide_superlatives: bool = False) -> None:
     """Before execution: `Refusal("plan_mismatch" | "unsupported")`."""
+    check_entity_plan(question, table, plan_filters(plan))  # Independent of selected row IDs.
     asked = fold(question)
     asked_words = _words(question)
     operation = plan.operation
@@ -353,6 +355,7 @@ def check_plan(plan: Plan, question: str, record: dict, table: dict, *, wide_sup
 def check_result(result: OperationResult, question: str, record: dict, table: dict) -> None:
     """After execution: nothing the question names was left out, and any
     currency it names is the result's."""
+    check_entity_result(question, table, result.row_ids)
     asked = fold(question)
     stated = {code for word, code in _CURRENCY_WORDS.items()
               if (word in asked if not word.isalpha() else _contains(asked, word))}

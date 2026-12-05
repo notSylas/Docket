@@ -32,6 +32,7 @@ from docket.core.db.models import EvidenceVersion
 from docket.services.structure.passages import load_chunks
 from docket.services.structure.reader import StructureReader
 from docket.services.tables import integrity
+from docket.infra.retrieval.authorization import restrict_versions
 from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import (
     Aggregate, Count, Filter, Lookup, Pairwise, Plan, Select, parse_plan,
@@ -309,7 +310,7 @@ class TableEngine:
 
     def records(self, allowed_version_ids: Iterable[str]) -> dict[str, dict]:
         """``version id -> record`` for the in-scope versions that have tables."""
-        allowed = set(allowed_version_ids)
+        allowed = set(restrict_versions(allowed_version_ids))
         found = {}
         for version_id in sorted(allowed):
             record = self._reader.record(version_id, allowed)
@@ -325,7 +326,7 @@ class TableEngine:
         ``records`` may pass what `records` returned for the same scope."""
         if isinstance(plan, (str, dict)):
             plan = parse_plan(plan)
-        allowed = set(allowed_version_ids)
+        allowed = set(restrict_versions(allowed_version_ids))
         records = self.records(allowed) if records is None else records
         found = [
             (version_id, record, table)
@@ -335,6 +336,11 @@ class TableEngine:
         if len(found) != 1:
             raise Refusal("unknown_table", "the table is not among the documents that may be searched")
         version_id, record, table = found[0]
+        fresh = self._reader.record(version_id, allowed)
+        if fresh is None:
+            raise Refusal("unauthorized", "the selected document version is no longer available")
+        if not any(t["id"] == plan.table for t in fresh["tables"]):
+            raise Refusal("unknown_table", "the selected table is no longer available")
         if record["kind"] == "document" and not record["identity"]["file_name"].lower().endswith(".pdf"):
             raise Refusal("unsupported", "calculations over tables in this file type are not supported")
         with self._session_factory() as session:

@@ -51,6 +51,7 @@ from docket.core.db.models import (
     SourceStatus,
     VersionStatus,
 )
+from docket.infra.retrieval.authorization import restrict_versions
 from docket.infra.evidence.originals import read_original_bytes
 from docket.infra.evidence.store import ContentAddressedStore, ObjectNotFoundError
 from docket.infra.parsing.xlsx_context import sheet_scope_lines
@@ -421,6 +422,7 @@ class WorkbookReader:
     def _pin(self, chunk_id: str) -> _Pinned:
         if not isinstance(chunk_id, str) or not chunk_id:
             raise WorkbookReadError("chunk_id is required (use one returned by search_knowledge)")
+        boundary = restrict_versions(self._boundary_provider() if self._boundary_provider else None)
         with self._session_factory() as session:
             row = session.execute(
                 select(Chunk, Source, EvidenceVersion, EvidenceUnit)
@@ -428,6 +430,7 @@ class WorkbookReader:
                 .join(EvidenceVersion, Chunk.evidence_version_id == EvidenceVersion.id)
                 .join(EvidenceUnit, Chunk.evidence_unit_id == EvidenceUnit.id)
                 .where(Chunk.id == chunk_id)
+                .where(True if boundary is None else Chunk.evidence_version_id.in_(boundary))
                 .where(Source.status == SourceStatus.ACTIVE)
                 .where(EvidenceVersion.status.in_(KEYWORD_SERVABLE))
             ).first()

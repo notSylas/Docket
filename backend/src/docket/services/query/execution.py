@@ -124,7 +124,7 @@ def spans(evidence, question, limit=32):
 
 
 def run(service, question, mode=None, history=None, scope=None):
-    from docket.services.query.service import QueryResult, Citation
+    from docket.services.query.simplified_candidate import QueryResult, Citation
     from docket.prompts.shared import ABSTENTION_PHRASE
 
     boundary = resolve(service._engine, scope) if scope is not None else None

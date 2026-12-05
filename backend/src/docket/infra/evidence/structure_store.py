@@ -15,6 +15,7 @@ import re
 import uuid
 from pathlib import Path
 
+from docket.infra.retrieval.authorization import permits
 from docket.infra.evidence.store import ContentAddressedStore
 
 STRUCTURE_DIR = "structure"
@@ -47,6 +48,8 @@ def save_structure(store: ContentAddressedStore, record: dict) -> Path:
 
 def load_structure(store: ContentAddressedStore, evidence_version_id: str, schema_version: int) -> dict | None:
     """The stored record, or ``None`` when there is none or it cannot be read."""
+    if not permits(evidence_version_id):
+        return None
     try:
         path = structure_path(store, evidence_version_id, schema_version)
         record = json.loads(path.read_text(encoding="utf-8"))

@@ -13,6 +13,8 @@ parts."
 
 from __future__ import annotations
 
+from docket.infra.retrieval.authorization import restrict_versions
+
 import json
 import re
 from dataclasses import dataclass, field
@@ -248,6 +250,8 @@ class EvidenceResolver:
         if not chunk_ids:
             return []
 
+        allowed = restrict_versions(None)
+
         def load(ids: list[str]):
             with self._session_factory() as session:
                 return session.execute(
@@ -256,6 +260,7 @@ class EvidenceResolver:
                     .join(EvidenceVersion, Chunk.evidence_version_id == EvidenceVersion.id)
                     .join(EvidenceUnit, Chunk.evidence_unit_id == EvidenceUnit.id)
                     .where(Chunk.id.in_(ids))
+                    .where(True if allowed is None else Chunk.evidence_version_id.in_(allowed))
                     .where(Source.status == SourceStatus.ACTIVE)
                     .where(EvidenceVersion.status.in_(KEYWORD_SERVABLE))
                 ).all()

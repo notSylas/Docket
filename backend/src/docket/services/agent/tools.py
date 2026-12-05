@@ -39,6 +39,7 @@ from docket.prompts.agent import (
 from docket.services.agent.calculator import safe_calculate
 from docket.services.query.timing import timed_phase
 from docket.infra.retrieval.hybrid import hybrid_search
+from docket.infra.retrieval.authorization import evidence_scope
 from docket.infra.retrieval.resolver import ChunkNotFoundError, EvidenceResolver
 
 
@@ -136,8 +137,10 @@ def make_read_evidence_tool(
     @timed_phase("resolve_evidence")
     def read_evidence(chunk_id: str) -> str:
         """Model-facing description lives in `docket.prompts.agent.READ_EVIDENCE_DESCRIPTION`."""
+        boundary = boundary_provider() if boundary_provider else None
         try:
-            resolved = resolver.resolve(chunk_id)
+            with evidence_scope(boundary):
+                resolved = resolver.resolve(chunk_id)
         except ChunkNotFoundError:
             return json.dumps({"error": f"chunk not found: {chunk_id}"})
         boundary = boundary_provider() if boundary_provider else None

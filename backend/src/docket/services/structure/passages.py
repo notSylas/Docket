@@ -9,6 +9,8 @@ never filled in by guessing.
 
 from __future__ import annotations
 
+from docket.infra.retrieval.authorization import permits
+
 import html
 import json
 import re
@@ -40,6 +42,8 @@ class StoredChunk:
 
 
 def load_chunks(session: Session, evidence_version_id: str) -> list[StoredChunk]:
+    if not permits(evidence_version_id):
+        return []
     rows = session.execute(
         select(Chunk.id, Chunk.ordinal, Chunk.text, EvidenceUnit.locator_json)
         .join(EvidenceUnit, Chunk.evidence_unit_id == EvidenceUnit.id)

@@ -191,6 +191,11 @@ def test_unreliable_data_is_a_stated_limitation_with_no_model_answer(fx):
 def test_a_doubtful_plan_falls_back_to_the_ordinary_answer(fx, question, proposed, code):
     fx.gw.plan = proposed
     result = ask(fx, question)
+    if "order O-9999" in question:
+        assert result.table_query["status"] == "limitation"
+        assert result.table_query["refusal"]["code"] == "entity_unresolved"
+        assert len(fx.gw.generate_calls) == 1
+        return
     assert result.table_query["status"] == "fallback", result.table_query
     assert result.table_query["refusal"]["code"] == code
     assert "result" not in result.table_query and "Computed by Docket" not in result.answer
@@ -350,9 +355,8 @@ def test_a_lookup_that_matches_no_row_is_not_answered_from_text_when_recovering(
     fx.gw.plan = plan("lookup", filters=[f("Order", "O-9999")], columns=["Amount (GBP)"])
     result = ask(fx, "What is the Amount (GBP) of order O-9999?", spreadsheet_recovery_enabled=True)
     assert result.abstained and result.table_query["status"] == "limitation" and not result.citations
-    assert result.table_query["refusal_before"]["code"] == "no_matching_row"
-    assert result.table_query["refusal_before"]["table_complete"] is True  # every row was read: absence may be stated
-    assert "no row matching" in result.answer and "O-9999" in result.answer
+    assert result.table_query["refusal"]["code"] == "entity_unresolved"
+    assert "does not establish" in result.answer and "has no row" not in result.answer
     assert len(fx.gw.generate_calls) == 1  # the ordinary text path was not asked
 
 
@@ -366,8 +370,8 @@ def test_absence_is_not_claimed_when_the_table_may_be_incomplete(fx, monkeypatch
     monkeypatch.setattr(TableEngine, "_require_whole_table", unreliable)
     fx.gw.plan = plan("lookup", filters=[f("Order", "O-9999")], columns=["Amount (GBP)"])
     result = ask(fx, "What is the Amount (GBP) of order O-9999?", spreadsheet_recovery_enabled=True)
-    assert result.abstained and result.table_query["refusal_before"]["table_complete"] is False
-    assert "no figure can be given reliably" in result.answer and "has no row" not in result.answer
+    assert result.abstained and result.table_query["refusal"]["code"] == "entity_unresolved"
+    assert "does not establish" in result.answer and "has no row" not in result.answer
     assert "no row matching" not in result.answer and len(fx.gw.generate_calls) == 1
 
 
@@ -380,18 +384,18 @@ def test_terminal_integrity_refusals_stay_terminal_when_recovering(fx):
     assert result.abstained and len(fx.gw.generate_calls) == 1
 
 
-def test_a_lookup_that_matches_no_row_falls_back_as_before_without_recovery(fx):
+def test_an_unbound_entity_is_terminal_even_without_recovery(fx):
     fx.gw.plan = plan("lookup", filters=[f("Order", "O-9999")], columns=["Amount (GBP)"])
     result = ask(fx, "What is the Amount (GBP) of order O-9999?")
-    assert result.table_query["status"] == "fallback" and result.table_query["refusal"]["code"] == "no_matching_row"
-    assert len(fx.gw.generate_calls) >= 2
+    assert result.abstained and result.table_query["refusal"]["code"] == "entity_unresolved"
+    assert len(fx.gw.generate_calls) == 1
 
 
-def test_an_unresolved_plan_still_falls_back_to_text_when_recovering(fx):
+def test_an_unresolved_entity_plan_is_terminal_when_recovering(fx):
     fx.gw.plan = {"operation": "none"}
     result = ask(fx, "What is the Amount (GBP) of order O-1?", spreadsheet_recovery_enabled=True)
-    assert result.table_query["status"] == "fallback" and result.table_query["refusal"]["code"] == "unsupported"
-    assert len(fx.gw.generate_calls) >= 2
+    assert result.abstained and result.table_query["refusal"]["code"] == "entity_unresolved"
+    assert len(fx.gw.generate_calls) == 1
 
 
 def test_the_guard_does_not_touch_a_calculation_that_matches_rows_or_other_refusals(fx):
@@ -445,14 +449,14 @@ def test_a_failed_numeric_question_is_a_limitation_with_no_generation_call_not_a
 def test_a_failed_lookup_of_a_numeric_column_is_final_but_a_text_column_still_falls_back(fx):
     fx.gw.plan = plan("lookup", filters=[f("Order", "O-1002")], columns=["Amount (GBP)"])  # asked about O-1001
     numeric = ask(fx, "What is the Amount (GBP) of order O-1001?", spreadsheet_recovery_enabled=True)
-    assert numeric.abstained and numeric.table_query["contract"]["class"] == "invalid_plan"
+    assert numeric.abstained and numeric.table_query["refusal"]["code"] == "entity_mismatch"
     _only_the_planner_called(fx)
 
     fx.gw.generate_calls.clear()
     fx.gw.plan = plan("lookup", filters=[f("Order", "O-1002")], columns=["Region"])
     text = ask(fx, "What is the Region of order O-1001?", spreadsheet_recovery_enabled=True)
-    assert text.table_query["status"] == "fallback" and text.table_query["contract"]["class"] == "prose_fact"
-    assert len(fx.gw.generate_calls) >= 2
+    assert text.abstained and text.table_query["refusal"]["code"] == "entity_mismatch"
+    assert len(fx.gw.generate_calls) == 1
 
 
 def test_a_prose_question_that_merely_contains_numbers_still_falls_through_to_text(fx):

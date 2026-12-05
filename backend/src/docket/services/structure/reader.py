@@ -9,6 +9,8 @@ search produces.
 
 from __future__ import annotations
 
+from docket.infra.retrieval.authorization import restrict_versions
+
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
@@ -100,7 +102,7 @@ class StructureReader:
         """The stored record, if the version is in scope, current and matches
         it. Passage references that no longer exist (the file was re-chunked)
         are linked again to the current chunks, in memory."""
-        if evidence_version_id not in set(allowed_version_ids):
+        if evidence_version_id not in set(restrict_versions(allowed_version_ids)):
             return None
         with self._session_factory() as session:
             row = session.execute(

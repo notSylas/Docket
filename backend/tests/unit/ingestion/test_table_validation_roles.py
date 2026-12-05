@@ -22,6 +22,12 @@ def _table(columns, stem="sp500_constituents.csv", sheet=None):
 
 
 CSV = _table(["Symbol", "Security", "GICS Sector", "Date added", "CIK"])
+# Entity validation now requires an actual record, independently of plan labels.
+CSV[1]["rows"] = [{"id": "company", "cells": [
+    {"column_id": "c0", "value": "ABT"},
+    {"column_id": "c1", "value": "Abbott Laboratories"},
+]}]
+
 BOOK = _table(["Geographic Area", "April 1, 2020 Estimates Base", POP + "2020", POP + "2023"], "census.xlsx")
 BEA = _table(["Column 1", "2023 / Oct. / Percent change from preceding month"], "bea.pdf")
 F = lambda column, value, op="eq": {"column": column, "op": op, "value": value}  # noqa: E731
@@ -140,7 +146,7 @@ def test_first_3_months_is_not_a_result_limit():
 
 def test_an_invented_filter_value_is_still_refused():
     refused("What is the GICS sector of Spotify in the S&P 500 constituents file?",
-            lookup([F("Security", "SPOT")], ["GICS Sector"]))
+            lookup([F("Security", "SPOT")], ["GICS Sector"]), code="entity_unresolved")
 
 
 def test_a_parent_label_value_is_grounded_when_each_part_is():
@@ -266,7 +272,7 @@ def test_an_invented_value_on_another_column_is_not_normalized_and_is_still_refu
     proposed = lookup([F("Security", "Abbott Laboratories"), F("Symbol", "SPOT")], ["GICS Sector"])
     fixed, notes = normalize_plan(proposed, question)
     assert notes == [] and fixed is proposed
-    refused(question, proposed)
+    refused(question, proposed, code="entity_mismatch")
 
 
 def test_a_real_constraint_spelled_differently_is_never_dropped():

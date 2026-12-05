@@ -12,6 +12,8 @@ citation label are untouched; only the text shown to the model is extended. Read
 
 from __future__ import annotations
 
+from docket.infra.retrieval.authorization import permits
+
 import dataclasses
 import json
 import logging
@@ -31,10 +33,10 @@ _TERMINAL = ".!?:;)]}\"'”’"
 _NEIGHBOURS = sql(
     "SELECT c.id, c.ordinal, c.text, c.evidence_unit_id, u.unit_kind, u.locator_json "
     "FROM chunks c JOIN evidence_units u ON u.id = c.evidence_unit_id "
-    "WHERE c.evidence_version_id = :v AND c.ordinal IN (:lo, :hi)"
+    "WHERE c.evidence_version_id = :v AND c.ordinal IN (:lo, :hi) AND EXISTS (SELECT 1 FROM evidence_versions v JOIN sources s ON s.id=v.source_id WHERE v.id=c.evidence_version_id AND v.status IN ('READY','TEXT_READY') AND s.status='ACTIVE')"
 )
 _ORDINAL = sql("SELECT c.ordinal, c.evidence_unit_id, u.unit_kind, u.locator_json FROM chunks c "
-               "JOIN evidence_units u ON u.id = c.evidence_unit_id WHERE c.id = :id")
+               "JOIN evidence_units u ON u.id = c.evidence_unit_id WHERE c.id = :id AND c.evidence_version_id = :v")
 
 
 def ends_mid_sentence(chunk_text: str, next_text: str) -> bool:
@@ -86,7 +88,7 @@ def _contiguous(a: Any, b: Any) -> bool:
 def bridge_boundaries(engine: Any, resolved: Sequence[Any], max_total: int = MAX_TOTAL_CHARS) -> list[Any]:
     """`resolved` (best first) with the cut first/last sentence of each passage completed from its neighbour.
     Returns the same list when nothing needs bridging or on any failure."""
-    items = list(resolved)
+    items = [e for e in resolved if permits(e.evidence_version_id)]
     if not items:
         return items
     try:
@@ -97,7 +99,7 @@ def bridge_boundaries(engine: Any, resolved: Sequence[Any], max_total: int = MAX
             for i, e in enumerate(items):
                 if budget <= 0:
                     break
-                row = conn.execute(_ORDINAL, {"id": e.chunk_id}).first()
+                row = conn.execute(_ORDINAL, {"id": e.chunk_id, "v": e.evidence_version_id}).first()
                 if row is None or e.formula_regions:
                     continue
                 ordinal = row.ordinal

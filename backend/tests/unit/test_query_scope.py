@@ -295,7 +295,7 @@ def test_agent_search_and_reads_respect_the_boundary(fx) -> None:
     svc, _ = _service(fx, agent=agent)
     result = svc.ask("what is the roadmap?", mode=QueryMode.AGENT, scope=QueryScope.for_folder("/w/docs"))
     assert set(agent.found) == {"chk_0", "chk_1"}
-    assert "outside the selected search scope" in agent.read_results["chk_2"]["error"]
+    assert "chunk not found" in agent.read_results["chk_2"]["error"]  # Denied before loading text.
     assert "error" not in agent.read_results["chk_0"]
     assert [c.chunk_id for c in result.citations] == ["chk_0"]
     assert result.scope_label == "docs" and result.scope_file_count == 2
@@ -346,7 +346,8 @@ def test_workbook_reader_refuses_chunks_outside_the_boundary(fx) -> None:
         session_factory=fx.sf, store=ContentAddressedStore(fx.tmp / "store"),
         boundary_provider=lambda: ["ev_0"],
     )
-    with pytest.raises(WorkbookReadError, match="outside the selected search scope"):
+    with pytest.raises(WorkbookReadError, match="chunk not found"):
+        # Scope is applied in SQL before a chunk body is loaded.
         reader.read("chk_2", "A1", None)
     # inside the boundary it proceeds past the check (then fails: not a workbook)
     with pytest.raises(WorkbookReadError) as exc:

@@ -26,6 +26,7 @@ from docket.infra.retrieval.resolver import ResolvedEvidence
 from docket.prompts.query import TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
 from docket.services.tables import contract
 from docket.services.tables.answer import render, render_limitation
+from docket.services.tables.entities import requested_entity
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import Aggregate, Pairwise, parse_plan, plan_filters
@@ -147,7 +148,9 @@ class TableQuery:
         document = None
         plan = None
         table = None
+        entity_requested = False
         try:
+            entity_requested = any(requested_entity(question, item[2]) is not None for item in candidates)
             raw = self._plan_call(question, candidates)
             record["plan_raw"] = raw[:_RAW_LIMIT]
             data = _json(raw)
@@ -169,6 +172,8 @@ class TableQuery:
                 plan = normalized_plan
             record["plan"] = plan.model_dump()
             _, table_record, table = chosen
+            if entity_requested and requested_entity(question, table) is None:
+                raise Refusal("entity_mismatch", "the selected table does not bind the explicit entity constraint")
             document = table_record["identity"]["file_name"]
             check_plan(plan, question, table_record, table, wide_superlatives=self._wide_superlatives)
             check_only_table(plan, question, chosen, records, frozenset(name_hints))
@@ -176,6 +181,15 @@ class TableQuery:
             check_result(result, question, table_record, table)
         except Refusal as refusal:
             numeric = contract.numeric_request(question, plan, table)
+            if entity_requested and not refusal.is_limitation:
+                record["refusal_before"] = refusal.to_record()
+                refusal = Refusal("entity_unresolved", "the operation could not preserve the explicit entity constraint; "
+                                  "no answer or absence claim can be established")
+            if refusal.code in {"entity_unresolved", "ambiguous_entity", "entity_mismatch", "unauthorized"}:
+                cls = contract.INVALID_PLAN
+                record["contract"] = contract.record_for(cls, refusal.code, numeric=numeric, final=True)
+                record.update(status="limitation", refusal=refusal.to_record())
+                return TableOutcome("limitation", record, render_limitation(refusal, document), document=document)
             if (
                 (self._refuse_unmatched or (self._numeric_contract and numeric))
                 and refusal.code == "no_matching_row" and plan is not None and plan_filters(plan)
@@ -216,6 +230,12 @@ class TableQuery:
             record.update(status="fallback", refusal={"code": "error", "message": type(exc).__name__})
             record["contract"] = contract.record_for(
                 contract.INVALID_PLAN if numeric else contract.PROSE_FACT, "error", numeric=numeric)
+            if entity_requested:
+                refusal = Refusal("entity_unresolved", "the explicit entity request could not be executed reliably; "
+                                  "no answer or absence claim can be established")
+                record.update(status="limitation", refusal=refusal.to_record())
+                record["contract"]["final"] = True
+                return TableOutcome("limitation", record, render_limitation(refusal, document), document=document)
             if self._numeric_contract and numeric:
                 record.update(status="limitation")
                 record["contract"]["final"] = True

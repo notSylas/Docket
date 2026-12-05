@@ -25,6 +25,8 @@ explicitly passes a `page_table` into `hybrid_search` -- gated end-to-end by
 
 from __future__ import annotations
 
+from docket.infra.retrieval.authorization import restrict_versions
+
 import json
 import re
 from dataclasses import dataclass
@@ -208,32 +210,19 @@ _FTS_SEARCH_SCOPED_SQL = text(
 ).bindparams(bindparam("scope_version_ids", expanding=True))
 
 
-_FTS_SEARCH_VERSIONED_SQL = text(
-    "SELECT fts_chunks.chunk_id, chunks.evidence_version_id FROM fts_chunks "
-    "JOIN chunks ON chunks.id = fts_chunks.chunk_id "
-    "JOIN sources ON sources.id = chunks.source_id "
-    "JOIN evidence_versions ON evidence_versions.id = chunks.evidence_version_id "
-    "WHERE fts_chunks MATCH :query "
-    "AND sources.status = :active_status "
-    "AND evidence_versions.status IN (:ready_status, :text_ready_status) "
-    "ORDER BY bm25(fts_chunks) LIMIT :limit"
-)
-
-
 def _fts_search_large_scope(
     engine: Engine, params: dict[str, Any], top_k: int, scope: set[str]
 ) -> list[str]:
-    """Scope too large for a bound `IN (...)` (SQLite caps bound variables):
-    take the unscoped eligible ranking and keep chunks inside the scope,
-    widening the fetch until `top_k` survive or the ranking is exhausted."""
-    fetch = max(top_k, 1) * 10
-    while True:
-        with engine.connect() as conn:
-            rows = conn.execute(_FTS_SEARCH_VERSIONED_SQL, {**params, "limit": fetch}).all()
-        good = [r[0] for r in rows if r[1] in scope]
-        if len(good) >= top_k or len(rows) < fetch:
-            return good[:top_k]
-        fetch *= 10
+    """Use one JSON parameter to constrain large scopes before ranking/access.
+
+    SQLite's JSON table function avoids the bound-variable limit. A database
+    lacking it fails closed; there is no unscoped retry.
+    """
+    scoped = text(str(_FTS_SEARCH_SQL).replace(
+        "ORDER BY", "AND evidence_versions.id IN (SELECT value FROM json_each(:scope_json)) ORDER BY"))
+    with engine.connect() as conn:
+        rows = conn.execute(scoped, {**params, "limit": top_k, "scope_json": json.dumps(sorted(scope))})
+        return [row[0] for row in rows]
 
 
 def fts_search(
@@ -253,6 +242,7 @@ def fts_search(
     before `ORDER BY .. LIMIT ..`. `None` runs the unscoped statement above
     unchanged; an empty list matches nothing.
     """
+    scope_version_ids = restrict_versions(scope_version_ids)
     sanitized = _sanitize_fts_query(query).strip()
     if not sanitized:
         return []
@@ -390,13 +380,12 @@ def _search_eligible_legacy(
 # 3x almost always fills top_k in one round; if not, the fetch widens 4x per
 # round, and after the last round we fall back to the legacy exact path
 # (correctness over speed). Scope filters: a small scope is pushed into the
-# LanceDB prefilter exactly; a large scope is applied to the candidates
+# LanceDB prefilter exactly; all explicit scopes are applied before materialization
 # (the same widen-then-fallback loop).
 _OVERFETCH = 3
 _WIDEN = 4
 _MAX_ROUNDS = 3
 _SOURCE_IN_MAX = 256
-_SCOPE_PREFILTER_MAX = 2000
 _FTS_SCOPE_IN_MAX = 5000
 
 _SOURCE_STATUS_SQL = text("SELECT id, status FROM sources")
@@ -440,15 +429,12 @@ def _search_eligible_scalable(
     active, source_where = _source_filter(engine)
     if not active:
         return []
-    scope_set: set[str] | None = None
     wheres = [source_where] if source_where else []
     if scope_version_ids is not None:
         if not scope_version_ids:
             return []
-        scope_set = set(scope_version_ids)
-        if len(scope_set) <= _SCOPE_PREFILTER_MAX:
-            wheres.append(f"evidence_version_id IN ({_sql_in_list(sorted(scope_set))})")
-            scope_set = None  # enforced exactly by the prefilter
+        # Authorization is always a prefilter, including large selections.
+        wheres.append(f"evidence_version_id IN ({_sql_in_list(sorted(set(scope_version_ids)))})")
     where = " AND ".join(wheres) if wheres else None
 
     fetch = max(top_k, 1) * _OVERFETCH
@@ -456,6 +442,13 @@ def _search_eligible_scalable(
         query = _ann_search(table, query_vector)
         if where:
             query = query.where(where, prefilter=True)
+        # Do not materialize bodies from stale candidate versions before the
+        # authoritative SQLite eligibility check below.
+        if hasattr(query, "select"):
+            fields = [n for n in ("chunk_id", "source_id", "evidence_version_id", "page_no") if n in table.schema.names]
+            query = query.select(fields)
+        else:
+            return _search_eligible_legacy(table, engine, query_vector, top_k, scope_version_ids)
         rows = query.limit(fetch).to_list()
         versions = list(dict.fromkeys(r["evidence_version_id"] for r in rows if r["evidence_version_id"]))
         allowed = _eligible_among(engine, versions)
@@ -463,7 +456,6 @@ def _search_eligible_scalable(
             r
             for r in rows
             if r["evidence_version_id"] in allowed
-            and (scope_set is None or r["evidence_version_id"] in scope_set)
         ]
         exhausted = len(rows) < fetch
         if len(good) >= top_k or exhausted:
@@ -508,6 +500,7 @@ def vector_search(
 
     With a `manifest_guard`, raises `IndexManifestMismatchError` when the
     index manifest disagrees with the configured embedding model."""
+    scope_version_ids = restrict_versions(scope_version_ids)
     query_vector = gateway.embed(format_query_for_embedding(with_number_forms(query)))
     if manifest_guard is not None:
         manifest_guard.check_query(len(query_vector))
@@ -609,6 +602,7 @@ def visual_search(
     position, so a duplicate would double-count that chunk's rank contribution
     if left in.
     """
+    scope_version_ids = restrict_versions(scope_version_ids)
     if page_table is None:
         return []
 
@@ -694,6 +688,7 @@ def hybrid_search(
     `pool_k` (default `None`) decouples the per-leg request size from the fused
     cut: when given, every leg requests `pool_k` results and the RRF-fused list
     is still cut to `top_k`. `None` keeps every leg at `top_k` (unchanged)."""
+    scope_version_ids = restrict_versions(scope_version_ids)
     leg_k = pool_k if pool_k is not None else top_k
     scope_kw: dict[str, Any] = (
         {"scope_version_ids": list(scope_version_ids)} if scope_version_ids is not None else {}
@@ -744,8 +739,8 @@ _MAX_TABLE_CHUNKS_ADDED = 4
 _CAPTION_ID = re.compile(r"^\s*(?:Table|Schedule|Exhibit)\s+([A-Za-z0-9]+(?:[-.][A-Za-z0-9]+)*)", re.IGNORECASE)
 _CAPTION_UNITS_SQL = text(
     "SELECT chunks.id, chunks.evidence_unit_id, chunks.evidence_version_id, chunks.text, evidence_units.locator_json "
-    "FROM chunks JOIN evidence_units ON evidence_units.id = chunks.evidence_unit_id WHERE chunks.id IN :ids"
-).bindparams(bindparam("ids", expanding=True))
+    "FROM chunks JOIN evidence_units ON evidence_units.id = chunks.evidence_unit_id WHERE chunks.id IN :ids AND chunks.evidence_version_id IN :versions"
+).bindparams(bindparam("ids", expanding=True), bindparam("versions", expanding=True))
 _UNIT_TABLE_CHUNKS_SQL = text(
     "SELECT id, text FROM chunks WHERE evidence_unit_id = :unit AND evidence_version_id = :version ORDER BY ordinal"
 )
@@ -768,10 +763,14 @@ def expand_table_captions(
     nothing about scope or citations changes. Nothing is added when no caption chunk is retrieved, when the question
     does not name its table, or when the caption chunk already carries rows.
     """
+    scope_version_ids = restrict_versions(scope_version_ids)
     if not ranked or engine is None or not question:
         return ranked
     with engine.connect() as conn:
-        rows = conn.execute(_CAPTION_UNITS_SQL, {"ids": [rc.chunk_id for rc in ranked]}).fetchall()
+        versions = set(_eligible_version_ids(engine))
+        if scope_version_ids is not None:
+            versions.intersection_update(scope_version_ids)
+        rows = conn.execute(_CAPTION_UNITS_SQL, {"ids": [rc.chunk_id for rc in ranked], "versions": sorted(versions)}).fetchall()
     info = {row[0]: row for row in rows}
     present = {rc.chunk_id for rc in ranked}
     out: list[RankedChunk] = []
@@ -826,8 +825,8 @@ _QUERY_STOP = {"what", "which", "when", "does", "were", "that", "this", "with", 
                "much", "have", "there", "their", "about", "would", "report", "reported"}
 _UNITS_NAMING_SQL = text(
     "SELECT evidence_units.id, evidence_units.evidence_version_id, evidence_units.heading, evidence_units.locator_json "
-    "FROM evidence_units WHERE evidence_units.locator_json LIKE :like OR evidence_units.heading LIKE :like"
-)
+    "FROM evidence_units WHERE evidence_version_id IN :versions AND (evidence_units.locator_json LIKE :like OR evidence_units.heading LIKE :like)"
+).bindparams(bindparam("versions", expanding=True))
 _VERSION_IDENTITY_SQL = text(
     "SELECT id, content_hash, file_path FROM evidence_versions WHERE id IN :ids"
 ).bindparams(bindparam("ids", expanding=True))
@@ -884,6 +883,7 @@ def resolve_explicit_tables(
     unchanged."""
     from docket.services.documents.identity import canonical_key  # lazy: services import this module
 
+    scope_version_ids = restrict_versions(scope_version_ids)
     refs = named_tables(question)
     if trace is not None:
         trace.clear()
@@ -901,7 +901,7 @@ def resolve_explicit_tables(
         pattern = re.compile(rf"^\W*{kind}\s+{re.escape(ident)}(?![\w-])", re.IGNORECASE)
         printed = re.compile(rf"(?<![\w-]){kind}\s+{re.escape(ident)}(?![\w-])", re.IGNORECASE)
         with engine.connect() as conn:
-            units = conn.execute(_UNITS_NAMING_SQL, {"like": f"%{ident}%"}).fetchall()
+            units = conn.execute(_UNITS_NAMING_SQL, {"like": f"%{ident}%", "versions": sorted(eligible)}).fetchall()
         hits = [u for u in units if u[1] in eligible and any(pattern.match(s) for s in _caption_strings(u[2], u[3]))]
         label = f"{kind} {ident}"
         if not hits:

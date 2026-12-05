@@ -33,6 +33,8 @@ unaffected. The decision carries ids and counts for traces, never question text.
 
 from __future__ import annotations
 
+from docket.infra.retrieval.authorization import restrict_versions
+
 import math
 import re
 import unicodedata
@@ -433,10 +435,10 @@ def _without_names(question: str, names: Sequence[Name]) -> str:
 
 _OPENING_SQL = text(
     "SELECT c.evidence_version_id, c.id, c.text, v.content_hash FROM chunks c "
-    "JOIN evidence_versions v ON v.id = c.evidence_version_id "
-    "WHERE c.ordinal < :n AND c.evidence_version_id IN :ids ORDER BY c.evidence_version_id, c.ordinal"
+    "JOIN evidence_versions v ON v.id = c.evidence_version_id JOIN sources s ON s.id=v.source_id "
+    "WHERE c.ordinal < :n AND c.evidence_version_id IN :ids AND v.status IN ('READY','TEXT_READY') AND s.status='ACTIVE' ORDER BY c.evidence_version_id, c.ordinal"
 ).bindparams(bindparam("ids", expanding=True))
-_HOLDERS_SQL = text("SELECT DISTINCT evidence_version_id FROM fts_chunks WHERE fts_chunks MATCH :q")
+_HOLDERS_SQL = text("SELECT DISTINCT evidence_version_id FROM fts_chunks WHERE fts_chunks MATCH :q AND evidence_version_id IN :ids").bindparams(bindparam("ids", expanding=True))
 _VERSION_OF_SQL = text("SELECT id, evidence_version_id FROM chunks WHERE id IN :ids").bindparams(
     bindparam("ids", expanding=True)
 )
@@ -444,6 +446,7 @@ _BATCH = 500
 
 
 def _openings(engine: Engine, version_ids: Sequence[str], chunks: int) -> dict[str, list[tuple[str, str, str]]]:
+    version_ids = restrict_versions(version_ids)
     out: dict[str, list[tuple[str, str, str]]] = {}
     with engine.connect() as conn:
         for start in range(0, len(version_ids), _BATCH):
@@ -802,6 +805,7 @@ def resolve_in_library(
 ) -> Resolution:
     """Resolve against the versions this question may search: eligible (active
     source, current version) and inside `scope_ids` when given."""
+    scope_ids = restrict_versions(scope_ids)
     eligible = {v.version_id: v.path for v in load_eligible_versions(engine)}
     if scope_ids is not None:
         allowed = set(scope_ids)
@@ -827,7 +831,7 @@ def resolve_in_library(
 
     def holders(tokens: tuple[str, ...]) -> set[str]:
         with engine.connect() as conn:
-            rows = conn.execute(_HOLDERS_SQL, {"q": 'text : "' + " ".join(tokens) + '"'})
+            rows = conn.execute(_HOLDERS_SQL, {"q": 'text : "' + " ".join(tokens) + '"', "ids": sorted(eligible)})
             return {key_of[r[0]] for r in rows if r[0] in key_of}
 
     found = resolve(question, candidates, holders)

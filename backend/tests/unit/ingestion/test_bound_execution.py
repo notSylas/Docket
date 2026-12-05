@@ -9,7 +9,19 @@ from docket.services.tables.errors import Refusal
 from docket.services.tables.engine import TableEngine
 from docket.services.query.execution import State, structured_request, spans
 from docket.infra.retrieval.resolver import ResolvedEvidence
-from test_table_query import fx  # noqa: F401 -- shared real ingestion fixture
+from test_table_query import fx as baseline_fx
+from docket.services.query.simplified_candidate import QueryService as CandidateService
+
+
+@pytest.fixture()
+def fx(baseline_fx):
+    original = baseline_fx.service
+    def candidate(**overrides):
+        service = original(**overrides)
+        return CandidateService(engine=service._engine, table=service._table, gateway=service._gateway,
+                                resolver=service._resolver, top_k=service._top_k, settings=service._settings)
+    baseline_fx.service = candidate
+    return baseline_fx
 
 
 def record(fx):
