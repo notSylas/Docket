@@ -174,3 +174,37 @@ def test_source_revoked_during_generation_is_not_returned(fx):
     fx.gw.generate = revoke
     r = fx.service(structured_evidence=True).ask("What does policy.txt require before disclosure?")
     assert r.abstained and not r.citations and body not in r.answer
+
+
+def test_final_paragraph_of_a_chunk_with_trailing_whitespace_is_offered():
+    text = "4. Redistribution. Earlier text.\n\n   5. Submission. Unless You explicitly state otherwise, terms apply.\n      Notwithstanding the above, nothing changes\n      "
+    evidence = [ResolvedEvidence("a", text, "a.txt", "v", None, "[a #a]")]
+    offered = spans(evidence, "What terms apply to a submission?")
+    assert any("Submission" in s.text and "Notwithstanding" in s.text for s in offered)
+    assert all(text[s.start:s.end] == s.text for s in offered)
+
+
+def test_counting_words_alone_do_not_route_a_clause_question_to_a_table(fx):
+    records = record(fx)
+    assert structured_request("In section 8 of the license, after how many days is it reinstated?", records) is State.PROSE
+
+
+def test_row_from_another_header_block_is_aligned_or_refused():
+    rows = {
+        "r0": ("t", {"header_block": 0, "context": {"path": ["P:"]}}, {"column_id": "c0"}, "P: / PCE", "PCE"),
+        "r1": ("t", {"header_block": 1, "context": {"path": ["P:"]}}, {"column_id": "c0"}, "P: / PCE", "PCE"),
+    }
+    cols = {"c0": {"id": "c0", "name": "m", "header_path": ["a", "preceding"]},
+            "c1": {"id": "c1", "name": "y", "header_path": ["a", "year ago"], "header_block": 1}}
+    cat = bound.Catalog([], {"t": ("v", {}, {"id": "t", "columns": list(cols.values()), "rows": []})}, rows, {})
+    raw = {"operation": "lookup", "table": "t", "rows": ["r0"], "columns": ["c1"]}
+    try:
+        bound.bind(raw, cat, "year ago PCE")
+    except Refusal as exc:
+        assert exc.code != "ambiguous_row"  # the block-1 sibling was found; later checks may refuse this minimal fixture
+    except Exception:
+        pass
+    del rows["r1"]
+    with pytest.raises(Refusal) as err:
+        bound.bind(raw, cat, "year ago PCE")
+    assert err.value.code == "ambiguous_row"

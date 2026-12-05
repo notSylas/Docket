@@ -76,7 +76,15 @@ def structured_request(question, records):
             engaged = any(t["rows"] or t["filter_values"] for t in cat.offered)
             if rec["kind"] in ("csv", "workbook"):
                 heading_match = any(_terms(c["name"]) & _terms(question) for c in table["columns"])
-                if calc or engaged or heading_match:
+                # A bare counting word is not table engagement: with several
+                # sources it also fits prose ("how many days"). It selects a
+                # table only when the question touches that table's rows,
+                # values or headings, or when it is the only structured source.
+                # A question that cites a clause number ("section 8 of ...") asks
+                # about prose; a short label that merely spells a common word
+                # ("has") must not turn it into a lookup.
+                clause = bool(unified.clause_numbers(question))
+                if heading_match or (not clause and (engaged or (calc and len(records) == 1))):
                     return State.HYBRID if re.search(r"\b(?:explain|why|interpret)\b", question, re.I) else State.STRUCTURED
             elif engaged and (calc or re.search(r"\b(?:table|row|column|summary table)\b", question, re.I)):
                 return State.HYBRID if re.search(r"\b(?:explain|why|interpret)\b", question, re.I) else State.STRUCTURED
@@ -94,7 +102,7 @@ def spans(evidence, question, limit=32):
     candidates = []
     asked = _terms(question)
     for e in evidence:
-        for para in re.finditer(r"\S(?:.*?\S)?(?=\n\s*\n|\Z)", e.text, re.S):
+        for para in re.finditer(r"\S(?:.*?\S)?(?=\n\s*\n|\s*\Z)", e.text, re.S):
             pieces = [(para.start(), para.end())]
             if len(para.group()) > 1400:
                 boundaries = [para.start()]

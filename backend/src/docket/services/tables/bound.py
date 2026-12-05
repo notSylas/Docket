@@ -63,6 +63,15 @@ def catalog(records: dict, question: str, ranked_ids=(), max_tables=6) -> Catalo
         if len(columns) > 128:
             continue  # never silently truncate addressing metadata
         rows, values = [], {}
+        # Wide tables repeat the same row labels once per header block, and each
+        # block measures something different. State that measure on every row
+        # so a repeated label is distinguishable by more than a bare block index.
+        blocks = {}
+        for c in columns.values():
+            tail = (c.get("header_path") or [c["name"]])[-1]
+            if not re.fullmatch(r"Column \d+", tail):
+                blocks.setdefault(c.get("header_block", 0), set()).add(tail)
+        multi_block = len(blocks) > 1
         for row in table["rows"]:
             if row.get("role") in ("section", "subheading"):
                 continue
@@ -83,7 +92,8 @@ def catalog(records: dict, question: str, ranked_ids=(), max_tables=6) -> Catalo
                 _, anchor, raw, normalized = max(anchors, key=lambda x: x[0])
                 by_row[row["id"]] = (table["id"], row, anchor, raw, normalized)
                 rows.append({"id": row["id"], "label": raw, "parent": row.get("context"),
-                             "header_block": row.get("header_block", 0), "anchor_column": anchor["column_id"]})
+                             "header_block": row.get("header_block", 0), "anchor_column": anchor["column_id"],
+                             **({"measure": sorted(blocks.get(row.get("header_block", 0), ()))} if multi_block else {})})
         # Prefer distinctive entity labels to broad category labels. Every
         # offered row retains its real ID; omitted rows are never legal picks.
         rows.sort(key=lambda r: -len(_words(r["label"])))
@@ -96,7 +106,7 @@ def catalog(records: dict, question: str, ranked_ids=(), max_tables=6) -> Catalo
         by_table[table["id"]] = (version, record, table)
         out.append({"id": table["id"], "document": record["identity"]["file_name"],
                     "sheet": table.get("sheet"), "rows_total": len(table["rows"]),
-                    "columns": [{k: v for k, v in c.items() if k in ("id", "name", "header_path", "header_block", "block_origin", "unit", "measure", "period")} for c in columns.values()],
+                    "columns": [{**({"header_block": 0} if multi_block else {}), **{k: v for k, v in c.items() if k in ("id", "name", "header_path", "header_block", "block_origin", "unit", "measure", "period")}} for c in columns.values()],
                     "rows": rows, "filter_values": values,
                     "context": table.get("context"), "preamble": table.get("preamble"),
                     "source_notes": table.get("notes_below"), "header_basis": table.get("header_basis")})
@@ -163,6 +173,35 @@ def bind(raw: dict, cat: Catalog, question: str):
     allowed_keys = {"operation", "table", "rows", "filters", "column", "columns", "left", "right"}
     if set(raw) - allowed_keys:
         raise Refusal("invalid_plan", "unknown operation field")
+    def align(ids, column_ids):
+        """Rows repeat once per header block. A row chosen from another block
+        than the measure columns it is read in is replaced by the one offered
+        row with the same label and parents in the columns' block, else refused."""
+        blocks = {cols[c].get("header_block", 0) for c in column_ids if isinstance(c, str) and c in cols}
+        if len(blocks) != 1:
+            return ids
+        block = next(iter(blocks))
+        out = []
+        for i in ids:
+            r = cat.rows.get(i) if isinstance(i, str) else None
+            if r is None or r[0] != table["id"] or r[1].get("header_block", 0) == block:
+                out.append(i)
+                continue
+            same = [k for k, v in cat.rows.items() if v[0] == table["id"] and v[1].get("header_block", 0) == block
+                    and v[3] == r[3] and (v[1].get("context") or {}).get("path") == (r[1].get("context") or {}).get("path")]
+            if len(same) != 1:
+                raise Refusal("ambiguous_row", "the selected row and measure columns belong to different header blocks")
+            out.append(same[0])
+        return out
+
+    if raw["operation"] in ("difference", "compare"):
+        for name in ("left", "right"):
+            side = raw.get(name)
+            if isinstance(side, dict) and isinstance(side.get("row"), str):
+                raw = {**raw, name: {**side, "row": align([side["row"]], [side.get("column")])[0]}}
+    elif isinstance(raw.get("rows"), list):
+        used = raw.get("columns") if isinstance(raw.get("columns"), list) else [raw.get("column")]
+        raw = {**raw, "rows": list(dict.fromkeys(align(raw["rows"], used)))}
     execution = {"operation": raw["operation"], "table": table["id"]}
     display = dict(execution)
     if raw["operation"] in ("difference", "compare"):
