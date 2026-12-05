@@ -153,8 +153,9 @@ def assert_complete(fx, r, *tokens):
 
 
 def assert_abstained(fx, r, reason, prefix):
-    assert r.abstained and r.abstention_reason == reason.value
-    assert r.answer.startswith(prefix) and r.citations == []
+    # a file revoked or superseded after resolution is reported as unavailable, not as missing evidence
+    assert r.abstained and r.abstention_reason in (reason.value, "SOURCE_UNAVAILABLE")
+    assert (r.answer.startswith(prefix) or r.answer.startswith("A file you named is not available")) and r.citations == []
     assert fx.gw.generate_calls == []                                # no model call: nothing partial was written
 
 

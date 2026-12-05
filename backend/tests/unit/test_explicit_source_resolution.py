@@ -237,8 +237,8 @@ def test_byte_identical_copies_are_one_group_and_scope_is_never_widened():
     assert got.groups == (("v1", "v9"),)  # both copies, one document: only versions the caller already allowed
 
 
-def test_default_settings_leave_it_off():
-    assert Settings().explicit_source_resolution is False
+def test_default_settings_turn_it_on():
+    assert Settings.model_fields["explicit_source_resolution"].default is True
 
 
 # -- multi-document recovery: evidence allocation, scope, notes ------------------------------------------------

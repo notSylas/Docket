@@ -128,7 +128,7 @@ def test_the_planner_sees_headings_and_samples_and_is_deterministic(fx):
     ask(fx, "How many orders are open?")
     [call] = fx.gw.planner_calls()
     assert 'column "Amount (GBP)"' in call["prompt"] and '"North", "South"' in call["prompt"]
-    assert call["options"]["temperature"] == 0.0 and call["think"] is False and call["format"] == "json"
+    assert call["options"]["temperature"] == 0.0 and call["think"] is False and call["format"]["required"] == ["operation"]
     assert "1,550.75" not in call["prompt"]
 
 

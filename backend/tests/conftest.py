@@ -7,6 +7,12 @@ import pytest
 # The unit suite must never download the embedding tokenizer. Set before
 # `docket.core.config.settings` is first imported.
 os.environ.setdefault("DOCKET_EMBED_TOKENIZER", "heuristic")
+# The release defaults switch the structured-evidence pipeline on; the older tests describe the plain pipeline and
+# state any flag they exercise themselves. Tests that need a release default pass it to Settings explicitly.
+for _flag in ("STRUCTURED_EVIDENCE", "TABLE_QUERY_ENABLED", "UNIFIED_ENGINE_ENABLED", "TABLE_ROW_YEARS_NEED_TABLE",
+              "SPREADSHEET_RECOVERY_ENABLED", "PDF_TABLE_CAPTION_CONTEXT", "EXPLICIT_SOURCE_RESOLUTION",
+              "ADAPTIVE_THINKING_ENABLED", "DETERMINISTIC_CITATIONS"):
+    os.environ.setdefault("DOCKET_" + _flag, "false")
 
 # SAFETY NET: no test may ever resolve the real user data directory. Opening
 # the app against it runs database migrations on the user's live data (a test

@@ -194,20 +194,38 @@ def resolve_dates(question: str, docs: Sequence[Doc]) -> Outcome | None:
     fronts = {d.key: front_text(d.opening) for d in docs}
     keys: list[str] = []
     basis: list[dict[str, Any]] = []
+    unmatched: list[_Ref] = []
     for ref in refs:
         fits = [(d, how) for d in docs if (how := _matches(ref, d, fronts[d.key]))]
         if len(fits) > 1:
             # A date also written in another document's front matter (a release date) is not a second candidate when
             # the question uses none of that document's own words: narrow to the documents the question also names.
             fits = [(d, how) for d, how in fits if _shares_a_word(question, d, fronts[d.key])]
+        if not fits:
+            unmatched.append(ref)  # a period the question asks ABOUT (data), not a document: judged below
+            continue
         if len(fits) != 1:
-            return None  # none fits, or several fit equally well: not an identity
+            return None  # several fit equally well: not an identity
         doc, how = fits[0]
         if not _shares_a_word(question, doc, fronts[doc.key]):
             return None
         basis.append({"reference": ref.text, "kind": "date", "document": doc.name, "matched_by": how})
         if doc.key not in keys:
             keys.append(doc.key)
+    if unmatched:
+        # A date no document carries ("... saving for January 2024" in "BEA's June 2024 release of Personal Income
+        # and Outlays") may be a period of the data. That is only read so when the question names the one document
+        # it resolved by at least two words of that document's own file name, so a missing document is never skipped.
+        if len(keys) != 1:
+            return None
+        ordered = sorted(refs, key=lambda r: r.start)
+        for earlier, later in zip(ordered, ordered[1:]):
+            gap = question[earlier.start + len(earlier.text): later.start]
+            if re.fullmatch(r"\W*(?:and|or|to|vs\.?|versus|with|through|&)?\W*", gap, re.I):
+                return None  # "the January 2024 and June 2024 minutes": the missing one is a document, not a period
+        only = next(d for d in docs if d.key == keys[0])
+        if len(_words(question) & _words(PurePath(only.name).stem.replace("_", " "))) < 2:
+            return None
     if len(keys) == 1:
         # One document needs more than a date: the question must also use a word of its own name or title.
         only = next(d for d in docs if d.key == keys[0])
