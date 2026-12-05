@@ -83,10 +83,10 @@ def docling_recipe(settings, parser_name: str, parser_version: str) -> ChunkReci
 
 #: Marks PDF chunks read with the table repair (`table_regrid`, `table_repair`).
 #: Bump the number when the repair changes what it produces.
-PDF_TABLE_REPAIR = ":pdf_tables=3"
+PDF_TABLE_REPAIR = ":pdf_tables=4"
 #: Earlier repair versions. Their documents stay current: a newer repair applies
 #: only when a file is read again for another reason.
-PDF_TABLE_REPAIR_PAST = (":pdf_tables=1", ":pdf_tables=2")
+PDF_TABLE_REPAIR_PAST = (":pdf_tables=1", ":pdf_tables=2", ":pdf_tables=3")
 
 
 def repaired_pdf_recipe(base: ChunkRecipe) -> ChunkRecipe:

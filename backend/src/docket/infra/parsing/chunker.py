@@ -25,6 +25,8 @@ whitespace.
 
 from __future__ import annotations
 
+from collections import Counter
+
 import hashlib
 import json
 import re
@@ -394,6 +396,36 @@ def _render_row(cells: list[str]) -> str:
     return "| " + " | ".join(cells) + " |"
 
 
+_HEADER_SEP = " - "
+_MIN_SHARED_CELLS = 3
+_MIN_SHARED_CHARS = 30
+
+
+def _compact_header(header: str) -> str:
+    """The header row without the long text every column heading repeats (a unit or caption sentence that the
+    parser joined onto each heading: ``2023 - Nov. - Billions of dollars, annual rates``), when that text is present
+    in at least ``_MIN_SHARED_CELLS`` headings. The text stays once, in the heading that is only that text (or in the
+    first heading carrying it); every other heading keeps its own parts. Returns the row unchanged when nothing is
+    shared, so a header that is long for another reason is not touched."""
+    cells = _cells(header)
+    tails = Counter(c.rsplit(_HEADER_SEP, 1)[-1] for c in cells if _HEADER_SEP in c)
+    shared = [t for t, n in tails.items() if n >= _MIN_SHARED_CELLS and len(t) >= _MIN_SHARED_CHARS]
+    if not shared:
+        return header
+    # The shared text is the last part of the heading ("2023 - Nov. - Unit").
+    unit = max(shared, key=len)
+    kept, said = [], any(c == unit for c in cells)
+    for cell in cells:
+        if _HEADER_SEP in cell and cell.endswith(_HEADER_SEP + unit):
+            head = cell[: -len(_HEADER_SEP + unit)]
+            if not said:
+                head, said = cell, True
+            kept.append(head)
+        else:
+            kept.append(cell)
+    return _render_row(kept)
+
+
 def _split_row_by_cells(
     header: str, separator: str, row: str, counter: TokenCounter, cap: int
 ) -> list[str]:
@@ -477,6 +509,10 @@ def _table_chunks(
     # A header that takes up half the cap leaves no room to repeat; then only
     # the first part carries it.
     repeat = header if counter.count(header) <= cap // 2 else ""
+    if not repeat:
+        # A header that is long only because every heading repeats the same unit text is repeated without it.
+        compact = "\n".join([_compact_header(texts[0]), texts[1]])
+        repeat = compact if counter.count(compact) <= cap // 2 else ""
     start = 2 if repeat else 0
     parts = texts[start:]
     out: list[tuple[str, int | None, int | None]] = []

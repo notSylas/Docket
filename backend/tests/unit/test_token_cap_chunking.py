@@ -222,3 +222,26 @@ def test_table_padding_normalized_without_changing_cells() -> None:
 
 def test_recipe_splitter_id_bumped() -> None:
     assert DEFAULT_SPLITTER == "heading_then_sliding_window_tokcap2"
+
+
+def test_header_with_a_long_shared_unit_text_is_repeated_without_it() -> None:
+    unit = "Billions of chained (2017) dollars, seasonally adjusted at annual rates"
+    head = f"| Line | {unit} | 2023 - Nov. - {unit} | 2023 - Dec. - {unit} | 2024 - Jan. - {unit} |"
+    rows = [f"| {n} | Item {n} | {n}.1 | {n}.2 | {n}.3 |" for n in range(1, 25)]
+    text = "\n".join([head, "|---|---|---|---|---|", *rows])
+    _, chunks = chunk_document(text, _recipe(), COUNTER, max_tokens=100)
+    parts = [c for c in chunks if "| Line |" in c.text.split("\n")[0]]
+    assert len(parts) > 1  # the header is repeated although the full one is over half the cap
+    for part in parts:
+        first = part.text.split("\n")[0]
+        assert "2023 - Nov." in first and "2024 - Jan." in first
+        assert first.count(unit) == 1  # the unit text stays once, not in every heading
+        assert COUNTER.count(part.text) <= 100
+
+
+def test_a_long_header_with_nothing_shared_is_not_touched() -> None:
+    head = "| " + " | ".join(f"Heading number {c} " + _words(12, f"x{c}_") for c in range(4)) + " |"
+    text = "\n".join([head, "|---|---|---|---|", *[f"| a{r} | b{r} | c{r} | d{r} |" for r in range(40)]])
+    _, chunks = chunk_document(text, _recipe(), COUNTER, max_tokens=60)
+    later = [c for c in chunks if c.text.startswith("| a")]
+    assert later  # later parts have no repeated header: unchanged behaviour
