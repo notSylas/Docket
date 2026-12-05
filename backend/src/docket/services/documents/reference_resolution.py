@@ -214,8 +214,8 @@ def resolve_dates(question: str, docs: Sequence[Doc]) -> Outcome | None:
             keys.append(doc.key)
     if unmatched:
         # A date no document carries ("... saving for January 2024" in "BEA's June 2024 release of Personal Income
-        # and Outlays") may be a period of the data. That is only read so when the question names the one document
-        # it resolved by at least two words of that document's own file name, so a missing document is never skipped.
+        # and Outlays") may be a period of the data. That is only read so when it is not coordinated with a resolved
+        # date ("the January and June minutes") and the question still uses a word of the one document's own name.
         if len(keys) != 1:
             return None
         ordered = sorted(refs, key=lambda r: r.start)
@@ -223,9 +223,6 @@ def resolve_dates(question: str, docs: Sequence[Doc]) -> Outcome | None:
             gap = question[earlier.start + len(earlier.text): later.start]
             if re.fullmatch(r"\W*(?:and|or|to|vs\.?|versus|with|through|&)?\W*", gap, re.I):
                 return None  # "the January 2024 and June 2024 minutes": the missing one is a document, not a period
-        only = next(d for d in docs if d.key == keys[0])
-        if len(_words(question) & _words(PurePath(only.name).stem.replace("_", " "))) < 2:
-            return None
     if len(keys) == 1:
         # One document needs more than a date: the question must also use a word of its own name or title.
         only = next(d for d in docs if d.key == keys[0])
