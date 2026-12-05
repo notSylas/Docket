@@ -39,7 +39,7 @@ from docket.services.tables.plan import (
 )
 from docket.services.tables.units import (
     Number, Unit, accounting_prefix, cell_text, common_unit, describe_row, fold, is_label_column, is_missing, parse_amount,
-    UnitInfo, read_number, strip_accounting_prefix, unit_columns, unit_info as _unit_info_for,
+    UnitInfo, missing_kind, read_number, strip_accounting_prefix, unit_columns, unit_info as _unit_info_for,
 )
 from docket.infra.parsing.values import derive_value
 
@@ -259,8 +259,8 @@ def _matching(ctx: _Context, filters: list[Filter], *, every_row_must_be_decided
                 if every_row_must_be_decided:
                     raise Refusal(
                         "missing_values",
-                        f"{column['name']} is empty in {describe_row(row)}, so whether that row counts is unknown",
-                        row_ids=[row["id"]],
+                        f"{column['name']} is {missing_kind(cell).replace('_', ' ')} in {describe_row(row)}, so whether that row counts is unknown",
+                        row_ids=[row["id"]], missing_kind=missing_kind(cell),
                     )
                 keep = False
                 break
@@ -751,7 +751,9 @@ class TableEngine:
             raise Refusal(
                 "missing_values",
                 f"{column['name']} has no value in {len(missing)} of {len(rows)} matching rows (first: "
-                f"{describe_row(missing[0])}); empty is not zero", row_ids=[r["id"] for r in missing[:20]],
+                f"{describe_row(missing[0])}); {missing_kind(_cell(missing[0], column)).replace('_', ' ')} is not zero",
+                row_ids=[r["id"] for r in missing[:20]],
+                missing_kinds=sorted({missing_kind(_cell(r, column)) for r in missing}),
             )
         qualifiers = unit_columns(ctx.table, ctx.table["rows"])
         numbers = [ctx.number(column, r, qualifiers) for r in rows]

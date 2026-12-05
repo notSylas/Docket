@@ -1,0 +1,29 @@
+id   exec  value  ops=truth  hierarchy  unit(result)  provenance  guard   (R0 R1 R2 R3)
+f01 | E E E E | Y Y Y Y | Y Y Y Y | - - - - | Y Y Y Y | Y Y Y Y | ok ok ok ok
+f02 | E E E E | Y Y Y Y | Y Y Y Y | - - - - | Y Y Y Y | Y Y Y Y | REF REF REF REF
+f03 | E E E E | Y Y Y Y | Y Y Y Y | - - - - | Y Y Y Y | Y Y Y Y | ok ok ok ok
+f04 | E E E E | Y Y Y Y | Y Y Y Y | - - - - | N N N N | Y Y Y Y | REF REF REF REF
+f05 | X E E E | - Y Y Y | - Y Y Y | - Y Y Y | - N Y Y | - Y Y Y | - ok ok ok
+f06 | X E E E | - Y Y Y | - Y Y Y | - Y Y Y | - N Y Y | - Y Y Y | - ok ok ok
+f07 | E E E E | Y Y Y Y | Y Y Y Y | N Y Y Y | N N Y Y | Y Y Y Y | ok ok ok ok
+f08 | E E E E | Y Y Y Y | Y Y Y Y | N Y Y Y | N N Y Y | Y Y Y Y | ok ok ok ok
+f09 | E E E E | Y Y Y Y | Y Y Y Y | N Y Y Y | N N Y Y | Y Y Y Y | ok ok ok ok
+f10 | E E E E | Y Y Y Y | Y Y Y Y | - - - - | N N Y Y | Y Y Y Y | ok ok ok ok
+f11 | E E E E | Y Y Y Y | Y Y Y Y | - - - - | N N Y Y | Y Y Y Y | ok ok ok ok
+f12 | E E E E | Y Y Y Y | Y Y Y Y | - - - - | N N Y Y | Y Y Y Y | ok ok ok ok
+f13 | E E E E | Y Y Y Y | Y Y Y Y | - - - - | Y Y Y Y | Y Y Y Y | ok ok ok ok
+f14 | E E E E | Y Y Y Y | Y Y Y Y | - - - - | Y Y Y Y | Y Y Y Y | ok ok ok ok
+f15 | E E E E | Y Y Y Y | Y Y Y Y | - - - - | Y Y Y Y | Y Y Y Y | ok ok ok ok
+f16 | E E E E | Y Y Y Y | Y Y Y Y | - - - - | Y Y Y Y | Y Y Y Y | REF REF REF REF
+f17 | E E E E | Y Y Y Y | Y Y Y Y | - - - - | Y Y Y Y | Y Y Y Y | ok ok ok ok
+f18 | X X X X | - - - - | - - - - | - - - - | - - - - | - - - - | - - - -
+f19 | X X X X | - - - - | - - - - | - - - - | - - - - | - - - - | - - - -
+f20 | E E E E | Y Y Y Y | Y Y Y Y | - - - - | Y Y Y Y | Y Y Y Y | ok ok ok ok
+f21 | E E E E | Y Y Y Y | Y Y Y Y | - - - - | Y Y Y Y | Y Y Y Y | ok ok ok ok
+f22 | E E E E | Y Y Y Y | Y Y Y Y | Y Y Y Y | Y Y Y Y | Y Y Y Y | REF REF REF ok
+f23 | E E E E | Y Y Y Y | Y Y Y Y | Y Y Y Y | N N Y Y | Y Y Y Y | ok ok ok ok
+
+R0 executes_by_name 19 /23; value correct 19 ; operands=truth 19 ; hierarchy ok 2 of 5 ; unit(result) correct 11 / 19 ; provenance ok 19 ; guard refusals of correct oracle 4 ; reads outside scope 0
+R1 executes_by_name 21 /23; value correct 21 ; operands=truth 21 ; hierarchy ok 7 of 7 ; unit(result) correct 11 / 21 ; provenance ok 21 ; guard refusals of correct oracle 4 ; reads outside scope 0
+R2 executes_by_name 21 /23; value correct 21 ; operands=truth 21 ; hierarchy ok 7 of 7 ; unit(result) correct 20 / 21 ; provenance ok 21 ; guard refusals of correct oracle 4 ; reads outside scope 0
+R3 executes_by_name 21 /23; value correct 21 ; operands=truth 21 ; hierarchy ok 7 of 7 ; unit(result) correct 20 / 21 ; provenance ok 21 ; guard refusals of correct oracle 3 ; reads outside scope 0

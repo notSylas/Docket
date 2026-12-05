@@ -1,0 +1,23 @@
+f01 exec plain val True ops False hier None unit True None guard accepts | None
+f02 exec plain val True ops False hier None unit True days guard refuses: plan_mismatch | None
+f03 exec plain val True ops False hier None unit True None guard accepts | None
+f04 exec plain val True ops False hier None unit False None guard refuses: plan_mismatch | None
+f05 exec qualified val True ops False hier True unit False None guard accepts | None
+f06 exec qualified val True ops False hier True unit False None guard accepts | None
+f07 exec plain val True ops False hier True unit False None guard accepts | None
+f08 exec plain val True ops False hier True unit False USD thousands in guard accepts | None
+f09 exec plain val True ops False hier True unit False USD thousands in guard accepts | None
+f10 exec plain val True ops False hier None unit False None guard accepts | None
+f11 exec plain val True ops False hier None unit False None guard accepts | None
+f12 exec plain val True ops False hier None unit False None guard accepts | None
+f13 exec plain val True ops False hier None unit True None guard accepts | None
+f14 exec plain val True ops False hier None unit True None guard accepts | None
+f15 exec plain val True ops False hier None unit True None guard accepts | None
+f16 exec plain val True ops False hier None unit True None guard refuses: plan_mismatch | None
+f17 exec plain val True ops False hier None unit True None guard accepts | None
+f18 REFUSED None val None ops None hier None unit None None guard None | missing_values
+f19 REFUSED None val None ops None hier None unit None None guard None | missing_values
+f20 exec plain val True ops False hier None unit True None guard accepts | None
+f21 exec plain val True ops False hier None unit True None guard accepts | None
+f22 exec plain val True ops False hier True unit True thousands megawatthours guard refuses: plan_mismatch | None
+f23 exec plain val True ops False hier True unit False None guard accepts | None
