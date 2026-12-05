@@ -18,6 +18,7 @@ from docket.infra.parsing.filecheck import check_file_signature
 from docket.infra.parsing.normalize import unescape_markdown
 from docket.infra.parsing.structure import extract_docling, snapshot_tables
 from docket.infra.parsing.table_regrid import regrid_tables
+from docket.infra.parsing.table_text_recovery import recover_damaged_tables
 from docket.infra.parsing.table_repair import repair_tables
 
 logger = logging.getLogger(__name__)
@@ -467,6 +468,8 @@ class DoclingParser:
                 # Rows first: the heading repair reads the rows it carries to.
                 refiled = regrid_tables(result.document, path)
                 repaired = {"tables_refiled": refiled, **repair_tables(result.document)}
+                # Last: a table still showing damage is read again from the page's text, or left as parsed.
+                repaired["tables_recovered_from_text"] = recover_damaged_tables(result.document, path)
                 if any(repaired.values()):
                     logger.info("Repaired tables in %s: %s", path.name, repaired)
             markdown = result.document.export_to_markdown()
