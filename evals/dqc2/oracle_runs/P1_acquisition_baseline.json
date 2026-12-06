@@ -1,0 +1,4059 @@
+{
+ "harness": "acquire.py",
+ "model_calls": 0,
+ "summary": {
+  "questions": 27,
+  "generative_calls": 0,
+  "required_document_recall": "32/33",
+  "required_table_recall": "18/27",
+  "operand_in_offered_table": "37/51",
+  "operand_visible_in_planner_context": "34/51",
+  "passages_in_storage": "36/41",
+  "passages_retrieved": "26/41",
+  "passages_in_assembled_context": "25/41",
+  "complete_evidence_questions": "13/27",
+  "loss_counts": {
+   "document": 1,
+   "operand_not_visible_in_context": 2,
+   "operand_table_not_offered": 8,
+   "passage_absent_from_storage": 4,
+   "passage_retrieved_not_in_context": 4,
+   "passage_stored_not_retrieved": 5,
+   "table": 8
+  },
+  "authorization_reads_outside_scope": 0,
+  "latency_route_s": {
+   "median": 2.497,
+   "max": 5.679
+  },
+  "latency_retrieval_s_median": 0.076
+ },
+ "questions": [
+  {
+   "id": "m05",
+   "category": "mixed",
+   "docs": [
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+   ],
+   "required": {
+    "documents": [
+     "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+    ],
+    "tables": [],
+    "table_selectors_unlocated": [],
+    "operands": 0,
+    "passages": 2
+   },
+   "latency_retrieval_s": 0.06,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 5.679,
+   "route": {
+    "returned": false,
+    "planner_called": true,
+    "text_prompt": true,
+    "t_planner_prompt_s": 2.307,
+    "t_text_prompt_s": 5.679
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "sheet": null,
+     "rows": 4
+    },
+    {
+     "alias": "T2",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 1
+    },
+    {
+     "alias": "T3",
+     "file": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "sheet": null,
+     "rows": 4
+    },
+    {
+     "alias": "T4",
+     "file": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "sheet": null,
+     "rows": 8
+    },
+    {
+     "alias": "T5",
+     "file": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "sheet": null,
+     "rows": 7
+    },
+    {
+     "alias": "T6",
+     "file": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "sheet": null,
+     "rows": 6
+    }
+   ],
+   "offered_table_ids": [
+    "st_6a30c2773a1c037c7de5a155",
+    "st_18634a7e843cdda0d50383c1",
+    "st_fbfc36a450ae4513f7af9507",
+    "st_9c2bee276cd6f7d8f1351d9b",
+    "st_7f154c197c53dbda0b566fa3",
+    "st_8ebbfee0fe71069033180234"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+    ],
+    "found": [
+     "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [],
+    "offered": [],
+    "missing": []
+   },
+   "operands": [],
+   "passages": [
+    {
+     "doc": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "kind": "text",
+     "chars": 49,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": true
+    },
+    {
+     "doc": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "kind": "text",
+     "chars": 72,
+     "in_storage": false,
+     "retrieved": false,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 4578,
+    "text_prompt": 8386
+   },
+   "losses": [
+    "passage_absent_from_storage"
+   ],
+   "complete_evidence": false,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.047
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.054
+    }
+   }
+  },
+  {
+   "id": "m04",
+   "category": "mixed",
+   "docs": [
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+   ],
+   "required": {
+    "documents": [
+     "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+    ],
+    "tables": [
+     "st_40b716c1fe8c4a6b3a17f40b"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 2,
+    "passages": 3
+   },
+   "latency_retrieval_s": 0.048,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 0.078,
+   "route": {
+    "returned": false,
+    "planner_called": false,
+    "text_prompt": true,
+    "t_planner_prompt_s": null,
+    "t_text_prompt_s": 0.078
+   },
+   "offered_tables": [],
+   "offered_table_ids": [],
+   "document_recall": {
+    "required": [
+     "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+    ],
+    "found": [
+     "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_40b716c1fe8c4a6b3a17f40b"
+    ],
+    "offered": [],
+    "missing": [
+     "st_40b716c1fe8c4a6b3a17f40b"
+    ]
+   },
+   "operands": [
+    {
+     "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+     "row": 4,
+     "col": "Two",
+     "cell": "$64,430",
+     "in_storage": true,
+     "in_offered_table": false,
+     "visible_in_planner_context": false
+    },
+    {
+     "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+     "row": 6,
+     "col": "Two",
+     "cell": "$57,310",
+     "in_storage": true,
+     "in_offered_table": false,
+     "visible_in_planner_context": false
+    }
+   ],
+   "passages": [
+    {
+     "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+     "kind": "text",
+     "chars": 57,
+     "in_storage": false,
+     "retrieved": false,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    },
+    {
+     "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+     "kind": "text",
+     "chars": 62,
+     "in_storage": false,
+     "retrieved": false,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    },
+    {
+     "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+     "kind": "text",
+     "chars": 127,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 0,
+    "text_prompt": 3564
+   },
+   "losses": [
+    "operand_table_not_offered",
+    "passage_absent_from_storage",
+    "passage_retrieved_not_in_context",
+    "table"
+   ],
+   "complete_evidence": false,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.046
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.115
+    }
+   }
+  },
+  {
+   "id": "m10",
+   "category": "mixed",
+   "docs": [
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "required": {
+    "documents": [
+     "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+    ],
+    "tables": [
+     "st_897781385ca6f4ba64ed0e1b"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 1,
+    "passages": 3
+   },
+   "latency_retrieval_s": 0.097,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.429,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 2.304,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+     "sheet": null,
+     "rows": 31
+    },
+    {
+     "alias": "T2",
+     "file": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "sheet": null,
+     "rows": 6
+    },
+    {
+     "alias": "T3",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 8
+    },
+    {
+     "alias": "T4",
+     "file": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+     "sheet": null,
+     "rows": 16
+    },
+    {
+     "alias": "T5",
+     "file": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "sheet": null,
+     "rows": 21
+    },
+    {
+     "alias": "T6",
+     "file": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "sheet": null,
+     "rows": 32
+    }
+   ],
+   "offered_table_ids": [
+    "st_67cc3b9961e89e6396fe7654",
+    "st_722bd2a03cb156e2d06d9681",
+    "st_92cc1f4014b0affc26db8581",
+    "st_ca433638a09628604b764080",
+    "st_baac07c262e54a7ce4032387",
+    "st_5cc7d2cdcb483d1f4df73817"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+    ],
+    "found": [
+     "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_897781385ca6f4ba64ed0e1b"
+    ],
+    "offered": [],
+    "missing": [
+     "st_897781385ca6f4ba64ed0e1b"
+    ]
+   },
+   "operands": [
+    {
+     "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+     "row": 18,
+     "col": "2024",
+     "cell": "525,607",
+     "in_storage": true,
+     "in_offered_table": false,
+     "visible_in_planner_context": false
+    }
+   ],
+   "passages": [
+    {
+     "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+     "kind": "text",
+     "chars": 58,
+     "in_storage": true,
+     "retrieved": false,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    },
+    {
+     "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+     "kind": "text",
+     "chars": 155,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    },
+    {
+     "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+     "kind": "text",
+     "chars": 280,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 10233,
+    "text_prompt": 0
+   },
+   "losses": [
+    "operand_table_not_offered",
+    "passage_retrieved_not_in_context",
+    "passage_stored_not_retrieved",
+    "table"
+   ],
+   "complete_evidence": false,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.08
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.206
+    }
+   }
+  },
+  {
+   "id": "p05",
+   "category": "pdf_table",
+   "docs": [
+    "fed_g17_industrial_production.pdf"
+   ],
+   "required": {
+    "documents": [
+     "fed_g17_industrial_production.pdf"
+    ],
+    "tables": [
+     "st_9c8b06f0dc47b6fcde2fcd64"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 2,
+    "passages": 1
+   },
+   "latency_retrieval_s": 0.073,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "fed_g17_industrial_production.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.412,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 2.28,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "fed_g17_industrial_production.pdf",
+     "sheet": null,
+     "rows": 25
+    },
+    {
+     "alias": "T2",
+     "file": "fed_g17_industrial_production.pdf",
+     "sheet": null,
+     "rows": 16
+    },
+    {
+     "alias": "T3",
+     "file": "fed_g17_industrial_production.pdf",
+     "sheet": null,
+     "rows": 53
+    },
+    {
+     "alias": "T4",
+     "file": "fed_g17_industrial_production.pdf",
+     "sheet": null,
+     "rows": 53
+    }
+   ],
+   "offered_table_ids": [
+    "st_34a54b840a91529d582f8796",
+    "st_0d6c6140639a962f3dcac50b",
+    "st_38882e194a4465353fda1c9b",
+    "st_c673caa1585aa7f6f7339159"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "fed_g17_industrial_production.pdf"
+    ],
+    "found": [
+     "fed_g17_industrial_production.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_9c8b06f0dc47b6fcde2fcd64"
+    ],
+    "offered": [],
+    "missing": [
+     "st_9c8b06f0dc47b6fcde2fcd64"
+    ]
+   },
+   "operands": [
+    {
+     "doc": "fed_g17_industrial_production.pdf",
+     "row": 2,
+     "col": "Oct. p",
+     "cell": "76.0",
+     "in_storage": true,
+     "in_offered_table": false,
+     "visible_in_planner_context": false
+    },
+    {
+     "doc": "fed_g17_industrial_production.pdf",
+     "row": 2,
+     "col": "1972- 2025 ave.",
+     "cell": "78.2",
+     "in_storage": true,
+     "in_offered_table": false,
+     "visible_in_planner_context": false
+    }
+   ],
+   "passages": [
+    {
+     "doc": "fed_g17_industrial_production.pdf",
+     "kind": "text",
+     "chars": 166,
+     "in_storage": false,
+     "retrieved": false,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 9719,
+    "text_prompt": 0
+   },
+   "losses": [
+    "operand_table_not_offered",
+    "passage_absent_from_storage",
+    "table"
+   ],
+   "complete_evidence": false,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": true,
+      "abstained": true,
+      "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques"
+     },
+     "t_s": 0.111
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.081
+    }
+   }
+  },
+  {
+   "id": "p15",
+   "category": "pdf_table",
+   "docs": [
+    "wikimedia_foundation_audit_report_fy2024_25.pdf"
+   ],
+   "required": {
+    "documents": [
+     "wikimedia_foundation_audit_report_fy2024_25.pdf"
+    ],
+    "tables": [
+     "st_32444e23babf44f43f20da21"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 5,
+    "passages": 5
+   },
+   "latency_retrieval_s": 0.199,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 3.106,
+   "route": {
+    "returned": false,
+    "planner_called": true,
+    "text_prompt": true,
+    "t_planner_prompt_s": 2.779,
+    "t_text_prompt_s": 3.106
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "sheet": null,
+     "rows": 31
+    },
+    {
+     "alias": "T2",
+     "file": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+     "sheet": null,
+     "rows": 29
+    },
+    {
+     "alias": "T3",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 1
+    },
+    {
+     "alias": "T4",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 8
+    },
+    {
+     "alias": "T5",
+     "file": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "sheet": null,
+     "rows": 32
+    },
+    {
+     "alias": "T6",
+     "file": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "sheet": null,
+     "rows": 8
+    }
+   ],
+   "offered_table_ids": [
+    "st_32444e23babf44f43f20da21",
+    "st_23ad73f189d89fc53e37008b",
+    "st_18634a7e843cdda0d50383c1",
+    "st_92cc1f4014b0affc26db8581",
+    "st_5cc7d2cdcb483d1f4df73817",
+    "st_c37f4070bd4df95931f2d1b6"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "wikimedia_foundation_audit_report_fy2024_25.pdf"
+    ],
+    "found": [
+     "wikimedia_foundation_audit_report_fy2024_25.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_32444e23babf44f43f20da21"
+    ],
+    "offered": [
+     "st_32444e23babf44f43f20da21"
+    ],
+    "missing": []
+   },
+   "operands": [
+    {
+     "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "row": 19,
+     "col": "2025",
+     "cell": "(5,888,019)",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "row": 20,
+     "col": "2025",
+     "cell": "(596,682)",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "row": 21,
+     "col": "2025",
+     "cell": "(102,093,566)",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "row": 22,
+     "col": "2025",
+     "cell": "79,705,682",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "row": 23,
+     "col": "2025",
+     "cell": "(28,872,585)",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    }
+   ],
+   "passages": [
+    {
+     "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "kind": "text",
+     "chars": 107,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": true,
+     "in_text_prompt": true
+    },
+    {
+     "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "kind": "text",
+     "chars": 106,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": true,
+     "in_text_prompt": true
+    },
+    {
+     "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "kind": "text",
+     "chars": 107,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": true,
+     "in_text_prompt": true
+    },
+    {
+     "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "kind": "text",
+     "chars": 106,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": true,
+     "in_text_prompt": true
+    },
+    {
+     "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "kind": "text",
+     "chars": 91,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": true,
+     "in_text_prompt": true
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 10406,
+    "text_prompt": 10819
+   },
+   "losses": [],
+   "complete_evidence": true,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.149
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.404
+    }
+   }
+  },
+  {
+   "id": "p11",
+   "category": "pdf_table",
+   "docs": [
+    "opm_general_schedule_salary_table_2025.pdf"
+   ],
+   "required": {
+    "documents": [
+     "opm_general_schedule_salary_table_2025.pdf"
+    ],
+    "tables": [
+     "st_dffd06d557cd3be262046d86"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 3,
+    "passages": 2
+   },
+   "latency_retrieval_s": 0.132,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "ons_cpi_detailed_reference_tables.xlsx",
+     "opm_general_schedule_salary_table_2024.pdf",
+     "opm_general_schedule_salary_table_2025.pdf",
+     "rpv_master_schedule_of_fees_fy2024_25.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.36,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 2.298,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "opm_general_schedule_salary_table_2025.pdf",
+     "sheet": null,
+     "rows": 15
+    },
+    {
+     "alias": "T2",
+     "file": "opm_general_schedule_salary_table_2024.pdf",
+     "sheet": null,
+     "rows": 15
+    },
+    {
+     "alias": "T3",
+     "file": "rpv_master_schedule_of_fees_fy2024_25.pdf",
+     "sheet": null,
+     "rows": 30
+    },
+    {
+     "alias": "T4",
+     "file": "ons_cpi_detailed_reference_tables.xlsx",
+     "sheet": "Table 15a, 15b, 15c",
+     "rows": 108
+    }
+   ],
+   "offered_table_ids": [
+    "st_dffd06d557cd3be262046d86",
+    "st_eaebf57f8fd3001628d1830e",
+    "st_ded306b90443dea6cd8cc3c1",
+    "st_f1f423954c460ba6a1661bb5"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "opm_general_schedule_salary_table_2025.pdf"
+    ],
+    "found": [
+     "opm_general_schedule_salary_table_2025.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_dffd06d557cd3be262046d86"
+    ],
+    "offered": [
+     "st_dffd06d557cd3be262046d86"
+    ],
+    "missing": []
+   },
+   "operands": [
+    {
+     "doc": "opm_general_schedule_salary_table_2025.pdf",
+     "row": 13,
+     "col": "Step 10",
+     "cell": "117,034",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "opm_general_schedule_salary_table_2025.pdf",
+     "row": 13,
+     "col": "Step 1",
+     "cell": "90,025",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "opm_general_schedule_salary_table_2025.pdf",
+     "row": 13,
+     "col": "WITHIN GRADE AMOUNTS",
+     "cell": "3,001",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    }
+   ],
+   "passages": [
+    {
+     "doc": "opm_general_schedule_salary_table_2025.pdf",
+     "kind": "text",
+     "chars": 130,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": true,
+     "in_text_prompt": false
+    },
+    {
+     "doc": "opm_general_schedule_salary_table_2025.pdf",
+     "kind": "text",
+     "chars": 20,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 5167,
+    "text_prompt": 0
+   },
+   "losses": [
+    "passage_retrieved_not_in_context"
+   ],
+   "complete_evidence": false,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": true,
+      "abstained": true,
+      "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques"
+     },
+     "t_s": 0.09
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.129
+    }
+   }
+  },
+  {
+   "id": "p08",
+   "category": "pdf_table",
+   "docs": [
+    "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+   ],
+   "required": {
+    "documents": [
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+    ],
+    "tables": [
+     "st_b733f379eadca8f4279d3b11"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 3,
+    "passages": 1
+   },
+   "latency_retrieval_s": 0.607,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "ons_cpi_detailed_reference_tables.xlsx",
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 3.548,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 3.495,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 56
+    },
+    {
+     "alias": "T2",
+     "file": "ons_cpi_detailed_reference_tables.xlsx",
+     "sheet": "Table 4",
+     "rows": 166
+    },
+    {
+     "alias": "T3",
+     "file": "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+     "sheet": null,
+     "rows": 857
+    },
+    {
+     "alias": "T4",
+     "file": "nasa_giss_gistemp_global_monthly_anomalies.csv",
+     "sheet": null,
+     "rows": 147
+    },
+    {
+     "alias": "T5",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 8
+    },
+    {
+     "alias": "T6",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 28
+    }
+   ],
+   "offered_table_ids": [
+    "st_b733f379eadca8f4279d3b11",
+    "st_660dc3f7b506c3ab4547d01d",
+    "st_f329a4d724ddc257d6113042",
+    "st_2ed3ee1e76652680bc12acbc",
+    "st_92cc1f4014b0affc26db8581",
+    "st_2bbb17f1d6484932976eb4cb"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+    ],
+    "found": [
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_b733f379eadca8f4279d3b11"
+    ],
+    "offered": [
+     "st_b733f379eadca8f4279d3b11"
+    ],
+    "missing": []
+   },
+   "operands": [
+    {
+     "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "row": 6,
+     "col": "Current Fiscal Year to Date / Gross Receipts",
+     "cell": "2,725,493",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "row": 6,
+     "col": "Current Fiscal Year to Date / Refunds (Deduct)",
+     "cell": "299,426",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "row": 6,
+     "col": "Current Fiscal Year to Date / Receipts",
+     "cell": "2,426,067",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    }
+   ],
+   "passages": [
+    {
+     "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "kind": "text",
+     "chars": 201,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": true,
+     "in_text_prompt": false
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 13284,
+    "text_prompt": 0
+   },
+   "losses": [],
+   "complete_evidence": true,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": true,
+      "abstained": true,
+      "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques"
+     },
+     "t_s": 0.167
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.603
+    }
+   }
+  },
+  {
+   "id": "p16",
+   "category": "pdf_table",
+   "docs": [
+    "wiki_education_foundation_audited_financials_fy2023_24.pdf"
+   ],
+   "required": {
+    "documents": [
+     "wiki_education_foundation_audited_financials_fy2023_24.pdf"
+    ],
+    "tables": [
+     "st_913154c3e0d8a07199871fc1"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 3,
+    "passages": 2
+   },
+   "latency_retrieval_s": 0.092,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+     "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.498,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 2.37,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+     "sheet": null,
+     "rows": 13
+    },
+    {
+     "alias": "T2",
+     "file": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+     "sheet": null,
+     "rows": 31
+    },
+    {
+     "alias": "T3",
+     "file": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+     "sheet": null,
+     "rows": 32
+    },
+    {
+     "alias": "T4",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 1
+    },
+    {
+     "alias": "T5",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 8
+    },
+    {
+     "alias": "T6",
+     "file": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+     "sheet": null,
+     "rows": 13
+    }
+   ],
+   "offered_table_ids": [
+    "st_913154c3e0d8a07199871fc1",
+    "st_67cc3b9961e89e6396fe7654",
+    "st_5cc7d2cdcb483d1f4df73817",
+    "st_18634a7e843cdda0d50383c1",
+    "st_92cc1f4014b0affc26db8581",
+    "st_d0f6c3715dc738165d45454b"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "wiki_education_foundation_audited_financials_fy2023_24.pdf"
+    ],
+    "found": [
+     "wiki_education_foundation_audited_financials_fy2023_24.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_913154c3e0d8a07199871fc1"
+    ],
+    "offered": [
+     "st_913154c3e0d8a07199871fc1"
+    ],
+    "missing": []
+   },
+   "operands": [
+    {
+     "doc": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+     "row": 6,
+     "col": "2024 / Total",
+     "cell": "3,471,414",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+     "row": 6,
+     "col": "2024 / Without Donor Restrictions",
+     "cell": "2,609,609",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+     "row": 6,
+     "col": "2024 / With Donor Restrictions",
+     "cell": "861,805",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    }
+   ],
+   "passages": [
+    {
+     "doc": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+     "kind": "text",
+     "chars": 140,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": true,
+     "in_text_prompt": false
+    },
+    {
+     "doc": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+     "kind": "text",
+     "chars": 49,
+     "in_storage": false,
+     "retrieved": false,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 10805,
+    "text_prompt": 0
+   },
+   "losses": [
+    "passage_absent_from_storage"
+   ],
+   "complete_evidence": false,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": true,
+      "abstained": true,
+      "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques"
+     },
+     "t_s": 0.075
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.14
+    }
+   }
+  },
+  {
+   "id": "p07",
+   "category": "pdf_table",
+   "docs": [
+    "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+   ],
+   "required": {
+    "documents": [
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+    ],
+    "tables": [
+     "st_2bbb17f1d6484932976eb4cb"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 3,
+    "passages": 3
+   },
+   "latency_retrieval_s": 0.461,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 1.043,
+   "route": {
+    "returned": false,
+    "planner_called": true,
+    "text_prompt": true,
+    "t_planner_prompt_s": 0.198,
+    "t_text_prompt_s": 1.043
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 28
+    },
+    {
+     "alias": "T2",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 62
+    },
+    {
+     "alias": "T3",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 60
+    },
+    {
+     "alias": "T4",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 8
+    },
+    {
+     "alias": "T5",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 15
+    },
+    {
+     "alias": "T6",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 54
+    }
+   ],
+   "offered_table_ids": [
+    "st_2bbb17f1d6484932976eb4cb",
+    "st_9501fdac0e2616a9da79de5e",
+    "st_bb2224b9ccde7118a6cf719e",
+    "st_92cc1f4014b0affc26db8581",
+    "st_7d1f4829ca781ec83346d273",
+    "st_5488b0494918a82a909de280"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+    ],
+    "found": [
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_2bbb17f1d6484932976eb4cb"
+    ],
+    "offered": [
+     "st_2bbb17f1d6484932976eb4cb"
+    ],
+    "missing": []
+   },
+   "operands": [
+    {
+     "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "row": 27,
+     "col": "Receipts",
+     "cell": "527,620",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "row": 27,
+     "col": "Outlays",
+     "cell": "463,357",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "row": 27,
+     "col": "Deficit/Surplus (-)",
+     "cell": "-64,263",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    }
+   ],
+   "passages": [
+    {
+     "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "kind": "text",
+     "chars": 162,
+     "in_storage": true,
+     "retrieved": false,
+     "in_offered_tables": true,
+     "in_text_prompt": false
+    },
+    {
+     "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "kind": "text",
+     "chars": 169,
+     "in_storage": true,
+     "retrieved": false,
+     "in_offered_tables": true,
+     "in_text_prompt": false
+    },
+    {
+     "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "kind": "text",
+     "chars": 43,
+     "in_storage": true,
+     "retrieved": false,
+     "in_offered_tables": true,
+     "in_text_prompt": false
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 20305,
+    "text_prompt": 8500
+   },
+   "losses": [],
+   "complete_evidence": true,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.226
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.16
+    }
+   }
+  },
+  {
+   "id": "s12",
+   "category": "spreadsheet_csv",
+   "docs": [
+    "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx"
+   ],
+   "required": {
+    "documents": [
+     "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx"
+    ],
+    "tables": [
+     "st_7c428ce09fd605ea37f10ab1"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 2,
+    "passages": 0
+   },
+   "latency_retrieval_s": 0.175,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.695,
+   "route": {
+    "returned": false,
+    "planner_called": true,
+    "text_prompt": true,
+    "t_planner_prompt_s": 2.384,
+    "t_text_prompt_s": 2.695
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+     "sheet": "Digest 2023 Table 304.10",
+     "rows": 62
+    }
+   ],
+   "offered_table_ids": [
+    "st_7c428ce09fd605ea37f10ab1"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx"
+    ],
+    "found": [
+     "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_7c428ce09fd605ea37f10ab1"
+    ],
+    "offered": [
+     "st_7c428ce09fd605ea37f10ab1"
+    ],
+    "missing": []
+   },
+   "operands": [
+    {
+     "doc": "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+     "row": 61,
+     "col": "1970",
+     "cell": "\u2020",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+     "row": 61,
+     "col": "2000",
+     "cell": "328",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    }
+   ],
+   "passages": [],
+   "context_bytes": {
+    "planner_prompt": 2441,
+    "text_prompt": 9294
+   },
+   "losses": [],
+   "complete_evidence": true,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.28
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.279
+    }
+   }
+  },
+  {
+   "id": "s05",
+   "category": "spreadsheet_csv",
+   "docs": [
+    "nsf_ncses_doctorate_recipients_1958_2022.xlsx"
+   ],
+   "required": {
+    "documents": [
+     "nsf_ncses_doctorate_recipients_1958_2022.xlsx"
+    ],
+    "tables": [
+     "st_656a7d0a6a83c8934f4f6d96"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 2,
+    "passages": 0
+   },
+   "latency_retrieval_s": 0.067,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+     "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.408,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 2.278,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+     "sheet": "Table 1\u20131",
+     "rows": 65
+    },
+    {
+     "alias": "T2",
+     "file": "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+     "sheet": "Table 1\u20132",
+     "rows": 45
+    }
+   ],
+   "offered_table_ids": [
+    "st_656a7d0a6a83c8934f4f6d96",
+    "st_beabee9d106f04f5748e554d"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "nsf_ncses_doctorate_recipients_1958_2022.xlsx"
+    ],
+    "found": [
+     "nsf_ncses_doctorate_recipients_1958_2022.xlsx"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_656a7d0a6a83c8934f4f6d96"
+    ],
+    "offered": [
+     "st_656a7d0a6a83c8934f4f6d96"
+    ],
+    "missing": []
+   },
+   "operands": [
+    {
+     "doc": "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+     "row": 69,
+     "col": "Doctorate recipients",
+     "cell": "57596.0",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": false
+    },
+    {
+     "doc": "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+     "row": 59,
+     "col": "Doctorate recipients",
+     "cell": "50943.0",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": false
+    }
+   ],
+   "passages": [],
+   "context_bytes": {
+    "planner_prompt": 4889,
+    "text_prompt": 0
+   },
+   "losses": [
+    "operand_not_visible_in_context"
+   ],
+   "complete_evidence": false,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": true,
+      "abstained": true,
+      "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques"
+     },
+     "t_s": 0.061
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.168
+    }
+   }
+  },
+  {
+   "id": "s16",
+   "category": "spreadsheet_csv",
+   "docs": [
+    "cdc_nchs_leading_causes_of_death_us_states_sample.csv"
+   ],
+   "required": {
+    "documents": [
+     "cdc_nchs_leading_causes_of_death_us_states_sample.csv"
+    ],
+    "tables": [
+     "st_ac6a6306429f3519fc355dae"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 4,
+    "passages": 0
+   },
+   "latency_retrieval_s": 0.225,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "cdc_nchs_leading_causes_of_death_us_states_sample.csv",
+     "ons_cpi_detailed_reference_tables.xlsx"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 3.918,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 3.87,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "ons_cpi_detailed_reference_tables.xlsx",
+     "sheet": "Table 39",
+     "rows": 85
+    },
+    {
+     "alias": "T2",
+     "file": "cdc_nchs_leading_causes_of_death_us_states_sample.csv",
+     "sheet": null,
+     "rows": 10000
+    }
+   ],
+   "offered_table_ids": [
+    "st_88e6a17be94c39af9fd38a9a",
+    "st_ac6a6306429f3519fc355dae"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "cdc_nchs_leading_causes_of_death_us_states_sample.csv"
+    ],
+    "found": [
+     "cdc_nchs_leading_causes_of_death_us_states_sample.csv"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_ac6a6306429f3519fc355dae"
+    ],
+    "offered": [
+     "st_ac6a6306429f3519fc355dae"
+    ],
+    "missing": []
+   },
+   "operands": [
+    {
+     "doc": "cdc_nchs_leading_causes_of_death_us_states_sample.csv",
+     "row": 9795,
+     "col": "deaths",
+     "cell": "725192",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "cdc_nchs_leading_causes_of_death_us_states_sample.csv",
+     "row": 8447,
+     "col": "deaths",
+     "cell": "647457",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "cdc_nchs_leading_causes_of_death_us_states_sample.csv",
+     "row": 9795,
+     "col": "aadr",
+     "cell": "266.5",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "cdc_nchs_leading_causes_of_death_us_states_sample.csv",
+     "row": 8447,
+     "col": "aadr",
+     "cell": "165.0",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    }
+   ],
+   "passages": [],
+   "context_bytes": {
+    "planner_prompt": 5592,
+    "text_prompt": 0
+   },
+   "losses": [],
+   "complete_evidence": true,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": true,
+      "abstained": true,
+      "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques"
+     },
+     "t_s": 1.816
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.476
+    }
+   }
+  },
+  {
+   "id": "s09",
+   "category": "spreadsheet_csv",
+   "docs": [
+    "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx"
+   ],
+   "required": {
+    "documents": [
+     "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx"
+    ],
+    "tables": [
+     "st_8281dc929145416e3555b713"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 2,
+    "passages": 1
+   },
+   "latency_retrieval_s": 0.044,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 0.107,
+   "route": {
+    "returned": false,
+    "planner_called": true,
+    "text_prompt": true,
+    "t_planner_prompt_s": 0.058,
+    "t_text_prompt_s": 0.107
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+     "sheet": "Sheet1",
+     "rows": 44
+    }
+   ],
+   "offered_table_ids": [
+    "st_8281dc929145416e3555b713"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx"
+    ],
+    "found": [
+     "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_8281dc929145416e3555b713"
+    ],
+    "offered": [
+     "st_8281dc929145416e3555b713"
+    ],
+    "missing": []
+   },
+   "operands": [
+    {
+     "doc": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+     "row": 44,
+     "col": "2025",
+     "cell": "116.200453",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+     "row": 44,
+     "col": "2026F",
+     "cell": "NA",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    }
+   ],
+   "passages": [
+    {
+     "doc": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+     "kind": "text",
+     "chars": 19,
+     "in_storage": true,
+     "retrieved": false,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 3455,
+    "text_prompt": 5875
+   },
+   "losses": [
+    "passage_stored_not_retrieved"
+   ],
+   "complete_evidence": false,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.075
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.089
+    }
+   }
+  },
+  {
+   "id": "s13",
+   "category": "spreadsheet_csv",
+   "docs": [
+    "ons_cpi_detailed_reference_tables.xlsx"
+   ],
+   "required": {
+    "documents": [
+     "ons_cpi_detailed_reference_tables.xlsx"
+    ],
+    "tables": [
+     "st_3a4b2b0b960a82e2c8a233ef",
+     "st_d32664ab93768a90a736949e"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 2,
+    "passages": 0
+   },
+   "latency_retrieval_s": 0.09,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "ons_cpi_detailed_reference_tables.xlsx"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 3.027,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 2.959,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "ons_cpi_detailed_reference_tables.xlsx",
+     "sheet": "Table 10",
+     "rows": 47
+    },
+    {
+     "alias": "T2",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 1
+    },
+    {
+     "alias": "T3",
+     "file": "ons_cpi_detailed_reference_tables.xlsx",
+     "sheet": "Contents",
+     "rows": 57
+    },
+    {
+     "alias": "T4",
+     "file": "ons_cpi_detailed_reference_tables.xlsx",
+     "sheet": "Table 1",
+     "rows": 37
+    },
+    {
+     "alias": "T5",
+     "file": "ons_cpi_detailed_reference_tables.xlsx",
+     "sheet": "Table 2",
+     "rows": 56
+    },
+    {
+     "alias": "T6",
+     "file": "ons_cpi_detailed_reference_tables.xlsx",
+     "sheet": "Table 3",
+     "rows": 168
+    }
+   ],
+   "offered_table_ids": [
+    "st_443a570a90850d54827921e9",
+    "st_18634a7e843cdda0d50383c1",
+    "st_9653e72cdc0f77fb14e87c7b",
+    "st_317ec4a5b03ee4d6eb5a01d1",
+    "st_3a4b2b0b960a82e2c8a233ef",
+    "st_5eed8b3578aa61054321ef4b"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "ons_cpi_detailed_reference_tables.xlsx"
+    ],
+    "found": [
+     "ons_cpi_detailed_reference_tables.xlsx"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_3a4b2b0b960a82e2c8a233ef",
+     "st_d32664ab93768a90a736949e"
+    ],
+    "offered": [
+     "st_3a4b2b0b960a82e2c8a233ef"
+    ],
+    "missing": [
+     "st_d32664ab93768a90a736949e"
+    ]
+   },
+   "operands": [
+    {
+     "doc": "ons_cpi_detailed_reference_tables.xlsx",
+     "row": 14,
+     "col": "Housing, water, electricity, gas & other fuels",
+     "cell": "313.7606",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "ons_cpi_detailed_reference_tables.xlsx",
+     "row": 14,
+     "col": "Housing, water, electricity, gas & other fuels",
+     "cell": "131.2512",
+     "in_storage": true,
+     "in_offered_table": false,
+     "visible_in_planner_context": false
+    }
+   ],
+   "passages": [],
+   "context_bytes": {
+    "planner_prompt": 10175,
+    "text_prompt": 0
+   },
+   "losses": [
+    "operand_table_not_offered",
+    "table"
+   ],
+   "complete_evidence": false,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": true,
+      "abstained": true,
+      "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques"
+     },
+     "t_s": 0.544
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.137
+    }
+   }
+  },
+  {
+   "id": "s07",
+   "category": "spreadsheet_csv",
+   "docs": [
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx"
+   ],
+   "required": {
+    "documents": [
+     "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx"
+    ],
+    "tables": [
+     "st_beabee9d106f04f5748e554d"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 2,
+    "passages": 0
+   },
+   "latency_retrieval_s": 0.065,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 0.076,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 0.075,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+     "sheet": "Table 1\u20132",
+     "rows": 45
+    }
+   ],
+   "offered_table_ids": [
+    "st_beabee9d106f04f5748e554d"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx"
+    ],
+    "found": [
+     "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_beabee9d106f04f5748e554d"
+    ],
+    "offered": [
+     "st_beabee9d106f04f5748e554d"
+    ],
+    "missing": []
+   },
+   "operands": [
+    {
+     "doc": "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+     "row": 24,
+     "col": "2012.0",
+     "cell": "21.0",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+     "row": 24,
+     "col": "2019.0",
+     "cell": "30.0",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    }
+   ],
+   "passages": [],
+   "context_bytes": {
+    "planner_prompt": 4757,
+    "text_prompt": 0
+   },
+   "losses": [],
+   "complete_evidence": true,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": true,
+      "abstained": true,
+      "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques"
+     },
+     "t_s": 0.059
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.073
+    }
+   }
+  },
+  {
+   "id": "u06",
+   "category": "unstructured",
+   "docs": [
+    "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+   ],
+   "required": {
+    "documents": [
+     "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+    ],
+    "tables": [],
+    "table_selectors_unlocated": [],
+    "operands": 0,
+    "passages": 2
+   },
+   "latency_retrieval_s": 0.046,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.761,
+   "route": {
+    "returned": false,
+    "planner_called": true,
+    "text_prompt": true,
+    "t_planner_prompt_s": 2.586,
+    "t_text_prompt_s": 2.761
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "noaa_ncei_global_land_ocean_temperature_departures.csv",
+     "sheet": null,
+     "rows": 2088
+    },
+    {
+     "alias": "T2",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 1
+    },
+    {
+     "alias": "T3",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 4
+    }
+   ],
+   "offered_table_ids": [
+    "st_fd682f0df854d504e275783f",
+    "st_18634a7e843cdda0d50383c1",
+    "st_6a89ce8efa865d3960330f37"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+    ],
+    "found": [
+     "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [],
+    "offered": [],
+    "missing": []
+   },
+   "operands": [],
+   "passages": [
+    {
+     "doc": "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf",
+     "kind": "text",
+     "chars": 189,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": true
+    },
+    {
+     "doc": "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf",
+     "kind": "text",
+     "chars": 60,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": true
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 1687,
+    "text_prompt": 17184
+   },
+   "losses": [],
+   "complete_evidence": true,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.044
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.054
+    }
+   }
+  },
+  {
+   "id": "u18",
+   "category": "unstructured",
+   "docs": [
+    "hud_model_lease_for_subsidized_programs_90105a.pdf"
+   ],
+   "required": {
+    "documents": [
+     "hud_model_lease_for_subsidized_programs_90105a.pdf"
+    ],
+    "tables": [],
+    "table_selectors_unlocated": [],
+    "operands": 0,
+    "passages": 2
+   },
+   "latency_retrieval_s": 0.151,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "hud_model_lease_for_subsidized_programs_90105a.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.643,
+   "route": {
+    "returned": false,
+    "planner_called": true,
+    "text_prompt": true,
+    "t_planner_prompt_s": 2.354,
+    "t_text_prompt_s": 2.643
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 1
+    },
+    {
+     "alias": "T2",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 4
+    }
+   ],
+   "offered_table_ids": [
+    "st_18634a7e843cdda0d50383c1",
+    "st_6a89ce8efa865d3960330f37"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "hud_model_lease_for_subsidized_programs_90105a.pdf"
+    ],
+    "found": [
+     "hud_model_lease_for_subsidized_programs_90105a.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [],
+    "offered": [],
+    "missing": []
+   },
+   "operands": [],
+   "passages": [
+    {
+     "doc": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "kind": "text",
+     "chars": 252,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": true
+    },
+    {
+     "doc": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "kind": "text",
+     "chars": 266,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": true
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 1747,
+    "text_prompt": 16197
+   },
+   "losses": [],
+   "complete_evidence": true,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.114
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.244
+    }
+   }
+  },
+  {
+   "id": "u01",
+   "category": "unstructured",
+   "docs": [
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+   ],
+   "required": {
+    "documents": [
+     "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+    ],
+    "tables": [],
+    "table_selectors_unlocated": [],
+    "operands": 0,
+    "passages": 1
+   },
+   "latency_retrieval_s": 0.04,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.382,
+   "route": {
+    "returned": false,
+    "planner_called": true,
+    "text_prompt": true,
+    "t_planner_prompt_s": 2.207,
+    "t_text_prompt_s": 2.382
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "fed_g19_consumer_credit.pdf",
+     "sheet": null,
+     "rows": 20
+    },
+    {
+     "alias": "T2",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 1
+    },
+    {
+     "alias": "T3",
+     "file": "fed_g19_consumer_credit.pdf",
+     "sheet": null,
+     "rows": 6
+    },
+    {
+     "alias": "T4",
+     "file": "fed_g19_consumer_credit.pdf",
+     "sheet": null,
+     "rows": 23
+    },
+    {
+     "alias": "T5",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 4
+    }
+   ],
+   "offered_table_ids": [
+    "st_33614609bc36433f7189398e",
+    "st_18634a7e843cdda0d50383c1",
+    "st_ea8ba554c3026fa19f1fd852",
+    "st_6f7bbd83d45d29ece71a40f7",
+    "st_6a89ce8efa865d3960330f37"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+    ],
+    "found": [
+     "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [],
+    "offered": [],
+    "missing": []
+   },
+   "operands": [],
+   "passages": [
+    {
+     "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+     "kind": "text",
+     "chars": 211,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": true
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 7619,
+    "text_prompt": 17019
+   },
+   "losses": [],
+   "complete_evidence": true,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.044
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.103
+    }
+   }
+  },
+  {
+   "id": "u02",
+   "category": "unstructured",
+   "docs": [
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+   ],
+   "required": {
+    "documents": [
+     "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+    ],
+    "tables": [],
+    "table_selectors_unlocated": [],
+    "operands": 0,
+    "passages": 3
+   },
+   "latency_retrieval_s": 0.096,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.497,
+   "route": {
+    "returned": false,
+    "planner_called": true,
+    "text_prompt": true,
+    "t_planner_prompt_s": 2.272,
+    "t_text_prompt_s": 2.497
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 1
+    },
+    {
+     "alias": "T2",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 4
+    }
+   ],
+   "offered_table_ids": [
+    "st_18634a7e843cdda0d50383c1",
+    "st_6a89ce8efa865d3960330f37"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+    ],
+    "found": [
+     "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [],
+    "offered": [],
+    "missing": []
+   },
+   "operands": [],
+   "passages": [
+    {
+     "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+     "kind": "text",
+     "chars": 146,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": true
+    },
+    {
+     "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+     "kind": "text",
+     "chars": 138,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": true
+    },
+    {
+     "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+     "kind": "text",
+     "chars": 133,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": true
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 1428,
+    "text_prompt": 15410
+   },
+   "losses": [],
+   "complete_evidence": true,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.083
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.239
+    }
+   }
+  },
+  {
+   "id": "u07",
+   "category": "unstructured",
+   "docs": [
+    "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+   ],
+   "required": {
+    "documents": [
+     "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+    ],
+    "tables": [],
+    "table_selectors_unlocated": [],
+    "operands": 0,
+    "passages": 2
+   },
+   "latency_retrieval_s": 0.043,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.818,
+   "route": {
+    "returned": false,
+    "planner_called": true,
+    "text_prompt": true,
+    "t_planner_prompt_s": 2.644,
+    "t_text_prompt_s": 2.818
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 1
+    },
+    {
+     "alias": "T2",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 4
+    }
+   ],
+   "offered_table_ids": [
+    "st_18634a7e843cdda0d50383c1",
+    "st_6a89ce8efa865d3960330f37"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+    ],
+    "found": [
+     "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [],
+    "offered": [],
+    "missing": []
+   },
+   "operands": [],
+   "passages": [
+    {
+     "doc": "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf",
+     "kind": "text",
+     "chars": 331,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": true
+    },
+    {
+     "doc": "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf",
+     "kind": "text",
+     "chars": 520,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": true
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 1422,
+    "text_prompt": 17388
+   },
+   "losses": [],
+   "complete_evidence": true,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.044
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.108
+    }
+   }
+  },
+  {
+   "id": "u20",
+   "category": "unstructured",
+   "docs": [
+    "cfr_14_107_small_unmanned_aircraft_systems_2024.pdf"
+   ],
+   "required": {
+    "documents": [
+     "cfr_14_107_small_unmanned_aircraft_systems_2024.pdf"
+    ],
+    "tables": [],
+    "table_selectors_unlocated": [],
+    "operands": 0,
+    "passages": 1
+   },
+   "latency_retrieval_s": 0.047,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "cfr_14_107_small_unmanned_aircraft_systems_2024.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 0.173,
+   "route": {
+    "returned": false,
+    "planner_called": false,
+    "text_prompt": true,
+    "t_planner_prompt_s": null,
+    "t_text_prompt_s": 0.173
+   },
+   "offered_tables": [],
+   "offered_table_ids": [],
+   "document_recall": {
+    "required": [
+     "cfr_14_107_small_unmanned_aircraft_systems_2024.pdf"
+    ],
+    "found": [
+     "cfr_14_107_small_unmanned_aircraft_systems_2024.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [],
+    "offered": [],
+    "missing": []
+   },
+   "operands": [],
+   "passages": [
+    {
+     "doc": "cfr_14_107_small_unmanned_aircraft_systems_2024.pdf",
+     "kind": "text",
+     "chars": 502,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": true
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 0,
+    "text_prompt": 5288
+   },
+   "losses": [],
+   "complete_evidence": true,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 1,
+     "versions_read": 1,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.047
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.127
+    }
+   }
+  },
+  {
+   "id": "x04",
+   "category": "cross_doc",
+   "docs": [
+    "fsu_pocket_fact_book_2023_24.pdf",
+    "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx"
+   ],
+   "required": {
+    "documents": [
+     "fsu_pocket_fact_book_2023_24.pdf",
+     "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx"
+    ],
+    "tables": [
+     "st_0c841e95395be3f6ef174097",
+     "st_16dd29bedb6058963883115f"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 4,
+    "passages": 2
+   },
+   "latency_retrieval_s": 0.189,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "fsu_pocket_fact_book_2023_24.pdf",
+     "nces_digest_t318_20_degrees_by_field_1970_2022.xlsx",
+     "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.57,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 2.454,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "nces_digest_t318_20_degrees_by_field_1970_2022.xlsx",
+     "sheet": "Digest 2023 Table 318.20",
+     "rows": 48
+    },
+    {
+     "alias": "T2",
+     "file": "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+     "sheet": "Digest 2023 Table 324.10",
+     "rows": 33
+    },
+    {
+     "alias": "T3",
+     "file": "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+     "sheet": "Digest 2023 Table 304.10",
+     "rows": 62
+    },
+    {
+     "alias": "T4",
+     "file": "fsu_pocket_fact_book_2023_24.pdf",
+     "sheet": null,
+     "rows": 36
+    },
+    {
+     "alias": "T5",
+     "file": "fsu_pocket_fact_book_2023_24.pdf",
+     "sheet": null,
+     "rows": 8
+    },
+    {
+     "alias": "T6",
+     "file": "fsu_pocket_fact_book_2023_24.pdf",
+     "sheet": null,
+     "rows": 13
+    }
+   ],
+   "offered_table_ids": [
+    "st_be721521cb00c73b47df418c",
+    "st_16dd29bedb6058963883115f",
+    "st_7c428ce09fd605ea37f10ab1",
+    "st_ebb5c302a5a9d8d7c4564495",
+    "st_cef6c8a19c04f44d21a55f02",
+    "st_25fec2688b37b59e88e47561"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "fsu_pocket_fact_book_2023_24.pdf",
+     "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx"
+    ],
+    "found": [
+     "fsu_pocket_fact_book_2023_24.pdf",
+     "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_0c841e95395be3f6ef174097",
+     "st_16dd29bedb6058963883115f"
+    ],
+    "offered": [
+     "st_16dd29bedb6058963883115f"
+    ],
+    "missing": [
+     "st_0c841e95395be3f6ef174097"
+    ]
+   },
+   "operands": [
+    {
+     "doc": "fsu_pocket_fact_book_2023_24.pdf",
+     "row": 2,
+     "col": "D",
+     "cell": "443",
+     "in_storage": true,
+     "in_offered_table": false,
+     "visible_in_planner_context": false
+    },
+    {
+     "doc": "fsu_pocket_fact_book_2023_24.pdf",
+     "row": 2,
+     "col": "JD",
+     "cell": "216",
+     "in_storage": true,
+     "in_offered_table": false,
+     "visible_in_planner_context": false
+    },
+    {
+     "doc": "fsu_pocket_fact_book_2023_24.pdf",
+     "row": 2,
+     "col": "MD",
+     "cell": "119",
+     "in_storage": true,
+     "in_offered_table": false,
+     "visible_in_planner_context": false
+    },
+    {
+     "doc": "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+     "row": 4,
+     "col": "2021-22",
+     "cell": "203884",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    }
+   ],
+   "passages": [
+    {
+     "doc": "fsu_pocket_fact_book_2023_24.pdf",
+     "kind": "text",
+     "chars": 24,
+     "in_storage": true,
+     "retrieved": false,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    },
+    {
+     "doc": "fsu_pocket_fact_book_2023_24.pdf",
+     "kind": "text",
+     "chars": 39,
+     "in_storage": true,
+     "retrieved": false,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 10975,
+    "text_prompt": 0
+   },
+   "losses": [
+    "operand_table_not_offered",
+    "passage_stored_not_retrieved",
+    "table"
+   ],
+   "complete_evidence": false,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 2,
+     "versions_read": 2,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.141
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.399
+    }
+   }
+  },
+  {
+   "id": "x08",
+   "category": "cross_doc",
+   "docs": [
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv"
+   ],
+   "required": {
+    "documents": [
+     "nasa_giss_gistemp_global_monthly_anomalies.csv",
+     "noaa_ncei_global_land_ocean_temperature_departures.csv"
+    ],
+    "tables": [
+     "st_2ed3ee1e76652680bc12acbc",
+     "st_fd682f0df854d504e275783f"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 2,
+    "passages": 0
+   },
+   "latency_retrieval_s": 0.067,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "nasa_giss_gistemp_global_monthly_anomalies.csv"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.756,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 2.639,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "nasa_giss_gistemp_global_monthly_anomalies.csv",
+     "sheet": null,
+     "rows": 147
+    },
+    {
+     "alias": "T2",
+     "file": "noaa_ncei_global_land_ocean_temperature_departures.csv",
+     "sheet": null,
+     "rows": 2088
+    },
+    {
+     "alias": "T3",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 1
+    },
+    {
+     "alias": "T4",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 4
+    }
+   ],
+   "offered_table_ids": [
+    "st_2ed3ee1e76652680bc12acbc",
+    "st_fd682f0df854d504e275783f",
+    "st_18634a7e843cdda0d50383c1",
+    "st_6a89ce8efa865d3960330f37"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "nasa_giss_gistemp_global_monthly_anomalies.csv",
+     "noaa_ncei_global_land_ocean_temperature_departures.csv"
+    ],
+    "found": [
+     "nasa_giss_gistemp_global_monthly_anomalies.csv",
+     "noaa_ncei_global_land_ocean_temperature_departures.csv"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_2ed3ee1e76652680bc12acbc",
+     "st_fd682f0df854d504e275783f"
+    ],
+    "offered": [
+     "st_2ed3ee1e76652680bc12acbc",
+     "st_fd682f0df854d504e275783f"
+    ],
+    "missing": []
+   },
+   "operands": [
+    {
+     "doc": "nasa_giss_gistemp_global_monthly_anomalies.csv",
+     "row": 139,
+     "col": "Jan",
+     "cell": "1.18",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "noaa_ncei_global_land_ocean_temperature_departures.csv",
+     "row": 1997,
+     "col": "Departure from Average",
+     "cell": "1.16",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": false
+    }
+   ],
+   "passages": [],
+   "context_bytes": {
+    "planner_prompt": 2709,
+    "text_prompt": 0
+   },
+   "losses": [
+    "operand_not_visible_in_context"
+   ],
+   "complete_evidence": false,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 2,
+     "versions_read": 2,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.127
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.176
+    }
+   }
+  },
+  {
+   "id": "x17",
+   "category": "cross_doc",
+   "docs": [
+    "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "fed_g19_consumer_credit.pdf"
+   ],
+   "required": {
+    "documents": [
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "fed_g19_consumer_credit.pdf"
+    ],
+    "tables": [
+     "st_2bbb17f1d6484932976eb4cb",
+     "st_33614609bc36433f7189398e"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 2,
+    "passages": 3
+   },
+   "latency_retrieval_s": 0.07,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "fed_g19_consumer_credit.pdf",
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "wiki_education_foundation_audited_financials_fy2023_24.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 0.141,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 0.141,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 60
+    },
+    {
+     "alias": "T2",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 55
+    },
+    {
+     "alias": "T3",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 37
+    },
+    {
+     "alias": "T4",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 8
+    },
+    {
+     "alias": "T5",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 28
+    },
+    {
+     "alias": "T6",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 15
+    }
+   ],
+   "offered_table_ids": [
+    "st_bb2224b9ccde7118a6cf719e",
+    "st_5ea9e635cccc515eece2dd6e",
+    "st_ff2c9092c9a13c07469ace8d",
+    "st_92cc1f4014b0affc26db8581",
+    "st_2bbb17f1d6484932976eb4cb",
+    "st_7d1f4829ca781ec83346d273"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "fed_g19_consumer_credit.pdf"
+    ],
+    "found": [
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "fed_g19_consumer_credit.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_2bbb17f1d6484932976eb4cb",
+     "st_33614609bc36433f7189398e"
+    ],
+    "offered": [
+     "st_2bbb17f1d6484932976eb4cb"
+    ],
+    "missing": [
+     "st_33614609bc36433f7189398e"
+    ]
+   },
+   "operands": [
+    {
+     "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "row": 28,
+     "col": "Deficit/Surplus (-)",
+     "cell": "1,832,816",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "fed_g19_consumer_credit.pdf",
+     "row": 8,
+     "col": "2024",
+     "cell": "4,947.2",
+     "in_storage": true,
+     "in_offered_table": false,
+     "visible_in_planner_context": false
+    }
+   ],
+   "passages": [
+    {
+     "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "kind": "text",
+     "chars": 51,
+     "in_storage": true,
+     "retrieved": false,
+     "in_offered_tables": true,
+     "in_text_prompt": false
+    },
+    {
+     "doc": "fed_g19_consumer_credit.pdf",
+     "kind": "text",
+     "chars": 24,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    },
+    {
+     "doc": "fed_g19_consumer_credit.pdf",
+     "kind": "text",
+     "chars": 57,
+     "in_storage": true,
+     "retrieved": false,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 17058,
+    "text_prompt": 0
+   },
+   "losses": [
+    "operand_table_not_offered",
+    "passage_retrieved_not_in_context",
+    "passage_stored_not_retrieved",
+    "table"
+   ],
+   "complete_evidence": false,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 2,
+     "versions_read": 2,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.065
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.105
+    }
+   }
+  },
+  {
+   "id": "x16",
+   "category": "cross_doc",
+   "docs": [
+    "census_state_local_govt_finances_2022.xlsx",
+    "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+   ],
+   "required": {
+    "documents": [
+     "census_state_local_govt_finances_2022.xlsx",
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+    ],
+    "tables": [
+     "st_5488b0494918a82a909de280",
+     "st_babedab67b38a0a6d40217f8"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 2,
+    "passages": 1
+   },
+   "latency_retrieval_s": 0.225,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "census_state_local_govt_finances_2022.xlsx",
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.949,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 2.847,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 60
+    },
+    {
+     "alias": "T2",
+     "file": "census_state_local_govt_finances_2022.xlsx",
+     "sheet": "2022_US_WY",
+     "rows": 164
+    },
+    {
+     "alias": "T3",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 1
+    },
+    {
+     "alias": "T4",
+     "file": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+     "sheet": null,
+     "rows": 16
+    },
+    {
+     "alias": "T5",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 55
+    },
+    {
+     "alias": "T6",
+     "file": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "sheet": null,
+     "rows": 62
+    }
+   ],
+   "offered_table_ids": [
+    "st_bb2224b9ccde7118a6cf719e",
+    "st_babedab67b38a0a6d40217f8",
+    "st_18634a7e843cdda0d50383c1",
+    "st_ca433638a09628604b764080",
+    "st_5ea9e635cccc515eece2dd6e",
+    "st_9501fdac0e2616a9da79de5e"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "census_state_local_govt_finances_2022.xlsx",
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+    ],
+    "found": [
+     "census_state_local_govt_finances_2022.xlsx",
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_5488b0494918a82a909de280",
+     "st_babedab67b38a0a6d40217f8"
+    ],
+    "offered": [
+     "st_babedab67b38a0a6d40217f8"
+    ],
+    "missing": [
+     "st_5488b0494918a82a909de280"
+    ]
+   },
+   "operands": [
+    {
+     "doc": "census_state_local_govt_finances_2022.xlsx",
+     "row": 96,
+     "col": "United States Total / State & local / government / amount1",
+     "cell": "1264379072",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "row": 22,
+     "col": "Current Fiscal Year to Date",
+     "cell": "268,353",
+     "in_storage": true,
+     "in_offered_table": false,
+     "visible_in_planner_context": false
+    }
+   ],
+   "passages": [
+    {
+     "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+     "kind": "text",
+     "chars": 46,
+     "in_storage": true,
+     "retrieved": false,
+     "in_offered_tables": false,
+     "in_text_prompt": false
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 26961,
+    "text_prompt": 0
+   },
+   "losses": [
+    "operand_table_not_offered",
+    "passage_stored_not_retrieved",
+    "table"
+   ],
+   "complete_evidence": false,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 2,
+     "versions_read": 2,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.177
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.172
+    }
+   }
+  },
+  {
+   "id": "x12",
+   "category": "cross_doc",
+   "docs": [
+    "irs_soi_table_1_1_agi_2023.xlsx",
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+   ],
+   "required": {
+    "documents": [
+     "irs_soi_table_1_1_agi_2023.xlsx",
+     "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+    ],
+    "tables": [
+     "st_985b8b072d0abd799f76c0bf",
+     "st_d9a416dfb29b89a677128f1c"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 2,
+    "passages": 1
+   },
+   "latency_retrieval_s": 0.076,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "irs_soi_table_1_1_agi_2023.xlsx"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 2.301,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 2.185,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "irs_soi_table_1_1_agi_2023.xlsx",
+     "sheet": "TBL11",
+     "rows": 62
+    },
+    {
+     "alias": "T2",
+     "file": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "sheet": null,
+     "rows": 4
+    },
+    {
+     "alias": "T3",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 1
+    },
+    {
+     "alias": "T4",
+     "file": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "sheet": null,
+     "rows": 4
+    },
+    {
+     "alias": "T5",
+     "file": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+     "sheet": null,
+     "rows": 4
+    }
+   ],
+   "offered_table_ids": [
+    "st_d9a416dfb29b89a677128f1c",
+    "st_fbfc36a450ae4513f7af9507",
+    "st_18634a7e843cdda0d50383c1",
+    "st_985b8b072d0abd799f76c0bf",
+    "st_6a89ce8efa865d3960330f37"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "irs_soi_table_1_1_agi_2023.xlsx",
+     "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+    ],
+    "found": [
+     "irs_soi_table_1_1_agi_2023.xlsx",
+     "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+    ],
+    "missing": []
+   },
+   "table_recall": {
+    "required": [
+     "st_985b8b072d0abd799f76c0bf",
+     "st_d9a416dfb29b89a677128f1c"
+    ],
+    "offered": [
+     "st_985b8b072d0abd799f76c0bf",
+     "st_d9a416dfb29b89a677128f1c"
+    ],
+    "missing": []
+   },
+   "operands": [
+    {
+     "doc": "irs_soi_table_1_1_agi_2023.xlsx",
+     "row": 10,
+     "col": "All returns / Adjusted gross income less deficit / Average (dollars)",
+     "cell": "95179",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    },
+    {
+     "doc": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "row": 3,
+     "col": "Standard Deduction",
+     "cell": "$14,600",
+     "in_storage": true,
+     "in_offered_table": true,
+     "visible_in_planner_context": true
+    }
+   ],
+   "passages": [
+    {
+     "doc": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+     "kind": "text",
+     "chars": 72,
+     "in_storage": true,
+     "retrieved": true,
+     "in_offered_tables": true,
+     "in_text_prompt": false
+    }
+   ],
+   "context_bytes": {
+    "planner_prompt": 10520,
+    "text_prompt": 0
+   },
+   "losses": [],
+   "complete_evidence": true,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 2,
+     "versions_read": 2,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.069
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.134
+    }
+   }
+  },
+  {
+   "id": "x07",
+   "category": "cross_doc",
+   "docs": [
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv"
+   ],
+   "required": {
+    "documents": [
+     "nasa_giss_gistemp_global_monthly_anomalies.csv",
+     "noaa_ncei_global_land_ocean_temperature_departures.csv"
+    ],
+    "tables": [
+     "st_2ed3ee1e76652680bc12acbc",
+     "st_fd682f0df854d504e275783f"
+    ],
+    "table_selectors_unlocated": [],
+    "operands": 3,
+    "passages": 0
+   },
+   "latency_retrieval_s": 0.054,
+   "retrieved": {
+    "chunks": 12,
+    "documents": [
+     "fed_g17_industrial_production.pdf",
+     "fsu_pocket_fact_book_2023_24.pdf",
+     "nasa_giss_gistemp_global_monthly_anomalies.csv",
+     "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+    ]
+   },
+   "generative_calls": 0,
+   "latency_route_s": 0.071,
+   "route": {
+    "returned": true,
+    "abstained": true,
+    "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+    "planner_called": true,
+    "text_prompt": false,
+    "t_planner_prompt_s": 0.071,
+    "t_text_prompt_s": null
+   },
+   "offered_tables": [
+    {
+     "alias": "T1",
+     "file": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+     "sheet": "Sheet1",
+     "rows": 44
+    }
+   ],
+   "offered_table_ids": [
+    "st_8281dc929145416e3555b713"
+   ],
+   "offered_matches_planner_prompt": true,
+   "document_recall": {
+    "required": [
+     "nasa_giss_gistemp_global_monthly_anomalies.csv",
+     "noaa_ncei_global_land_ocean_temperature_departures.csv"
+    ],
+    "found": [
+     "nasa_giss_gistemp_global_monthly_anomalies.csv"
+    ],
+    "missing": [
+     "noaa_ncei_global_land_ocean_temperature_departures.csv"
+    ]
+   },
+   "table_recall": {
+    "required": [
+     "st_2ed3ee1e76652680bc12acbc",
+     "st_fd682f0df854d504e275783f"
+    ],
+    "offered": [],
+    "missing": [
+     "st_2ed3ee1e76652680bc12acbc",
+     "st_fd682f0df854d504e275783f"
+    ]
+   },
+   "operands": [
+    {
+     "doc": "nasa_giss_gistemp_global_monthly_anomalies.csv",
+     "row": 146,
+     "col": "Sep",
+     "cell": "1.48",
+     "in_storage": true,
+     "in_offered_table": false,
+     "visible_in_planner_context": false
+    },
+    {
+     "doc": "noaa_ncei_global_land_ocean_temperature_departures.csv",
+     "row": 2089,
+     "col": "Departure from Average",
+     "cell": "1.4",
+     "in_storage": true,
+     "in_offered_table": false,
+     "visible_in_planner_context": false
+    },
+    {
+     "doc": "noaa_ncei_global_land_ocean_temperature_departures.csv",
+     "row": 2091,
+     "col": "Departure from Average",
+     "cell": "1.4",
+     "in_storage": true,
+     "in_offered_table": false,
+     "visible_in_planner_context": false
+    }
+   ],
+   "passages": [],
+   "context_bytes": {
+    "planner_prompt": 3303,
+    "text_prompt": 0
+   },
+   "losses": [
+    "document",
+    "operand_table_not_offered",
+    "table"
+   ],
+   "complete_evidence": false,
+   "authorization": {
+    "scoped_to_required": {
+     "scope_versions": 2,
+     "versions_read": 2,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.112
+    },
+    "denied_required": {
+     "scope_versions": 3,
+     "versions_read": 3,
+     "reads_outside_scope": [],
+     "generative_calls": 0,
+     "route": {
+      "returned": false
+     },
+     "t_s": 0.057
+    }
+   }
+  }
+ ]
+}

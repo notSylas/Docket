@@ -297,6 +297,10 @@ def main():
     from docket.services.query.signals import load_eligible_versions
     allowed_all = [v.version_id for v in load_eligible_versions(svc._engine)]
     diag = {r["id"]: r for r in map(json.loads, open(HERE / "diag_results.jsonl"))}
+
+    def ranked_evidence(question):
+        """What production retrieval returns for the question (the passages a mixed answer may quote)."""
+        return ctx.resolver.resolve_many([r.chunk_id for r in svc._hybrid(question, None, None)])
     grades = json.loads((HERE / "grading/grades.json").read_text())
     grades = {g["id"]: g for g in grades} if isinstance(grades, list) else grades
     cache: dict = {}
@@ -327,7 +331,7 @@ def main():
                                  "blocker": f"oracle table not located in the library: {exc}"})
                     continue
                 entry_run = execute_run(run, planner, order, item, records, tq, gateway, recorder, tq_module, bypass=False,
-                                        composition=entry.get("compose"), engine=engine)
+                                        composition=entry.get("compose"), engine=engine, evidence=ranked_evidence(item["question"]))
                 credit(entry_run, entry)
                 entry_run["cells_hold_figures"] = cells_hold(order, entry.get("src", []))
                 if a.with_bypass and entry_run["stage"] in ("validation", "result check") and not entry_run["answered"]:
@@ -349,9 +353,8 @@ def main():
             row["strict_complete_sequence"] = bool(row["strict_sequence"] and row["strict_sequence"]["strict_ok"]
                                                    and facts_all_present(item["facts"], {"answer": " ".join(r["answer"] for r in parts)}))
             row["text_spans_required"] = strict.get("text_spans", [])
-            have = {t for r in singles for c in (r.get("composition") or {}).get("components", []) if (r.get("composition") or {}).get("supported")
-                    for t in ([c.get("text")] if c.get("kind") == "quote" else [x["text"] for x in c.get("terms", [])])}
-            row["text_spans_supported"] = bool(row["text_spans_required"]) and all(sp["text"] in have for sp in row["text_spans_required"])
+            have_text = " ".join(r.get("text_evidence", "") for r in singles)
+            row["text_spans_supported"] = bool(row["text_spans_required"]) and all(sp["text"] in have_text for sp in row["text_spans_required"])
         all_got = set()
         for r in runs:
             all_got |= set(r.get("facts_present", []))
@@ -417,7 +420,7 @@ class bypass_validation:
             setattr(m, n, f)
 
 
-def execute_run(run, planner, order, item, records, tq, gateway, recorder, tq_module, bypass: bool, composition=None, engine=None) -> dict:
+def execute_run(run, planner, order, item, records, tq, gateway, recorder, tq_module, bypass: bool, composition=None, engine=None, evidence=None) -> dict:
     recorder.reset()
     gateway.plan_text = json.dumps(planner)
     tq.candidates = lambda *args, _o=order, **kw: list(_o)  # offered: exactly the oracle tables, nothing else changed
@@ -433,15 +436,20 @@ def execute_run(run, planner, order, item, records, tq, gateway, recorder, tq_mo
         entry_run.update(stage="exception", blocker=f"{type(exc).__name__}: {exc}"[:300], answered=False)
         return entry_run
     composed = None
-    if composition and engine is not None and outcome.status == "answered":
-        from docket.services.tables.compose import Component, compose
-        composed = compose(outcome, [Component(c["kind"], c["document"], list(c["texts"]), c.get("label")) for c in composition], engine, allowed)
-        outcome = composed.outcome
+    if engine is not None and outcome.status == "answered" and evidence is not None:
+        # production acquisition of the prose a mixed question needs: nothing here supplies a span (the oracle's own `compose`
+        # entries are only the expected result, used by the strict check)
+        from docket.services.tables.compose import support_text
+        composed = support_text(item["question"], outcome, engine, allowed, evidence)
+        if composed is not None:
+            outcome = composed.outcome
     stage, blocker, _ = classify(outcome, recorder, item["facts"], outcome.answer)
     got, missing = facts_in(item["facts"], outcome.answer if outcome.status == "answered" else "")
     lineage, computed = lineage_of(outcome.record or {})
     outside = sorted({getattr(e, "source_display_name", "") for e in (outcome.evidence or [])} - set(item["docs"]) - {""})
     entry_run.update(lineage=lineage, computed=computed, evidence_outside_scope=outside)
+    if composed is not None and composed.supported:
+        entry_run["text_evidence"] = (outcome.answer or "").split("Text evidence", 1)[-1]
     if composed is not None:
         entry_run["composition"] = {"supported": composed.supported, "problems": composed.problems, "components": composed.components}
     entry_run.update(planner=planner, stage=stage, status=outcome.status, answered=outcome.status == "answered",

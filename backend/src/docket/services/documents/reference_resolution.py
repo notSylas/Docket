@@ -229,7 +229,25 @@ def resolve_dates(question: str, docs: Sequence[Doc]) -> Outcome | None:
         only = next(d for d in docs if d.key == keys[0])
         if not _shares_a_word(question, only, fronts[only.key]):
             return None
+    if keys and _names_another_document(question, docs, keys, fronts):
+        return None
     return Outcome(tuple(keys), tuple(basis), "documents identified by the dates in their titles or file names")
+
+
+def _names_another_document(question: str, docs: Sequence[Doc], keys: list[str], fronts: dict[str, str]) -> bool:
+    """The question uses a word that belongs to the file name of exactly one OTHER document and to nothing of the resolved ones
+    ("In 2023 ... the NASA data ... the NOAA data"): a date matched in a title is then not the question's identity of a
+    document, because the question also names sources the date does not point to."""
+    stems = {d.key: _words(PurePath(d.name).stem.replace("_", " ")) for d in docs}
+    held = {w for d in docs if d.key in keys for w in stems[d.key] | _words(fronts[d.key])}
+    asked = _words(question)
+    for d in docs:
+        if d.key in keys:
+            continue
+        for word in (asked & stems[d.key]) - held:
+            if sum(word in other for other in stems.values()) == 1:
+                return True
+    return False
 
 
 def identifier_references(question: str) -> list[tuple[str, str, str]]:

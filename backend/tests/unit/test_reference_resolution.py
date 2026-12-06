@@ -213,3 +213,9 @@ def test_the_narrowing_never_resolves_what_is_still_ambiguous_or_out_of_scope(en
         c.execute(text("UPDATE chunks SET text='Minutes of the Federal Open Market Committee January 9, 2024 and more words here.' WHERE id='ev_dec_1'"))
     assert resolve_in_library(engine, "What did the January 2024 FOMC minutes say?", None, file_names=True).status == "none"
     assert resolve_in_library(engine, Q22, ["ev_mar", "ev_apache"], file_names=True).status == "none"
+
+
+def test_a_date_does_not_pick_a_document_when_the_question_also_names_a_different_one(engine):
+    assert resolve_in_library(engine, "What did the FOMC minutes of 2023 say about unemployment?", None, file_names=True).groups == (("ev_dec",),)
+    mixed = resolve_in_library(engine, "In 2023 what did the FOMC minutes and the Apache license say about liability?", None, file_names=True)
+    assert mixed.status == "none"  # "apache" belongs to another document's name: the year alone is not the question's document

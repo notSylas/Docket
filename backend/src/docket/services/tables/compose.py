@@ -18,6 +18,7 @@ extractor of spans from free text exists yet).
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
@@ -171,3 +172,109 @@ def compose(outcome: TableOutcome, components: Iterable[Component], engine, allo
     answer = (outcome.answer or "").rstrip() + "\n\nText evidence (stated by the document, not calculated from a table):\n" + "\n".join(lines)
     record = {**outcome.record, "composition": records}
     return Composition(replace(outcome, answer=answer, record=record, evidence=evidence), True, [], records)
+
+
+# --- production acquisition of the text a mixed question needs ----------------------------------------------------------
+_SENTENCE_SPLIT = re.compile(r"(?<=[.;])\s+(?=[A-Z§(\"])")
+_AMOUNT = r"[$€£]\s?\d[\d,]*(?:\.\d+)?"
+_TWO_AMOUNTS = re.compile(rf"(?P<verb>\b[a-z]+(?:ed|s)\b)\s+(?P<a>{_AMOUNT})[^.;$]{{0,70}}?\s(?:and|plus)\s+(?P<b>{_AMOUNT})[^.;$]{{0,70}}?\s(?:to|for|from|in|during|into|by)\b")
+_CLAUSES = re.compile(r",?\s+and\s+(?=(?:what|which|how|are|is|do|does|did|was|were|who|when|where|why|can|will)\b)|,\s+(?=(?:what|which|how|are|is|do|does|did|was|were)\b)", re.I)
+_MIN_SHARED = 3
+_MAX_SENTENCES = 3
+
+
+def _stem(word: str) -> str:
+    for suffix in ("ing", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 4:
+            word = word[: -len(suffix)]
+            break
+    return word[:-1] if len(word) > 4 and word[-1] == word[-2] else word
+
+
+def _stems(text: str) -> set[str]:
+    from docket.services.tables.relevance import _terms
+
+    return {_stem(w) for w in _terms(text)}
+
+
+def _prose_sentences(text: str) -> list[str]:
+    if text.lstrip().startswith("Sheet:") or " | Row: " in text[:200]:
+        return []  # a spreadsheet row's own text
+    lines = [ln for ln in str(text).splitlines() if ln.strip()]
+    if lines and sum(ln.lstrip().startswith("|") for ln in lines) * 3 >= len(lines):
+        return []  # a table's own rows are not prose
+    flat = " ".join(str(text).split())
+    return [s.strip() for s in _SENTENCE_SPLIT.split(flat) if 30 <= len(s.strip()) <= 600]
+
+
+def propose(question: str, outcome: TableOutcome, evidence: Iterable, documents: set[str], table_words: set[str] = frozenset()) -> list[Component]:
+    """The text a table answer still lacks, taken from passages retrieval already returned (authorized, in scope) and read back
+    verbatim: the sentences that share at least three of the question's words the table answer does not already carry,
+    chosen greedily so each adds new ones (at most three). Two amounts one sentence gives for the same act ("transferred $A ...
+    and $B ... to") are added by code when the question asks about that act. Nothing is generated; the caller still has every
+    span located and cited by `compose`."""
+    from pathlib import PurePath
+
+    asked = _stems(question)
+    residual = asked - _stems(outcome.answer or "")
+    new_words = residual - set(table_words)  # words neither the answer nor the tables' own text carry: the table cannot be what answers them
+    if len(_CLAUSES.split(question)) < 2:
+        return []  # one question: the table answers it or it does not; prose is added only for a further question asked alongside
+    if len(residual) < _MIN_SHARED:
+        return []
+    pool: list[tuple[str, str, set[str]]] = []
+    for item in evidence:
+        name = PurePath(getattr(item, "source_display_name", "")).name
+        if name not in documents:
+            continue
+        for sentence in _prose_sentences(item.text):
+            pool.append((name, sentence, _stems(sentence)))
+    if not pool:
+        return []
+    n = len(pool)
+    weight = {w: math.log(1 + n / (1 + sum(w in s for _, _, s in pool))) for w in residual}
+    left = set(residual)
+    chosen: list[tuple[str, str, set[str]]] = []
+    while left and len(chosen) < _MAX_SENTENCES:
+        best = max(pool, key=lambda p: sum(weight[w] for w in left & p[2]), default=None)
+        if best is None or len(left & best[2]) < _MIN_SHARED or not (left & best[2] & new_words):
+            break
+        chosen.append(best)
+        left -= best[2]
+    out: list[Component] = []
+    for name, sentence, stems in chosen:
+        span = sentence[:80].rsplit(" ", 1)[0] if len(sentence) > 80 else sentence
+        two = _TWO_AMOUNTS.search(sentence)
+        if two and _stem(two.group("verb")) in asked:
+            out.append(Component("figure_sum", name, [two.group("a"), two.group("b")], f"Total of the amounts the document says were {two.group('verb')}"))
+        else:
+            out.append(Component("quote", name, [span]))
+    return out
+
+
+def support_text(question: str, outcome: TableOutcome, engine, allowed_version_ids: Iterable[str], evidence: Iterable) -> Composition | None:
+    """The table outcome with its missing prose attached (see `propose`), or None when nothing was found or located."""
+    if outcome.status != "answered":
+        return None
+    documents = {d.strip() for d in str(outcome.document or "").split(",") if d.strip()}
+    for part in (outcome.record or {}).get("parts") or [outcome.record or {}]:
+        doc = (part.get("table") or {}).get("document")
+        if doc:
+            documents.add(doc)
+    words: set[str] = set()
+    try:
+        from docket.services.tables.relevance import table_terms
+
+        wanted = {(part.get("table") or {}).get("table_id") for part in (outcome.record or {}).get("parts") or [outcome.record or {}]}
+        allowed = set(allowed_version_ids)
+        for version_id, record in engine.records(allowed).items():
+            for table in record["tables"]:
+                if table["id"] in wanted:
+                    words |= {_stem(w) for w in table_terms(table, tuple(engine.table_context(version_id, table, allowed)))}
+    except Exception:  # noqa: BLE001 -- the table's own words only make the choice stricter
+        words = set()
+    components = propose(question, outcome, evidence, documents, words)
+    if not components:
+        return None
+    composed = compose(outcome, components, engine, allowed_version_ids)
+    return composed if composed.supported else None

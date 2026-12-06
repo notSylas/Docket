@@ -1101,6 +1101,16 @@ class QueryService:
                     recovery=bool(getattr(self._settings, "table_recovery", False)),
                     combine=bool(getattr(self._settings, "table_combine", False)),
                 ).run(question, allowed, [r.chunk_id for r in ranked], named_ids, hints)
+            if outcome.status == "answered" and getattr(self._settings, "table_combine", False):
+                # mixed question: prose the table cannot hold is quoted from the passages retrieval already returned
+                # (authorized, in scope), each with its own citation; figures stated in that prose are summed by code
+                from docket.services.tables.compose import support_text
+
+                permitted = set(allowed)
+                passages = [e for e in self._resolver.resolve_many([r.chunk_id for r in ranked]) if e.evidence_version_id in permitted]
+                supported = support_text(question, outcome, table_engine, allowed, passages)
+                if supported is not None:
+                    outcome = supported.outcome
         except Exception:  # noqa: BLE001 -- this path must never fail a question
             logger.warning("table query failed; using the ordinary path", exc_info=True)
             return None, None

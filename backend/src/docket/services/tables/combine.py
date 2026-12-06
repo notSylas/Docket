@@ -79,11 +79,14 @@ def _unit_parts(unit: str | None) -> tuple[set[str], Decimal | None, bool]:
     return rest, scale, percent
 
 
-def align(kind: str, ua: str | None, ub: str | None) -> tuple[Decimal, Decimal, str | None]:
+def align(kind: str, ua: str | None, ub: str | None, *, same_table: bool = False) -> tuple[Decimal, Decimal, str | None]:
     """Multipliers that bring both figures to a common unit, and a note. Refuses when the sources' units cannot be
-    reconciled from what they state (never guesses a scale)."""
+    reconciled from what they state (never guesses a scale). Two figures of DIFFERENT tables that both state no unit at all
+    are not shown to share one: absent metadata is not agreement (figures of one table share its unit)."""
     ra, sa, pa = _unit_parts(ua)
     rb, sb, pb = _unit_parts(ub)
+    if not same_table and not (ra or rb or sa is not None or sb is not None or pa or pb):
+        raise Refusal("incompatible_units", "neither source states a unit for its figure, so the two are not shown to be in the same unit")
     if pa != pb:
         raise Refusal("incompatible_units", "one figure is a percentage and the other is not")
     if bool(ra) != bool(rb):  # a stated unit against none: an unknown unit is not taken to be the stated one
@@ -155,7 +158,8 @@ def combine_results(kind: str, question: str, parts: list[OperationResult]) -> C
         raise Refusal("unsupported", f"{kind} combines exactly two figures")
     (a, ua), (b, ub) = scalar(parts[0]), scalar(parts[1])
     try:
-        fa, fb, note = align(kind, ua, ub)
+        same = parts[0].table.get("table_id") is not None and parts[0].table.get("table_id") == parts[1].table.get("table_id")
+        fa, fb, note = align(kind, ua, ub, same_table=same)
     except Refusal as refusal:
         out.notes.append(f"The two figures were not combined: {refusal.message}.")
         out.kind = "report"

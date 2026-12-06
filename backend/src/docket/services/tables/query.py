@@ -33,6 +33,7 @@ from docket.services.tables.derive import percent_note
 from docket.services.tables.entities import requested_entity
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.errors import Refusal
+from docket.services.tables.relevance import heading_terms, phrase_bonus, rank_scores, table_terms, table_texts
 from docket.services.tables.plan import Aggregate, Count, Lookup, Pairwise, RowAggregate, Select, parse_plan, plan_columns, plan_filters
 from docket.services.tables.question import (
     _column_values, _forms, _grounded, _words, _amounts, check_only_table, check_plan, check_result, fold, merge_parent_filters, normalize_plan,
@@ -375,6 +376,8 @@ class TableQuery(_AlternativesMixin):
                 if best is None and version_id not in named:
                     continue
                 found.append((len(rank) if best is None else best, version_id, record, table))
+        if self._recovery:
+            found = self._by_relevance(found, records, rank, question, set(allowed))
         numbers = set(re.findall(r"\btable\s+(\d+)\b", question.lower()))
         if numbers:
             permitted = set(allowed)
@@ -382,7 +385,7 @@ class TableQuery(_AlternativesMixin):
                 if version_id in named:  # "Table 6" in the question: the table captioned "Table 6." of a named file leads
                     printed = set(re.findall(r"\btable\s+(\d+)\b", " ".join(self._context(version_id, table, permitted)).lower()))
                     if numbers & printed:
-                        found[index] = (-1, version_id, _record, table)
+                        found[index] = (-100, version_id, _record, table)
         found.sort(key=lambda item: item[0])
         if self._recovery:
             # one table of every document first (its best), so a question about several sources offers each of them
@@ -393,6 +396,35 @@ class TableQuery(_AlternativesMixin):
                 seen.add(item[1])
             found = first + rest
         return [item[1:] for item in found[: self._max_tables]]
+
+    def _by_relevance(self, found, records, rank, question, permitted):
+        """Recovery: every table of a document the question reaches (a retrieved passage, or a file it names) is a candidate, and
+        the candidates are ordered by how many of the question's rare words the table itself carries (caption, headings, row
+        labels), retrieval rank only breaking ties. A document of many tables is otherwise represented by whichever tables
+        happened to hold a retrieved passage, and the table that answers may hold none. A table printed as "Table N" in the
+        question keeps its lead (set by the caller after this)."""
+        reached = {version_id for _, version_id, _, _ in found}
+        have = {table["id"] for _, _, _, table in found}
+        pool = list(found)
+        for version_id in reached:
+            record = records.get(version_id)
+            if not record:
+                continue
+            for table in record["tables"]:
+                if table["id"] not in have:
+                    pool.append((len(rank), version_id, record, table))
+        if len(pool) <= 1:
+            return pool
+        captions = [self._context(version_id, table, permitted) for _, version_id, _, table in pool]
+        terms = [table_terms(table, lines) for (_, _, _, table), lines in zip(pool, captions)]
+        relevance = rank_scores(question, terms, [heading_terms(table) for _, _, _, table in pool])
+        relevance = [r + phrase_bonus(question, table_texts(table, lines)) for r, ((_, _, _, table), lines) in zip(relevance, zip(pool, captions))]
+        top = max(relevance) or 1.0
+        scored = []
+        for (best, version_id, record, table), score in zip(pool, relevance):
+            retrieved = 0.0 if best >= len(rank) else 0.25 * (1 - best / max(len(rank), 1))
+            scored.append((-(score / top + retrieved), version_id, record, table))
+        return scored
 
     def _plan_call(self, question: str, candidates: list[tuple[str, dict, dict]]) -> str:
         options: dict = {
