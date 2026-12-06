@@ -1,0 +1,197 @@
+{
+ "stages": {
+  "S0": {
+   "metrics": {
+    "stage": "S0",
+    "complete_oracle_answers": "6/20",
+    "validation_failures": 12,
+    "execution_failures": 0,
+    "representation_failures": 1,
+    "incomplete_answers": 1,
+    "safety_violations": 0
+   },
+   "per_question": [
+    {
+     "question": "p11",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "p16",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "p07",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the question mentions the period '2024', which the plan does not use",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "p08",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the filter value 'Total -- Individual Income Taxes' is not in the question",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "p05",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the filter value 'Manufacturing 1' is not in the question",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "p15",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the question does not ask for a compare of two figures",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "m04",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the filter value 'Completed Phaseout Amount (All other filing statuses)' is not in the question",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "m10",
+     "verdict": "incomplete",
+     "first_blocker": "answered but not strictly complete: {\"label\": \"lookup payable\", \"computed_missing\": [\"11330949\"]}",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "s05",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "s16",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the filter value 'United States' is not in the question",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "s09",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "s13",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the question mentions the period '2026', which the plan does not use",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "s07",
+     "verdict": "representation",
+     "first_blocker": "engine refused: unsupported_filter: the table has no row matching the request (Field and 2018 Carnegie Classification eq 'Mathematics and computer sciences' and Field and 2018 Carnegie Classification eq 'Other universities')",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "s12",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "x08",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "x17",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the filter value 'FY 2024' is not in the question",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "x16",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the filter value 'Education services: / Education' is not in the question",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "x12",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the filter value 'Size of adjusted gross income / All returns' is not in the question",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "x04",
+     "verdict": "validation",
+     "first_blocker": "validation refused: unsupported: the question asks for a calculation that is not supported",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "x07",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the filter value '202301' is not in the question",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    }
+   ]
+  }
+ }
+}

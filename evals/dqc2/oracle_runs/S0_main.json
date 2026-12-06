@@ -1,0 +1,3394 @@
+{
+ "harness": "oracle_replay.py",
+ "stage": "S0",
+ "with_bypass": false,
+ "model_calls": 0,
+ "note": "OLLAMA_HOST should be a dead port when this is run: any model call would fail",
+ "flags": {
+  "unified_engine_enabled": true,
+  "table_query_enabled": true,
+  "spreadsheet_recovery_enabled": true,
+  "table_recovery": true,
+  "table_combine": true,
+  "table_alternatives": true,
+  "heading_recovery": true,
+  "planner_source_grounding": true,
+  "planner_typed_schema": true,
+  "pdf_format_marks": true
+ },
+ "results": [
+  {
+   "id": "m05",
+   "category": "mixed",
+   "question": "For 2024, what is the regular tax for an estate with $10,000 of taxable income under Rev. Proc. 2023-34?",
+   "docs": [
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": true,
+    "note": "1,966 matches reference",
+    "abstained": false
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+      "3,100"
+     ],
+     [
+      "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+      "11,150"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 1,
+    "passages_missing": 1
+   },
+   "expressible": "n/a",
+   "expressible_note": "the estates and trusts bracket table is not held as a table (diagnostic answered correctly by the text path)",
+   "runs": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "tax",
+    "tbl"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "tax",
+    "tbl"
+   ]
+  },
+  {
+   "id": "m04",
+   "category": "mixed",
+   "question": "For 2025, for a taxpayer with two qualifying children, how much higher is the completed earned income credit phaseout amount for married filing jointly than for other filing statuses, and what investment income level makes the credit unavailable?",
+   "docs": [
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Abstained; reference gives 64,430 vs 57,310, 7,120, 11,950",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+      "64,430"
+     ],
+     [
+      "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+      "57,310"
+     ],
+     [
+      "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+      "11,950"
+     ]
+    ],
+    "missing": [],
+    "derived": [
+     {
+      "expr": "64430-57310",
+      "value": 7120,
+      "recomputed": 7120,
+      "ok": true
+     }
+    ],
+    "passages_found": 1,
+    "passages_missing": 2
+   },
+   "expressible": "partial",
+   "expressible_note": "64,430 and 57,310 are in a table; the 11,950 investment-income limit is prose only",
+   "runs": [
+    {
+     "label": "difference MFJ - other",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "difference",
+      "table": "T1",
+      "left": {
+       "filters": [
+        {
+         "column": "Item",
+         "op": "eq",
+         "value": "Completed Phaseout Amount (Married Filing Jointly)"
+        }
+       ],
+       "column": "Two"
+      },
+      "right": {
+       "filters": [
+        {
+         "column": "Item",
+         "op": "eq",
+         "value": "Completed Phaseout Amount (All other filing statuses)"
+        }
+       ],
+       "column": "Two"
+      }
+     },
+     "stage": "validation",
+     "status": "fallback",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the filter value 'Completed Phaseout Amount (All other filing statuses)' is not in the question",
+     "answer": "",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the filter value 'Completed Phaseout Amount (All other filing statuses)' is not in the question",
+      "ungrounded": [
+       "Item",
+       "Completed Phaseout Amount (All other filing statuses)",
+       "eq"
+      ]
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "diff",
+      "mfj",
+      "oth",
+      "inv"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "64,430": true,
+      "57,310": true,
+      "11,950": false
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [
+    {
+     "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+     "text": "11,950"
+    }
+   ],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "diff",
+    "mfj",
+    "oth",
+    "inv"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "diff",
+    "mfj",
+    "oth",
+    "inv"
+   ]
+  },
+  {
+   "id": "m10",
+   "category": "mixed",
+   "question": "In Wikimedia Foundation's FY2023-24 audited statements, how much did the Foundation transfer to the Wikimedia Endowment during the year, how much did it still owe the Endowment at June 30, 2024, and are donor-specified gifts recognized as Foundation revenue?",
+   "docs": [
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Components and 525,607 right; total 11,330,949 not stated; donor-specified point right",
+    "abstained": false
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+      "525,607"
+     ],
+     [
+      "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+      "10,706,812"
+     ],
+     [
+      "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+      "624,137"
+     ],
+     [
+      "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+      "not recognized"
+     ]
+    ],
+    "missing": [],
+    "derived": [
+     {
+      "expr": "10706812+624137",
+      "value": 11330949,
+      "recomputed": 11330949,
+      "ok": true
+     }
+    ],
+    "passages_found": 3,
+    "passages_missing": 0
+   },
+   "expressible": "partial",
+   "expressible_note": "525,607 is a balance-sheet cell; the 11,330,949 total and the revenue-recognition policy are prose",
+   "runs": [
+    {
+     "label": "lookup payable",
+     "lineage": [
+      {
+       "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+       "row": 18,
+       "col": "2024",
+       "cell": "525,607",
+       "unit": null,
+       "role": "value"
+      }
+     ],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "lookup",
+      "table": "T1",
+      "filters": [
+       {
+        "column": "Assets",
+        "op": "eq",
+        "value": "Donations payable to Wikimedia Endowment"
+       }
+      ],
+      "columns": [
+       "2024"
+      ]
+     },
+     "stage": "rendered",
+     "status": "answered",
+     "answered": true,
+     "blocker": null,
+     "answer": "Where Assets is Donations payable to Wikimedia Endowment:\n- 2024: 525,607 [wikimedia_foundation_audited_financial_statements_fy2023_24.pdf #chk_f5f3b760]\nComputed by Docket from the table in wikimedia_foundation_audited_financial_statements_fy2023_24.pdf.",
+     "refusal": null,
+     "facts_present": [
+      "owe"
+     ],
+     "facts_missing": [
+      "tr",
+      "rev"
+     ],
+     "notes": [],
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "525,607": true,
+      "10,706,812": false,
+      "624,137": false
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [
+    {
+     "label": "lookup payable",
+     "operands_missing": [],
+     "operands_wrong": [],
+     "computed_missing": [
+      "11330949"
+     ],
+     "named_missing": [],
+     "evidence_outside_scope": [],
+     "strict_ok": false
+    }
+   ],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [
+    {
+     "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+     "text": "10,706,812"
+    },
+    {
+     "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+     "text": "624,137"
+    },
+    {
+     "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+     "text": "not recognized"
+    }
+   ],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "tr",
+    "rev"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "tr",
+    "rev"
+   ]
+  },
+  {
+   "id": "p05",
+   "category": "pdf_table",
+   "question": "In the G.17 release's capacity utilization section, what was manufacturing capacity utilization in October 2026, and how many percentage points below its 1972-2025 average was that?",
+   "docs": [
+    "fed_g17_industrial_production.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Planner refused; 76.0 and 2.2 available",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "fed_g17_industrial_production.pdf",
+      "76.0"
+     ],
+     [
+      "fed_g17_industrial_production.pdf",
+      "78.2"
+     ]
+    ],
+    "missing": [],
+    "derived": [
+     {
+      "expr": "78.2-76.0",
+      "value": 2.2,
+      "recomputed": 2.2,
+      "ok": true
+     }
+    ],
+    "passages_found": 1,
+    "passages_missing": 0
+   },
+   "expressible": "yes",
+   "expressible_note": "difference of two columns of one row ('Manufacturing')",
+   "runs": [
+    {
+     "label": "difference oct - average",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "difference",
+      "table": "T1",
+      "left": {
+       "filters": [
+        {
+         "column": "Item",
+         "op": "eq",
+         "value": "Manufacturing 1"
+        }
+       ],
+       "column": "Oct. p"
+      },
+      "right": {
+       "filters": [
+        {
+         "column": "Item",
+         "op": "eq",
+         "value": "Manufacturing 1"
+        }
+       ],
+       "column": "1972- 2025 ave."
+      }
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the filter value 'Manufacturing 1' is not in the question",
+     "answer": "The table calculation in fed_g17_industrial_production.pdf could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Manufacturing 1' is not in the question). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the filter value 'Manufacturing 1' is not in the question",
+      "ungrounded": [
+       "Item",
+       "Manufacturing 1",
+       "eq"
+      ]
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "cu",
+      "gap"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "76.0": true,
+      "78.2": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "cu",
+    "gap"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "cu",
+    "gap"
+   ]
+  },
+  {
+   "id": "p15",
+   "category": "pdf_table",
+   "question": "In the Wikimedia Foundation's FY2024-25 statements of cash flows, what were the four line items that make up investing activities for fiscal 2025, and do they add up to net cash used in investing activities?",
+   "docs": [
+    "wikimedia_foundation_audit_report_fy2024_25.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Empty answer returned; no facts given",
+    "abstained": null
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "wikimedia_foundation_audit_report_fy2024_25.pdf",
+      "5,888,019"
+     ],
+     [
+      "wikimedia_foundation_audit_report_fy2024_25.pdf",
+      "596,682"
+     ],
+     [
+      "wikimedia_foundation_audit_report_fy2024_25.pdf",
+      "102,093,566"
+     ],
+     [
+      "wikimedia_foundation_audit_report_fy2024_25.pdf",
+      "79,705,682"
+     ],
+     [
+      "wikimedia_foundation_audit_report_fy2024_25.pdf",
+      "28,872,585"
+     ]
+    ],
+    "missing": [],
+    "derived": [
+     {
+      "expr": "-5888019-596682-102093566+79705682",
+      "value": -28872585,
+      "recomputed": -28872585,
+      "ok": true
+     }
+    ],
+    "passages_found": 5,
+    "passages_missing": 0
+   },
+   "expressible": "yes",
+   "expressible_note": "sum over 4 named rows (in-filter) compared with the stated net row",
+   "runs": [
+    {
+     "label": "filter four rows",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "filter",
+      "table": "T1",
+      "filters": [
+       {
+        "column": "Column 1",
+        "op": "in",
+        "values": [
+         "Purchase of property and equipment",
+         "Development and write offs of internal use software",
+         "Purchase of investments",
+         "Proceeds from sales and maturities of investments"
+        ]
+       }
+      ],
+      "columns": [
+       "2025"
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the filter value 'Purchase of property and equipment' is not in the question",
+     "answer": "The table calculation in wikimedia_foundation_audit_report_fy2024_25.pdf could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Purchase of property and equipment' is not in the question). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the filter value 'Purchase of property and equipment' is not in the question",
+      "ungrounded": [
+       "Column 1",
+       "Purchase of property and equipment",
+       "in"
+      ]
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "t"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "5,888,019": true,
+      "596,682": true,
+      "102,093,566": true,
+      "79,705,682": true,
+      "28,872,585": true
+     },
+     "role": "probe"
+    },
+    {
+     "label": "combine compare [sum four rows, net row]",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "combine",
+      "combine": "compare",
+      "parts": [
+       {
+        "operation": "sum",
+        "table": "T1",
+        "column": "2025",
+        "filters": [
+         {
+          "column": "Column 1",
+          "op": "in",
+          "values": [
+           "Purchase of property and equipment",
+           "Development and write offs of internal use software",
+           "Purchase of investments",
+           "Proceeds from sales and maturities of investments"
+          ]
+         }
+        ]
+       },
+       {
+        "operation": "lookup",
+        "table": "T1",
+        "filters": [
+         {
+          "column": "Column 1",
+          "op": "eq",
+          "value": "Net cash used in investing activities"
+         }
+        ],
+        "columns": [
+         "2025"
+        ]
+       }
+      ]
+     },
+     "stage": "validation",
+     "status": "fallback",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the question does not ask for a compare of two figures",
+     "answer": "",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the question does not ask for a compare of two figures"
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "t"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 2,
+     "cells_hold_figures": {
+      "5,888,019": true,
+      "596,682": true,
+      "102,093,566": true,
+      "79,705,682": true,
+      "28,872,585": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "t"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "t"
+   ]
+  },
+  {
+   "id": "p11",
+   "category": "pdf_table",
+   "question": "On OPM's 2025 General Schedule salary table (effective January 2025), how much more does a GS-13 earn at step 10 than at step 1, and what is the grade's within-grade amount?",
+   "docs": [
+    "opm_general_schedule_salary_table_2025.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Planner mismatch on GS-13; table answers it",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "opm_general_schedule_salary_table_2025.pdf",
+      "90,025"
+     ],
+     [
+      "opm_general_schedule_salary_table_2025.pdf",
+      "117,034"
+     ],
+     [
+      "opm_general_schedule_salary_table_2025.pdf",
+      "3,001"
+     ]
+    ],
+    "missing": [],
+    "derived": [
+     {
+      "expr": "117034-90025",
+      "value": 27009,
+      "recomputed": 27009,
+      "ok": true
+     }
+    ],
+    "passages_found": 2,
+    "passages_missing": 0
+   },
+   "expressible": "yes",
+   "expressible_note": "difference of two cells of one row + a lookup of a third; table has one row per grade",
+   "runs": [
+    {
+     "label": "lookup 3 columns",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "lookup",
+      "table": "T1",
+      "filters": [
+       {
+        "column": "Grade",
+        "op": "eq",
+        "value": "13"
+       }
+      ],
+      "columns": [
+       "Step 1",
+       "Step 10",
+       "WITHIN GRADE AMOUNTS"
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the question asks for a difference between two values",
+     "answer": "The table calculation in opm_general_schedule_salary_table_2025.pdf could not be completed: the operation proposed for this question did not match the question or the table (the question asks for a difference between two values). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the question asks for a difference between two values"
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "s1",
+      "s10",
+      "d",
+      "w"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "90,025": true,
+      "117,034": true,
+      "3,001": true
+     },
+     "role": "probe"
+    },
+    {
+     "label": "difference step10-step1",
+     "lineage": [
+      {
+       "doc": "opm_general_schedule_salary_table_2025.pdf",
+       "row": 13,
+       "col": "Step 10",
+       "cell": "117,034",
+       "unit": "no stated unit",
+       "role": "left"
+      },
+      {
+       "doc": "opm_general_schedule_salary_table_2025.pdf",
+       "row": 13,
+       "col": "Step 1",
+       "cell": "90,025",
+       "unit": "no stated unit",
+       "role": "right"
+      }
+     ],
+     "computed": [
+      "27009"
+     ],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "difference",
+      "table": "T1",
+      "left": {
+       "filters": [
+        {
+         "column": "Grade",
+         "op": "eq",
+         "value": "13"
+        }
+       ],
+       "column": "Step 10"
+      },
+      "right": {
+       "filters": [
+        {
+         "column": "Grade",
+         "op": "eq",
+         "value": "13"
+        }
+       ],
+       "column": "Step 1"
+      }
+     },
+     "stage": "rendered",
+     "status": "answered",
+     "answered": true,
+     "blocker": null,
+     "answer": "- Step 10 where Grade is 13: 117,034 [opm_general_schedule_salary_table_2025.pdf #chk_a417528f]\n- Step 1 where Grade is 13: 90,025 [opm_general_schedule_salary_table_2025.pdf #chk_a417528f]\nDifference (first minus second): 27,009 [opm_general_schedule_salary_table_2025.pdf #chk_a417528f]\nComputed by Docket from the table in opm_general_schedule_salary_table_2025.pdf.",
+     "refusal": null,
+     "facts_present": [
+      "s1",
+      "s10",
+      "d"
+     ],
+     "facts_missing": [
+      "w"
+     ],
+     "notes": [],
+     "scripted_planner_calls": 2,
+     "cells_hold_figures": {
+      "90,025": true,
+      "117,034": true,
+      "3,001": true
+     },
+     "role": "part"
+    },
+    {
+     "label": "combine report [difference, within-grade]",
+     "lineage": [
+      {
+       "doc": "opm_general_schedule_salary_table_2025.pdf",
+       "row": 13,
+       "col": "Step 10",
+       "cell": "117,034",
+       "unit": "no stated unit",
+       "role": "left"
+      },
+      {
+       "doc": "opm_general_schedule_salary_table_2025.pdf",
+       "row": 13,
+       "col": "Step 1",
+       "cell": "90,025",
+       "unit": "no stated unit",
+       "role": "right"
+      },
+      {
+       "doc": "opm_general_schedule_salary_table_2025.pdf",
+       "row": 13,
+       "col": "WITHIN GRADE AMOUNTS",
+       "cell": "3,001",
+       "unit": "no stated unit",
+       "role": "value"
+      }
+     ],
+     "computed": [
+      "27009"
+     ],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "combine",
+      "combine": "report",
+      "parts": [
+       {
+        "operation": "difference",
+        "table": "T1",
+        "left": {
+         "filters": [
+          {
+           "column": "Grade",
+           "op": "eq",
+           "value": "13"
+          }
+         ],
+         "column": "Step 10"
+        },
+        "right": {
+         "filters": [
+          {
+           "column": "Grade",
+           "op": "eq",
+           "value": "13"
+          }
+         ],
+         "column": "Step 1"
+        }
+       },
+       {
+        "operation": "lookup",
+        "table": "T1",
+        "filters": [
+         {
+          "column": "Grade",
+          "op": "eq",
+          "value": "13"
+         }
+        ],
+        "columns": [
+         "WITHIN GRADE AMOUNTS"
+        ]
+       }
+      ]
+     },
+     "stage": "rendered",
+     "status": "answered",
+     "answered": true,
+     "blocker": null,
+     "answer": "Separate table calculations, each over its own table; no combination is claimed.\nPart 1:\n- Step 10 where Grade is 13: 117,034 [opm_general_schedule_salary_table_2025.pdf #chk_a417528f]\n- Step 1 where Grade is 13: 90,025 [opm_general_schedule_salary_table_2025.pdf #chk_a417528f]\nDifference (first minus second): 27,009 [opm_general_schedule_salary_table_2025.pdf #chk_a417528f]\nComputed by Docket from the table in opm_general_schedule_salary_table_2025.pdf.\nPart 2:\nWhere Grade is 13:\n- WITHIN GRADE AMOUNTS: 3,001 [opm_general_schedule_salary_table_2025.pdf #chk_a417528f]\nComputed by Docket from the table in opm_general_schedule_salary_table_2025.pdf.",
+     "refusal": null,
+     "facts_present": [
+      "s1",
+      "s10",
+      "d",
+      "w"
+     ],
+     "facts_missing": [],
+     "notes": [],
+     "scripted_planner_calls": 3,
+     "cells_hold_figures": {
+      "90,025": true,
+      "117,034": true,
+      "3,001": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [
+    {
+     "label": "combine report [difference, within-grade]",
+     "operands_missing": [],
+     "operands_wrong": [],
+     "computed_missing": [],
+     "named_missing": [],
+     "evidence_outside_scope": [],
+     "strict_ok": true
+    }
+   ],
+   "strict_complete_single_run": true,
+   "strict_sequence": {
+    "operands_missing": [
+     {
+      "expected": {
+       "doc": "opm_general_schedule_salary_table_2025.pdf",
+       "row": 13,
+       "col": "WITHIN GRADE AMOUNTS",
+       "cell": "3,001"
+      }
+     }
+    ],
+    "operands_wrong": [],
+    "computed_missing": [],
+    "named_missing": [],
+    "evidence_outside_scope": [],
+    "strict_ok": false
+   },
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": true,
+   "complete_by_sequence": true,
+   "facts_missing_after_all_runs": [],
+   "complete_single_pass_if_validation_bypassed": true,
+   "complete_by_sequence_if_validation_bypassed": true,
+   "facts_missing_if_validation_bypassed": []
+  },
+  {
+   "id": "p08",
+   "category": "pdf_table",
+   "question": "In Table 4 of the September 2024 Monthly Treasury Statement, how much were fiscal-year-to-date 2024 gross individual income tax receipts, refunds, and net receipts, in millions of dollars?",
+   "docs": [
+    "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Unsupported-operation refusal; Table 4 answers",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+      "2,725,493"
+     ],
+     [
+      "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+      "299,426"
+     ],
+     [
+      "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+      "2,426,067"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 1,
+    "passages_missing": 0
+   },
+   "expressible": "yes",
+   "expressible_note": "one row, three columns under a two-level heading",
+   "runs": [
+    {
+     "label": "lookup 3 columns",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "lookup",
+      "table": "T1",
+      "filters": [
+       {
+        "column": "Classification",
+        "op": "eq",
+        "value": "Total -- Individual Income Taxes"
+       }
+      ],
+      "columns": [
+       "Current Fiscal Year to Date / Gross Receipts",
+       "Current Fiscal Year to Date / Refunds (Deduct)",
+       "Current Fiscal Year to Date / Receipts"
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the filter value 'Total -- Individual Income Taxes' is not in the question",
+     "answer": "The table calculation in treasury_monthly_treasury_statement_fy2024_sep.pdf could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Total -- Individual Income Taxes' is not in the question). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the filter value 'Total -- Individual Income Taxes' is not in the question",
+      "ungrounded": [
+       "Classification",
+       "Total -- Individual Income Taxes",
+       "eq"
+      ]
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "g",
+      "r",
+      "n"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "2,725,493": true,
+      "299,426": true,
+      "2,426,067": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "g",
+    "r",
+    "n"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "g",
+    "r",
+    "n"
+   ]
+  },
+  {
+   "id": "p16",
+   "category": "pdf_table",
+   "question": "In the Wiki Education Foundation's statement of activities for the year ended June 30, 2024, what was total revenue and support, and how was it split between net assets without and with donor restrictions?",
+   "docs": [
+    "wiki_education_foundation_audited_financials_fy2023_24.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Plan rejected period token; statement of activities answers",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+      "3,471,414"
+     ],
+     [
+      "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+      "2,609,609"
+     ],
+     [
+      "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+      "861,805"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 1,
+    "passages_missing": 1
+   },
+   "expressible": "yes",
+   "expressible_note": "one row, three columns",
+   "runs": [
+    {
+     "label": "lookup 3 columns",
+     "lineage": [
+      {
+       "doc": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+       "row": 6,
+       "col": "2024 / Total",
+       "cell": "3,471,414",
+       "unit": null,
+       "role": "value"
+      },
+      {
+       "doc": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+       "row": 6,
+       "col": "2024 / Without Donor Restrictions",
+       "cell": "2,609,609",
+       "unit": null,
+       "role": "value"
+      },
+      {
+       "doc": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+       "row": 6,
+       "col": "2024 / With Donor Restrictions",
+       "cell": "861,805",
+       "unit": null,
+       "role": "value"
+      }
+     ],
+     "computed": [
+      "the table row on page 6 (row 5) could not be checked: the page does not show 'Total revenue and support' where the table has it"
+     ],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "lookup",
+      "table": "T1",
+      "filters": [
+       {
+        "column": "Column 1",
+        "op": "eq",
+        "value": "Total revenue and support"
+       }
+      ],
+      "columns": [
+       "2024 / Total",
+       "2024 / Without Donor Restrictions",
+       "2024 / With Donor Restrictions"
+      ]
+     },
+     "stage": "rendered",
+     "status": "answered",
+     "answered": true,
+     "blocker": null,
+     "answer": "Not verified (not checked against the page); please check the cited page.\nWhere Column 1 is Total revenue and support:\n- 2024 / Total: 3,471,414 [wiki_education_foundation_audited_financials_fy2023_24.pdf #chk_a1dd8075]\n- 2024 / Without Donor Restrictions: 2,609,609 [wiki_education_foundation_audited_financials_fy2023_24.pdf #chk_a1dd8075]\n- 2024 / With Donor Restrictions: 861,805 [wiki_education_foundation_audited_financials_fy2023_24.pdf #chk_a1dd8075]\nNote: the table row on page 6 (row 5) could not be checked: the page does not show 'Total revenue and support' where the table has it.\nComputed by Docket from the table in wiki_education_foundation_audited_financials_fy2023_24.pdf.",
+     "refusal": null,
+     "facts_present": [
+      "t",
+      "w",
+      "r"
+     ],
+     "facts_missing": [],
+     "notes": [
+      "the table row on page 6 (row 5) could not be checked: the page does not show 'Total revenue and support' where the table has it"
+     ],
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "3,471,414": true,
+      "2,609,609": true,
+      "861,805": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [
+    {
+     "label": "lookup 3 columns",
+     "operands_missing": [],
+     "operands_wrong": [],
+     "computed_missing": [],
+     "named_missing": [],
+     "evidence_outside_scope": [],
+     "strict_ok": true
+    }
+   ],
+   "strict_complete_single_run": true,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": true,
+   "complete_by_sequence": true,
+   "facts_missing_after_all_runs": [],
+   "complete_single_pass_if_validation_bypassed": true,
+   "complete_by_sequence_if_validation_bypassed": true,
+   "facts_missing_if_validation_bypassed": []
+  },
+  {
+   "id": "p07",
+   "category": "pdf_table",
+   "question": "In Table 1 of the Monthly Treasury Statement for September 2024, what were receipts, outlays and the deficit/surplus figure for September 2024, and was the month a deficit or a surplus?",
+   "docs": [
+    "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Abstained; Table 1 gives figures and surplus",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+      "527,620"
+     ],
+     [
+      "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+      "463,357"
+     ],
+     [
+      "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+      "64,263"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 3,
+    "passages_missing": 0
+   },
+   "expressible": "yes",
+   "expressible_note": "one row (Period=September), three columns; the deficit/surplus sign meaning is stated in prose, not in the table",
+   "runs": [
+    {
+     "label": "lookup 3 columns",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "lookup",
+      "table": "T1",
+      "filters": [
+       {
+        "column": "Period",
+        "op": "eq",
+        "value": "September"
+       }
+      ],
+      "columns": [
+       "Receipts",
+       "Outlays",
+       "Deficit/Surplus (-)"
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the question mentions the period '2024', which the plan does not use",
+     "answer": "The table calculation in treasury_monthly_treasury_statement_fy2024_sep.pdf could not be completed: the operation proposed for this question did not match the question or the table (the question mentions the period '2024', which the plan does not use). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the question mentions the period '2024', which the plan does not use"
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "r",
+      "o",
+      "s"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "527,620": true,
+      "463,357": true,
+      "64,263": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "r",
+    "o",
+    "s"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "r",
+    "o",
+    "s"
+   ]
+  },
+  {
+   "id": "s12",
+   "category": "spreadsheet_csv",
+   "question": "What was fall enrollment in the Marshall Islands in 1970 and in 2000 according to the NCES state enrollment table?",
+   "docs": [
+    "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx"
+   ],
+   "diagnostic_live": {
+    "correct": true,
+    "note": "328 and dagger for 1970 correct",
+    "abstained": false
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+      "328"
+     ],
+     [
+      "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+      "Marshall Islands"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 0,
+    "passages_missing": 6
+   },
+   "expressible": "yes",
+   "expressible_note": "one row, two columns; the 1970 cell is a dagger",
+   "runs": [
+    {
+     "label": "lookup 1970 and 2000",
+     "lineage": [
+      {
+       "doc": "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+       "row": 61,
+       "col": "1970",
+       "cell": "\u2020",
+       "unit": null,
+       "role": "value"
+      },
+      {
+       "doc": "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+       "row": 61,
+       "col": "2000",
+       "cell": "328",
+       "unit": null,
+       "role": "value"
+      }
+     ],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "lookup",
+      "table": "T1",
+      "filters": [
+       {
+        "column": "State or jurisdiction",
+        "op": "eq",
+        "value": "Marshall Islands"
+       }
+      ],
+      "columns": [
+       "1970",
+       "2000"
+      ]
+     },
+     "stage": "rendered",
+     "status": "answered",
+     "answered": true,
+     "blocker": null,
+     "answer": "Where State or jurisdiction is Marshall Islands:\n- 1970: \u2020 [nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx #chk_5314471f]\n- 2000: 328 [nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx #chk_5314471f]\nComputed by Docket from the table in nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx, sheet Digest 2023 Table 304.10.",
+     "refusal": null,
+     "facts_present": [
+      "y00",
+      "y70"
+     ],
+     "facts_missing": [],
+     "notes": [],
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "328": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [
+    {
+     "label": "lookup 1970 and 2000",
+     "operands_missing": [],
+     "operands_wrong": [],
+     "computed_missing": [],
+     "named_missing": [],
+     "evidence_outside_scope": [],
+     "strict_ok": true
+    }
+   ],
+   "strict_complete_single_run": true,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": true,
+   "complete_by_sequence": true,
+   "facts_missing_after_all_runs": [],
+   "complete_single_pass_if_validation_bypassed": true,
+   "complete_by_sequence_if_validation_bypassed": true,
+   "facts_missing_if_validation_bypassed": []
+  },
+  {
+   "id": "s05",
+   "category": "spreadsheet_csv",
+   "question": "In the NSF table of research doctorate recipients, how many more doctorates were awarded in 2022 than in 2012, and what is that increase as a percentage of the 2012 number?",
+   "docs": [
+    "nsf_ncses_doctorate_recipients_1958_2022.xlsx"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Unsupported calc refusal; data present",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+      "57596"
+     ],
+     [
+      "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+      "50943"
+     ]
+    ],
+    "missing": [],
+    "derived": [
+     {
+      "expr": "57596-50943",
+      "value": 6653,
+      "recomputed": 6653,
+      "ok": true
+     },
+     {
+      "expr": "(57596-50943)/50943*100",
+      "value": 13.06,
+      "recomputed": 13.0597,
+      "ok": true
+     }
+    ],
+    "passages_found": 0,
+    "passages_missing": 4
+   },
+   "expressible": "yes",
+   "expressible_note": "two lookups of one table, difference, percent of the 2012 base",
+   "runs": [
+    {
+     "label": "combine difference [2022, 2012]",
+     "lineage": [
+      {
+       "doc": "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+       "row": 69,
+       "col": "Doctorate recipients",
+       "cell": "57596.0",
+       "unit": "no stated unit",
+       "role": "value"
+      },
+      {
+       "doc": "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+       "row": 59,
+       "col": "Doctorate recipients",
+       "cell": "50943.0",
+       "unit": "no stated unit",
+       "role": "value"
+      }
+     ],
+     "computed": [
+      "6653.0",
+      "first minus second = 57,596 - 50,943",
+      "as a percentage of the second figure (50943.0) the difference is 13.06% (6653.0 / 50943.0 x 100, computed by Docket)"
+     ],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "combine",
+      "combine": "difference",
+      "parts": [
+       {
+        "operation": "lookup",
+        "table": "T1",
+        "filters": [
+         {
+          "column": "Year",
+          "op": "eq",
+          "value": "2022"
+         }
+        ],
+        "columns": [
+         "Doctorate recipients"
+        ]
+       },
+       {
+        "operation": "lookup",
+        "table": "T1",
+        "filters": [
+         {
+          "column": "Year",
+          "op": "eq",
+          "value": "2012"
+         }
+        ],
+        "columns": [
+         "Doctorate recipients"
+        ]
+       }
+      ]
+     },
+     "stage": "rendered",
+     "status": "answered",
+     "answered": true,
+     "blocker": null,
+     "answer": "Two separate table calculations were combined by Docket (first minus second).\nPart 1:\nWhere Year is 2022:\n- Doctorate recipients: 57596.0 [nsf_ncses_doctorate_recipients_1958_2022.xlsx #chk_42667716]\nComputed by Docket from the table in nsf_ncses_doctorate_recipients_1958_2022.xlsx, sheet Table 1\u20131.\nPart 2:\nWhere Year is 2012:\n- Doctorate recipients: 50943.0 [nsf_ncses_doctorate_recipients_1958_2022.xlsx #chk_cb96195b]\nComputed by Docket from the table in nsf_ncses_doctorate_recipients_1958_2022.xlsx, sheet Table 1\u20131.\nCombined result (difference): 6,653 (first minus second = 57,596 - 50,943; first = nsf_ncses_doctorate_recipients_1958_2022.xlsx, sheet Table 1\u20131; second = nsf_ncses_doctorate_recipients_1958_2022.xlsx, sheet Table 1\u20131). [nsf_ncses_doctorate_recipients_1958_2022.xlsx #chk_42667716] [nsf_ncses_doctorate_recipients_1958_2022.xlsx #chk_cb96195b]\nNote: as a percentage of the second figure (50943.0) the difference is 13.06% (6653.0 / 50943.0 x 100, computed by Docket)",
+     "refusal": null,
+     "facts_present": [
+      "diff",
+      "pct"
+     ],
+     "facts_missing": [],
+     "notes": [
+      "as a percentage of the second figure (50943.0) the difference is 13.06% (6653.0 / 50943.0 x 100, computed by Docket)"
+     ],
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "57596": true,
+      "50943": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [
+    {
+     "label": "combine difference [2022, 2012]",
+     "operands_missing": [],
+     "operands_wrong": [],
+     "computed_missing": [],
+     "named_missing": [],
+     "evidence_outside_scope": [],
+     "strict_ok": true
+    }
+   ],
+   "strict_complete_single_run": true,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": true,
+   "complete_by_sequence": true,
+   "facts_missing_after_all_runs": [],
+   "complete_single_pass_if_validation_bypassed": true,
+   "complete_by_sequence_if_validation_bypassed": true,
+   "facts_missing_if_validation_bypassed": []
+  },
+  {
+   "id": "s16",
+   "category": "spreadsheet_csv",
+   "question": "How did the number of US heart disease deaths change between 1999 and 2017 in the CDC leading causes data, and what happened to the age-adjusted death rate?",
+   "docs": [
+    "cdc_nchs_leading_causes_of_death_us_states_sample.csv"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Unsupported-operation refusal; data present",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "cdc_nchs_leading_causes_of_death_us_states_sample.csv",
+      "725192"
+     ],
+     [
+      "cdc_nchs_leading_causes_of_death_us_states_sample.csv",
+      "647457"
+     ],
+     [
+      "cdc_nchs_leading_causes_of_death_us_states_sample.csv",
+      "266.5"
+     ],
+     [
+      "cdc_nchs_leading_causes_of_death_us_states_sample.csv",
+      "165.0"
+     ]
+    ],
+    "missing": [],
+    "derived": [
+     {
+      "expr": "725192-647457",
+      "value": 77735,
+      "recomputed": 77735,
+      "ok": true
+     },
+     {
+      "expr": "(725192-647457)/725192*100",
+      "value": 10.72,
+      "recomputed": 10.7192,
+      "ok": true
+     }
+    ],
+    "passages_found": 3,
+    "passages_missing": 0
+   },
+   "expressible": "yes",
+   "expressible_note": "one filter with year in (1999, 2017) returns both rows; the change is a difference of two lookups",
+   "runs": [
+    {
+     "label": "filter both years",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "filter",
+      "table": "T1",
+      "filters": [
+       {
+        "column": "year",
+        "op": "in",
+        "values": [
+         "1999",
+         "2017"
+        ]
+       },
+       {
+        "column": "cause_name",
+        "op": "eq",
+        "value": "Heart disease"
+       },
+       {
+        "column": "state",
+        "op": "eq",
+        "value": "United States"
+       }
+      ],
+      "columns": [
+       "year",
+       "deaths",
+       "aadr"
+      ]
+     },
+     "stage": "result check",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "result check refused: plan_mismatch: the filter value 'United States' is not in the question",
+     "answer": "The table calculation in cdc_nchs_leading_causes_of_death_us_states_sample.csv could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'United States' is not in the question). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the filter value 'United States' is not in the question",
+      "ungrounded": [
+       "state",
+       "United States",
+       "eq"
+      ]
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "d99",
+      "d17",
+      "chg",
+      "r99",
+      "r17"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "725192": true,
+      "647457": true,
+      "266.5": true,
+      "165.0": true
+     },
+     "role": "part"
+    },
+    {
+     "label": "combine difference of deaths",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "combine",
+      "combine": "difference",
+      "parts": [
+       {
+        "operation": "lookup",
+        "table": "T1",
+        "filters": [
+         {
+          "column": "year",
+          "op": "eq",
+          "value": "1999"
+         },
+         {
+          "column": "cause_name",
+          "op": "eq",
+          "value": "Heart disease"
+         },
+         {
+          "column": "state",
+          "op": "eq",
+          "value": "United States"
+         }
+        ],
+        "columns": [
+         "deaths"
+        ]
+       },
+       {
+        "operation": "lookup",
+        "table": "T1",
+        "filters": [
+         {
+          "column": "year",
+          "op": "eq",
+          "value": "2017"
+         },
+         {
+          "column": "cause_name",
+          "op": "eq",
+          "value": "Heart disease"
+         },
+         {
+          "column": "state",
+          "op": "eq",
+          "value": "United States"
+         }
+        ],
+        "columns": [
+         "deaths"
+        ]
+       }
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the filter value 'United States' is not in the question",
+     "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'United States' is not in the question). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the filter value 'United States' is not in the question",
+      "ungrounded": [
+       "state",
+       "United States",
+       "eq"
+      ]
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "d99",
+      "d17",
+      "chg",
+      "r99",
+      "r17"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 2,
+     "cells_hold_figures": {
+      "725192": true,
+      "647457": true,
+      "266.5": true,
+      "165.0": true
+     },
+     "role": "part"
+    }
+   ],
+   "strict_single_runs": [],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "d99",
+    "d17",
+    "chg",
+    "r99",
+    "r17"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "d99",
+    "d17",
+    "chg",
+    "r99",
+    "r17"
+   ]
+  },
+  {
+   "id": "s09",
+   "category": "spreadsheet_csv",
+   "question": "What did commercial banks hold in real-estate farm debt in 2025, and what is the 2026 forecast for it?",
+   "docs": [
+    "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Plan rejected period 2026; 116.2 and NA available",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+      "116.200453"
+     ],
+     [
+      "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+      "NA"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 1,
+    "passages_missing": 5
+   },
+   "expressible": "yes",
+   "expressible_note": "row 'Commercial banks' occurs under two parents; the parent is the indentation-derived section 'Real estate'",
+   "runs": [
+    {
+     "label": "lookup 2025, 2026F (section + line)",
+     "lineage": [
+      {
+       "doc": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+       "row": 44,
+       "col": "2025",
+       "cell": "116.200453",
+       "unit": null,
+       "role": "value"
+      },
+      {
+       "doc": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+       "row": 44,
+       "col": "2026F",
+       "cell": "NA",
+       "unit": null,
+       "role": "value"
+      }
+     ],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "lookup",
+      "table": "T1",
+      "filters": [
+       {
+        "column": "Column A",
+        "op": "eq",
+        "value": "Real estate"
+       },
+       {
+        "column": "Column A",
+        "op": "eq",
+        "value": "Commercial banks"
+       }
+      ],
+      "columns": [
+       "2025",
+       "2026F"
+      ]
+     },
+     "stage": "rendered",
+     "status": "answered",
+     "answered": true,
+     "blocker": null,
+     "answer": "Where Column A is Commercial banks:\n- 2025: 116.200453 [usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx #chk_62e373c9]\n- 2026F: NA [usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx #chk_62e373c9]\nComputed by Docket from the table in usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx, sheet Sheet1.",
+     "refusal": null,
+     "facts_present": [
+      "v25",
+      "na"
+     ],
+     "facts_missing": [],
+     "notes": [],
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "116.200453": true,
+      "NA": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [
+    {
+     "label": "lookup 2025, 2026F (section + line)",
+     "operands_missing": [],
+     "operands_wrong": [],
+     "computed_missing": [],
+     "named_missing": [],
+     "evidence_outside_scope": [],
+     "strict_ok": true
+    }
+   ],
+   "strict_complete_single_run": true,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": true,
+   "complete_by_sequence": true,
+   "facts_missing_after_all_runs": [],
+   "complete_single_pass_if_validation_bypassed": true,
+   "complete_by_sequence_if_validation_bypassed": true,
+   "facts_missing_if_validation_bypassed": []
+  },
+  {
+   "id": "s13",
+   "category": "spreadsheet_csv",
+   "question": "For 2026, by how much is the weight of the housing, water, electricity, gas and other fuels division larger in the ONS CPIH tables than in the CPI tables?",
+   "docs": [
+    "ons_cpi_detailed_reference_tables.xlsx"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Filter mismatch refusal; weights available",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "ons_cpi_detailed_reference_tables.xlsx",
+      "313.7606"
+     ],
+     [
+      "ons_cpi_detailed_reference_tables.xlsx",
+      "131.2512"
+     ]
+    ],
+    "missing": [],
+    "derived": [
+     {
+      "expr": "313.7606-131.2512",
+      "value": 182.5094,
+      "recomputed": 182.5094,
+      "ok": true
+     }
+    ],
+    "passages_found": 0,
+    "passages_missing": 8
+   },
+   "expressible": "yes",
+   "expressible_note": "two lookups in two sheets of one workbook, difference; the Table 4 weights column heading is only 'Column G' (title band not read)",
+   "runs": [
+    {
+     "label": "combine difference [CPIH Table 2, CPI Table 4]",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "combine",
+      "combine": "difference",
+      "parts": [
+       {
+        "operation": "lookup",
+        "table": "T1",
+        "filters": [
+         {
+          "column": "Column A",
+          "op": "eq",
+          "value": "Weights"
+         }
+        ],
+        "columns": [
+         "Housing, water, electricity, gas & other fuels"
+        ]
+       },
+       {
+        "operation": "lookup",
+        "table": "T2",
+        "filters": [
+         {
+          "column": "Column E",
+          "op": "eq",
+          "value": "04 Housing, water, electricity, gas and other fuels"
+         }
+        ],
+        "columns": [
+         "Column G"
+        ]
+       }
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the question mentions the period '2026', which the plan does not use",
+     "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the question mentions the period '2026', which the plan does not use). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the question mentions the period '2026', which the plan does not use"
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "cpih",
+      "cpi",
+      "diff"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "313.7606": true,
+      "131.2512": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "cpih",
+    "cpi",
+    "diff"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "cpih",
+    "cpi",
+    "diff"
+   ]
+  },
+  {
+   "id": "s07",
+   "category": "spreadsheet_csv",
+   "question": "How many mathematics and computer sciences doctorates were awarded by 'Other universities' in 2012 and in 2019 according to the NSF doctorates by field and Carnegie class table?",
+   "docs": [
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Header-unreliable refusal; reference 21 and 30 exist",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+      "21"
+     ],
+     [
+      "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+      "30"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 0,
+    "passages_missing": 6
+   },
+   "expressible": "yes",
+   "expressible_note": "needs the year headings and the field section of 'Other universities'; library re-ingested with the heading fix (scratch lib5)",
+   "runs": [
+    {
+     "label": "lookup 2012 and 2019 (section + line)",
+     "stage": "offered",
+     "answered": false,
+     "blocker": "oracle table not located in the library: filter column '~Field and 2018' matches 0 stored names: ['Table 1-2', 'Column B', 'Column C', 'Column D', 'Column E', 'Column F', 'Column G', 'Column H', 'Column I', 'Column J', 'Column K', 'Column L']",
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "y12",
+    "y19"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "y12",
+    "y19"
+   ]
+  },
+  {
+   "id": "u06",
+   "category": "unstructured",
+   "question": "Can a household that is eligible for both the high-cost area benefit and the Tribal lands benefit receive both under the order, and what is the cap?",
+   "docs": [
+    "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": true,
+    "note": "Not cumulative, $75 cap: matches",
+    "abstained": false
+   },
+   "reference_check": {
+    "facts_in_source": [
+     true,
+     true
+    ],
+    "verified": true,
+    "found": [
+     [
+      "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf",
+      "$75"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 2,
+    "passages_missing": 0
+   },
+   "expressible": "n/a",
+   "expressible_note": "text-path question",
+   "runs": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "no",
+    "cap"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "no",
+    "cap"
+   ]
+  },
+  {
+   "id": "u18",
+   "category": "unstructured",
+   "question": "When a landlord terminates a HUD model lease for other good cause, how far in advance must the notice be given and how is it delivered, and what must every termination notice tell the tenant about discussing the termination?",
+   "docs": [
+    "hud_model_lease_for_subsidized_programs_90105a.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": true,
+    "note": "30 days, mailed and hand-delivered, 10 days: matches",
+    "abstained": false
+   },
+   "reference_check": {
+    "facts_in_source": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "verified": true,
+    "found": [
+     [
+      "hud_model_lease_for_subsidized_programs_90105a.pdf",
+      "30 days"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 1,
+    "passages_missing": 1
+   },
+   "expressible": "n/a",
+   "expressible_note": "text-path question",
+   "runs": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "n30",
+    "del",
+    "d10",
+    "start"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "n30",
+    "del",
+    "d10",
+    "start"
+   ]
+  },
+  {
+   "id": "u01",
+   "category": "unstructured",
+   "question": "For 2025, at what modified adjusted gross income does the adoption credit begin to phase out, and at what income is it completely phased out?",
+   "docs": [
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": true,
+    "note": "259,190 and 299,190 correct",
+    "abstained": false
+   },
+   "reference_check": {
+    "facts_in_source": [
+     true,
+     true
+    ],
+    "verified": true,
+    "found": [
+     [
+      "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+      "259,190"
+     ],
+     [
+      "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+      "299,190"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 1,
+    "passages_missing": 0
+   },
+   "expressible": "n/a",
+   "expressible_note": "text-path question",
+   "runs": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "start",
+    "end"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "start",
+    "end"
+   ]
+  },
+  {
+   "id": "u02",
+   "category": "unstructured",
+   "question": "Does Rev. Proc. 2024-40 apply the annual gift tax exclusion to taxable years beginning in 2025 or to events in calendar year 2025, and what is the general rule for the other items?",
+   "docs": [
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": true,
+    "note": "Calendar-year for 2.43, taxable years general rule: correct",
+    "abstained": false
+   },
+   "reference_check": {
+    "facts_in_source": [
+     true,
+     true,
+     true
+    ],
+    "verified": true,
+    "found": [
+     [
+      "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+      "calendar year"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 3,
+    "passages_missing": 0
+   },
+   "expressible": "n/a",
+   "expressible_note": "text-path question",
+   "runs": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "cal",
+    "sec",
+    "gen"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "cal",
+    "sec",
+    "gen"
+   ]
+  },
+  {
+   "id": "u07",
+   "category": "unstructured",
+   "question": "If a provider approved for the ACP high-cost area benefit fails to submit its renewal by the deadline, when must it notify affected households, and what must the notices say?",
+   "docs": [
+    "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": true,
+    "note": "30/15 days and four notice items correct",
+    "abstained": false
+   },
+   "reference_check": {
+    "facts_in_source": [
+     true,
+     true,
+     true,
+     true,
+     true,
+     true
+    ],
+    "verified": true,
+    "found": [
+     [
+      "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf",
+      "30 days"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 2,
+    "passages_missing": 0
+   },
+   "expressible": "n/a",
+   "expressible_note": "text-path question",
+   "runs": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "n30",
+    "n15",
+    "c1",
+    "c2",
+    "c3",
+    "c4"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "n30",
+    "n15",
+    "c1",
+    "c2",
+    "c3",
+    "c4"
+   ]
+  },
+  {
+   "id": "u20",
+   "category": "unstructured",
+   "question": "What are the groundspeed, altitude and visibility limits in 14 CFR 107.51, and is there any exception to the 400 foot altitude limit?",
+   "docs": [
+    "cfr_14_107_small_unmanned_aircraft_systems_2024.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": true,
+    "note": "87 kt, 400 ft with structure exception, 3 miles correct",
+    "abstained": false
+   },
+   "reference_check": {
+    "facts_in_source": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "verified": true,
+    "found": [
+     [
+      "cfr_14_107_small_unmanned_aircraft_systems_2024.pdf",
+      "87"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 0,
+    "passages_missing": 1
+   },
+   "expressible": "n/a",
+   "expressible_note": "text-path question",
+   "runs": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "spd",
+    "alt",
+    "exc",
+    "vis"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "spd",
+    "alt",
+    "exc",
+    "vis"
+   ]
+  },
+  {
+   "id": "x04",
+   "category": "cross_doc",
+   "question": "Florida State's fact book gives doctorate, J.D. and M.D. degrees awarded in 2021-22. What share of all doctor's degrees conferred nationally that year (per NCES) does their total represent?",
+   "docs": [
+    "fsu_pocket_fact_book_2023_24.pdf",
+    "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Unsupported-operation refusal; both docs answer",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "fsu_pocket_fact_book_2023_24.pdf",
+      "443"
+     ],
+     [
+      "fsu_pocket_fact_book_2023_24.pdf",
+      "216"
+     ],
+     [
+      "fsu_pocket_fact_book_2023_24.pdf",
+      "119"
+     ],
+     [
+      "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+      "203884"
+     ]
+    ],
+    "missing": [],
+    "derived": [
+     {
+      "expr": "443+216+119",
+      "value": 778,
+      "recomputed": 778,
+      "ok": true
+     },
+     {
+      "expr": "778/203884*100",
+      "value": 0.38,
+      "recomputed": 0.3816,
+      "ok": true
+     }
+    ],
+    "passages_found": 2,
+    "passages_missing": 1
+   },
+   "expressible": "no",
+   "expressible_note": "needs a sum of three COLUMNS of one row (D + JD + MD); aggregates sum down a column only",
+   "runs": [
+    {
+     "label": "lookup D, JD, MD for 21-22",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "lookup",
+      "table": "T1",
+      "filters": [
+       {
+        "column": "Year",
+        "op": "eq",
+        "value": "21-22"
+       }
+      ],
+      "columns": [
+       "D",
+       "JD",
+       "MD"
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: unsupported: the question asks for a calculation that is not supported",
+     "answer": "The table calculation in fsu_pocket_fact_book_2023_24.pdf could not be completed: this question could not be turned into a supported table operation (the question asks for a calculation that is not supported). No figure is given.",
+     "refusal": {
+      "code": "unsupported",
+      "message": "the question asks for a calculation that is not supported"
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "f",
+      "p"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "443": true,
+      "216": true,
+      "119": true
+     },
+     "role": "single"
+    },
+    {
+     "label": "lookup national total 2021-22",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "lookup",
+      "table": "T1",
+      "filters": [
+       {
+        "column": "Field of study",
+        "op": "eq",
+        "value": "Total"
+       }
+      ],
+      "columns": [
+       "2021-22"
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: unsupported: the question asks for a calculation that is not supported",
+     "answer": "The table calculation in nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx could not be completed: this question could not be turned into a supported table operation (the question asks for a calculation that is not supported). No figure is given.",
+     "refusal": {
+      "code": "unsupported",
+      "message": "the question asks for a calculation that is not supported"
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "f",
+      "p"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 2,
+     "cells_hold_figures": {
+      "203884": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "f",
+    "p"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "f",
+    "p"
+   ]
+  },
+  {
+   "id": "x08",
+   "category": "cross_doc",
+   "question": "For January 2016, which dataset reported the larger anomaly, NASA GISTEMP or NOAA, and by how much?",
+   "docs": [
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Refused; 1.18 vs 1.16 available",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "nasa_giss_gistemp_global_monthly_anomalies.csv",
+      "1.18"
+     ],
+     [
+      "noaa_ncei_global_land_ocean_temperature_departures.csv",
+      "1.16"
+     ]
+    ],
+    "missing": [],
+    "derived": [
+     {
+      "expr": "1.18-1.16",
+      "value": 0.02,
+      "recomputed": 0.02,
+      "ok": true
+     }
+    ],
+    "passages_found": 2,
+    "passages_missing": 0
+   },
+   "expressible": "yes",
+   "expressible_note": "two lookups in two files, compare",
+   "runs": [
+    {
+     "label": "combine compare [NASA, NOAA]",
+     "lineage": [
+      {
+       "doc": "nasa_giss_gistemp_global_monthly_anomalies.csv",
+       "row": 139,
+       "col": "Jan",
+       "cell": "1.18",
+       "unit": "no stated unit",
+       "role": "value"
+      },
+      {
+       "doc": "noaa_ncei_global_land_ocean_temperature_departures.csv",
+       "row": 1997,
+       "col": "Departure from Average",
+       "cell": "1.16",
+       "unit": "no stated unit",
+       "role": "value"
+      }
+     ],
+     "computed": [
+      "0.02",
+      "1.18 versus 1.16"
+     ],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "combine",
+      "combine": "compare",
+      "parts": [
+       {
+        "operation": "lookup",
+        "table": "T1",
+        "filters": [
+         {
+          "column": "Year",
+          "op": "eq",
+          "value": "2016"
+         }
+        ],
+        "columns": [
+         "Jan"
+        ]
+       },
+       {
+        "operation": "lookup",
+        "table": "T2",
+        "filters": [
+         {
+          "column": "Date",
+          "op": "eq",
+          "value": "201601"
+         }
+        ],
+        "columns": [
+         "Departure from Average"
+        ]
+       }
+      ]
+     },
+     "stage": "rendered",
+     "status": "answered",
+     "answered": true,
+     "blocker": null,
+     "answer": "Two separate table calculations were compared by Docket.\nPart 1:\nWhere Year is 2016:\n- Jan: 1.18 [nasa_giss_gistemp_global_monthly_anomalies.csv #chk_39680be6] [nasa_giss_gistemp_global_monthly_anomalies.csv #chk_eb9827b8]\nComputed by Docket from the table in nasa_giss_gistemp_global_monthly_anomalies.csv. Column headings: [nasa_giss_gistemp_global_monthly_anomalies.csv #chk_13780644] [nasa_giss_gistemp_global_monthly_anomalies.csv #chk_d8683b80]\nPart 2:\nWhere Date is 201601:\n- Departure from Average: 1.16 [noaa_ncei_global_land_ocean_temperature_departures.csv #chk_2fef8a90] [noaa_ncei_global_land_ocean_temperature_departures.csv #chk_4e9b302f]\nComputed by Docket from the table in noaa_ncei_global_land_ocean_temperature_departures.csv. Column headings: [noaa_ncei_global_land_ocean_temperature_departures.csv #chk_3b98cd35] [noaa_ncei_global_land_ocean_temperature_departures.csv #chk_c22e4d10]\nCombined result (compare): the first is larger by 0.02 (1.18 versus 1.16; first = nasa_giss_gistemp_global_monthly_anomalies.csv; second = noaa_ncei_global_land_ocean_temperature_departures.csv). [nasa_giss_gistemp_global_monthly_anomalies.csv #chk_39680be6] [nasa_giss_gistemp_global_monthly_anomalies.csv #chk_eb9827b8] [noaa_ncei_global_land_ocean_temperature_departures.csv #chk_2fef8a90] [noaa_ncei_global_land_ocean_temperature_departures.csv #chk_4e9b302f]",
+     "refusal": null,
+     "facts_present": [
+      "g",
+      "n",
+      "d"
+     ],
+     "facts_missing": [],
+     "notes": [],
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "1.18": true,
+      "1.16": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [
+    {
+     "label": "combine compare [NASA, NOAA]",
+     "operands_missing": [],
+     "operands_wrong": [],
+     "computed_missing": [],
+     "named_missing": [],
+     "evidence_outside_scope": [],
+     "strict_ok": true
+    }
+   ],
+   "strict_complete_single_run": true,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": true,
+   "complete_by_sequence": true,
+   "facts_missing_after_all_runs": [],
+   "complete_single_pass_if_validation_bypassed": true,
+   "complete_by_sequence_if_validation_bypassed": true,
+   "facts_missing_if_validation_bypassed": []
+  },
+  {
+   "id": "x17",
+   "category": "cross_doc",
+   "question": "The federal deficit for fiscal 2024 was what percentage of total consumer credit outstanding at the end of 2024 reported by the Federal Reserve?",
+   "docs": [
+    "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "fed_g19_consumer_credit.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Refused; deficit and credit figures exist",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+      "1,832,816"
+     ],
+     [
+      "fed_g19_consumer_credit.pdf",
+      "4,947.2"
+     ]
+    ],
+    "missing": [],
+    "derived": [
+     {
+      "expr": "1832.816/4947.2*100",
+      "value": 37.05,
+      "recomputed": 37.0475,
+      "ok": true
+     }
+    ],
+    "passages_found": 3,
+    "passages_missing": 0
+   },
+   "expressible": "yes",
+   "expressible_note": "two lookups in two files, percent_of; units are millions vs billions",
+   "runs": [
+    {
+     "label": "combine percent_of [deficit FY2024 section + Year-to-Date, consumer credit]",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "combine",
+      "combine": "percent_of",
+      "parts": [
+       {
+        "operation": "lookup",
+        "table": "T1",
+        "filters": [
+         {
+          "column": "Period",
+          "op": "eq",
+          "value": "FY 2024"
+         },
+         {
+          "column": "Period",
+          "op": "eq",
+          "value": "Year-to-Date"
+         }
+        ],
+        "columns": [
+         "Deficit/Surplus (-)"
+        ]
+       },
+       {
+        "operation": "lookup",
+        "table": "T2",
+        "filters": [
+         {
+          "column": "Column 1",
+          "op": "eq",
+          "value": "Total outstanding"
+         }
+        ],
+        "columns": [
+         "2024"
+        ]
+       }
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the filter value 'FY 2024' is not in the question",
+     "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'FY 2024' is not in the question). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the filter value 'FY 2024' is not in the question",
+      "ungrounded": [
+       "Period",
+       "FY 2024",
+       "eq"
+      ]
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "d",
+      "c",
+      "p"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "1,832,816": true,
+      "4,947.2": true
+     },
+     "role": "single"
+    },
+    {
+     "label": "combine percent_of [deficit, consumer credit]",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "combine",
+      "combine": "percent_of",
+      "parts": [
+       {
+        "operation": "lookup",
+        "table": "T1",
+        "filters": [
+         {
+          "column": "Period",
+          "op": "eq",
+          "value": "Year-to-Date"
+         }
+        ],
+        "columns": [
+         "Deficit/Surplus (-)"
+        ]
+       },
+       {
+        "operation": "lookup",
+        "table": "T2",
+        "filters": [
+         {
+          "column": "Column 1",
+          "op": "eq",
+          "value": "Total outstanding"
+         }
+        ],
+        "columns": [
+         "2024"
+        ]
+       }
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the filter value 'Year-to-Date' is not in the question",
+     "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Year-to-Date' is not in the question). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the filter value 'Year-to-Date' is not in the question",
+      "ungrounded": [
+       "Period",
+       "Year-to-Date",
+       "eq"
+      ]
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "d",
+      "c",
+      "p"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 2,
+     "cells_hold_figures": {
+      "1,832,816": true,
+      "4,947.2": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "d",
+    "c",
+    "p"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "d",
+    "c",
+    "p"
+   ]
+  },
+  {
+   "id": "x16",
+   "category": "cross_doc",
+   "question": "How many times larger is total state and local education spending in the Census government finances table than the Department of Education's federal outlays for fiscal 2024 in the Monthly Treasury Statement?",
+   "docs": [
+    "census_state_local_govt_finances_2022.xlsx",
+    "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Refused; both figures exist",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "census_state_local_govt_finances_2022.xlsx",
+      "1264379072"
+     ],
+     [
+      "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+      "268,353"
+     ]
+    ],
+    "missing": [],
+    "derived": [
+     {
+      "expr": "1264379.072/268353",
+      "value": 4.71,
+      "recomputed": 4.7116,
+      "ok": true
+     }
+    ],
+    "passages_found": 1,
+    "passages_missing": 1
+   },
+   "expressible": "yes",
+   "expressible_note": "two lookups in two files, ratio; thousands vs millions",
+   "runs": [
+    {
+     "label": "combine ratio [census education via path value, DoEd outlays]",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "combine",
+      "combine": "ratio",
+      "parts": [
+       {
+        "operation": "lookup",
+        "table": "T1",
+        "filters": [
+         {
+          "column": "Description",
+          "op": "eq",
+          "value": "Education services: / Education"
+         }
+        ],
+        "columns": [
+         "United States Total / State & local / government / amount1"
+        ]
+       },
+       {
+        "operation": "lookup",
+        "table": "T2",
+        "filters": [
+         {
+          "column": "Classification",
+          "op": "eq",
+          "value": "Department of Education"
+         }
+        ],
+        "columns": [
+         "Current Fiscal Year to Date"
+        ]
+       }
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the filter value 'Education services: / Education' is not in the question",
+     "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Education services: / Education' is not in the question). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the filter value 'Education services: / Education' is not in the question",
+      "ungrounded": [
+       "Description",
+       "Education services: / Education",
+       "eq"
+      ]
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "a",
+      "b",
+      "r"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "1264379072": true,
+      "268,353": true
+     },
+     "role": "single"
+    },
+    {
+     "label": "combine ratio [census education, DoEd outlays]",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "combine",
+      "combine": "ratio",
+      "parts": [
+       {
+        "operation": "lookup",
+        "table": "T1",
+        "filters": [
+         {
+          "column": "Description",
+          "op": "eq",
+          "value": "Education services:"
+         },
+         {
+          "column": "Description",
+          "op": "eq",
+          "value": "Education"
+         }
+        ],
+        "columns": [
+         "United States Total / State & local / government / amount1"
+        ]
+       },
+       {
+        "operation": "lookup",
+        "table": "T2",
+        "filters": [
+         {
+          "column": "Classification",
+          "op": "eq",
+          "value": "Department of Education"
+         }
+        ],
+        "columns": [
+         "Current Fiscal Year to Date"
+        ]
+       }
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the filter value 'Education services:' is not in the question",
+     "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Education services:' is not in the question). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the filter value 'Education services:' is not in the question",
+      "ungrounded": [
+       "Description",
+       "Education services:",
+       "eq"
+      ]
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "a",
+      "b",
+      "r"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 2,
+     "cells_hold_figures": {
+      "1264379072": true,
+      "268,353": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "a",
+    "b",
+    "r"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "a",
+    "b",
+    "r"
+   ]
+  },
+  {
+   "id": "x12",
+   "category": "cross_doc",
+   "question": "The IRS table of 2023 returns gives the average adjusted gross income across all returns. How many times larger is it than the 2024 standard deduction for unmarried individuals?",
+   "docs": [
+    "irs_soi_table_1_1_agi_2023.xlsx",
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Refused; both values exist",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "irs_soi_table_1_1_agi_2023.xlsx",
+      "95179"
+     ],
+     [
+      "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+      "14,600"
+     ]
+    ],
+    "missing": [],
+    "derived": [
+     {
+      "expr": "95179/14600",
+      "value": 6.52,
+      "recomputed": 6.5191,
+      "ok": true
+     }
+    ],
+    "passages_found": 0,
+    "passages_missing": 2
+   },
+   "expressible": "yes",
+   "expressible_note": "two lookups in two files, ratio; 'All returns' sits under three blocks in the SOI table",
+   "runs": [
+    {
+     "label": "combine ratio [avg AGI, standard deduction]",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "combine",
+      "combine": "ratio",
+      "parts": [
+       {
+        "operation": "lookup",
+        "table": "T1",
+        "filters": [
+         {
+          "column": "Size and accumulated size of adjusted gross income",
+          "op": "eq",
+          "value": "Size of adjusted gross income / All returns"
+         }
+        ],
+        "columns": [
+         "All returns / Adjusted gross income less deficit / Average (dollars)"
+        ]
+       },
+       {
+        "operation": "lookup",
+        "table": "T2",
+        "filters": [
+         {
+          "column": "Filing Status",
+          "op": "eq",
+          "value": "Unmarried Individuals (other than Surviving Spouses and Heads of Households) (\u00a7 1(j)(2)(C))"
+         }
+        ],
+        "columns": [
+         "Standard Deduction"
+        ]
+       }
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the filter value 'Size of adjusted gross income / All returns' is not in the question",
+     "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Size of adjusted gross income / All returns' is not in the question). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the filter value 'Size of adjusted gross income / All returns' is not in the question",
+      "ungrounded": [
+       "Size and accumulated size of adjusted gross income",
+       "Size of adjusted gross income / All returns",
+       "eq"
+      ]
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "a",
+      "s",
+      "r"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "95179": true,
+      "14,600": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "a",
+    "s",
+    "r"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "a",
+    "s",
+    "r"
+   ]
+  },
+  {
+   "id": "x07",
+   "category": "cross_doc",
+   "question": "In 2023, which month had the highest anomaly in the NASA GISTEMP data and which in the NOAA data, and do the two sources agree?",
+   "docs": [
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Refused; monthly data exists",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "nasa_giss_gistemp_global_monthly_anomalies.csv",
+      "1.48"
+     ],
+     [
+      "noaa_ncei_global_land_ocean_temperature_departures.csv",
+      "1.4"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 2,
+    "passages_missing": 0
+   },
+   "expressible": "partial",
+   "expressible_note": "NOAA: max over 12 month rows is expressible; NASA: the month of the highest value is an argmax across 12 COLUMNS of one row, not an operation",
+   "runs": [
+    {
+     "label": "NOAA max over 2023 months",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "max",
+      "table": "T1",
+      "column": "Departure from Average",
+      "filters": [
+       {
+        "column": "Date",
+        "op": "in",
+        "values": [
+         "202301",
+         "202302",
+         "202303",
+         "202304",
+         "202305",
+         "202306",
+         "202307",
+         "202308",
+         "202309",
+         "202310",
+         "202311",
+         "202312"
+        ]
+       }
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the filter value '202301' is not in the question",
+     "answer": "The table calculation in noaa_ncei_global_land_ocean_temperature_departures.csv could not be completed: the operation proposed for this question did not match the question or the table (the filter value '202301' is not in the question). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the filter value '202301' is not in the question",
+      "ungrounded": [
+       "Date",
+       "202301",
+       "in"
+      ]
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "g",
+      "n",
+      "t"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 1,
+     "not_credited": {},
+     "cells_hold_figures": {
+      "1.4": true
+     },
+     "role": "single"
+    },
+    {
+     "label": "NASA row 2023, 12 month columns",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "lookup",
+      "table": "T1",
+      "filters": [
+       {
+        "column": "Year",
+        "op": "eq",
+        "value": "2023"
+       }
+      ],
+      "columns": [
+       "Jan",
+       "Feb",
+       "Mar",
+       "Apr",
+       "May",
+       "Jun",
+       "Jul",
+       "Aug",
+       "Sep",
+       "Oct",
+       "Nov",
+       "Dec"
+      ]
+     },
+     "stage": "validation",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "validation refused: plan_mismatch: the question asks for a highest or lowest value",
+     "answer": "The table calculation in nasa_giss_gistemp_global_monthly_anomalies.csv could not be completed: the operation proposed for this question did not match the question or the table (the question asks for a highest or lowest value). No figure is given.",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the question asks for a highest or lowest value"
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "g",
+      "n",
+      "t"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 2,
+     "not_credited": {},
+     "cells_hold_figures": {
+      "1.48": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "g",
+    "n",
+    "t"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "g",
+    "n",
+    "t"
+   ]
+  }
+ ]
+}

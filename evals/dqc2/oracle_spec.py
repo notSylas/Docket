@@ -287,3 +287,64 @@ SPEC = {
     "u18": {"expressible": "n/a", "expressible_note": "text-path question", "text_tokens": ["30 days"], "runs": []},
     "u20": {"expressible": "n/a", "expressible_note": "text-path question", "text_tokens": ["87"], "runs": []},
 }
+
+
+# ======================================================================================================================
+# Strict expectations (Phase 1). `expect`: every operand the complete answer must rest on, by source identity:
+#   (document, source row, column heading, cell text as printed).  Source row = the locator's sheet row (xlsx), parser
+#   row (pdf) or record number (csv).  `computed`: figures the engine must itself compute (record result fields).
+#   `named`: words that must appear in the line stating a combined result (the answer must say WHICH source).
+#   `roles`: per run label -> "single" (can complete alone) | "part" (one of a sequence) | "probe" (informational).
+# ======================================================================================================================
+def X(doc, row, col, cell):
+    return {"doc": doc, "row": row, "col": col, "cell": cell}
+
+
+STRICT = {
+    "p11": {"expect": [X(OPM, 13, "Step 10", "117,034"), X(OPM, 13, "Step 1", "90,025"), X(OPM, 13, "WITHIN GRADE AMOUNTS", "3,001")],
+            "computed": ["27009"],
+            "roles": {"lookup 3 columns": "probe", "difference step10-step1": "part", "combine report [difference, within-grade]": "single"}},
+    "p16": {"expect": [X(WIKI, 6, "2024 / Total", "3,471,414"), X(WIKI, 6, "2024 / Without Donor Restrictions", "2,609,609"),
+                       X(WIKI, 6, "2024 / With Donor Restrictions", "861,805")], "computed": [],
+            "roles": {"lookup 3 columns": "single"}},
+    "p07": {"expect": [X(TRE, 27, "Receipts", "527,620"), X(TRE, 27, "Outlays", "463,357"), X(TRE, 27, "Deficit/Surplus (-)", "-64,263")],
+            "computed": [], "roles": {"lookup 3 columns": "single"}},
+    "p08": {"expect": [X(TRE, 6, "Current Fiscal Year to Date / Gross Receipts", "2,725,493"),
+                       X(TRE, 6, "Current Fiscal Year to Date / Refunds (Deduct)", "299,426"),
+                       X(TRE, 6, "Current Fiscal Year to Date / Receipts", "2,426,067")], "computed": [],
+            "roles": {"lookup 3 columns": "single"}},
+    "p05": {"expect": [X(G17, 2, "Oct. p", "76.0"), X(G17, 2, "1972- 2025 ave.", "78.2")], "computed": ["2.2"],
+            "roles": {"difference oct - average": "single"}},
+    "p15": {"expect": [X(WMF25, 19, "2025", "(5,888,019)"), X(WMF25, 20, "2025", "(596,682)"), X(WMF25, 21, "2025", "(102,093,566)"),
+                       X(WMF25, 22, "2025", "79,705,682"), X(WMF25, 23, "2025", "(28,872,585)")], "computed": ["-28872585"],
+            "roles": {"filter four rows": "probe", "combine compare [sum four rows, net row]": "single"}},
+    "m04": {"expect": [X(IRS24, 4, "Two", "$64,430"), X(IRS24, 6, "Two", "$57,310")], "computed": ["7120"],
+            "text_spans": [{"doc": IRS24, "text": "11,950"}], "roles": {"difference MFJ - other": "single"}},
+    "m10": {"expect": [X(WMF24, 18, "2024", "525,607")], "computed": ["11330949"],
+            "text_spans": [{"doc": WMF24, "text": "10,706,812"}, {"doc": WMF24, "text": "624,137"}, {"doc": WMF24, "text": "not recognized"}],
+            "roles": {"lookup payable": "single"}},
+    "s05": {"expect": [X(NSF, 69, "Doctorate recipients", "57596.0"), X(NSF, 59, "Doctorate recipients", "50943.0")], "computed": ["6653", "13.06"],
+            "roles": {"combine difference [2022, 2012]": "single"}},
+    "s16": {"expect": [X(CDC, 9795, "deaths", "725192"), X(CDC, 8447, "deaths", "647457"), X(CDC, 9795, "aadr", "266.5"), X(CDC, 8447, "aadr", "165.0")],
+            "computed": ["77735"], "roles": {"filter both years": "part", "combine difference of deaths": "part"}},
+    "s09": {"expect": [X(USDA, 44, "2025", "116.200453"), X(USDA, 44, "2026F", "NA")], "computed": [],
+            "roles": {"lookup 2025, 2026F (section + line)": "single"}},
+    "s13": {"expect": [X(ONS, 14, "Housing, water, electricity, gas & other fuels", "313.7606"), X(ONS, 15, "Column G", "131.2512")],
+            "computed": ["182.5094"], "roles": {"combine difference [CPIH Table 2, CPI Table 4]": "single"}},
+    "s07": {"expect": [X(NSFC, 24, "2012.0", "21.0"), X(NSFC, 24, "2019.0", "30.0")], "computed": [],
+            "roles": {"lookup 2012 and 2019 (section + line)": "single"}},
+    "s12": {"expect": [X(NCES304, 61, "1970", "†"), X(NCES304, 61, "2000", "328")], "computed": [],
+            "roles": {"lookup 1970 and 2000": "single"}},
+    "x08": {"expect": [X(NASA, 139, "Jan", "1.18"), X(NOAA, 1997, "Departure from Average", "1.16")], "computed": ["0.02"],
+            "named": ["nasa"], "roles": {"combine compare [NASA, NOAA]": "single"}},
+    "x17": {"expect": [X(TRE, 28, "Deficit/Surplus (-)", "1,832,816"), X(G19, 8, "2024", "4,947.2")], "computed": ["37.05"],
+            "roles": {}},
+    "x16": {"expect": [X(CENSUS, 96, "United States Total / State & local / government / amount1", "1264379072"),
+                       X(TRE, 22, "Current Fiscal Year to Date", "268,353")], "computed": ["4.71"], "roles": {}},
+    "x12": {"expect": [X(IRSSOI, 10, "All returns / Adjusted gross income less deficit / Average (dollars)", "95179"),
+                       X(IRS23, 3, "Standard Deduction", "$14,600")], "computed": ["6.52"], "roles": {}},
+    "x04": {"expect": [X(FSU, 2, "D", "443"), X(FSU, 2, "JD", "216"), X(FSU, 2, "MD", "119"), X(NCES324, 4, "2021-22", "203884")],
+            "computed": ["778", "0.38"], "roles": {}},
+    "x07": {"expect": [X(NASA, 146, "Sep", "1.48"), X(NOAA, 2089, "Departure from Average", "1.4"), X(NOAA, 2091, "Departure from Average", "1.4")],
+            "computed": [], "roles": {}},
+}

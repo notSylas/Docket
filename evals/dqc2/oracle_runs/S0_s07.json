@@ -1,0 +1,120 @@
+{
+ "harness": "oracle_replay.py",
+ "stage": "S0",
+ "with_bypass": false,
+ "model_calls": 0,
+ "note": "OLLAMA_HOST should be a dead port when this is run: any model call would fail",
+ "flags": {
+  "unified_engine_enabled": true,
+  "table_query_enabled": true,
+  "spreadsheet_recovery_enabled": true,
+  "table_recovery": true,
+  "table_combine": true,
+  "table_alternatives": true,
+  "heading_recovery": true,
+  "planner_source_grounding": true,
+  "planner_typed_schema": true,
+  "pdf_format_marks": true
+ },
+ "results": [
+  {
+   "id": "s07",
+   "category": "spreadsheet_csv",
+   "question": "How many mathematics and computer sciences doctorates were awarded by 'Other universities' in 2012 and in 2019 according to the NSF doctorates by field and Carnegie class table?",
+   "docs": [
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx"
+   ],
+   "diagnostic_live": {
+    "correct": false,
+    "note": "Header-unreliable refusal; reference 21 and 30 exist",
+    "abstained": true
+   },
+   "reference_check": {
+    "facts_in_source": null,
+    "verified": true,
+    "found": [
+     [
+      "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+      "21"
+     ],
+     [
+      "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+      "30"
+     ]
+    ],
+    "missing": [],
+    "derived": [],
+    "passages_found": 0,
+    "passages_missing": 6
+   },
+   "expressible": "yes",
+   "expressible_note": "needs the year headings and the field section of 'Other universities'; library re-ingested with the heading fix (scratch lib5)",
+   "runs": [
+    {
+     "label": "lookup 2012 and 2019 (section + line)",
+     "lineage": [],
+     "computed": [],
+     "evidence_outside_scope": [],
+     "planner": {
+      "operation": "lookup",
+      "table": "T1",
+      "filters": [
+       {
+        "column": "Field and 2018 Carnegie Classification",
+        "op": "eq",
+        "value": "Mathematics and computer sciences"
+       },
+       {
+        "column": "Field and 2018 Carnegie Classification",
+        "op": "eq",
+        "value": "Other universities"
+       }
+      ],
+      "columns": [
+       "2012.0",
+       "2019.0"
+      ]
+     },
+     "stage": "execution",
+     "status": "limitation",
+     "answered": false,
+     "blocker": "engine refused: unsupported_filter: the table has no row matching the request (Field and 2018 Carnegie Classification eq 'Mathematics and computer sciences' and Field and 2018 Carnegie Classification eq 'Other universities')",
+     "answer": "Docket did not calculate this from the table in nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx: the table has no row matching the request (Field and 2018 Carnegie Classification eq 'Mathematics and computer sciences' and Field and 2018 Carnegie Classification eq 'Other universities'). No figure is given rather than an unreliable one.",
+     "refusal": {
+      "code": "unsupported_filter",
+      "message": "the table has no row matching the request (Field and 2018 Carnegie Classification eq 'Mathematics and computer sciences' and Field and 2018 Carnegie Classification eq 'Other universities')"
+     },
+     "facts_present": [],
+     "facts_missing": [
+      "y12",
+      "y19"
+     ],
+     "notes": null,
+     "scripted_planner_calls": 1,
+     "cells_hold_figures": {
+      "21": true,
+      "30": true
+     },
+     "role": "single"
+    }
+   ],
+   "strict_single_runs": [],
+   "strict_complete_single_run": false,
+   "strict_sequence": null,
+   "strict_complete_sequence": false,
+   "text_spans_required": [],
+   "complete_single_pass": false,
+   "complete_by_sequence": false,
+   "facts_missing_after_all_runs": [
+    "y12",
+    "y19"
+   ],
+   "complete_single_pass_if_validation_bypassed": false,
+   "complete_by_sequence_if_validation_bypassed": false,
+   "facts_missing_if_validation_bypassed": [
+    "y12",
+    "y19"
+   ]
+  }
+ ]
+}

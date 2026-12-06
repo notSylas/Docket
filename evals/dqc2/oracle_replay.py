@@ -280,6 +280,8 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--ids", default="")
     ap.add_argument("--docs", default="")
+    ap.add_argument("--with-bypass", action="store_true", help="also run the research-only validation-bypass ceiling pass")
+    ap.add_argument("--stage", default="")
     a = ap.parse_args()
     import devsetup
     harness = devsetup.setup(a.lib)
@@ -327,12 +329,25 @@ def main():
                 entry_run = execute_run(run, planner, order, item, records, tq, gateway, recorder, tq_module, bypass=False)
                 credit(entry_run, entry)
                 entry_run["cells_hold_figures"] = cells_hold(order, entry.get("src", []))
-                if entry_run["stage"] in ("validation", "result check") and not entry_run["answered"]:
+                if a.with_bypass and entry_run["stage"] in ("validation", "result check") and not entry_run["answered"]:
                     # same verified plan, ONLY the validation layer removed: can the engine and renderer finish it?
                     entry_run["with_validation_bypassed"] = execute_run(run, planner, order, item, records, tq, gateway, recorder, tq_module, bypass=True)
                     credit(entry_run["with_validation_bypassed"], entry)
                 runs.append(entry_run)
+        strict = oracle_spec.STRICT.get(qid, {})
+        roles = strict.get("roles", {})
+        for r in runs:
+            r["role"] = roles.get(r["label"], "single")
         row["runs"] = runs
+        if strict:
+            singles = [r for r in runs if r["role"] == "single"]
+            parts = [r for r in runs if r["role"] == "part"]
+            row["strict_single_runs"] = [{"label": r["label"], **strict_check(strict, [r], item["docs"])} for r in singles if r.get("answered")]
+            row["strict_complete_single_run"] = any(x["strict_ok"] and facts_all_present(item["facts"], next(r for r in singles if r["label"] == x["label"])) for x in row["strict_single_runs"])
+            row["strict_sequence"] = strict_check(strict, parts, item["docs"]) if parts and all(r.get("answered") for r in parts) else None
+            row["strict_complete_sequence"] = bool(row["strict_sequence"] and row["strict_sequence"]["strict_ok"]
+                                                   and facts_all_present(item["facts"], {"answer": " ".join(r["answer"] for r in parts)}))
+            row["text_spans_required"] = strict.get("text_spans", [])
         all_got = set()
         for r in runs:
             all_got |= set(r.get("facts_present", []))
@@ -351,7 +366,7 @@ def main():
         results.append(row)
         print(qid, "ref", row["reference_check"]["verified"], "| runs", [(r["label"], r.get("stage"), r.get("answered")) for r in runs],
               "| single", row["complete_single_pass"], "| seq", row["complete_by_sequence"], flush=True)
-    Path(a.out).write_text(json.dumps({"harness": "oracle_replay.py", "model_calls": 0, "note": "OLLAMA_HOST should be a dead port when this is run: any model call would fail", "flags": flags, "results": results}, indent=1, default=str))
+    Path(a.out).write_text(json.dumps({"harness": "oracle_replay.py", "stage": a.stage, "with_bypass": a.with_bypass, "model_calls": 0, "note": "OLLAMA_HOST should be a dead port when this is run: any model call would fail", "flags": flags, "results": results}, indent=1, default=str))
 
 
 def credit(run_result: dict, entry: dict) -> None:
@@ -415,11 +430,74 @@ def execute_run(run, planner, order, item, records, tq, gateway, recorder, tq_mo
         return entry_run
     stage, blocker, _ = classify(outcome, recorder, item["facts"], outcome.answer)
     got, missing = facts_in(item["facts"], outcome.answer if outcome.status == "answered" else "")
+    lineage, computed = lineage_of(outcome.record or {})
+    outside = sorted({getattr(e, "source_display_name", "") for e in (outcome.evidence or [])} - set(item["docs"]) - {""})
+    entry_run.update(lineage=lineage, computed=computed, evidence_outside_scope=outside)
     entry_run.update(planner=planner, stage=stage, status=outcome.status, answered=outcome.status == "answered",
                      blocker=blocker, answer=(outcome.answer or "")[:1800],
                      refusal=(outcome.record or {}).get("refusal"), facts_present=got, facts_missing=missing,
                      notes=(outcome.record or {}).get("notes"), scripted_planner_calls=gateway.calls)
     return entry_run
+
+
+def _row_of(locator: dict):
+    for key in ("row", "parser_row", "record"):
+        if key in (locator or {}):
+            return locator[key]
+    return None
+
+
+def lineage_of(record: dict):
+    """Operand identities (document, source row, column, cell text) and engine-computed figures of one outcome."""
+    parts = record.get("parts") or [record]
+    lineage, computed = [], []
+    for part in parts:
+        doc = (part.get("table") or {}).get("document") or (record.get("table") or {}).get("document")
+        for o in part.get("operands") or []:
+            lineage.append({"doc": doc, "row": _row_of(o.get("locator")), "col": " ".join(str(o.get("column", "")).split()),
+                            "cell": o.get("original"), "unit": o.get("unit"), "role": o.get("role")})
+        for key in ("result", "value", "rounded"):
+            if part.get(key) not in (None, ""):
+                computed.append(str(part[key]))
+    for key in ("value", "formula"):
+        if record.get(key) not in (None, ""):
+            computed.append(str(record[key]))
+    computed += [str(n) for n in (record.get("notes") or [])]
+    return lineage, computed
+
+
+def _num(text) -> str:
+    return re.sub(r"[$(),\s]", "", str(text or "")).lstrip("+").rstrip("0").rstrip(".") if re.search(r"\d", str(text or "")) else str(text or "").strip()
+
+
+def strict_check(strict: dict, runs: list[dict], docs: list[str]) -> dict:
+    """Strict source-identity verification over the runs given (a single run, or the parts of a sequence)."""
+    lineage = [x for r in runs for x in (r.get("lineage") or [])]
+    computed = " | ".join(c for r in runs for c in (r.get("computed") or []))
+    answer = " ".join((r.get("answer") or "") for r in runs)
+    missing_ops, wrong_ops = [], []
+    for e in strict.get("expect", []):
+        same = [x for x in lineage if x["doc"] == e["doc"] and x["row"] == e["row"] and " ".join(str(x["col"]).split()).startswith(" ".join(e["col"].split())[:40])]
+        if not same:
+            missing_ops.append({"expected": e})
+        elif not any(_num(x["cell"]) == _num(e["cell"]) for x in same):
+            wrong_ops.append({"expected": e, "found": [x["cell"] for x in same]})
+    missing_computed = [c for c in strict.get("computed", []) if c not in computed and c not in re.sub(r"[,\s]", "", computed)]
+    # the figure must be one of the computed results, rounded as shown, not a number that happens to be in the answer
+    named_missing = []
+    for word in strict.get("named", []):
+        lines = [re.sub(r"\[[^\]]*\]", "", ln) for ln in answer.splitlines() if "combined result" in ln.lower()]
+        if not any(word in ln.lower() for ln in lines):
+            named_missing.append(word)
+    outside = sorted({d for r in runs for d in (r.get("evidence_outside_scope") or [])})
+    return {"operands_missing": missing_ops, "operands_wrong": wrong_ops, "computed_missing": missing_computed,
+            "named_missing": named_missing, "evidence_outside_scope": outside,
+            "strict_ok": not (missing_ops or wrong_ops or missing_computed or named_missing or outside)}
+
+
+def facts_all_present(facts, run) -> bool:
+    got, missing = facts_in(facts, run.get("answer") or "")
+    return not missing
 
 
 def item_versions(records: dict, docs: list[str]):

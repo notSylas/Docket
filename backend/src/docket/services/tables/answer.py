@@ -157,6 +157,13 @@ _COMBINE_HEAD = {
 }
 
 
+def _source_name(result) -> str:
+    """The document (and sheet) a part was read from, so a combined statement says WHICH source each figure is."""
+    table = result.table or {}
+    name = str(table.get("document") or "the table")
+    return f"{name}, sheet {table['sheet']}" if table.get("sheet") else name
+
+
 def render_combined(combined) -> str:
     """Each part exactly as the engine reported it, then the one combined figure computed by code, with the
     citations of every figure it rests on. A combination that could not be made says so and is not claimed."""
@@ -169,6 +176,8 @@ def render_combined(combined) -> str:
         labels += [found[c] for o in result.operands for c in o.chunk_ids if c in found]
     cites = " ".join(dict.fromkeys(labels))
     if combined.value is not None:
-        lines.append(f"Combined result ({combined.kind.replace('_', ' ')}): {combined.shown} ({combined.formula}). {cites}".rstrip())
+        ordinals = ("first", "second", "third")
+        named = "; ".join(f"{ordinals[i]} = {_source_name(r)}" for i, r in enumerate(combined.parts[:3]))
+        lines.append(f"Combined result ({combined.kind.replace('_', ' ')}): {combined.shown} ({combined.formula}; {named}). {cites}".rstrip())
     lines += [f"Note: {_clean(n)}" for n in combined.notes]
     return "\n".join(lines)
