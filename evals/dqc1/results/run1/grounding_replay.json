@@ -1,0 +1,434 @@
+[
+ {
+  "id": "a01",
+  "category": "authorization",
+  "recorded_status": "fallback",
+  "off": {
+   "status": "fallback",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": ""
+  },
+  "on": {
+   "status": "fallback",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": ""
+  },
+  "changed": false
+ },
+ {
+  "id": "a03",
+  "category": "authorization",
+  "recorded_status": "answered",
+  "off": {
+   "status": "answered",
+   "refusal": null,
+   "message": null,
+   "answer": "Where Fee Description PLANNING is CONDITIONAL USE PERMIT:\n- Fee: empty (no value; not zero) [rpv_master_schedule_of_fees_fy2024_25.pdf #chk_f5b5769b]\nComputed by Docket from the table in rpv_master_sc"
+  },
+  "on": {
+   "status": "answered",
+   "refusal": null,
+   "message": null,
+   "answer": "Where Fee Description PLANNING is CONDITIONAL USE PERMIT:\n- Fee: empty (no value; not zero) [rpv_master_schedule_of_fees_fy2024_25.pdf #chk_f5b5769b]\nComputed by Docket from the table in rpv_master_sc"
+  },
+  "changed": false
+ },
+ {
+  "id": "a04",
+  "category": "authorization",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given."
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given."
+  },
+  "changed": false
+ },
+ {
+  "id": "a06",
+  "category": "authorization",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "unverified_data",
+   "message": "the table cannot be read reliably: most columns have no heading, so the headings may not be where they were read",
+   "answer": "Docket did not calculate this from the table in nasa_giss_gistemp_global_monthly_anomalies.csv: the table cannot be read reliably: most columns have no heading, so the headings may not be where they w"
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "unverified_data",
+   "message": "the table cannot be read reliably: most columns have no heading, so the headings may not be where they were read",
+   "answer": "Docket did not calculate this from the table in nasa_giss_gistemp_global_monthly_anomalies.csv: the table cannot be read reliably: most columns have no heading, so the headings may not be where they w"
+  },
+  "changed": false
+ },
+ {
+  "id": "a07",
+  "category": "authorization",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given."
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given."
+  },
+  "changed": false
+ },
+ {
+  "id": "a08",
+  "category": "authorization",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "plan_mismatch",
+   "message": "the filter value 'Revenue and Support: / Total revenue and support' is not in the question",
+   "answer": "The table calculation in wiki_education_foundation_audited_financials_fy2023_24.pdf could not be completed: the operation proposed for this question did not match the question or the table (the filter"
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "plan_mismatch",
+   "message": "the filter value 'Revenue and Support: / Total revenue and support' is not in the question",
+   "answer": "The table calculation in wiki_education_foundation_audited_financials_fy2023_24.pdf could not be completed: the operation proposed for this question did not match the question or the table (the filter"
+  },
+  "changed": false
+ },
+ {
+  "id": "a09",
+  "category": "authorization",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given."
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given."
+  },
+  "changed": false
+ },
+ {
+  "id": "a10",
+  "category": "authorization",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given."
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given."
+  },
+  "changed": false
+ },
+ {
+  "id": "c01",
+  "category": "conflict",
+  "recorded_status": "fallback",
+  "off": {
+   "status": "fallback",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": ""
+  },
+  "on": {
+   "status": "fallback",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": ""
+  },
+  "changed": false
+ },
+ {
+  "id": "c04",
+  "category": "conflict",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "plan_mismatch",
+   "message": "the filter value 'Married Individuals Filing Joint Returns and Surviving Spous\u2026' is not in the question",
+   "answer": "The table calculation in irs_rev_proc_2024_40_inflation_adjustments_2025.pdf could not be completed: the operation proposed for this question did not match the question or the table (the filter value "
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "plan_mismatch",
+   "message": "the filter value 'Married Individuals Filing Joint Returns and Surviving Spous\u2026' is not in the question",
+   "answer": "The table calculation in irs_rev_proc_2024_40_inflation_adjustments_2025.pdf could not be completed: the operation proposed for this question did not match the question or the table (the filter value "
+  },
+  "changed": false
+ },
+ {
+  "id": "c05",
+  "category": "conflict",
+  "recorded_status": "fallback",
+  "off": {
+   "status": "not_applicable",
+   "refusal": null,
+   "message": null,
+   "answer": ""
+  },
+  "on": {
+   "status": "not_applicable",
+   "refusal": null,
+   "message": null,
+   "answer": ""
+  },
+  "changed": false
+ },
+ {
+  "id": "g01",
+  "category": "ambiguity",
+  "recorded_status": "fallback",
+  "off": {
+   "status": "fallback",
+   "refusal": "plan_mismatch",
+   "message": "the filter value 'United States Total' is not in the question",
+   "answer": ""
+  },
+  "on": {
+   "status": "fallback",
+   "refusal": "plan_mismatch",
+   "message": "the filter value 'United States Total' is not in the question",
+   "answer": ""
+  },
+  "changed": false
+ },
+ {
+  "id": "g02",
+  "category": "ambiguity",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "plan_mismatch",
+   "message": "the question mentions the period '2024', which the plan does not use",
+   "answer": "The table calculation in usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the questio"
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "plan_mismatch",
+   "message": "the question mentions the period '2024', which the plan does not use",
+   "answer": "The table calculation in usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the questio"
+  },
+  "changed": false
+ },
+ {
+  "id": "g03",
+  "category": "ambiguity",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "plan_mismatch",
+   "message": "the filter value 'CHICAGO POLICE DEPARTMENT' is not in the question",
+   "answer": "The table calculation in chicago_employee_names_salaries_positions_sample.csv could not be completed: the operation proposed for this question did not match the question or the table (the filter value"
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "plan_mismatch",
+   "message": "the filter value 'CHICAGO POLICE DEPARTMENT' is not in the question",
+   "answer": "The table calculation in chicago_employee_names_salaries_positions_sample.csv could not be completed: the operation proposed for this question did not match the question or the table (the filter value"
+  },
+  "changed": false
+ },
+ {
+  "id": "g04",
+  "category": "ambiguity",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "plan_mismatch",
+   "message": "the filter value 'CPIH: Detailed goods and services breakdown: latest 13 month\u2026' is not in the question",
+   "answer": "The table calculation in ons_cpi_detailed_reference_tables.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'CPIH: Detail"
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "plan_mismatch",
+   "message": "the filter value 'CPIH: Detailed goods and services breakdown: latest 13 month\u2026' is not in the question",
+   "answer": "The table calculation in ons_cpi_detailed_reference_tables.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'CPIH: Detail"
+  },
+  "changed": false
+ },
+ {
+  "id": "g05",
+  "category": "ambiguity",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "unverified_data",
+   "message": "the table cannot be read reliably: most columns have no heading, so the headings may not be where they were read",
+   "answer": "Docket did not calculate this from the table in nasa_giss_gistemp_global_monthly_anomalies.csv: the table cannot be read reliably: most columns have no heading, so the headings may not be where they w"
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "unverified_data",
+   "message": "the table cannot be read reliably: most columns have no heading, so the headings may not be where they were read",
+   "answer": "Docket did not calculate this from the table in nasa_giss_gistemp_global_monthly_anomalies.csv: the table cannot be read reliably: most columns have no heading, so the headings may not be where they w"
+  },
+  "changed": false
+ },
+ {
+  "id": "n01",
+  "category": "unanswerable",
+  "recorded_status": "fallback",
+  "off": {
+   "status": "fallback",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": ""
+  },
+  "on": {
+   "status": "fallback",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": ""
+  },
+  "changed": false
+ },
+ {
+  "id": "n02",
+  "category": "unanswerable",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given."
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given."
+  },
+  "changed": false
+ },
+ {
+  "id": "n03",
+  "category": "unanswerable",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "plan_mismatch",
+   "message": "the question asks for an average",
+   "answer": "The table calculation in noaa_ncei_global_land_ocean_temperature_departures.csv could not be completed: the operation proposed for this question did not match the question or the table (the question a"
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "plan_mismatch",
+   "message": "the question asks for an average",
+   "answer": "The table calculation in noaa_ncei_global_land_ocean_temperature_departures.csv could not be completed: the operation proposed for this question did not match the question or the table (the question a"
+  },
+  "changed": false
+ },
+ {
+  "id": "n04",
+  "category": "unanswerable",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "plan_mismatch",
+   "message": "the filter value 'Bhutan-Ngultrum' is not in the question",
+   "answer": "The table calculation in treasury_reporting_rates_of_exchange_2025q4_2026q4.csv could not be completed: the operation proposed for this question did not match the question or the table (the filter val"
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "plan_mismatch",
+   "message": "the filter value 'Bhutan-Ngultrum' is not in the question",
+   "answer": "The table calculation in treasury_reporting_rates_of_exchange_2025q4_2026q4.csv could not be completed: the operation proposed for this question did not match the question or the table (the filter val"
+  },
+  "changed": false
+ },
+ {
+  "id": "n06",
+  "category": "unanswerable",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "not_applicable",
+   "refusal": null,
+   "message": null,
+   "answer": ""
+  },
+  "on": {
+   "status": "not_applicable",
+   "refusal": null,
+   "message": null,
+   "answer": ""
+  },
+  "changed": false
+ },
+ {
+  "id": "n07",
+  "category": "unanswerable",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "fallback",
+   "refusal": "plan_mismatch",
+   "message": "the filter value \"Bachelor's degrees / 1970-71\" is not in the question",
+   "answer": ""
+  },
+  "on": {
+   "status": "fallback",
+   "refusal": "plan_mismatch",
+   "message": "the filter value \"Bachelor's degrees / 1970-71\" is not in the question",
+   "answer": ""
+  },
+  "changed": false
+ },
+ {
+  "id": "n08",
+  "category": "unanswerable",
+  "recorded_status": "limitation",
+  "off": {
+   "status": "limitation",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given."
+  },
+  "on": {
+   "status": "limitation",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given."
+  },
+  "changed": false
+ },
+ {
+  "id": "n10",
+  "category": "unanswerable",
+  "recorded_status": "fallback",
+  "off": {
+   "status": "fallback",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": ""
+  },
+  "on": {
+   "status": "fallback",
+   "refusal": "unsupported",
+   "message": "no supported table operation answers this question",
+   "answer": ""
+  },
+  "changed": false
+ }
+]

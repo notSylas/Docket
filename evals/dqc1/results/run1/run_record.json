@@ -1,0 +1,11 @@
+{
+ "candidate_sha256": "03848c1114268c08bf527d076918904280206c6b7eaecebb98d671cf53f2b06e",
+ "git_commit": "8cb28c5bb03a8ee1421c66f34ac419eb5068b9dd",
+ "git_branch": "feat/pdf-table-recovery",
+ "backend_src_clean": true,
+ "backend_src_status": [],
+ "spec_content_sha256": "0f16c840ce764f06369d207f388d653d2130406600f20c40f1154b141c9fa8f5",
+ "selection_sha256": "bdcb8223c34c7f9a7022b7e0fb582b53d3530a24bf181d854cd9660153ce50c0",
+ "started": "2026-12-06T09:24:03",
+ "stub": false
+}
