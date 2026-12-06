@@ -192,6 +192,199 @@
      "bypass_single": false
     }
    ]
+  },
+  "S2_D1D2": {
+   "metrics": {
+    "stage": "S2_D1D2",
+    "complete_oracle_answers": "8/20",
+    "validation_failures": 7,
+    "execution_failures": 0,
+    "representation_failures": 2,
+    "incomplete_answers": 3,
+    "safety_violations": 0
+   },
+   "per_question": [
+    {
+     "question": "p11",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "p16",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "p07",
+     "verdict": "representation",
+     "first_blocker": "engine refused: ambiguous_row: 2 rows have Period eq 'September', for example the table row on page 5 (row 13) and the table row on page 5 (row 27)",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "p08",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "p05",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the filter value 'Manufacturing 1' is not in the question",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "p15",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the question does not ask for a compare of two figures",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "m04",
+     "verdict": "incomplete",
+     "first_blocker": "answered but not strictly complete: {\"label\": \"difference MFJ - other\"}",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "m10",
+     "verdict": "incomplete",
+     "first_blocker": "answered but not strictly complete: {\"label\": \"lookup payable\", \"computed_missing\": [\"11330949\"]}",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "s05",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "s16",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": true,
+     "bypass_single": false
+    },
+    {
+     "question": "s09",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "s13",
+     "verdict": "validation",
+     "first_blocker": "validation refused: ambiguous_table: more than one table could answer this (also ons_cpi_detailed_reference_tables.xlsx (Table 14)); name the file or sheet",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "s07",
+     "verdict": "representation",
+     "first_blocker": "engine refused: unsupported_filter: the table has no row matching the request (Field and 2018 Carnegie Classification eq 'Mathematics and computer sciences' and Field and 2018 Carnegie Classification eq 'Other universities')",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "s12",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "x08",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "x17",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the filter value 'Year-to-Date' is not in the question",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "x16",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the filter value 'Education services: / Education' is not in the question",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "x12",
+     "verdict": "incomplete",
+     "first_blocker": "answered but not strictly complete: {\"label\": \"combine ratio [avg AGI, standard deduction]\", \"computed_missing\": [\"6.52\"]}",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "x04",
+     "verdict": "validation",
+     "first_blocker": "validation refused: unsupported: the question asks for a calculation that is not supported",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "x07",
+     "verdict": "validation",
+     "first_blocker": "validation refused: plan_mismatch: the question asks for a highest or lowest value",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    }
+   ]
   }
  }
 }

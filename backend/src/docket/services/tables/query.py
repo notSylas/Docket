@@ -36,7 +36,7 @@ from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import Aggregate, Count, Lookup, Pairwise, Select, parse_plan, plan_filters
 from docket.services.tables.question import (
     _column_values, _forms, _grounded, _words, _amounts, check_only_table, check_plan, check_result, fold, merge_parent_filters, normalize_plan,
-    numeric_constraints)
+    numeric_constraints, bind_value, selected_row_text)
 from docket.services.tables.units import cell_text, describe_row, is_label_column, parse_amount
 
 logger = logging.getLogger(__name__)
@@ -461,15 +461,19 @@ class TableQuery(_AlternativesMixin):
                 for text in f.texts:
                     if not _grounded(text, asked, asked_words, amounts, table, self._heading_min_run,
                                      _column_values(table, f.column) if self._source_grounding else None, True):
-                        raise Refusal("plan_mismatch", f"the filter value {text!r} is not in the question",
-                                      ungrounded=[f.column, text, f.op])
+                        bound = bind_value(text, f, question, table)
+                        if bound is None:
+                            raise Refusal("plan_mismatch", f"the filter value {text!r} is not in the question",
+                                          ungrounded=[f.column, text, f.op])
+                        record.setdefault("bindings", []).append(bound.to_record())
             names += _names(table_record, table)
             headers.append(_header_text(plan, table))
             filters += plan_filters(plan)
         names_text = " | ".join(dict.fromkeys(fold(x) for _, r, t in chosen_parts for x in (
             r["identity"]["file_name"], t.get("sheet") or "") if x))
         context = " | ".join(fold(c) for v, _, t in chosen_parts for c in self._context(v, t, allowed))
-        numeric_constraints(question, names, " | ".join(headers), filters, names_text, context, relaxed=True)
+        row_text = " | ".join(selected_row_text(plan, chosen[2]) for plan, chosen in zip(parts, chosen_parts))
+        numeric_constraints(question, names, " | ".join(headers), filters, names_text, context, relaxed=True, row_text=row_text)
         part_tables = {c[2]["id"] for c in chosen_parts}
         results, evidence = [], []
         for plan, chosen in zip(parts, chosen_parts):
@@ -553,9 +557,12 @@ class TableQuery(_AlternativesMixin):
                 if merged:
                     record.setdefault("normalized", []).extend(merged)
                     record["plan"] = plan.model_dump()
+            bound: list = []
             check_plan(plan, question, table_record, table, wide_superlatives=self._wide_superlatives,
                        context=self._context(chosen[0], table, allowed), heading_min_run=self._heading_min_run,
-                       source_grounding=self._source_grounding, relaxed=self._recovery)
+                       source_grounding=self._source_grounding, relaxed=self._recovery, bindings=bound)
+            if bound:
+                record["bindings"] = bound
             check_only_table(plan, question, chosen, records, frozenset(name_hints),
                              captions=lambda v, t: self._context(v, t, allowed))
             result = self._engine.execute(plan, allowed, records=records)

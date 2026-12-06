@@ -480,12 +480,54 @@ def _stored_blocks(plan: Plan, asked_words: list[str], table: dict) -> str:
     return " | ".join(found)
 
 
+_YEAR_RE = r"(?<!\d)(?:19|20)\d{2}(?!\d)"
+
+
+def _year_established(word: str, headers: str, filters_text: str, names_text: str, context_text: str, row_text: str) -> bool:
+    """A year the selected document, table caption or selected row states establishes it (a plan filter is not needed):
+    "fy2024" in a file name, "June 30, 2024" in the printed caption, "2026 Feb-Dec" in the selected row."""
+    if not re.fullmatch(r"(?:19|20)\d{2}", word):
+        return False
+    return any(re.search(rf"(?<!\d){word}(?!\d)", t) for t in (headers, filters_text, names_text, context_text, row_text) if t)
+
+
+def _year_conflict(word: str, headers: str, filters_text: str, row_text: str) -> str:
+    """Document-level metadata says the year, but the selected row (or the plan's own headings and filters) states a
+    different one and not this one: the metadata and the cell disagree, so the period is not established."""
+    if re.search(rf"(?<!\d){word}(?!\d)", " | ".join((headers, filters_text, row_text))):
+        return ""
+    other = sorted(set(re.findall(_YEAR_RE, row_text)) - {word})
+    return ", ".join(other)
+
+
+def selected_row_text(plan: Plan, table: dict) -> str:
+    """Folded text of the non-numeric cells of the rows the plan's equality filters pick out (cell-level period evidence)."""
+    wanted = [fold(" ".join(t.split())) for f in plan_filters(plan) if f.op in ("eq", "in") for t in f.texts]
+    if not wanted:
+        return ""
+    out = []
+    for row in table["rows"]:
+        texts = [" ".join(cell_text(c).split()) for c in row["cells"]]
+        folded = [fold(t) for t in texts]
+        if all(any(w == f or w.endswith(" / " + f) for f in folded) for w in wanted[:1]):
+            out += [t for t in texts if t and not re.fullmatch(r"[-+$(),.\d\s%]+", t)]
+    return fold(" | ".join(out))
+
+
+def bind_value(text: str, item, question: str, table: dict):
+    """The source-backed binding for a filter value the literal rule did not ground (see `bindings.justify`)."""
+    from docket.services.tables import bindings
+
+    siblings = tuple(t for t in item.texts if t != text)
+    return bindings.justify(text, item.column, question, table, op=item.op, siblings=siblings)
+
+
 _CODE_TOKEN_RE = re.compile(r"^[A-Za-z]{1,6}[-/_](\d+)$")
 
 
 def numeric_constraints(
     question: str, names: list[str], headers: str, filters: list, names_text: str, context_text: str = "",
-    relaxed: bool = False,
+    relaxed: bool = False, row_text: str = "",
 ) -> None:
     """Every number the question states, judged by its role, is carried by the plan's filters, the chosen columns'
     headings, the file or sheet name or (for the day of a month) the table's own printed caption.
@@ -512,7 +554,11 @@ def numeric_constraints(
             continue  # "GS-13": the table's own Grade column holds "13"; the letters are the label, the number the value
         if role == "temporal":
             if not _temporal_found(token, month, headers, filters_text, names_text, context_text if relaxed else "", relaxed):
-                mismatch(f"the question mentions the period {token!r}, which the plan does not use")
+                if not (relaxed and _year_established(word, headers, filters_text, names_text, context_text, row_text)):
+                    mismatch(f"the question mentions the period {token!r}, which the plan does not use")
+                if relaxed and _year_conflict(word, headers, filters_text, row_text):
+                    mismatch(f"the period {token!r} is only established by the document or caption, but the selected row states "
+                             f"a different period ({_year_conflict(word, headers, filters_text, row_text)})")
             continue
         if role == "quantity" and any(_contains(n, word) or word in n.split() or word in re.split(r"[\W_]+", n)
                                       for n in names):
@@ -523,9 +569,10 @@ def numeric_constraints(
 def check_plan(
     plan: Plan, question: str, record: dict, table: dict, *, wide_superlatives: bool = False,
     context: tuple[str, ...] = (), heading_min_run: int | None = None, source_grounding: bool = False,
-    derived_columns: frozenset[str] = frozenset(), relaxed: bool = False,
+    derived_columns: frozenset[str] = frozenset(), relaxed: bool = False, bindings: list | None = None,
 ) -> None:
-    """Before execution: `Refusal("plan_mismatch" | "unsupported")`. `context`: lines printed with the table
+    """Before execution: `Refusal("plan_mismatch" | "unsupported")`. `bindings` (relaxed only) receives, for each filter value
+    justified by a source-backed rule instead of the question's own words, the rule and the source that supports it. `context`: lines printed with the table
     (its caption), used only to recognise a stored measure such as "percent change"."""
     check_entity_plan(question, table, plan_filters(plan))  # Independent of selected row IDs.
     asked = fold(question)
@@ -556,7 +603,11 @@ def check_plan(
                 pass  # a value taken from the table as one of several alternatives (see TableQuery._category_alternatives)
             elif not _grounded(text, asked, asked_words, amounts, table, heading_min_run,
                                _column_values(table, item.column) if source_grounding else None, relaxed):
-                mismatch(f"the filter value {text!r} is not in the question", ungrounded=[item.column, text, item.op])
+                bound = bind_value(text, item, question, table) if relaxed else None
+                if bound is None:
+                    mismatch(f"the filter value {text!r} is not in the question", ungrounded=[item.column, text, item.op])
+                if bindings is not None:
+                    bindings.append(bound.to_record())
             for candidate in dict.fromkeys([value, fold(text.split(" / ")[-1].strip(" :"))]):
                 hit = False
                 for words, expected in _DIRECTIONS:
@@ -571,7 +622,8 @@ def check_plan(
         fold(x) for x in (record["identity"]["file_name"], Path(record["identity"]["file_name"]).stem,
                           table.get("sheet") or "") if x)
     used = [fold(t) for f in filters for t in f.texts]
-    numeric_constraints(question, names, headers, filters, names_text, " | ".join(fold(c) for c in context), relaxed)
+    numeric_constraints(question, names, headers, filters, names_text, " | ".join(fold(c) for c in context), relaxed,
+                        row_text=selected_row_text(plan, table) if relaxed else "")
     both = [m.span() for m in _BOTH_SIDES_RE.finditer(asked)] if relaxed else []
     negations = [m for m in _NEGATION_RE.finditer(asked)
                  if not any(a <= m.start() < b for a, b in both)
