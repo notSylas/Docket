@@ -316,7 +316,10 @@ where "<how>" is one of: "difference" (first minus second), "ratio" (first divid
 Each part must be an operation that returns exactly ONE figure (a lookup of one column of one row, or a sum, average, \
 min, max). Put the figure the question names first at the front, and give every part its own filters from the question. \
 Use "combine" only when the question needs figures from more than one table; otherwise use the single operations. \
-When the question asks for several figures from ONE table, use "filter" or "lookup" with several columns.
+When the question asks for several figures from ONE table and they share the same row conditions, use "filter" or \
+"lookup" with several columns. When they need DIFFERENT row conditions, "combine" with one part per figure is fine even \
+if every part uses the same table. "Increase as a percentage of the earlier figure": "percent_of" whose first part is \
+the "difference" operation and whose second part is the lookup of the earlier figure.
 """
 
 

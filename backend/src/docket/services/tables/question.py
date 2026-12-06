@@ -42,6 +42,8 @@ from docket.services.tables.units import cell_text, fold, is_label_column, parse
 
 _NUMBERED_RE = re.compile(r"[^\s?!;:()\"']*\d[^\s?!;:()\"']*")
 _NEGATION_RE = re.compile(r"\b(?:not|except|excluding|exclude[sd]?|without|other than|apart from)\b|n't\b")
+# "without and with donor restrictions", "with and without": both sides are asked for, nothing is excluded.
+_BOTH_SIDES_RE = re.compile(r"\bwithout\b[^.?;]{0,60}?\band\s+with\b|\bwith\s+(?:and|or)\s+without\b")
 _DIRECTIONS = (
     # longest first: "on or after" before "after"
     ("on or after", "gte"), ("on or before", "lte"), ("no less than", "gte"), ("no more than", "lte"),
@@ -365,7 +367,7 @@ _CONDITION_WORDS_RE = re.compile(
 )
 
 
-def normalize_plan(plan: Plan, question: str) -> tuple[Plan, list[dict]]:
+def normalize_plan(plan: Plan, question: str, table: dict | None = None) -> tuple[Plan, list[dict]]:
     """Drop a model-guessed answer from a lookup/filter plan, before validation.
 
     A filter on one of the plan's own OUTPUT columns whose value the question does not state is the planner's guess
@@ -382,7 +384,7 @@ def normalize_plan(plan: Plan, question: str) -> tuple[Plan, list[dict]]:
     outputs = {fold(c) for c in plan.columns}
     kept, dropped = [], []
     for item in plan.filters:
-        if item.op == "eq" and fold(item.column) in outputs and not _grounded(item.value, asked, asked_words, amounts):
+        if item.op == "eq" and fold(item.column) in outputs and not _grounded(item.value, asked, asked_words, amounts, table):
             dropped.append({"action": "dropped_filter_on_output_column", "column": item.column, "op": item.op,
                             "value": item.value, "reason": "the value is not in the question and its column is requested"})
         else:
@@ -570,8 +572,10 @@ def check_plan(
                           table.get("sheet") or "") if x)
     used = [fold(t) for f in filters for t in f.texts]
     numeric_constraints(question, names, headers, filters, names_text, " | ".join(fold(c) for c in context), relaxed)
+    both = [m.span() for m in _BOTH_SIDES_RE.finditer(asked)] if relaxed else []
     negations = [m for m in _NEGATION_RE.finditer(asked)
-                 if not any(" ".join(_words(asked[m.start():])[:3]) in " ".join(_words(v)) for v in used)]
+                 if not any(a <= m.start() < b for a, b in both)
+                 and not any(" ".join(_words(asked[m.start():])[:3]) in " ".join(_words(v)) for v in used)]
     if negations and not any(f.op == "ne" for f in filters):
         mismatch("the question excludes something and the plan does not")
     columns = " ".join(fold(c) for c in plan_columns(plan))

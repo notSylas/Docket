@@ -29,7 +29,8 @@ _SCALES = {"thousands": Decimal(10) ** 3, "millions": Decimal(10) ** 6, "billion
            "trillions": Decimal(10) ** 12}
 _WORDS = {
     "difference": re.compile(r"\b(?:difference|how much (?:more|less|larger|smaller|higher|lower|greater|bigger)|"
-                             r"(?:larger|smaller|higher|lower|greater|bigger|more|less) by|by how much|gap)\b"),
+                             r"(?:larger|smaller|higher|lower|greater|bigger|more|less) by|by how much|gap|how many (?:more|fewer|less)|"
+                             r"increase|decrease|change)\b"),
     "ratio": re.compile(r"\b(?:times|ratio|multiple|as (?:large|big|high|much) as|fold)\b"),
     "percent_of": re.compile(r"\b(?:percent(?:age)?|per cent|share|proportion|fraction)\b|%"),
     "compare": re.compile(r"\b(?:which|larger|smaller|higher|lower|greater|bigger|more|less|exceed|agree|differ)\b"),
@@ -141,3 +142,28 @@ def combine_results(kind: str, question: str, parts: list[OperationResult]) -> C
     except (ZeroDivisionError, InvalidOperation):
         raise Refusal("unsupported", "the second figure is zero, so the combination is undefined") from None
     return out
+
+
+def percent_of_difference(question: str, plans: list, combined: "Combined") -> str | None:
+    """"... and what is that as a percentage of <one figure>": difference / that figure x 100, when the question names
+    exactly one of the two parts' own row conditions after "percent of". None when the base cannot be told."""
+    from docket.services.tables.derive import _PERCENT_OF_RE, _side_named
+
+    if combined.kind != "difference" or combined.value is None or len(combined.parts) != 2 or len(plans) != 2:
+        return None
+    found = _PERCENT_OF_RE.search(fold(question).rstrip("?. "))
+    if found is None:
+        return None
+    named = [_side_named(found.group(1), plan) for plan in plans]
+    if named.count(True) != 1:
+        return None
+    index = named.index(True)
+    try:
+        base, _ = scalar(combined.parts[index])
+    except Refusal:
+        return None
+    if base == 0:
+        return None
+    percent = (combined.value / base * 100).quantize(Decimal("0.01"))
+    return (f"as a percentage of the {'first' if index == 0 else 'second'} figure ({format(base, 'f')}) the difference is "
+            f"{percent}% ({format(combined.value, 'f')} / {format(base, 'f')} x 100, computed by Docket)")

@@ -1,0 +1,297 @@
+{
+ "commit_base": "8cfc6ae",
+ "flags": "table_recovery,table_combine,pdf_format_marks + dqc2 flags (opt-in via env)",
+ "library": "scratch lib4 (36 docs), real library untouched",
+ "daemon_run_before_fixes": [
+  {
+   "id": "p11",
+   "abstained": true,
+   "gen_calls": 1,
+   "seconds": 7.28,
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (two parts read the same table; ask for both figures from that one table). No figure is given.",
+   "meta": {
+    "abstention_reason": "INSUFFICIENT_SUPPORT"
+   }
+  },
+  {
+   "id": "p16",
+   "abstained": true,
+   "gen_calls": 1,
+   "seconds": 7.21,
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (two parts read the same table; ask for both figures from that one table). No figure is given.",
+   "meta": {
+    "abstention_reason": "INSUFFICIENT_SUPPORT"
+   }
+  },
+  {
+   "id": "s05",
+   "abstained": true,
+   "gen_calls": 1,
+   "seconds": 7.07,
+   "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the question does not ask for a difference of two figures). No figure is given.",
+   "meta": {
+    "abstention_reason": "INSUFFICIENT_SUPPORT"
+   }
+  },
+  {
+   "id": "s09",
+   "abstained": true,
+   "gen_calls": 2,
+   "seconds": 21.31,
+   "answer": "I don't know based on the available evidence.",
+   "meta": {}
+  },
+  {
+   "id": "x07",
+   "abstained": true,
+   "gen_calls": 1,
+   "seconds": 0.48,
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+   "meta": {
+    "abstention_reason": "INSUFFICIENT_SUPPORT"
+   }
+  },
+  {
+   "id": "x08",
+   "abstained": false,
+   "gen_calls": 1,
+   "seconds": 5.52,
+   "answer": "Two separate table calculations were combined by Docket (first minus second).\nPart 1:\nWhere Year is 2016:\n- Jan: 1.18 [nasa_giss_gistemp_global_monthly_anomalies.csv #chk_39680be6] [nasa_giss_gistemp_global_monthly_anomalies.csv #chk_eb9827b8]\nComputed by Docket from the table in nasa_giss_gistemp_global_monthly_anomalies.csv. Column headings: [nasa_giss_gistemp_global_monthly_anomalies.csv #chk_13780644] [nasa_giss_gistemp_global_monthly_anomalies.csv #chk_d8683b80]\nPart 2:\nWhere Date is 201601:\n- Departure from Average: 1.16 [noaa_ncei_global_land_ocean_temperature_departures.csv #chk_2fef8a90] [noaa_ncei_global_land_ocean_temperature_departures.csv #chk_4e9b302f]\nComputed by Docket from the table in noaa_ncei_global_land_ocean_temperature_departures.csv. Column headings: [noaa_ncei_global_land_ocean_temperature_departures.csv #chk_3b98cd35] [noaa_ncei_global_land_ocean_temperature_departures.csv #chk_c22e4d10]\nCombined result (difference): 0.02 (first minus second = 1.18 - 1.16). [nasa_giss_gistemp_global_monthly_anomalies.csv #chk_39680be6] [nasa_giss_gistemp_global_monthly_anomalies.csv #chk_eb9827b8] [noaa_ncei_global_land_ocean_temperature_departures.csv #chk_2fef8a90] [noaa_ncei_global_land_ocean_temperature_departures.csv #chk_4e9b302f]",
+   "meta": {}
+  },
+  {
+   "id": "x12",
+   "abstained": true,
+   "gen_calls": 1,
+   "seconds": 7.25,
+   "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Size of adjusted gross income / All returns' is not in the question). No figure is given.",
+   "meta": {
+    "abstention_reason": "INSUFFICIENT_SUPPORT"
+   }
+  },
+  {
+   "id": "x16",
+   "abstained": true,
+   "gen_calls": 1,
+   "seconds": 9.03,
+   "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Education services:' is not in the question). No figure is given.",
+   "meta": {
+    "abstention_reason": "INSUFFICIENT_SUPPORT"
+   }
+  },
+  {
+   "id": "x17",
+   "abstained": true,
+   "gen_calls": 1,
+   "seconds": 2.47,
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+   "meta": {
+    "abstention_reason": "INSUFFICIENT_SUPPORT"
+   }
+  },
+  {
+   "id": "p05",
+   "abstained": true,
+   "gen_calls": 1,
+   "seconds": 7.74,
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (two parts read the same table; ask for both figures from that one table). No figure is given.",
+   "meta": {
+    "abstention_reason": "INSUFFICIENT_SUPPORT"
+   }
+  },
+  {
+   "id": "p08",
+   "abstained": true,
+   "gen_calls": 1,
+   "seconds": 9.72,
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (two parts read the same table; ask for both figures from that one table). No figure is given.",
+   "meta": {
+    "abstention_reason": "INSUFFICIENT_SUPPORT"
+   }
+  },
+  {
+   "id": "s16",
+   "abstained": true,
+   "gen_calls": 1,
+   "seconds": 9.05,
+   "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the question does not ask for a difference of two figures). No figure is given.",
+   "meta": {
+    "abstention_reason": "INSUFFICIENT_SUPPORT"
+   }
+  },
+  {
+   "id": "s13",
+   "abstained": true,
+   "gen_calls": 1,
+   "seconds": 8.26,
+   "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the question mentions the period '2026', which the plan does not use). No figure is given.",
+   "meta": {
+    "abstention_reason": "INSUFFICIENT_SUPPORT"
+   }
+  },
+  {
+   "id": "x04",
+   "abstained": true,
+   "gen_calls": 1,
+   "seconds": 7.64,
+   "answer": "Docket did not calculate this from the table: the table cannot be read reliably: its column headings are not known. No figure is given rather than an unreliable one.",
+   "meta": {
+    "abstention_reason": "INSUFFICIENT_SUPPORT"
+   }
+  },
+  {
+   "id": "c02",
+   "abstained": true,
+   "gen_calls": 1,
+   "seconds": 4.67,
+   "answer": "The table calculation in rpv_master_schedule_of_fees_fy2024_25.pdf could not be completed: this question could not be turned into a supported table operation (the matched row is a heading with no values of its own, so the table does not state what this figure is). No figure is given.",
+   "meta": {
+    "abstention_reason": "INSUFFICIENT_SUPPORT"
+   }
+  }
+ ],
+ "in_process_probes": {
+  "p11": [
+   {
+    "file": "probe.jsonl",
+    "abstained": true,
+    "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (two parts read the same table; ask for both figures from that one table). No figure is given.",
+    "refusal": {
+     "code": "unsupported",
+     "message": "two parts read the same table; ask for both figures from that one table"
+    },
+    "gen_calls": 1
+   },
+   {
+    "file": "probe2.jsonl",
+    "abstained": true,
+    "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (difference combines exactly two figures). No figure is given.",
+    "refusal": {
+     "code": "unsupported",
+     "message": "difference combines exactly two figures"
+    },
+    "gen_calls": 1
+   }
+  ],
+  "p16": [
+   {
+    "file": "probe.jsonl",
+    "abstained": true,
+    "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (two parts read the same table; ask for both figures from that one table). No figure is given.",
+    "refusal": {
+     "code": "unsupported",
+     "message": "two parts read the same table; ask for both figures from that one table"
+    },
+    "gen_calls": 1
+   },
+   {
+    "file": "probe2.jsonl",
+    "abstained": true,
+    "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (two parts of the combined plan are the same operation). No figure is given.",
+    "refusal": {
+     "code": "unsupported",
+     "message": "two parts of the combined plan are the same operation"
+    },
+    "gen_calls": 1
+   },
+   {
+    "file": "probe3.jsonl",
+    "abstained": true,
+    "answer": "The table calculation in wiki_education_foundation_audited_financials_fy2023_24.pdf could not be completed: the operation proposed for this question did not match the question or the table (the question excludes something and the plan does not). No figure is given.",
+    "refusal": {
+     "code": "plan_mismatch",
+     "message": "the question excludes something and the plan does not"
+    },
+    "gen_calls": 1
+   },
+   {
+    "file": "probe4.jsonl",
+    "abstained": true,
+    "answer": "The table calculation in wiki_education_foundation_audited_financials_fy2023_24.pdf could not be completed: the operation proposed for this question did not match the question or the table (the table has no column 'Revenue and Support: / Total revenue and support'). No figure is given.",
+    "refusal": {
+     "code": "unknown_column",
+     "message": "the table has no column 'Revenue and Support: / Total revenue and support'"
+    },
+    "gen_calls": 1
+   }
+  ],
+  "s05": [
+   {
+    "file": "probe.jsonl",
+    "abstained": true,
+    "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the question does not ask for a difference of two figures). No figure is given.",
+    "refusal": {
+     "code": "plan_mismatch",
+     "message": "the question does not ask for a difference of two figures"
+    },
+    "gen_calls": 1
+   },
+   {
+    "file": "probe2.jsonl",
+    "abstained": false,
+    "answer": "Two separate table calculations were combined by Docket (first minus second).\nPart 1:\nWhere Year is 2022.0:\n- Doctorate recipients: 57596.0 [nsf_ncses_doctorate_recipients_1958_2022.xlsx #chk_42667716]\nComputed by Docket from the table in nsf_ncses_doctorate_recipients_1958_2022.xlsx, sheet Table 1\u20131.\nPart 2:\nWhere Year is 2012.0:\n- Doctorate recipients: 50943.0 [nsf_ncses_doctorate_recipients_1958_2022.xlsx #chk_cb96195b]\nComputed by Docket from the table in nsf_ncses_doctorate_recipients_1958_2022.xlsx, sheet Table 1\u20131.\nCombined result (difference): 6,653 (first minus second = 57,596 - 50,943). [nsf_ncses_doctorate_recipients_1958_2022.xlsx #chk_42667716] [nsf_ncses_doctorate_recipients_1958_2022.xlsx #chk_cb96195b]",
+    "refusal": null,
+    "gen_calls": 1
+   },
+   {
+    "file": "probe3.jsonl",
+    "abstained": false,
+    "answer": "Two separate table calculations were combined by Docket (first minus second).\nPart 1:\nWhere Year is 2022.0:\n- Doctorate recipients: 57596.0 [nsf_ncses_doctorate_recipients_1958_2022.xlsx #chk_42667716]\nComputed by Docket from the table in nsf_ncses_doctorate_recipients_1958_2022.xlsx, sheet Table 1\u20131.\nPart 2:\nWhere Year is 2012.0:\n- Doctorate recipients: 50943.0 [nsf_ncses_doctorate_recipients_1958_2022.xlsx #chk_cb96195b]\nComputed by Docket from the table in nsf_ncses_doctorate_recipients_1958_2022.xlsx, sheet Table 1\u20131.\nCombined result (difference): 6,653 (first minus second = 57,596 - 50,943). [nsf_ncses_doctorate_recipients_1958_2022.xlsx #chk_42667716] [nsf_ncses_doctorate_recipients_1958_2022.xlsx #chk_cb96195b]\nNote: as a percentage of the second figure (50943.0) the difference is 13.06% (6653.0 / 50943.0 x 100, computed by Docket)",
+    "refusal": null,
+    "gen_calls": 1
+   }
+  ],
+  "x12": [
+   {
+    "file": "probe.jsonl",
+    "abstained": true,
+    "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Size of adjusted gross income / All returns' is not in the question). No figure is given.",
+    "refusal": {
+     "code": "plan_mismatch",
+     "message": "the filter value 'Size of adjusted gross income / All returns' is not in the question"
+    },
+    "gen_calls": 1
+   },
+   {
+    "file": "probe2.jsonl",
+    "abstained": true,
+    "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Size of adjusted gross income / All returns' is not in the question). No figure is given.",
+    "refusal": {
+     "code": "plan_mismatch",
+     "message": "the filter value 'Size of adjusted gross income / All returns' is not in the question"
+    },
+    "gen_calls": 1
+   },
+   {
+    "file": "probe3.jsonl",
+    "abstained": true,
+    "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Size of adjusted gross income / All returns' is not in the question). No figure is given.",
+    "refusal": {
+     "code": "plan_mismatch",
+     "message": "the filter value 'Size of adjusted gross income / All returns' is not in the question"
+    },
+    "gen_calls": 1
+   }
+  ],
+  "c02": [
+   {
+    "file": "probe4.jsonl",
+    "abstained": true,
+    "answer": "The table calculation in rpv_master_schedule_of_fees_fy2024_25.pdf could not be completed: this question could not be turned into a supported table operation (the matched row is a heading with no values of its own, so the table does not state what this figure is). No figure is given.",
+    "refusal": {
+     "code": "unsupported",
+     "message": "the matched row is a heading with no values of its own, so the table does not state what this figure is"
+    },
+    "gen_calls": 1
+   }
+  ]
+ },
+ "live_calls": {
+  "daemon_run": 16,
+  "probes": 13,
+  "total": 29,
+  "cap": 30,
+  "diagnostic_planner_calls_earlier": 6
+ },
+ "original_diagnostic": "evals/dqc2/diag_results.jsonl unchanged (8/27 strict)"
+}

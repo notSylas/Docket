@@ -130,13 +130,13 @@ def test_a_scale_stated_by_one_source_only_is_not_combined(lib):
     assert "not combined" in out.answer and "%" not in out.answer.split("Note:")[0].split("Part 2")[-1].split("Computed")[-1]
 
 
-def test_two_parts_over_one_table_are_refused(lib):
+def test_identical_parts_collapse_to_one_ordinary_lookup_never_a_combination(lib):
     def same(labels):
         part = {"operation": "lookup", "table": labels["deficit.csv"], "filters": [{"column": "Item", "op": "eq", "value": "Deficit"}],
                 "columns": ["Amount (in millions of dollars)"]}
         return {"operation": "combine", "combine": "ratio", "parts": [part, part]}
     out = run(lib, "How many times larger is the deficit than the deficit?", same, ["deficit.csv"])
-    assert out.status != "answered"
+    assert "combine" not in out.record and out.record.get("plan", {}).get("operation") == "lookup"
 
 
 def test_a_part_naming_a_table_that_was_not_offered_is_refused(lib):
@@ -297,3 +297,30 @@ def test_a_question_naming_two_sources_by_distinctive_words_offers_both_files():
     assert unified.source_name_hints("What is the capital of France?", files, files) == ()
     assert unified.source_name_hints("global anomaly in the data", files, files) == ()  # common words are not distinctive
 
+
+
+def test_percent_of_difference_names_its_base_and_refuses_when_unclear():
+    from decimal import Decimal
+    from types import SimpleNamespace as NS
+
+    from docket.services.tables import combine as c
+
+    def plan(year):
+        return NS(filters=[NS(texts=[year])])
+
+    def part(n):
+        return NS(operation="lookup", operands=[NS(number=str(n), unit=None)], unit=None, value=None)
+
+    combined = c.Combined("difference", [part(57596), part(50943)], Decimal(6653))
+    q = "how many more in 2022 than in 2012, and that increase as a percentage of the 2012 number?"
+    note = c.percent_of_difference(q, [plan("2022"), plan("2012")], combined)
+    assert "13.06%" in note and "second figure (50943)" in note
+    assert c.percent_of_difference("how many more in 2022 than 2012?", [plan("2022"), plan("2012")], combined) is None
+    assert c.percent_of_difference("difference as a percentage of 2022 and 2012", [plan("2022"), plan("2012")], combined) is None
+
+
+def test_words_support_reads_how_many_more():
+    from docket.services.tables.combine import words_support
+
+    assert words_support("difference", "How many more doctorates were awarded in 2022 than in 2012?")
+    assert not words_support("difference", "What were the doctorates in 2022 and in 2012?")

@@ -441,15 +441,15 @@ class TableQuery(_AlternativesMixin):
             plan = parse_plan({**item, "table": chosen[2]["id"]})
             if plan.operation not in ("lookup", "sum", "average", "min", "max", "count", "difference"):
                 raise Refusal("unsupported", "each part of a combined calculation must resolve to one figure")
-            plan, normalized = normalize_plan(plan, question)
+            plan, normalized = normalize_plan(plan, question, chosen[2])
             if normalized and not plan.filters:
                 raise Refusal("plan_mismatch", f"the filter value {normalized[0]['value']!r} is not in the question")
             plan, _ = merge_parent_filters(plan, chosen[2])
             parts.append(plan)
             chosen_parts.append(chosen)
         record["parts_plans"] = [p.model_dump() for p in parts]
-        if len({c[2]["id"] for c in chosen_parts}) != len(chosen_parts):
-            raise Refusal("unsupported", "two parts read the same table; ask for both figures from that one table")
+        if len({json.dumps(p.model_dump(), sort_keys=True, default=str) for p in parts}) != len(parts):
+            raise Refusal("unsupported", "two parts of the combined plan are the same operation")
         asked, asked_words, amounts = fold(question), _words(question), _amounts(question)
         names, headers, filters = [], [], []
         for plan, (version_id, table_record, table) in zip(parts, chosen_parts):
@@ -485,6 +485,9 @@ class TableQuery(_AlternativesMixin):
             results.append(result)
             evidence += result.evidence
         combined = combine_module.combine_results(kind, question, results)
+        derived = combine_module.percent_of_difference(question, parts, combined)
+        if derived:
+            combined.notes.append(derived)
         record.update(status="answered", **combined.to_record())
         record["contract"] = contract.record_for(contract.COMPUTED, "executed by the table engine", numeric=True)
         unique = list({e.chunk_id: e for e in evidence}.values())
@@ -514,9 +517,13 @@ class TableQuery(_AlternativesMixin):
             data = _json(raw)
             chosen = None
             if self._combine and isinstance(data, dict) and data.get("operation") == "combine":
-                if entity_requested:
+                same = {json.dumps(x, sort_keys=True, default=str) for x in data.get("parts") or []}
+                if len(same) == 1 and isinstance(data["parts"][0], dict):
+                    data = data["parts"][0]  # the same operation twice is one operation: take the ordinary path
+                elif entity_requested:
                     raise Refusal("entity_unresolved", "the explicit entity request cannot be split across several tables")
-                return self._run_combine(question, data, candidates, records, allowed, name_hints, record)
+                else:
+                    return self._run_combine(question, data, candidates, records, allowed, name_hints, record)
             if isinstance(data, dict) and data.get("operation") != "none":
                 aliases = {f"T{n}": item for n, item in enumerate(candidates, 1)}
                 chosen = aliases.get(str(data.get("table")))
