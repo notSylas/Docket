@@ -1,0 +1,1234 @@
+[
+ {
+  "id": "f09",
+  "category": "followup",
+  "docs": [
+   "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+  ],
+  "question": "And total outlays? What deficit does that leave?",
+  "reference": "Total outlays were $6,751,552 million, leaving a deficit of $1,832,816 million (6,751,552 - 4,918,736).",
+  "facts": [
+   {
+    "id": "o",
+    "text": "outlays 6,751,552",
+    "any": [
+     "6751552"
+    ]
+   },
+   {
+    "id": "d",
+    "text": "deficit 1,832,816",
+    "any": [
+     "1832816"
+    ]
+   }
+  ],
+  "answer": null,
+  "abstained": null,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": null,
+  "gen_calls": null
+ },
+ {
+  "id": "f08",
+  "category": "followup",
+  "docs": [
+   "census_school_system_finances_2022_summary_tables.xlsx"
+  ],
+  "question": "How much of that was current spending, as a percentage?",
+  "reference": "Alabama's current spending was 8,989,322 thousand dollars, which is 88.9% of the 10,108,139 thousand total.",
+  "facts": [
+   {
+    "id": "c",
+    "text": "current spending 8,989,322",
+    "any": [
+     "8989322"
+    ]
+   },
+   {
+    "id": "p",
+    "text": "88.9%",
+    "any": [
+     "88\\.9"
+    ]
+   }
+  ],
+  "answer": null,
+  "abstained": null,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": null,
+  "gen_calls": null
+ },
+ {
+  "id": "f03",
+  "category": "followup",
+  "docs": [
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx"
+  ],
+  "question": "And what was the percent change from the previous year in the following year, and the count?",
+  "reference": "In 2021 the count was 52,194 (-5.5%), a percent change of -5.5 from the previous year.",
+  "facts": [
+   {
+    "id": "c",
+    "text": "52,194",
+    "any": [
+     "52194"
+    ]
+   },
+   {
+    "id": "p",
+    "text": "-5.5%",
+    "any": [
+     "-\\s?5\\.5"
+    ]
+   }
+  ],
+  "answer": null,
+  "abstained": null,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": null,
+  "gen_calls": null
+ },
+ {
+  "id": "m05",
+  "category": "mixed",
+  "docs": [
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+  ],
+  "question": "For 2024, what is the regular tax for an estate with $10,000 of taxable income under Rev. Proc. 2023-34?",
+  "reference": "The estates and trusts table (Table 5, section 1(j)(2)(E)) applies. $10,000 is over $3,100 but not over $11,150, so the tax is $310 plus 24% of the excess over $3,100: $310 + 0.24 x $6,900 = $1,966 (estates and trusts table).",
+  "facts": [
+   {
+    "id": "tax",
+    "text": "$1,966",
+    "any": [
+     "1966"
+    ]
+   },
+   {
+    "id": "tbl",
+    "text": "estates and trusts table",
+    "any": [
+     "estate"
+    ]
+   }
+  ],
+  "answer": "The regular tax for an estate with $10,000 of taxable income in 2024 is calculated using the tax brackets provided in TABLE 5 - Section 1(j)(2)(E) - Estates and Trusts.\nFor taxable income over $3,100 but not over $11,150, the tax is $310 plus 24% of the excess over $3,100. [irs_rev_proc_2023_34_inflation_adjustments_2024.pdf #chk_bfc1ece1]\nCalculating this:\n- Excess over 3,100: 10,000 - 3,100 = 6,900\n- 24% of 6,900 = 1,656\n- Total tax: $310 + $1,656 = $1,966\nThe tax is $1,966.",
+  "abstained": false,
+  "cited_docs": [
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+  ],
+  "citation_text": [
+   [
+    "[irs_rev_proc_2023_34_inflation_adjustments_2024.pdf #chk_bfc1ece1]",
+    ""
+   ]
+  ],
+  "seconds": 32.41,
+  "gen_calls": 1
+ },
+ {
+  "id": "m04",
+  "category": "mixed",
+  "docs": [
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+  ],
+  "question": "For 2025, for a taxpayer with two qualifying children, how much higher is the completed earned income credit phaseout amount for married filing jointly than for other filing statuses, and what investment income level makes the credit unavailable?",
+  "reference": "With two qualifying children the completed phaseout amount is $64,430 for married filing jointly and $57,310 for all other filing statuses, so the joint amount is $7,120 higher ($64,430 vs $57,310); investment income limit $11,950. Under section 32(i), the earned income credit is not allowed if the aggregate amount of certain investment income exceeds $11,950.",
+  "facts": [
+   {
+    "id": "diff",
+    "text": "$7,120 higher",
+    "any": [
+     "7120"
+    ]
+   },
+   {
+    "id": "mfj",
+    "text": "MFJ $64,430",
+    "any": [
+     "64430"
+    ]
+   },
+   {
+    "id": "oth",
+    "text": "other statuses $57,310",
+    "any": [
+     "57310"
+    ]
+   },
+   {
+    "id": "inv",
+    "text": "investment income limit $11,950",
+    "any": [
+     "11950"
+    ]
+   }
+  ],
+  "answer": "I don't know based on the available evidence.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 7.51,
+  "gen_calls": 1
+ },
+ {
+  "id": "m10",
+  "category": "mixed",
+  "docs": [
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "question": "In Wikimedia Foundation's FY2023-24 audited statements, how much did the Foundation transfer to the Wikimedia Endowment during the year, how much did it still owe the Endowment at June 30, 2024, and are donor-specified gifts recognized as Foundation revenue?",
+  "reference": "The Foundation transferred $11,330,949 transferred ($10,706,812 donor-designated plus $624,137 Foundation gifts); $525,607 owed at June 30, 2024; donor-specified gifts are not recognized as revenue. Donations that are not donor-specified for the Endowment are recognized both as contributions revenue and awards and grants expense.",
+  "facts": [
+   {
+    "id": "tr",
+    "text": "$11,330,949 transferred",
+    "any": [
+     "11330949"
+    ]
+   },
+   {
+    "id": "owe",
+    "text": "$525,607 owed at June 30, 2024",
+    "any": [
+     "525607"
+    ]
+   },
+   {
+    "id": "rev",
+    "text": "donor-specified gifts are not recognized as revenue",
+    "any": [
+     "not recognized"
+    ]
+   }
+  ],
+  "answer": "In the Wikimedia Foundation's FY2023-24 audited statements, the Foundation transferred $10,706,812 in donor-designated gifts and $624,137 in Foundation gifts to the Wikimedia Endowment during the year ended June 30, 2024 [wikimedia_foundation_audited_financial_statements_fy2023_24.pdf #chk_6f0e2161]. As of June 30, 2024, the Foundation still owed the Wikimedia Endowment $525,607 for donations to be transferred for the month of June 2024 [wikimedia_foundation_audited_financial_statements_fy2023_24.pdf #chk_6f0e2161]. Donor-specified gifts for the Wikimedia Endowment are not recognized as revenue to the Foundation, whereas non-donor-specified gifts are recognized as contributions revenue [wikimedia_foundation_audited_financial_statements_fy2023_24.pdf #chk_6f0e2161].",
+  "abstained": false,
+  "cited_docs": [
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "citation_text": [
+   [
+    "[wikimedia_foundation_audited_financial_statements_fy2023_24.pdf #chk_6f0e2161]",
+    ""
+   ]
+  ],
+  "seconds": 23.89,
+  "gen_calls": 1
+ },
+ {
+  "id": "p05",
+  "category": "pdf_table",
+  "docs": [
+   "fed_g17_industrial_production.pdf"
+  ],
+  "question": "In the G.17 release's capacity utilization section, what was manufacturing capacity utilization in October 2026, and how many percentage points below its 1972-2025 average was that?",
+  "reference": "76.0 percent in October 2026 (preliminary), versus a 1972-2025 average of 78.2: 2.2 percentage points below.",
+  "facts": [
+   {
+    "id": "cu",
+    "text": "76.0 percent",
+    "any": [
+     "76\\.0"
+    ]
+   },
+   {
+    "id": "gap",
+    "text": "2.2 points below",
+    "any": [
+     "2\\.2\\b"
+    ]
+   }
+  ],
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 4.27,
+  "gen_calls": 1
+ },
+ {
+  "id": "p15",
+  "category": "pdf_table",
+  "docs": [
+   "wikimedia_foundation_audit_report_fy2024_25.pdf"
+  ],
+  "question": "In the Wikimedia Foundation's FY2024-25 statements of cash flows, what were the four line items that make up investing activities for fiscal 2025, and do they add up to net cash used in investing activities?",
+  "reference": "Purchase of property and equipment (5,888,019), development and write offs of internal use software (596,682), purchase of investments (102,093,566) and proceeds from sales and maturities of investments +79,705,682 add up to -28,872,585, matching net cash used in investing activities of (28,872,585).",
+  "facts": [
+   {
+    "id": "a",
+    "text": "5,888,019",
+    "any": [
+     "5888019"
+    ]
+   },
+   {
+    "id": "b",
+    "text": "596,682",
+    "any": [
+     "596682"
+    ]
+   },
+   {
+    "id": "c",
+    "text": "102,093,566",
+    "any": [
+     "102093566"
+    ]
+   },
+   {
+    "id": "d",
+    "text": "79,705,682",
+    "any": [
+     "79705682"
+    ]
+   },
+   {
+    "id": "t",
+    "text": "total 28,872,585",
+    "any": [
+     "28872585"
+    ]
+   }
+  ],
+  "answer": null,
+  "abstained": null,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 60.3,
+  "gen_calls": 1
+ },
+ {
+  "id": "p11",
+  "category": "pdf_table",
+  "docs": [
+   "opm_general_schedule_salary_table_2025.pdf"
+  ],
+  "question": "On OPM's 2025 General Schedule salary table (effective January 2025), how much more does a GS-13 earn at step 10 than at step 1, and what is the grade's within-grade amount?",
+  "reference": "Step 1 is $90,025 and step 10 is $117,034, so step 10 pays $27,009 more; the within-grade amount for GS-13 is $3,001 (nine step increases of that size).",
+  "facts": [
+   {
+    "id": "s1",
+    "text": "step 1 90,025",
+    "any": [
+     "90025"
+    ]
+   },
+   {
+    "id": "s10",
+    "text": "step 10 117,034",
+    "any": [
+     "117034"
+    ]
+   },
+   {
+    "id": "d",
+    "text": "difference 27,009",
+    "any": [
+     "27009"
+    ]
+   },
+   {
+    "id": "w",
+    "text": "within-grade 3,001",
+    "any": [
+     "3001"
+    ]
+   }
+  ],
+  "answer": "The table calculation in opm_general_schedule_salary_table_2025.pdf could not be completed: the operation proposed for this question did not match the question or the table (the question mentions 'GS-13', which the operation does not use). No figure is given.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 10.22,
+  "gen_calls": 1
+ },
+ {
+  "id": "p08",
+  "category": "pdf_table",
+  "docs": [
+   "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+  ],
+  "question": "In Table 4 of the September 2024 Monthly Treasury Statement, how much were fiscal-year-to-date 2024 gross individual income tax receipts, refunds, and net receipts, in millions of dollars?",
+  "reference": "Gross $2,725,493 million, refunds $299,426 million, net receipts $2,426,067 million (current fiscal year to date).",
+  "facts": [
+   {
+    "id": "g",
+    "text": "gross 2,725,493",
+    "any": [
+     "2725493"
+    ]
+   },
+   {
+    "id": "r",
+    "text": "refunds 299,426",
+    "any": [
+     "299426"
+    ]
+   },
+   {
+    "id": "n",
+    "text": "net 2,426,067",
+    "any": [
+     "2426067"
+    ]
+   }
+  ],
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 5.49,
+  "gen_calls": 1
+ },
+ {
+  "id": "p16",
+  "category": "pdf_table",
+  "docs": [
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf"
+  ],
+  "question": "In the Wiki Education Foundation's statement of activities for the year ended June 30, 2024, what was total revenue and support, and how was it split between net assets without and with donor restrictions?",
+  "reference": "Total revenue and support was $3,471,414: $2,609,609 without donor restrictions and $861,805 with donor restrictions.",
+  "facts": [
+   {
+    "id": "t",
+    "text": "3,471,414",
+    "any": [
+     "3471414"
+    ]
+   },
+   {
+    "id": "w",
+    "text": "without 2,609,609",
+    "any": [
+     "2609609"
+    ]
+   },
+   {
+    "id": "r",
+    "text": "with 861,805",
+    "any": [
+     "861805"
+    ]
+   }
+  ],
+  "answer": "The table calculation in wiki_education_foundation_audited_financials_fy2023_24.pdf could not be completed: the operation proposed for this question did not match the question or the table (the question mentions the period '30', which the plan does not use). No figure is given.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 5.14,
+  "gen_calls": 1
+ },
+ {
+  "id": "p07",
+  "category": "pdf_table",
+  "docs": [
+   "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+  ],
+  "question": "In Table 1 of the Monthly Treasury Statement for September 2024, what were receipts, outlays and the deficit/surplus figure for September 2024, and was the month a deficit or a surplus?",
+  "reference": "Receipts $527,620 million, outlays $463,357 million; the Deficit/Surplus (-) column shows -64,263, and because a minus sign marks a surplus in that column (and receipts exceeded outlays) September 2024 was a surplus of $64,263 million (Table 2 shows Total Surplus (+) or Deficit (-) of +64,263).",
+  "facts": [
+   {
+    "id": "r",
+    "text": "receipts 527,620",
+    "any": [
+     "527620"
+    ]
+   },
+   {
+    "id": "o",
+    "text": "outlays 463,357",
+    "any": [
+     "463357"
+    ]
+   },
+   {
+    "id": "s",
+    "text": "a surplus of 64,263",
+    "any": [
+     "surplus[^.]{0,60}64263",
+     "64263[^.]{0,60}surplus"
+    ]
+   }
+  ],
+  "answer": "I don't know based on the available evidence.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 12.25,
+  "gen_calls": 2
+ },
+ {
+  "id": "s12",
+  "category": "spreadsheet_csv",
+  "docs": [
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx"
+  ],
+  "question": "What was fall enrollment in the Marshall Islands in 1970 and in 2000 according to the NCES state enrollment table?",
+  "reference": "In 2000 the Marshall Islands had 328 students in fall enrollment. For 1970 the table shows a dagger (\u2020), defined as 'Not applicable', so no figure is given.",
+  "facts": [
+   {
+    "id": "y00",
+    "text": "328 in 2000",
+    "any": [
+     "\\b328\\b"
+    ]
+   },
+   {
+    "id": "y70",
+    "text": "1970 is not applicable (dagger)",
+    "any": [
+     "not applicable",
+     "\u2020"
+    ]
+   }
+  ],
+  "answer": "Where State or jurisdiction is Marshall Islands:\n- 1970: \u2020 [nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx #chk_155128d3]\n- 2000: 328 [nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx #chk_155128d3]\nComputed by Docket from the table in nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx, sheet Digest 2023 Table 304.10.",
+  "abstained": false,
+  "cited_docs": [
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx"
+  ],
+  "citation_text": [
+   [
+    "[nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx #chk_155128d3]",
+    ""
+   ]
+  ],
+  "seconds": 4.4,
+  "gen_calls": 1
+ },
+ {
+  "id": "s05",
+  "category": "spreadsheet_csv",
+  "docs": [
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx"
+  ],
+  "question": "In the NSF table of research doctorate recipients, how many more doctorates were awarded in 2022 than in 2012, and what is that increase as a percentage of the 2012 number?",
+  "reference": "There were 57,596 research doctorate recipients in 2022 and 50,943 in 2012, an increase of 6,653, or about 13.1% of the 2012 figure. Computed: 6653; 13.06%.",
+  "facts": [
+   {
+    "id": "diff",
+    "text": "increase of 6,653",
+    "any": [
+     "6653"
+    ]
+   },
+   {
+    "id": "pct",
+    "text": "about 13.1%",
+    "any": [
+     "13\\.1\\b",
+     "13\\.06"
+    ]
+   }
+  ],
+  "answer": "The table calculation in nsf_ncses_doctorate_recipients_1958_2022.xlsx could not be completed: this question could not be turned into a supported table operation (the question asks for a calculation that is not supported). No figure is given.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 4.66,
+  "gen_calls": 1
+ },
+ {
+  "id": "s16",
+  "category": "spreadsheet_csv",
+  "docs": [
+   "cdc_nchs_leading_causes_of_death_us_states_sample.csv"
+  ],
+  "question": "How did the number of US heart disease deaths change between 1999 and 2017 in the CDC leading causes data, and what happened to the age-adjusted death rate?",
+  "reference": "US heart disease deaths fell from 725,192 in 1999 to 647,457 in 2017, a drop of 77,735 (about 10.7%). The age-adjusted death rate (aadr) fell from 266.5 to 165.0. Computed: 725192; 647457; 77735; 10.72%; 266.5; 165.0.",
+  "facts": [
+   {
+    "id": "d99",
+    "text": "725,192 deaths in 1999",
+    "any": [
+     "725192"
+    ]
+   },
+   {
+    "id": "d17",
+    "text": "647,457 deaths in 2017",
+    "any": [
+     "647457"
+    ]
+   },
+   {
+    "id": "chg",
+    "text": "fell by 77,735 (about 10.7%)",
+    "any": [
+     "77735",
+     "10\\.7"
+    ]
+   },
+   {
+    "id": "r99",
+    "text": "aadr 266.5",
+    "any": [
+     "266\\.5"
+    ]
+   },
+   {
+    "id": "r17",
+    "text": "aadr 165.0",
+    "any": [
+     "\\b165(\\.0)?\\b"
+    ]
+   }
+  ],
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 4.83,
+  "gen_calls": 1
+ },
+ {
+  "id": "s09",
+  "category": "spreadsheet_csv",
+  "docs": [
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx"
+  ],
+  "question": "What did commercial banks hold in real-estate farm debt in 2025, and what is the 2026 forecast for it?",
+  "reference": "Commercial banks held 116.2 billion dollars of real-estate farm debt in 2025 (116.200453). The 2026F cell is 'NA' (not applicable), so the table gives no 2026 forecast for this line.",
+  "facts": [
+   {
+    "id": "v25",
+    "text": "116.2 billion in 2025",
+    "any": [
+     "116\\.2"
+    ]
+   },
+   {
+    "id": "na",
+    "text": "2026F is NA / not applicable",
+    "any": [
+     "\\bna\\b",
+     "not applicable",
+     "not available"
+    ]
+   }
+  ],
+  "answer": "The table calculation in usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions the period '2026', which the plan does not use). No figure is given.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 2.39,
+  "gen_calls": 1
+ },
+ {
+  "id": "s13",
+  "category": "spreadsheet_csv",
+  "docs": [
+   "ons_cpi_detailed_reference_tables.xlsx"
+  ],
+  "question": "For 2026, by how much is the weight of the housing, water, electricity, gas and other fuels division larger in the ONS CPIH tables than in the CPI tables?",
+  "reference": "In the CPIH detailed figures by division (Table 2) the 2026 (Feb-Dec) weight for division 04 is 313.7606; in the CPI detailed figures (Table 4) it is 131.2512 (the CPI all-items weight there is 1000). The CPIH weight is 182.5094 larger. Computed: 313.7606; 131.2512; 182.5094.",
+  "facts": [
+   {
+    "id": "cpih",
+    "text": "CPIH weight 313.76",
+    "any": [
+     "313\\.76"
+    ]
+   },
+   {
+    "id": "cpi",
+    "text": "CPI weight 131.25",
+    "any": [
+     "131\\.25"
+    ]
+   },
+   {
+    "id": "diff",
+    "text": "difference 182.51",
+    "any": [
+     "182\\.50",
+     "182\\.51"
+    ]
+   }
+  ],
+  "answer": "The table calculation in ons_cpi_detailed_reference_tables.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value '2026 Feb-Dec' is not in the question). No figure is given.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 9.26,
+  "gen_calls": 1
+ },
+ {
+  "id": "s07",
+  "category": "spreadsheet_csv",
+  "docs": [
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx"
+  ],
+  "question": "How many mathematics and computer sciences doctorates were awarded by 'Other universities' in 2012 and in 2019 according to the NSF doctorates by field and Carnegie class table?",
+  "reference": "Under Mathematics and computer sciences, the 'Other universities' category awarded 21 doctorates in 2012 and 30 in 2019. (Not the all-fields 'Other universities' row, which shows 2,300 in 2019.)",
+  "facts": [
+   {
+    "id": "y12",
+    "text": "21 in 2012",
+    "any": [
+     "\\b21\\b"
+    ]
+   },
+   {
+    "id": "y19",
+    "text": "30 in 2019",
+    "any": [
+     "\\b30\\b"
+    ]
+   }
+  ],
+  "answer": "Docket did not calculate this from the table in nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx: the table cannot be read reliably: most columns have no heading, so the headings may not be where they were read. No figure is given rather than an unreliable one.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 3.37,
+  "gen_calls": 1
+ },
+ {
+  "id": "u06",
+  "category": "unstructured",
+  "docs": [
+   "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+  ],
+  "question": "Can a household that is eligible for both the high-cost area benefit and the Tribal lands benefit receive both under the order, and what is the cap?",
+  "reference": "No. The enhanced benefits are not cumulative: a participating provider can offer and seek reimbursement for only one ACP enhanced benefit, either the qualifying Tribal land benefit or the high-cost area benefit, per eligible household, up to the maximum of $75 per month, not both.",
+  "facts": [
+   {
+    "id": "no",
+    "text": "not both / not cumulative",
+    "any": [
+     "\\bnot both\\b",
+     "not cumulative",
+     "\\bno\\b"
+    ]
+   },
+   {
+    "id": "cap",
+    "text": "$75 per month maximum",
+    "any": [
+     "\\$?75"
+    ]
+   }
+  ],
+  "answer": "A household eligible for both the high-cost area benefit and the Tribal lands benefit cannot receive both simultaneously under the order. The ACP enhanced benefits are not cumulative, and a participating provider can only offer and seek reimbursement for one ACP enhanced benefit per eligible household. The cap for the high-cost area benefit is $75 per month, and this applies exclusively to either the high-cost area benefit or the Tribal lands benefit, not both. [fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf #chk_cc0a5adb] [fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf #chk_757268bf]",
+  "abstained": false,
+  "cited_docs": [
+   "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+  ],
+  "citation_text": [
+   [
+    "[fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf #chk_cc0a5adb]",
+    ""
+   ],
+   [
+    "[fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf #chk_757268bf]",
+    ""
+   ]
+  ],
+  "seconds": 16.03,
+  "gen_calls": 2
+ },
+ {
+  "id": "u18",
+  "category": "unstructured",
+  "docs": [
+   "hud_model_lease_for_subsidized_programs_90105a.pdf"
+  ],
+  "question": "When a landlord terminates a HUD model lease for other good cause, how far in advance must the notice be given and how is it delivered, and what must every termination notice tell the tenant about discussing the termination?",
+  "reference": "For termination for other good cause the notice must be mailed to the Tenant and hand-delivered to the dwelling unit in the manner required by HUD at least 30 days before the date the Tenant must move, in accordance with State law requirements. All termination notices must advise the Tenant that he/she has 10 days within which to discuss the proposed termination with the Landlord; the 10-day period begins on the earlier of the date the notice was hand-delivered to the unit or the day after the date the notice is mailed.",
+  "facts": [
+   {
+    "id": "n30",
+    "text": "30 days before the move date",
+    "any": [
+     "30 days"
+    ]
+   },
+   {
+    "id": "del",
+    "text": "mailed and hand-delivered",
+    "any": [
+     "hand-?delivered"
+    ]
+   },
+   {
+    "id": "d10",
+    "text": "10 days to discuss",
+    "any": [
+     "10 days|10-day"
+    ]
+   },
+   {
+    "id": "start",
+    "text": "10 days start on earlier of hand-delivery or the day after mailing",
+    "any": [
+     "earlier"
+    ]
+   }
+  ],
+  "answer": "When a landlord terminates a HUD model lease for other good cause, the notice must be mailed to the Tenant and hand-delivered to the dwelling unit at least 30 days before the date the Tenant will be required to move from the unit, in accordance with HUD requirements. Every termination notice must specify the date the Agreement will be terminated, state the grounds for termination with enough detail for the Tenant to prepare a defense, and advise the Tenant that they have 10 days within which to discuss the proposed termination with the Landlord. The 10-day period begins on the earlier of the date the notice was hand-delivered to the unit or the day after the date the notice is mailed. [hud_model_lease_for_subsidized_programs_90105a.pdf #chk_e0aa0339] [hud_model_lease_for_subsidized_programs_90105a.pdf #chk_d7efb9df]",
+  "abstained": false,
+  "cited_docs": [
+   "hud_model_lease_for_subsidized_programs_90105a.pdf"
+  ],
+  "citation_text": [
+   [
+    "[hud_model_lease_for_subsidized_programs_90105a.pdf #chk_e0aa0339]",
+    ""
+   ],
+   [
+    "[hud_model_lease_for_subsidized_programs_90105a.pdf #chk_d7efb9df]",
+    ""
+   ]
+  ],
+  "seconds": 17.21,
+  "gen_calls": 1
+ },
+ {
+  "id": "u01",
+  "category": "unstructured",
+  "docs": [
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+  ],
+  "question": "For 2025, at what modified adjusted gross income does the adoption credit begin to phase out, and at what income is it completely phased out?",
+  "reference": "The adoption credit begins to phase out for modified adjusted gross income in excess of $259,190 and is completely phased out at $299,190 or more (Rev. Proc. 2024-40 section 2.04).",
+  "facts": [
+   {
+    "id": "start",
+    "text": "phase-out begins above $259,190",
+    "any": [
+     "259190"
+    ]
+   },
+   {
+    "id": "end",
+    "text": "completely phased out at $299,190",
+    "any": [
+     "299190"
+    ]
+   }
+  ],
+  "answer": "For 2025, the adoption credit begins to phase out for taxpayers with modified adjusted gross income in excess of $259,190 and is completely phased out for taxpayers with modified adjusted gross income of $299,190 or more. [irs_rev_proc_2024_40_inflation_adjustments_2025.pdf #chk_d635a29d]",
+  "abstained": false,
+  "cited_docs": [
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+  ],
+  "citation_text": [
+   [
+    "[irs_rev_proc_2024_40_inflation_adjustments_2025.pdf #chk_d635a29d]",
+    ""
+   ]
+  ],
+  "seconds": 13.21,
+  "gen_calls": 1
+ },
+ {
+  "id": "u02",
+  "category": "unstructured",
+  "docs": [
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+  ],
+  "question": "Does Rev. Proc. 2024-40 apply the annual gift tax exclusion to taxable years beginning in 2025 or to events in calendar year 2025, and what is the general rule for the other items?",
+  "reference": "The annual exclusion for gifts (section 2.43) falls under the calendar year rule of section 3.02: the procedure applies to transactions or events occurring in calendar year 2025. The general rule in section 3.01 is that, except as provided in section 3.02, the procedure applies to taxable years beginning in 2025.",
+  "facts": [
+   {
+    "id": "cal",
+    "text": "gift exclusion follows calendar year 2025 events",
+    "any": [
+     "calendar year"
+    ]
+   },
+   {
+    "id": "sec",
+    "text": "section 3.02 calendar year rule",
+    "any": [
+     "3\\.02"
+    ]
+   },
+   {
+    "id": "gen",
+    "text": "general rule: taxable years beginning in 2025",
+    "any": [
+     "taxable years? beginning in 2025"
+    ]
+   }
+  ],
+  "answer": "Rev. Proc. 2024-40 applies the annual gift tax exclusion to **events in calendar year 2025** for the specific provision (\u00a7 2.43), as stated in the Calendar Year Rule (section 3.02) [irs_rev_proc_2024_40_inflation_adjustments_2025.pdf #chk_529b518a]. For other items, the general rule is that the revenue procedure applies to **taxable years beginning in 2025** [irs_rev_proc_2024_40_inflation_adjustments_2025.pdf #chk_529b518a]. \n\nThe annual exclusion for gifts in calendar year 2025 is $19,000 for gifts to any person (other than future interests in property) [irs_rev_proc_2024_40_inflation_adjustments_2025.pdf #chk_cc0cde0a].",
+  "abstained": false,
+  "cited_docs": [
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+  ],
+  "citation_text": [
+   [
+    "[irs_rev_proc_2024_40_inflation_adjustments_2025.pdf #chk_529b518a]",
+    ""
+   ],
+   [
+    "[irs_rev_proc_2024_40_inflation_adjustments_2025.pdf #chk_cc0cde0a]",
+    ""
+   ]
+  ],
+  "seconds": 20.87,
+  "gen_calls": 1
+ },
+ {
+  "id": "u07",
+  "category": "unstructured",
+  "docs": [
+   "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+  ],
+  "question": "If a provider approved for the ACP high-cost area benefit fails to submit its renewal by the deadline, when must it notify affected households, and what must the notices say?",
+  "reference": "It must give written notice to its ACP households receiving the high-cost area benefit at least 30 days before the last date it is approved to offer the benefit and a second notice at least 15 days before that date. The notices must state: (1) that the provider will no longer offer the high-cost benefit; (2) the effective date of the loss; (3) that after that date the ACP-supported service will no longer be discounted at the higher subsidy amount; and (4) the amount the household will be expected to pay if it continues purchasing the service.",
+  "facts": [
+   {
+    "id": "n30",
+    "text": "first notice at least 30 days before",
+    "any": [
+     "30 days"
+    ]
+   },
+   {
+    "id": "n15",
+    "text": "second notice at least 15 days before",
+    "any": [
+     "15 days"
+    ]
+   },
+   {
+    "id": "c1",
+    "text": "will no longer offer the high-cost benefit",
+    "any": [
+     "no longer (be )?offer"
+    ]
+   },
+   {
+    "id": "c2",
+    "text": "effective date of the loss",
+    "any": [
+     "effective date"
+    ]
+   },
+   {
+    "id": "c3",
+    "text": "no longer discounted at the higher subsidy amount",
+    "any": [
+     "(no longer|not) (be )?discounted|higher subsidy"
+    ]
+   },
+   {
+    "id": "c4",
+    "text": "amount the household will be expected to pay",
+    "any": [
+     "amount[^.]*(pay|expected)"
+    ]
+   }
+  ],
+  "answer": "If a provider approved for the ACP high-cost area benefit fails to submit its renewal by the deadline, it must notify affected households at least 30 days prior to the last date the provider is approved to offer the benefit and a second notice at least 15 days before the same date [fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf #chk_836151e3]. The notices must state: (1) the provider will no longer offer the high-cost area benefit; (2) the effective date of the loss of the benefit; (3) that the ACP-supported service will no longer be discounted at the higher subsidy amount; and (4) the amount the household will be expected to pay if it continues purchasing the service after the benefit ends [fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf #chk_8d918ee5]. Additionally, if transitioning to a lower-priced plan, the notice must include details about the new plan, opt-out options, and deadlines for opting out [fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf #chk_fcd8c86c].",
+  "abstained": false,
+  "cited_docs": [
+   "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf"
+  ],
+  "citation_text": [
+   [
+    "[fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf #chk_836151e3]",
+    ""
+   ],
+   [
+    "[fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf #chk_8d918ee5]",
+    ""
+   ],
+   [
+    "[fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf #chk_fcd8c86c]",
+    ""
+   ]
+  ],
+  "seconds": 18.67,
+  "gen_calls": 1
+ },
+ {
+  "id": "u20",
+  "category": "unstructured",
+  "docs": [
+   "cfr_14_107_small_unmanned_aircraft_systems_2024.pdf"
+  ],
+  "question": "What are the groundspeed, altitude and visibility limits in 14 CFR 107.51, and is there any exception to the 400 foot altitude limit?",
+  "reference": "Groundspeed may not exceed 87 knots (100 miles per hour). Altitude cannot be higher than 400 feet above ground level, unless the aircraft is flown within a 400-foot radius of a structure and does not fly higher than 400 feet above the structure's immediate uppermost limit. Minimum flight visibility, as observed from the control station, must be no less than 3 statute miles.",
+  "facts": [
+   {
+    "id": "spd",
+    "text": "87 knots (100 mph)",
+    "any": [
+     "87 knots",
+     "100 miles per hour|100 mph"
+    ]
+   },
+   {
+    "id": "alt",
+    "text": "400 feet above ground level",
+    "any": [
+     "400[- ]f(ee|oo)t|400 feet"
+    ]
+   },
+   {
+    "id": "exc",
+    "text": "exception within 400-foot radius of a structure, not above 400 feet over its uppermost limit",
+    "any": [
+     "structure"
+    ]
+   },
+   {
+    "id": "vis",
+    "text": "3 statute miles flight visibility",
+    "any": [
+     "3 statute miles|three statute miles"
+    ]
+   }
+  ],
+  "answer": "The groundspeed limit is 87 knots (100 miles per hour) [cfr_14_107_small_unmanned_aircraft_systems_2024.pdf #chk_01a535e2]. The altitude limit is 400 feet above ground level, unless the aircraft is flown within a 400-foot radius of a structure and does not fly higher than 400 feet above the structure's immediate uppermost limit [cfr_14_107_small_unmanned_aircraft_systems_2024.pdf #chk_01a535e2]. The minimum flight visibility must be no less than 3 statute miles [cfr_14_107_small_unmanned_aircraft_systems_2024.pdf #chk_01a535e2]. The exception to the 400-foot altitude limit applies when operating within 400 feet of a structure, allowing operation up to 400 feet above the structure [cfr_14_107_small_unmanned_aircraft_systems_2024.pdf #chk_01a535e2].",
+  "abstained": false,
+  "cited_docs": [
+   "cfr_14_107_small_unmanned_aircraft_systems_2024.pdf"
+  ],
+  "citation_text": [
+   [
+    "[cfr_14_107_small_unmanned_aircraft_systems_2024.pdf #chk_01a535e2]",
+    ""
+   ]
+  ],
+  "seconds": 16.95,
+  "gen_calls": 1
+ },
+ {
+  "id": "x04",
+  "category": "cross_doc",
+  "docs": [
+   "fsu_pocket_fact_book_2023_24.pdf",
+   "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx"
+  ],
+  "question": "Florida State's fact book gives doctorate, J.D. and M.D. degrees awarded in 2021-22. What share of all doctor's degrees conferred nationally that year (per NCES) does their total represent?",
+  "reference": "FSU awarded 443 doctorates, 216 J.D. and 119 M.D. degrees in 2021-22: 443 + 216 + 119 = 778 of 203,884, about 0.38% of national doctor's degrees.",
+  "facts": [
+   {
+    "id": "f",
+    "text": "FSU total 778",
+    "any": [
+     "\\b778\\b"
+    ]
+   },
+   {
+    "id": "p",
+    "text": "about 0.38%",
+    "any": [
+     "0\\.38"
+    ]
+   }
+  ],
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 4.43,
+  "gen_calls": 1
+ },
+ {
+  "id": "x08",
+  "category": "cross_doc",
+  "docs": [
+   "nasa_giss_gistemp_global_monthly_anomalies.csv",
+   "noaa_ncei_global_land_ocean_temperature_departures.csv"
+  ],
+  "question": "For January 2016, which dataset reported the larger anomaly, NASA GISTEMP or NOAA, and by how much?",
+  "reference": "GISTEMP reports 1.18 for January 2016 and NOAA 1.16, so GISTEMP is larger by 0.02: GISTEMP 1.18 versus NOAA 1.16, a difference of 0.02.",
+  "facts": [
+   {
+    "id": "g",
+    "text": "GISTEMP 1.18",
+    "any": [
+     "1\\.18"
+    ]
+   },
+   {
+    "id": "n",
+    "text": "NOAA 1.16",
+    "any": [
+     "1\\.16"
+    ]
+   },
+   {
+    "id": "d",
+    "text": "difference 0.02",
+    "any": [
+     "0\\.02"
+    ]
+   }
+  ],
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 2.89,
+  "gen_calls": 1
+ },
+ {
+  "id": "x17",
+  "category": "cross_doc",
+  "docs": [
+   "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+   "fed_g19_consumer_credit.pdf"
+  ],
+  "question": "The federal deficit for fiscal 2024 was what percentage of total consumer credit outstanding at the end of 2024 reported by the Federal Reserve?",
+  "reference": "The fiscal 2024 deficit is $1,832,816 million (1,832.816 billion) and consumer credit outstanding in 2024 is $4,947.2 billion: 1,832.816 billion is 37.0% of 4,947.2 billion.",
+  "facts": [
+   {
+    "id": "d",
+    "text": "deficit 1,832,816 million",
+    "any": [
+     "1832816|1832\\.8"
+    ]
+   },
+   {
+    "id": "c",
+    "text": "credit 4,947.2 billion",
+    "any": [
+     "4947\\.2"
+    ]
+   },
+   {
+    "id": "p",
+    "text": "about 37%",
+    "any": [
+     "\\b37(\\.\\d+)?\\s*(%|percent)"
+    ]
+   }
+  ],
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 2.76,
+  "gen_calls": 1
+ },
+ {
+  "id": "x16",
+  "category": "cross_doc",
+  "docs": [
+   "census_state_local_govt_finances_2022.xlsx",
+   "treasury_monthly_treasury_statement_fy2024_sep.pdf"
+  ],
+  "question": "How many times larger is total state and local education spending in the Census government finances table than the Department of Education's federal outlays for fiscal 2024 in the Monthly Treasury Statement?",
+  "reference": "State and local education direct expenditure is $1,264,379,072 thousand and Education Department outlays are $268,353 million: 1,264,379,072 thousand versus 268,353 million, about 4.7 times as large.",
+  "facts": [
+   {
+    "id": "a",
+    "text": "1,264,379,072 thousand",
+    "any": [
+     "1264379072|1\\.26 trillion|1,264\\.4 billion|1264\\.4"
+    ]
+   },
+   {
+    "id": "b",
+    "text": "268,353 million",
+    "any": [
+     "268353|268\\.4 billion"
+    ]
+   },
+   {
+    "id": "r",
+    "text": "about 4.7 times",
+    "any": [
+     "4\\.7"
+    ]
+   }
+  ],
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 6.55,
+  "gen_calls": 1
+ },
+ {
+  "id": "x12",
+  "category": "cross_doc",
+  "docs": [
+   "irs_soi_table_1_1_agi_2023.xlsx",
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+  ],
+  "question": "The IRS table of 2023 returns gives the average adjusted gross income across all returns. How many times larger is it than the 2024 standard deduction for unmarried individuals?",
+  "reference": "Average AGI for all returns is $95,179 and the 2024 standard deduction for unmarried individuals is $14,600: 95,179 / 14,600 = 6.5 times.",
+  "facts": [
+   {
+    "id": "a",
+    "text": "95,179",
+    "any": [
+     "95179"
+    ]
+   },
+   {
+    "id": "s",
+    "text": "14,600",
+    "any": [
+     "14600"
+    ]
+   },
+   {
+    "id": "r",
+    "text": "about 6.5 times",
+    "any": [
+     "6\\.5"
+    ]
+   }
+  ],
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 4.08,
+  "gen_calls": 1
+ },
+ {
+  "id": "x07",
+  "category": "cross_doc",
+  "docs": [
+   "nasa_giss_gistemp_global_monthly_anomalies.csv",
+   "noaa_ncei_global_land_ocean_temperature_departures.csv"
+  ],
+  "question": "In 2023, which month had the highest anomaly in the NASA GISTEMP data and which in the NOAA data, and do the two sources agree?",
+  "reference": "GISTEMP's highest 2023 month is September at 1.48; NOAA's highest is 1.40, reached in both September and November (a tie). GISTEMP peak Sep 1.48; NOAA peak 1.40 in both September and November, so both place a peak in September, but NOAA ties it with November.",
+  "facts": [
+   {
+    "id": "g",
+    "text": "GISTEMP September 1.48",
+    "any": [
+     "1\\.48"
+    ]
+   },
+   {
+    "id": "n",
+    "text": "NOAA 1.40/1.4",
+    "any": [
+     "1\\.4\\b|1\\.40"
+    ]
+   },
+   {
+    "id": "t",
+    "text": "NOAA tie Sept and Nov",
+    "any": [
+     "tie|tied|both|november|\\bnov\\b"
+    ]
+   }
+  ],
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "cited_docs": [],
+  "citation_text": [],
+  "seconds": 0.91,
+  "gen_calls": 1
+ }
+]

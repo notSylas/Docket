@@ -56,8 +56,8 @@ def main():
     ap.add_argument("lib"); ap.add_argument("out"); ap.add_argument("--cap", type=int, default=45)
     ap.add_argument("--ids", default=""); ap.add_argument("--timeout", type=int, default=300)
     a = ap.parse_args()
-    import devsetup
     import harness as eh
+    import devsetup
     spec = {q["id"]: q for q in json.loads((REPO / "evals" / "dqc1" / "spec.json").read_text())["questions"]}
     sel = json.loads((HERE / "selection_diag.json").read_text())
     ids = a.ids.split(",") if a.ids else [i for c in sel["chosen"].values() for i in c]

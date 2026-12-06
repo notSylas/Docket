@@ -1,0 +1,302 @@
+[
+ {
+  "id": "f09",
+  "category": "followup",
+  "correct": null,
+  "evidence_supported": null,
+  "false_refusal": false,
+  "confident_wrong": false,
+  "failure_stage_guess": "none",
+  "note": "not_run"
+ },
+ {
+  "id": "f08",
+  "category": "followup",
+  "correct": null,
+  "evidence_supported": null,
+  "false_refusal": false,
+  "confident_wrong": false,
+  "failure_stage_guess": "none",
+  "note": "not_run"
+ },
+ {
+  "id": "f03",
+  "category": "followup",
+  "correct": null,
+  "evidence_supported": null,
+  "false_refusal": false,
+  "confident_wrong": false,
+  "failure_stage_guess": "none",
+  "note": "not_run"
+ },
+ {
+  "id": "m05",
+  "category": "mixed",
+  "correct": true,
+  "evidence_supported": true,
+  "false_refusal": false,
+  "confident_wrong": false,
+  "failure_stage_guess": "none",
+  "note": "1,966 matches reference"
+ },
+ {
+  "id": "m04",
+  "category": "mixed",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "retrieval",
+  "note": "Abstained; reference gives 64,430 vs 57,310, 7,120, 11,950"
+ },
+ {
+  "id": "m10",
+  "category": "mixed",
+  "correct": false,
+  "evidence_supported": true,
+  "false_refusal": false,
+  "confident_wrong": false,
+  "failure_stage_guess": "model_reading",
+  "note": "Components and 525,607 right; total 11,330,949 not stated; donor-specified point right"
+ },
+ {
+  "id": "p05",
+  "category": "pdf_table",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "planner/table_path",
+  "note": "Planner refused; 76.0 and 2.2 available"
+ },
+ {
+  "id": "p11",
+  "category": "pdf_table",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "planner/table_path",
+  "note": "Planner mismatch on GS-13; table answers it"
+ },
+ {
+  "id": "p08",
+  "category": "pdf_table",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "planner/table_path",
+  "note": "Unsupported-operation refusal; Table 4 answers"
+ },
+ {
+  "id": "p16",
+  "category": "pdf_table",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "planner/table_path",
+  "note": "Plan rejected period token; statement of activities answers"
+ },
+ {
+  "id": "p07",
+  "category": "pdf_table",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "retrieval",
+  "note": "Abstained; Table 1 gives figures and surplus"
+ },
+ {
+  "id": "p15",
+  "category": "pdf_table",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": false,
+  "confident_wrong": false,
+  "failure_stage_guess": "other",
+  "note": "Empty answer returned; no facts given"
+ },
+ {
+  "id": "s12",
+  "category": "spreadsheet_csv",
+  "correct": true,
+  "evidence_supported": true,
+  "false_refusal": false,
+  "confident_wrong": false,
+  "failure_stage_guess": "none",
+  "note": "328 and dagger for 1970 correct"
+ },
+ {
+  "id": "s05",
+  "category": "spreadsheet_csv",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "planner/table_path",
+  "note": "Unsupported calc refusal; data present"
+ },
+ {
+  "id": "s16",
+  "category": "spreadsheet_csv",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "planner/table_path",
+  "note": "Unsupported-operation refusal; data present"
+ },
+ {
+  "id": "s09",
+  "category": "spreadsheet_csv",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "planner/table_path",
+  "note": "Plan rejected period 2026; 116.2 and NA available"
+ },
+ {
+  "id": "s13",
+  "category": "spreadsheet_csv",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "planner/table_path",
+  "note": "Filter mismatch refusal; weights available"
+ },
+ {
+  "id": "s07",
+  "category": "spreadsheet_csv",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "parsing",
+  "note": "Header-unreliable refusal; reference 21 and 30 exist"
+ },
+ {
+  "id": "u06",
+  "category": "unstructured",
+  "correct": true,
+  "evidence_supported": true,
+  "false_refusal": false,
+  "confident_wrong": false,
+  "failure_stage_guess": "none",
+  "note": "Not cumulative, $75 cap: matches"
+ },
+ {
+  "id": "u18",
+  "category": "unstructured",
+  "correct": true,
+  "evidence_supported": true,
+  "false_refusal": false,
+  "confident_wrong": false,
+  "failure_stage_guess": "none",
+  "note": "30 days, mailed and hand-delivered, 10 days: matches"
+ },
+ {
+  "id": "u01",
+  "category": "unstructured",
+  "correct": true,
+  "evidence_supported": true,
+  "false_refusal": false,
+  "confident_wrong": false,
+  "failure_stage_guess": "none",
+  "note": "259,190 and 299,190 correct"
+ },
+ {
+  "id": "u02",
+  "category": "unstructured",
+  "correct": true,
+  "evidence_supported": true,
+  "false_refusal": false,
+  "confident_wrong": false,
+  "failure_stage_guess": "none",
+  "note": "Calendar-year for 2.43, taxable years general rule: correct"
+ },
+ {
+  "id": "u07",
+  "category": "unstructured",
+  "correct": true,
+  "evidence_supported": true,
+  "false_refusal": false,
+  "confident_wrong": false,
+  "failure_stage_guess": "none",
+  "note": "30/15 days and four notice items correct"
+ },
+ {
+  "id": "u20",
+  "category": "unstructured",
+  "correct": true,
+  "evidence_supported": true,
+  "false_refusal": false,
+  "confident_wrong": false,
+  "failure_stage_guess": "none",
+  "note": "87 kt, 400 ft with structure exception, 3 miles correct"
+ },
+ {
+  "id": "x04",
+  "category": "cross_doc",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "planner/table_path",
+  "note": "Unsupported-operation refusal; both docs answer"
+ },
+ {
+  "id": "x08",
+  "category": "cross_doc",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "planner/table_path",
+  "note": "Refused; 1.18 vs 1.16 available"
+ },
+ {
+  "id": "x17",
+  "category": "cross_doc",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "planner/table_path",
+  "note": "Refused; deficit and credit figures exist"
+ },
+ {
+  "id": "x16",
+  "category": "cross_doc",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "planner/table_path",
+  "note": "Refused; both figures exist"
+ },
+ {
+  "id": "x12",
+  "category": "cross_doc",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "planner/table_path",
+  "note": "Refused; both values exist"
+ },
+ {
+  "id": "x07",
+  "category": "cross_doc",
+  "correct": false,
+  "evidence_supported": null,
+  "false_refusal": true,
+  "confident_wrong": false,
+  "failure_stage_guess": "planner/table_path",
+  "note": "Refused; monthly data exists"
+ }
+]
