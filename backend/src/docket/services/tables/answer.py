@@ -129,6 +129,8 @@ def render_limitation(refusal: Refusal, document: str | None) -> str:
 _ALTERNATIVES_HEAD = {
     "source_categories": "The question can be read more than one way. Each reading below is supported by the table and is "
                          "reported separately; nothing is combined and none is chosen for you.",
+    "source_rows": "The question names a line that appears more than once in the table, under different headings. Each "
+                   "occurrence is reported separately with the heading it sits under; none is chosen for you.",
     "source_versions": "More than one document answers this, and the question does not say which. Each document's own "
                        "answer is reported separately; the figures are not combined or reconciled.",
 }

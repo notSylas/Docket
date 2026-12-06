@@ -273,7 +273,9 @@ MULTI_DOCUMENT_NOTE = (
 SOURCE_CONFLICT_NOTE = (
     "The passages above come from more than one document. If different documents state different values for the same "
     "fact (for example an earlier and a later edition), give each value with its own document's citation and say that the "
-    "documents differ; do not choose one, average them or merge them. Where only one document answers, answer from it.\n\n"
+    "documents differ; do not choose one, average them or merge them, and never write a range such as \"X to Y\" "
+    "across documents. If one document itself shows a value changed to another, say which is the earlier and which the later "
+    "figure only as that document states it. Where only one document answers, answer from it.\n\n"
 )
 
 _ABSENCE = re.compile(

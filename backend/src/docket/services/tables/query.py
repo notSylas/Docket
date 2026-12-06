@@ -33,8 +33,8 @@ from docket.services.tables.engine import TableEngine
 from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import Aggregate, Count, Lookup, Pairwise, Select, parse_plan, plan_filters
 from docket.services.tables.question import (
-    _column_values, _grounded, _words, _amounts, check_only_table, check_plan, check_result, fold, normalize_plan)
-from docket.services.tables.units import cell_text, is_label_column, parse_amount
+    _column_values, _forms, _grounded, _words, _amounts, check_only_table, check_plan, check_result, fold, normalize_plan)
+from docket.services.tables.units import cell_text, describe_row, is_label_column, parse_amount
 
 logger = logging.getLogger(__name__)
 
@@ -212,6 +212,8 @@ class _AlternativesMixin:
     def _alternatives_for(self, question, refusal, plan, chosen, records, allowed, name_hints):
         if refusal.code == "ambiguous_table" and getattr(refusal, "rival_tables", None):
             return self._version_alternatives(question, plan, chosen, refusal.rival_tables, allowed, records)
+        if refusal.code == "ambiguous_row" and isinstance(plan, Lookup) and 2 <= len(refusal.details.get("row_ids") or []) <= _MAX_ALTERNATIVES:
+            return self._row_alternatives(question, plan, chosen, refusal.details["row_ids"], allowed, records)
         if refusal.code == "plan_mismatch" and refusal.details.get("ungrounded"):
             return self._category_alternatives(question, refusal, plan, chosen, allowed, records)
         return None
@@ -236,6 +238,27 @@ class _AlternativesMixin:
         results.sort(key=lambda item: item[0])
         return "source_versions", results
 
+    def _row_alternatives(self, question, plan, chosen, row_ids, allowed, records):
+        """The named label is on several rows (the same line under different section headings): each stored row is one
+        reading, named by the heading path the file itself gives it; the rows are bound by identity, not guessed."""
+        version_id, record, table = chosen
+        rows = {r["id"]: r for r in table["rows"]}
+        results, labels = [], []
+        for row_id in row_ids:
+            row = rows.get(row_id)
+            if row is None:
+                return None
+            where = " / ".join(x for x in [*((row.get("context") or {}).get("path") or []),
+                                           *[cell_text(c).strip() for c in row["cells"][:1]]] if x)
+            where = f"{where} ({describe_row(row)})"
+            bound = [f.model_copy(update={"row_ids": [row_id]}) if i == 0 else f for i, f in enumerate(plan.filters)]
+            results.append((where, self._run_plan(plan.model_copy(update={"filters": bound}), question, version_id, record,
+                                                  table, allowed, records)))
+            labels.append(where)
+        if len(set(labels)) != len(labels):
+            return None  # the rows cannot be told apart by anything the file states
+        return "source_rows", results
+
     def _category_alternatives(self, question, refusal, plan, chosen, allowed, records):
         column, text, op = refusal.details["ungrounded"]
         if op != "eq" or isinstance(plan, Pairwise) or fold(column) in _output_columns(plan):
@@ -247,6 +270,9 @@ class _AlternativesMixin:
         asked, asked_words, amounts = fold(question), _words(question), _amounts(question)
         if any(_grounded(v, asked, asked_words, amounts) for v in values):
             return None  # the question names one of this column's values: choosing another is the planner's mistake
+        named_by_file = {w for w in _words(record["identity"]["file_name"].rsplit(".", 1)[0].replace("_", " ")) + _words(table.get("sheet") or "")}
+        if any(_forms(w) & _forms(x) for w in asked_words if len(w) >= 4 and not _forms(w) & named_by_file for x in _words(text)):
+            return None  # the question already names part of the planner's pick (a partial or misspelt name): not a free choice
         derived = frozenset({fold(column)})
         results = []
         for value in values:

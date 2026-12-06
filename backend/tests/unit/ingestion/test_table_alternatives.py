@@ -20,6 +20,7 @@ from docket.services.tables.question import check_plan
 
 STAFF_BLANK = [["job_title", "department", "salary"], ["LIEUTENANT", "FIRE", "150000"], ["LIEUTENANT", "FIRE", ""],
                ["LIEUTENANT", "POLICE", "165000"]]
+STAFF2 = [["job_title", "department", "salary"], ["LIEUTENANT", "NORTH POLICE", "1"], ["LIEUTENANT", "SOUTH POLICE", "2"], ["LIEUTENANT", "FIRE", "3"]]
 STAFF = [["job_title", "department", "salary"],
          ["LIEUTENANT", "FIRE", "150000"], ["LIEUTENANT", "FIRE", "152000"],
          ["LIEUTENANT", "POLICE", "165000"], ["LIEUTENANT", "POLICE", "170000"],
@@ -31,6 +32,8 @@ STATUS = [["Filing Status", "Standard Deduction"],
           ["Single and Married Individuals Filing Separate Returns (§ 1(j)(2)(C))", "$14,600"],
           ["Married Individuals Filing Joint Returns and Surviving Spouses (§ 1(j)(2)(A))", "$29,200"],
           ["Heads of Households (§ 1(j)(2)(B))", "$21,900"]]
+DEBT = [["item", "year 2023", "year 2024"], ["Real estate", "", ""], ["Farm Credit System", "170", "182"], ["Nonreal estate", "", ""],
+        ["Farm Credit System", "70", "76"], ["Banks", "5", "6"]]
 GROUPED = [["Fee Description", "Notes", "Fee"], ["CONDITIONAL USE PERMIT", "", ""], ["NEW", "residential", "$6,406"],
            ["MAILBOX", "", ""], ["WALL", "", "$513"]]
 CITY = [["name", "department", "pay"]] + [[f"P{i}", f"DEPT {i}", str(1000 + i)] for i in range(70)]
@@ -48,7 +51,7 @@ class Canned:
 def lib(env: SimpleNamespace, monkeypatch):
     monkeypatch.setattr(env.pipeline, "_settings", Settings(structured_evidence=True))
     for name, rows in {"staff.csv": STAFF, "fees_2024.csv": FEES24, "fees_2025.csv": FEES25, "other.csv": OTHER,
-                       "status.csv": STATUS, "staff_blank.csv": STAFF_BLANK, "grouped.csv": GROUPED, "city.csv": CITY}.items():
+                       "status.csv": STATUS, "staff2.csv": STAFF2, "debt.csv": DEBT, "staff_blank.csv": STAFF_BLANK, "grouped.csv": GROUPED, "city.csv": CITY}.items():
         with open(env.folder / name, "w", newline="", encoding="utf-8") as out:
             csv.writer(out).writerows(rows)
     assert env.pipeline.run_ingestion_for_source(env.source.id).files_failed == 0
@@ -212,3 +215,22 @@ def test_the_planner_gets_the_multiple_readings_note_only_with_the_flag(lib):
     for flag in (False, True):
         TableQuery(lib.engine, Spy(avg("POLICE")), alternatives=flag).run(Q_AVG, allowed, chunks, [])
     assert "do not pick one" not in seen[0] and "do not pick one" in seen[1]
+
+
+def test_a_label_on_two_rows_is_reported_once_per_row_under_its_own_heading(lib):
+    reply = {"operation": "lookup", "table": "T1", "columns": ["year 2024"], "filters": [{"column": "item", "op": "eq", "value": "Farm Credit System"}]}
+    out = run(lib, "How much did the Farm Credit System hold in 2024?", reply, ["debt.csv"])
+    assert out.status == "answered", out.record.get("refusal")
+    assert out.record["outcome"] == "source_rows" and "182" in out.answer and "76" in out.answer
+    assert "258" not in out.answer  # never combined
+
+
+def test_a_label_on_two_rows_stays_refused_without_the_flag(lib):
+    reply = {"operation": "lookup", "table": "T1", "columns": ["year 2024"], "filters": [{"column": "item", "op": "eq", "value": "Farm Credit System"}]}
+    out = run(lib, "How much did the Farm Credit System hold in 2024?", reply, ["debt.csv"], alternatives=False)
+    assert out.status != "answered"
+
+
+def test_a_question_that_names_part_of_the_planners_pick_is_a_constraint_not_a_free_choice(lib):
+    out = run(lib, "What is the average salary of a LIEUTENANT in the police unit?", avg("NORTH POLICE"), ["staff2.csv"])
+    assert "outcome" not in out.record and out.status != "answered"
