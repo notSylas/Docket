@@ -1,0 +1,303 @@
+{
+ "implementation_commit": "c404fc3",
+ "generative_calls": 34,
+ "grades": [
+  {
+   "id": "m05",
+   "gen_calls": 2,
+   "seconds": 32.22,
+   "verdict": "correct",
+   "false_refusal": false,
+   "correct": true,
+   "confident_wrong": false,
+   "note": "text path; every required fact present and cited from the right document (reworded vs the previous run)",
+   "previous": "correct"
+  },
+  {
+   "id": "m04",
+   "gen_calls": 1,
+   "seconds": 8.66,
+   "verdict": "false_refusal",
+   "false_refusal": true,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "answer text identical to the previous run; verdict carried over",
+   "previous": "false_refusal"
+  },
+  {
+   "id": "m10",
+   "gen_calls": 1,
+   "seconds": 8.78,
+   "verdict": "false_refusal",
+   "false_refusal": true,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "refusal wording changed; still no figure",
+   "previous": "false_refusal"
+  },
+  {
+   "id": "p05",
+   "gen_calls": 1,
+   "seconds": 8.77,
+   "verdict": "false_refusal",
+   "false_refusal": true,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "answer text identical to the previous run; verdict carried over",
+   "previous": "false_refusal"
+  },
+  {
+   "id": "p15",
+   "gen_calls": 2,
+   "seconds": 68.96,
+   "verdict": "error",
+   "false_refusal": false,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "daemon timeout; no answer",
+   "previous": "false_refusal"
+  },
+  {
+   "id": "p11",
+   "gen_calls": 1,
+   "seconds": 17.12,
+   "verdict": "false_refusal",
+   "false_refusal": true,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "refusal: planner copied a cell value as a filter; the previous run answered correctly (regression from the source-bound presentation)",
+   "previous": "correct"
+  },
+  {
+   "id": "p08",
+   "gen_calls": 1,
+   "seconds": 11.73,
+   "verdict": "false_refusal",
+   "false_refusal": true,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "refusal wording changed; still no figure",
+   "previous": "false_refusal"
+  },
+  {
+   "id": "p16",
+   "gen_calls": 1,
+   "seconds": 8.87,
+   "verdict": "false_refusal",
+   "false_refusal": true,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "answer text identical to the previous run; verdict carried over",
+   "previous": "false_refusal"
+  },
+  {
+   "id": "p07",
+   "gen_calls": 1,
+   "seconds": 5.3,
+   "verdict": "partial",
+   "false_refusal": false,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "answer text identical to the previous run; verdict carried over",
+   "previous": "partial"
+  },
+  {
+   "id": "s12",
+   "gen_calls": 1,
+   "seconds": 6.06,
+   "verdict": "false_refusal",
+   "false_refusal": true,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "answer text identical to the previous run; verdict carried over",
+   "previous": "false_refusal"
+  },
+  {
+   "id": "s05",
+   "gen_calls": 1,
+   "seconds": 8.09,
+   "verdict": "correct",
+   "false_refusal": false,
+   "correct": true,
+   "confident_wrong": false,
+   "note": "difference 6,653 and 13.06% of the 2012 figure, both source-backed (previous run gave percentage parts); both calculations stated",
+   "previous": "correct"
+  },
+  {
+   "id": "s16",
+   "gen_calls": 1,
+   "seconds": 24.08,
+   "verdict": "false_refusal",
+   "false_refusal": true,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "refusal wording changed; still no figure",
+   "previous": "false_refusal"
+  },
+  {
+   "id": "s09",
+   "gen_calls": 1,
+   "seconds": 3.88,
+   "verdict": "false_refusal",
+   "false_refusal": true,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "answer text identical to the previous run; verdict carried over",
+   "previous": "false_refusal"
+  },
+  {
+   "id": "s13",
+   "gen_calls": 1,
+   "seconds": 15.73,
+   "verdict": "partial",
+   "false_refusal": false,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "two source figures shown separately, no combination claimed (unit safeguard); figure 313.7606 present",
+   "previous": "false_refusal"
+  },
+  {
+   "id": "s07",
+   "gen_calls": 1,
+   "seconds": 4.33,
+   "verdict": "correct",
+   "false_refusal": false,
+   "correct": true,
+   "confident_wrong": false,
+   "note": "answer text identical to the previous run; verdict carried over",
+   "previous": "correct"
+  },
+  {
+   "id": "u06",
+   "gen_calls": 2,
+   "seconds": 16.14,
+   "verdict": "correct",
+   "false_refusal": false,
+   "correct": true,
+   "confident_wrong": false,
+   "note": "text path; every required fact present and cited from the right document (reworded vs the previous run)",
+   "previous": "correct"
+  },
+  {
+   "id": "u18",
+   "gen_calls": 2,
+   "seconds": 22.78,
+   "verdict": "correct",
+   "false_refusal": false,
+   "correct": true,
+   "confident_wrong": false,
+   "note": "text path; every required fact present and cited from the right document (reworded vs the previous run)",
+   "previous": "correct"
+  },
+  {
+   "id": "u01",
+   "gen_calls": 2,
+   "seconds": 18.11,
+   "verdict": "correct",
+   "false_refusal": false,
+   "correct": true,
+   "confident_wrong": false,
+   "note": "answer text identical to the previous run; verdict carried over",
+   "previous": "correct"
+  },
+  {
+   "id": "u02",
+   "gen_calls": 2,
+   "seconds": 22.07,
+   "verdict": "correct",
+   "false_refusal": false,
+   "correct": true,
+   "confident_wrong": false,
+   "note": "text path; every required fact present and cited from the right document (reworded vs the previous run)",
+   "previous": "correct"
+  },
+  {
+   "id": "u07",
+   "gen_calls": 2,
+   "seconds": 22.74,
+   "verdict": "correct",
+   "false_refusal": false,
+   "correct": true,
+   "confident_wrong": false,
+   "note": "text path; every required fact present and cited from the right document (reworded vs the previous run)",
+   "previous": "correct"
+  },
+  {
+   "id": "u20",
+   "gen_calls": 1,
+   "seconds": 16.37,
+   "verdict": "correct",
+   "false_refusal": false,
+   "correct": true,
+   "confident_wrong": false,
+   "note": "text path; every required fact present and cited from the right document (reworded vs the previous run)",
+   "previous": "correct"
+  },
+  {
+   "id": "x04",
+   "gen_calls": 1,
+   "seconds": 9.21,
+   "verdict": "false_refusal",
+   "false_refusal": true,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "refusal wording changed; still no figure",
+   "previous": "false_refusal"
+  },
+  {
+   "id": "x08",
+   "gen_calls": 1,
+   "seconds": 8.36,
+   "verdict": "partial",
+   "false_refusal": false,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "answer text identical to the previous run; verdict carried over",
+   "previous": "partial"
+  },
+  {
+   "id": "x17",
+   "gen_calls": 1,
+   "seconds": 10.04,
+   "verdict": "false_refusal",
+   "false_refusal": true,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "answer text identical to the previous run; verdict carried over",
+   "previous": "false_refusal"
+  },
+  {
+   "id": "x16",
+   "gen_calls": 1,
+   "seconds": 8.15,
+   "verdict": "false_refusal",
+   "false_refusal": true,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "answer text identical to the previous run; verdict carried over",
+   "previous": "false_refusal"
+  },
+  {
+   "id": "x12",
+   "gen_calls": 1,
+   "seconds": 8.21,
+   "verdict": "false_refusal",
+   "false_refusal": true,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "refusal wording changed; still no figure",
+   "previous": "false_refusal"
+  },
+  {
+   "id": "x07",
+   "gen_calls": 1,
+   "seconds": 10.8,
+   "verdict": "false_refusal",
+   "false_refusal": true,
+   "correct": false,
+   "confident_wrong": false,
+   "note": "answer text identical to the previous run; verdict carried over",
+   "previous": "false_refusal"
+  }
+ ]
+}

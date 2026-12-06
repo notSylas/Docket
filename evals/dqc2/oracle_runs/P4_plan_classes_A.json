@@ -1,0 +1,427 @@
+[
+ {
+  "id": "m04",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "difference MFJ - other",
+  "difference_classes": [
+   "entity",
+   "measure"
+  ],
+  "differences": {
+   "measure": [
+    "['none', 'one', 'three or more', 'two'] instead of ['two']"
+   ],
+   "entity": [
+    "'item': ['completed phaseout amount (all other filing statuses)', 'completed phaseout amount (married filing jointly)', 'threshold phaseout amount (married filing jointly)'] instead of ['completed phaseout amount (all other filing statuses)', 'completed phaseout amount (married filing jointly)']"
+   ]
+  },
+  "validation": null,
+  "status": "limitation",
+  "refusal": "plan_mismatch",
+  "answered": false
+ },
+ {
+  "id": "m10",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "lookup payable",
+  "difference_classes": [
+   "table"
+  ],
+  "differences": {
+   "table": [
+    "tables ['st_67cc3b9961e89e6396fe7654'] instead of ['st_897781385ca6f4ba64ed0e1b']"
+   ]
+  },
+  "validation": null,
+  "status": "limitation",
+  "refusal": "plan_mismatch",
+  "answered": false
+ },
+ {
+  "id": "p05",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "difference oct - average",
+  "difference_classes": [
+   "measure"
+  ],
+  "differences": {
+   "measure": [
+    "['1972- 2025 ave.', '2026 oct. p'] instead of ['1972- 2025 ave.', 'oct. p']"
+   ]
+  },
+  "validation": null,
+  "status": "limitation",
+  "refusal": "plan_mismatch",
+  "answered": false
+ },
+ {
+  "id": "p07",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": true,
+  "closest_oracle_run": "lookup 3 columns",
+  "difference_classes": [],
+  "differences": {},
+  "validation": "accepted",
+  "status": "answered",
+  "refusal": null,
+  "answered": true
+ },
+ {
+  "id": "p08",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "lookup 3 columns",
+  "difference_classes": [
+   "composition",
+   "entity",
+   "table"
+  ],
+  "differences": {
+   "table": [
+    "tables ['st_5452700d8dc6b976a9d37120', 'st_b733f379eadca8f4279d3b11'] instead of ['st_b733f379eadca8f4279d3b11']"
+   ],
+   "composition": [
+    "2 table(s) used; the question needs 1"
+   ],
+   "entity": [
+    "'classification': ['individual income taxes'] instead of ['total -- individual income taxes']"
+   ]
+  },
+  "validation": null,
+  "status": "limitation",
+  "refusal": "missing_values",
+  "answered": false
+ },
+ {
+  "id": "p11",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": true,
+  "closest_oracle_run": "combine report [difference, within-grade]",
+  "difference_classes": [],
+  "differences": {},
+  "validation": null,
+  "status": "answered",
+  "refusal": null,
+  "answered": true
+ },
+ {
+  "id": "p15",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "filter four rows",
+  "difference_classes": [
+   "measure",
+   "row"
+  ],
+  "differences": {
+   "measure": [
+    "['2025', 'column 1'] instead of ['2025']"
+   ],
+   "row": [
+    "'column 1': path differs: ['cash flows from investing activities: / development and write offs of internal use software', 'cash flows from investing activities: / proceeds from sales and maturities of investments'] instead of ['development and write offs of internal use software', 'proceeds from sales and maturities of investments']"
+   ]
+  },
+  "validation": "refused",
+  "status": "limitation",
+  "refusal": "plan_mismatch",
+  "answered": false
+ },
+ {
+  "id": "p16",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "lookup 3 columns",
+  "difference_classes": [
+   "entity"
+  ],
+  "differences": {
+   "entity": [
+    "'column 1': ['revenue and support: / net assets released from restrictions', 'revenue and support: / total revenue and support'] instead of ['total revenue and support']"
+   ]
+  },
+  "validation": null,
+  "status": "limitation",
+  "refusal": "plan_mismatch",
+  "answered": false
+ },
+ {
+  "id": "s05",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "combine difference [2022, 2012]",
+  "difference_classes": [
+   "operation"
+  ],
+  "differences": {
+   "operation": [
+    "calculation ['difference', 'percent_of'] instead of ['difference']"
+   ]
+  },
+  "validation": null,
+  "status": "answered",
+  "refusal": null,
+  "answered": true
+ },
+ {
+  "id": "s07",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "lookup 2012 and 2019 (section + line)",
+  "difference_classes": [
+   "row"
+  ],
+  "differences": {
+   "row": [
+    "'field and 2018 carnegie classification': path differs: ['all doctorate recipients / mathematics and computer sciences / other universities'] instead of ['mathematics and computer sciences / other universities']"
+   ]
+  },
+  "validation": null,
+  "status": "answered",
+  "refusal": null,
+  "answered": true
+ },
+ {
+  "id": "s09",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "lookup 2025, 2026F (section + line)",
+  "difference_classes": [
+   "entity"
+  ],
+  "differences": {
+   "entity": [
+    "'column a': ['total farm debt 8/ / real estate / commercial banks'] instead of ['commercial banks', 'real estate']"
+   ]
+  },
+  "validation": null,
+  "status": "limitation",
+  "refusal": "missing_values",
+  "answered": false
+ },
+ {
+  "id": "s12",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": true,
+  "closest_oracle_run": "lookup 1970 and 2000",
+  "difference_classes": [],
+  "differences": {},
+  "validation": null,
+  "status": "limitation",
+  "refusal": "malformed_values",
+  "answered": false
+ },
+ {
+  "id": "s13",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "combine difference [CPIH Table 2, CPI Table 14]",
+  "difference_classes": [
+   "filter",
+   "measure"
+  ],
+  "differences": {
+   "measure": [
+    "['weights'] instead of ['housing, water, electricity, gas & other fuels']",
+    "['weights'] instead of ['housing, water, electricity, gas & other fuels']"
+   ],
+   "filter": [
+    "extra filter on 'housing, water, electricity, gas & other fuels'",
+    "missing filter on 'column a'",
+    "extra filter on 'housing, water, electricity, gas & other fuels'",
+    "missing filter on 'column a'"
+   ]
+  },
+  "validation": null,
+  "status": "limitation",
+  "refusal": "plan_mismatch",
+  "answered": false
+ },
+ {
+  "id": "s16",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "filter both years",
+  "difference_classes": [
+   "filter",
+   "measure",
+   "operation"
+  ],
+  "differences": {
+   "operation": [
+    "calculation ['difference', 'sum'] instead of []"
+   ],
+   "measure": [
+    "['aadr', 'deaths'] instead of ['aadr', 'deaths', 'year']"
+   ],
+   "filter": [
+    "missing filter on 'state'"
+   ]
+  },
+  "validation": null,
+  "status": "limitation",
+  "refusal": "unsupported",
+  "answered": false
+ },
+ {
+  "id": "x04",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "combine percent_of [row_sum D+JD+MD, national total]",
+  "difference_classes": [
+   "entity",
+   "filter",
+   "operation"
+  ],
+  "differences": {
+   "operation": [
+    "calculation ['percent_of'] instead of ['percent_of', 'row_sum']"
+   ],
+   "entity": [
+    "'field of study': [\"doctor's degrees\\\\6\\\\\"] instead of ['total']"
+   ],
+   "filter": [
+    "extra filter on '2021-22'",
+    "extra filter on 'd'"
+   ]
+  },
+  "validation": null,
+  "status": "limitation",
+  "refusal": "no_matching_row",
+  "answered": false
+ },
+ {
+  "id": "x07",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "combine compare [NASA row_max, NOAA max]",
+  "difference_classes": [
+   "entity",
+   "measure",
+   "operation"
+  ],
+  "differences": {
+   "operation": [
+    "calculation ['compare'] instead of ['compare', 'max', 'row_max']"
+   ],
+   "measure": [
+    "['djf', 'jja', 'mam', 'son'] instead of ['apr', 'aug', 'dec', 'feb', 'jan', 'jul', 'jun', 'mar', 'may', 'nov', 'oct', 'sep']"
+   ],
+   "entity": [
+    "'date': ['202301', '202302', '202303'] instead of ['202301', '202302', '202303']"
+   ]
+  },
+  "validation": null,
+  "status": "limitation",
+  "refusal": "plan_mismatch",
+  "answered": false
+ },
+ {
+  "id": "x08",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "combine compare [NASA, NOAA]",
+  "difference_classes": [
+   "filter"
+  ],
+  "differences": {
+   "filter": [
+    "extra filter on 'jan'"
+   ]
+  },
+  "validation": null,
+  "status": "answered",
+  "refusal": null,
+  "answered": true
+ },
+ {
+  "id": "x12",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "combine ratio [avg AGI, standard deduction]",
+  "difference_classes": [
+   "filter"
+  ],
+  "differences": {
+   "filter": [
+    "extra filter on 'size of adjusted gross income / all returns'",
+    "missing filter on 'size and accumulated size of adjusted gross income'"
+   ]
+  },
+  "validation": null,
+  "status": "limitation",
+  "refusal": "unknown_column",
+  "answered": false
+ },
+ {
+  "id": "x16",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "combine ratio [census education via path value, DoEd outlays]",
+  "difference_classes": [
+   "composition",
+   "operation",
+   "table"
+  ],
+  "differences": {
+   "operation": [
+    "calculation ['compare'] instead of ['ratio']"
+   ],
+   "table": [
+    "tables ['st_bb2224b9ccde7118a6cf719e'] instead of ['st_5488b0494918a82a909de280', 'st_babedab67b38a0a6d40217f8']"
+   ],
+   "composition": [
+    "1 table(s) used; the question needs 2"
+   ]
+  },
+  "validation": "refused",
+  "status": "limitation",
+  "refusal": "plan_mismatch",
+  "answered": false
+ },
+ {
+  "id": "x17",
+  "variant": "A",
+  "offered_required": null,
+  "matches_oracle": false,
+  "closest_oracle_run": "combine percent_of [deficit FY2024 section + Year-to-Date, consumer credit]",
+  "difference_classes": [
+   "filter",
+   "table"
+  ],
+  "differences": {
+   "table": [
+    "tables ['st_33614609bc36433f7189398e', 'st_884cf6fa066a7eac1b96dd79'] instead of ['st_2bbb17f1d6484932976eb4cb', 'st_33614609bc36433f7189398e']"
+   ],
+   "filter": [
+    "missing filter on 'column 1'",
+    "extra filter on 'total outstanding'"
+   ]
+  },
+  "validation": null,
+  "status": "limitation",
+  "refusal": "plan_mismatch",
+  "answered": false
+ }
+]
