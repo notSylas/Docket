@@ -651,3 +651,137 @@ def test_heading_recovery_off_keeps_the_old_reading_of_a_titled_csv(tmp_path):
     from docket.infra.parsing.text_family import csv_header_record
     assert csv_header_record([["Title"], ["a", "b", "c"], ["1", "2", "3"]]) == 0
     assert _settings.heading_recovery is False
+
+
+# -- gapped heading bands and stated year parents (heading_recovery) ---------------------------------------------
+
+
+def _gapped(path, *, gap=True, merged_group=False):
+    """Title in B3; group labels on row 5; a blank row (gap); the leaf phrases on rows 7-8 ("Index" / "(2015=100)",
+    "Percent" / "change") with a split phrase "NOT accredited" / "official statistics" stacked on rows 5-6 in column E;
+    series codes on row 10 after another blank row; data from row 11 (labels in B)."""
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet["A1"] = "Back to Contents"
+    sheet["A3"], sheet["B3"] = "Table 1", "Indices"
+    sheet["C5"], sheet["E5"], sheet["E6"] = "Group A", "RPI", "NOT accredited"
+    sheet["E7" if not gap else "E8"] = "official statistics"
+    sheet["C7"], sheet["C8"] = "Index", "(2015=100)"
+    sheet["D7"], sheet["D8"] = "Percent", "change"
+    for col, code in zip("CDE", ["X1", "X2", "X3"]):
+        sheet[f"{col}10"] = code
+    if merged_group:
+        sheet["C5"] = None
+        sheet["C5"] = "Group A"
+        sheet.merge_cells("C5:D5")
+    months = ["Oct 2023", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct 2024"]
+    rows = [(m, 1.0 + i, 2.0 + i, 3.0 + i) for i, m in enumerate(months)]
+    for n, row in enumerate(rows, 11):
+        for col, value in zip("BCDE", row):
+            sheet[f"{col}{n}"] = value
+    sheet["B25"] = "Source: somewhere"
+    book.save(path)
+    return path
+
+
+def test_gapped_heading_band_joins_stacked_phrases_and_stops_at_blank_rows(tmp_path):
+    (table,) = _extract(_gapped(tmp_path / "g.xlsx"))
+    by_letter = {c["letter"]: c for c in table["columns"]}
+    assert by_letter["C"]["header_path"] == ["Group A", "Index (2015=100)", "X1"]
+    assert by_letter["D"]["header_path"] == ["Percent change", "X2"]  # nothing is spread from C over D: no merge states it
+    # the stacked fragments rows 5-6 are one phrase, the blank cell on row 7 ends it, "official statistics" on row 8 is a new level
+    assert by_letter["E"]["header_path"] == ["RPI NOT accredited", "official statistics", "X3"]
+    assert by_letter["E"]["header_provenance"]["levels"][0] == ["E5", "E6"]
+    assert by_letter["C"]["header_provenance"]["cells"] == ["C5", "C7", "C8", "C10"]
+    assert by_letter["B"]["header_path"] == [] and table["header_basis"] == "sheet_header_band"
+    assert table["notes_below"] and "Source" in table["notes_below"][0]["text"]
+    assert [r["cells"][0]["value"] for r in table["rows"]][:2] == ["Oct 2023", "Nov"]  # original values untouched
+
+
+def test_gapped_heading_band_joins_directly_adjacent_rows(tmp_path):
+    (table,) = _extract(_gapped(tmp_path / "g.xlsx", gap=False))
+    (e,) = [c for c in table["columns"] if c["letter"] == "E"]
+    assert e["header_path"] == ["RPI NOT accredited official statistics", "X3"]
+
+
+def test_gapped_heading_band_merged_group_spans_its_columns(tmp_path):
+    (table,) = _extract(_gapped(tmp_path / "g.xlsx", merged_group=True))
+    by_letter = {c["letter"]: c for c in table["columns"]}
+    assert by_letter["D"]["header_path"] == ["Group A", "Percent change", "X2"]
+    assert by_letter["D"]["header_provenance"]["levels"][0] == ["C5"]
+
+
+def test_gapped_headings_pass_the_structure_check(tmp_path):
+    (table,) = _extract(_gapped(tmp_path / "g.xlsx"))
+    record = {"kind": "workbook"}
+    assert structure_problem(record, {**table, "rows": [{"locator": r["locator"]} for r in table["rows"]],
+                                     "columns": table["columns"]}) is None
+
+
+def test_month_labels_take_a_year_only_when_stated_years_confirm_the_count(tmp_path):
+    (table,) = _extract(_gapped(tmp_path / "g.xlsx"))
+    ctx = {r["cells"][0]["value"] + str(r["locator"]["row"]): r.get("context") for r in table["rows"]}
+    assert ctx["Oct 202311"]["path"] == ["2023"] and ctx["Oct 202311"]["basis"] == "month_label_states_year"
+    assert ctx["Nov12"]["path"] == ["2023"] and ctx["Nov12"]["basis"] == "month_sequence_between_stated_years"
+    assert ctx["Jan14"]["path"] == ["2024"] and ctx["Jan14"]["cells"] == ["B11", "B23"]
+
+
+def test_month_labels_stay_without_a_year_when_the_count_does_not_add_up(tmp_path):
+    path = _gapped(tmp_path / "g.xlsx")
+    book = openpyxl.load_workbook(path)
+    book.active["B23"] = "Oct 2025"  # twelve rows after Oct 2023 cannot be Oct 2025
+    book.save(path)
+    (table,) = _extract(path)
+    assert [r.get("context", {}).get("basis") for r in table["rows"]][::12][:2] == ["month_label_states_year", "month_label_states_year"]
+    assert [r.get("context") for r in table["rows"][1:12]] == [None] * 11
+
+
+def test_month_labels_before_first_or_after_last_stated_year_get_none(tmp_path):
+    path = _gapped(tmp_path / "g.xlsx")
+    book = openpyxl.load_workbook(path)
+    sheet = book.active
+    sheet["B11"], sheet["B23"] = "Sep", "Sep"  # no stated year at all
+    book.save(path)
+    (table,) = _extract(path)
+    assert all("context" not in r for r in table["rows"])
+
+
+def _year_merged(path, merge=True):
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet["A1"], sheet["B1"], sheet["C1"] = "Year", "Month", "Value"
+    sheet["A2"] = 2024
+    sheet["A5"] = 2025
+    if merge:
+        sheet.merge_cells("A2:A4")
+        sheet.merge_cells("A5:A7")
+    for n, month in enumerate(["Jan", "Feb", "Mar", "Jan", "Feb", "Mar"], 2):
+        sheet[f"B{n}"], sheet[f"C{n}"] = month, float(n)
+    book.save(path)
+    return path
+
+
+def test_year_in_merged_cell_is_the_parent_of_the_rows_it_spans_but_an_empty_cell_is_not_filled(tmp_path):
+    (merged,) = _extract(_year_merged(tmp_path / "m.xlsx"))
+    contexts = [r.get("context", {}).get("path") for r in merged["rows"]]
+    assert contexts[1:3] == [["2024"], ["2024"]] and contexts[4:6] == [["2025"], ["2025"]]
+    (plain,) = _extract(_year_merged(tmp_path / "p.xlsx", merge=False))
+    assert all("context" not in r for r in plain["rows"])  # year only on some rows, empty cells stay empty
+    assert [c["value"] for c in plain["rows"][1]["cells"] if c["column"] == 0] == []  # A3 was never filled from A2
+
+
+def test_genuine_blank_data_cells_stay_blank_with_a_gapped_band(tmp_path):
+    path = _gapped(tmp_path / "g.xlsx")
+    book = openpyxl.load_workbook(path)
+    book.active["D12"] = None
+    book.save(path)
+    (table,) = _extract(path)
+    row = next(r for r in table["rows"] if r["locator"]["row"] == 12)
+    assert all(c["column"] != 3 or c["value"] is None for c in row["cells"])  # D12 is still empty, not filled from D11
+
+
+def test_off_gapped_band_and_year_context_by_default(tmp_path):
+    assert _settings.heading_recovery is False
+    (table,) = _extract(_gapped(tmp_path / "g.xlsx"))
+    assert table["header_basis"] == "first_non_empty_row"
+    assert all("context" not in r for r in table["rows"])

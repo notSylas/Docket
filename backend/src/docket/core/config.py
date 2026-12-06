@@ -115,6 +115,8 @@ class Settings(BaseSettings):
     # brings in the table-row chunks of the unit whose caption-only chunk was retrieved, when the question names that
     # table (at most 3 per caption, same version, ids unchanged).
     pdf_table_caption_context: bool = True
+    # A retrieved statement/table heading-only chunk brings in the next table body chunk(s) of its unit (<=2 per heading, <=4 total).
+    table_heading_body_expansion: bool = False
     # Reuse the parsed units/chunks/vectors of an identical READY file
     # instead of parsing it again (DOCKET_REUSE_DUPLICATE_CONTENT=false disables).
     reuse_duplicate_content: bool = True
@@ -385,6 +387,9 @@ class Settings(BaseSettings):
     # DQC-2: read headings the file's own cells state when a title line (CSV), a metadata line, suffixed years ("2026F") or a
     # column-number row (workbooks) sits above them. Applies at ingestion: files already ingested need re-ingestion.
     heading_recovery: bool = False
+    # Text crossed out on a PDF page (a hairline through its middle, or a StrikeOut annotation) keeps its characters and
+    # gains "[crossed out on the page]" after it, so a struck figure is not read as current. Applies at ingestion.
+    pdf_format_marks: bool = False
     # DQC-2: when the passages come from more than one document, the answer prompt asks that differing values be reported
     # per document instead of choosing one (the text path's counterpart of `table_alternatives`).
     answer_source_conflict_note: bool = False

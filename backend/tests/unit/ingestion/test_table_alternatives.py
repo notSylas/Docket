@@ -21,6 +21,8 @@ from docket.services.tables.question import check_plan
 STAFF_BLANK = [["job_title", "department", "salary"], ["LIEUTENANT", "FIRE", "150000"], ["LIEUTENANT", "FIRE", ""],
                ["LIEUTENANT", "POLICE", "165000"]]
 STAFF2 = [["job_title", "department", "salary"], ["LIEUTENANT", "NORTH POLICE", "1"], ["LIEUTENANT", "SOUTH POLICE", "2"], ["LIEUTENANT", "FIRE", "3"]]
+STAFF_TOTAL = [["job_title", "department", "salary"], ["LIEUTENANT", "FIRE", "1"], ["LIEUTENANT", "POLICE", "2"], ["LIEUTENANT", "ALL DEPARTMENTS", "3"]]
+NASA = [["Year", "Jan", "J-D", "D-N", "DJF"], ["2022", ".9", ".89", ".86", ".8"], ["2023", ".87", "1.17", "1.12", ".88"]]
 STAFF = [["job_title", "department", "salary"],
          ["LIEUTENANT", "FIRE", "150000"], ["LIEUTENANT", "FIRE", "152000"],
          ["LIEUTENANT", "POLICE", "165000"], ["LIEUTENANT", "POLICE", "170000"],
@@ -51,7 +53,7 @@ class Canned:
 def lib(env: SimpleNamespace, monkeypatch):
     monkeypatch.setattr(env.pipeline, "_settings", Settings(structured_evidence=True))
     for name, rows in {"staff.csv": STAFF, "fees_2024.csv": FEES24, "fees_2025.csv": FEES25, "other.csv": OTHER,
-                       "status.csv": STATUS, "staff2.csv": STAFF2, "debt.csv": DEBT, "staff_blank.csv": STAFF_BLANK, "grouped.csv": GROUPED, "city.csv": CITY}.items():
+                       "status.csv": STATUS, "nasa.csv": NASA, "staff_total.csv": STAFF_TOTAL, "staff2.csv": STAFF2, "debt.csv": DEBT, "staff_blank.csv": STAFF_BLANK, "grouped.csv": GROUPED, "city.csv": CITY}.items():
         with open(env.folder / name, "w", newline="", encoding="utf-8") as out:
             csv.writer(out).writerows(rows)
     assert env.pipeline.run_ingestion_for_source(env.source.id).files_failed == 0
@@ -234,3 +236,41 @@ def test_a_label_on_two_rows_stays_refused_without_the_flag(lib):
 def test_a_question_that_names_part_of_the_planners_pick_is_a_constraint_not_a_free_choice(lib):
     out = run(lib, "What is the average salary of a LIEUTENANT in the police unit?", avg("NORTH POLICE"), ["staff2.csv"])
     assert "outcome" not in out.record and out.status != "answered"
+
+
+def test_a_total_line_among_the_values_is_not_a_parallel_category(lib):
+    out = run(lib, Q_AVG, avg("POLICE"), ["staff_total.csv"])
+    assert "outcome" not in out.record and out.status != "answered"
+
+
+def test_an_undefined_abbreviation_column_is_stated_as_such_without_reading_its_siblings(lib):
+    reply = {"operation": "lookup", "table": "T1", "columns": ["J-D"], "filters": [{"column": "Year", "op": "eq", "value": "2023"}]}
+    out = run(lib, "What was the annual anomaly for 2023?", reply, ["nasa.csv"])
+    assert out.status == "answered" and "1.17" in out.answer
+    assert "abbreviation that the file does not define" in out.answer and "D-N" in out.answer and "1.12" not in out.answer
+
+
+def test_an_ordinary_heading_gets_no_abbreviation_note(lib):
+    reply = {"operation": "lookup", "table": "T1", "columns": ["Jan"], "filters": [{"column": "Year", "op": "eq", "value": "2023"}]}
+    out = run(lib, "What was the Jan value for 2023?", reply, ["nasa.csv"])
+    assert out.status == "answered" and "abbreviation" not in out.answer
+
+
+def test_a_definition_printed_with_the_table_suppresses_the_abbreviation_note():
+    from docket.services.tables.query import undefined_abbreviation_note
+    plan = parse_plan({"operation": "lookup", "table": "T1", "columns": ["J-D"], "filters": [{"column": "Year", "op": "eq", "value": "2023"}]})
+    table = {"columns": [{"id": "a", "name": "Year"}, {"id": "b", "name": "J-D"}, {"id": "c", "name": "D-N"}], "rows": []}
+    assert undefined_abbreviation_note(plan, table, ("Year, J-D, D-N",)) is not None
+    assert undefined_abbreviation_note(plan, table, ("J-D = January to December mean",)) is None
+
+
+def test_the_planner_is_shown_the_rows_whose_labels_share_a_rare_word_with_the_question():
+    from docket.services.tables.query import describe
+    rows = [[str(i), f"line {i}", str(100 + i)] for i in range(1, 30)] + [["30", "Hospitals", "5"], ["31", "Hospitals", "7"]]
+    table = {"id": "t", "sheet": None, "columns": [{"id": f"c{i}", "name": n, "header_path": []} for i, n in enumerate(["No", "Description", "Amount"])],
+             "rows": [{"id": f"r{j}", "passages": [], "locator": {"row": j + 2}, "cells": [{"column_id": f"c{i}", "value": v} for i, v in enumerate(r)]}
+                      for j, r in enumerate(rows)]}
+    record = {"identity": {"file_name": "x.xlsx"}}
+    text = describe("T1", record, table, "What was the total for hospitals?", matching_labels=True)
+    assert '"Hospitals" (on 2 different rows' in text
+    assert "sharing a word" not in describe("T1", record, table, "What was the total for hospitals?")

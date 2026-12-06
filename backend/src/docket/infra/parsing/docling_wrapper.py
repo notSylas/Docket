@@ -389,6 +389,7 @@ class DoclingParser:
         skip_ocr_with_text_layer: bool = False,
         repair_pdf_tables: bool = True,
         capture_structure: bool = False,
+        format_marks: bool = False,
     ) -> None:
         from docling.document_converter import DocumentConverter, PdfFormatOption
         from docling.datamodel.base_models import InputFormat
@@ -411,6 +412,7 @@ class DoclingParser:
         self._generate_page_images = generate_page_images
         self._repair_pdf_tables = repair_pdf_tables
         self._capture_structure = capture_structure
+        self._format_marks = format_marks
         self._max_pages = max_pages
         self._converter = DocumentConverter(
             format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
@@ -472,6 +474,13 @@ class DoclingParser:
                 repaired["tables_recovered_from_text"] = recover_damaged_tables(result.document, path)
                 if any(repaired.values()):
                     logger.info("Repaired tables in %s: %s", path.name, repaired)
+            if getattr(self, "_format_marks", False) and Path(path).suffix.lower() == ".pdf":
+                # Opt-in: text crossed out on the page keeps its characters and gains a note after it.
+                from docket.infra.parsing.pdf_marks import annotate_docling_document
+
+                marks = annotate_docling_document(result.document, path, max_pages)
+                if marks["struck_runs"]:
+                    logger.info("PDF format marks in %s: %s", path.name, marks)
             markdown = result.document.export_to_markdown()
             # Marker insertion runs on the raw (still-escaped) markdown --
             # see `_insert_page_markers`'s docstring for why -- then

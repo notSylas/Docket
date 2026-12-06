@@ -199,6 +199,7 @@ class AppContext:
             skip_ocr_with_text_layer=self.settings.pdf_skip_ocr_with_text_layer,
             repair_pdf_tables=self.settings.pdf_table_repair,
             capture_structure=self.settings.structured_evidence,
+            format_marks=self.settings.pdf_format_marks,
         )
 
     @cached_property
@@ -219,6 +220,7 @@ class AppContext:
                 skip_ocr_with_text_layer=self.settings.pdf_skip_ocr_with_text_layer,
                 repair_pdf_tables=self.settings.pdf_table_repair,
                 capture_structure=self.settings.structured_evidence,
+                format_marks=self.settings.pdf_format_marks,
             ),
             workers=self.settings.parse_workers,
             timeout_s=self.settings.parse_timeout_s,

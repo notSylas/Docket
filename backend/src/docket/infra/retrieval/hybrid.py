@@ -813,6 +813,92 @@ def expand_table_captions(
     return out
 
 
+_HEADING_ONLY_MAX_CHARS = 240
+_HEADING_BODIES_PER_HEADING = 2
+_HEADING_BODIES_TOTAL = 4
+_HEADING_NAMES_TABLE = re.compile(
+    r"\b(statements?|balance sheet|schedules?|tables?|exhibit|summary|breakdown|results of operations)\b", re.IGNORECASE
+)
+_HEADING_SIBLINGS_SQL = text(
+    "SELECT chunks.id, chunks.ordinal, chunks.evidence_unit_id, chunks.evidence_version_id, chunks.text "
+    "FROM chunks WHERE chunks.id IN :ids AND chunks.evidence_version_id IN :versions"
+).bindparams(bindparam("ids", expanding=True), bindparam("versions", expanding=True))
+_FOLLOWING_SQL = text(
+    "SELECT id, ordinal, text FROM chunks WHERE evidence_unit_id = :unit AND evidence_version_id = :version "
+    "AND ordinal > :ordinal ORDER BY ordinal"
+)
+
+
+def expand_heading_bodies(
+    engine: Engine,
+    ranked: list[RankedChunk],
+    top_k: int,
+    scope_version_ids: list[str] | None = None,
+    audit: dict | None = None,
+) -> list[RankedChunk]:
+    """Bring in the table body of a retrieved statement/table heading (flag `table_heading_body_expansion`).
+
+    A chunk that is only a heading (short, no table rows, names a statement / table / schedule) matches question
+    words such as "fiscal year ended June 30" while the table chunks that follow it (same evidence unit) carry the
+    numbers but none of the heading's words. For every such heading chunk the next table chunk(s) of the SAME unit
+    and version are added right after it (at most `_HEADING_BODIES_PER_HEADING` per heading, `_HEADING_BODIES_TOTAL`
+    in all; bodies already retrieved count toward the per-heading limit) and the list is cut back to `top_k` from the
+    tail, never dropping a heading or an added body. Only chunks of versions that are ready, active and inside
+    `scope_version_ids` are used; ids are unchanged. `audit` receives {heading_chunk_id: [added ids]}.
+    """
+    scope_version_ids = restrict_versions(scope_version_ids)
+    if not ranked or engine is None:
+        return ranked
+    with engine.connect() as conn:
+        versions = set(_eligible_version_ids(engine))
+        if scope_version_ids is not None:
+            versions.intersection_update(scope_version_ids)
+        if not versions:
+            return ranked
+        rows = conn.execute(_HEADING_SIBLINGS_SQL, {"ids": [rc.chunk_id for rc in ranked], "versions": sorted(versions)}).fetchall()
+    info = {r[0]: r for r in rows}
+    present = {rc.chunk_id for rc in ranked}
+    out: list[RankedChunk] = []
+    keep: set[str] = set()
+    added = 0
+    for rc in ranked:
+        out.append(rc)
+        row = info.get(rc.chunk_id)
+        if row is None or added >= _HEADING_BODIES_TOTAL or row[3] not in versions:
+            continue
+        body = row[4] or ""
+        if len(body) > _HEADING_ONLY_MAX_CHARS or any(line.startswith("|") for line in body.split("\n")):
+            continue
+        if not _HEADING_NAMES_TABLE.search(body):
+            continue
+        with engine.connect() as conn:
+            following = conn.execute(_FOLLOWING_SQL, {"unit": row[2], "version": row[3], "ordinal": row[1]}).fetchall()
+        tables: list[str] = []
+        for cid, _ordinal, ctext in following:
+            if any(line.startswith("|") for line in (ctext or "").split("\n")):
+                tables.append(cid)
+                if len(tables) >= _HEADING_BODIES_PER_HEADING:
+                    break
+            elif tables:
+                break
+        wanted = [cid for cid in tables if cid not in present]
+        for cid in _filter_active_and_current(engine, wanted)[: _HEADING_BODIES_TOTAL - added]:
+            out.append(RankedChunk(chunk_id=cid, score=rc.score))
+            present.add(cid)
+            keep.update((cid, rc.chunk_id))
+            added += 1
+            if audit is not None:
+                audit.setdefault(rc.chunk_id, []).append(cid)
+    if not added:
+        return ranked
+    while len(out) > top_k:
+        drop = next((i for i in range(len(out) - 1, -1, -1) if out[i].chunk_id not in keep), None)
+        if drop is None:
+            break
+        out.pop(drop)
+    return out
+
+
 # ---------------------------------------------------------------- explicit table identity (flag explicit_source_resolution)
 
 _TABLE_REF = re.compile(

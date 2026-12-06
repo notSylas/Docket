@@ -1,0 +1,38 @@
+[
+ {
+  "id": "g02",
+  "category": "ambiguity",
+  "off": {
+   "status": "fallback",
+   "outcome": null,
+   "refusal": "plan_mismatch",
+   "message": "the question mentions the period '2024', which the plan does not use",
+   "answer": ""
+  },
+  "on": {
+   "status": "fallback",
+   "outcome": null,
+   "refusal": "plan_mismatch",
+   "message": "the question mentions the period '2024', which the plan does not use",
+   "answer": ""
+  }
+ },
+ {
+  "id": "g03",
+  "category": "ambiguity",
+  "off": {
+   "status": "limitation",
+   "outcome": null,
+   "refusal": "plan_mismatch",
+   "message": "the filter value 'CHICAGO POLICE DEPARTMENT' is not in the question",
+   "answer": "The table calculation in chicago_employee_names_salaries_positions_sample.csv could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'CHICAGO POLICE DEPARTMENT' is not in the question). No figure is given."
+  },
+  "on": {
+   "status": "answered",
+   "outcome": "source_categories",
+   "refusal": null,
+   "message": null,
+   "answer": "The question can be read more than one way. Each reading below is supported by the table and is reported separately; nothing is combined and none is chosen for you.\n\n1. department is CHICAGO POLICE DEPARTMENT\nAverage of annual_salary over 17 rows where job_titles is LIEUTENANT and department is CHICAGO POLICE DEPARTMENT: 167,466 [chicago_employee_names_salaries_positions_sample.csv #chk_238c6fe6] [chicago_employee_names_salaries_positions_sample.csv #chk_e11f78d3] [chicago_employee_names_salaries_positions_sample.csv #chk_ef498880] [chicago_employee_names_salaries_positions_sample.csv #chk_2452a223] [chicago_employee_names_salaries_positions_sample.csv #chk_7ed21b2e] [chicago_employee_names_salaries_positions_sample.csv #chk_8b4bdce6] [chicago_employee_names_salaries_positions_sample.csv #chk_d9b5e007] [chicago_employee_names_salaries_positions_sample.csv #chk_e3cb21d5] [chicago_employee_names_salaries_positions_sample.csv #chk_2706020b] [chicago_employee_names_salaries_positions_sample.csv #chk_4de81ab4] [chicago_employee_names_salaries_positions_sample.csv #chk_53bc1079] [chicago_employee_names_salaries_positions_sample.csv #chk_040ce00b] [chicago_employee_names_salaries_positions_sample.csv #chk_dcce145d] [chicago_employee_names_salaries_positions_sample.csv #chk_035e0057] [chicago_employee_names_salaries_positions_sample.csv #chk_479c49fe] [chicago_employee_names_salaries_positions_sample.csv #chk_f63829cf] [chicago_employee_names_salaries_positions_sample.csv #chk_5029a2"
+  }
+ }
+]

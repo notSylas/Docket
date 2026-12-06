@@ -115,7 +115,38 @@ def _grouped(table: dict, column: dict, distinct: list[str], question: str = "")
     return out, example
 
 
-def describe(alias: str, record: dict, table: dict, question: str = "", *, expose_repeats: bool = False) -> str:
+def _matching_labels(table: dict, question: str, limit: int = 8) -> list[str]:
+    """Row labels (with their section) that share a rare word with the question, with how many rows carry each: a wide
+    sheet lists only a few example labels, so the row the question names would otherwise never be shown."""
+    words = {w for w in re.findall(r"[a-z]{4,}", question.lower())} - {"what", "were", "was", "that", "this", "with", "from", "table", "total"}
+    if not words:
+        return []
+    def texts(col: dict) -> int:
+        return sum(1 for r in table["rows"] for c in r["cells"]
+                   if c["column_id"] == col["id"] and cell_text(c).strip() and parse_amount(cell_text(c)) is None)
+    column = max(table["columns"][:4], key=texts, default=None)
+    if column is None or texts(column) == 0:
+        return []
+    found: dict[str, list[str]] = {}
+    for r in table["rows"]:
+        if r.get("role") in ("section", "subheading"):
+            continue
+        for c in r["cells"]:
+            if c["column_id"] == column["id"] and cell_text(c).strip():
+                found.setdefault(_with_parent(r, c, column), []).append(str(r["locator"].get("row", r["locator"].get("record", "?"))))
+    freq = {w: sum(1 for k in found if w in re.findall(r"[a-z]{4,}", k.lower())) for w in words}
+    scored = []
+    for label, rows in found.items():
+        hit = [w for w in words if w in re.findall(r"[a-z]{4,}", label.lower()) and 0 < freq[w] <= 6]
+        if hit:
+            scored.append((-sum(1 / freq[w] for w in hit), label, rows))
+    scored.sort(key=lambda t: t[:2])
+    return [f'"{_short(label, 200)}" ({"on " + str(len(rows)) + " different rows: " + ", ".join(rows[:4]) if len(rows) > 1 else "row " + rows[0]})'
+            for _, label, rows in scored[:limit]]
+
+
+def describe(alias: str, record: dict, table: dict, question: str = "", *, expose_repeats: bool = False,
+             matching_labels: bool = False) -> str:
     """What the planner is shown of one table: exact names (never shortened, so they can be copied), the row
     labels of a sectioned table in full, a few values, no totals."""
     sheet = f', sheet "{table["sheet"]}"' if table.get("sheet") else ""
@@ -164,6 +195,10 @@ def describe(alias: str, record: dict, table: dict, question: str = "", *, expos
         else:
             line += ": for example " + ", ".join(f'"{_short(v, limit)}"' for v in distinct[:_SAMPLE_ROWS])
         lines.append(line)
+    if matching_labels:
+        named = _matching_labels(table, question)
+        if named:
+            lines.append("  row labels sharing a word with the question: " + "; ".join(named))
     rest = columns[_MAX_DETAILED_COLUMNS:_MAX_NAMED_COLUMNS]
     if rest:
         lines.append("  more columns (names only): " + ", ".join(f'"{" ".join(str(c["name"]).split())}"' for c in rest))
@@ -267,6 +302,8 @@ class _AlternativesMixin:
         values = _column_values(table, column)
         if not 2 <= len(values) <= _MAX_CATEGORY_VALUES or fold(text) not in {fold(v) for v in values}:
             return None
+        if any(_AGGREGATE_VALUE.search(fold(v)) or parse_amount(v) is not None for v in values):
+            return None  # a "Total"/"All" line or a numeric code among the values: not a set of parallel categories
         asked, asked_words, amounts = fold(question), _words(question), _amounts(question)
         if any(_grounded(v, asked, asked_words, amounts) for v in values):
             return None  # the question names one of this column's values: choosing another is the planner's mistake
@@ -352,7 +389,8 @@ class TableQuery(_AlternativesMixin):
             options["model"] = self._model
         described = []
         for n, (version_id, record, table) in enumerate(candidates, 1):
-            text = describe(f"T{n}", record, table, question, expose_repeats=self._expose_repeats)
+            text = describe(f"T{n}", record, table, question, expose_repeats=self._expose_repeats,
+                            matching_labels=self._alternatives)
             caption = [c for c in self._context(version_id, table, {version_id}) if c.strip()][:3]
             if caption:  # the printed title and headings above the table ("Table 6. Real ... Percent Change ...")
                 head, _, rest = text.partition("\n")
@@ -421,6 +459,10 @@ class TableQuery(_AlternativesMixin):
                              captions=lambda v, t: self._context(v, t, allowed))
             result = self._engine.execute(plan, allowed, records=records)
             check_result(result, question, table_record, table, absence_guard=self._alternatives)
+            if self._alternatives:
+                note = undefined_abbreviation_note(plan, table, self._context(chosen[0], table, allowed))
+                if note:
+                    result.notes.append(note)
         except Refusal as refusal:
             if self._alternatives and plan is not None and chosen is not None and not entity_requested:
                 found = None
@@ -504,6 +546,7 @@ class TableQuery(_AlternativesMixin):
         return TableOutcome("answered", record, render(result), result.evidence, document=document)
 
 
+_AGGREGATE_VALUE = re.compile(r"\b(?:total|totals|subtotal|all|overall|average|mean|median|other|unknown|unclassified)\b")
 _MAX_ALTERNATIVES = 6
 _MAX_CATEGORY_VALUES = 60
 _MAX_VERSION_RIVALS = 4
@@ -515,6 +558,39 @@ def _output_columns(plan: object) -> set[str]:
     if isinstance(plan, (Aggregate, Count)) and plan.column:
         return {fold(plan.column)}
     return set()
+
+
+_ABBREVIATION = re.compile(r"^[A-Z]{1,4}(?:[-/.][A-Z]{1,4})*$")
+_KNOWN_CODES = frozenset({"USD", "GBP", "EUR", "JPY", "CAD", "AUD", "CHF", "CNY", "INR", "YTD", "QTD", "MTD", "FY", "NA", "ID", "TOTAL"})
+
+
+def undefined_abbreviation_note(plan, table: dict, context: tuple[str, ...] = ()) -> str | None:
+    """A column read through a heading that is only an abbreviation ("J-D"), when nothing printed with the table defines it:
+    say so, and name the sibling columns whose headings are equally undefined. No definition is imported and no sibling
+    value is read; the note only keeps the reading honest."""
+    outputs = [c for c in _output_columns(plan)]
+    heads = {fold(c["name"]): c["name"] for c in table["columns"]}
+    chosen = [heads[o] for o in outputs if o in heads and _ABBREVIATION.match(" ".join(heads[o].split()))
+              and len(heads[o].strip()) >= 2 and heads[o].strip().upper() not in _KNOWN_CODES]
+    if not chosen:
+        return None
+    printed = " ".join(fold(c) for c in context)
+
+    def defined(name: str) -> bool:  # printed with the table next to a definition marker: "J-D = ...", "(J-D)", "J-D means ..."
+        a = re.escape(fold(name))
+        return bool(re.search(rf"(?<![\w-]){a}(?![\w-])\s*(?:=|:|\u2014|\u2013| - | means | stands for | is )|\(\s*{a}\s*\)", printed))
+
+    chosen = [c for c in chosen if not defined(c)]
+    if not chosen:
+        return None
+    siblings = [c["name"] for c in table["columns"]
+                if _ABBREVIATION.match(" ".join(str(c["name"]).split())) and c["name"] not in chosen
+                and c["name"].strip().upper() not in _KNOWN_CODES and not defined(c["name"])][:8]
+    text = (f"column {', '.join(repr(c) for c in chosen)} is named by an abbreviation that the file does not define, so what "
+            "it measures is not stated in the source")
+    if siblings:
+        text += "; other columns with undefined abbreviations: " + ", ".join(siblings) + " (not read for this answer)"
+    return text
 
 
 def complete_truncated_values(plan, table: dict):

@@ -155,7 +155,7 @@ def _tidy(text: object) -> str:
     return " ".join(str(text).split())
 
 
-def _header_band(sheet: SheetData) -> dict | None:
+def _contiguous_band(sheet: SheetData) -> dict | None:
     """Headings read from the cells of a sheet whose first row is only a title.
 
     Report-style sheets put a title (and caption lines) above the real headings, and
@@ -288,12 +288,132 @@ def _header_band(sheet: SheetData) -> dict | None:
     }
 
 
+_MAX_GAPPED_ROWS = 12  # heading rows (blank gaps included) read by `_gapped_band`
+
+
+def _header_band(sheet: SheetData) -> dict | None:
+    """The heading band: the contiguous reading, and (opt-in, `heading_recovery`) the gapped reading when that finds nothing."""
+    band = _contiguous_band(sheet)
+    if band is None and _recovery():
+        band = _gapped_band(sheet)
+    return band
+
+
+def _gapped_band(sheet: SheetData) -> dict | None:
+    """Headings of a sheet whose heading cells are split over several rows with blank rows between them.
+
+    Only what the cells state is read. For each column that holds numbers, the heading cells above the first data
+    row (a merged cell counts for every column and row it spans) are taken in order; cells on directly adjacent rows
+    are one phrase and are joined in order ("NOT accredited" + "official statistics"), a blank row in that column ends
+    the phrase and the next one is a lower level of the path. Nothing is spread to a neighbouring column unless it is
+    merged, and no heading is invented: a group label over one column stays over that column. Columns left of the
+    first measure column (row labels) may stay unnamed. Returns ``None`` unless every measure column is named, no two
+    columns share a path, and everything above the first data row is either a heading row or a text preamble."""
+    if len(set(sheet.headers.values())) != 1:
+        return None
+    rows = list(sheet.rows)
+    data_at = next((i for i, r in enumerate(rows)
+                    if len(_filled(r)) >= 2 and _has_number(_filled(r)) and not _year_row(_filled(r)) and not _index_row(_filled(r))), None)
+    if data_at is None or data_at == 0:
+        return None
+    checked = rows[data_at : data_at + _NUMBER_CHECK_ROWS]
+    measure = sorted({c.column for r in checked for c in _filled(r)
+                      if isinstance(c.value, (int, float)) and not isinstance(c.value, bool) and not c.is_error})
+    if len(measure) < 2:
+        return None
+    first_measure = measure[0]
+    above = rows[:data_at]
+    heading = [r for r in above if (f := _filled(r)) and _text_only(f) and all(c.column in measure for c in f)]
+    if not heading:
+        return None
+    first_row = heading[0].row
+    for r in above:
+        if r.row > first_row and r not in heading:
+            return None  # something else sits among the headings
+    if rows[data_at].row - first_row > _MAX_GAPPED_ROWS:
+        return None
+    if rows[data_at].row - first_row == len(heading):
+        return None  # no blank row among the headings: the contiguous reading is the one that applies
+    preamble = [r for r in above if r.row < first_row]
+    if any(not (_text_only(_filled(r)) or _metadata_row(_filled(r))) for r in preamble):
+        return None
+    band_rows = {r.row: r for r in heading}
+    spans = []
+    for text in sheet.merged_ranges:
+        low_col, low_row, high_col, high_row = range_boundaries(text)
+        if any(low_row <= n <= high_row for n in band_rows):
+            spans.append((low_col, high_col, low_row, high_row))
+    anchors = {c.coordinate: c for r in heading for c in _filled(r)}
+
+    def heading_cell(column: int, number: int) -> CellData | None:
+        row = band_rows.get(number)
+        own = None if row is None else next((c for c in _filled(row) if c.column == column), None)
+        if own is not None:
+            return own
+        span = next((s for s in spans if s[0] <= column <= s[1] and s[2] <= number <= s[3]), None)
+        if span is None or span[0] == column and span[2] == number:
+            return None
+        return next((c for c in anchors.values() if c.column == span[0] and c.row == span[2]), None)
+
+    width = max((c.column for r in rows for c in r.cells), default=0)
+    paths: list[list[str]] = []
+    provenance: list[dict] = []
+    for column in range(1, width + 1):
+        if column < first_measure:
+            paths.append([])
+            provenance.append({"basis": "extracted", "cells": []})
+            continue
+        phrases: list[list[CellData]] = []
+        last_row = None
+        for number in range(first_row, rows[data_at].row):
+            cell = heading_cell(column, number)
+            if cell is None:
+                last_row = None
+                continue
+            if last_row is not None and phrases and phrases[-1][-1].coordinate == cell.coordinate:
+                last_row = number
+                continue
+            if last_row is None:
+                phrases.append([cell])
+            else:
+                phrases[-1].append(cell)
+            last_row = number
+        labels = [_tidy(" ".join(str(c.value) for c in group)) for group in phrases]
+        where = [c.coordinate for group in phrases for c in group]
+        kind = "extracted" if len(where) == 1 and str(phrases[0][0].value) == labels[0] else (
+            "inferred" if len(where) > 1 else "normalized")
+        paths.append(labels)
+        provenance.append({"basis": kind, "cells": where, "levels": [[c.coordinate for c in g] for g in phrases]})
+    if any(not paths[c - 1] for c in measure):
+        return None  # a column with numbers and no heading
+    named = [" / ".join(p) for p in paths if p]
+    if len(set(named)) != len(named):
+        return None
+    return {
+        "paths": paths, "provenance": provenance, "band_rows": [r.row for r in heading], "gapped": True,
+        "preamble": [{"row": r.row, "cells": {c.coordinate: _tidy(c.value) for c in _filled(r)}} for r in preamble],
+        "first_data_index": data_at,
+    }
+
+
 def _table_rows(sheet: SheetData, band: dict | None) -> tuple[list, list[dict]]:
     """The rows of a sheet that belong to its table, and the footnote lines below them."""
     rows_in = list(sheet.rows)
     notes: list[dict] = []
     if band is not None:
         rows_in = rows_in[band["first_data_index"]:]
+        if band.get("gapped"):
+            # lines (a footnote number and its text) that follow the last row with numbers after a blank row are notes, not rows of the table
+            def measures(r) -> int:
+                return sum(isinstance(c.value, (int, float)) and not isinstance(c.value, bool) for c in _filled(r))
+            last_number = max((i for i, r in enumerate(rows_in) if measures(r) >= 2), default=-1)
+            cut = next((i for i in range(last_number + 1, len(rows_in))
+                        if i > 0 and rows_in[i].row - rows_in[i - 1].row > 1 and all(measures(r) < 2 for r in rows_in[i:])), None)
+            if cut is not None:
+                for r in rows_in[cut:]:
+                    if _filled(r):
+                        notes.append({"row": r.row, "text": _tidy(" ".join(str(c.value) for c in _filled(r)))})
+                rows_in = rows_in[:cut]
         while rows_in and len(_filled(rows_in[-1])) <= 1 and _text_only(_filled(rows_in[-1])):
             last = rows_in.pop()  # footnote and source lines below the data are not rows of it
             if _filled(last):
@@ -432,6 +552,80 @@ def sheet_layout(sheet: SheetData, *, evidence: bool | None = None) -> SheetLayo
     return SheetLayout(band, {r.row for r in rows_in}, sections, parents, source, paths, why)
 
 
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+_MONTH_LABEL = re.compile(r"^(" + "|".join(_MONTHS) + r")[a-z]*\.?(?:\s+([12]\d{3}))?$", re.IGNORECASE)
+
+
+def _year_text(cell: CellData) -> str | None:
+    value = cell.value
+    if cell.is_formula or cell.is_error or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)) and float(value).is_integer() and 1000 <= value <= 2999:
+        return str(int(value))
+    if isinstance(value, str) and re.fullmatch(r"\s*[12]\d{3}\s*", value):
+        return value.strip()
+    return None
+
+
+def _period_context(sheet: SheetData, rows_in: list) -> dict[int, dict]:
+    """Year parents that the layout states (opt-in, `heading_recovery`); row number -> ``context``.
+
+    * a year in a merged cell that spans several rows in one of the first two columns is the parent of the rows it spans;
+    * a month label that names its year ("Oct 2023") states it for itself, and the bare month labels ("Nov", "Dec", "Jan")
+      on the rows directly after it, up to the next stated month label, take the year the calendar gives them, but
+      only when that next label confirms the count (12 months after "Oct 2023" is "Oct 2024"); anything that does not
+      add up, rows before the first stated year, and rows after the last one get no year.
+    An empty cell is never filled and a value is never changed."""
+    found: dict[int, dict] = {}
+    by_row = {r.row: r for r in rows_in}
+    for text in sheet.merged_ranges:
+        low_col, low_row, high_col, high_row = range_boundaries(text)
+        if low_col != high_col or high_row <= low_row or low_col > 2:
+            continue
+        anchor = next((c for r in by_row.values() for c in r.cells if c.coordinate == f"{get_column_letter(low_col)}{low_row}"), None)
+        year = _year_text(anchor) if anchor is not None else None
+        if year is None:
+            continue
+        for number in range(low_row, high_row + 1):
+            if number in by_row and number != low_row:
+                found[number] = {"path": [year], "basis": "merged_year_cell", "source_row": low_row, "cells": [anchor.coordinate]}
+    counts: dict[int, int] = {}
+    for r in rows_in:
+        for c in _filled(r):
+            if isinstance(c.value, str) and _MONTH_LABEL.match(_tidy(c.value)):
+                counts[c.column] = counts.get(c.column, 0) + 1
+    column = max(counts, key=lambda k: (counts[k], -k), default=None)
+    if column is None or counts[column] < 3:
+        return found
+    labels: list[tuple[int, int, int | None, CellData] | None] = []
+    for r in rows_in:
+        cell = next((c for c in _filled(r) if c.column == column and isinstance(c.value, str)), None)
+        m = _MONTH_LABEL.match(_tidy(cell.value)) if cell is not None else None
+        labels.append(None if m is None else (r.row, _MONTHS.index(m.group(1).lower()), int(m.group(2)) if m.group(2) else None, cell))
+    i = 0
+    while i < len(labels):
+        if labels[i] is None or labels[i][2] is None:
+            i += 1
+            continue
+        row, month, year, cell = labels[i]
+        found.setdefault(row, {"path": [str(year)], "basis": "month_label_states_year", "source_row": row, "cells": [cell.coordinate]})
+        j = i + 1
+        while j < len(labels) and labels[j] is not None and labels[j][2] is None and labels[j][0] == labels[j - 1][0] + 1:
+            j += 1
+        if j < len(labels) and labels[j] is not None and labels[j][0] == labels[j - 1][0] + 1 and labels[j][2] is not None:
+            steps = j - i
+            ok = all(labels[i + k][1] == (month + k) % 12 for k in range(steps + 1)) and labels[j][2] == year + (month + steps) // 12
+            if ok:
+                for k in range(1, steps):
+                    got = labels[i + k]
+                    found.setdefault(got[0], {
+                        "path": [str(year + (month + k) // 12)], "basis": "month_sequence_between_stated_years", "source_row": row,
+                        "cells": [cell.coordinate, labels[j][3].coordinate],
+                    })
+        i = j if j > i else i + 1
+    return found
+
+
 def _sheet_table(sheet: SheetData) -> dict:
     layout = sheet_layout(sheet)
     band = layout.band
@@ -458,6 +652,7 @@ def _sheet_table(sheet: SheetData) -> dict:
             "header_path": [header] if header else [],
         })
     rows = []
+    periods = _period_context(sheet, rows_in) if _recovery() else {}
     for row in rows_in:
         cells = [_cell(c) for c in row.cells]
         letters = [get_column_letter(c.column) for c in row.cells]
@@ -478,6 +673,8 @@ def _sheet_table(sheet: SheetData) -> dict:
                 context["basis"] = "section_row_layout_evidence"
                 context["evidence"] = layout.evidence[layout.section_source[row.row]]
             entry["context"] = context
+        elif row.row in periods:
+            entry["context"] = periods[row.row]
         rows.append(entry)
     table = {
         "sheet": sheet.name, "columns": columns, "rows": rows,

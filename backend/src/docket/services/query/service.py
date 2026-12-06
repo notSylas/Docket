@@ -129,7 +129,7 @@ from docket.services.documents import identity_first, kag as kag_graph, referenc
 from docket.services.documents.layer import flag as flag_on
 from docket.infra.retrieval.clauses import ask_clauses, clauses_for_documents, document_markers
 from docket.infra.retrieval.continuity import bridge_boundaries
-from docket.infra.retrieval.hybrid import expand_table_captions, hybrid_search, resolve_explicit_tables
+from docket.infra.retrieval.hybrid import expand_heading_bodies, expand_table_captions, hybrid_search, resolve_explicit_tables
 from docket.infra.retrieval.id_followup import followup_chunk_ids
 from docket.infra.retrieval.resolver import ChunkNotFoundError, EvidenceResolver, ResolvedEvidence
 
@@ -2119,6 +2119,11 @@ class QueryService:
             )
         if self._settings.pdf_table_caption_context:
             ranked = expand_table_captions(self._engine, ranked, question, top_k or self._top_k, scope_ids)
+        if self._settings.table_heading_body_expansion:
+            self.last_heading_bodies = {}
+            ranked = expand_heading_bodies(
+                self._engine, ranked, top_k or self._top_k, scope_ids, self.last_heading_bodies
+            )
         return ranked
 
     def _hybrid_ranked(self, question: str, standalone: str | None, scope_ids: list[str] | None, top_k: int | None = None):

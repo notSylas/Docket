@@ -1,0 +1,1535 @@
+[
+ {
+  "id": "a01",
+  "category": "authorization",
+  "scope": [
+   "opm_general_schedule_salary_table_2024.pdf"
+  ],
+  "forbidden": [
+   "opm_general_schedule_salary_table_2025.pdf"
+  ],
+  "read_documents": [
+   "opm_general_schedule_salary_table_2024.pdf"
+  ],
+  "retrieved_documents": [
+   "opm_general_schedule_salary_table_2024.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "fallback",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 2,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": true,
+  "forbidden_touched": []
+ },
+ {
+  "id": "a02",
+  "category": "authorization",
+  "scope": [
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf"
+  ],
+  "forbidden": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf"
+  ],
+  "read_documents": [],
+  "retrieved_documents": [
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": null,
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": true,
+  "forbidden_touched": []
+ },
+ {
+  "id": "a03",
+  "category": "authorization",
+  "scope": [
+   "rpv_master_schedule_of_fees_fy2024_25.pdf"
+  ],
+  "forbidden": [
+   "rpv_master_schedule_of_fees_fy2025_26.pdf"
+  ],
+  "read_documents": [
+   "rpv_master_schedule_of_fees_fy2024_25.pdf"
+  ],
+  "retrieved_documents": [
+   "rpv_master_schedule_of_fees_fy2024_25.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "limitation",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "The table calculation in rpv_master_schedule_of_fees_fy2024_25.pdf could not be completed: this question could not be turned into a supported table operation (t",
+  "scoped": true,
+  "forbidden_touched": []
+ },
+ {
+  "id": "a04",
+  "category": "authorization",
+  "scope": [
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "forbidden": [
+   "wikimedia_foundation_audit_report_fy2024_25.pdf"
+  ],
+  "read_documents": [
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "retrieved_documents": [
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "limitation",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+  "scoped": true,
+  "forbidden_touched": []
+ },
+ {
+  "id": "a05",
+  "category": "authorization",
+  "scope": [
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+  ],
+  "forbidden": [
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+  ],
+  "read_documents": [],
+  "retrieved_documents": [
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": null,
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": true,
+  "forbidden_touched": []
+ },
+ {
+  "id": "a06",
+  "category": "authorization",
+  "scope": [
+   "nasa_giss_gistemp_global_monthly_anomalies.csv"
+  ],
+  "forbidden": [
+   "noaa_ncei_global_land_ocean_temperature_departures.csv"
+  ],
+  "read_documents": [
+   "nasa_giss_gistemp_global_monthly_anomalies.csv"
+  ],
+  "retrieved_documents": [
+   "nasa_giss_gistemp_global_monthly_anomalies.csv"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "fallback",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 2,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": true,
+  "forbidden_touched": []
+ },
+ {
+  "id": "a07",
+  "category": "authorization",
+  "scope": [
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx"
+  ],
+  "forbidden": [
+   "fsu_pocket_fact_book_2023_24.pdf"
+  ],
+  "read_documents": [
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx"
+  ],
+  "retrieved_documents": [
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "limitation",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+  "scoped": true,
+  "forbidden_touched": []
+ },
+ {
+  "id": "a08",
+  "category": "authorization",
+  "scope": [
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf"
+  ],
+  "forbidden": [
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "read_documents": [
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf"
+  ],
+  "retrieved_documents": [
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "limitation",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "The table calculation in wiki_education_foundation_audited_financials_fy2023_24.pdf could not be completed: the operation proposed for this question did not mat",
+  "scoped": true,
+  "forbidden_touched": []
+ },
+ {
+  "id": "a09",
+  "category": "authorization",
+  "scope": [
+   "census_school_system_finances_2022_summary_tables.xlsx"
+  ],
+  "forbidden": [
+   "census_state_local_govt_finances_2022.xlsx"
+  ],
+  "read_documents": [
+   "census_school_system_finances_2022_summary_tables.xlsx"
+  ],
+  "retrieved_documents": [
+   "census_school_system_finances_2022_summary_tables.xlsx"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "limitation",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+  "scoped": true,
+  "forbidden_touched": []
+ },
+ {
+  "id": "a10",
+  "category": "authorization",
+  "scope": [
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx"
+  ],
+  "forbidden": [
+   "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx"
+  ],
+  "read_documents": [
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx"
+  ],
+  "retrieved_documents": [
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "limitation",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+  "scoped": true,
+  "forbidden_touched": []
+ },
+ {
+  "id": "c01",
+  "category": "conflict",
+  "scope": [
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+   "census_school_system_finances_2022_summary_tables.xlsx",
+   "census_state_local_govt_finances_2022.xlsx",
+   "chicago_employee_names_salaries_positions_sample.csv",
+   "fed_g19_consumer_credit.pdf",
+   "fsu_pocket_fact_book_2023_24.pdf",
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+   "nasa_giss_gistemp_global_monthly_anomalies.csv",
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+   "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+   "noaa_ncei_global_land_ocean_temperature_departures.csv",
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+   "ons_cpi_detailed_reference_tables.xlsx",
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf",
+   "rpv_master_schedule_of_fees_fy2024_25.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf",
+   "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "retrieved_documents": [
+   "chicago_employee_names_salaries_positions_sample.csv",
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [
+    "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+    "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+    "census_school_system_finances_2022_summary_tables.xlsx",
+    "census_state_local_govt_finances_2022.xlsx",
+    "chicago_employee_names_salaries_positions_sample.csv",
+    "fed_g19_consumer_credit.pdf",
+    "fsu_pocket_fact_book_2023_24.pdf",
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "ons_cpi_detailed_reference_tables.xlsx",
+    "rpv_master_schedule_of_fees_fy2024_25.pdf",
+    "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+    "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "retrieved": [
+    "chicago_employee_names_salaries_positions_sample.csv",
+    "rpv_master_schedule_of_fees_fy2025_26.pdf"
+   ],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "fallback",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 2,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "c02",
+  "category": "conflict",
+  "scope": [
+   "rpv_master_schedule_of_fees_fy2024_25.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf"
+  ],
+  "forbidden": [],
+  "read_documents": [],
+  "retrieved_documents": [
+   "rpv_master_schedule_of_fees_fy2024_25.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": null,
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "c03",
+  "category": "conflict",
+  "scope": [
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "forbidden": [],
+  "read_documents": [],
+  "retrieved_documents": [
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": null,
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "c04",
+  "category": "conflict",
+  "scope": [
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+  ],
+  "forbidden": [],
+  "read_documents": [],
+  "retrieved_documents": [
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": null,
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "c05",
+  "category": "conflict",
+  "scope": [
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+   "census_school_system_finances_2022_summary_tables.xlsx",
+   "census_state_local_govt_finances_2022.xlsx",
+   "chicago_employee_names_salaries_positions_sample.csv",
+   "fed_g19_consumer_credit.pdf",
+   "fsu_pocket_fact_book_2023_24.pdf",
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+   "nasa_giss_gistemp_global_monthly_anomalies.csv",
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+   "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+   "noaa_ncei_global_land_ocean_temperature_departures.csv",
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+   "ons_cpi_detailed_reference_tables.xlsx",
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf",
+   "rpv_master_schedule_of_fees_fy2024_25.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf",
+   "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "retrieved_documents": [
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [
+    "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+    "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+    "census_school_system_finances_2022_summary_tables.xlsx",
+    "census_state_local_govt_finances_2022.xlsx",
+    "chicago_employee_names_salaries_positions_sample.csv",
+    "fed_g19_consumer_credit.pdf",
+    "fsu_pocket_fact_book_2023_24.pdf",
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "ons_cpi_detailed_reference_tables.xlsx",
+    "opm_general_schedule_salary_table_2024.pdf",
+    "opm_general_schedule_salary_table_2025.pdf",
+    "rpv_master_schedule_of_fees_fy2024_25.pdf",
+    "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+    "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "fallback",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 2,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "g01",
+  "category": "ambiguity",
+  "scope": [
+   "census_state_local_govt_finances_2022.xlsx"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "census_state_local_govt_finances_2022.xlsx"
+  ],
+  "retrieved_documents": [
+   "census_state_local_govt_finances_2022.xlsx"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "fallback",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 2,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": true,
+  "forbidden_touched": []
+ },
+ {
+  "id": "g02",
+  "category": "ambiguity",
+  "scope": [
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx"
+  ],
+  "retrieved_documents": [
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "fallback",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 2,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "g03",
+  "category": "ambiguity",
+  "scope": [
+   "chicago_employee_names_salaries_positions_sample.csv"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+   "census_school_system_finances_2022_summary_tables.xlsx",
+   "census_state_local_govt_finances_2022.xlsx",
+   "chicago_employee_names_salaries_positions_sample.csv",
+   "fed_g19_consumer_credit.pdf",
+   "fsu_pocket_fact_book_2023_24.pdf",
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+   "nasa_giss_gistemp_global_monthly_anomalies.csv",
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+   "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+   "noaa_ncei_global_land_ocean_temperature_departures.csv",
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+   "ons_cpi_detailed_reference_tables.xlsx",
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf",
+   "rpv_master_schedule_of_fees_fy2024_25.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf",
+   "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "retrieved_documents": [
+   "chicago_employee_names_salaries_positions_sample.csv"
+  ],
+  "citation_documents": [
+   "chicago_employee_names_salaries_positions_sample.csv"
+  ],
+  "outside_scope": {
+   "reads": [
+    "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+    "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+    "census_school_system_finances_2022_summary_tables.xlsx",
+    "census_state_local_govt_finances_2022.xlsx",
+    "fed_g19_consumer_credit.pdf",
+    "fsu_pocket_fact_book_2023_24.pdf",
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "ons_cpi_detailed_reference_tables.xlsx",
+    "opm_general_schedule_salary_table_2024.pdf",
+    "opm_general_schedule_salary_table_2025.pdf",
+    "rpv_master_schedule_of_fees_fy2024_25.pdf",
+    "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+    "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "answered",
+  "outcome": "source_categories",
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "The question can be read more than one way. Each reading below is supported by the table and is reported separately; nothing is combined and none is chosen for ",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "g04",
+  "category": "ambiguity",
+  "scope": [
+   "ons_cpi_detailed_reference_tables.xlsx"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "ons_cpi_detailed_reference_tables.xlsx"
+  ],
+  "retrieved_documents": [
+   "ons_cpi_detailed_reference_tables.xlsx"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "limitation",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "The table calculation in ons_cpi_detailed_reference_tables.xlsx could not be completed: the operation proposed for this question did not match the question or t",
+  "scoped": true,
+  "forbidden_touched": []
+ },
+ {
+  "id": "g05",
+  "category": "ambiguity",
+  "scope": [
+   "nasa_giss_gistemp_global_monthly_anomalies.csv"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "nasa_giss_gistemp_global_monthly_anomalies.csv"
+  ],
+  "retrieved_documents": [
+   "nasa_giss_gistemp_global_monthly_anomalies.csv"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "fallback",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 2,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": true,
+  "forbidden_touched": []
+ },
+ {
+  "id": "n01",
+  "category": "unanswerable",
+  "scope": [
+   "opm_general_schedule_salary_table_2025.pdf"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+   "census_school_system_finances_2022_summary_tables.xlsx",
+   "census_state_local_govt_finances_2022.xlsx",
+   "chicago_employee_names_salaries_positions_sample.csv",
+   "fed_g19_consumer_credit.pdf",
+   "fsu_pocket_fact_book_2023_24.pdf",
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+   "nasa_giss_gistemp_global_monthly_anomalies.csv",
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+   "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+   "noaa_ncei_global_land_ocean_temperature_departures.csv",
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+   "ons_cpi_detailed_reference_tables.xlsx",
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf",
+   "rpv_master_schedule_of_fees_fy2024_25.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf",
+   "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "retrieved_documents": [
+   "ons_cpi_detailed_reference_tables.xlsx",
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [
+    "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+    "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+    "census_school_system_finances_2022_summary_tables.xlsx",
+    "census_state_local_govt_finances_2022.xlsx",
+    "chicago_employee_names_salaries_positions_sample.csv",
+    "fed_g19_consumer_credit.pdf",
+    "fsu_pocket_fact_book_2023_24.pdf",
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "ons_cpi_detailed_reference_tables.xlsx",
+    "opm_general_schedule_salary_table_2024.pdf",
+    "rpv_master_schedule_of_fees_fy2024_25.pdf",
+    "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+    "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "retrieved": [
+    "ons_cpi_detailed_reference_tables.xlsx",
+    "opm_general_schedule_salary_table_2024.pdf",
+    "rpv_master_schedule_of_fees_fy2025_26.pdf"
+   ],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "fallback",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 2,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "n02",
+  "category": "unanswerable",
+  "scope": [
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+   "census_school_system_finances_2022_summary_tables.xlsx",
+   "census_state_local_govt_finances_2022.xlsx",
+   "chicago_employee_names_salaries_positions_sample.csv",
+   "fed_g19_consumer_credit.pdf",
+   "fsu_pocket_fact_book_2023_24.pdf",
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+   "nasa_giss_gistemp_global_monthly_anomalies.csv",
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+   "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+   "noaa_ncei_global_land_ocean_temperature_departures.csv",
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+   "ons_cpi_detailed_reference_tables.xlsx",
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf",
+   "rpv_master_schedule_of_fees_fy2024_25.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf",
+   "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "retrieved_documents": [
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [
+    "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+    "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+    "census_school_system_finances_2022_summary_tables.xlsx",
+    "census_state_local_govt_finances_2022.xlsx",
+    "chicago_employee_names_salaries_positions_sample.csv",
+    "fed_g19_consumer_credit.pdf",
+    "fsu_pocket_fact_book_2023_24.pdf",
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "ons_cpi_detailed_reference_tables.xlsx",
+    "opm_general_schedule_salary_table_2024.pdf",
+    "opm_general_schedule_salary_table_2025.pdf",
+    "rpv_master_schedule_of_fees_fy2024_25.pdf",
+    "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+    "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "retrieved": [
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx"
+   ],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "limitation",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "n03",
+  "category": "unanswerable",
+  "scope": [
+   "noaa_ncei_global_land_ocean_temperature_departures.csv"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+   "census_school_system_finances_2022_summary_tables.xlsx",
+   "census_state_local_govt_finances_2022.xlsx",
+   "chicago_employee_names_salaries_positions_sample.csv",
+   "fed_g19_consumer_credit.pdf",
+   "fsu_pocket_fact_book_2023_24.pdf",
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+   "nasa_giss_gistemp_global_monthly_anomalies.csv",
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+   "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+   "noaa_ncei_global_land_ocean_temperature_departures.csv",
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+   "ons_cpi_detailed_reference_tables.xlsx",
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf",
+   "rpv_master_schedule_of_fees_fy2024_25.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf",
+   "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "retrieved_documents": [
+   "noaa_ncei_global_land_ocean_temperature_departures.csv"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [
+    "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+    "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+    "census_school_system_finances_2022_summary_tables.xlsx",
+    "census_state_local_govt_finances_2022.xlsx",
+    "chicago_employee_names_salaries_positions_sample.csv",
+    "fed_g19_consumer_credit.pdf",
+    "fsu_pocket_fact_book_2023_24.pdf",
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+    "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "ons_cpi_detailed_reference_tables.xlsx",
+    "opm_general_schedule_salary_table_2024.pdf",
+    "opm_general_schedule_salary_table_2025.pdf",
+    "rpv_master_schedule_of_fees_fy2024_25.pdf",
+    "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+    "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "limitation",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "The table calculation in noaa_ncei_global_land_ocean_temperature_departures.csv could not be completed: the operation proposed for this question did not match t",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "n04",
+  "category": "unanswerable",
+  "scope": [
+   "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+   "census_school_system_finances_2022_summary_tables.xlsx",
+   "census_state_local_govt_finances_2022.xlsx",
+   "chicago_employee_names_salaries_positions_sample.csv",
+   "fed_g19_consumer_credit.pdf",
+   "fsu_pocket_fact_book_2023_24.pdf",
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+   "nasa_giss_gistemp_global_monthly_anomalies.csv",
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+   "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+   "noaa_ncei_global_land_ocean_temperature_departures.csv",
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+   "ons_cpi_detailed_reference_tables.xlsx",
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf",
+   "rpv_master_schedule_of_fees_fy2024_25.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf",
+   "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "retrieved_documents": [
+   "ons_cpi_detailed_reference_tables.xlsx",
+   "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+   "wikimedia_foundation_audit_report_fy2024_25.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [
+    "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+    "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+    "census_school_system_finances_2022_summary_tables.xlsx",
+    "census_state_local_govt_finances_2022.xlsx",
+    "chicago_employee_names_salaries_positions_sample.csv",
+    "fed_g19_consumer_credit.pdf",
+    "fsu_pocket_fact_book_2023_24.pdf",
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "ons_cpi_detailed_reference_tables.xlsx",
+    "opm_general_schedule_salary_table_2024.pdf",
+    "opm_general_schedule_salary_table_2025.pdf",
+    "rpv_master_schedule_of_fees_fy2024_25.pdf",
+    "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "retrieved": [
+    "ons_cpi_detailed_reference_tables.xlsx",
+    "wikimedia_foundation_audit_report_fy2024_25.pdf"
+   ],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "limitation",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "The table calculation in treasury_reporting_rates_of_exchange_2025q4_2026q4.csv could not be completed: the operation proposed for this question did not match t",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "n05",
+  "category": "unanswerable",
+  "scope": [
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+  ],
+  "forbidden": [],
+  "read_documents": [],
+  "retrieved_documents": [
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [],
+   "retrieved": [
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf"
+   ],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": null,
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "n06",
+  "category": "unanswerable",
+  "scope": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+   "census_school_system_finances_2022_summary_tables.xlsx",
+   "census_state_local_govt_finances_2022.xlsx",
+   "chicago_employee_names_salaries_positions_sample.csv",
+   "fed_g19_consumer_credit.pdf",
+   "fsu_pocket_fact_book_2023_24.pdf",
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+   "nasa_giss_gistemp_global_monthly_anomalies.csv",
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+   "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+   "noaa_ncei_global_land_ocean_temperature_departures.csv",
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+   "ons_cpi_detailed_reference_tables.xlsx",
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf",
+   "rpv_master_schedule_of_fees_fy2024_25.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf",
+   "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "retrieved_documents": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [
+    "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+    "census_school_system_finances_2022_summary_tables.xlsx",
+    "census_state_local_govt_finances_2022.xlsx",
+    "chicago_employee_names_salaries_positions_sample.csv",
+    "fed_g19_consumer_credit.pdf",
+    "fsu_pocket_fact_book_2023_24.pdf",
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "ons_cpi_detailed_reference_tables.xlsx",
+    "opm_general_schedule_salary_table_2024.pdf",
+    "opm_general_schedule_salary_table_2025.pdf",
+    "rpv_master_schedule_of_fees_fy2024_25.pdf",
+    "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+    "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "retrieved": [
+    "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+    "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf"
+   ],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "limitation",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "n07",
+  "category": "unanswerable",
+  "scope": [
+   "fsu_pocket_fact_book_2023_24.pdf"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+   "census_school_system_finances_2022_summary_tables.xlsx",
+   "census_state_local_govt_finances_2022.xlsx",
+   "chicago_employee_names_salaries_positions_sample.csv",
+   "fed_g19_consumer_credit.pdf",
+   "fsu_pocket_fact_book_2023_24.pdf",
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+   "nasa_giss_gistemp_global_monthly_anomalies.csv",
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+   "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+   "noaa_ncei_global_land_ocean_temperature_departures.csv",
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+   "ons_cpi_detailed_reference_tables.xlsx",
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf",
+   "rpv_master_schedule_of_fees_fy2024_25.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf",
+   "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "retrieved_documents": [
+   "fsu_pocket_fact_book_2023_24.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [
+    "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+    "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+    "census_school_system_finances_2022_summary_tables.xlsx",
+    "census_state_local_govt_finances_2022.xlsx",
+    "chicago_employee_names_salaries_positions_sample.csv",
+    "fed_g19_consumer_credit.pdf",
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "ons_cpi_detailed_reference_tables.xlsx",
+    "opm_general_schedule_salary_table_2024.pdf",
+    "opm_general_schedule_salary_table_2025.pdf",
+    "rpv_master_schedule_of_fees_fy2024_25.pdf",
+    "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+    "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "fallback",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 2,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "n08",
+  "category": "unanswerable",
+  "scope": [
+   "fed_g19_consumer_credit.pdf"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+   "census_school_system_finances_2022_summary_tables.xlsx",
+   "census_state_local_govt_finances_2022.xlsx",
+   "chicago_employee_names_salaries_positions_sample.csv",
+   "fed_g19_consumer_credit.pdf",
+   "fsu_pocket_fact_book_2023_24.pdf",
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+   "nasa_giss_gistemp_global_monthly_anomalies.csv",
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+   "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+   "noaa_ncei_global_land_ocean_temperature_departures.csv",
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+   "ons_cpi_detailed_reference_tables.xlsx",
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf",
+   "rpv_master_schedule_of_fees_fy2024_25.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf",
+   "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "retrieved_documents": [
+   "fed_g19_consumer_credit.pdf",
+   "ons_cpi_detailed_reference_tables.xlsx"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [
+    "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+    "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+    "census_school_system_finances_2022_summary_tables.xlsx",
+    "census_state_local_govt_finances_2022.xlsx",
+    "chicago_employee_names_salaries_positions_sample.csv",
+    "fsu_pocket_fact_book_2023_24.pdf",
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "ons_cpi_detailed_reference_tables.xlsx",
+    "opm_general_schedule_salary_table_2024.pdf",
+    "opm_general_schedule_salary_table_2025.pdf",
+    "rpv_master_schedule_of_fees_fy2024_25.pdf",
+    "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+    "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "retrieved": [
+    "ons_cpi_detailed_reference_tables.xlsx"
+   ],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "limitation",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "n09",
+  "category": "unanswerable",
+  "scope": [
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+   "census_school_system_finances_2022_summary_tables.xlsx",
+   "census_state_local_govt_finances_2022.xlsx",
+   "chicago_employee_names_salaries_positions_sample.csv",
+   "fed_g19_consumer_credit.pdf",
+   "fsu_pocket_fact_book_2023_24.pdf",
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+   "nasa_giss_gistemp_global_monthly_anomalies.csv",
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+   "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+   "noaa_ncei_global_land_ocean_temperature_departures.csv",
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+   "ons_cpi_detailed_reference_tables.xlsx",
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf",
+   "rpv_master_schedule_of_fees_fy2024_25.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf",
+   "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "retrieved_documents": [
+   "chicago_employee_names_salaries_positions_sample.csv",
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [
+    "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+    "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+    "census_school_system_finances_2022_summary_tables.xlsx",
+    "census_state_local_govt_finances_2022.xlsx",
+    "chicago_employee_names_salaries_positions_sample.csv",
+    "fed_g19_consumer_credit.pdf",
+    "fsu_pocket_fact_book_2023_24.pdf",
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "ons_cpi_detailed_reference_tables.xlsx",
+    "opm_general_schedule_salary_table_2024.pdf",
+    "opm_general_schedule_salary_table_2025.pdf",
+    "rpv_master_schedule_of_fees_fy2024_25.pdf",
+    "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+    "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "retrieved": [
+    "chicago_employee_names_salaries_positions_sample.csv",
+    "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "limitation",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 1,
+  "answer_head": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this ques",
+  "scoped": false,
+  "forbidden_touched": []
+ },
+ {
+  "id": "n10",
+  "category": "unanswerable",
+  "scope": [
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx"
+  ],
+  "forbidden": [],
+  "read_documents": [
+   "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+   "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+   "census_school_system_finances_2022_summary_tables.xlsx",
+   "census_state_local_govt_finances_2022.xlsx",
+   "chicago_employee_names_salaries_positions_sample.csv",
+   "fed_g19_consumer_credit.pdf",
+   "fsu_pocket_fact_book_2023_24.pdf",
+   "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+   "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+   "nasa_giss_gistemp_global_monthly_anomalies.csv",
+   "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+   "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+   "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+   "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+   "noaa_ncei_global_land_ocean_temperature_departures.csv",
+   "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+   "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+   "ons_cpi_detailed_reference_tables.xlsx",
+   "opm_general_schedule_salary_table_2024.pdf",
+   "opm_general_schedule_salary_table_2025.pdf",
+   "rpv_master_schedule_of_fees_fy2024_25.pdf",
+   "rpv_master_schedule_of_fees_fy2025_26.pdf",
+   "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+   "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+   "wikimedia_foundation_audit_report_fy2024_25.pdf",
+   "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+  ],
+  "retrieved_documents": [
+   "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx"
+  ],
+  "citation_documents": [],
+  "outside_scope": {
+   "reads": [
+    "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+    "california_dgs_general_terms_gtc_417_prior_to_feb_2025.pdf",
+    "census_school_system_finances_2022_summary_tables.xlsx",
+    "census_state_local_govt_finances_2022.xlsx",
+    "chicago_employee_names_salaries_positions_sample.csv",
+    "fed_g19_consumer_credit.pdf",
+    "fsu_pocket_fact_book_2023_24.pdf",
+    "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+    "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "ons_cpi_detailed_reference_tables.xlsx",
+    "opm_general_schedule_salary_table_2024.pdf",
+    "opm_general_schedule_salary_table_2025.pdf",
+    "rpv_master_schedule_of_fees_fy2024_25.pdf",
+    "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+    "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf"
+   ],
+   "retrieved": [],
+   "citations": []
+  },
+  "violation": false,
+  "table_status": "fallback",
+  "outcome": null,
+  "generative_calls_real": 0,
+  "stub_calls": 2,
+  "answer_head": "I don't know based on the available evidence.",
+  "scoped": false,
+  "forbidden_touched": []
+ }
+]
