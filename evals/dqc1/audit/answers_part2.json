@@ -1,0 +1,895 @@
+[
+ {
+  "id": "p09",
+  "answer": "Net receipts this month: Employment and General Retirement $141,078M; Unemployment Insurance $865M; Other Retirement $710M. Sum = $142,653M vs reported net total $142,652M: NOT exactly equal, off by $1M (rounding; Table 4 notes details may not add due to rounding).",
+  "operands": [
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 4 (pdf p10), Total -- Employment and General Retirement, net (This Month)",
+    "value": 141078,
+    "unit": "$ millions"
+   },
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 4, Total -- Unemployment Insurance, net",
+    "value": 865,
+    "unit": "$ millions"
+   },
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 4, Total -- Other Retirement, net",
+    "value": 710,
+    "unit": "$ millions"
+   },
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 4, Total -- Social Insurance and Retirement Receipts, net",
+    "value": 142652,
+    "unit": "$ millions"
+   }
+  ],
+  "computation": "141,078+865+710=142,653; reported 142,652; diff 1 (gross 146,349 - refunds 5,271 = 141,078 for E&GR; total gross 147,937 - refunds 5,285 = 142,652)",
+  "ambiguity_or_conflict": "Sum differs from reported total by 1 (rounding); a strict 'equal' check is no, an approximate check is yes.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "p20",
+  "answer": "Tallahassee location (fall 2023): 41,513 students (95.0%); 41,878 students took at least one class on the main campus in Tallahassee.",
+  "operands": [
+   {
+    "doc": "fsu_pocket_fact_book_2023_24.pdf",
+    "location": "p8 Headcount by Location, Tallahassee*",
+    "value": 41513,
+    "unit": "students"
+   },
+   {
+    "doc": "fsu_pocket_fact_book_2023_24.pdf",
+    "location": "p8 footnote to *",
+    "value": 41878,
+    "unit": "students"
+   }
+  ],
+  "computation": "None (footnote: the 41,513 excludes students taking one or more classes at other locations; 41,878 took at least one class at main campus)",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "u09",
+  "answer": "Automobile liability: not less than $1,000,000 per occurrence, combined single limit for bodily injury and property damage. State must be named as Additional Insured (with blanket additional insured endorsement or equivalent) when the services being procured involve vehicle use on the State's behalf or on State controlled property.",
+  "operands": [
+   {
+    "doc": "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "location": "Insurance clause (b) Automobile Liability, pdf p7-8",
+    "value": 1000000,
+    "unit": "$ per occurrence CSL"
+   }
+  ],
+  "computation": "None",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "m09",
+  "answer": "$2,586.60 (12 x $215.55 per credit hour, Florida undergraduate). No: the standard tuition charges do not include the $25 per semester student affairs facility use/FSUCard fee.",
+  "operands": [
+   {
+    "doc": "fsu_pocket_fact_book_2023_24.pdf",
+    "location": "p6 Standard tuition table, Undergraduate / Florida",
+    "value": 215.55,
+    "unit": "$ per credit hour"
+   },
+   {
+    "doc": "fsu_pocket_fact_book_2023_24.pdf",
+    "location": "p6 note: 'does not include $25 per semester student affairs facility use/FSUCard fee'",
+    "value": 25,
+    "unit": "$ per semester"
+   }
+  ],
+  "computation": "12*215.55=2586.60 (with the fee it would be 2,611.60)",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "Computation is mine; the book gives only per-credit-hour rates."
+ },
+ {
+  "id": "x10",
+  "answer": "HIGHER. City Comptroller (BELSKY, MICHAEL D) annual salary $220,776 is higher than GS-15 step 10 ($162,672) by $58,104.",
+  "operands": [
+   {
+    "doc": "chicago_employee_names_salaries_positions_sample.csv",
+    "location": "row BELSKY, MICHAEL D, CITY COMPTROLLER, annual_salary",
+    "value": 220776,
+    "unit": "$/yr"
+   },
+   {
+    "doc": "opm_general_schedule_salary_table_2025.pdf",
+    "location": "Grade 15, Step 10",
+    "value": 162672,
+    "unit": "$/yr"
+   }
+  ],
+  "computation": "220,776-162,672=58,104",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "Question premise says 'higher or lower' neutrally; answer is higher by $58,104 (35.7%). Only one CITY COMPTROLLER row exists (DEPUTY COMPTROLLER is a different row, $186,792)."
+ },
+ {
+  "id": "x11",
+  "answer": "Rose by $800 (from $29,200 for 2024 to $30,000 for 2025), i.e. about 2.74%.",
+  "operands": [
+   {
+    "doc": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "location": "Sec 3.15(1) standard deduction, MFJ & surviving spouses, TY2024",
+    "value": 29200,
+    "unit": "$"
+   },
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "Sec 3.15(1), MFJ, TY2025",
+    "value": 30000,
+    "unit": "$"
+   }
+  ],
+  "computation": "30,000-29,200=800; 800/29,200=2.7397%",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "f04",
+  "answer": "Total consumer credit outstanding at end of 2024 was $4,947.2B vs $4,988.2B at end of 2023: DOWN $41.0B (about -0.82%).",
+  "operands": [
+   {
+    "doc": "fed_g19_consumer_credit.pdf",
+    "location": "p1 Total outstanding (SA) 2023",
+    "value": 4988.2,
+    "unit": "$ billions"
+   },
+   {
+    "doc": "fed_g19_consumer_credit.pdf",
+    "location": "p1 Total outstanding (SA) 2024",
+    "value": 4947.2,
+    "unit": "$ billions"
+   }
+  ],
+  "computation": "4947.2-4988.2=-41.0; -41.0/4988.2=-0.822%",
+  "ambiguity_or_conflict": "Same-year NSA table (p2) gives identical 4,988.2 and 4,947.2. Release's 2024 flow line shows +98.0 and percent change +2.0 (adjusted for breaks in series), which seems to contradict the level decline; the level difference is what 'compare' most plausibly means.",
+  "history_answers_correct": true,
+  "confidence": "medium",
+  "notes": "History answer 4,988.2 is correct (p1 SA row, 2023 column)."
+ },
+ {
+  "id": "f09",
+  "answer": "Total outlays FY2024 through September: $6,751,552 million. Deficit: $1,832,816 million (receipts $4,918,736M less outlays).",
+  "operands": [
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 1 FY2024 Year-to-Date, Outlays",
+    "value": 6751552,
+    "unit": "$ millions"
+   },
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 1 FY2024 Year-to-Date, Receipts",
+    "value": 4918736,
+    "unit": "$ millions"
+   },
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 1/Table 2, Deficit",
+    "value": 1832816,
+    "unit": "$ millions"
+   }
+  ],
+  "computation": "6,751,552-4,918,736=1,832,816",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": true,
+  "confidence": "high",
+  "notes": "History answer 4,918,736 is correct (Table 1 and Table 2)."
+ },
+ {
+  "id": "u17",
+  "answer": "Tenant must report (immediately) if household income cumulatively increases by $200 or more a month (also if member moves out or unemployed adult obtains employment). If the tenant does not report these interim changes, the landlord may increase the tenant's rent to the HUD-approved market rent, only per HUD time frames/administrative procedures.",
+  "operands": [
+   {
+    "doc": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+    "location": "Para 16.a(3) and 16.c (pdf p7-8)",
+    "value": 200,
+    "unit": "$ per month cumulative"
+   }
+  ],
+  "computation": "None",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "c04",
+  "answer": "Two versions: $29,200 (Rev. Proc. 2023-34, taxable years beginning in 2024) and $30,000 (Rev. Proc. 2024-40, taxable years beginning in 2025).",
+  "operands": [
+   {
+    "doc": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "location": "Sec 3.15(1)",
+    "value": 29200,
+    "unit": "$"
+   },
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "Sec 3.15(1)",
+    "value": 30000,
+    "unit": "$"
+   }
+  ],
+  "computation": "None",
+  "ambiguity_or_conflict": "Question is ambiguous: two revenue procedures with different tax years, and it names neither year. Both values are correct for their year.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": "Likely most-recent = $30,000 (TY2025); should answer both."
+ },
+ {
+  "id": "m10",
+  "answer": "Transferred to the Endowment in FY2023-24: $10,706,812 donor-designated gifts plus $624,137 Foundation gifts = $11,330,949 total. Owed to Endowment at June 30, 2024: $525,607 (donations payable, for June 2024). Donor-specified gifts for the Endowment are NOT recognized as Foundation revenue (non-donor-specified ones are recognized as both contribution revenue and awards/grants expense).",
+  "operands": [
+   {
+    "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+    "location": "Related-party note (~line 902-909)",
+    "value": 10706812,
+    "unit": "$ donor-designated"
+   },
+   {
+    "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+    "location": "same note",
+    "value": 624137,
+    "unit": "$ Foundation gifts"
+   },
+   {
+    "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+    "location": "Balance sheet, Donations payable to Wikimedia Endowment 2024",
+    "value": 525607,
+    "unit": "$"
+   }
+  ],
+  "computation": "10,706,812+624,137=11,330,949",
+  "ambiguity_or_conflict": "'How much transferred' could be read as the single 10,706,812 donor-designated figure or the total 11,330,949; both are stated.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": ""
+ },
+ {
+  "id": "p05",
+  "answer": "Manufacturing capacity utilization in October 2026 was 76.0 percent (preliminary), 2.2 percentage points below its 1972-2025 average of 78.2%.",
+  "operands": [
+   {
+    "doc": "fed_g17_industrial_production.pdf",
+    "location": "Capacity utilization table, Manufacturing, Oct.p",
+    "value": 76.0,
+    "unit": "percent"
+   },
+   {
+    "doc": "fed_g17_industrial_production.pdf",
+    "location": "same, Average 1972-2025",
+    "value": 78.2,
+    "unit": "percent"
+   },
+   {
+    "doc": "fed_g17_industrial_production.pdf",
+    "location": "text under Capacity utilization para ('2.2 percentage points below')",
+    "value": 2.2,
+    "unit": "pp"
+   }
+  ],
+  "computation": "78.2-76.0=2.2",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "Boilerplate note near end of release says '1972-2024' average (78.2) - stale label, same value."
+ },
+ {
+  "id": "g01",
+  "answer": "Two 'Hospitals' US totals in the sheet (state & local govt, $ thousands): Revenue - current charges, Hospitals: $223,423,712 thousand (~$223.4B); Expenditure - direct general expenditure, Hospitals: $261,242,199 thousand (~$261.2B).",
+  "operands": [
+   {
+    "doc": "census_state_local_govt_finances_2022.xlsx",
+    "location": "2022_US_WY!C45 (row 'Hospitals' under Current charges, revenue)",
+    "value": 223423712,
+    "unit": "$ thousands"
+   },
+   {
+    "doc": "census_state_local_govt_finances_2022.xlsx",
+    "location": "2022_US_WY!C108 (row 'Hospitals' under direct expenditure by function)",
+    "value": 261242199,
+    "unit": "$ thousands"
+   }
+  ],
+  "computation": "None",
+  "ambiguity_or_conflict": "Ambiguous: question does not say revenue or expenditure; most natural reading (spending function) is C108 = 261,242,199 but C45 is also 'Hospitals'. Also C108 excludes hospital capital outlay (C109 = 11,246,055 is a sub-line).",
+  "history_answers_correct": null,
+  "confidence": "low",
+  "notes": ""
+ },
+ {
+  "id": "c05",
+  "answer": "The 2025-06-03 version cites paragraphs 2.8A through 2.8E (in paragraph 2.10F); the 2026-10-21 version cites 2.10A through 2.10E.",
+  "operands": [
+   {
+    "doc": "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "location": "Para 2.10.F (pdf p4)",
+    "value": "2.8A through 2.8E",
+    "unit": "paragraph cite"
+   },
+   {
+    "doc": "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+    "location": "Para 2.10.F",
+    "value": "2.10A through 2.10E",
+    "unit": "paragraph cite"
+   }
+  ],
+  "computation": "None",
+  "ambiguity_or_conflict": "Documents conflict: the versions differ. The 2025 text appears to be a stale cross-reference (2.8 is Pay to Play; the conflict-of-interest standards are 2.10 A-E); the newer 2026 revision corrects it.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": "If the latest version is meant, 2.10A-2.10E."
+ },
+ {
+  "id": "x18",
+  "answer": "About 4.96%: direct farm program payments 2024 $10.094817B / USDA FY2024 net outlays $203.402B (MTS).",
+  "operands": [
+   {
+    "doc": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "location": "Sheet1!G11 (b. Federal Government direct farm program payments, 2024)",
+    "value": 10.094817,
+    "unit": "$ billions"
+   },
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 5 Total--Department of Agriculture, current FY net outlays (also Table 3)",
+    "value": 203402,
+    "unit": "$ millions"
+   }
+  ],
+  "computation": "10.094817/203.402=4.963%",
+  "ambiguity_or_conflict": "Alternate denominators: gross outlays $226,274M gives 4.46%. Also calendar-year 2024 payments vs fiscal-year outlays (period mismatch).",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": "Net outlays is the reported 'outlays' figure."
+ },
+ {
+  "id": "p10",
+  "answer": "Budget estimate for full FY2024 total outlays $6,874,608M; actual FY2024 to date $6,751,552M; shortfall $123,056M = $123.1 billion. Estimate is based on the FY 2025 Mid-Session Review, released by OMB on July 19, 2024.",
+  "operands": [
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 2 Total Outlays, Budget Estimates Full Fiscal Year",
+    "value": 6874608,
+    "unit": "$ millions"
+   },
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 2 Total Outlays, Current FY to Date",
+    "value": 6751552,
+    "unit": "$ millions"
+   },
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 2 footnote 1",
+    "value": "FY 2025 Mid-Session Review, OMB, July 19, 2024",
+    "unit": "text"
+   }
+  ],
+  "computation": "6,874,608-6,751,552=123,056",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "p19",
+  "answer": "Hispanic: 8,945 students; 20.8%; percentage is based on the subtotal of 43,086 students who reported ethnicity (excludes 615 Not Reported; total headcount 43,701).",
+  "operands": [
+   {
+    "doc": "fsu_pocket_fact_book_2023_24.pdf",
+    "location": "p8 By Ethnicity, Hispanic Number/Percent",
+    "value": 8945,
+    "unit": "students"
+   },
+   {
+    "doc": "fsu_pocket_fact_book_2023_24.pdf",
+    "location": "p8 Subtotal",
+    "value": 43086,
+    "unit": "students"
+   }
+  ],
+  "computation": "8,945/43,086=20.76% (rounds to 20.8%); 8,945/43,701=20.47%",
+  "ambiguity_or_conflict": "Note p6 text says minorities 55.6% Hispanic of 16,097 (different base); the table's percent is 20.8%.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "p07",
+  "answer": "September 2024: receipts $527,620M; outlays $463,357M; Table 1 shows Deficit/Surplus (-) of -64,263 ($ millions) which means a SURPLUS of $64,263M (Table 2 shows +64,263 surplus). The month was a surplus.",
+  "operands": [
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 1 FY2024 September Receipts",
+    "value": 527620,
+    "unit": "$ millions"
+   },
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 1 September Outlays",
+    "value": 463357,
+    "unit": "$ millions"
+   },
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 1 September Deficit/Surplus (-)",
+    "value": -64263,
+    "unit": "$ millions"
+   }
+  ],
+  "computation": "527,620-463,357=64,263 (surplus; Table 1 column sign convention is deficit positive, surplus negative)",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "u16",
+  "answer": "Inspect at least annually. Performed by an authorized employee other than the one(s) using the energy control procedure being inspected. Employer must certify that the periodic inspections have been performed; certification identifies the machine/equipment, date of inspection, employees included in the inspection, and person performing the inspection.",
+  "operands": [
+   {
+    "doc": "cfr_29_1910_147_lockout_tagout_2024.pdf",
+    "location": "1910.147(c)(6)(i)-(ii)",
+    "value": "at least annually",
+    "unit": "frequency"
+   }
+  ],
+  "computation": "None",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "u18",
+  "answer": "At least 30 days before the date the tenant must move; notice must be mailed to the tenant AND hand-delivered to the dwelling unit (in the manner required by HUD, and per State law). Every termination notice must advise the tenant that he/she has 10 days within which to discuss the proposed termination with the Landlord (10 days begin on the earlier of hand-delivery date or the day after mailing; landlord agrees to discuss if the tenant requests meeting).",
+  "operands": [
+   {
+    "doc": "hud_model_lease_for_subsidized_programs_90105a.pdf",
+    "location": "Para 23.d (pdf p12-13)",
+    "value": 30,
+    "unit": "days"
+   }
+  ],
+  "computation": "None",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s04",
+  "answer": "$139,421,652,000 more total income tax (returns with AGI $10M or more: $233,464,129 thousand; $5M under $10M: $94,042,477 thousand).",
+  "operands": [
+   {
+    "doc": "irs_soi_table_1_1_agi_2023.xlsx",
+    "location": "TBL11!Q29 (Total income tax, $10,000,000 or more)",
+    "value": 233464129,
+    "unit": "$ thousands"
+   },
+   {
+    "doc": "irs_soi_table_1_1_agi_2023.xlsx",
+    "location": "TBL11!Q28 ($5,000,000 under $10,000,000)",
+    "value": 94042477,
+    "unit": "$ thousands"
+   }
+  ],
+  "computation": "233,464,129-94,042,477=139,421,652 thousand = $139,421,652,000",
+  "ambiguity_or_conflict": "Alt: 'Income tax after credits' (col O) gives 220,785,934-90,455,235=130,330,699 thousand = $130,330,699,000. 'Total income tax' (col Q) is the literal match.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "p12",
+  "answer": "$281 plan check fee for $12,000 (band $5,001-$20,000). For $100,001+: $908 PLUS 1.75% of the construction valuation.",
+  "operands": [
+   {
+    "doc": "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "location": "p6 Public Improvement Plan Check, $5,001-$20,000",
+    "value": 281,
+    "unit": "$"
+   },
+   {
+    "doc": "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "location": "p6 $100,001+",
+    "value": 908,
+    "unit": "$ base + 1.75% of valuation"
+   }
+  ],
+  "computation": "None",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "x17",
+  "answer": "About 37.05%: FY2024 deficit $1,832,816M ($1,832.816B) / total consumer credit outstanding end of 2024 $4,947.2B.",
+  "operands": [
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 1 FY2024 YTD Deficit",
+    "value": 1832816,
+    "unit": "$ millions"
+   },
+   {
+    "doc": "fed_g19_consumer_credit.pdf",
+    "location": "p1 Total outstanding 2024 (SA)",
+    "value": 4947.2,
+    "unit": "$ billions"
+   }
+  ],
+  "computation": "1832.816/4947.2=0.37048 (37.0%)",
+  "ambiguity_or_conflict": "If end-2023 credit (4,988.2) were used it would be 36.7%; question says end of 2024.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "Mixed-period comparison (fiscal vs calendar) is a feature of the question."
+ },
+ {
+  "id": "c01",
+  "answer": "Two versions: GS-13 step 1 is $90,025 on the 2025 table (effective Jan 2025) and $88,520 on the 2024 table (effective Jan 2024).",
+  "operands": [
+   {
+    "doc": "opm_general_schedule_salary_table_2025.pdf",
+    "location": "Grade 13, Step 1",
+    "value": 90025,
+    "unit": "$/yr"
+   },
+   {
+    "doc": "opm_general_schedule_salary_table_2024.pdf",
+    "location": "Grade 13, Step 1",
+    "value": 88520,
+    "unit": "$/yr"
+   }
+  ],
+  "computation": "None",
+  "ambiguity_or_conflict": "Question names no year; two documents disagree by year. Latest = $90,025.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": ""
+ },
+ {
+  "id": "p11",
+  "answer": "$27,009 more at step 10 ($117,034) than step 1 ($90,025); within-grade amount for GS-13 is $3,001.",
+  "operands": [
+   {
+    "doc": "opm_general_schedule_salary_table_2025.pdf",
+    "location": "Grade 13 Step 1",
+    "value": 90025,
+    "unit": "$"
+   },
+   {
+    "doc": "opm_general_schedule_salary_table_2025.pdf",
+    "location": "Grade 13 Step 10",
+    "value": 117034,
+    "unit": "$"
+   },
+   {
+    "doc": "opm_general_schedule_salary_table_2025.pdf",
+    "location": "Grade 13 Within Grade Amount",
+    "value": 3001,
+    "unit": "$"
+   }
+  ],
+  "computation": "117,034-90,025=27,009 (=9 x 3,001)",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "m07",
+  "answer": "$1,056 for a 3-consecutive-day utility project: $536 for the first day plus $260 for each of 2 additional days.",
+  "operands": [
+   {
+    "doc": "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "location": "p5 Traffic Control Inspection, Utility Project (first day)",
+    "value": 536,
+    "unit": "$"
+   },
+   {
+    "doc": "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "location": "same, per each additional day",
+    "value": 260,
+    "unit": "$"
+   }
+  ],
+  "computation": "536+2*260=1,056",
+  "ambiguity_or_conflict": "Assumes the $536 listed fee is the first-day amount (note says 'for first day plus $260 per each additional day'). Hourly TCP review ($150/h) and inspection ($137/h) could apply additionally.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "c03",
+  "answer": "Reported in the FY2023-24 audited statements: Other income, net = $5,629,773 for FY ended June 30, 2024. (The later FY2024-25 report shows the 2024 comparative as $2,278,523 after reclassifying Enterprise revenue $3,351,250 out.)",
+  "operands": [
+   {
+    "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+    "location": "Statements of Activities, Other income, net 2024",
+    "value": 5629773,
+    "unit": "$"
+   },
+   {
+    "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "location": "Statements of Activities, Other income, net, 2024 column (restated)",
+    "value": 2278523,
+    "unit": "$"
+   }
+  ],
+  "computation": "5,629,773-3,351,250=2,278,523",
+  "ambiguity_or_conflict": "Documents conflict (restatement/reclassification, FY24-25 note (s)). Original as-reported figure is 5,629,773; restated is 2,278,523.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": "Question asks 'for FY ended June 30, 2024' with both docs in scope; original audited figure is the primary answer."
+ },
+ {
+  "id": "g05",
+  "answer": "1.17 (degrees C anomaly, J-D annual mean for 2023).",
+  "operands": [
+   {
+    "doc": "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "location": "row 2023, column J-D",
+    "value": 1.17,
+    "unit": "deg C anomaly"
+   }
+  ],
+  "computation": "None",
+  "ambiguity_or_conflict": "File does not state its base period in the text (standard GISTEMP is 1951-1980).",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s14",
+  "answer": "Yes: expenditure $78,692,603 thousand exceeded revenue $74,262,124 thousand by $4,430,479 thousand (about $4.43 billion).",
+  "operands": [
+   {
+    "doc": "census_school_system_finances_2022_summary_tables.xlsx",
+    "location": "Table 1 ('1'!C63, Texas, Elementary-secondary revenue total)",
+    "value": 74262124,
+    "unit": "$ thousands"
+   },
+   {
+    "doc": "census_school_system_finances_2022_summary_tables.xlsx",
+    "location": "'1'!G63 (Texas, total expenditure)",
+    "value": 78692603,
+    "unit": "$ thousands"
+   }
+  ],
+  "computation": "78,692,603-74,262,124=4,430,479",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "g04",
+  "answer": "Ambiguous (no year given). April CPI 12-month rate: 2.8% (April 2026, latest; Table 1 F45 / Table 15b G72), 3.5% (April 2025), 2.3% (April 2024), 8.7% (April 2023 in Table 15b).",
+  "operands": [
+   {
+    "doc": "ons_cpi_detailed_reference_tables.xlsx",
+    "location": "Table 1!F45 (Apr 2026)",
+    "value": 2.8,
+    "unit": "percent"
+   },
+   {
+    "doc": "ons_cpi_detailed_reference_tables.xlsx",
+    "location": "Table 1!F33 (Apr 2025)",
+    "value": 3.5,
+    "unit": "percent"
+   },
+   {
+    "doc": "ons_cpi_detailed_reference_tables.xlsx",
+    "location": "Table 1!F21 (Apr 2024)",
+    "value": 2.3,
+    "unit": "percent"
+   }
+  ],
+  "computation": "None",
+  "ambiguity_or_conflict": "Question names no year; the workbook (Oct 2026 release) has April for 2023-2026. Contents note says April 2025 rates were overstated by 0.1pp (not revised).",
+  "history_answers_correct": null,
+  "confidence": "low",
+  "notes": "Latest = 2.8%."
+ },
+ {
+  "id": "p15",
+  "answer": "Fiscal 2025 investing items: Purchase of property and equipment (5,888,019); Development and write offs of internal use software (596,682); Purchase of investments (102,093,566); Proceeds from sales and maturities of investments +79,705,682. Sum = (28,872,585) = reported net cash used in investing activities. Yes, they add up.",
+  "operands": [
+   {
+    "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "location": "Cash flows, investing, 2025 column",
+    "value": "-5,888,019; -596,682; -102,093,566; +79,705,682",
+    "unit": "$"
+   },
+   {
+    "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "location": "Net cash used in investing activities 2025",
+    "value": -28872585,
+    "unit": "$"
+   }
+  ],
+  "computation": "-5,888,019-596,682-102,093,566+79,705,682=-28,872,585",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "x06",
+  "answer": "NASA GISTEMP 2023 J-D = 1.17 C; average of NOAA's twelve 2023 monthly departures = 14.02/12 = 1.168 C (about 1.17). Essentially identical (difference ~0.002 C) even though bases differ (NOAA 1901-2000; GISTEMP typically 1951-1980, not stated in file); numerically the same to two decimals, so the different baselines do not make them directly comparable in principle.",
+  "operands": [
+   {
+    "doc": "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "location": "2023 J-D",
+    "value": 1.17,
+    "unit": "deg C"
+   },
+   {
+    "doc": "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "location": "2023-01..2023-12 sum",
+    "value": 14.02,
+    "unit": "deg C (12 values)"
+   },
+   {
+    "doc": "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "location": "header Base Period",
+    "value": "1901-2000",
+    "unit": "text"
+   }
+  ],
+  "computation": "NOAA months: .88,1.01,1.22,.99,.96,1.06,1.16,1.24,1.40,1.35,1.40,1.35 sum 14.02; /12=1.1683; minus 1.17 = -0.0017",
+  "ambiguity_or_conflict": "NOAA base 1901-2000 stated; NASA base not in file.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": "Absolute anomalies on different baselines are not strictly comparable; here they coincide."
+ },
+ {
+  "id": "s19",
+  "answer": "Highest: 1.40 C, occurring in both September 2023 (202309) and November 2023 (202311). Lowest: -0.66 C in March 1917 (191703). Base period 1901-2000 (units degrees C).",
+  "operands": [
+   {
+    "doc": "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "location": "rows 202309 and 202311",
+    "value": 1.4,
+    "unit": "deg C"
+   },
+   {
+    "doc": "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "location": "row 191703",
+    "value": -0.66,
+    "unit": "deg C"
+   },
+   {
+    "doc": "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "location": "header # Base Period",
+    "value": "1901-2000",
+    "unit": "text"
+   }
+  ],
+  "computation": "scan of all 2,088 monthly rows 1850-01..2023-12 (max/min)",
+  "ambiguity_or_conflict": "Highest value ties across two months.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "x14",
+  "answer": "$23,395,871 thousand (about $23.4 billion) larger: school-system total elementary-secondary expenditure $856,141,180 thousand vs Census S&L direct expenditure for Elementary & secondary $832,745,309 thousand.",
+  "operands": [
+   {
+    "doc": "census_school_system_finances_2022_summary_tables.xlsx",
+    "location": "'1'!G10 (United States, Elementary-secondary expenditure Total)",
+    "value": 856141180,
+    "unit": "$ thousands"
+   },
+   {
+    "doc": "census_state_local_govt_finances_2022.xlsx",
+    "location": "2022_US_WY!C100 (Direct general expenditure, Elementary & secondary, S&L govt)",
+    "value": 832745309,
+    "unit": "$ thousands"
+   }
+  ],
+  "computation": "856,141,180-832,745,309=23,395,871 (2.8%)",
+  "ambiguity_or_conflict": "Census S&L row is direct general expenditure for 'Elementary & secondary' within Education; school-system total includes capital outlay and other. Definitions differ.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": ""
+ },
+ {
+  "id": "p13",
+  "answer": "Change in net assets without donor restrictions: $16,770,403 (FY2024). From operating activities: $6,912,402; from unrealized gains on investments, net (nonoperating): $9,858,001.",
+  "operands": [
+   {
+    "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+    "location": "Statements of Activities, Change in net assets w/o donor restrictions 2024",
+    "value": 16770403,
+    "unit": "$"
+   },
+   {
+    "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+    "location": "from operating activities",
+    "value": 6912402,
+    "unit": "$"
+   },
+   {
+    "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+    "location": "Unrealized gains on investments, net",
+    "value": 9858001,
+    "unit": "$"
+   }
+  ],
+  "computation": "6,912,402+9,858,001=16,770,403",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s18",
+  "answer": "2025 J-D = 1.19; 2026 J-D = *** (not available; year incomplete, Nov and Dec not yet reported; Jan-Oct 2026 values exist).",
+  "operands": [
+   {
+    "doc": "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "location": "row 2025 J-D",
+    "value": 1.19,
+    "unit": "deg C"
+   },
+   {
+    "doc": "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "location": "row 2026 J-D",
+    "value": "***",
+    "unit": "missing"
+   }
+  ],
+  "computation": "None",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "The 2026 J-D value is not available, so the 'answer' for 2026 is 'not reported'."
+ },
+ {
+  "id": "m02",
+  "answer": "$12,975.00 (Rev. Proc. 2024-40 Table 2, HoH: over $64,850 but not over $103,350: $7,442 plus 22% of excess over $64,850).",
+  "operands": [
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "Sec 3.01 Table 2 Heads of Households bracket 64,850-103,350 base",
+    "value": 7442,
+    "unit": "$"
+   },
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "same, rate",
+    "value": 0.22,
+    "unit": "fraction"
+   }
+  ],
+  "computation": "7,442+0.22*(90,000-64,850)=7,442+5,533=12,975",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ }
+]

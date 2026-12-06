@@ -1,0 +1,860 @@
+[
+ {
+  "id": "s06",
+  "answer": "85.9% (9,907 of 11,530)",
+  "operands": [
+   {
+    "doc": "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "location": "Table 1–2!L31 (Engineering, R1, 2022)",
+    "value": 9907,
+    "unit": "doctorates"
+   },
+   {
+    "doc": "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "location": "Table 1–2!L30 (Engineering total, 2022)",
+    "value": 11530,
+    "unit": "doctorates"
+   }
+  ],
+  "computation": "9907/11530=0.85924",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "x05",
+  "answer": "About 4.37% (43,701 / 999,223)",
+  "operands": [
+   {
+    "doc": "fsu_pocket_fact_book_2023_24.pdf",
+    "location": "p7 Headcount Enrollment Fall 2023, University Total (also p6)",
+    "value": 43701,
+    "unit": "students (preliminary)"
+   },
+   {
+    "doc": "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "location": "Digest 2023 Table 304.10!M14 (Florida, 2022)",
+    "value": 999223,
+    "unit": "students"
+   }
+  ],
+  "computation": "43701/999223*100=4.3735",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "Comparison mixes FSU fall 2023 with state fall 2022 as the question specifies."
+ },
+ {
+  "id": "f06",
+  "answer": "The awarding department, the Department of General Services, the Bureau of State Audits, or their designated representative (right to review and copy records).",
+  "operands": [
+   {
+    "doc": "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+    "location": "Section 4 AUDIT, p1",
+    "value": "awarding department; DGS; Bureau of State Audits; or designated representative",
+    "unit": "entities"
+   }
+  ],
+  "computation": "quote",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": true,
+  "confidence": "high",
+  "notes": "History: min three years after final payment unless longer stipulated - correct."
+ },
+ {
+  "id": "f08",
+  "answer": "88.9% (8,989,322 / 10,108,139)",
+  "operands": [
+   {
+    "doc": "census_school_system_finances_2022_summary_tables.xlsx",
+    "location": "1!H12 Alabama current spending",
+    "value": 8989322,
+    "unit": "thousand $"
+   },
+   {
+    "doc": "census_school_system_finances_2022_summary_tables.xlsx",
+    "location": "1!G12 Alabama total expenditure",
+    "value": 10108139,
+    "unit": "thousand $"
+   },
+   {
+    "doc": "census_school_system_finances_2022_summary_tables.xlsx",
+    "location": "6!C11 (current spending, cross-check)",
+    "value": 8989322,
+    "unit": "thousand $"
+   }
+  ],
+  "computation": "8989322/10108139=0.88932",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": true,
+  "confidence": "high",
+  "notes": "History answer matches 1!G12."
+ },
+ {
+  "id": "x02",
+  "answer": "NCES total doctor's degrees grew faster: +16.5% (175,026 to 203,884) vs NSF +13.1% (50,943 to 57,596).",
+  "operands": [
+   {
+    "doc": "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "location": "Digest 2023 Table 324.10!J4 (2012-13 total)",
+    "value": 175026,
+    "unit": "degrees"
+   },
+   {
+    "doc": "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "location": "S4 (2021-22 total)",
+    "value": 203884,
+    "unit": "degrees"
+   },
+   {
+    "doc": "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "location": "Table 1–1!B59 (2012)",
+    "value": 50943,
+    "unit": "recipients"
+   },
+   {
+    "doc": "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "location": "Table 1–1!B69 (2022)",
+    "value": 57596,
+    "unit": "recipients"
+   }
+  ],
+  "computation": "203884/175026-1=16.49%; 57596/50943-1=13.06%",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "Cadence differs (NCES academic year 2012-13 to 2021-22, NSF calendar 2012 to 2022) as question states."
+ },
+ {
+  "id": "m04",
+  "answer": "$7,120 higher ($64,430 MFJ vs $57,310 other statuses). Credit not allowed if investment income exceeds $11,950.",
+  "operands": [
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "sec 3.06(1) table p9, Two children, Completed Phaseout MFJ",
+    "value": 64430,
+    "unit": "$"
+   },
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "same, All other filing statuses",
+    "value": 57310,
+    "unit": "$"
+   },
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "sec 3.06(2)",
+    "value": 11950,
+    "unit": "$ investment income"
+   }
+  ],
+  "computation": "64430-57310=7120",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "x08",
+  "answer": "NASA GISTEMP: 1.18 vs NOAA 1.16 for Jan 2016, so NASA larger by 0.02 deg C.",
+  "operands": [
+   {
+    "doc": "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "location": "row 2016, Jan",
+    "value": 1.18,
+    "unit": "deg C (base 1951-80)"
+   },
+   {
+    "doc": "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "location": "row 201601",
+    "value": 1.16,
+    "unit": "deg C (base 1901-2000)"
+   }
+  ],
+  "computation": "1.18-1.16=0.02",
+  "ambiguity_or_conflict": "Baselines differ (NASA 1951-1980 per standard GISTEMP; NOAA states 1901-2000), so values are not strictly comparable; as-reported difference is 0.02.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "NASA base period not stated in the csv text I read; flagged from general knowledge."
+ },
+ {
+  "id": "f01",
+  "answer": "$96,770.",
+  "operands": [
+   {
+    "doc": "opm_general_schedule_salary_table_2024.pdf",
+    "location": "Grade 12 row, Step 10",
+    "value": 96770,
+    "unit": "$ annual"
+   },
+   {
+    "doc": "opm_general_schedule_salary_table_2024.pdf",
+    "location": "Grade 12, Step 1",
+    "value": 74441,
+    "unit": "$ annual"
+   }
+  ],
+  "computation": "lookup",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": true,
+  "confidence": "high",
+  "notes": "History correct. Base (non-locality) table."
+ },
+ {
+  "id": "f07",
+  "answer": "Affected employee: employee whose job requires operating/using a machine on which servicing or maintenance is performed under lockout/tagout, or working in an area where it is performed. Becomes an authorized employee when their duties include performing the servicing or maintenance covered by the section.",
+  "operands": [
+   {
+    "doc": "cfr_29_1910_147_lockout_tagout_2024.pdf",
+    "location": "(b) Definitions",
+    "value": "Affected employee / Authorized employee",
+    "unit": "text"
+   }
+  ],
+  "computation": "quote",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": true,
+  "confidence": "high",
+  "notes": "History definition of authorized employee matches (b)."
+ },
+ {
+  "id": "x01",
+  "answer": "146,288 more (203,884 NCES 2021-22 vs 57,596 NSF 2022).",
+  "operands": [
+   {
+    "doc": "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "location": "S4",
+    "value": 203884,
+    "unit": "degrees"
+   },
+   {
+    "doc": "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "location": "Table 1–1!B69",
+    "value": 57596,
+    "unit": "recipients"
+   }
+  ],
+  "computation": "203884-57596=146288",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "Mixed-definition comparison (NCES includes professional doctorates)."
+ },
+ {
+  "id": "p04",
+  "answer": "Revised Aug 2026 total index 103.1 vs previous 103.3 (down 0.2 point); revised monthly change -0.1% vs previous +0.1%.",
+  "operands": [
+   {
+    "doc": "fed_g17_industrial_production.pdf",
+    "location": "p1 Summary table, Total index Aug.r",
+    "value": 103.1,
+    "unit": "2017=100"
+   },
+   {
+    "doc": "fed_g17_industrial_production.pdf",
+    "location": "Previous estimates Aug.",
+    "value": 103.3,
+    "unit": "2017=100"
+   },
+   {
+    "doc": "fed_g17_industrial_production.pdf",
+    "location": "Percent change Aug.r / previous",
+    "value": -0.1,
+    "unit": "%"
+   },
+   {
+    "doc": "fed_g17_industrial_production.pdf",
+    "location": "previous est. pct change",
+    "value": 0.1,
+    "unit": "%"
+   }
+  ],
+  "computation": "103.1-103.3=-0.2",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s16",
+  "answer": "Heart disease deaths fell from 725,192 (1999) to 647,457 (2017), -77,735 (-10.7%); age-adjusted death rate fell from 266.5 to 165.0 per 100,000 (-101.5, -38.1%).",
+  "operands": [
+   {
+    "doc": "cdc_nchs_leading_causes_of_death_us_states_sample.csv",
+    "location": "row 1999 Heart disease United States",
+    "value": 725192,
+    "unit": "deaths"
+   },
+   {
+    "doc": "cdc_nchs_leading_causes_of_death_us_states_sample.csv",
+    "location": "row 2017 Heart disease United States",
+    "value": 647457,
+    "unit": "deaths"
+   },
+   {
+    "doc": "cdc_nchs_leading_causes_of_death_us_states_sample.csv",
+    "location": "aadr 1999",
+    "value": 266.5,
+    "unit": "per 100,000"
+   },
+   {
+    "doc": "cdc_nchs_leading_causes_of_death_us_states_sample.csv",
+    "location": "aadr 2017",
+    "value": 165.0,
+    "unit": "per 100,000"
+   }
+  ],
+  "computation": "647457-725192=-77735; 165.0/266.5-1=-38.1%",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "m03",
+  "answer": "$17,000 ($15,000 + $2,000 additional for aged unmarried).",
+  "operands": [
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "sec 3.15(1) unmarried",
+    "value": 15000,
+    "unit": "$"
+   },
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "sec 3.15(3) aged additional if unmarried and not surviving spouse",
+    "value": 2000,
+    "unit": "$"
+   }
+  ],
+  "computation": "15000+2000=17000",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "Assumes not blind."
+ },
+ {
+  "id": "x20",
+  "answer": "About 77.4 times (178,471,109 / 2,304,973).",
+  "operands": [
+   {
+    "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+    "location": "Statement of Activities p6, Total operating expenses 2024",
+    "value": 178471109,
+    "unit": "$"
+   },
+   {
+    "doc": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "location": "Statement of Activities p6, Total expenses 2024",
+    "value": 2304973,
+    "unit": "$"
+   }
+  ],
+  "computation": "178471109/2304973=77.43",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "FY2024 comparative in the FY2024-25 Wikimedia report is identical (178,471,109)."
+ },
+ {
+  "id": "u05",
+  "answer": "30 days after publication of the order text or summary in the Federal Register (no calendar date given; order adopted Aug 3, 2023, released Aug 4, 2023).",
+  "operands": [
+   {
+    "doc": "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf",
+    "location": "para 45-46",
+    "value": 30,
+    "unit": "days after Federal Register publication"
+   }
+  ],
+  "computation": "quote",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "m01",
+  "answer": "$21,647.",
+  "operands": [
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "Table 3 bracket 103,350-197,300",
+    "value": "$17,651 + 24% of excess over $103,350",
+    "unit": "$"
+   },
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "taxable income",
+    "value": 120000,
+    "unit": "$"
+   }
+  ],
+  "computation": "17651+0.24*(120000-103350)=17651+3996=21647",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "x16",
+  "answer": "About 4.7 times (1,264,379,072 thousand vs 268,353 million net outlays).",
+  "operands": [
+   {
+    "doc": "census_state_local_govt_finances_2022.xlsx",
+    "location": "2022_US_WY!C96 (Education, direct general expenditure, US state & local)",
+    "value": 1264379072,
+    "unit": "thousand $ (=$1,264,379 million)"
+   },
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 3 p9 Dept of Education, FY to date (net outlays)",
+    "value": 268353,
+    "unit": "$ millions"
+   }
+  ],
+  "computation": "1264379.072/268353=4.712",
+  "ambiguity_or_conflict": "Treasury gross outlays are 273,513 (net after 5,159 receipts = 268,353): ratio 4.62 if gross used. Also Census year is 2022 vs Treasury FY2024.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": "Net outlays (268,353) is the MTS headline figure."
+ },
+ {
+  "id": "p06",
+  "answer": "Computers/peripheral 0.21; communications equipment 0.45; semiconductors 1.49; sum 2.15 which equals the selected high-technology industries 2.15.",
+  "operands": [
+   {
+    "doc": "fed_g17_industrial_production.pdf",
+    "location": "Table 2 p8 proportions",
+    "value": "0.21 / 0.45 / 1.49; total 2.15",
+    "unit": "% of industry output"
+   }
+  ],
+  "computation": "0.21+0.45+1.49=2.15",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s09",
+  "answer": "Commercial banks held $116.2 billion (116.200453) of real-estate farm debt in 2025; the 2026F value is NA (not available).",
+  "operands": [
+   {
+    "doc": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "location": "Sheet1!H44",
+    "value": 116.200453,
+    "unit": "$ billion"
+   },
+   {
+    "doc": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "location": "Sheet1!I44",
+    "value": "NA",
+    "unit": ""
+   }
+  ],
+  "computation": "lookup",
+  "ambiguity_or_conflict": "If 'real-estate' were read loosely, nonreal-estate bank debt is H51=81.763 (also NA for 2026F).",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "u04",
+  "answer": "Deductible not less than $2,800 and not more than $4,150; out-of-pocket maximum $5,550.",
+  "operands": [
+   {
+    "doc": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "location": "sec 3.29(1) (Medical Savings Accounts, self-only)",
+    "value": "2,800 to 4,150; OOP 5,550",
+    "unit": "$"
+   }
+  ],
+  "computation": "quote",
+  "ambiguity_or_conflict": "Within this document the HDHP definition for self-only is in the Archer MSA section (220(c)(2)(A)); HSA (223) limits are not in this Rev. Proc.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": ""
+ },
+ {
+  "id": "u06",
+  "answer": "No. Not cumulative: a provider may seek reimbursement for either the Tribal lands or high-cost area benefit per household, up to a maximum $75 per month, not both.",
+  "operands": [
+   {
+    "doc": "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf",
+    "location": "para 41",
+    "value": 75,
+    "unit": "$ per month cap"
+   }
+  ],
+  "computation": "quote",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s12",
+  "answer": "1970: not available (cell shows dagger = not applicable; no figure). 2000: 328.",
+  "operands": [
+   {
+    "doc": "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "location": "Digest 2023 Table 304.10!B61",
+    "value": "†",
+    "unit": "not applicable"
+   },
+   {
+    "doc": "nces_digest_t304_10_fall_enrollment_by_state_1970_2022.xlsx",
+    "location": "E61",
+    "value": 328,
+    "unit": "students"
+   }
+  ],
+  "computation": "lookup",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "Part about 1970 has no numeric value; ill-posed for 1970."
+ },
+ {
+  "id": "s05",
+  "answer": "6,653 more (57,596 minus 50,943), +13.06% of 2012.",
+  "operands": [
+   {
+    "doc": "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "location": "B59 (2012)",
+    "value": 50943,
+    "unit": "recipients"
+   },
+   {
+    "doc": "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "location": "B69 (2022)",
+    "value": 57596,
+    "unit": "recipients"
+   }
+  ],
+  "computation": "6653/50943=13.06%",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "p03",
+  "answer": "The table shows no figure for the federal government under revolving credit (entry is \"...\"), including Sept 2026. Federal government appears only under nonrevolving credit: 1,632.9 billion (Sept 2026, = the Federal government row in Major holders).",
+  "operands": [
+   {
+    "doc": "fed_g19_consumer_credit.pdf",
+    "location": "p2 Levels NSA, Revolving > Federal government7, Sep",
+    "value": "...",
+    "unit": "n/a"
+   },
+   {
+    "doc": "fed_g19_consumer_credit.pdf",
+    "location": "p2 Nonrevolving > Federal government7, Sep",
+    "value": 1632.9,
+    "unit": "$ billion"
+   }
+  ],
+  "computation": "lookup",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": "Question presupposes a value; likely a refusal/false-premise test."
+ },
+ {
+  "id": "u15",
+  "answer": "Within 60 days of receiving final payment (or other period specified in the contract), certify in a report to the awarding department: total received by prime, name/address of DVBEs, amount each DVBE received, that all payments to DVBEs were made, and actual DVBE percentage achieved.",
+  "operands": [
+   {
+    "doc": "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+    "location": "Section 19(b)",
+    "value": 60,
+    "unit": "days after final payment"
+   }
+  ],
+  "computation": "quote",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "GTC 04/2017 version has the same text."
+ },
+ {
+  "id": "s08",
+  "answer": "FCS total farm debt was 280.31 billion in 2025 (192.72 real estate + 87.59 nonreal estate) vs 178.14 billion in 2019 (125.19 + 52.95); growth 102.17 billion.",
+  "operands": [
+   {
+    "doc": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "location": "Sheet1!H41",
+    "value": 192.724247,
+    "unit": "$ billion"
+   },
+   {
+    "doc": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "location": "Sheet1!H49",
+    "value": 87.587639,
+    "unit": "$ billion"
+   },
+   {
+    "doc": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "location": "Sheet1!B41",
+    "value": 125.191612,
+    "unit": "$ billion"
+   },
+   {
+    "doc": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "location": "Sheet1!B49",
+    "value": 52.951543,
+    "unit": "$ billion"
+   }
+  ],
+  "computation": "(192.724247+87.587639)-(125.191612+52.951543)=102.168731",
+  "ambiguity_or_conflict": "If only the real-estate line were meant: 192.72 vs 125.19, +67.53. Table has no single FCS total row so the sum is required.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": ""
+ },
+ {
+  "id": "m05",
+  "answer": "$1,966.",
+  "operands": [
+   {
+    "doc": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "location": "Table 5 (Estates and Trusts) bracket 3,100-11,150",
+    "value": "$310 + 24% over $3,100",
+    "unit": "$"
+   }
+  ],
+  "computation": "310+0.24*(10000-3100)=1966",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "c02",
+  "answer": "Depends on version: $137/hour in the FY2025-26 schedule (eff 7/1/2025); $112/hour in the FY2024-25 schedule (eff 7/1/2024).",
+  "operands": [
+   {
+    "doc": "rpv_master_schedule_of_fees_fy2024_25.pdf",
+    "location": "p6 Encroachment Permits note",
+    "value": 112,
+    "unit": "$/hour (FY21-22 rate)"
+   },
+   {
+    "doc": "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "location": "p6 note, \"$112 $137 per hour (FY 21-22 25-26)\"",
+    "value": 137,
+    "unit": "$/hour"
+   }
+  ],
+  "computation": "lookup",
+  "ambiguity_or_conflict": "Two versions conflict; FY25-26 is the newer, with the 112 redlined to 137.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s13",
+  "answer": "About 182.5 parts per 1000 (18.25 percentage points): CPIH 313.7606 vs CPI 131.2512 (Feb-Dec 2026 weights). Jan 2026 weights give 181.9 (311.9017 vs 130.0082).",
+  "operands": [
+   {
+    "doc": "ons_cpi_detailed_reference_tables.xlsx",
+    "location": "Table 9!AF12",
+    "value": 313.7606,
+    "unit": "parts per 1000"
+   },
+   {
+    "doc": "ons_cpi_detailed_reference_tables.xlsx",
+    "location": "Table 18!AF11",
+    "value": 131.2512,
+    "unit": "parts per 1000"
+   },
+   {
+    "doc": "ons_cpi_detailed_reference_tables.xlsx",
+    "location": "Table 9!AE12",
+    "value": 311.9017,
+    "unit": "parts per 1000"
+   },
+   {
+    "doc": "ons_cpi_detailed_reference_tables.xlsx",
+    "location": "Table 18!AE11",
+    "value": 130.0082,
+    "unit": "parts per 1000"
+   }
+  ],
+  "computation": "313.7606-131.2512=182.5094; 311.9017-130.0082=181.8935",
+  "ambiguity_or_conflict": "2026 has two weight columns (Jan, Feb-Dec); CPIH division includes owner occupiers housing costs.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": ""
+ },
+ {
+  "id": "u19",
+  "answer": "The employer need not document the procedure for a particular machine if all eight conditions hold: no stored/residual energy hazard; single readily identified energy source; isolation fully deenergizes; machine is locked out during servicing; a single lockout device achieves lockout; device under exclusive control of the authorized employee; servicing creates no hazards for others; and no accidents from unexpected energization in employer's use of the exception.",
+  "operands": [
+   {
+    "doc": "cfr_29_1910_147_lockout_tagout_2024.pdf",
+    "location": "(c)(4)(i) NOTE Exception",
+    "value": "eight elements",
+    "unit": "conditions"
+   }
+  ],
+  "computation": "quote",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s10",
+  "answer": "Increased 151.9% (43,066 to 108,503, +65,437).",
+  "operands": [
+   {
+    "doc": "nces_digest_t318_20_degrees_by_field_1970_2022.xlsx",
+    "location": "Digest 2023 Table 318.20!G14 (Bachelor's CS 2010-11)",
+    "value": 43066,
+    "unit": "degrees"
+   },
+   {
+    "doc": "nces_digest_t318_20_degrees_by_field_1970_2022.xlsx",
+    "location": "G20 (2021-22)",
+    "value": 108503,
+    "unit": "degrees"
+   }
+  ],
+  "computation": "108503/43066-1=1.5195",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s07",
+  "answer": "2012: 21; 2019: 30.",
+  "operands": [
+   {
+    "doc": "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "location": "Table 1–2!B24 (Math & CS, Other universities, 2012)",
+    "value": 21,
+    "unit": "doctorates"
+   },
+   {
+    "doc": "nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx",
+    "location": "Table 1–2!I24 (2019)",
+    "value": 30,
+    "unit": "doctorates"
+   }
+  ],
+  "computation": "lookup",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "x04",
+  "answer": "About 0.38% (778 of 203,884).",
+  "operands": [
+   {
+    "doc": "fsu_pocket_fact_book_2023_24.pdf",
+    "location": "p28 Degrees Awarded by Year 21-22: D",
+    "value": 443,
+    "unit": "degrees"
+   },
+   {
+    "doc": "fsu_pocket_fact_book_2023_24.pdf",
+    "location": "JD",
+    "value": 216,
+    "unit": "degrees"
+   },
+   {
+    "doc": "fsu_pocket_fact_book_2023_24.pdf",
+    "location": "MD",
+    "value": 119,
+    "unit": "degrees"
+   },
+   {
+    "doc": "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "location": "S4",
+    "value": 203884,
+    "unit": "degrees"
+   }
+  ],
+  "computation": "443+216+119=778; 778/203884=0.3816%",
+  "ambiguity_or_conflict": "Specialist degrees (21) excluded as not doctoral.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "u01",
+  "answer": "Phase-out begins above $259,190 MAGI and is complete at $299,190 or more.",
+  "operands": [
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "sec 3.04",
+    "value": 259190,
+    "unit": "$"
+   },
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "sec 3.04",
+    "value": 299190,
+    "unit": "$"
+   }
+  ],
+  "computation": "quote",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s20",
+  "answer": "81.55 rubles per USD (effective 2026-03-31); the file also lists a second row for the same quarter at 73.2 (effective 2026-04-30).",
+  "operands": [
+   {
+    "doc": "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+    "location": "row Russia-Ruble record_date 2026-03-31, line 123",
+    "value": 81.55,
+    "unit": "RUB per USD"
+   },
+   {
+    "doc": "treasury_reporting_rates_of_exchange_2025q4_2026q4.csv",
+    "location": "same record_date, line 124, effective 2026-04-30",
+    "value": 73.2,
+    "unit": "RUB per USD"
+   }
+  ],
+  "computation": "lookup",
+  "ambiguity_or_conflict": "Two rates share record_date 2026-03-31 (likely an amended rate); both reported.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": ""
+ },
+ {
+  "id": "p17",
+  "answer": "$207,747 allocated to fundraising, which is 12.28% of $1,691,275 total salaries, wages and benefits (2024).",
+  "operands": [
+   {
+    "doc": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "location": "Note 5, 2024 Salaries row, Fundraising",
+    "value": 207747,
+    "unit": "$"
+   },
+   {
+    "doc": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "location": "Total",
+    "value": 1691275,
+    "unit": "$"
+   }
+  ],
+  "computation": "207747/1691275=12.28%",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ }
+]

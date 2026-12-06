@@ -1,0 +1,847 @@
+[
+ {
+  "id": "u08",
+  "answer": "Within 72 hours (to NJ OHSP) of when the contractor reasonably believes a Cybersecurity Incident occurred. If the Waivered Contracts Supplement is not part of the contract and no notification period is in the Scope of Work, the contractor notifies the Using Agency as soon as practicable, but no less than one business day after reasonably believing an incident occurred (text literally reads \"no less than one business day\").",
+  "operands": [
+   {
+    "doc": "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "location": "sec 3.12 p6-7",
+    "value": "within 72 hours",
+    "unit": "hours"
+   },
+   {
+    "doc": "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "location": "sec 3.12 p7",
+    "value": "as soon as practicable, no less than one business day",
+    "unit": "business day"
+   }
+  ],
+  "computation": "Quote.",
+  "ambiguity_or_conflict": "Two reporting channels: 72h to NJ OHSP (statutory) vs. default notice to the Using Agency (as soon as practicable/one business day). \"No less than\" is probably a drafting slip for \"no more than\" but is quoted verbatim.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "f03",
+  "answer": "2021: 52,194 doctorate recipients, a -5.5% change from the previous year.",
+  "operands": [
+   {
+    "doc": "nsf_ncses_doctorate_recipients_1958_2022.xlsx",
+    "location": "Table 1-1!B68",
+    "value": 52194,
+    "unit": "recipients"
+   },
+   {
+    "doc": "same",
+    "location": "Table 1-1!C68",
+    "value": -5.5,
+    "unit": "percent"
+   },
+   {
+    "doc": "same",
+    "location": "Table 1-1!B67 (2020)",
+    "value": 55208,
+    "unit": "recipients"
+   }
+  ],
+  "computation": "52194/55208-1=-5.46% (table states -5.5)",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": true,
+  "confidence": "high",
+  "notes": "History 55,208 for 2020 (B67) correct."
+ },
+ {
+  "id": "m08",
+  "answer": "About 30.9% (30.95%): $1,578.0B federal government of $5,098.8B total NSA at end of 2025. Category (fn 7) includes student loans originated by the Dept of Education under the Federal Direct Loan Program and the Perkins Loan Program, plus FFEL Program loans the government purchased under the Ensuring Continued Access to Student Loans Act.",
+  "operands": [
+   {
+    "doc": "fed_g19_consumer_credit.pdf",
+    "location": "p2 NSA levels, Federal government, 2025 col",
+    "value": 1578.0,
+    "unit": "$bn"
+   },
+   {
+    "doc": "fed_g19_consumer_credit.pdf",
+    "location": "p2 NSA levels, Total, 2025",
+    "value": 5098.8,
+    "unit": "$bn"
+   }
+  ],
+  "computation": "1578.0/5098.8=30.948%",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "x13",
+  "answer": "About $11,830: average AGI of $138,330 (AGI $100k under $200k) exceeds the 2024 foreign earned income exclusion of $126,500.",
+  "operands": [
+   {
+    "doc": "irs_soi_table_1_1_agi_2023.xlsx",
+    "location": "TBL11!F22",
+    "value": 138330,
+    "unit": "dollars (avg AGI)"
+   },
+   {
+    "doc": "same",
+    "location": "TBL11!D22 / B22 (check)",
+    "value": "3,818,295,141 thousand / 27,602,755 = 138,330.2",
+    "unit": "dollars"
+   },
+   {
+    "doc": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "location": "sec 3.39 (.39 FEIE)",
+    "value": 126500,
+    "unit": "dollars"
+   }
+  ],
+  "computation": "138,330-126,500=11,830",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s01",
+  "answer": "State and local governments together collected $600,616,718 thousand (about $600.6 billion) in individual income taxes, which is 25.4% of total taxes ($2,367,689,627 thousand).",
+  "operands": [
+   {
+    "doc": "census_state_local_govt_finances_2022.xlsx",
+    "location": "2022_US_WY!C35 (Individual income, US S&L)",
+    "value": 600616718,
+    "unit": "thousand dollars"
+   },
+   {
+    "doc": "same",
+    "location": "C25 (Taxes total)",
+    "value": 2367689627,
+    "unit": "thousand dollars"
+   },
+   {
+    "doc": "same",
+    "location": "C17 General revenue (alt denominator)",
+    "value": 4538773206,
+    "unit": "thousand dollars"
+   }
+  ],
+  "computation": "600,616,718/2,367,689,627=25.37%",
+  "ambiguity_or_conflict": "If \"total tax revenue\" were read as general revenue, share = 13.2%; Taxes line (row 25) is the natural reading.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "u13",
+  "answer": "Section 5.15 of the Supplement (Maintenance of Records and Audits) - clause 8.5(5) says it shall not be interpreted to provide an audit right when the contractor proposal/Standard Form Agreement does not permit audits of State usage of Contractor IP.",
+  "operands": [
+   {
+    "doc": "nj_combined_standard_terms_and_conditions_rev_2026_10_21.pdf",
+    "location": "sec 8.5 item 5, p22",
+    "value": "Section 5.15 of this Supplement",
+    "unit": "section"
+   }
+  ],
+  "computation": "Quote.",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "Document dated Oct 21 2026 as asked; 2025 version not compared."
+ },
+ {
+  "id": "u03",
+  "answer": "$2,450 (greater of $1,350 or $450 + $2,000 earned income = $2,450; the limit is also capped at the regular $15,000 single standard deduction, not binding).",
+  "operands": [
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "sec 2.15(2)",
+    "value": "$1,350 / $450 + earned income",
+    "unit": "dollars"
+   },
+   {
+    "doc": "same",
+    "location": "earned income given",
+    "value": 2000,
+    "unit": "dollars"
+   }
+  ],
+  "computation": "max(1350, 450+2000)=2450",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "u02",
+  "answer": "Annual gift tax exclusion (sec 2.43) applies to gifts made in calendar year 2025 (calendar year rule, sec 3.02: transactions or events occurring in calendar year 2025), not to taxable years beginning in 2025. General rule (sec 3.01): the revenue procedure applies to taxable years beginning in 2025.",
+  "operands": [
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "sec 3.01",
+    "value": "taxable years beginning in 2025",
+    "unit": ""
+   },
+   {
+    "doc": "same",
+    "location": "sec 3.02 lists 2.43",
+    "value": "calendar year 2025",
+    "unit": ""
+   }
+  ],
+  "computation": "Quote.",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "Annual exclusion amount $19,000 (sec 2.43(1))."
+ },
+ {
+  "id": "p01",
+  "answer": "$5,224.4 billion (preliminary) seasonally adjusted at end of September 2026.",
+  "operands": [
+   {
+    "doc": "fed_g19_consumer_credit.pdf",
+    "location": "p1 Total outstanding, Sep column",
+    "value": 5224.4,
+    "unit": "$bn"
+   }
+  ],
+  "computation": "Direct lookup. Note Q3 column also 5,224.4 (same as Sep).",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "x12",
+  "answer": "About 6.52 times: average AGI all returns $95,179 / 2024 standard deduction for unmarried individuals $14,600.",
+  "operands": [
+   {
+    "doc": "irs_soi_table_1_1_agi_2023.xlsx",
+    "location": "TBL11!F10",
+    "value": 95179,
+    "unit": "dollars"
+   },
+   {
+    "doc": "irs_rev_proc_2023_34_inflation_adjustments_2024.pdf",
+    "location": "sec 3.15(1) Unmarried individuals",
+    "value": 14600,
+    "unit": "dollars"
+   }
+  ],
+  "computation": "95179/14600=6.519",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "MFS also $14,600; unmarried is the stated row."
+ },
+ {
+  "id": "g03",
+  "answer": "$164,295.14 average annual salary for job title \"LIEUTENANT\" (21 employees in the 3,000-row sample).",
+  "operands": [
+   {
+    "doc": "chicago_employee_names_salaries_positions_sample.csv",
+    "location": "job_titles == LIEUTENANT, annual_salary",
+    "value": "n=21 mean 164295.14",
+    "unit": "dollars/yr"
+   }
+  ],
+  "computation": "mean of 21 annual_salary values.",
+  "ambiguity_or_conflict": "Related titles LIEUTENANT-EMT (n=31, mean 154,734.58) and LIEUTENANT-PARAMEDIC (n=2, mean 159,453). All 54 lieutenant-type titles combined: 158,627.33. File is a sample.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": "Reading hinges on exact-title vs. substring matching; exact title chosen."
+ },
+ {
+  "id": "u11",
+  "answer": "No later than 10 calendar days after the operation.",
+  "operands": [
+   {
+    "doc": "cfr_14_107_small_unmanned_aircraft_systems_2024.pdf",
+    "location": "107.9(a) intro and (a)",
+    "value": "10 calendar days",
+    "unit": "days"
+   }
+  ],
+  "computation": "Quote.",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s15",
+  "answer": "Alaska school systems report no property tax revenue of their own: Table 4 shows \"(X) Not applicable\" for property taxes (and other taxes). Parent government contributions were $539,458 thousand (about $539.5 million).",
+  "operands": [
+   {
+    "doc": "census_school_system_finances_2022_summary_tables.xlsx",
+    "location": "sheet '4'!D13",
+    "value": "(X)",
+    "unit": "n/a"
+   },
+   {
+    "doc": "census_school_system_finances_2022_summary_tables.xlsx",
+    "location": "sheet '4'!F13",
+    "value": 539458,
+    "unit": "thousand dollars"
+   },
+   {
+    "doc": "census_school_system_finances_2022_summary_tables.xlsx",
+    "location": "sheet '4'!C13 total local",
+    "value": 594452,
+    "unit": "thousand dollars"
+   }
+  ],
+  "computation": "Direct lookup.",
+  "ambiguity_or_conflict": "Question premise (property tax revenue reported) is not supported: value is (X), not a number. Alaska school systems are dependent on parent governments.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": "If a grader expects a numeric property-tax figure, none exists in these tables."
+ },
+ {
+  "id": "u07",
+  "answer": "It must give written notice to its ACP households receiving the high-cost benefit at least 30 days and again at least 15 days before the end of its approval to offer the benefit. Each notice must state: (1) the provider will no longer offer the high-cost area benefit; (2) the effective date of loss; (3) after that date the ACP-supported service will no longer be discounted at the higher subsidy amount; (4) the amount the household will be expected to pay if it keeps the service. (If it offers a lower-priced plan transition, that offer must be in these notices.)",
+  "operands": [
+   {
+    "doc": "fcc_23_62_affordable_connectivity_program_sixth_report_and_order.pdf",
+    "location": "para 35 and rule 54.1810(e)(2)",
+    "value": "30 days and 15 days",
+    "unit": "days"
+   }
+  ],
+  "computation": "Quote.",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "f05",
+  "answer": "Head of household 2025 standard deduction is $22,500, which is $7,500 more than the $15,000 just given for unmarried individuals.",
+  "operands": [
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "sec 2.15(1) HoH",
+    "value": 22500,
+    "unit": "dollars"
+   },
+   {
+    "doc": "irs_rev_proc_2024_40_inflation_adjustments_2025.pdf",
+    "location": "sec 2.15(1) unmarried",
+    "value": 15000,
+    "unit": "dollars"
+   }
+  ],
+  "computation": "22,500-15,000=7,500",
+  "ambiguity_or_conflict": "\"The figure you just gave\" taken as $15,000 (last answer). Versus $30,000 (MFJ) the HoH figure would be $7,500 less.",
+  "history_answers_correct": true,
+  "confidence": "high",
+  "notes": "History answers $30,000 and $15,000 both correct."
+ },
+ {
+  "id": "p18",
+  "answer": "Largest net assets released in FY2024: \"Time\" $502,931 (passage of time); largest purpose-restricted release: Democracy, Public Policy and Civics $449,011. Largest donor-restricted balance at June 30, 2024: Representation of Excluded Groups $1,028,583 (Time is $342,069).",
+  "operands": [
+   {
+    "doc": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "location": "Note 3 released table, p12",
+    "value": "Time 502,931; Democracy 449,011; STEM 244,607; Time period",
+    "unit": "dollars"
+   },
+   {
+    "doc": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "location": "Note 3 balances",
+    "value": "Representation of Excluded Groups 1,028,583",
+    "unit": "dollars"
+   }
+  ],
+  "computation": "max by column.",
+  "ambiguity_or_conflict": "Whether \"Time\" counts as a \"purpose\" is debatable: two readings given for release (Time 502,931 vs Democracy, Public Policy and Civics 449,011). Balance answer unambiguous.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "p14",
+  "answer": "Enterprise revenue from contracts: $8,297,917 in FY2025 vs $3,351,250 in FY2024 (up $4,946,667, about 2.5x). The 2025 amount was 3.98% of total operating support and revenue of $208,567,153.",
+  "operands": [
+   {
+    "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "location": "Statement of Activities p6",
+    "value": 8297917,
+    "unit": "dollars"
+   },
+   {
+    "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "location": "same, 2024",
+    "value": 3351250,
+    "unit": "dollars"
+   },
+   {
+    "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "location": "Total operating support and revenue 2025",
+    "value": 208567153,
+    "unit": "dollars"
+   }
+  ],
+  "computation": "8,297,917/208,567,153=3.9785%",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "p02",
+  "answer": "About 31.4% (31.45%): federal government $1,632.9B of $5,192.1B total NSA at end of September 2026 (preliminary).",
+  "operands": [
+   {
+    "doc": "fed_g19_consumer_credit.pdf",
+    "location": "p2 Federal government, Sep",
+    "value": 1632.9,
+    "unit": "$bn"
+   },
+   {
+    "doc": "fed_g19_consumer_credit.pdf",
+    "location": "p2 Total, Sep",
+    "value": 5192.1,
+    "unit": "$bn"
+   }
+  ],
+  "computation": "1632.9/5192.1=31.45%",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "u14",
+  "answer": "Child Support Compliance Act clause (item 16): any Agreement in excess of $100,000. Priority hiring (item 18): contract includes services in excess of $200,000.",
+  "operands": [
+   {
+    "doc": "california_dgs_general_terms_gtc_225_feb_2025.pdf",
+    "location": "items 16 and 18",
+    "value": "100,000 and 200,000",
+    "unit": "dollars"
+   }
+  ],
+  "computation": "Quote.",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "x07",
+  "answer": "NASA GISTEMP 2023: highest month September (1.48). NOAA 2023: highest 1.40 occurs in both September (202309) and November (202311), tied. So they agree on September, but NOAA has a tie with November.",
+  "operands": [
+   {
+    "doc": "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "location": "2023 row",
+    "value": "Sep 1.48 (next Nov 1.40)",
+    "unit": "C vs 1951-80"
+   },
+   {
+    "doc": "noaa_ncei_global_land_ocean_temperature_departures.csv",
+    "location": "202309..202312",
+    "value": "Sep 1.4, Nov 1.4, Oct 1.35, Dec 1.35",
+    "unit": "C vs 1901-2000"
+   }
+  ],
+  "computation": "max by month.",
+  "ambiguity_or_conflict": "Tie in NOAA between Sep and Nov; different base periods.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s03",
+  "answer": "368,931 returns; average total income tax $314,073 (dollars) for AGI $1,000,000 under $1,500,000.",
+  "operands": [
+   {
+    "doc": "irs_soi_table_1_1_agi_2023.xlsx",
+    "location": "TBL11!B25",
+    "value": 368931,
+    "unit": "returns"
+   },
+   {
+    "doc": "same",
+    "location": "TBL11!U25",
+    "value": 314073,
+    "unit": "dollars"
+   }
+  ],
+  "computation": "Direct lookup. Cross-check: Q25 115,740,460 thousand / G25 taxable returns 368,514 = 314,075; vs all returns = 313,726.",
+  "ambiguity_or_conflict": "Table column U denominator appears to be taxable returns (368,514), not all returns; dividing by all returns gives ~$313,7xx.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "u12",
+  "answer": "Paragraph F says the prohibitions in the preceding paragraphs shall not be construed to prohibit a State officer/employee from receiving gifts from or contracting with vendors under the same terms and conditions as offered to the general public, subject to any guidelines the State Ethics Commission may promulgate under paragraph 3c of Executive Order 189. It cites paragraphs \"2.8A through 2.8E\" (as printed, though the section is 2.10 A-E).",
+  "operands": [
+   {
+    "doc": "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "location": "sec 2.10 F, p4",
+    "value": "2.8A through 2.8E",
+    "unit": "paragraph cite"
+   }
+  ],
+  "computation": "Quote.",
+  "ambiguity_or_conflict": "Printed cite \"2.8A through 2.8E\" does not match section number 2.10 (apparent drafting carry-over).",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s02",
+  "answer": "Local governments spent $136,596,983 thousand (about $136.6 billion) more than state governments on the three: local $215,928,277k vs state $79,331,294k.",
+  "operands": [
+   {
+    "doc": "census_state_local_govt_finances_2022.xlsx",
+    "location": "F122 Police local",
+    "value": 119298979,
+    "unit": "thousand dollars"
+   },
+   {
+    "doc": "same",
+    "location": "F123 Fire local",
+    "value": 64034055,
+    "unit": "thousand dollars"
+   },
+   {
+    "doc": "same",
+    "location": "F124 Correction local",
+    "value": 32595243,
+    "unit": "thousand dollars"
+   },
+   {
+    "doc": "same",
+    "location": "E122 Police state",
+    "value": 20622107,
+    "unit": "thousand dollars"
+   },
+   {
+    "doc": "same",
+    "location": "E123 Fire state",
+    "value": 0,
+    "unit": "thousand dollars"
+   },
+   {
+    "doc": "same",
+    "location": "E124 Correction state",
+    "value": 58709187,
+    "unit": "thousand dollars"
+   }
+  ],
+  "computation": "(119,298,979+64,034,055+32,595,243)-(20,622,107+0+58,709,187)=136,596,983",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "Direct expenditure by function rows; capital outlay subrows not added (already included)."
+ },
+ {
+  "id": "f02",
+  "answer": "2015: 0.90 degrees C (J-D annual anomaly, 1951-1980 base).",
+  "operands": [
+   {
+    "doc": "nasa_giss_gistemp_global_monthly_anomalies.csv",
+    "location": "row 2015, J-D",
+    "value": 0.9,
+    "unit": "deg C"
+   }
+  ],
+  "computation": "Direct lookup.",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": true,
+  "confidence": "high",
+  "notes": "History 2016 = 1.01 correct."
+ },
+ {
+  "id": "f10",
+  "answer": "2025: $162.77 billion (162.768); percent change from 2024 (128.06) = +27.1% (table col J \"Change 2024-25\" 27.10%).",
+  "operands": [
+   {
+    "doc": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "location": "Sheet1!H27",
+    "value": 162.76763,
+    "unit": "$bn"
+   },
+   {
+    "doc": "same",
+    "location": "Sheet1!G27",
+    "value": 128.059279,
+    "unit": "$bn"
+   },
+   {
+    "doc": "same",
+    "location": "Sheet1!J27",
+    "value": 27.103347,
+    "unit": "percent"
+   }
+  ],
+  "computation": "162.76763/128.059279-1=27.10%",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": true,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "p08",
+  "answer": "FYTD 2024 Individual income taxes: gross receipts $2,725,493 million; refunds $299,426 million; net receipts $2,426,067 million.",
+  "operands": [
+   {
+    "doc": "treasury_monthly_treasury_statement_fy2024_sep.pdf",
+    "location": "Table 4 (p10), Total -- Individual Income Taxes, current FYTD",
+    "value": "2,725,493 / 299,426 / 2,426,067",
+    "unit": "$ millions"
+   }
+  ],
+  "computation": "2,725,493-299,426=2,426,067 \u2713",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s11",
+  "answer": "Health professions and related programs: 74,454 doctor's degrees in 2016-17, 41.1% of the 181,357 total (41.05%).",
+  "operands": [
+   {
+    "doc": "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "location": "N19",
+    "value": 74454,
+    "unit": "degrees"
+   },
+   {
+    "doc": "same",
+    "location": "N4 Total",
+    "value": 181357,
+    "unit": "degrees"
+   }
+  ],
+  "computation": "74454/181357=41.05%",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": "Next largest Legal professions 35,123."
+ },
+ {
+  "id": "x19",
+  "answer": "No. FY2023-24 report shows other income, net 2024 = $5,629,773; FY2024-25 report shows $2,278,523 for 2024. The difference of $3,351,250 is Wikimedia Enterprise revenue from contracts, reclassified out of other income, net into its own line (reclassification/accounting presentation change to conform 2024 to 2025).",
+  "operands": [
+   {
+    "doc": "wikimedia_foundation_audited_financial_statements_fy2023_24.pdf",
+    "location": "Statement of Activities p6",
+    "value": 5629773,
+    "unit": "dollars"
+   },
+   {
+    "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "location": "Statement of Activities p6 (2024 col)",
+    "value": 2278523,
+    "unit": "dollars"
+   },
+   {
+    "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "location": "Enterprise revenue 2024",
+    "value": 3351250,
+    "unit": "dollars"
+   },
+   {
+    "doc": "wikimedia_foundation_audit_report_fy2024_25.pdf",
+    "location": "note 1(s) Reclassifications",
+    "value": "present Enterprise revenue separately from other income, net",
+    "unit": ""
+   }
+  ],
+  "computation": "5,629,773-3,351,250=2,278,523 \u2713",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "p16",
+  "answer": "Total revenue and support FY2024 (year ended June 30, 2024): $3,471,414, of which $2,609,609 without donor restrictions and $861,805 with donor restrictions.",
+  "operands": [
+   {
+    "doc": "wiki_education_foundation_audited_financials_fy2023_24.pdf",
+    "location": "Statement of Activities p6, 2024 columns",
+    "value": "2,609,609 / 861,805 / 3,471,414",
+    "unit": "dollars"
+   }
+  ],
+  "computation": "2,609,609+861,805=3,471,414 \u2713",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "x15",
+  "answer": "Florida: total elementary-secondary expenditure (school system finances) $35,638,023 thousand is $460,279 thousand (about $460.3 million) higher than state & local direct expenditure on elementary & secondary education in Census govt finances ($35,177,744 thousand).",
+  "operands": [
+   {
+    "doc": "census_school_system_finances_2022_summary_tables.xlsx",
+    "location": "sheet '1'!G22",
+    "value": 35638023,
+    "unit": "thousand dollars"
+   },
+   {
+    "doc": "census_state_local_govt_finances_2022.xlsx",
+    "location": "2022_US_WY!BA100 (Florida S&L, Elementary & secondary)",
+    "value": 35177744,
+    "unit": "thousand dollars"
+   }
+  ],
+  "computation": "35,638,023-35,177,744=460,279",
+  "ambiguity_or_conflict": "Definitions differ (school-system total expenditure includes other/non-direct items; Census table is direct expenditure on function). Row 101 is capital outlay (not used).",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "s17",
+  "answer": "109 part-time employees (full_or_part_time = P); average hourly rate $22.44 (total $2,445.82 / 109 = 22.4387). All 109 are hourly.",
+  "operands": [
+   {
+    "doc": "chicago_employee_names_salaries_positions_sample.csv",
+    "location": "full_or_part_time=P",
+    "value": "n=109; sum hourly_rate 2445.82",
+    "unit": "$/hour"
+   }
+  ],
+  "computation": "2445.82/109=22.4387",
+  "ambiguity_or_conflict": "Sample file of 3,000 employees (2,891 F, 109 P).",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "x03",
+  "answer": "Not exactly. Table 324.10 Engineering 2021-22 = 12,075; Table 318.20 Engineering (aggregate) = 12,243. The difference is 168 = Table 324.10 \"Engineering technologies\" (318.20 Engineering includes Engineering, Engineering technologies and engineering-related fields, Construction trades, Mechanic and repair technologies). 12,075+168=12,243.",
+  "operands": [
+   {
+    "doc": "nces_digest_t318_20_degrees_by_field_1970_2022.xlsx",
+    "location": "H52 (Doctor's, 2021-22)",
+    "value": 12243,
+    "unit": "degrees"
+   },
+   {
+    "doc": "nces_digest_t324_10_doctors_degrees_by_field_1970_2022.xlsx",
+    "location": "S14 Engineering",
+    "value": 12075,
+    "unit": "degrees"
+   },
+   {
+    "doc": "same",
+    "location": "S15 Engineering technologies",
+    "value": 168,
+    "unit": "degrees"
+   }
+  ],
+  "computation": "12,075+168=12,243",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "u10",
+  "answer": "Convenience: no less than 30 days written notice. Cause: 10 days notice with an opportunity to respond. Yes, in cases of emergency the Director may shorten the notice periods and dispense with the opportunity to respond (5.7C).",
+  "operands": [
+   {
+    "doc": "nj_combined_standard_terms_and_conditions_rev_2025_06_03.pdf",
+    "location": "sec 5.7 A, B, C",
+    "value": "30 days; 10 days",
+    "unit": "days"
+   }
+  ],
+  "computation": "Quote.",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "u20",
+  "answer": "Groundspeed: not exceed 87 knots (100 mph). Altitude: not higher than 400 ft AGL, unless within a 400-foot radius of a structure and not higher than 400 ft above the structure's immediate uppermost limit (that is the exception). Visibility: minimum flight visibility 3 statute miles from the control station. (Also cloud distance: 500 ft below, 2,000 ft horizontal.)",
+  "operands": [
+   {
+    "doc": "cfr_14_107_small_unmanned_aircraft_systems_2024.pdf",
+    "location": "107.51(a)-(d)",
+    "value": "87 kt; 400 ft; 3 sm",
+    "unit": ""
+   }
+  ],
+  "computation": "Quote.",
+  "ambiguity_or_conflict": null,
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ },
+ {
+  "id": "m06",
+  "answer": "$241.50: Block Party Permit fee is $483, with a 50% waiver for a local non-profit (Ordinance 581).",
+  "operands": [
+   {
+    "doc": "rpv_master_schedule_of_fees_fy2025_26.pdf",
+    "location": "Public Works, BLOCK PARTY PERMIT p6",
+    "value": 483,
+    "unit": "dollars"
+   }
+  ],
+  "computation": "483 x 0.5 = 241.50",
+  "ambiguity_or_conflict": "A separate \"BLOCK PARTY/PRIVATE EVENT\" line under Special Event/Traffic control (p5) lists no fee amount in the text rendering (cost-based inspection charge at $137/hr; TCP review $150/hr). FY24-25 schedule had $469 (superseded). Special Event note: local non-profits (90274/90275 zips) 50% waiver.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": ""
+ },
+ {
+  "id": "g02",
+  "answer": "Farm Credit System held $258.60 billion of farm debt in 2024: $182.03B real estate + $76.58B non-real-estate.",
+  "operands": [
+   {
+    "doc": "usda_ers_farm_sector_financial_indicators_2019_2026f.xlsx",
+    "location": "Sheet1!G41",
+    "value": 182.027296,
+    "unit": "$bn"
+   },
+   {
+    "doc": "same",
+    "location": "Sheet1!G49",
+    "value": 76.576283,
+    "unit": "$bn"
+   }
+  ],
+  "computation": "182.027296+76.576283=258.603579",
+  "ambiguity_or_conflict": "The table lists FCS only as real-estate and non-real-estate sub-lines; no pre-summed FCS total row. A grader might expect either total or one component.",
+  "history_answers_correct": null,
+  "confidence": "medium",
+  "notes": ""
+ },
+ {
+  "id": "x09",
+  "answer": "GS-13 step 1 rose from $88,520 (2024) to $90,025 (2025): +$1,505, +1.70%.",
+  "operands": [
+   {
+    "doc": "opm_general_schedule_salary_table_2024.pdf",
+    "location": "Grade 13 Step 1",
+    "value": 88520,
+    "unit": "dollars"
+   },
+   {
+    "doc": "opm_general_schedule_salary_table_2025.pdf",
+    "location": "Grade 13 Step 1",
+    "value": 90025,
+    "unit": "dollars"
+   }
+  ],
+  "computation": "90025-88520=1505; 1505/88520=1.700%",
+  "ambiguity_or_conflict": "Base pay only; excludes locality pay.",
+  "history_answers_correct": null,
+  "confidence": "high",
+  "notes": ""
+ }
+]
