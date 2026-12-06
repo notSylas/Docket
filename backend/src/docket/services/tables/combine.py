@@ -33,7 +33,8 @@ _WORDS = {
                              r"increase|decrease|change)\b"),
     "ratio": re.compile(r"\b(?:times|ratio|multiple|as (?:large|big|high|much) as|fold)\b"),
     "percent_of": re.compile(r"\b(?:percent(?:age)?|per cent|share|proportion|fraction)\b|%"),
-    "compare": re.compile(r"\b(?:which|larger|smaller|higher|lower|greater|bigger|more|less|exceed|agree|differ)\b"),
+    "compare": re.compile(r"\b(?:which|larger|smaller|higher|lower|greater|bigger|more|less|exceed|agree|differ|"
+                          r"add(?:s)? up|sums? to|equals?|match(?:es)?|reconcile[sd]?|tie[sd]? (?:out|to))\b"),
 }
 _TIMES_LARGER = re.compile(r"\btimes\s+(?:larger|greater|more|higher|bigger|as)\b|\bhow many times\s+(?:larger|greater|more|higher|bigger)\b")
 
@@ -49,7 +50,7 @@ class Combined:
 
     def to_record(self) -> dict:
         return {"combine": self.kind, "value": None if self.value is None else format(self.value, "f"),
-                "formula": self.formula, "notes": self.notes, "parts": [p.to_record() for p in self.parts]}
+                "shown": self.shown, "formula": self.formula, "notes": self.notes, "parts": [p.to_record() for p in self.parts]}
 
 
 def words_support(kind: str, question: str) -> bool:
@@ -64,7 +65,8 @@ def scalar(result: OperationResult) -> tuple[Decimal, str | None]:
         if len(cells) != 1 or len(result.operands) != 1:
             raise Refusal("unsupported", "a part of a combined calculation must resolve to exactly one figure")
         return Decimal(cells[0].number), result.unit or cells[0].unit
-    if result.operation in ("sum", "average", "min", "max", "count", "difference") and result.value is not None:
+    if result.operation in ("sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "count", "difference") \
+            and result.value is not None:
         return Decimal(result.value), result.unit
     raise Refusal("unsupported", "a part of a combined calculation must resolve to exactly one figure")
 
@@ -84,6 +86,8 @@ def align(kind: str, ua: str | None, ub: str | None) -> tuple[Decimal, Decimal, 
     rb, sb, pb = _unit_parts(ub)
     if pa != pb:
         raise Refusal("incompatible_units", "one figure is a percentage and the other is not")
+    if bool(ra) != bool(rb):  # a stated unit against none: an unknown unit is not taken to be the stated one
+        raise Refusal("incompatible_units", f"one figure states a unit and the other does not ({ua or 'no stated unit'}; {ub or 'no stated unit'})")
     if ra and rb and ra != rb and kind in ("difference", "compare"):
         raise Refusal("incompatible_units", f"the figures are not in the same unit ({ua}; {ub})")
     if ra and rb and {w for w in ra if w.isupper() and len(w) == 3} and {w for w in rb if w.isupper() and len(w) == 3} \
@@ -95,6 +99,48 @@ def align(kind: str, ua: str | None, ub: str | None) -> tuple[Decimal, Decimal, 
     if sa is not None and sb is not None and sa != sb:
         return sa, sb, f"scales brought together: {ua} and {ub}"
     return Decimal(1), Decimal(1), None
+
+
+_EXTREMA = ("min", "max", "row_min", "row_max")
+_MONTH_NAMES = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+
+
+def extremum_labels(result: OperationResult) -> list[str]:
+    """What names the rows (or columns) that hold a minimum or maximum, every tie included."""
+    if result.operation not in _EXTREMA or result.value is None:
+        return []
+    held = [o for o in result.operands if o.number is not None and Decimal(o.number) == Decimal(result.value)]
+    if result.operation.startswith("row_"):
+        return [o.column for o in held]
+    seen, labels = set(), []
+    for o in held:
+        if o.row_id not in seen:
+            seen.add(o.row_id)
+            labels.append(result.row_labels.get(o.row_id, o.row_id))
+    return labels
+
+
+def _month_of(label: str) -> int | None:
+    text = fold(label.split(": ", 1)[-1])
+    found = re.match(r"^(?:19|20)\d{2}[-/ ]?(0[1-9]|1[0-2])$", text)
+    if found:
+        return int(found.group(1))
+    word = re.match(r"^([a-z]{3})[a-z]*\.?$", text)
+    return _MONTH_NAMES.index(word.group(1)) + 1 if word and word.group(1) in _MONTH_NAMES else None
+
+
+def _agreement(first: OperationResult, second: OperationResult) -> tuple[str, str] | None:
+    """When both parts are minimum/maximum results: the months they name, compared by code. None when a label is not a month."""
+    labels = [extremum_labels(first), extremum_labels(second)]
+    months = [[_month_of(x) for x in group] for group in labels]
+    if not all(labels) or any(m is None for group in months for m in group):
+        return None
+    a, b = sorted(set(months[0])), sorted(set(months[1]))
+    name = lambda ms: ", ".join(_MONTH_NAMES[m - 1].capitalize() for m in ms)  # noqa: E731
+    text = f"first names {name(a)}; second names {name(b)}"
+    if a == b:
+        return f"the two sources name the same month ({name(a)})", text
+    return f"the two sources do not name the same month: {text}", text
 
 
 def _amount(value: Decimal, places: int = 2) -> str:
@@ -123,6 +169,11 @@ def combine_results(kind: str, question: str, parts: list[OperationResult]) -> C
             out.value = x - y
             out.formula = f"first minus second = {trim(x)} - {trim(y)}"
             out.shown = trim(out.value)
+        elif kind == "compare" and parts[0].operation in _EXTREMA and parts[1].operation in _EXTREMA and _agreement(*parts):
+            said, text = _agreement(*parts)  # type: ignore[misc]
+            out.value = abs(x - y)
+            out.formula = f"highest values {trim(x)} and {trim(y)}"
+            out.shown = said
         elif kind == "compare":
             out.value = abs(x - y)
             out.formula = f"{trim(x)} versus {trim(y)}"

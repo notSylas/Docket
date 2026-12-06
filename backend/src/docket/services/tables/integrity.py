@@ -205,6 +205,14 @@ def misplaced(table: dict, row: dict, tolerance: float = 0.0) -> str | None:
     return None
 
 
+_DASHES = str.maketrans({"\u2014": "-", "\u2013": "-", "\u2212": "-", "\u2012": "-", "\u2010": "-", "\u2011": "-"})
+
+
+def _tokens(text: str) -> list[str]:
+    """Whitespace tokens with the dash characters read as one: the page prints an em dash where the cell stores a hyphen."""
+    return str(text).translate(_DASHES).split()
+
+
 def region_leftover(pages: PageText, table: dict) -> str | None:
     """Words printed inside the table's area that no cell or heading holds: a
     sign that a row or value was not read."""
@@ -218,22 +226,22 @@ def region_leftover(pages: PageText, table: dict) -> str | None:
                     c["locator"]["bbox"] for r in table["rows"] if r["locator"].get("part", 0) == number
                     for c in r["cells"] if c["locator"].get("bbox") and c["locator"].get("page") == where["page"]
                 ]
-                printed.update(pages.within(where["page"], _union(where["bbox"], cells)).split())
+                printed.update(_tokens(pages.within(where["page"], _union(where["bbox"], cells))))
         if not printed:
             return "part of the table has no readable text on its page"
         held: Counter = Counter()
         for row in table["rows"]:
             for cell in row["cells"]:
                 if row["locator"].get("part") == number:
-                    held.update(str(cell.get("value") or "").split())
+                    held.update(_tokens(cell.get("value") or ""))
                 if cell.get("continuation"):
                     for piece in cell["continuation"]:
                         if piece["locator"].get("page") == part["locators"][0]["page"]:
-                            held.update(str(piece["value"]).split())
+                            held.update(_tokens(piece["value"]))
         if part.get("header") == "printed":
             for column in table["columns"]:
                 for name in column["header_path"]:
-                    held.update(name.split())
+                    held.update(_tokens(name))
         extra = printed - held
         if extra:
             sample = " ".join(list(extra)[:4])
@@ -282,6 +290,8 @@ def continuation_risk(pages: PageText, record: dict, table: dict) -> str | None:
             after = near["page"] == last["page"] + 1 and last["foot"] < _PAGE_EDGE and near["head"] < _PAGE_EDGE
             before = near["page"] == first["page"] - 1 and first["head"] < _PAGE_EDGE and near["foot"] < _PAGE_EDGE
             if (after and same_sides(last, near)) or (before and same_sides(first, near)):
+                if _separately_titled(record, table, other):
+                    continue  # its own title and closing line sit between the two: another statement
                 return f"a table on page {near['page']} may be the rest of it"
     if last["foot"] < _PAGE_EDGE and last["page"] < pages.page_count:
         following = next((
@@ -291,6 +301,37 @@ def continuation_risk(pages: PageText, record: dict, table: dict) -> str | None:
         if following is not None and following["kind"] not in ("heading", "table"):
             return f"it reaches the foot of page {last['page']} and the next page starts with unread-as-table text"
     return None
+
+
+_BODY_KINDS = frozenset({"heading", "paragraph", "list_item", "caption", "text"})
+
+
+def _block_index(record: dict, table: dict) -> tuple[int, int] | None:
+    refs = {p.get("source_ref") for p in table.get("parts", []) if p.get("source_ref")}
+    at = [i for i, b in enumerate(record.get("blocks", [])) if b.get("source_ref") in refs]
+    return (min(at), max(at)) if at else None
+
+
+def _separately_titled(record: dict, table: dict, other: dict) -> bool:
+    """Two similar tables are not one table split by a page break when, between them, the document prints text of its own: a
+    closing line after the first ("See accompanying notes ...") or a title before the second ("Consolidated Statements of Cash
+    Flows"). Page furniture, and lines repeated at the head of three or more pages (a running organisation name), do not count,
+    and a "(continued)" line says the opposite. A continuation has only furniture and a repeated header between its parts."""
+    a, b = _block_index(record, table), _block_index(record, other)
+    if a is None or b is None:
+        return False
+    first, second = (a, b) if a[0] < b[0] else (b, a)
+    blocks = record.get("blocks", [])
+    pages_of: dict[str, set[int]] = {}
+    for blk in blocks:
+        text = " ".join(str(blk.get("text") or "").split()).casefold()
+        if text and blk.get("locators"):
+            pages_of.setdefault(text, set()).add(blk["locators"][0].get("page"))
+    between = [blk for blk in blocks[first[1] + 1: second[0]] if blk.get("kind") in _BODY_KINDS]
+    texts = [" ".join(str(blk.get("text") or "").split()).casefold() for blk in between]
+    if any("continued" in t for t in texts):
+        return False
+    return any(t and len(pages_of.get(t, ())) < 3 for t in texts)
 
 
 def _may_continue(record: dict, table: dict) -> str | None:
@@ -304,6 +345,8 @@ def _may_continue(record: dict, table: dict) -> str | None:
         near = [p["locators"][0]["page"] for p in other.get("parts", []) if p["locators"]]
         alike = other["header_basis"] == "none" or [fold(c["name"]) for c in other["columns"]] == names
         if alike and near and min(near) <= max(pages) + 1 and max(near) >= min(pages) - 1:
+            if _separately_titled(record, table, other):
+                continue  # it has its own title and closing line: another statement, not the rest of this table
             return f"a similar table on page {min(near)} may belong to it"
     return None
 

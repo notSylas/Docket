@@ -32,6 +32,10 @@ def agg(op, table, column, filters):
     return {"operation": op, "table": table, "column": column, "filters": filters}
 
 
+def rowagg(op, table, filters, columns):
+    return {"operation": op, "table": table, "filters": filters, "columns": columns}
+
+
 def side(filters, column):
     return {"filters": filters, "column": column}
 
@@ -96,7 +100,7 @@ SPEC = {
         "expressible": "yes", "expressible_note": "one row (Period=September), three columns; the deficit/surplus sign meaning is stated in prose, not in the table",
         "runs": [{"label": "lookup 3 columns", "plan": lookup(
             T("treasury_monthly_treasury_statement_fy2024_sep", cols=["Period", "Receipts", "Outlays", "Deficit/Surplus"]),
-            [eq("Period", "September")], ["Receipts", "Outlays", "~Deficit/Surplus"])}],
+            [eq("Period", "FY 2024 / September")], ["Receipts", "Outlays", "~Deficit/Surplus"])}],
     },
     "p08": {
         "src": [[TRE, "2,725,493"], [TRE, "299,426"], [TRE, "2,426,067"]],
@@ -113,7 +117,7 @@ SPEC = {
         "runs": [{"label": "difference oct - average", "plan": pair(
             "difference",
             T("fed_g17_industrial_production", cols=["1972- 2025 ave.", "Oct. p"], rows=[30, 45]),
-            side([eq("~Item", "~Manufacturing 1")], "Oct. p"), side([eq("~Item", "~Manufacturing 1")], "~1972- 2025 ave."))}],
+            side([eq("Item", "~Manufacturing 1")], "Oct. p"), side([eq("Item", "~Manufacturing 1")], "~1972- 2025 ave."))}],
     },
     "p15": {
         "src": [[WMF25, "5,888,019"], [WMF25, "596,682"], [WMF25, "102,093,566"], [WMF25, "79,705,682"], [WMF25, "28,872,585"]],
@@ -135,6 +139,7 @@ SPEC = {
         ],
     },
     "m04": {
+        "compose": [{"kind": "quote", "document": IRS24, "texts": ["11,950"]}],
         "src": [[IRS24, "64,430"], [IRS24, "57,310"], [IRS24, "11,950"]],
         "derived": [{"expr": "64430-57310", "value": 7120}],
         "expressible": "partial", "expressible_note": "64,430 and 57,310 are in a table; the 11,950 investment-income limit is prose only",
@@ -143,6 +148,8 @@ SPEC = {
             side([eq("Item", "~Completed Phaseout Amount (Married")], "Two"), side([eq("Item", "~Completed Phaseout Amount (All other")], "Two"))}],
     },
     "m10": {
+        "compose": [{"kind": "figure_sum", "document": WMF24, "texts": ["10,706,812", "624,137"], "label": "Transferred to the Wikimedia Endowment during the year"},
+                    {"kind": "quote", "document": WMF24, "texts": ["not recognized"]}],
         "src": [[WMF24, "525,607"], [WMF24, "10,706,812"], [WMF24, "624,137"]],
         "derived": [{"expr": "10706812+624137", "value": 11330949}],
         "text_tokens": ["not recognized"],
@@ -187,18 +194,18 @@ SPEC = {
     "s13": {
         "src": [[ONS, "313.7606"], [ONS, "131.2512"]],
         "derived": [{"expr": "313.7606-131.2512", "value": 182.5094}],
-        "expressible": "yes", "expressible_note": "two lookups in two sheets of one workbook, difference; the Table 4 weights column heading is only 'Column G' (title band not read)",
-        "runs": [{"label": "combine difference [CPIH Table 2, CPI Table 4]", "plan": combine(
+        "expressible": "yes", "expressible_note": "two lookups in two sheets of one workbook, difference; the CPI division weight is held by Table 14 (division columns) and, with the same value, by Table 4 (hierarchy table, heading band now read as 'Weights / 2026 Feb-Dec'); the question says 'the CPI tables'",
+        "runs": [{"label": "combine difference [CPIH Table 2, CPI Table 14]", "plan": combine(
             "difference",
             lookup(T("ons_cpi_detailed", sheet="Table 2", cols=["Housing, water, electricity"]), [eq("Column A", "Weights")], ["~Housing, water, electricity"]),
-            lookup(T("ons_cpi_detailed", sheet="Table 4"), [eq("Column E", "~04 Housing, water")], ["Column G"]))}],
+            lookup(T("ons_cpi_detailed", sheet="Table 14", cols=["Housing, water, electricity"]), [eq("Column A", "Weights")], ["~Housing, water, electricity"]))}],
     },
     "s07": {
         "src": [[NSFC, "21"], [NSFC, "30"]],
-        "expressible": "yes", "expressible_note": "needs the year headings and the field section of 'Other universities'; library re-ingested with the heading fix (scratch lib5)",
+        "expressible": "yes", "expressible_note": "needs the year headings and the field section of 'Other universities'; indent hierarchy: the class line is named with its field",
         "runs": [{"label": "lookup 2012 and 2019 (section + line)", "plan": lookup(
             T("nsf_ncses_doctorates_by_field_and_carnegie", sheet="Table 1–2"),
-            [eq("~Field and 2018", "Mathematics and computer sciences"), eq("~Field and 2018", "Other universities")], ["2012.0", "2019.0"])}],
+            [eq("~Field and 2018", "Mathematics and computer sciences / Other universities")], ["2012.0", "2019.0"])}],
     },
     "s12": {
         "src": [[NCES304, "328"]],
@@ -224,7 +231,7 @@ SPEC = {
         "expressible": "yes", "expressible_note": "two lookups in two files, percent_of; units are millions vs billions",
         "runs": [{"label": "combine percent_of [deficit FY2024 section + Year-to-Date, consumer credit]", "plan": combine(
             "percent_of",
-            lookup(T("treasury_monthly_treasury_statement_fy2024_sep", cols=["Period", "Deficit/Surplus"]), [eq("Period", "FY 2024"), eq("Period", "Year-to-Date")], ["~Deficit/Surplus"]),
+            lookup(T("treasury_monthly_treasury_statement_fy2024_sep", cols=["Period", "Deficit/Surplus"]), [eq("Period", "FY 2024 / Year-to-Date")], ["~Deficit/Surplus"]),
             lookup(T("fed_g19_consumer_credit", cols=["2024", "Column 1"], rows=[18, 22]), [eq("Column 1", "Total outstanding")], ["2024"]))},
                  {"label": "combine percent_of [deficit, consumer credit]", "plan": combine(
             "percent_of",
@@ -259,22 +266,24 @@ SPEC = {
     "x04": {
         "src": [[FSU, "443"], [FSU, "216"], [FSU, "119"], [NCES324, "203884"]],
         "derived": [{"expr": "443+216+119", "value": 778}, {"expr": "778/203884*100", "value": 0.38}],
-        "expressible": "no", "expressible_note": "needs a sum of three COLUMNS of one row (D + JD + MD); aggregates sum down a column only",
+        "expressible": "yes", "expressible_note": "a sum across three columns of one row (row_sum), combined as a percentage of one lookup",
         "runs": [
-            {"label": "lookup D, JD, MD for 21-22", "plan": lookup(T("fsu_pocket_fact_book_2023_24", cols=["Year", "JD", "MD"]), [eq("Year", "21-22")], ["D", "JD", "MD"])},
-            {"label": "lookup national total 2021-22", "plan": lookup(T("nces_digest_t324_10", cols=["Field of study", "2021-22"]), [eq("Field of study", "~Total")], ["2021-22"])},
+            {"label": "combine percent_of [row_sum D+JD+MD, national total]", "plan": combine(
+                "percent_of",
+                rowagg("row_sum", T("fsu_pocket_fact_book_2023_24", cols=["Year", "JD", "MD"]), [eq("Year", "21-22")], ["D", "JD", "MD"]),
+                lookup(T("nces_digest_t324_10", cols=["Field of study", "2021-22"]), [eq("Field of study", "~Total")], ["2021-22"]))},
         ],
     },
     "x07": {
-        "not_credited": {"g": "1.48 appears in a 12-value listing; the engine does not compute which month is highest",
-                         "t": "regex matches the month label 'Nov' in a listing; no tie or argmax is computed or stated"},
         "src": [[NASA, "1.48"], [NOAA, "1.4"]],
-        "expressible": "partial", "expressible_note": "NOAA: max over 12 month rows is expressible; NASA: the month of the highest value is an argmax across 12 COLUMNS of one row, not an operation",
+        "expressible": "yes", "expressible_note": "NOAA: max over the 12 month rows (ties kept); NASA: row_max across the 12 month columns of the year; compared by month",
         "runs": [
-            {"label": "NOAA max over 2023 months", "plan": agg("max", T("noaa_ncei_global_land_ocean", cols=["Date", "Departure from Average"]), "Departure from Average",
-                                                              [{"column": "Date", "op": "in", "values": [f"2023{m:02d}" for m in range(1, 13)]}])},
-            {"label": "NASA row 2023, 12 month columns", "plan": lookup(T("nasa_giss_gistemp", cols=["Year", "Jan", "Dec"]), [eq("Year", "2023")],
-                                                                      ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])},
+            {"label": "combine compare [NASA row_max, NOAA max]", "plan": combine(
+                "compare",
+                rowagg("row_max", T("nasa_giss_gistemp", cols=["Year", "Jan", "Dec"]), [eq("Year", "2023")],
+                       ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]),
+                agg("max", T("noaa_ncei_global_land_ocean", cols=["Date", "Departure from Average"]), "Departure from Average",
+                    [{"column": "Date", "op": "in", "values": [f"2023{m:02d}" for m in range(1, 13)]}]))},
         ],
     },
     # ---------------------------------------------------------------- answered live by the text path (no plan)
@@ -329,8 +338,8 @@ STRICT = {
             "computed": ["77735"], "roles": {"filter both years": "part", "combine difference of deaths": "part"}},
     "s09": {"expect": [X(USDA, 44, "2025", "116.200453"), X(USDA, 44, "2026F", "NA")], "computed": [],
             "roles": {"lookup 2025, 2026F (section + line)": "single"}},
-    "s13": {"expect": [X(ONS, 14, "Housing, water, electricity, gas & other fuels", "313.7606"), X(ONS, 15, "Column G", "131.2512")],
-            "computed": ["182.5094"], "roles": {"combine difference [CPIH Table 2, CPI Table 4]": "single"}},
+    "s13": {"expect": [X(ONS, 14, "Housing, water, electricity, gas & other fuels", "313.7606"), X(ONS, 14, "Housing, water, electricity, gas & other fuels", "131.2512")],
+            "computed": ["182.5094"], "roles": {"combine difference [CPIH Table 2, CPI Table 14]": "single"}},
     "s07": {"expect": [X(NSFC, 24, "2012.0", "21.0"), X(NSFC, 24, "2019.0", "30.0")], "computed": [],
             "roles": {"lookup 2012 and 2019 (section + line)": "single"}},
     "s12": {"expect": [X(NCES304, 61, "1970", "†"), X(NCES304, 61, "2000", "328")], "computed": [],
@@ -344,7 +353,7 @@ STRICT = {
     "x12": {"expect": [X(IRSSOI, 10, "All returns / Adjusted gross income less deficit / Average (dollars)", "95179"),
                        X(IRS23, 3, "Standard Deduction", "$14,600")], "computed": ["6.52"], "roles": {}},
     "x04": {"expect": [X(FSU, 2, "D", "443"), X(FSU, 2, "JD", "216"), X(FSU, 2, "MD", "119"), X(NCES324, 4, "2021-22", "203884")],
-            "computed": ["778", "0.38"], "roles": {}},
+            "computed": ["778", "0.38"], "roles": {"combine percent_of [row_sum D+JD+MD, national total]": "single"}},
     "x07": {"expect": [X(NASA, 146, "Sep", "1.48"), X(NOAA, 2089, "Departure from Average", "1.4"), X(NOAA, 2091, "Departure from Average", "1.4")],
-            "computed": [], "roles": {}},
+            "computed": [], "roles": {"combine compare [NASA row_max, NOAA max]": "single"}},
 }

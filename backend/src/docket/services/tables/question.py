@@ -30,6 +30,8 @@ question asks to compute it (calculate, compute, work out, "growth between X and
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
 import re
 from pathlib import Path
 
@@ -37,7 +39,7 @@ from docket.services.tables.derive import percent_base
 from docket.services.tables.entities import check_entity_plan, check_entity_result
 from docket.services.tables.engine import _SUBPART_MARK, OperationResult
 from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Lookup, Pairwise, Plan, Select, plan_columns, plan_filters
+from docket.services.tables.plan import Lookup, Pairwise, Plan, RowAggregate, Select, plan_columns, plan_filters
 from docket.services.tables.units import cell_text, fold, is_label_column, parse_amount, strip_accounting_prefix
 
 _NUMBERED_RE = re.compile(r"[^\s?!;:()\"']*\d[^\s?!;:()\"']*")
@@ -61,6 +63,7 @@ _COMPUTE_RE = re.compile(
     r"|(?:percent(?:age)? change|growth|change)\s+(?:between|from\s+\S+\s+to))\b"
 )
 _AVERAGE_RE = re.compile(r"\b(?:average|mean)\b")
+_AVERAGE_COLUMN_RE = re.compile(r"\b(?:average|mean|ave|avg)\b")  # a stored heading may abbreviate: "1972- 2025 ave."
 _HIGHEST_RE = re.compile(r"\b(?:highest|largest|greatest|maximum|biggest|most expensive|latest)\b")
 # Superlatives that name a measure ("deepest" = highest depth): only read when spreadsheet recovery is on.
 _HIGHEST_WIDE_RE = re.compile(r"\b(?:deepest|longest|tallest|heaviest|widest|fastest|strongest|oldest|newest|hottest)\b")
@@ -305,7 +308,7 @@ def _average_measure_named(asked_words: list[str], measures: list[str]) -> bool:
 def _measure_columns(plan: Plan) -> list[str]:
     if isinstance(plan, Pairwise):
         return [plan.left.column, plan.right.column]
-    if isinstance(plan, (Lookup, Select)):
+    if isinstance(plan, (Lookup, Select, RowAggregate)):
         return list(plan.columns)
     return [plan.column] if plan.column else []
 
@@ -483,21 +486,55 @@ def _stored_blocks(plan: Plan, asked_words: list[str], table: dict) -> str:
 _YEAR_RE = r"(?<!\d)(?:19|20)\d{2}(?!\d)"
 
 
-def _year_established(word: str, headers: str, filters_text: str, names_text: str, context_text: str, row_text: str) -> bool:
+def _year_established(word: str, headers: str, filters_text: str, names_text: str, context_text: str, row_text: str, inherited: str = "") -> bool:
     """A year the selected document, table caption or selected row states establishes it (a plan filter is not needed):
     "fy2024" in a file name, "June 30, 2024" in the printed caption, "2026 Feb-Dec" in the selected row."""
     if not re.fullmatch(r"(?:19|20)\d{2}", word):
         return False
-    return any(re.search(rf"(?<!\d){word}(?!\d)", t) for t in (headers, filters_text, names_text, context_text, row_text) if t)
+    return any(re.search(rf"(?<!\d){word}(?!\d)", t) for t in (headers, filters_text, names_text, context_text, row_text, inherited) if t)
 
 
-def _year_conflict(word: str, headers: str, filters_text: str, row_text: str) -> str:
+def _year_conflict(word: str, headers: str, filters_text: str, row_text: str, inherited: str = "") -> str:
     """Document-level metadata says the year, but the selected row (or the plan's own headings and filters) states a
     different one and not this one: the metadata and the cell disagree, so the period is not established."""
-    if re.search(rf"(?<!\d){word}(?!\d)", " | ".join((headers, filters_text, row_text))):
+    if re.search(rf"(?<!\d){word}(?!\d)", " | ".join((headers, filters_text, row_text, inherited))):
         return ""
     other = sorted(set(re.findall(_YEAR_RE, row_text)) - {word})
     return ", ".join(other)
+
+
+def caption_text(lines: Iterable[str], table: dict) -> str:
+    """The printed lines about a table (title, caption, notes) without its own heading row: "Item | 2025 | 2026F" lists every
+    column's heading, so a year there is not stated for the columns a plan did not choose."""
+    names = {fold(" ".join(str(c["name"]).split())) for c in table["columns"]} | {
+        fold(" ".join(str(p).split())) for c in table["columns"] for p in c.get("header_path") or []}
+    kept = []
+    for line in lines:
+        parts = [fold(" ".join(p.split())) for p in str(line).strip("| ").split("|") if p.strip()]
+        if (len(parts) >= 2 and sum(p in names for p in parts) * 2 >= len(parts)) or fold(" ".join(str(line).split())) in names:
+            continue  # a heading row of this table, or one column's heading on its own
+        kept.append(fold(line))
+    return " | ".join(kept)
+
+
+def inherited_years(plan: Plan, table: dict) -> str:
+    """Years a column heading carries by position: in a heading row such as "2026 May r | June r | July r", the year printed on the
+    first column of a run states the period of the columns after it until another year is printed. Only the plan's own chosen
+    columns are read, and only the nearest year-bearing heading to the left of each."""
+    by_name = {" ".join(str(c["name"]).split()).casefold(): i for i, c in enumerate(table["columns"])}
+    found: list[str] = []
+    for name in plan_columns(plan):
+        i = by_name.get(" ".join(name.split()).casefold())
+        if i is None:
+            continue
+        for j in range(i - 1, -1, -1):
+            hit = re.search(_YEAR_RE, str(table["columns"][j]["name"]))
+            if hit:
+                found.append(hit.group(0))
+                break
+            if j < i - 14:
+                break
+    return " ".join(dict.fromkeys(found))
 
 
 def selected_row_text(plan: Plan, table: dict) -> str:
@@ -514,12 +551,12 @@ def selected_row_text(plan: Plan, table: dict) -> str:
     return fold(" | ".join(out))
 
 
-def bind_value(text: str, item, question: str, table: dict):
+def bind_value(text: str, item, question: str, table: dict, needed: tuple[str, ...] = ()):
     """The source-backed binding for a filter value the literal rule did not ground (see `bindings.justify`)."""
     from docket.services.tables import bindings
 
     siblings = tuple(t for t in item.texts if t != text)
-    return bindings.justify(text, item.column, question, table, op=item.op, siblings=siblings)
+    return bindings.justify(text, item.column, question, table, op=item.op, siblings=siblings, needed=needed)
 
 
 _CODE_TOKEN_RE = re.compile(r"^[A-Za-z]{1,6}[-/_](\d+)$")
@@ -527,7 +564,7 @@ _CODE_TOKEN_RE = re.compile(r"^[A-Za-z]{1,6}[-/_](\d+)$")
 
 def numeric_constraints(
     question: str, names: list[str], headers: str, filters: list, names_text: str, context_text: str = "",
-    relaxed: bool = False, row_text: str = "",
+    relaxed: bool = False, row_text: str = "", inherited: str = "",
 ) -> None:
     """Every number the question states, judged by its role, is carried by the plan's filters, the chosen columns'
     headings, the file or sheet name or (for the day of a month) the table's own printed caption.
@@ -552,13 +589,21 @@ def numeric_constraints(
         code = _CODE_TOKEN_RE.match(token)
         if relaxed and code and any(_contains(v, code.group(1)) for v in used):
             continue  # "GS-13": the table's own Grade column holds "13"; the letters are the label, the number the value
+        if relaxed and re.fullmatch(r"(?:19|20)\d{2}\s*[-\u2013]\s*(?:19|20)?\d{2,4}", token) and re.sub(r"[\s\u2013]", "", word).replace("\u2013", "-") in re.sub(
+            r"[\s\u2013]", "", " ".join((headers, filters_text))
+        ):
+            continue  # a printed range ("1972-2025") whose heading the extraction spaced ("1972- 2025 ave.")
+        if relaxed and re.fullmatch(r"[A-Za-z]{1,3}\.\d{1,3}", token) and any(
+            token.replace(".", "").lower() in re.sub(r"[\W_]+", "", n.lower()) for n in names
+        ):
+            continue  # a release code ("G.17") that the selected file's own name carries ("fed_g17_..."): it scopes the document
         if role == "temporal":
             if not _temporal_found(token, month, headers, filters_text, names_text, context_text if relaxed else "", relaxed):
-                if not (relaxed and _year_established(word, headers, filters_text, names_text, context_text, row_text)):
+                if not (relaxed and _year_established(word, headers, filters_text, names_text, context_text, row_text, inherited)):
                     mismatch(f"the question mentions the period {token!r}, which the plan does not use")
-                if relaxed and _year_conflict(word, headers, filters_text, row_text):
+                if relaxed and _year_conflict(word, headers, filters_text, row_text, inherited):
                     mismatch(f"the period {token!r} is only established by the document or caption, but the selected row states "
-                             f"a different period ({_year_conflict(word, headers, filters_text, row_text)})")
+                             f"a different period ({_year_conflict(word, headers, filters_text, row_text, inherited)})")
             continue
         if role == "quantity" and any(_contains(n, word) or word in n.split() or word in re.split(r"[\W_]+", n)
                                       for n in names):
@@ -577,7 +622,7 @@ def check_plan(
     check_entity_plan(question, table, plan_filters(plan))  # Independent of selected row IDs.
     asked = fold(question)
     asked_words = _words(question)
-    operation = plan.operation
+    operation = plan.operation.removeprefix("row_")  # an aggregate across columns is judged like the same aggregate down a column
     filters = plan_filters(plan)
     names = _names(record, table)
     headers = _header_text(plan, table)
@@ -603,7 +648,7 @@ def check_plan(
                 pass  # a value taken from the table as one of several alternatives (see TableQuery._category_alternatives)
             elif not _grounded(text, asked, asked_words, amounts, table, heading_min_run,
                                _column_values(table, item.column) if source_grounding else None, relaxed):
-                bound = bind_value(text, item, question, table) if relaxed else None
+                bound = bind_value(text, item, question, table, tuple(plan_columns(plan))) if relaxed else None
                 if bound is None:
                     mismatch(f"the filter value {text!r} is not in the question", ungrounded=[item.column, text, item.op])
                 if bindings is not None:
@@ -622,8 +667,9 @@ def check_plan(
         fold(x) for x in (record["identity"]["file_name"], Path(record["identity"]["file_name"]).stem,
                           table.get("sheet") or "") if x)
     used = [fold(t) for f in filters for t in f.texts]
-    numeric_constraints(question, names, headers, filters, names_text, " | ".join(fold(c) for c in context), relaxed,
-                        row_text=selected_row_text(plan, table) if relaxed else "")
+    numeric_constraints(question, names, headers, filters, names_text, caption_text(context, table), relaxed,
+                        row_text=selected_row_text(plan, table) if relaxed else "",
+                        inherited=inherited_years(plan, table) if relaxed else "")
     both = [m.span() for m in _BOTH_SIDES_RE.finditer(asked)] if relaxed else []
     negations = [m for m in _NEGATION_RE.finditer(asked)
                  if not any(a <= m.start() < b for a, b in both)
@@ -631,7 +677,7 @@ def check_plan(
     if negations and not any(f.op == "ne" for f in filters):
         mismatch("the question excludes something and the plan does not")
     columns = " ".join(fold(c) for c in plan_columns(plan))
-    if _AVERAGE_RE.search(asked) and operation != "average" and not _AVERAGE_RE.search(columns) and not (
+    if _AVERAGE_RE.search(asked) and operation != "average" and not _AVERAGE_COLUMN_RE.search(columns) and not (
         source_grounding and operation != "sum" and _average_measure_named(asked_words, _measure_columns(plan))
     ):
         mismatch("the question asks for an average")
@@ -652,7 +698,8 @@ def check_plan(
         mismatch("the question asks for a difference between two values")
 
 
-def check_result(result: OperationResult, question: str, record: dict, table: dict, *, absence_guard: bool = False) -> None:
+def check_result(result: OperationResult, question: str, record: dict, table: dict, *, absence_guard: bool = False,
+                 also_used: str = "") -> None:
     """After execution: nothing the question names was left out, and any
     currency it names is the result's."""
     check_entity_result(question, table, result.row_ids)
@@ -663,7 +710,7 @@ def check_result(result: OperationResult, question: str, record: dict, table: di
     if stated and held & set(_CURRENCY_WORDS.values()) and not stated & held:
         raise Refusal("plan_mismatch", f"the question asks about {', '.join(sorted(stated))}")
     filters = plan_filters(result.plan)
-    used = " | ".join(fold(t) for f in filters for t in f.texts)
+    used = " | ".join([*(fold(t) for f in filters for t in f.texts), *([also_used] if also_used else [])])  # also_used: what the other parts of a combined plan select
     names = " | ".join(_names(record, table))
     rows = [r for r in table["rows"] if r["id"] in set(result.row_ids)]
     if absence_guard and result.operation == "lookup" and all(not (o.original or "").strip() for o in result.operands):
@@ -710,13 +757,15 @@ def check_only_table(
                 held.setdefault(fold(name), set()).add(column["id"])
         if not wanted <= set(held):
             return False
-        return not filters or all(
-            any(
-                c["column_id"] in held[fold(f.column)]
-                and (f.op != "eq" or fold(cell_text(c)) == fold(f.value))
+        def holds(f, text: str | None) -> bool:
+            return any(
+                c["column_id"] in held[fold(f.column)] and (text is None or fold(cell_text(c)) == fold(text))
                 for row in other["rows"] for c in row["cells"]
             )
-            for f in filters
+
+        # an `in` filter names several rows: a table that lacks any of them cannot be the one meant
+        return not filters or all(
+            all(holds(f, t) for t in f.texts) if f.op in ("eq", "in") else holds(f, None) for f in filters
         )
 
     def named(other_record: dict, other: dict, other_version: str = "") -> int:

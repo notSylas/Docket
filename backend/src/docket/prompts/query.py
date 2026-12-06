@@ -283,6 +283,8 @@ Reply with ONE JSON object and nothing else, in one of these forms:
 {"operation": "filter", "table": "T1", "filters": [...], "columns": ["<name>"]}
 {"operation": "sum", "table": "T1", "column": "<name>", "filters": [...]}
 (also "average", "min", "max", in the same form as "sum")
+{"operation": "row_sum", "table": "T1", "filters": [<exactly one row>], "columns": ["<name>", "<name>", ...]}
+(also "row_average", "row_min", "row_max": the total, average, lowest or highest ACROSS several columns of ONE row)
 {"operation": "count", "table": "T1", "filters": [...]}
 {"operation": "difference", "table": "T1", "left": {"filters": [...], "column": "<name>"}, "right": {"filters": [...], "column": "<name>"}}
 (also "compare", in the same form as "difference")
@@ -302,6 +304,8 @@ row the question names. Never use "in" for lookup, difference or compare.
 - Include every condition the question states, and no other.
 - lookup: values of the one row the question names. filter: list all rows meeting a condition.
 - count: how many rows. sum: the total of a column. max or min: the highest or lowest value of a column.
+- row_sum, row_max ...: when the question adds up, or finds the highest of, several columns of the same row (three degree \
+types in one year; the twelve month columns of one year). A row_max or row_min names every column that ties.
 - difference: left value minus right value. compare: which of two values is greater.
 - Use {"operation": "none"} for ratios, percentages of a total, grouping, several \
 calculations, anything needing two tables, or if these tables do not hold the answer.
@@ -314,7 +318,7 @@ Two or three figures that live in DIFFERENT tables (or documents) can be asked f
 where "<how>" is one of: "difference" (first minus second), "ratio" (first divided by second: "how many times larger"), \
 "percent_of" (first as a percentage of second), "compare" (which is larger and by how much), "report" (just give each figure).
 Each part must be an operation that returns exactly ONE figure (a lookup of one column of one row, or a sum, average, \
-min, max). Put the figure the question names first at the front, and give every part its own filters from the question. \
+min, max, row_sum, row_max). Put the figure the question names first at the front, and give every part its own filters from the question. \
 Use "combine" only when the question needs figures from more than one table; otherwise use the single operations. \
 When the question asks for several figures from ONE table and they share the same row conditions, use "filter" or \
 "lookup" with several columns. When they need DIFFERENT row conditions, "combine" with one part per figure is fine even \

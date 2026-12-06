@@ -20,7 +20,14 @@ are added. A table with neither layout is returned exactly as it was.
 
 from __future__ import annotations
 
+import re
+
+from docket.core.config import settings
 from docket.infra.parsing.values import derive_value
+
+_PERIOD_SECTION = re.compile(
+    r"^(?:(?:fy|fiscal year|calendar year|cy|year|ended|quarter|q[1-4])\s*)(?:19|20)\d{2}(?:\s*(?:fy|q[1-4]|\([^)]*\)))?$", re.IGNORECASE
+)
 
 
 def _text(cell: dict) -> str:
@@ -39,6 +46,18 @@ def _is_section_label(row: dict) -> str | None:
     if not text.endswith(":") or derive_value(text) is not None:
         return None
     return text
+
+
+def _is_period_section(row: dict) -> str | None:
+    """A row that is only a stated period ("FY 2023", "Fiscal Year 2024", "2025") heads the rows below it, whose own labels
+    (months, "Year-to-Date") repeat under each period. Opt-in with the other heading recoveries."""
+    if not getattr(settings, "heading_recovery", False):
+        return None
+    filled = _filled(row)
+    if len(filled) != 1 or filled[0]["column"] != 0:
+        return None
+    text = _text(filled[0])
+    return text if _PERIOD_SECTION.match(text) and not text.isdigit() else None  # a bare year is a row label, not a heading
 
 
 def _is_block_heading(row: dict, line_numbered: bool) -> str | None:
@@ -103,7 +122,7 @@ def apply_sections(table: dict) -> dict[str, int]:
     block_columns: dict[int, int] = {0: 0}  # original column index -> column index in the current block
     for row in table["rows"]:
         parser_row = row["locator"].get("parser_row")
-        label = _is_section_label(row) or _is_block_heading(row, line_numbered)
+        label = _is_section_label(row) or _is_block_heading(row, line_numbered) or _is_period_section(row)
         if label is not None:
             row["role"] = "section"
             section = {"label": label, "row": parser_row}
@@ -141,3 +160,21 @@ def apply_sections(table: dict) -> dict[str, int]:
                 if cell["column"] in block_columns and cell["column"] != 0:
                     cell["column"] = block_columns[cell["column"]]
     return found
+
+
+def distinguish_repeated_headings(table: dict) -> int:
+    """Two columns of one table with the same printed heading ("Item" and "Item") cannot be told apart by name. The later
+    ones are named by position, "Item (column 2)"; the printed heading stays in ``printed_name``. No heading is guessed and
+    no column is merged or dropped. Opt-in with the other heading recoveries. Returns how many columns were renamed."""
+    if not getattr(settings, "heading_recovery", False):
+        return 0
+    seen: dict[str, int] = {}
+    renamed = 0
+    for column in table["columns"]:
+        key = " ".join(str(column["name"]).split()).casefold()
+        seen[key] = seen.get(key, 0) + 1
+        if seen[key] > 1 and key and not key.startswith("column "):
+            column["printed_name"] = column["name"]
+            column["name"] = f"{' '.join(str(column['name']).split())} (column {seen[key]})"
+            renamed += 1
+    return renamed

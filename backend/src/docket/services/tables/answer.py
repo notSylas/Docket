@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from docket.services.tables.engine import MAX_CITED_PASSAGES, VERIFIED, OperationResult, Operand
 from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Aggregate, Count, Filter, Pairwise
+from docket.services.tables.plan import Aggregate, Count, Filter, Pairwise, RowAggregate
 
 _SIGNS = {"eq": "is", "ne": "is not", "gt": "is over", "gte": "is at least", "lt": "is under", "lte": "is at most", "in": "is one of"}
 _AGGREGATES = {"sum": "Sum", "average": "Average", "min": "Lowest", "max": "Highest"}
@@ -76,6 +76,19 @@ def render(result: OperationResult) -> str:
         else:
             by = _amount(format(abs(Decimal(result.value)), "f"), result.unit)
             lines.append(f"The first is {result.relation} than the second, by {by}. {cites(*operands)}")
+    elif isinstance(plan, RowAggregate):
+        value = _amount(result.rounded or result.value, result.unit)
+        approx = " (rounded)" if result.rounded else ""
+        base = result.operation.removeprefix("row_")
+        holders = [o for o in operands if base in ("min", "max") and Decimal(o.number) == Decimal(result.value)]
+        named = ", ".join(_clean(o.column) for o in holders[:5])
+        named = f", in {named}" if named else ""
+        lines.append(
+            f"{_AGGREGATES[base]} across {', '.join(_clean(c) for c in plan.columns)} where {_said(list(plan.filters))}: "
+            f"{value}{approx}{named} {cites(*(holders or operands))}"
+        )
+        lines.append("Values used:")
+        lines += [f"- {_clean(o.column)}: {_clean(o.original or '')} {cites(o)}" for o in operands]
     else:
         where = f" where {_said(list(plan.filters))}" if plan.filters else ""
         if result.operation == "count":

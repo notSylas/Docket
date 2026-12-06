@@ -35,6 +35,7 @@ from docket.services.tables import integrity
 from docket.infra.retrieval.authorization import restrict_versions
 from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import (
+    RowAggregate,
     Aggregate, Count, Filter, Lookup, Pairwise, Plan, Select, parse_plan,
 )
 from docket.services.tables.units import (
@@ -94,6 +95,10 @@ class OperationResult:
             "result": self.value, "unit": self.unit, "relation": self.relation, "rounded": self.rounded,
             "verification": self.verification, "notes": self.notes,
         }
+
+
+def plan_filters_of(plan: Plan) -> list[Filter]:
+    return [] if isinstance(plan, Pairwise) else list(getattr(plan, "filters", []))
 
 
 def _all_filters(plan: Plan) -> list[Filter]:
@@ -173,6 +178,17 @@ def _path_key(parts: list[str]) -> str:
     return _PATH_COLON.sub("", fold(" / ".join(_SUBPART_MARK.sub("", p) for p in parts)))
 
 
+def _first_text_column(table: dict, column: dict) -> bool:
+    """The leftmost column that holds text: a line-number column to its left (all numbers) does not make it a value column."""
+    first = {}
+    for row in table["rows"][:60]:
+        for cell in row["cells"]:
+            if cell.get("value_type", "text") == "text" and cell.get("value") not in (None, ""):
+                first.setdefault(cell["column_id"], True)
+    left = [c for c in table["columns"] if c["id"] in first]
+    return bool(left) and min(left, key=lambda c: c.get("index", 0))["id"] == column["id"]
+
+
 def _same_value(ctx: _Context, column: dict, row: dict, cell: dict, wanted: str) -> bool:
     held = cell_text(cell)
     if fold(held) == fold(wanted):
@@ -188,8 +204,8 @@ def _same_value(ctx: _Context, column: dict, row: dict, cell: dict, wanted: str)
             return True
     parents = (row.get("context") or {}).get("path")
     if (
-        parents and is_label_column(column) and " / " in wanted and cell.get("value_type", "text") in ("text", "number")
-        and _path_key([*parents, held]) == _path_key([wanted])
+        parents and (is_label_column(column) or _first_text_column(ctx.table, column)) and " / " in wanted and cell.get("value_type", "text") in ("text", "number")
+        and any(_path_key([*parents, held][-n:]) == _path_key([wanted]) for n in range(2, len(parents) + 2))
     ):
         return True  # a row named with its parent: "Parent: / Label" (a year label under "Annual Totals" is a number)
     asked_date = derive_value(wanted)
@@ -361,7 +377,11 @@ class TableEngine:
         above: list[str] = []
         for chunk in reversed(chunks[max(0, (first or 0) - 4): first or 0]):
             text = " ".join(chunk.text.split())
-            if text.startswith("|") or len(text) > 300:
+            if text.startswith("|"):
+                break
+            if len(text) > 300:  # a long passage ends with the table's own title and unit line: only that tail is taken
+                tail = text[-260:]
+                above.insert(0, tail[tail.find(" ") + 1:].lstrip("# ").strip())
                 break
             above.insert(0, text.lstrip("# ").strip())
         return tuple(dict.fromkeys([*above, *lines]))[:12]
@@ -411,7 +431,14 @@ class TableEngine:
             return self._lookup(ctx, plan)
         if isinstance(plan, Pairwise):
             return self._pairwise(ctx, plan)
-        self._require_whole_table(ctx, problem)
+        if isinstance(plan, RowAggregate):
+            return self._row_aggregate(ctx, plan)
+        named = None
+        if any(f.op == "in" for f in plan_filters_of(plan)):
+            # rows named one by one (each label must match exactly one row, or the operation refuses): what the result rests on
+            # is those rows, so they are the ones whose reading is checked row by row; the table-level checks stay in force
+            named = _matching(ctx, list(plan.filters), every_row_must_be_decided=True)
+        self._require_whole_table(ctx, problem, only=named)
         if isinstance(plan, Select):
             return self._select(ctx, plan)
         if isinstance(plan, Count):
@@ -465,10 +492,10 @@ class TableEngine:
                 ctx.pages = integrity.PageText(data)
         return ctx.pages
 
-    def _require_whole_table(self, ctx: _Context, problem: str | None) -> None:
+    def _require_whole_table(self, ctx: _Context, problem: str | None, only: list[dict] | None = None) -> None:
         if problem:
             raise Refusal("incomplete_data", f"the table may not be complete: {problem}")
-        rows = ctx.table["rows"]
+        rows = ctx.table["rows"] if only is None else only
         if len(rows) > MAX_OPERATION_ROWS:
             raise Refusal("too_large", f"the table has more than {MAX_OPERATION_ROWS:,} rows")
         unlinked = [r["id"] for r in rows if r["coverage"] < 0.999 or not r["passages"] and any(
@@ -687,6 +714,50 @@ class TableEngine:
         return self._result(
             ctx, plan, rows=rows, columns=_unique(columns), operands=operands, verification=verification,
             notes=list(dict.fromkeys(notes)), value=format(left - right, "f"), unit=unit, relation=relation,
+        )
+
+    def _row_aggregate(self, ctx: _Context, plan: RowAggregate) -> OperationResult:
+        """sum / average / min / max ACROSS the listed columns of the one row the filters pick out. Every listed column must
+        hold a number (an empty or non-numeric cell refuses the operation, it is never read as zero), the columns must share
+        a unit (`common_unit` refuses a mixture, and an unknown unit is not treated as a stated one), and a minimum or
+        maximum is reported with EVERY column that holds it."""
+        columns = [ctx.column(name) for name in plan.columns]
+        keys = [ctx.column(f.column) for f in plan.filters]
+        row, verification, notes = self._single_row(ctx, plan.filters, columns)
+        missing = [c for c in columns if is_missing(_cell(row, c))]
+        if missing:
+            raise Refusal(
+                "missing_values", f"{', '.join(c['name'] for c in missing)} has no value in {describe_row(row)}; "
+                f"{missing_kind(_cell(row, missing[0])).replace('_', ' ')} is not zero", row_ids=[row["id"]],
+            )
+        qualifiers = unit_columns(ctx.table, ctx.table["rows"])
+        numbers = [ctx.number(c, row, qualifiers) for c in columns]
+        unit = common_unit(numbers)
+        values = [n.value for n in numbers]
+        base = plan.operation.removeprefix("row_")
+        if base == "sum" and unit.percent:
+            raise Refusal("incompatible_units", "percentages are not added together")
+        rounded = None
+        if base == "sum":
+            result = sum(values, Decimal(0))
+        elif base == "average":
+            result = sum(values, Decimal(0)) / len(values)
+            places = max(2, *(-min(v.as_tuple().exponent, 0) for v in values))
+            short = result.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+            if short != result:
+                rounded = format(short, "f")
+        else:
+            result = min(values) if base == "min" else max(values)
+            holders = [c["name"] for c, n in zip(columns, numbers) if n.value == result]
+            notes = [*notes, f"the {'lowest' if base == 'min' else 'highest'} value, {format(result, 'f')}, is in "
+                     + (f"{len(holders)} columns tied: " if len(holders) > 1 else "column ") + ", ".join(holders)]
+        order = [c for c, n in zip(columns, numbers) if base in ("sum", "average") or n.value == result]
+        order += [c for c in columns if c not in order]
+        by_col = {c["id"]: n for c, n in zip(columns, numbers)}
+        operands = [self._operand(ctx, "value", row, c, by_col[c["id"]], also=[*keys, *qualifiers]) for c in order]
+        return self._result(
+            ctx, plan, rows=[row], columns=_unique([*keys, *columns, *qualifiers]), operands=operands, verification=verification,
+            notes=list(dict.fromkeys(notes)), value=format(result, "f"), unit=unit, rounded=rounded,
         )
 
     def _select(self, ctx: _Context, plan: Select) -> OperationResult:

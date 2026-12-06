@@ -91,3 +91,45 @@ def test_year_established_by_document_but_not_against_a_conflicting_row():
     assert not _year_established("2024", "", "", "", "", "")
     assert _year_conflict("2024", "", "", "2023 feb-dec") == "2023"
     assert _year_conflict("2024", "", "", "2024 feb-dec") == ""
+
+
+def test_footnote_marker_when_the_bare_label_row_holds_no_figure_in_the_needed_columns():
+    t = _table(["Manufacturing 1", "Manufacturing"], extra_cols=("Oct", "Average"))
+    for row, vals in zip(t["rows"], ([("c1", "76.0"), ("c2", "78.2")], [("c1", "75.0")])):
+        row["cells"] += [{"column_id": c, "text": v, "value": v} for c, v in vals]
+    q = "What was manufacturing in October compared with its average?"
+    assert justify("Manufacturing 1", "Item", q, t) is None  # no columns given: the other row could be meant
+    assert justify("Manufacturing 1", "Item", q, t, needed=("Oct",)) is None  # the bare row has an October figure
+    assert justify("Manufacturing 1", "Item", q, t, needed=("Oct", "Average")).rule == "footnote_marker"
+
+
+def test_period_section_path_binds_the_period_the_question_states():
+    t = _table(["September", "September"], contexts=None, label_col="Period")
+    t["rows"][0]["context"] = {"path": ["FY 2023"]}
+    t["rows"][1]["context"] = {"path": ["FY 2024"]}
+    assert justify("FY 2024 / September", "Period", "receipts in September of fiscal year 2024", t).rule in ("unqualified_block", "section_member")
+    assert justify("FY 2025 / September", "Period", "receipts in September of fiscal year 2025", t) is None
+
+
+def test_year_span_written_two_ways_binds_only_the_same_consecutive_years():
+    t = _table(["21-22", "22-23"], label_col="Year")
+    assert justify("21-22", "Year", "degrees awarded in 2021-22", t).rule == "year_span_form"
+    assert justify("21-22", "Year", "degrees awarded in 2021-2022", t).rule == "year_span_form"
+    assert justify("21-22", "Year", "degrees awarded in 2022-23", t) is None
+    assert justify("21-22", "Year", "degrees awarded in 2021", t) is None
+
+
+def test_a_path_value_binds_when_a_line_number_column_precedes_the_label_column():
+    from docket.services.tables.engine import _first_text_column
+    cols = [{"id": "n", "name": "Line", "index": 0}, {"id": "l", "name": "Description", "index": 1}]
+    rows = [{"id": "r", "cells": [{"column_id": "n", "value": 4, "value_type": "number"}, {"column_id": "l", "value": "Education", "value_type": "text"}]}]
+    table = {"columns": cols, "rows": rows}
+    assert _first_text_column(table, cols[1]) and not _first_text_column(table, cols[0])
+
+
+def test_a_heading_tail_is_covered_by_the_question_not_the_whole_path_above_it():
+    t = _table(["Education", "Education"], contexts=None)
+    t["rows"][0]["context"] = {"path": ["Direct expenditure by function", "Education services:"]}
+    t["rows"][1]["context"] = {"path": ["General revenue", "Current charges"]}
+    q = "total state and local education spending"
+    assert justify("Education services: / Education", "Item", q, t).rule == "unqualified_block"

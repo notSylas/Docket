@@ -399,3 +399,75 @@ def test_a_hidden_row_does_not_block_a_selection_that_excludes_it(lib):
     result = _run(lib, versions, "stock.xlsx", "Stock", operation="sum", column="Qty",
                   filters=[f("Item", "nut", "ne")])
     assert result.value == "13"
+
+
+# -- an aggregate across the columns of one row ------------------------------------------------------------------------
+
+MONTHS = [
+    ["Year", "Jan", "Feb", "Mar", "Total"],
+    ["2022", "0.5", "0.9", "0.9", "2.3"],
+    ["2023", "1.1", "1.4", "1.4", "3.9"],
+]
+
+
+@pytest.fixture()
+def months(lib):
+    _csv(lib, "months.csv", MONTHS)
+    return lib, lib.ingest()
+
+
+def test_row_sum_adds_the_listed_columns_of_one_row(months):
+    lib, versions = months
+    # 1.1 + 1.4 + 1.4 = 3.9
+    got = _run(lib, versions, "months.csv", operation="row_sum", filters=[f("Year", "2023")], columns=["Jan", "Feb", "Mar"])
+    assert got.value == "3.9" and [o.column for o in got.operands] == ["Jan", "Feb", "Mar"]
+    assert "Sum across Jan, Feb, Mar where Year is 2023: 3.9" in render(got)
+
+
+def test_row_max_names_every_tied_column(months):
+    lib, versions = months
+    got = _run(lib, versions, "months.csv", operation="row_max", filters=[f("Year", "2023")], columns=["Jan", "Feb", "Mar"])
+    assert got.value == "1.4"
+    assert {o.column for o in got.operands[:2]} == {"Feb", "Mar"}  # the tie is kept; Jan comes after
+    assert "in Feb, Mar" in render(got) and "tied" in " ".join(got.notes)
+    low = _run(lib, versions, "months.csv", operation="row_min", filters=[f("Year", "2022")], columns=["Jan", "Feb", "Mar"])
+    assert low.value == "0.5" and [o.column for o in low.operands][0] == "Jan"
+
+
+def test_row_aggregate_needs_one_row_and_two_distinct_columns(months):
+    lib, versions = months
+    with pytest.raises(Refusal):  # an 'in' filter selects several rows
+        _run(lib, versions, "months.csv", operation="row_sum", filters=[{"column": "Year", "op": "in", "values": ["2022", "2023"]}],
+             columns=["Jan", "Feb"])
+    with pytest.raises(Refusal):
+        parse_plan({"operation": "row_sum", "table": "t", "filters": [f("Year", "2023")], "columns": ["Jan"]})
+    with pytest.raises(Refusal):
+        parse_plan({"operation": "row_sum", "table": "t", "filters": [f("Year", "2023")], "columns": ["Jan", "jan"]})
+
+
+def test_row_aggregate_refuses_an_empty_cell_instead_of_reading_zero(lib):
+    _csv(lib, "gaps.csv", [["Year", "A", "B"], ["2023", "4", ""], ["2024", "5", "6"]])
+    versions = lib.ingest()
+    refusal = _refused(lib, versions, "gaps.csv", operation="row_sum", filters=[f("Year", "2023")], columns=["A", "B"])
+    assert refusal.code == "missing_values"
+
+
+def test_row_aggregate_does_not_mix_units_from_the_column_headings(lib):
+    _csv(lib, "mixed.csv", [["Year", "Sales (USD)", "Cost (EUR)"], ["2023", "10", "20"]])
+    versions = lib.ingest()
+    refusal = _refused(lib, versions, "mixed.csv", operation="row_sum", filters=[f("Year", "2023")], columns=["Sales (USD)", "Cost (EUR)"])
+    assert refusal.code == "incompatible_units"
+
+
+def test_a_column_that_states_dollars_is_not_rescaled_by_the_sheets_thousands_note():
+    from docket.services.tables.units import heading_states_whole_units
+
+    avg = {"id": "a", "name": "All returns / AGI / Average (dollars)", "header_path": ["All returns", "AGI", "Average (dollars)"]}
+    amount = {"id": "b", "name": "All returns / AGI / Amount", "header_path": ["All returns", "AGI", "Amount"]}
+    table = {"columns": [avg, amount]}
+    assert heading_states_whole_units(" ".join(avg["header_path"]), table, avg)  # a sibling states no unit: this one is set apart
+    assert not heading_states_whole_units(" ".join(amount["header_path"]), table, amount)
+    alone = {"id": "c", "name": "Revenue (USD)", "header_path": ["Revenue (USD)"]}
+    assert not heading_states_whole_units("Revenue (USD)", {"columns": [alone]}, alone)  # nothing sets it apart: the note stays
+    dollars = {"id": "d", "name": "Amount ($)", "header_path": ["AGI", "Amount ($)"]}
+    assert not heading_states_whole_units("AGI Amount ($)", {"columns": [dollars, {**amount, "header_path": ["AGI", "Count"]}]}, dollars)

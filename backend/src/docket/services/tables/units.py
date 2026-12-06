@@ -167,6 +167,31 @@ def unit_columns(table: dict, rows: list[dict]) -> list[dict]:
     return found
 
 
+_UNIT_WORD_RE = re.compile(r"^\s*(?:in\s+)?(?:u\.?s\.?\s+)?(?:dollars?|euros?|pounds?|usd|eur|gbp)\s*$", re.IGNORECASE)
+
+
+def heading_states_whole_units(header: str, table: dict | None = None, column: dict | None = None) -> bool:
+    """The column heading itself states the unit as a word in parentheses with no scale, "Average (dollars)", AND the table
+    sets it apart from its sibling columns: another column under the same parent heading ("... / Amount") states no unit of its
+    own, so the sheet's note ("money amounts are in thousands of dollars") is about those, and this column's own word says it
+    is in plain dollars. Without a sibling to set it apart ("Revenue (USD)" under "in thousands") the note stays in force."""
+    if not any(_UNIT_WORD_RE.match(inner) for inner in _PAREN_RE.findall(header or "")):
+        return False
+    if table is None or column is None:
+        return False
+    path = list(column.get("header_path") or [])
+    if len(path) < 2:
+        return False
+    for other in table.get("columns") or []:
+        if other is column or other.get("id") == column.get("id"):
+            continue
+        theirs = list(other.get("header_path") or [])
+        if theirs[:-1] == path[:-1] and theirs and theirs[-1] != path[-1] and not any(
+                _UNIT_WORD_RE.match(inner) for inner in _PAREN_RE.findall(theirs[-1])):
+            return True
+    return False
+
+
 def read_number(
     table: dict, column: dict, row: dict, cell: dict | None, *,
     sheet_units: list[str] | None = None, qualifiers: list[dict] | None = None,
@@ -210,7 +235,7 @@ def read_number(
         stated_currency, stated_scale = parse_unit_text(" ".join(sheet_units))
         if not percent and not measures:
             currencies = currencies or stated_currency
-            scales = scales or stated_scale
+            scales = scales or (set() if heading_states_whole_units(header, table, column) else stated_scale)
             # the measure a sheet prints in parentheses above its headings: "(Thousand Megawatthours)"
             measures = set().union(*(measure_tokens(part) for part in _PAREN_RE.findall(" ".join(sheet_units))), set())
     for qualifier in qualifiers or []:
@@ -298,12 +323,18 @@ class UnitInfo:
                 "sources": [dict(s) for s in self.sources], "conflicts": list(self.conflicts)}
 
 
+_BRACKET_RE = re.compile(r"\[([^\]]*)\]")
+_SCALE_OF_DOLLARS_RE = re.compile(r"\b(?:thousands|millions|billions|trillions) of (?:u\.?s\.? )?dollars\b", re.IGNORECASE)
+
+
 def _statements(text: str, scope: str, origin: str, *, table_level: bool) -> list[dict]:
     """Unit statements one piece of source text makes: its parentheticals ("(in thousands of dollars)", "(mm)") and, for a
     column heading, the heading itself. Table-level text is read ONLY inside parentheses, and a one-letter symbol there
     is not read at all (footnote markers such as "(a)" are not units)."""
     found: list[dict] = []
     parts = _PAREN_RE.findall(text) if table_level else [text, *_PAREN_RE.findall(text)]
+    if table_level:  # a unit line printed above a table: "[$ millions]", "Billions of dollars"
+        parts += _BRACKET_RE.findall(text) + [m.group(0) for m in _SCALE_OF_DOLLARS_RE.finditer(text)]
     for part in parts:
         if table_level:
             currencies, scales = parse_unit_text(part)
@@ -372,6 +403,10 @@ def unit_info(
         for coord, text in ((item.get("cells") or {}) if isinstance(item, dict) else {}).items():
             if isinstance(text, str):
                 sources += [{**s, "origin": f"sheet preamble {coord}"} for s in _statements(text, "table", "", table_level=True)]
+    if heading_states_whole_units(" ".join(column.get("header_path") or []), table, column):
+        # the column's own unit word outranks the table-wide scale note: that note is kept out of this column's unit
+        sources = [{**x, "scale": []} if x["scope"] == "table" and x["scale"] else x for x in sources]
+        sources = [x for x in sources if x["currency"] or x["measure"] or x["percent"] or x["scale"]]
     # de-duplicate identical statements
     unique, seen = [], set()
     for s in sources:

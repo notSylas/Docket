@@ -33,10 +33,10 @@ from docket.services.tables.derive import percent_note
 from docket.services.tables.entities import requested_entity
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Aggregate, Count, Lookup, Pairwise, Select, parse_plan, plan_filters
+from docket.services.tables.plan import Aggregate, Count, Lookup, Pairwise, RowAggregate, Select, parse_plan, plan_columns, plan_filters
 from docket.services.tables.question import (
     _column_values, _forms, _grounded, _words, _amounts, check_only_table, check_plan, check_result, fold, merge_parent_filters, normalize_plan,
-    numeric_constraints, bind_value, selected_row_text)
+    numeric_constraints, bind_value, selected_row_text, inherited_years, caption_text)
 from docket.services.tables.units import cell_text, describe_row, is_label_column, parse_amount
 
 logger = logging.getLogger(__name__)
@@ -226,7 +226,7 @@ def _plan_schema(tables: int) -> dict:
     return {
         "type": "object",
         "properties": {
-            "operation": {"enum": ["lookup", "filter", "sum", "average", "min", "max", "count",
+            "operation": {"enum": ["lookup", "filter", "sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "count",
                                    "difference", "compare", "none"]},
             "table": {"enum": [f"T{n}" for n in range(1, max(tables, 1) + 1)]},
             "filters": filters, "columns": {"type": "array", "items": {"type": "string"}},
@@ -439,7 +439,7 @@ class TableQuery(_AlternativesMixin):
             if chosen is None or item.get("operation") in ("none", "combine"):
                 raise Refusal("unknown_table", "a part of the combined plan names no table that was offered")
             plan = parse_plan({**item, "table": chosen[2]["id"]})
-            if plan.operation not in ("lookup", "sum", "average", "min", "max", "count", "difference"):
+            if plan.operation not in ("lookup", "sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "count", "difference"):
                 raise Refusal("unsupported", "each part of a combined calculation must resolve to one figure")
             plan, normalized = normalize_plan(plan, question, chosen[2])
             if normalized and not plan.filters:
@@ -461,7 +461,7 @@ class TableQuery(_AlternativesMixin):
                 for text in f.texts:
                     if not _grounded(text, asked, asked_words, amounts, table, self._heading_min_run,
                                      _column_values(table, f.column) if self._source_grounding else None, True):
-                        bound = bind_value(text, f, question, table)
+                        bound = bind_value(text, f, question, table, tuple(plan_columns(plan)))
                         if bound is None:
                             raise Refusal("plan_mismatch", f"the filter value {text!r} is not in the question",
                                           ungrounded=[f.column, text, f.op])
@@ -471,9 +471,11 @@ class TableQuery(_AlternativesMixin):
             filters += plan_filters(plan)
         names_text = " | ".join(dict.fromkeys(fold(x) for _, r, t in chosen_parts for x in (
             r["identity"]["file_name"], t.get("sheet") or "") if x))
-        context = " | ".join(fold(c) for v, _, t in chosen_parts for c in self._context(v, t, allowed))
+        context = " | ".join(caption_text(self._context(v, t, allowed), t) for v, _, t in chosen_parts)
         row_text = " | ".join(selected_row_text(plan, chosen[2]) for plan, chosen in zip(parts, chosen_parts))
-        numeric_constraints(question, names, " | ".join(headers), filters, names_text, context, relaxed=True, row_text=row_text)
+        inherited = " | ".join(inherited_years(plan, chosen[2]) for plan, chosen in zip(parts, chosen_parts))
+        numeric_constraints(question, names, " | ".join(headers), filters, names_text, context, relaxed=True, row_text=row_text,
+                            inherited=inherited)
         part_tables = {c[2]["id"] for c in chosen_parts}
         results, evidence = [], []
         for plan, chosen in zip(parts, chosen_parts):
@@ -485,7 +487,8 @@ class TableQuery(_AlternativesMixin):
                 if refusal.code != "ambiguous_table" or not rivals or not rivals <= part_tables:
                     raise  # a rival that is not one of the other parts' own tables is a real ambiguity
             result = self._engine.execute(plan, allowed, records=records, figures=True)
-            check_result(result, question, chosen[1], chosen[2], absence_guard=self._alternatives)
+            siblings = " | ".join(fold(t) for other in parts if other is not plan for f in plan_filters(other) for t in f.texts)
+            check_result(result, question, chosen[1], chosen[2], absence_guard=self._alternatives, also_used=siblings)
             results.append(result)
             evidence += result.evidence
         combined = combine_module.combine_results(kind, question, results)
@@ -665,7 +668,7 @@ _MAX_VERSION_RIVALS = 4
 
 
 def _output_columns(plan: object) -> set[str]:
-    if isinstance(plan, (Lookup, Select)):
+    if isinstance(plan, (Lookup, Select, RowAggregate)):
         return {fold(c) for c in plan.columns}
     if isinstance(plan, (Aggregate, Count)) and plan.column:
         return {fold(plan.column)}

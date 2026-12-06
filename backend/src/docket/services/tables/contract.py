@@ -53,7 +53,7 @@ _BY_CODE = {
     "ambiguous_row": AMBIGUOUS_DATA, "ambiguous_column": AMBIGUOUS_DATA, "ambiguous_table": AMBIGUOUS_DATA,
     "no_matching_row": NO_MATCHING_RECORD, "unsupported_filter": NO_MATCHING_RECORD,
 }
-_NUMERIC_OPERATIONS = frozenset({"count", "sum", "average", "min", "max", "difference", "compare"})
+_NUMERIC_OPERATIONS = frozenset({"count", "sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "difference", "compare"})
 _NUMERIC_QUESTION_RE = re.compile(
     r"\b(?:how many|how much|count of|number of|total|totals|sum of|average|mean|median|difference|"
     r"highest|lowest|largest|smallest|maximum|minimum|percent(?:age)?|ratio|growth)\b"

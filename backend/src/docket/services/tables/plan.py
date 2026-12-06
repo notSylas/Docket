@@ -123,6 +123,22 @@ class Aggregate(_Plan):
         return self
 
 
+class RowAggregate(_Plan):
+    """An aggregate ACROSS columns of exactly one row (the three degree columns of one year; the twelve month columns of one
+    year): ``row_sum``, ``row_average``, ``row_min`` or ``row_max``. A minimum or maximum names every column that holds it."""
+
+    operation: Literal["row_sum", "row_average", "row_min", "row_max"]
+    filters: Annotated[list[Filter], Field(min_length=1, max_length=MAX_FILTERS)]
+    columns: Annotated[list[_Name], Field(min_length=2, max_length=MAX_COLUMNS)]
+
+    @model_validator(mode="after")
+    def _single_row(self) -> "RowAggregate":
+        _no_in(self.filters, "an aggregate across columns")
+        if len({c.strip().casefold() for c in self.columns}) != len(self.columns):
+            raise ValueError("each column is listed once")
+        return self
+
+
 class Count(_Plan):
     """Matching rows; with ``column``, those of them that have a value in it."""
 
@@ -144,7 +160,7 @@ class Pairwise(_Plan):
     right: Side
 
 
-Plan = Union[Lookup, Select, Aggregate, Count, Pairwise]
+Plan = Union[Lookup, Select, Aggregate, RowAggregate, Count, Pairwise]
 _ADAPTER: TypeAdapter = TypeAdapter(Annotated[Plan, Field(discriminator="operation")])
 
 
@@ -182,7 +198,7 @@ def plan_columns(plan: Plan) -> list[str]:
     """Every column name the plan mentions, filters included."""
     if isinstance(plan, Pairwise):
         wanted = [plan.left.column, plan.right.column]
-    elif isinstance(plan, (Lookup, Select)):
+    elif isinstance(plan, (Lookup, Select, RowAggregate)):
         wanted = list(plan.columns)
     else:
         wanted = [plan.column] if plan.column else []

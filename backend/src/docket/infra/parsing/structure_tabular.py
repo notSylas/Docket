@@ -336,12 +336,14 @@ def _gapped_band(sheet: SheetData) -> dict | None:
     if not heading:
         return None
     first_row = heading[0].row
+    label_heads = [r for r in above if r.row > first_row and r not in heading and (f := _filled(r)) and _text_only(f)
+                   and all(c.column < first_measure for c in f)]  # names of the row-label columns, on the row above the data
     for r in above:
-        if r.row > first_row and r not in heading:
+        if r.row > first_row and r not in heading and r not in label_heads:
             return None  # something else sits among the headings
     if rows[data_at].row - first_row > _MAX_GAPPED_ROWS:
         return None
-    if rows[data_at].row - first_row == len(heading):
+    if rows[data_at].row - first_row == len(heading) + len(label_heads):
         return None  # no blank row among the headings: the contiguous reading is the one that applies
     preamble = [r for r in above if r.row < first_row]
     if any(not (_text_only(_filled(r)) or _metadata_row(_filled(r))) for r in preamble):
@@ -369,8 +371,9 @@ def _gapped_band(sheet: SheetData) -> dict | None:
     provenance: list[dict] = []
     for column in range(1, width + 1):
         if column < first_measure:
-            paths.append([])
-            provenance.append({"basis": "extracted", "cells": []})
+            named = next((c for r in label_heads[-1:] for c in _filled(r) if c.column == column), None)
+            paths.append([_tidy(named.value)] if named is not None else [])
+            provenance.append({"basis": "extracted", "cells": [named.coordinate] if named is not None else []})
             continue
         phrases: list[list[CellData]] = []
         last_row = None
@@ -399,7 +402,7 @@ def _gapped_band(sheet: SheetData) -> dict | None:
     if len(set(named)) != len(named):
         return None
     return {
-        "paths": paths, "provenance": provenance, "band_rows": [r.row for r in heading], "gapped": True,
+        "paths": paths, "provenance": provenance, "band_rows": [r.row for r in [*heading, *label_heads[-1:]]], "gapped": True,
         "preamble": [{"row": r.row, "cells": {c.coordinate: _tidy(c.value) for c in _filled(r)}} for r in preamble],
         "first_data_index": data_at,
     }
@@ -558,7 +561,57 @@ def sheet_layout(sheet: SheetData, *, evidence: bool | None = None) -> SheetLayo
             paths[row.row] = [x[1] for x in stack]
             parents[row.row] = " / ".join(paths[row.row])
             source[row.row] = stack[-1][2]
+    if evidence and not sections:
+        _indent_hierarchy(rows_in, sheet, paths, parents, source, why)
     return SheetLayout(band, {r.row for r in rows_in}, sections, parents, source, paths, why)
+
+
+def _label_depths(rows_in: list, sheet: SheetData) -> dict[int, tuple[int, str, int]]:
+    """Row number -> (depth, label, label column) for the sheet's label column, read from the file's own indentation: leading
+    spaces in the label text when any label has them, otherwise the cell's alignment indent. Empty unless at least two
+    depths occur (no hierarchy is stated by a flat column)."""
+    counts: dict[int, int] = {}
+    for row in rows_in:
+        if row.row == sheet.header_row:
+            continue
+        for c in _filled(row):
+            if isinstance(c.value, str) and not c.is_formula and derive_value(_tidy(c.value)) is None:
+                counts[c.column] = counts.get(c.column, 0) + 1
+    if not counts:
+        return {}
+    column = max(counts, key=lambda k: (counts[k], -k))
+    spaced = any(isinstance(c.value, str) and c.column == column and c.value != c.value.lstrip() for row in rows_in for c in row.cells)
+    found: dict[int, tuple[int, str, int]] = {}
+    for row in rows_in:
+        if row.row == sheet.header_row:
+            continue
+        cell = next((c for c in _filled(row) if c.column == column and isinstance(c.value, str)), None)
+        if cell is None or not _tidy(cell.value):
+            continue
+        depth = (len(cell.value) - len(cell.value.lstrip(" \u00a0"))) if spaced else cell.indent
+        found[row.row] = (depth, _tidy(cell.value), column)
+    return found if len({d for d, _, _ in found.values()}) >= 2 else {}
+
+
+def _indent_hierarchy(rows_in: list, sheet: SheetData, paths: dict, parents: dict, source: dict, why: dict) -> None:
+    """Rows indented under a less indented row (a figure-bearing parent such as a field, or a label-only line such as
+    "Education services:") are children of the nearest preceding row with a smaller depth. The parent keeps its own row and
+    values; the children gain it in their context path. Nothing is inferred beyond the indentation the file states."""
+    depths = _label_depths(rows_in, sheet)
+    stack: list[tuple[int, str, int]] = []
+    for row in rows_in:
+        got = depths.get(row.row)
+        if got is None:
+            continue
+        depth, label, _column = got
+        while stack and stack[-1][0] >= depth:
+            stack.pop()
+        if stack:
+            paths[row.row] = [x[1] for x in stack]
+            parents[row.row] = " / ".join(paths[row.row])
+            source[row.row] = stack[-1][2]
+            why.setdefault(stack[-1][2], ["indent"])
+        stack.append((depth, label, row.row))
 
 
 _MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
