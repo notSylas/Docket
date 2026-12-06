@@ -135,10 +135,36 @@ def csv_rows(text: str):
     return list(csv.reader(io.StringIO(text, newline=""), dialect, strict=True)), dialect
 
 
+_NUMBERLIKE = re.compile(r"[+\-]?\(?[$€£]?\d[\d.,]*\)?%?|[+\-]?\.\d+")
+
+
+def csv_header_record(records: list[list[str]]) -> int:
+    """The 1-based number of the record that holds the column headings when the file opens
+    with a one-line title: 2 if record 1 is a lone non-empty field (a title) over a table at
+    least three fields wide, record 2 is full width with every field a non-empty,
+    non-numeric heading, and record 3 is full width and holds a number. Otherwise 0 (the
+    ordinary reading applies). A longer preamble is never guessed."""
+    from docket.core.config import settings
+    if not getattr(settings, "heading_recovery", False) or len(records) < 3:
+        return 0
+    title, head, first = records[0], records[1], records[2]
+    width = len(head)
+    if sum(bool(v.strip()) for v in title) != 1 or width < 3 or len(title) > width:
+        return 0
+    if not all(v.strip() and not _NUMBERLIKE.fullmatch(v.strip()) for v in head):
+        return 0
+    if len(first) != width or not any(_NUMBERLIKE.fullmatch(v.strip()) for v in first):
+        return 0
+    return 2
+
+
 def _csv_blocks(text: str, *, has_header: bool | None = None) -> list[TextBlock]:
     rows, dialect = csv_rows(text)
     if not rows:
         return []
+    header_record = csv_header_record(rows) if has_header is not False else 0
+    if header_record:
+        has_header = True
     if has_header is None:
         try:
             has_header = csv.Sniffer().has_header(text[:65536])
@@ -148,19 +174,23 @@ def _csv_blocks(text: str, *, has_header: bool | None = None) -> list[TextBlock]
         # columns, recording the decision. Callers can explicitly opt out.
         if not has_header and len(rows) > 1:
             has_header = all(c.strip() and not re.fullmatch(r"[+\-\d., ]+", c) for c in rows[0])
-    headers = rows[0] if has_header else []
+    headers = rows[(header_record or 1) - 1] if has_header else []
     blocks = []
     for record, row in enumerate(rows, 1):
         for column, value in enumerate(row, 1):
             if not value.strip():
                 continue
-            name = headers[column - 1] if column <= len(headers) and headers[column - 1] else f"Column {column}"
-            blocks.append(TextBlock(value, {
+            named = column <= len(headers) and headers[column - 1] and record >= (header_record or 1)
+            name = headers[column - 1] if named else f"Column {column}"
+            locator = {
                 "record": record, "column": column, "column_name": name,
                 "delimiter": dialect.delimiter, "has_header": bool(has_header),
-                "is_header": bool(has_header and record == 1),
+                "is_header": bool(has_header and record == (header_record or 1)),
                 "heading_path": [f"Record {record}", name],
-            }, "csv_cell"))
+            }
+            if header_record:
+                locator["header_record"] = header_record
+            blocks.append(TextBlock(value, locator, "csv_cell"))
     return blocks
 
 

@@ -270,6 +270,12 @@ MULTI_DOCUMENT_NOTE = (
     "requested fact, say that the retrieved passages do not show it; do not say the document lacks it.\n\n"
 )
 
+SOURCE_CONFLICT_NOTE = (
+    "The passages above come from more than one document. If different documents state different values for the same "
+    "fact (for example an earlier and a later edition), give each value with its own document's citation and say that the "
+    "documents differ; do not choose one, average them or merge them. Where only one document answers, answer from it.\n\n"
+)
+
 _ABSENCE = re.compile(
     r"\b(?:does|do|did) not (?:specify|state|mention|provide|contain|include|give|list|say|show)\b"
     r"|\bnot (?:specified|stated|mentioned|provided|included|given|listed|available)\b|\bno (?:information|mention|data)\b"

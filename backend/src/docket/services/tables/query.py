@@ -27,16 +27,22 @@ from docket.infra.retrieval.resolver import ResolvedEvidence
 from docket.services.tables.plan_schema import plan_json_schema
 from docket.prompts.query import TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
 from docket.services.tables import contract
-from docket.services.tables.answer import render, render_limitation
+from docket.services.tables.answer import render, render_alternatives, render_limitation
 from docket.services.tables.entities import requested_entity
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Aggregate, Pairwise, parse_plan, plan_filters
-from docket.services.tables.question import check_only_table, check_plan, check_result, normalize_plan
+from docket.services.tables.plan import Aggregate, Count, Lookup, Pairwise, Select, parse_plan, plan_filters
+from docket.services.tables.question import (
+    _column_values, _grounded, _words, _amounts, check_only_table, check_plan, check_result, fold, normalize_plan)
 from docket.services.tables.units import cell_text, is_label_column, parse_amount
 
 logger = logging.getLogger(__name__)
 
+MULTIPLE_READINGS_NOTE = (
+    "\nIf the question could mean more than one column (for example two different annual figures for the same year) "
+    "or the label it names is marked as being on several rows, do not pick one: name every such column in `columns` "
+    "(lookup) or use `filter` for every such row. Never choose a filter value the question does not name."
+)
 _MAX_VALUES = 12
 _SAMPLE_ROWS = 3
 _MAX_TEXT = 60
@@ -192,12 +198,81 @@ def _plan_schema(tables: int) -> dict:
     }
 
 
-class TableQuery:
+class _AlternativesMixin:
+    """Presenting every independently supported reading, never choosing one (flag `table_alternatives`).
+
+    Two situations, both after the normal checks refused the one plan the planner proposed:
+    - source-derived category: the planner picked a value of a category column (a department, a statement) that the
+      question does not name, and the question's own conditions hold for several of that column's values;
+    - source versions: the same plan is valid on more than one authorized table (e.g. two editions of a document) and the
+      question does not say which.
+    Every alternative is a complete plan that passes the same checks and the engine; one failing alternative withdraws
+    the whole presentation (the original refusal stands). Nothing is combined, averaged or chosen."""
+
+    def _alternatives_for(self, question, refusal, plan, chosen, records, allowed, name_hints):
+        if refusal.code == "ambiguous_table" and getattr(refusal, "rival_tables", None):
+            return self._version_alternatives(question, plan, chosen, refusal.rival_tables, allowed, records)
+        if refusal.code == "plan_mismatch" and refusal.details.get("ungrounded"):
+            return self._category_alternatives(question, refusal, plan, chosen, allowed, records)
+        return None
+
+    def _run_plan(self, plan, question, version_id, record, table, allowed, records, *, derived=frozenset()):
+        check_plan(plan, question, record, table, wide_superlatives=self._wide_superlatives,
+                   context=self._context(version_id, table, allowed), heading_min_run=self._heading_min_run,
+                   source_grounding=self._source_grounding, derived_columns=derived)
+        result = self._engine.execute(plan, allowed, records=records)
+        check_result(result, question, record, table, absence_guard=True)
+        return result
+
+    def _version_alternatives(self, question, plan, chosen, rivals, allowed, records):
+        tables = [chosen, *rivals][: _MAX_VERSION_RIVALS + 1]
+        if len(rivals) > _MAX_VERSION_RIVALS:
+            return None
+        results = []
+        for version_id, record, table in tables:
+            alt = plan.model_copy(update={"table": table["id"]})
+            results.append((record["identity"]["file_name"] + (f" ({table['sheet']})" if table.get("sheet") else ""),
+                            self._run_plan(alt, question, version_id, record, table, allowed, records)))
+        results.sort(key=lambda item: item[0])
+        return "source_versions", results
+
+    def _category_alternatives(self, question, refusal, plan, chosen, allowed, records):
+        column, text, op = refusal.details["ungrounded"]
+        if op != "eq" or isinstance(plan, Pairwise) or fold(column) in _output_columns(plan):
+            return None
+        version_id, record, table = chosen
+        values = _column_values(table, column)
+        if not 2 <= len(values) <= _MAX_CATEGORY_VALUES or fold(text) not in {fold(v) for v in values}:
+            return None
+        asked, asked_words, amounts = fold(question), _words(question), _amounts(question)
+        if any(_grounded(v, asked, asked_words, amounts) for v in values):
+            return None  # the question names one of this column's values: choosing another is the planner's mistake
+        derived = frozenset({fold(column)})
+        results = []
+        for value in values:
+            filters = [f.model_copy(update={"value": value}) if (fold(f.column) == fold(column) and f.op == "eq"
+                       and fold(f.value or "") == fold(text)) else f for f in plan.filters]
+            try:
+                result = self._run_plan(plan.model_copy(update={"filters": filters}), question, version_id, record, table,
+                                        allowed, records, derived=derived)
+            except Refusal as skipped:
+                if skipped.code in ("no_matching_row", "unknown_row"):
+                    continue  # this value has no row under the question's other conditions: not a reading
+                return None
+            results.append((f"{' '.join(column.split())} is {value}", result))
+        if not 2 <= len(results) <= _MAX_ALTERNATIVES or fold(text) not in {fold(v.split(" is ", 1)[1]) for v, _ in results}:
+            return None
+        return "source_categories", results
+
+
+class TableQuery(_AlternativesMixin):
     def __init__(self, engine: TableEngine, gateway, *, model: str | None = None,
                  num_predict: int = 384, max_tables: int = 6,
                  wide_superlatives: bool = False, refuse_unmatched_filters: bool = False,
                  numeric_contract: bool = False, expose_repeats: bool = False,
-                 single_word_heading: bool = False, typed_schema: bool = False, source_grounding: bool = False):
+                 single_word_heading: bool = False, typed_schema: bool = False, source_grounding: bool = False,
+                 alternatives: bool = False):
+        self._alternatives = alternatives
         self._typed_schema = typed_schema
         self._source_grounding = source_grounding
         self._expose_repeats = expose_repeats
@@ -258,7 +333,8 @@ class TableQuery:
                 text = "\n".join([head, "  printed above the table: " + " | ".join(_short(c, 200) for c in caption), rest])
             described.append(text)
         return self._gateway.generate(
-            system=TABLE_PLAN_SYSTEM_PROMPT, prompt=table_plan_prompt(question, described), **options
+            system=TABLE_PLAN_SYSTEM_PROMPT + (MULTIPLE_READINGS_NOTE if self._alternatives else ""),
+            prompt=table_plan_prompt(question, described), **options
         ) or ""
 
     def _context(self, version_id: str, table: dict, allowed: set[str]) -> tuple[str, ...]:
@@ -281,6 +357,7 @@ class TableQuery:
         plan = None
         table = None
         entity_requested = False
+        chosen = None
         try:
             entity_requested = any(requested_entity(question, item[2]) is not None for item in candidates)
             raw = self._plan_call(question, candidates)
@@ -302,8 +379,12 @@ class TableQuery:
                     record["plan"] = plan.model_dump()
                     raise Refusal("plan_mismatch", f"the filter value {normalized[0]['value']!r} is not in the question")
                 plan = normalized_plan
-            record["plan"] = plan.model_dump()
             _, table_record, table = chosen
+            if self._alternatives:
+                plan, completed = complete_truncated_values(plan, table)
+                if completed:
+                    record.setdefault("normalized", []).extend(completed)
+            record["plan"] = plan.model_dump()
             if entity_requested and requested_entity(question, table) is None:
                 raise Refusal("entity_mismatch", "the selected table does not bind the explicit entity constraint")
             document = table_record["identity"]["file_name"]
@@ -313,8 +394,23 @@ class TableQuery:
             check_only_table(plan, question, chosen, records, frozenset(name_hints),
                              captions=lambda v, t: self._context(v, t, allowed))
             result = self._engine.execute(plan, allowed, records=records)
-            check_result(result, question, table_record, table)
+            check_result(result, question, table_record, table, absence_guard=self._alternatives)
         except Refusal as refusal:
+            if self._alternatives and plan is not None and chosen is not None and not entity_requested:
+                found = None
+                try:
+                    found = self._alternatives_for(question, refusal, plan, chosen, records, allowed, name_hints)
+                except Refusal:
+                    found = None
+                if found is not None:
+                    kind, results = found
+                    record.update(status="answered", outcome=kind, refusal_before=refusal.to_record())
+                    first = results[0][1]
+                    record.update(first.to_record())
+                    record["alternatives"] = [{"label": label, **item.to_record()} for label, item in results]
+                    record["contract"] = contract.record_for(contract.COMPUTED, "executed by the table engine", numeric=True)
+                    evidence = list({e.chunk_id: e for _, item in results for e in item.evidence}.values())
+                    return TableOutcome("answered", record, render_alternatives(kind, results), evidence, document=document)
             numeric = contract.numeric_request(question, plan, table)
             if entity_requested and not refusal.is_limitation:
                 record["refusal_before"] = refusal.to_record()
@@ -380,6 +476,37 @@ class TableQuery:
         record.update(status="answered", **result.to_record())
         record["contract"] = contract.record_for(contract.COMPUTED, "executed by the table engine", numeric=True)
         return TableOutcome("answered", record, render(result), result.evidence, document=document)
+
+
+_MAX_ALTERNATIVES = 6
+_MAX_CATEGORY_VALUES = 60
+_MAX_VERSION_RIVALS = 4
+
+
+def _output_columns(plan: object) -> set[str]:
+    if isinstance(plan, (Lookup, Select)):
+        return {fold(c) for c in plan.columns}
+    if isinstance(plan, (Aggregate, Count)) and plan.column:
+        return {fold(plan.column)}
+    return set()
+
+
+def complete_truncated_values(plan, table: dict):
+    """A filter value the planner copied from a shortened listing ("Married Individuals Filing Joint Returns and
+    Surviving Spous…") is completed to the one stored value that begins with it; no match or several: unchanged."""
+    if isinstance(plan, Pairwise):
+        return plan, []
+    notes, filters = [], []
+    for item in plan.filters:
+        value = item.value
+        if item.op == "eq" and value and value.endswith("…"):
+            prefix = fold(" ".join(value[:-1].split()))
+            hits = [v for v in _column_values(table, item.column) if fold(v).startswith(prefix)]
+            if len(hits) == 1:
+                notes.append({"action": "completed_truncated_value", "column": item.column, "shown": value, "stored": hits[0]})
+                item = item.model_copy(update={"value": hits[0]})
+        filters.append(item)
+    return (plan.model_copy(update={"filters": filters}) if notes else plan), notes
 
 
 def _numeric_with_filters(plan: object) -> bool:

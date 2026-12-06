@@ -193,7 +193,7 @@ def link_csv(record: dict, chunks: list[StoredChunk]) -> None:
         table["header_passages"] = []
         if table["header_basis"] == "first_record":
             table["header_passages"] = [
-                p for column in table["columns"] for p in by_cell.get((1, column["index"] + 1), [])
+                p for column in table["columns"] for p in by_cell.get((int(table.get("header_record") or 1), column["index"] + 1), [])
             ]
         for row in table["rows"]:
             filled = [c for c in row["cells"] if str(c["value"]).strip()]

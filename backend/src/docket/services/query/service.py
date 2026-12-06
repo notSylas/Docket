@@ -58,6 +58,7 @@ from docket.services.query.citations import (
     CITATION_TAG_PATTERN,
     build_context_block,
     MULTI_DOCUMENT_NOTE,
+    SOURCE_CONFLICT_NOTE,
     absence_note,
     multi_document_note,
     source_check,
@@ -1093,6 +1094,7 @@ class QueryService:
                     single_word_heading=bool(getattr(self._settings, "heading_single_word_grounding", False)),
                     typed_schema=bool(getattr(self._settings, "planner_typed_schema", False)),
                     source_grounding=bool(getattr(self._settings, "planner_source_grounding", False)),
+                    alternatives=bool(getattr(self._settings, "table_alternatives", False)),
                 ).run(question, allowed, [r.chunk_id for r in ranked], named_ids, hints)
         except Exception:  # noqa: BLE001 -- this path must never fail a question
             logger.warning("table query failed; using the ordinary path", exc_info=True)
@@ -2351,6 +2353,7 @@ class QueryService:
         Tokens are counted with the embedding tokenizer, which only
         approximates the generator's, so the reserve doubles as the safety
         margin for that mismatch as well as room for the answer."""
+        conflict_note = bool(getattr(self._settings, "answer_source_conflict_note", False))
         if history:
             head = f"Conversation so far:\n{format_history_block(history)}\n\n"
             system = SYSTEM_PROMPT_WITH_HISTORY
@@ -2366,6 +2369,7 @@ class QueryService:
             return (
                 f"{head}Context:\n{build_context_block(chunks)}\n\n{rows_note(chunks)}"
                 f"{MULTI_DOCUMENT_NOTE if self._multi_question else ''}"
+                f"{SOURCE_CONFLICT_NOTE if conflict_note and len({c.evidence_version_id for c in chunks}) > 1 else ''}"
                 f"Question: {question}\n\nAnswer:"
             )
 

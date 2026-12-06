@@ -327,7 +327,8 @@ def structure_problem(record: dict, table: dict) -> str | None:
         if "fallback" in str(table.get("encoding", "")):
             return "the file's text encoding could not be established"
         numbers = [r["locator"]["record"] for r in rows]
-        if numbers and numbers != list(range(2, 2 + len(numbers))):
+        first_data = int(table.get("header_record") or 1) + 1
+        if numbers and numbers != list(range(first_data, first_data + len(numbers))):
             return "the file has blank records inside the data and may hold more than one table"
         if any(len(r["cells"]) != len(columns) for r in rows):
             return "some records have a different number of fields from the headings"

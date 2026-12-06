@@ -377,6 +377,17 @@ class Settings(BaseSettings):
     planner_source_grounding: bool = False
     # H2-A: read a snake_case unit suffix ("_pct", "_g") when the same table states its other units that way.
     table_unit_suffixes: bool = False
+    # DQC-2: when the one plan the planner proposed is refused only because a filter value the question does not name was
+    # taken from the table, or because the same plan is valid on several authorized documents, report each supported reading
+    # (or each document's own figure) separately instead of refusing; also completes shortened filter values, accepts a
+    # unique source completion of a named value, and refuses to call a heading row's blank figure "empty".
+    table_alternatives: bool = False
+    # DQC-2: read headings the file's own cells state when a title line (CSV), a metadata line, suffixed years ("2026F") or a
+    # column-number row (workbooks) sits above them. Applies at ingestion: files already ingested need re-ingestion.
+    heading_recovery: bool = False
+    # DQC-2: when the passages come from more than one document, the answer prompt asks that differing values be reported
+    # per document instead of choosing one (the text path's counterpart of `table_alternatives`).
+    answer_source_conflict_note: bool = False
 
     # EXPERIMENTAL, DEFAULT OFF (env DOCKET_COVERAGE_GUARD_ENABLED=true; only has an effect together with
     # `unified_engine_enabled`). E6.2 required-evidence coverage guard: when a question asks for known facts (term,

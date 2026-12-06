@@ -124,3 +124,23 @@ def render_limitation(refusal: Refusal, document: str | None) -> str:
         f"Docket did not calculate this from the table{where}: {_clean(refusal.message)}. "
         "No figure is given rather than an unreliable one."
     )
+
+
+_ALTERNATIVES_HEAD = {
+    "source_categories": "The question can be read more than one way. Each reading below is supported by the table and is "
+                         "reported separately; nothing is combined and none is chosen for you.",
+    "source_versions": "More than one document answers this, and the question does not say which. Each document's own "
+                       "answer is reported separately; the figures are not combined or reconciled.",
+}
+
+
+def render_alternatives(kind: str, results: list) -> str:
+    """Each alternative's own rendering under its label (a column value, or the document it comes from)."""
+    lines = [_ALTERNATIVES_HEAD[kind]]
+    if kind == "source_versions":
+        values = {tuple(o.original for o in item.operands) if item.operation in ("lookup", "filter") else item.value
+                  for _, item in results}
+        lines.append("The documents give different figures." if len(values) > 1 else "The documents give the same figure.")
+    for number, (label, item) in enumerate(results, 1):
+        lines += ["", f"{number}. {_clean(label)}", render(item)]
+    return "\n".join(lines)

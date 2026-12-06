@@ -11,7 +11,8 @@ from types import SimpleNamespace
 import openpyxl
 import pytest
 from docket.core.config import Settings
-from docket.infra.parsing.structure_tabular import extract_workbook
+from docket.infra.parsing.structure_tabular import extract_csv, extract_workbook
+from docket.services.tables.integrity import structure_problem
 from docket.infra.parsing.xlsx_wrapper import XlsxParser
 from docket.services.query import unified
 from docket.services.structure.reader import StructureReader
@@ -19,6 +20,13 @@ from docket.services.tables.answer import render
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.errors import Refusal
 from docket.services.tables.question import check_plan
+from docket.core.config import settings as _settings
+
+
+@pytest.fixture(autouse=True)
+def _heading_recovery_on(monkeypatch, request):
+    """DQC-2 heading recovery is opt-in (`heading_recovery`); these tests exercise it, the *_off_* test the default."""
+    monkeypatch.setattr(_settings, "heading_recovery", "_off_" not in request.node.name)
 
 # -- fixtures --------------------------------------------------------------------------------------------------
 
@@ -62,6 +70,112 @@ def _extract(path):
 
 def _names(table):
     return [c["name"] for c in table["columns"]]
+
+
+def _sheet(path, rows, title="A report"):
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet["A1"] = title
+    for number, values in rows.items():
+        for col, value in zip("ABCDEFGHIJ", values):
+            if value is not None:
+                sheet[f"{col}{number}"] = value
+    book.save(path)
+    return path
+
+
+def test_a_dated_metadata_line_above_year_headings_with_a_suffixed_year_gives_the_headings(tmp_path):
+    from datetime import datetime
+    path = _sheet(tmp_path / "y.xlsx", {
+        3: ("United States", "Data as of:", datetime(2026, 12, 2)),
+        4: (" ", 2023, 2024, "2025F", "Change 2024-25"),
+        6: (None, None, "Billion Dollars", None, "Percent"),
+        7: ("Cash income",),
+        8: ("a. Receipts", 10.0, 11.0, 12.0, 9.0), 9: ("b. Payments", 5.0, 6.0, 7.0, 8.0),
+    })
+    (table,) = _extract(path)
+    assert table["header_basis"] == "sheet_header_band" and table["header_rows"] == [4]
+    assert _names(table) == ["Column A", "2023", "2024", "2025F", "Change 2024-25"]
+    assert table["rows"][0]["locator"]["row"] == 7  # the units line is not a data row
+    assert any(p["row"] == 6 for p in table["preamble"])  # but it is kept as context
+
+
+def test_a_data_row_with_a_date_is_not_read_as_a_metadata_line(tmp_path):
+    from datetime import datetime
+    path = _sheet(tmp_path / "d.xlsx", {
+        3: ("Event", "When", "Cost"),
+        4: ("Launch", datetime(2026, 1, 2), 5.0),  # a number: a data row
+        5: ("Review", datetime(2026, 2, 2), 6.0),
+    })
+    (table,) = _extract(path)
+    assert _names(table) == ["Event", "When", "Cost"]  # the text row is the heading, the dated rows stay data
+    assert [r["locator"]["row"] for r in table["rows"]] == [4, 5]
+
+
+def test_a_metadata_line_that_is_not_above_year_headings_still_blocks_the_band(tmp_path):
+    from datetime import datetime
+    path = _sheet(tmp_path / "m.xlsx", {
+        3: ("United States", "Data as of:", datetime(2026, 12, 2)),
+        4: ("Item", "Alpha", "Beta"),
+        5: ("a", 1.0, 2.0), 6: ("b", 3.0, 4.0),
+    })
+    (table,) = _extract(path)
+    assert table["header_basis"] == "first_non_empty_row"  # as before: no guessed band
+
+
+def test_unordered_or_too_few_years_are_not_year_headings(tmp_path):
+    for years in ((2024, 2023, "2025F"), (2023, "2024F")):
+        path = _sheet(tmp_path / "u.xlsx", {
+            3: ("Note", "Source:", "x"), 4: ("Item", *years), 5: ("a", 1.0, 2.0, 3.0), 6: ("b", 3.0, 4.0, 5.0),
+        })
+        (table,) = _extract(path)
+        assert table["header_basis"] == "first_non_empty_row"  # the metadata line keeps blocking the band
+
+
+def test_a_column_number_row_is_not_data_and_lets_a_four_row_band_be_read(tmp_path):
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet["A1"] = "Table"
+    sheet["A2"], sheet["B2"] = "Item", "Total"
+    sheet["B3"], sheet["B4"], sheet["B5"] = "State &", "local", "amount"
+    sheet["C2"], sheet["C3"], sheet["C4"], sheet["C5"] = "Total", "State", "only", "CV"
+    for col, n in zip("BC", (1, 2)):
+        sheet[f"{col}6"] = n
+    sheet["A7"], sheet["B7"], sheet["C7"] = "Line", "C1", "C2"
+    for row, label in ((8, "Revenue"), (9, "Tax")):
+        sheet[f"A{row}"], sheet[f"B{row}"], sheet[f"C{row}"] = label, 10.0 * row, 1.0 * row
+    book.save(tmp_path / "c.xlsx")
+    (table,) = _extract(tmp_path / "c.xlsx")
+    # only two columns of numbers: too short to be a column-number row, so the old reading stays
+    assert table["header_basis"] == "first_non_empty_row"
+
+
+def test_a_column_number_row_of_five_or_more_ends_the_band_and_is_not_a_data_row(tmp_path):
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet["A1"] = "Table"
+    sheet["A2"] = "Item"
+    for n, col in enumerate("BCDEF", 1):
+        sheet[f"{col}2"] = "Group" if n == 1 else f"G{n}"
+        sheet[f"{col}3"], sheet[f"{col}4"], sheet[f"{col}5"] = "Level", "gov", ("amount" if n % 2 else "CV")
+        sheet[f"{col}6"] = n
+        sheet[f"{col}7"] = f"C{n}"
+        sheet[f"{col}8"], sheet[f"{col}9"] = 10.0 * n, 20.0 * n
+    sheet["A7"], sheet["A8"], sheet["A9"] = "Line", "Revenue", "Tax"
+    book.save(tmp_path / "n.xlsx")
+    (table,) = _extract(tmp_path / "n.xlsx")
+    assert table["header_basis"] == "sheet_header_band" and table["header_rows"] == [2, 3, 4, 5]
+    assert table["columns"][1]["name"] == "Group / Level / gov / amount"
+    assert [r["locator"]["row"] for r in table["rows"]] == [8, 9]  # neither the number row nor the code row
+
+
+def test_numbers_that_are_not_counting_up_are_data_not_a_column_number_row(tmp_path):
+    path = _sheet(tmp_path / "k.xlsx", {
+        3: ("Item", "A", "B", "C", "D", "E"), 4: ("x", 1, 3, 5, 7, 9), 5: ("y", 2, 4, 6, 8, 10),
+    })
+    (table,) = _extract(path)
+    assert _names(table) == ["Item", "A", "B", "C", "D", "E"]
+    assert [r["locator"]["row"] for r in table["rows"]] == [4, 5]
 
 
 # -- extraction --------------------------------------------------------------------------------------------------
@@ -477,3 +591,63 @@ def test_a_year_label_under_a_section_is_told_apart_by_its_section(lib):
     result = _plan(lib.context_engine, versions, "gen.xlsx", operation="lookup",
                    filters=[_flt("Period", "Year to Date / 2025")], columns=["Gas"])
     assert [o.original for o in result.operands] == ["5"]
+
+
+# -- CSV with a one-line title above the heading record --------------------------------------------------------------
+
+
+def _titled_csv(path, *, title="Land-Ocean: Global Means", repeat=False):
+    head = "Year,Jan,Feb,Mar,J-D"
+    lines = [title, head, "2021,.1,.2,***,.3", "2022,.2,.3,.4,.5"]
+    if repeat:
+        lines += ["", head]
+    lines += ["2023,.9,1.0,1.1,1.17"]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
+def _csv_table(path):
+    from docket.infra.parsing.text_family import TextFamilyParser
+
+    return extract_csv(TextFamilyParser().parse("s", path))["tables"][0]
+
+
+def test_a_one_line_title_above_the_csv_headings_is_kept_as_title(tmp_path):
+    table = _csv_table(_titled_csv(tmp_path / "t.csv"))
+    assert [c["name"] for c in table["columns"]] == ["Year", "Jan", "Feb", "Mar", "J-D"]
+    assert table["header_record"] == 2 and table["title_rows"] == [1] and table["title"] == "Land-Ocean: Global Means"
+    assert [r["locator"]["record"] for r in table["rows"]] == [3, 4, 5]  # physical record numbers
+    assert structure_problem({"kind": "csv"}, table) is None
+
+
+@pytest.mark.parametrize("text", [
+    "a,b,c\n1,2,3\n4,5,6\n",  # an ordinary header-first file
+    "Title\nx\ny\n",  # one column
+    "Title\nnote\nYear,Jan,Feb\n2020,1,2\n",  # a two-line preamble is not guessed
+    "Title\nYear,Jan,Feb\nfoo,bar,baz\n",  # no numbers under the heading line
+    "Title\n2020,2021,2022\n1,2,3\n",  # a numeric second record is not headings
+])
+def test_other_csv_shapes_are_read_as_before(tmp_path, text):
+    path = tmp_path / "o.csv"
+    path.write_text(text, encoding="utf-8")
+    table = _csv_table(path)
+    assert "header_record" not in table and "title" not in table
+
+
+def test_a_repeated_heading_line_inside_the_data_is_a_data_row_not_a_heading(tmp_path):
+    table = _csv_table(_titled_csv(tmp_path / "t.csv", repeat=True))
+    assert any(r["cells"][0]["value"] == "Year" for r in table["rows"])  # kept as a row, so totals see it as text
+
+
+def test_a_lookup_on_a_titled_csv_reads_the_right_cell(lib):
+    _titled_csv(lib.folder / "gis.csv")
+    versions = lib.ingest()
+    result = _plan(lib.engine, versions, "gis.csv", operation="lookup", filters=[_flt("Year", "2023")], columns=["J-D"])
+    assert [o.original for o in result.operands] == ["1.17"]
+    assert result.operands[0].locator["record"] == 5
+
+
+def test_heading_recovery_off_keeps_the_old_reading_of_a_titled_csv(tmp_path):
+    from docket.infra.parsing.text_family import csv_header_record
+    assert csv_header_record([["Title"], ["a", "b", "c"], ["1", "2", "3"]]) == 0
+    assert _settings.heading_recovery is False

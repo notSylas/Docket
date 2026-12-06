@@ -6,6 +6,7 @@ and no change to how it is chunked.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from decimal import Decimal
@@ -96,8 +97,58 @@ def _year_row(cells: list[CellData]) -> bool:
     )
 
 
+_YEAR_SUFFIXED = re.compile(r"^\s*([12]\d{3})\s?[A-Za-z]\s*$")  # "2026F", "2025E", "2024P"
+
+
+def _year_item(cell: CellData) -> int | None:
+    value = cell.value
+    if cell.is_formula or cell.is_error:
+        return None
+    if isinstance(value, int) and not isinstance(value, bool) and 1000 <= value <= 2999:
+        return value
+    match = _YEAR_SUFFIXED.match(value) if isinstance(value, str) else None
+    return int(match.group(1)) if match else None
+
+
+def _recovery() -> bool:
+    return bool(getattr(settings, "heading_recovery", False))
+
+
+def _year_band_row(cells: list[CellData]) -> bool:
+    """Headings that are years in increasing order (some may carry a letter, "2026F") next to
+    plain text headings ("Change 2024-25"): at least three years, everything else text."""
+    if not _recovery():
+        return False
+    years = [_year_item(c) for c in cells]
+    found = [y for y in years if y is not None]
+    if len(found) < 3 or any(a >= b for a, b in zip(found, found[1:])):
+        return False
+    others = [c for c, y in zip(cells, years) if y is None]
+    return _text_only(others) and not _year_row(cells)
+
+
+def _metadata_row(cells: list[CellData]) -> bool:
+    """A short line such as "United States | Data as of: | 2026-12-02": text plus dates, no numbers."""
+    if not _recovery() or not 1 < len(cells) <= 3 or not any(isinstance(c.value, str) for c in cells):
+        return False
+    return all(
+        (isinstance(c.value, str) or isinstance(c.value, (date, datetime))) and not c.is_formula and not c.is_error
+        for c in cells
+    )
+
+
+def _index_row(cells: list[CellData]) -> bool:
+    """A row of column numbers 1, 2, 3, ... (counting up by one, it may start over at 1 for each block of
+    columns): it numbers the columns, it is not data."""
+    values = [c.value for c in cells]
+    return _recovery() and (
+        len(cells) >= 5 and all(isinstance(v, int) and not isinstance(v, bool) for v in values)
+        and values[0] == 1 and all(b - a == 1 or b == 1 for a, b in zip(values, values[1:])) and all(not c.is_formula for c in cells)
+    )
+
+
 def _heading_cells(cells: list[CellData]) -> bool:
-    return _text_only(cells) or _year_row(cells)
+    return _text_only(cells) or _year_row(cells) or _year_band_row(cells)
 
 
 def _tidy(text: object) -> str:
@@ -129,16 +180,48 @@ def _header_band(sheet: SheetData) -> dict | None:
             and below.row == rows[i].row + 1 and not _year_row(_filled(below))
         )
 
+    def year_band(i: int) -> bool:
+        return 0 <= i < len(rows) and _year_band_row(_filled(rows[i]))
+
+    def heading_line(i: int) -> bool:
+        """Not data: a year-heading row under a text or metadata line, a metadata line right above one, a column-number row."""
+        cells = _filled(rows[i])
+        adjacent = lambda j: 0 <= j < len(rows) and abs(rows[j].row - rows[i].row) == 1  # noqa: E731
+        if year_headings(i) or _index_row(cells):
+            return True
+        if year_band(i) and adjacent(i - 1) and (_metadata_row(_filled(rows[i - 1])) or _text_only(_filled(rows[i - 1]))):
+            return True
+        return _metadata_row(cells) and adjacent(i + 1) and (year_band(i + 1) or _year_row(_filled(rows[i + 1])))
+
     data_at = next(
-        (i for i, r in enumerate(rows) if len(_filled(r)) >= 2 and _has_number(_filled(r)) and not year_headings(i)),
+        (i for i, r in enumerate(rows) if len(_filled(r)) >= 2 and _has_number(_filled(r)) and not heading_line(i)),
         None,
     )
     if data_at is None:
         return None
     # Walk up from the first row of numbers: skip section/caption lines (one text cell),
     # then take the run of consecutive all-text rows.
-    i, skipped = data_at - 1, 0
-    while i >= 0 and len(_filled(rows[i])) <= 1 and _text_only(_filled(rows[i])):
+    def skippable(i: int) -> str | None:
+        cells = _filled(rows[i])
+        if len(cells) <= 1 and _text_only(cells):
+            return "line"
+        if _index_row(cells):
+            return "index"
+        if cells and _text_only(cells):
+            above = rows[i - 1] if i > 0 else None
+            if above is not None and len(cells) <= 3 and year_band(i - 1) and rows[i].row - above.row > 1:
+                return "caption"  # a units line ("Billion Dollars") under the year headings
+            if above is not None and above.row == rows[i].row - 1 and _index_row(_filled(above)):
+                return "code"  # series codes under the column numbers
+        return None
+
+    i, skipped, cut, extra, indexed = data_at - 1, 0, 0, [], False
+    while i >= 0 and (kind := skippable(i)):
+        if kind != "line":
+            cut = max(cut, i + 1)
+            indexed = indexed or kind == "index"
+            if kind in ("caption", "code"):
+                extra.append(rows[i])
         i, skipped = i - 1, skipped + 1
     if i < 0 or skipped > _MAX_SKIPPED:
         return None
@@ -150,14 +233,14 @@ def _header_band(sheet: SheetData) -> dict | None:
         run.insert(0, run[0] - 1)
     while run and len(_filled(rows[run[0]])) <= 1:
         run.pop(0)  # a title or caption line directly above the headings
-    if not run or len(run) > _MAX_BAND_ROWS or any(not _heading_cells(_filled(rows[k])) for k in run):
+    if not run or len(run) > _MAX_BAND_ROWS + (2 if indexed else 0) or any(not _heading_cells(_filled(rows[k])) for k in run):
         return None
     if len(_filled(rows[run[0]])) < 2:
         return None
     band_first = run[0]
     # Everything between the title row and the band must be text (captions), never numbers.
     preamble = rows[:band_first]
-    if any(not _text_only(_filled(r)) for r in preamble):
+    if any(not (_text_only(_filled(r)) or _metadata_row(_filled(r))) for r in preamble):
         return None
     band_rows = {rows[k].row: rows[k] for k in run}
     spans = []
@@ -190,15 +273,18 @@ def _header_band(sheet: SheetData) -> dict | None:
     named = [" / ".join(p) for p in paths if p]
     if len(set(named)) != len(named):
         return None  # two columns would share a heading
-    after = rows[run[-1] + 1 :][:_NUMBER_CHECK_ROWS]
+    after = rows[max(run[-1] + 1, cut) :][:_NUMBER_CHECK_ROWS]
+    stub = _recovery() and not paths[0]  # the leftmost (row label or line number) column may stay unnamed: no heading is invented for it
     for row in after:
         cells = _filled(row)
-        if len(cells) >= 2 and any(not paths[c.column - 1] for c in cells):
+        if len(cells) >= 2 and any(not paths[c.column - 1] for c in cells if c.column != 1 or paths[0] or not stub):
             return None  # data under a column that has no heading: not a safe reading
     return {
         "paths": paths, "provenance": provenance, "band_rows": [rows[k].row for k in run],
-        "preamble": [{"row": r.row, "cells": {c.coordinate: _tidy(c.value) for c in _filled(r)}} for r in preamble],
-        "first_data_index": run[-1] + 1,
+        "preamble": [
+            {"row": r.row, "cells": {c.coordinate: _tidy(c.value) for c in _filled(r)}} for r in [*preamble, *sorted(extra, key=lambda r: r.row)]
+        ],
+        "first_data_index": max(run[-1] + 1, cut),
     }
 
 
@@ -421,7 +507,8 @@ def extract_csv(parsed: ParsedText) -> dict:
     first = parsed.blocks[0].locator
     has_header = bool(first.get("has_header"))
     records, _dialect = csv_rows(parsed.decoded.text)
-    headers = records[0] if has_header else []
+    head = int(first.get("header_record") or 1) if has_header else 0
+    headers = records[head - 1] if has_header else []
     width = max((len(r) for r in records), default=0)
     columns = []
     for index in range(width):
@@ -432,7 +519,7 @@ def extract_csv(parsed: ParsedText) -> dict:
         })
     rows = []
     for number, record in enumerate(records, 1):
-        if (has_header and number == 1) or not any(v.strip() for v in record):
+        if number <= head or not any(v.strip() for v in record):
             continue
         cells = []
         for index, value in enumerate(record):
@@ -449,4 +536,8 @@ def extract_csv(parsed: ParsedText) -> dict:
         "columns": columns, "rows": rows, "header_basis": "first_record" if has_header else "none",
         "delimiter": first.get("delimiter"), "encoding": first.get("encoding"),
     }
+    if head > 1:  # lines above the heading record are the file's title, kept as written
+        table["header_record"] = head
+        table["title_rows"] = list(range(1, head))
+        table["title"] = " ".join(v.strip() for r in records[:head - 1] for v in r if v.strip())
     return {"blocks": [], "sections": [], "tables": [table]}

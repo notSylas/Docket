@@ -247,6 +247,40 @@ def _shared_type_words(value: str, asked_words: list[str], column: list[str]) ->
     return sum(1 for ws in sets if set(named) <= ws) == 1
 
 
+_MIN_COMPLETION_RUN = 3
+
+
+def _stem_match(a: str, b: str) -> bool:
+    if _forms(a) & _forms(b):
+        return True
+    n = min(len(a), len(b))
+    return n >= 4 and (a.startswith(b) or b.startswith(a)) and min(len(a), len(b)) >= 4 and abs(len(a) - len(b)) <= 3
+
+
+def _unique_completion(value: str, asked_words: list[str], column: list[str]) -> bool:
+    """Source-supported completion: the question repeats, in order, at least `_MIN_COMPLETION_RUN` consecutive content
+    words of one stored value (a word and its inflection, "joint"/"jointly", count as the same), and no other
+    distinct value of the column is matched as long a run. The rest of the stored value is only the source's own
+    wording of what the question named; nothing is guessed from another value."""
+    def run_length(text: str) -> int:
+        a = [w for w in asked_words if w not in _STOP_RUN]
+        b = [w for w in _words(text) if w not in _STOP_RUN]
+        best, previous = 0, [0] * (len(b) + 1)
+        for x in a:
+            current = [0] * (len(b) + 1)
+            for j, y in enumerate(b, 1):
+                if _stem_match(x, y):
+                    current[j] = previous[j - 1] + 1
+                    best = max(best, current[j])
+            previous = current
+        return best
+
+    mine = run_length(value)
+    if mine < _MIN_COMPLETION_RUN or len(_words(value)) > 3 * mine + 6:
+        return False
+    return all(run_length(other) < mine for other in column if fold(other) != fold(value))
+
+
 def _average_measure_named(asked_words: list[str], measures: list[str]) -> bool:
     """"average stay" with the stored measure column "avg_stay_days": the question's word after "average"/"mean" is a
     word of a measure column whose own name says it is an average/mean. The stored column, not the operation, is the
@@ -293,7 +327,8 @@ def _grounded(value: str, asked: str, asked_words: list[str], amounts: set, tabl
         return True
     if table is not None and block_row(value, asked_words, table, min_run) is not None:
         return True
-    return shared_words_in is not None and _shared_type_words(value, asked_words, shared_words_in)
+    return shared_words_in is not None and (
+        _shared_type_words(value, asked_words, shared_words_in) or _unique_completion(value, asked_words, shared_words_in))
 
 
 # Words that only say what kind of period a section heading is ("Year 2025", "Fiscal 2023"): the question's own
@@ -421,6 +456,7 @@ def _stored_blocks(plan: Plan, asked_words: list[str], table: dict) -> str:
 def check_plan(
     plan: Plan, question: str, record: dict, table: dict, *, wide_superlatives: bool = False,
     context: tuple[str, ...] = (), heading_min_run: int | None = None, source_grounding: bool = False,
+    derived_columns: frozenset[str] = frozenset(),
 ) -> None:
     """Before execution: `Refusal("plan_mismatch" | "unsupported")`. `context`: lines printed with the table
     (its caption), used only to recognise a stored measure such as "percent change"."""
@@ -432,8 +468,8 @@ def check_plan(
     names = _names(record, table)
     headers = _header_text(plan, table)
 
-    def mismatch(message: str) -> None:
-        raise Refusal("plan_mismatch", message)
+    def mismatch(message: str, **details: object) -> None:
+        raise Refusal("plan_mismatch", message, **details)
 
     if _UNSUPPORTED_RE.search(asked):
         raise Refusal("unsupported", "the question asks for a calculation that is not supported")
@@ -447,9 +483,11 @@ def check_plan(
     for item in filters:
         for text in item.texts:
             value = fold(text)
-            if not _grounded(text, asked, asked_words, amounts, table, heading_min_run,
-                             _column_values(table, item.column) if source_grounding else None):
-                mismatch(f"the filter value {text!r} is not in the question")
+            if fold(item.column) in derived_columns:
+                pass  # a value taken from the table as one of several alternatives (see TableQuery._category_alternatives)
+            elif not _grounded(text, asked, asked_words, amounts, table, heading_min_run,
+                               _column_values(table, item.column) if source_grounding else None):
+                mismatch(f"the filter value {text!r} is not in the question", ungrounded=[item.column, text, item.op])
             for candidate in dict.fromkeys([value, fold(text.split(" / ")[-1].strip(" :"))]):
                 hit = False
                 for words, expected in _DIRECTIONS:
@@ -510,7 +548,7 @@ def check_plan(
         mismatch("the question asks for a difference between two values")
 
 
-def check_result(result: OperationResult, question: str, record: dict, table: dict) -> None:
+def check_result(result: OperationResult, question: str, record: dict, table: dict, *, absence_guard: bool = False) -> None:
     """After execution: nothing the question names was left out, and any
     currency it names is the result's."""
     check_entity_result(question, table, result.row_ids)
@@ -524,6 +562,15 @@ def check_result(result: OperationResult, question: str, record: dict, table: di
     used = " | ".join(fold(t) for f in filters for t in f.texts)
     names = " | ".join(_names(record, table))
     rows = [r for r in table["rows"] if r["id"] in set(result.row_ids)]
+    if absence_guard and result.operation == "lookup" and all(not (o.original or "").strip() for o in result.operands):
+        # A blank cell is stated as "empty" only in a row that holds other values. A row whose only content is its own
+        # label is a heading or group line: the table says nothing about its figure, and "empty" would be a claim the
+        # evidence does not carry.
+        for row in rows:
+            filled = [c for c in row["cells"] if cell_text(c).strip()]
+            if len(filled) <= 1:
+                raise Refusal("unsupported", "the matched row is a heading with no values of its own, so the table does "
+                                              "not state what this figure is")
     mentioned: dict[str, set[str]] = {}
     for row in table["rows"]:
         for cell in row["cells"]:
@@ -589,6 +636,7 @@ def check_only_table(
     mine = named(record, table, version_id)
     chosen_position = next(i for i, t in enumerate(record["tables"]) if t["id"] == table["id"])
     rivals = []
+    rival_tables: list[tuple[str, dict, dict]] = []
     for other_version, other_record in records.items():
         # The same bytes stored twice hold the same table, not a rival to it.
         copy = (
@@ -601,9 +649,12 @@ def check_only_table(
             if could_answer(other) and named(other_record, other, other_version) >= mine:
                 rivals.append(other_record["identity"]["file_name"]
                               + (f" ({other['sheet']})" if other.get("sheet") else ""))
+                rival_tables.append((other_version, other_record, other))
     if rivals:
-        raise Refusal(
+        error = Refusal(
             "ambiguous_table",
             "more than one table could answer this (also " + ", ".join(sorted(set(rivals))[:4])
             + "); name the file or sheet",
         )
+        error.rival_tables = rival_tables  # type: ignore[attr-defined]  # in scope and authorized: `records` is the caller's scope
+        raise error
