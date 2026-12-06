@@ -278,13 +278,16 @@ class _AlternativesMixin:
         reading, named by the heading path the file itself gives it; the rows are bound by identity, not guessed."""
         version_id, record, table = chosen
         rows = {r["id"]: r for r in table["rows"]}
+        label_column = max(table["columns"][:4], key=lambda col: sum(
+            1 for r in table["rows"] for c in r["cells"] if c["column_id"] == col["id"] and cell_text(c).strip()
+            and parse_amount(cell_text(c)) is None))
         results, labels = [], []
         for row_id in row_ids:
             row = rows.get(row_id)
             if row is None:
                 return None
             where = " / ".join(x for x in [*((row.get("context") or {}).get("path") or []),
-                                           *[cell_text(c).strip() for c in row["cells"][:1]]] if x)
+                                           *[cell_text(c).strip() for c in row["cells"] if c["column_id"] == label_column["id"]]] if x)
             where = f"{where} ({describe_row(row)})"
             bound = [f.model_copy(update={"row_ids": [row_id]}) if i == 0 else f for i, f in enumerate(plan.filters)]
             results.append((where, self._run_plan(plan.model_copy(update={"filters": bound}), question, version_id, record,

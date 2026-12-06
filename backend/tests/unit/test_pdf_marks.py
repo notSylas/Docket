@@ -102,3 +102,23 @@ def test_annotate_docling_document_marks_table_cell_and_text(tmp_path):
     assert cell.text == f"Rate 112 {MARK_NOTE} 137"
     assert item.text == f"Rate 112 {MARK_NOTE}"
     assert far.text == "Rate 112 137"  # outside the run's place on the page
+
+
+def _pdf_sized(tmp_path, runs, rects):
+    path = _pdf(tmp_path, [], rects)
+    data = path.read_bytes().decode("latin-1")
+    body = "".join(f"BT /F1 {size} Tf {x} {y} Td ({t}) Tj ET\n" for x, y, size, t in runs)
+    old = data[data.index("stream\n") + 7: data.index("endstream")]
+    new = body + old
+    data = data.replace(f"<< /Length {len(old)} >>", f"<< /Length {len(new)} >>").replace(old, new, 1)
+    path.write_bytes(data.encode("latin-1"))  # offsets shift, pdfium rebuilds the xref
+    return path
+
+
+def test_a_raised_footnote_mark_inside_an_underlined_phrase_is_not_a_strike(tmp_path):
+    runs = [(72, 700, 12, "Code Section"), (140, 705, 6, "1")]
+    assert detect_struck_runs(_pdf_sized(tmp_path, runs, [(139, 707.5, 4, 0.7)])) == []
+
+
+def test_a_typed_rule_of_dashes_is_not_a_strike(tmp_path):
+    assert detect_struck_runs(_pdf_sized(tmp_path, [(72, 700, 12, "--")], [(70, 704, 22, 0.7)])) == []

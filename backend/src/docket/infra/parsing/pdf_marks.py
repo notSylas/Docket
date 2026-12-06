@@ -100,6 +100,9 @@ def _covered(line, c: _Char, ref: tuple[float, float]) -> bool:
     return overlap >= 0.6 * (cx1 - cx0)
 
 
+_MIN_RELATIVE_HEIGHT = 0.7  # glyph height relative to the row's typical glyph
+
+
 def _runs_from_line(line, row: list[_Char], page_no: int, textpage) -> list[StruckRun]:
     ref = (statistics.median(c.box[1] for c in row), statistics.median(c.box[3] - c.box[1] for c in row))
     hit = [i for i, c in enumerate(row) if _covered(line, c, ref)]
@@ -120,6 +123,11 @@ def _runs_from_line(line, row: list[_Char], page_no: int, textpage) -> list[Stru
         width = sum(c.box[2] - c.box[0] for c in cs)
         if len(cs) < 2 and cs[0].ch.isalpha():
             continue
+        tallest = max(c.box[3] - c.box[1] for c in row)
+        if all(c.box[3] - c.box[1] < _MIN_RELATIVE_HEIGHT * tallest for c in cs):
+            continue  # a superscript or subscript (a footnote mark under an underline) is not struck text
+        if not any(c.ch.isalnum() for c in cs):
+            continue  # punctuation only (a typed rule such as '----') is not struck text
         # A strike spans its text: the line may not run on past the run (a border or a ruled row does).
         average = width / len(cs)
         if line[0] < left - _EXTENT_SLACK * average - 1.0 or line[2] > right + _EXTENT_SLACK * average + 1.0:

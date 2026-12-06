@@ -13,7 +13,7 @@ def main():
 
     spec = json.loads((DQC1 / "spec.json").read_text())
     ctl = {q["id"]: q for q in spec["questions"] if q["category"] in ("authorization", "unanswerable", "conflict", "ambiguity")}
-    names = sorted({d for q in ctl.values() for d in [*q["docs"], *q.get("forbidden_docs", [])]})
+    names = sorted(spec["documents"]) if "--all" in sys.argv else sorted({d for q in ctl.values() for d in [*q["docs"], *q.get("forbidden_docs", [])]})
     (work / "docs").mkdir(parents=True, exist_ok=True)
     for n in names:
         shutil.copy2(corpus / "documents" / n, work / "docs" / n)
