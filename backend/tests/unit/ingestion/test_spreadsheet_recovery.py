@@ -785,3 +785,54 @@ def test_off_gapped_band_and_year_context_by_default(tmp_path):
     (table,) = _extract(_gapped(tmp_path / "g.xlsx"))
     assert table["header_basis"] == "first_non_empty_row"
     assert all("context" not in r for r in table["rows"])
+
+
+# -- DQC-2 recovery of the integrated path: comment preamble in a CSV, float years in a workbook --------------------------
+
+
+def test_leading_comment_records_of_a_csv_are_not_data_and_the_next_record_is_the_heading(tmp_path):
+    path = tmp_path / "c.csv"
+    path.write_text('# Title: "Global means"\n# Units: Degrees Celsius\n# Base Period: 1901-2000\nDate,Departure\n185001,-0.44\n185002,-0.14\n',
+                    encoding="utf-8")
+    table = _csv_table(path)
+    assert [c["name"] for c in table["columns"]] == ["Date", "Departure"] and table["header_record"] == 4
+    assert [r["locator"]["record"] for r in table["rows"]] == [5, 6]
+    assert structure_problem({"kind": "csv"}, table) is None
+
+
+def test_comment_records_are_only_skipped_when_the_file_marks_them_and_a_header_follows(tmp_path):
+    path = tmp_path / "d.csv"
+    path.write_text("# note\n185001,-0.44\n185002,-0.14\n", encoding="utf-8")  # no heading record after the comment
+    assert _csv_table(path).get("header_record") != 2
+    both = tmp_path / "e.csv"
+    both.write_text("Total,5\nDate,Departure\n185001,-0.44\n", encoding="utf-8")  # a title without the comment marker: unchanged rules
+    assert _csv_table(both).get("header_record") != 3
+
+
+def test_comment_records_are_not_read_with_recovery_off(tmp_path, monkeypatch):
+    monkeypatch.setattr(_settings, "heading_recovery", False)
+    path = tmp_path / "c.csv"
+    path.write_text("# Title: x\n# Units: y\nDate,Departure\n185001,-0.44\n185002,-0.1\n", encoding="utf-8")
+    assert [c["name"] for c in _csv_table(path)["columns"]] != ["Date", "Departure"]
+
+
+def test_a_heading_row_of_whole_number_floats_is_a_row_of_years_under_title_lines(tmp_path):
+    path = _sheet(tmp_path / "f.xlsx", {
+        1: ("Table 1-2",), 2: ("Research doctorate recipients, by field",), 3: ("(Number)",),
+        4: ("Field and Carnegie class", 2012.0, 2013.0, 2014.0),
+        5: ("All doctorate recipients", 50943.0, 52703.0, 53986.0), 6: ("R1 universities", 41251.0, 42639.0, 43190.0),
+    })
+    (table,) = _extract(path)
+    assert _names(table) == ["Field and Carnegie class", "2012", "2013", "2014"]
+    assert table["header_rows"] == [4] and structure_problem({"kind": "workbook"}, table) is None
+
+
+def test_whole_number_float_years_are_not_headings_with_recovery_off(tmp_path, monkeypatch):
+    monkeypatch.setattr(_settings, "heading_recovery", False)
+    path = _sheet(tmp_path / "g.xlsx", {
+        1: ("Table 1-2",), 2: ("Research doctorate recipients",), 3: ("(Number)",),
+        4: ("Field and Carnegie class", 2012.0, 2013.0, 2014.0),
+        5: ("All doctorate recipients", 50943.0, 52703.0, 53986.0),
+    })
+    (table,) = _extract(path)
+    assert "2012" not in _names(table)

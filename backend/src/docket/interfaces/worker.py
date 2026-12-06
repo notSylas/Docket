@@ -278,6 +278,21 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
                 scope = QueryScope.for_folder(str(scope_param["folder"]))
             else:
                 raise RpcError(INVALID_PARAMS, "scope must be a source id or {source_id|folder}")
+        history = params.get("history")
+        if history is not None:
+            if (
+                not isinstance(history, list)
+                or len(history) > 12
+                or not all(
+                    isinstance(t, dict)
+                    and isinstance(t.get("question"), str)
+                    and isinstance(t.get("answer"), str)
+                    and len(t["question"]) <= 20000
+                    and len(t["answer"]) <= 20000
+                    for t in history
+                )
+            ):
+                raise RpcError(INVALID_PARAMS, "history must be up to 12 {question, answer} strings")
         t0 = time.perf_counter()
         notify("progress", {"phase": "retrieving"})
         # Fresh table handle per question so a concurrent index write is seen.
@@ -301,6 +316,11 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
             kwargs["on_delta"] = lambda text: notify("delta", {"text": text})
         if scope is not None:
             kwargs["scope"] = scope
+        if history:
+            from docket.services.query.conversation import ConversationTurn
+
+            # Reference resolution only: scope and retrieval are this turn's, so authorization is checked every turn.
+            kwargs["history"] = [ConversationTurn(question=t["question"], answer=t["answer"]) for t in history]
         result = service.ask(question, **kwargs)
         total = time.perf_counter() - t0
         timings: dict[str, Any] = {"total_s": round(total, 3)}

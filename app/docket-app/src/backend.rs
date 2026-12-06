@@ -451,6 +451,7 @@ impl Backend {
                 scope: scope_for(source_id, documents),
                 stream: true,
                 deadline_ms: None,
+                history: Vec::new(),
             };
             let body = serde_json::to_string(&req).unwrap_or_default();
             let fail = |m: String| {
@@ -519,6 +520,7 @@ impl Backend {
                 question,
                 scope: scope_for(source_id, documents),
                 stream: true,
+                history: Vec::new(),
             };
             let body = serde_json::to_string(&req).unwrap_or_default();
             let resp = match client::post_json(

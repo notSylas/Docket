@@ -12,7 +12,7 @@
 //!   the engine, and its behaviour when a client disconnects is not
 //!   established. No event ever claims a confirmed stop.
 
-use crate::api::{AskRequest, AskResult, Phase, Scope};
+use crate::api::{AskRequest, AskResult, Phase, Scope, Turn};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -118,6 +118,9 @@ pub struct CreateTaskRequest {
     /// Optional run-time limit in milliseconds; never above the daemon's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deadline_ms: Option<u64>,
+    /// Earlier turns for a follow-up (see `AskRequest::history`). Absent: unchanged.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub history: Vec<Turn>,
 }
 
 impl CreateTaskRequest {
@@ -126,6 +129,7 @@ impl CreateTaskRequest {
             question: self.question.clone(),
             scope: self.scope.clone(),
             stream: self.stream,
+            history: self.history.clone(),
         }
     }
 }

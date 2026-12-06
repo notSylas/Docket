@@ -393,6 +393,15 @@ class Settings(BaseSettings):
     # DQC-2: when the passages come from more than one document, the answer prompt asks that differing values be reported
     # per document instead of choosing one (the text path's counterpart of `table_alternatives`).
     answer_source_conflict_note: bool = False
+    # Recovery of the integrated table path (default off). Deterministic repairs of correct plans the checks refused for
+    # a wrong reason (a day of the month printed in the table's own caption, a year heading with a status letter such as
+    # "2026F", a code such as "GS-13" for a stored "13"), a line bound to its section by the source's own indentation, a
+    # difference expressed as a percentage of one named operand, and wider candidate tables (every table of the files the
+    # question names by distinctive words, at least one per retrieved document).
+    table_recovery: bool = False
+    # Recovery: the planner may propose several single-table parts (two or three figures from different tables or
+    # documents) combined by code with unit checks. Every part is validated and executed as an ordinary plan.
+    table_combine: bool = False
 
     # EXPERIMENTAL, DEFAULT OFF (env DOCKET_COVERAGE_GUARD_ENABLED=true; only has an effect together with
     # `unified_engine_enabled`). E6.2 required-evidence coverage guard: when a question asks for known facts (term,

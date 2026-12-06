@@ -87,12 +87,21 @@ def _has_number(cells: list[CellData]) -> bool:
     return any(isinstance(c.value, (int, float, date, datetime)) and not isinstance(c.value, bool) for c in cells)
 
 
+def _whole_year(v: object) -> bool:
+    """A calendar year stored as a whole number; with `heading_recovery`, also as a float with no fraction (2012.0)."""
+    if isinstance(v, bool):
+        return False
+    if isinstance(v, int):
+        return 1000 <= v <= 2999
+    return _recovery() and isinstance(v, float) and v.is_integer() and 1000 <= v <= 2999
+
+
 def _year_row(cells: list[CellData]) -> bool:
     """A row of whole-number calendar years only (2020, 2021, ...): headings of the columns, never data."""
     values = [c.value for c in cells]
     return (
         len(cells) >= 2 and len(set(values)) == len(values)
-        and all(isinstance(v, int) and not isinstance(v, bool) and 1000 <= v <= 2999 for v in values)
+        and all(_whole_year(v) for v in values)
         and all(not c.is_formula and not c.is_error for c in cells)
     )
 
@@ -104,8 +113,8 @@ def _year_item(cell: CellData) -> int | None:
     value = cell.value
     if cell.is_formula or cell.is_error:
         return None
-    if isinstance(value, int) and not isinstance(value, bool) and 1000 <= value <= 2999:
-        return value
+    if _whole_year(value):
+        return int(value)
     match = _YEAR_SUFFIXED.match(value) if isinstance(value, str) else None
     return int(match.group(1)) if match else None
 

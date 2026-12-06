@@ -33,6 +33,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from docket.services.tables.derive import percent_base
 from docket.services.tables.entities import check_entity_plan, check_entity_result
 from docket.services.tables.engine import _SUBPART_MARK, OperationResult
 from docket.services.tables.errors import Refusal
@@ -307,8 +308,23 @@ def _measure_columns(plan: Plan) -> list[str]:
     return [plan.column] if plan.column else []
 
 
+_YYYYMM_RE = re.compile(r"^(\d{4})[-/ ]?(\d{2})$")
+
+
+def _month_in_question(value: str, asked: str) -> bool:
+    """A stored year-month key ("201601", "2016-01") is the month and year the question names ("January 2016")."""
+    found = _YYYYMM_RE.match(value.strip())
+    if not found or not 1 <= int(found.group(2)) <= 12:
+        return False
+    year, month = found.group(1), int(found.group(2))
+    name = _MONTHS[month - 1]
+    short = name[:3]
+    return bool(re.search(rf"(?<![a-z]){short}[a-z]*\.?,?\s+(?:\d{{1,2}}(?:st|nd|rd|th)?,?\s+)?{year}\b", asked)
+                or re.search(rf"\b{year}[-/]{month:02d}\b|\b{month:02d}/{year}\b", asked))
+
+
 def _grounded(value: str, asked: str, asked_words: list[str], amounts: set, table: dict | None = None, min_run: int | None = None,
-              shared_words_in: list[str] | None = None) -> bool:
+              shared_words_in: list[str] | None = None, dates: bool = False) -> bool:
     """A filter value comes from the question: as written, as a number the question states, or word for word
     (a row label "Parent / Label" is grounded when each part is). A stored label's accounting prefix ("Equals:") is
     not required in the question. With `table`, a "Block / Label" value whose label is in the question and whose
@@ -316,6 +332,8 @@ def _grounded(value: str, asked: str, asked_words: list[str], amounts: set, tabl
     folded = fold(value)
     parsed = parse_amount(value)
     if _contains(asked, folded) or (parsed and parsed[0] in amounts):
+        return True
+    if dates and _month_in_question(value, asked):
         return True
     parts = [p for p in (strip_accounting_prefix(x.strip()) for x in value.split(" / ")) if p.strip(" :")]
     if not parts:
@@ -433,12 +451,19 @@ def _numeric_roles(question: str, names: list[str]) -> list[tuple[str, str, str]
     return roles
 
 
-def _temporal_found(token: str, month: str, headers: str, filters_text: str, names_text: str) -> bool:
+def _temporal_found(token: str, month: str, headers: str, filters_text: str, names_text: str, context_text: str = "",
+                    suffix_ok: bool = False) -> bool:
     word = fold(token)
-    if re.fullmatch(r"\d{1,2}", word):  # a day of the month: "July 1" in the headings or a filter value
+    if re.fullmatch(r"\d{1,2}", word):  # a day of the month: "July 1" in the headings, a filter value or the table's printed caption
         mon = re.escape(month) + r"[a-z]*\.?" if month else _MONTH_RE
         pattern = rf"\b{mon}\s*{word}\b|\b{word}\s*{mon}"
-        return any(re.search(pattern, text) for text in (headers, filters_text))
+        return any(re.search(pattern, text) for text in (headers, filters_text, context_text))
+    if suffix_ok and re.fullmatch(r"(?:1\d|2\d)\d{2}", word):  # a year heading with one period-status letter: "2026F", "2025E", "2024P"
+        return any(
+            _contains(text, word) or word in re.split(r"[\W_]+", text)
+            or any(re.fullmatch(rf"{word}[a-z]", t) for t in re.split(r"[\W_]+", text))
+            for text in (headers, filters_text, names_text)
+        ) or any(re.fullmatch(rf"{word}[-/ ]?\d{{2}}", t.strip()) for t in filters_text.split(" | "))  # year-month key "201601"
     return any(_contains(text, word) or word in re.split(r"[\W_]+", text) for text in (headers, filters_text, names_text))
 
 
@@ -453,10 +478,50 @@ def _stored_blocks(plan: Plan, asked_words: list[str], table: dict) -> str:
     return " | ".join(found)
 
 
+_CODE_TOKEN_RE = re.compile(r"^[A-Za-z]{1,6}[-/_](\d+)$")
+
+
+def numeric_constraints(
+    question: str, names: list[str], headers: str, filters: list, names_text: str, context_text: str = "",
+    relaxed: bool = False,
+) -> None:
+    """Every number the question states, judged by its role, is carried by the plan's filters, the chosen columns'
+    headings, the file or sheet name or (for the day of a month) the table's own printed caption.
+    Raises `Refusal("plan_mismatch" | "unsupported")`. `filters` and `headers` may be the union over several parts."""
+    used = [fold(t) for f in filters for t in f.texts]
+    used_amounts = {p[0] for p in (parse_amount(t) for f in filters for t in f.texts) if p}
+    filters_text = " | ".join(used)
+
+    def mismatch(message: str) -> None:
+        raise Refusal("plan_mismatch", message)
+
+    for token, role, month in _numeric_roles(question, names):
+        word = fold(token)
+        parsed = parse_amount(token)
+        if role == "limit":
+            raise Refusal("unsupported", f"the question asks for a limited number of results ({token}), "
+                                         "which the supported operations cannot express")
+        if role in ("document", "identifier"):
+            continue
+        if any(_contains(v, word) for v in used) or (parsed and parsed[0] in used_amounts):
+            continue
+        code = _CODE_TOKEN_RE.match(token)
+        if relaxed and code and any(_contains(v, code.group(1)) for v in used):
+            continue  # "GS-13": the table's own Grade column holds "13"; the letters are the label, the number the value
+        if role == "temporal":
+            if not _temporal_found(token, month, headers, filters_text, names_text, context_text if relaxed else "", relaxed):
+                mismatch(f"the question mentions the period {token!r}, which the plan does not use")
+            continue
+        if role == "quantity" and any(_contains(n, word) or word in n.split() or word in re.split(r"[\W_]+", n)
+                                      for n in names):
+            continue
+        mismatch(f"the question mentions {token!r}, which the operation does not use")
+
+
 def check_plan(
     plan: Plan, question: str, record: dict, table: dict, *, wide_superlatives: bool = False,
     context: tuple[str, ...] = (), heading_min_run: int | None = None, source_grounding: bool = False,
-    derived_columns: frozenset[str] = frozenset(),
+    derived_columns: frozenset[str] = frozenset(), relaxed: bool = False,
 ) -> None:
     """Before execution: `Refusal("plan_mismatch" | "unsupported")`. `context`: lines printed with the table
     (its caption), used only to recognise a stored measure such as "percent change"."""
@@ -475,6 +540,8 @@ def check_plan(
         raise Refusal("unsupported", "the question asks for a calculation that is not supported")
     for found in _HEADING_CALC_RE.finditer(asked):
         phrase = found.group(0).replace("percentage", "percent")
+        if relaxed and phrase in ("percent of", "per cent of") and percent_base(plan, question) is not None:
+            continue  # a difference expressed as a share of one named operand: derived by code after execution
         stored_text = " | ".join([headers, _stored_blocks(plan, asked_words, table), *(fold(c) for c in context)])
         stored = operation in ("lookup", "filter") and phrase in stored_text.replace("percentage", "percent")
         if not stored or _COMPUTE_RE.search(asked):
@@ -486,7 +553,7 @@ def check_plan(
             if fold(item.column) in derived_columns:
                 pass  # a value taken from the table as one of several alternatives (see TableQuery._category_alternatives)
             elif not _grounded(text, asked, asked_words, amounts, table, heading_min_run,
-                               _column_values(table, item.column) if source_grounding else None):
+                               _column_values(table, item.column) if source_grounding else None, relaxed):
                 mismatch(f"the filter value {text!r} is not in the question", ungrounded=[item.column, text, item.op])
             for candidate in dict.fromkeys([value, fold(text.split(" / ")[-1].strip(" :"))]):
                 hit = False
@@ -498,30 +565,11 @@ def check_plan(
                         break
                 if hit:
                     break
-    used = [fold(t) for f in filters for t in f.texts]
-    used_amounts = {p[0] for p in (parse_amount(t) for f in filters for t in f.texts) if p}
-    filters_text = " | ".join(used)
     names_text = " | ".join(  # a period in the file or sheet name scopes the whole table
         fold(x) for x in (record["identity"]["file_name"], Path(record["identity"]["file_name"]).stem,
                           table.get("sheet") or "") if x)
-    for token, role, month in _numeric_roles(question, names):
-        word = fold(token)
-        parsed = parse_amount(token)
-        if role == "limit":
-            raise Refusal("unsupported", f"the question asks for a limited number of results ({token}), "
-                                         "which the supported operations cannot express")
-        if role in ("document", "identifier"):
-            continue
-        if any(_contains(v, word) for v in used) or (parsed and parsed[0] in used_amounts):
-            continue
-        if role == "temporal":
-            if not _temporal_found(token, month, headers, filters_text, names_text):
-                mismatch(f"the question mentions the period {token!r}, which the plan does not use")
-            continue
-        if role == "quantity" and any(_contains(n, word) or word in n.split() or word in re.split(r"[\W_]+", n)
-                                      for n in names):
-            continue
-        mismatch(f"the question mentions {token!r}, which the operation does not use")
+    used = [fold(t) for f in filters for t in f.texts]
+    numeric_constraints(question, names, headers, filters, names_text, " | ".join(fold(c) for c in context), relaxed)
     negations = [m for m in _NEGATION_RE.finditer(asked)
                  if not any(" ".join(_words(asked[m.start():])[:3]) in " ".join(_words(v)) for v in used)]
     if negations and not any(f.op == "ne" for f in filters):
@@ -658,3 +706,63 @@ def check_only_table(
         )
         error.rival_tables = rival_tables  # type: ignore[attr-defined]  # in scope and authorized: `records` is the caller's scope
         raise error
+
+
+def _indent(text: str) -> int:
+    return len(text) - len(text.lstrip(" \t"))
+
+
+def _ancestors(table: dict) -> dict[str, tuple[dict, list[str]]]:
+    """``row id -> (label cell's column, ancestor labels)`` read from the source's own indentation of the label column
+    (a child line is printed further right than its section line). Nothing is inferred from the words."""
+    column = _label_column(table)
+    if column is None:
+        return {}
+    stack: list[tuple[int, str]] = []
+    found: dict[str, tuple[dict, list[str]]] = {}
+    for row in table["rows"]:
+        cell = next((c for c in row["cells"] if c["column_id"] == column["id"]), None)
+        raw = cell_text(cell)
+        label = raw.strip()
+        if not label:
+            continue
+        level = _indent(raw)
+        while stack and stack[-1][0] >= level:
+            stack.pop()
+        found[row["id"]] = (column, [text for _, text in stack])
+        stack.append((level, label))
+    return found
+
+
+def merge_parent_filters(plan: Plan, table: dict) -> tuple[Plan, list[dict]]:
+    """A plan that filters the label column twice, with a section and a line under it ("Real estate" and
+    "Commercial banks"), asks for ONE row: the line printed under that section. Bind the line to that row by identity
+    and drop the section filter. Done only when exactly one row carries the line's label under an ancestor whose
+    label is the section's value (or begins with it), the indentation being the source's own. Otherwise unchanged."""
+    if isinstance(plan, Pairwise) or not getattr(plan, "filters", None) or len(plan.filters) < 2:
+        return plan, []
+    column = _label_column(table)
+    if column is None:
+        return plan, []
+    same = [f for f in plan.filters if f.op == "eq" and f.value is not None and fold(f.column) == fold(column["name"]) and f.row_ids is None]
+    if len(same) != 2:
+        return plan, []
+    owners = _ancestors(table)
+    for child, parent in (same, same[::-1]):
+        wanted_child, wanted_parent = _norm_part(child.value), _norm_part(parent.value)
+        hits = []
+        for row in table["rows"]:
+            entry = owners.get(row["id"])
+            if entry is None:
+                continue
+            cell = next((c for c in row["cells"] if c["column_id"] == entry[0]["id"]), None)
+            if _norm_part(cell_text(cell)) != wanted_child:
+                continue
+            if any(a == wanted_parent or a.startswith(wanted_parent + " ")
+                   for a in (_norm_part(x) for x in entry[1])):
+                hits.append(row["id"])
+        if len(hits) == 1:
+            kept = [f.model_copy(update={"row_ids": hits}) if f is child else f for f in plan.filters if f is not parent]
+            return plan.model_copy(update={"filters": kept}), [
+                {"action": "bound_line_to_section_row", "column": child.column, "line": child.value, "section": parent.value}]
+    return plan, []

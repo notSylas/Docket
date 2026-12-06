@@ -313,15 +313,34 @@ impl Imports {
                 });
             }
             let mut finished = false;
+            let mut stalled = false;
+            let stall = this.cfg.import_stall;
             if let Some(out) = stdout {
                 let mut r = BufReader::new(out);
                 let mut buf = Vec::new();
                 loop {
                     buf.clear();
-                    match r.read_until(b'\n', &mut buf).await {
-                        Ok(0) | Err(_) => break,
-                        Ok(_) if buf.len() > MAX_EVENT_BYTES => continue,
-                        Ok(_) => {
+                    let read = r.read_until(b'\n', &mut buf);
+                    let next = if stall.is_zero() {
+                        Ok(read.await)
+                    } else {
+                        tokio::time::timeout(stall, read).await
+                    };
+                    match next {
+                        Err(_) => {
+                            // No event for `stall`: the subprocess is wedged. End its whole process group (parse
+                            // workers included); `conclude` below reports it and frees the one import slot.
+                            warn!(target: "docketd::import", "import reported nothing for too long; stopping it");
+                            stalled = true;
+                            this.mark_stalled(&id);
+                            signal_group(pid, libc::SIGTERM);
+                            tokio::time::sleep(KILL_AFTER.min(Duration::from_secs(5))).await;
+                            signal_group(pid, libc::SIGKILL);
+                            break;
+                        }
+                        Ok(Ok(0)) | Ok(Err(_)) => break,
+                        Ok(Ok(_)) if buf.len() > MAX_EVENT_BYTES => continue,
+                        Ok(Ok(_)) => {
                             if let Ok(ev) = serde_json::from_slice::<Event>(&buf) {
                                 finished |= this.apply(&id, ev);
                             }
@@ -330,10 +349,25 @@ impl Imports {
                 }
             }
             let code = child.wait().await.ok().and_then(|s| s.code());
+            let finished = finished && !stalled;
             let _ = std::fs::remove_file(&manifest);
             this.conclude(&id, finished, code);
         });
         Ok(())
+    }
+
+    /// Say why a wedged import ended; `conclude` keeps a message that is already set.
+    fn mark_stalled(&self, id: &str) {
+        if let Ok(mut g) = self.inner.lock() {
+            if let Some(j) = g.jobs.get_mut(id) {
+                if !j.status.state.is_terminal() {
+                    j.status.message = Some(
+                        "The import stopped responding and was ended. Files already indexed are kept; try again."
+                            .into(),
+                    );
+                }
+            }
+        }
     }
 
     fn fail(&self, id: &str, message: &str) {
@@ -455,10 +489,12 @@ impl Imports {
                     job.status.state = ImportState::Cancelled;
                 } else if !job.status.state.is_terminal() {
                     job.status.state = ImportState::Failed;
-                    job.status.message = Some(
-                        "The import stopped unexpectedly. Files already indexed are kept; try again."
-                            .into(),
-                    );
+                    if job.status.message.is_none() {
+                        job.status.message = Some(
+                            "The import stopped unexpectedly. Files already indexed are kept; try again."
+                                .into(),
+                        );
+                    }
                 }
             }
             if job.status.state.is_terminal() {

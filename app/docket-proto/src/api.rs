@@ -63,6 +63,19 @@ pub struct AskRequest {
     /// on the SSE stream. Absent or false: behaviour is unchanged.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stream: bool,
+    /// Earlier turns of this conversation (oldest first), used only to resolve
+    /// references such as "that one" in `question`. Retrieval, scope and
+    /// authorization are decided from this turn's question and scope alone.
+    /// Absent or empty: behaviour is unchanged.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub history: Vec<Turn>,
+}
+
+/// One earlier question and its answer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Turn {
+    pub question: String,
+    pub answer: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -301,6 +314,7 @@ mod tests {
             question: "q".into(),
             scope: None,
             stream: false,
+            history: Vec::new(),
         };
         assert_eq!(serde_json::to_value(&a).unwrap(), json!({"question":"q"}));
         a.stream = true;
@@ -367,6 +381,7 @@ mod tests {
                 documents: None,
             }),
             stream: false,
+            history: Vec::new(),
         };
         assert_eq!(
             serde_json::to_value(&a).unwrap(),

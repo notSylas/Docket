@@ -308,6 +308,18 @@ calculations, anything needing two tables, or if these tables do not hold the an
 """
 
 
+TABLE_COMBINE_NOTE = """
+Two or three figures that live in DIFFERENT tables (or documents) can be asked for together. Then reply with:
+{"operation": "combine", "combine": "<how>", "parts": [<one complete single-table operation as above, with its own "table">, ...]}
+where "<how>" is one of: "difference" (first minus second), "ratio" (first divided by second: "how many times larger"), \
+"percent_of" (first as a percentage of second), "compare" (which is larger and by how much), "report" (just give each figure).
+Each part must be an operation that returns exactly ONE figure (a lookup of one column of one row, or a sum, average, \
+min, max). Put the figure the question names first at the front, and give every part its own filters from the question. \
+Use "combine" only when the question needs figures from more than one table; otherwise use the single operations. \
+When the question asks for several figures from ONE table, use "filter" or "lookup" with several columns.
+"""
+
+
 def table_plan_prompt(question: str, tables: list[str]) -> str:
     """`tables`: one description per candidate table."""
     return "Tables:\n\n" + "\n\n".join(tables) + f"\n\nQuestion: {question}\n\nJSON:"

@@ -92,6 +92,19 @@ def test_ask_abstained_and_scope():
     assert svc.calls[0][1]["scope"].source_id == "s1"
 
 
+def test_ask_history_reaches_the_service_with_this_turns_scope_and_is_validated():
+    turns = [{"question": "who owns A?", "answer": "Acme [a.txt#1]."}]
+    msgs, svc = run([req(1, "query.ask", {"question": "and its rate?", "scope": "s1", "history": turns})])
+    kw = svc.calls[0][1]
+    assert [(t.question, t.answer) for t in kw["history"]] == [("who owns A?", "Acme [a.txt#1].")]
+    assert kw["scope"].source_id == "s1"  # scope is this turn's own, never carried by history
+    bad = [{"question": "q"}, "x", [1]] + [[{"question": "q", "answer": "a"}] * 13]
+    msgs, svc = run([req(i + 1, "query.ask", {"question": "q", "history": h}) for i, h in enumerate(bad)])
+    assert [m["error"]["code"] for m in msgs] == [-32602] * 4 and not svc.calls
+    _, svc = run([req(1, "query.ask", {"question": "q"})])
+    assert "history" not in svc.calls[0][1]
+
+
 def test_ask_validation_and_no_index():
     msgs, _ = run([req(1, "query.ask", {"question": "  "}), req(2, "query.ask", {"question": "q"})],
                   ctx=make_context(table=None))

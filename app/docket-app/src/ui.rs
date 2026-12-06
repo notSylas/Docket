@@ -50,6 +50,9 @@ struct AutoImport {
     page: Option<u64>,
 }
 
+/// Set by the debug screenshot hook once its last frame is written; `render` then closes the window normally.
+static QUIT_AFTER_CAPTURE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 impl AutoImport {
     #[cfg(debug_assertions)]
     fn from_env() -> Self {
@@ -1419,6 +1422,9 @@ impl DocketApp {
 
     fn render(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
+        if QUIT_AFTER_CAPTURE.load(std::sync::atomic::Ordering::SeqCst) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
         self.pump();
         let now = self.now_ms();
         self.view = self.status.view(now, self.asking.is_some());
@@ -1463,7 +1469,9 @@ impl DocketApp {
                         let _ = f.write_all(&out);
                     }
                     if last {
-                        std::process::exit(0);
+                        // Close the window through the normal path so the app's `Drop` stops the daemon it launched
+                        // (`process::exit` skipped it and left an orphaned daemon and import behind).
+                        QUIT_AFTER_CAPTURE.store(true, std::sync::atomic::Ordering::SeqCst);
                     }
                 });
             }

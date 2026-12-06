@@ -130,6 +130,35 @@ def tabular_name_hints(question: str, files: dict[str, str]) -> tuple[str, ...]:
     return tuple(found[:_MAX_HINTS]) if len(found) <= _MAX_HINTS else ()
 
 
+_RARE_DF = 3  # a file-name word that occurs in at most this many eligible file names is distinctive
+_MAX_SOURCE_HINTS = 4
+
+
+def source_name_hints(question: str, candidates: dict[str, str], everyone: dict[str, str]) -> tuple[str, ...]:
+    """Versions among `candidates` that the question names by distinctive words of their file names ("NOAA" for
+    ``noaa_ncei_global_land_ocean_temperature_departures.csv``; "Monthly Treasury Statement"). A file qualifies with one
+    word that no other eligible file name has, or two words that at most `_RARE_DF` eligible names have. This only
+    offers the file's tables to the table planner (which still has to name one and pass every check); several files
+    may qualify, so a question about two sources offers both. `everyone` (the authorized versions) measures rarity."""
+    def words_of(path: str) -> set[str]:
+        return {w.lower() for w in re.findall(r"[A-Za-z]{3,}", PurePath(path).stem)} - _GENERIC_NAME_WORDS
+
+    asked = {w.lower() for w in re.findall(r"[A-Za-z]{3,}", question)}
+    asked |= {w[:-1] for w in asked if w.endswith("s")}
+    frequency: dict[str, int] = {}
+    for path in everyone.values():
+        for word in words_of(path):
+            frequency[word] = frequency.get(word, 0) + 1
+    scored: list[tuple[int, str]] = []
+    for version, path in candidates.items():
+        hit = [w for w in words_of(path) if w in asked]
+        unique = [w for w in hit if frequency.get(w, 0) <= 1]
+        rare = [w for w in hit if frequency.get(w, 0) <= _RARE_DF]
+        if unique or len(rare) >= 2:
+            scored.append((-(len(unique) * 2 + len(rare)), version))
+    return tuple(v for _, v in sorted(scored)[:_MAX_SOURCE_HINTS])
+
+
 def is_tabular(path: str) -> bool:
     return PurePath(path).suffix.lower() in TABULAR_SUFFIXES
 
@@ -189,6 +218,7 @@ def decide(
     has_structure: Callable[[str], bool],
     has_tables: Callable[[str], bool],
     spreadsheet_recovery: bool = False,
+    source_hints: bool = False,
 ) -> RoutePlan:
     """The route for one question. Deterministic; conservative: whatever is not clearly one route is `text`.
 
@@ -246,13 +276,18 @@ def decide(
         if spreadsheet_recovery and tabular and not one_document and not names:
             hints = tabular_name_hints(question, {v: eligible[v] for v in tabular})
         recovered = bool(tabular) and spreadsheet_recovery and (bool(hints) or tabular_noun(question))
+        if source_hints and not one_document and not names:
+            held = [v for v in in_scope if v in tabular or (v in others and has_structure(v) and has_tables(v))]
+            more = source_name_hints(question, {v: eligible[v] for v in held}, eligible)
+            hints = tuple(dict.fromkeys([*hints, *more]))[:_MAX_SOURCE_HINTS]
+            recovered = recovered or bool(more)
         if (tabular or pdf_tables) and (
             table_intent(question) or (pdf_tables and table_words(question)) or (one_document and tabular)
             or recovered
         ):
             return RoutePlan(
                 ROUTE_TABLE, "table operation over in-scope tabular evidence", scope_ids=scope,
-                documents=tuple(groups), names=tuple(names), identifiers=ids, hints=hints if recovered else (),
+                documents=tuple(groups), names=tuple(names), identifiers=ids, hints=hints if (recovered or (source_hints and hints)) else (),
             )
 
     # E2: one document, a numbered or quoted clause, and a stored structure record.

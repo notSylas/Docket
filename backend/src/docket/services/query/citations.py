@@ -278,6 +278,15 @@ SOURCE_CONFLICT_NOTE = (
     "figure only as that document states it. Where only one document answers, answer from it.\n\n"
 )
 
+CROSSED_OUT_NOTE = (
+    "Some passages carry the note [crossed out on the page] right after a figure or phrase. It means that text is crossed "
+    "out in the document's own rendering. Quote such a figure together with that fact and the figure written beside it "
+    "exactly as the passage gives them; the passage does not say which one is in force, so do not call either the current, "
+    "effective, old or new one unless the passage itself says so. If the question needs the effective value and the "
+    "passages do not state it, say that the document shows the figure crossed out and what stands next to it. Never "
+    "give a figure that is not in the passages.\n\n"
+)
+
 _ABSENCE = re.compile(
     r"\b(?:does|do|did) not (?:specify|state|mention|provide|contain|include|give|list|say|show)\b"
     r"|\bnot (?:specified|stated|mentioned|provided|included|given|listed|available)\b|\bno (?:information|mention|data)\b"

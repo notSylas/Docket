@@ -1,0 +1,143 @@
+"""Several independent table calculations, each over its own authorized table, combined by code.
+
+A question can need two figures that live in different tables or documents ("which dataset reported the larger
+anomaly", "deficit as a percentage of consumer credit"). The planner may propose one `combine` plan: two or three
+ordinary single-table plans (``parts``) plus how to combine their figures (``difference``, ``ratio``, ``percent_of``,
+``compare`` or ``report`` for no arithmetic). Nothing here is new machinery for reading tables:
+
+* every part is a normal plan, validated against its own table with the normal grounding checks, and executed by the
+  normal engine on the caller's authorized scope (a part naming an unauthorized table is refused as before);
+* the question's numbers must be carried by the parts collectively (`numeric_constraints` over the union);
+* the combination is arithmetic in code over verified scalar results, done only when the sources' units are
+  compatible; otherwise the separate results are still reported and the combination is stated as not computed;
+* a refusal in any part refuses the whole request (no partial figure is presented as the answer).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from decimal import Decimal, InvalidOperation
+
+from docket.services.tables.engine import OperationResult
+from docket.services.tables.errors import Refusal
+from docket.services.tables.units import fold
+
+COMBINES = ("difference", "ratio", "percent_of", "compare", "report")
+MAX_PARTS = 3
+_SCALES = {"thousands": Decimal(10) ** 3, "millions": Decimal(10) ** 6, "billions": Decimal(10) ** 9,
+           "trillions": Decimal(10) ** 12}
+_WORDS = {
+    "difference": re.compile(r"\b(?:difference|how much (?:more|less|larger|smaller|higher|lower|greater|bigger)|"
+                             r"(?:larger|smaller|higher|lower|greater|bigger|more|less) by|by how much|gap)\b"),
+    "ratio": re.compile(r"\b(?:times|ratio|multiple|as (?:large|big|high|much) as|fold)\b"),
+    "percent_of": re.compile(r"\b(?:percent(?:age)?|per cent|share|proportion|fraction)\b|%"),
+    "compare": re.compile(r"\b(?:which|larger|smaller|higher|lower|greater|bigger|more|less|exceed|agree|differ)\b"),
+}
+_TIMES_LARGER = re.compile(r"\btimes\s+(?:larger|greater|more|higher|bigger|as)\b|\bhow many times\s+(?:larger|greater|more|higher|bigger)\b")
+
+
+@dataclass
+class Combined:
+    kind: str
+    parts: list[OperationResult]
+    value: Decimal | None = None  # the combined figure (None for report, or when not computed)
+    shown: str = ""
+    formula: str = ""
+    notes: list[str] = field(default_factory=list)
+
+    def to_record(self) -> dict:
+        return {"combine": self.kind, "value": None if self.value is None else format(self.value, "f"),
+                "formula": self.formula, "notes": self.notes, "parts": [p.to_record() for p in self.parts]}
+
+
+def words_support(kind: str, question: str) -> bool:
+    """The question's own words ask for this combination (a planner cannot add arithmetic the user did not ask for)."""
+    return kind == "report" or bool(_WORDS[kind].search(fold(question)))
+
+
+def scalar(result: OperationResult) -> tuple[Decimal, str | None]:
+    """The one figure a part rests on: a single looked-up cell, or an aggregate / count / difference value."""
+    if result.operation == "lookup":
+        cells = [o for o in result.operands if o.number is not None]
+        if len(cells) != 1 or len(result.operands) != 1:
+            raise Refusal("unsupported", "a part of a combined calculation must resolve to exactly one figure")
+        return Decimal(cells[0].number), result.unit or cells[0].unit
+    if result.operation in ("sum", "average", "min", "max", "count", "difference") and result.value is not None:
+        return Decimal(result.value), result.unit
+    raise Refusal("unsupported", "a part of a combined calculation must resolve to exactly one figure")
+
+
+def _unit_parts(unit: str | None) -> tuple[set[str], Decimal | None, bool]:
+    words = [w for w in (unit or "").split() if w != "no" and w != "stated" and w != "unit"]
+    scale = next((_SCALES[w] for w in words if w in _SCALES), None)
+    percent = "%" in words
+    rest = {w for w in words if w not in _SCALES and w != "%"}
+    return rest, scale, percent
+
+
+def align(kind: str, ua: str | None, ub: str | None) -> tuple[Decimal, Decimal, str | None]:
+    """Multipliers that bring both figures to a common unit, and a note. Refuses when the sources' units cannot be
+    reconciled from what they state (never guesses a scale)."""
+    ra, sa, pa = _unit_parts(ua)
+    rb, sb, pb = _unit_parts(ub)
+    if pa != pb:
+        raise Refusal("incompatible_units", "one figure is a percentage and the other is not")
+    if ra and rb and ra != rb and kind in ("difference", "compare"):
+        raise Refusal("incompatible_units", f"the figures are not in the same unit ({ua}; {ub})")
+    if ra and rb and {w for w in ra if w.isupper() and len(w) == 3} and {w for w in rb if w.isupper() and len(w) == 3} \
+            and {w for w in ra if w.isupper() and len(w) == 3} != {w for w in rb if w.isupper() and len(w) == 3}:
+        raise Refusal("incompatible_units", f"the figures are in different currencies ({ua}; {ub})")
+    if (sa is None) != (sb is None):
+        raise Refusal("incompatible_units", "one source states a scale (for example thousands or millions) and the "
+                                           "other does not, so the two cannot be put on one scale from the sources")
+    if sa is not None and sb is not None and sa != sb:
+        return sa, sb, f"scales brought together: {ua} and {ub}"
+    return Decimal(1), Decimal(1), None
+
+
+def _amount(value: Decimal, places: int = 2) -> str:
+    return f"{value.quantize(Decimal(10) ** -places):,f}"
+
+
+def combine_results(kind: str, question: str, parts: list[OperationResult]) -> Combined:
+    out = Combined(kind, parts)
+    if kind == "report":
+        return out
+    if len(parts) != 2:
+        raise Refusal("unsupported", f"{kind} combines exactly two figures")
+    (a, ua), (b, ub) = scalar(parts[0]), scalar(parts[1])
+    try:
+        fa, fb, note = align(kind, ua, ub)
+    except Refusal as refusal:
+        out.notes.append(f"The two figures were not combined: {refusal.message}.")
+        out.kind = "report"
+        return out
+    if note:
+        out.notes.append(note)
+    x, y = a * fa, b * fb  # both in one unit (base units when the sources' scales differed)
+    trim = lambda v: _amount(v, 4).rstrip("0").rstrip(".")  # noqa: E731
+    try:
+        if kind == "difference":
+            out.value = x - y
+            out.formula = f"first minus second = {trim(x)} - {trim(y)}"
+            out.shown = trim(out.value)
+        elif kind == "compare":
+            out.value = abs(x - y)
+            out.formula = f"{trim(x)} versus {trim(y)}"
+            out.shown = "the two figures are equal" if x == y else (
+                f"the {'first' if x > y else 'second'} is larger by {trim(abs(x - y))}")
+        elif kind == "ratio":
+            out.value = x / y
+            out.formula = f"first / second = {trim(x)} / {trim(y)}"
+            out.shown = _amount(out.value)
+            if _TIMES_LARGER.search(fold(question)) and out.value < 1:
+                raise Refusal("plan_mismatch", "the question asks how many times larger the first is, but the first "
+                                               "figure is the smaller one, so the order of the parts does not match it")
+        else:  # percent_of
+            out.value = x / y * 100
+            out.formula = f"first / second x 100 = {trim(x)} / {trim(y)} x 100"
+            out.shown = _amount(out.value) + "%"
+    except (ZeroDivisionError, InvalidOperation):
+        raise Refusal("unsupported", "the second figure is zero, so the combination is undefined") from None
+    return out

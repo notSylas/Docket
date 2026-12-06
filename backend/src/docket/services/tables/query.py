@@ -25,15 +25,18 @@ from dataclasses import dataclass, field
 
 from docket.infra.retrieval.resolver import ResolvedEvidence
 from docket.services.tables.plan_schema import plan_json_schema
-from docket.prompts.query import TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
+from docket.prompts.query import TABLE_COMBINE_NOTE, TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
 from docket.services.tables import contract
-from docket.services.tables.answer import render, render_alternatives, render_limitation
+from docket.services.tables.answer import render, render_alternatives, render_combined, render_limitation
+from docket.services.tables import combine as combine_module
+from docket.services.tables.derive import percent_note
 from docket.services.tables.entities import requested_entity
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import Aggregate, Count, Lookup, Pairwise, Select, parse_plan, plan_filters
 from docket.services.tables.question import (
-    _column_values, _forms, _grounded, _words, _amounts, check_only_table, check_plan, check_result, fold, normalize_plan)
+    _column_values, _forms, _grounded, _words, _amounts, check_only_table, check_plan, check_result, fold, merge_parent_filters, normalize_plan,
+    numeric_constraints)
 from docket.services.tables.units import cell_text, describe_row, is_label_column, parse_amount
 
 logger = logging.getLogger(__name__)
@@ -337,7 +340,9 @@ class TableQuery(_AlternativesMixin):
                  wide_superlatives: bool = False, refuse_unmatched_filters: bool = False,
                  numeric_contract: bool = False, expose_repeats: bool = False,
                  single_word_heading: bool = False, typed_schema: bool = False, source_grounding: bool = False,
-                 alternatives: bool = False):
+                 alternatives: bool = False, recovery: bool = False, combine: bool = False):
+        self._recovery = recovery  # deterministic recovery of correct plans the checks wrongly refused (see `check_plan(relaxed)`)
+        self._combine = combine  # the planner may propose several single-table parts combined by code (`combine.py`)
         self._alternatives = alternatives
         self._typed_schema = typed_schema
         self._source_grounding = source_grounding
@@ -379,6 +384,14 @@ class TableQuery(_AlternativesMixin):
                     if numbers & printed:
                         found[index] = (-1, version_id, _record, table)
         found.sort(key=lambda item: item[0])
+        if self._recovery:
+            # one table of every document first (its best), so a question about several sources offers each of them
+            seen: set[str] = set()
+            first, rest = [], []
+            for item in found:
+                (rest if item[1] in seen else first).append(item)
+                seen.add(item[1])
+            found = first + rest
         return [item[1:] for item in found[: self._max_tables]]
 
     def _plan_call(self, question: str, candidates: list[tuple[str, dict, dict]]) -> str:
@@ -386,7 +399,8 @@ class TableQuery(_AlternativesMixin):
             "options": {"temperature": 0.0, "num_predict": self._num_predict},
             "think": False,
             # the operation, the table label and the filter operator can only be ones that exist (Ollama enforces it)
-            "format": plan_json_schema(len(candidates)) if self._typed_schema else _plan_schema(len(candidates)),
+            "format": (plan_json_schema(len(candidates), combine=self._combine) if self._typed_schema or self._combine
+                       else _plan_schema(len(candidates))),
         }
         if self._model:
             options["model"] = self._model
@@ -400,7 +414,8 @@ class TableQuery(_AlternativesMixin):
                 text = "\n".join([head, "  printed above the table: " + " | ".join(_short(c, 200) for c in caption), rest])
             described.append(text)
         return self._gateway.generate(
-            system=TABLE_PLAN_SYSTEM_PROMPT + (MULTIPLE_READINGS_NOTE if self._alternatives else ""),
+            system=TABLE_PLAN_SYSTEM_PROMPT + (MULTIPLE_READINGS_NOTE if self._alternatives else "")
+            + (TABLE_COMBINE_NOTE if self._combine else ""),
             prompt=table_plan_prompt(question, described), **options
         ) or ""
 
@@ -408,6 +423,73 @@ class TableQuery(_AlternativesMixin):
         """Caption lines stored with the table (authorized versions only); none from an engine that has no store."""
         reader = getattr(self._engine, "table_context", None)
         return tuple(reader(version_id, table, allowed)) if reader else ()
+
+    def _run_combine(self, question, data, candidates, records, allowed, name_hints, record) -> "TableOutcome":
+        """The planner's `combine` plan: validate each part against its own table, run each on the engine, combine."""
+        kind = str(data.get("combine"))
+        raw_parts = data.get("parts")
+        if kind not in combine_module.COMBINES or not isinstance(raw_parts, list) or not 2 <= len(raw_parts) <= combine_module.MAX_PARTS:
+            raise Refusal("invalid_plan", "the combined plan is not valid")
+        if not combine_module.words_support(kind, question):
+            raise Refusal("plan_mismatch", f"the question does not ask for a {kind.replace('_', ' ')} of two figures")
+        aliases = {f"T{n}": item for n, item in enumerate(candidates, 1)}
+        parts, chosen_parts = [], []
+        for item in raw_parts:
+            chosen = aliases.get(str(item.get("table"))) if isinstance(item, dict) else None
+            if chosen is None or item.get("operation") in ("none", "combine"):
+                raise Refusal("unknown_table", "a part of the combined plan names no table that was offered")
+            plan = parse_plan({**item, "table": chosen[2]["id"]})
+            if plan.operation not in ("lookup", "sum", "average", "min", "max", "count", "difference"):
+                raise Refusal("unsupported", "each part of a combined calculation must resolve to one figure")
+            plan, normalized = normalize_plan(plan, question)
+            if normalized and not plan.filters:
+                raise Refusal("plan_mismatch", f"the filter value {normalized[0]['value']!r} is not in the question")
+            plan, _ = merge_parent_filters(plan, chosen[2])
+            parts.append(plan)
+            chosen_parts.append(chosen)
+        record["parts_plans"] = [p.model_dump() for p in parts]
+        if len({c[2]["id"] for c in chosen_parts}) != len(chosen_parts):
+            raise Refusal("unsupported", "two parts read the same table; ask for both figures from that one table")
+        asked, asked_words, amounts = fold(question), _words(question), _amounts(question)
+        names, headers, filters = [], [], []
+        for plan, (version_id, table_record, table) in zip(parts, chosen_parts):
+            from docket.services.tables.entities import check_entity_plan
+            from docket.services.tables.question import _names, _header_text  # noqa: PLC0415 -- same module family
+
+            check_entity_plan(question, table, plan_filters(plan))
+            for f in plan_filters(plan):
+                for text in f.texts:
+                    if not _grounded(text, asked, asked_words, amounts, table, self._heading_min_run,
+                                     _column_values(table, f.column) if self._source_grounding else None, True):
+                        raise Refusal("plan_mismatch", f"the filter value {text!r} is not in the question",
+                                      ungrounded=[f.column, text, f.op])
+            names += _names(table_record, table)
+            headers.append(_header_text(plan, table))
+            filters += plan_filters(plan)
+        names_text = " | ".join(dict.fromkeys(fold(x) for _, r, t in chosen_parts for x in (
+            r["identity"]["file_name"], t.get("sheet") or "") if x))
+        context = " | ".join(fold(c) for v, _, t in chosen_parts for c in self._context(v, t, allowed))
+        numeric_constraints(question, names, " | ".join(headers), filters, names_text, context, relaxed=True)
+        part_tables = {c[2]["id"] for c in chosen_parts}
+        results, evidence = [], []
+        for plan, chosen in zip(parts, chosen_parts):
+            try:
+                check_only_table(plan, question, chosen, records, frozenset(name_hints),
+                                 captions=lambda v, t: self._context(v, t, allowed))
+            except Refusal as refusal:
+                rivals = {t["id"] for _, _, t in getattr(refusal, "rival_tables", [])}
+                if refusal.code != "ambiguous_table" or not rivals or not rivals <= part_tables:
+                    raise  # a rival that is not one of the other parts' own tables is a real ambiguity
+            result = self._engine.execute(plan, allowed, records=records, figures=True)
+            check_result(result, question, chosen[1], chosen[2], absence_guard=self._alternatives)
+            results.append(result)
+            evidence += result.evidence
+        combined = combine_module.combine_results(kind, question, results)
+        record.update(status="answered", **combined.to_record())
+        record["contract"] = contract.record_for(contract.COMPUTED, "executed by the table engine", numeric=True)
+        unique = list({e.chunk_id: e for e in evidence}.values())
+        return TableOutcome("answered", record, render_combined(combined), unique,
+                            document=", ".join(dict.fromkeys(r.table["document"] for r in results)))
 
     def run(
         self, question: str, allowed_version_ids: Iterable[str], retrieved_chunk_ids: list[str],
@@ -431,6 +513,10 @@ class TableQuery(_AlternativesMixin):
             record["plan_raw"] = raw[:_RAW_LIMIT]
             data = _json(raw)
             chosen = None
+            if self._combine and isinstance(data, dict) and data.get("operation") == "combine":
+                if entity_requested:
+                    raise Refusal("entity_unresolved", "the explicit entity request cannot be split across several tables")
+                return self._run_combine(question, data, candidates, records, allowed, name_hints, record)
             if isinstance(data, dict) and data.get("operation") != "none":
                 aliases = {f"T{n}": item for n, item in enumerate(candidates, 1)}
                 chosen = aliases.get(str(data.get("table")))
@@ -455,13 +541,22 @@ class TableQuery(_AlternativesMixin):
             if entity_requested and requested_entity(question, table) is None:
                 raise Refusal("entity_mismatch", "the selected table does not bind the explicit entity constraint")
             document = table_record["identity"]["file_name"]
+            if self._recovery:
+                plan, merged = merge_parent_filters(plan, table)
+                if merged:
+                    record.setdefault("normalized", []).extend(merged)
+                    record["plan"] = plan.model_dump()
             check_plan(plan, question, table_record, table, wide_superlatives=self._wide_superlatives,
                        context=self._context(chosen[0], table, allowed), heading_min_run=self._heading_min_run,
-                       source_grounding=self._source_grounding)
+                       source_grounding=self._source_grounding, relaxed=self._recovery)
             check_only_table(plan, question, chosen, records, frozenset(name_hints),
                              captions=lambda v, t: self._context(v, t, allowed))
             result = self._engine.execute(plan, allowed, records=records)
             check_result(result, question, table_record, table, absence_guard=self._alternatives)
+            if self._recovery:
+                derived = percent_note(result, question)
+                if derived:
+                    result.notes.append(derived)
             if self._alternatives:
                 note = undefined_abbreviation_note(plan, table, self._context(chosen[0], table, allowed))
                 if note:

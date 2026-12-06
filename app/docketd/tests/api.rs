@@ -57,6 +57,7 @@ fn base_config(dir: &Path, cmd: Vec<String>) -> Config {
         health_stale: Duration::from_millis(600),
         health_timeout: Duration::from_secs(2),
         evidence_timeout: Duration::from_secs(3),
+        import_stall: Duration::ZERO,
     }
 }
 
@@ -413,6 +414,13 @@ async fn worker_errors_and_bad_input_map_to_clean_http_errors() {
     assert_eq!((c, err_code(&b).as_str()), (400, "bad_request"));
     let p = d.post("not json", None).await;
     assert_eq!(p.status, 400);
+    // Follow-up history is bounded; a well-formed short history is accepted and ignored by the stub worker.
+    let many: Vec<String> = (0..13).map(|i| format!(r#"{{"question":"q{i}","answer":"a"}}"#)).collect();
+    let body = format!(r#"{{"question":"x","history":[{}]}}"#, many.join(","));
+    assert_eq!(d.post(&body, None).await.status, 400);
+    let ok = r#"{"question":"rpcerr","history":[{"question":"q","answer":"a"}]}"#;
+    assert_eq!(d.post(ok, None).await.status, 409);
+    assert_eq!(d.post(r#"{"question":"x","history":[{"question":"q"}]}"#, None).await.status, 400);
     let big = format!(r#"{{"question":"{}"}}"#, "a".repeat(100_000));
     assert_eq!(d.post(&big, None).await.status, 413);
     assert_eq!(d.get("/nope").await.0, 404);
@@ -3075,5 +3083,36 @@ async fn documents_search_text_and_id_lists_are_decoded_validated_and_forwarded(
         .join(",");
     let path: &'static str = Box::leak(format!("/v1/documents?ids={many}").into_boxed_str());
     assert_eq!(d.get(path).await.0, 400);
+    d.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn import_that_stops_reporting_is_ended_and_frees_the_slot() {
+    use docket_proto::import::{ImportFileState, ImportState};
+    let dir = tempfile::tempdir().unwrap();
+    let mut cfg = base_config(dir.path(), fake_cmd(dir.path(), &[]));
+    cfg.import_stall = Duration::from_millis(400);
+    cfg.import_cmd = import_script(
+        dir.path(),
+        r#"
+[ "$1" = "--recover-only" ] && exit 0
+echo '{"event":"validated","files":[{"name":"a.txt","status":"accepted"}]}'
+echo '{"event":"file","phase":"start","index":1,"total":1,"name":"a.txt"}'
+sleep 60 &
+wait
+"#,
+    );
+    let mut d = Daemon::start_cfg(dir, cfg).await;
+    let (code, body) = import_post(&d, "/v1/imports", r#"{"paths":["/tmp/a.txt"]}"#).await;
+    assert_eq!(code, 202);
+    let s = import_wait(&d, &import_id(&body)).await;
+    assert_eq!(s.state, ImportState::Failed);
+    let message = s.message.as_deref().unwrap_or("");
+    assert!(message.contains("stopped responding"), "{message}");
+    assert_eq!(s.files[0].state, ImportFileState::Cancelled);
+    assert_eq!(s.files[0].reason.as_deref(), Some("not_confirmed"));
+    // The slot is free again: a stalled import never blocks the next one.
+    let (again, _) = import_post(&d, "/v1/imports", r#"{"paths":["/tmp/b.txt"]}"#).await;
+    assert_eq!(again, 202);
     d.stop().await;
 }

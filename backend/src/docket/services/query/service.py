@@ -54,10 +54,12 @@ from docket.services.query.classifier import HeuristicQueryClassifier, QueryClas
 from docket.services.query.trust import AbstentionReason
 from docket.services.query.completeness import check_completeness, repair_instruction
 from docket.services.query.conversation import ConversationTurn, format_history_block, trim_history
+from docket.infra.parsing.pdf_marks import MARK_NOTE
 from docket.services.query.citations import (
     CITATION_TAG_PATTERN,
     build_context_block,
     MULTI_DOCUMENT_NOTE,
+    CROSSED_OUT_NOTE,
     SOURCE_CONFLICT_NOTE,
     absence_note,
     multi_document_note,
@@ -805,6 +807,7 @@ class QueryService:
                 has_structure=lambda v: structure_path(store, v, STRUCTURE_SCHEMA_VERSION).exists(),
                 has_tables=lambda v: bool((record(v) or {}).get("tables")),
                 spreadsheet_recovery=bool(getattr(self._settings, "spreadsheet_recovery_enabled", False)),
+                source_hints=bool(getattr(self._settings, "table_recovery", False)),
             )
             basis = tuple(getattr(seen[0], "basis", ()) or ()) if seen else ()
             if basis and plan.documents:
@@ -1095,6 +1098,8 @@ class QueryService:
                     typed_schema=bool(getattr(self._settings, "planner_typed_schema", False)),
                     source_grounding=bool(getattr(self._settings, "planner_source_grounding", False)),
                     alternatives=bool(getattr(self._settings, "table_alternatives", False)),
+                    recovery=bool(getattr(self._settings, "table_recovery", False)),
+                    combine=bool(getattr(self._settings, "table_combine", False)),
                 ).run(question, allowed, [r.chunk_id for r in ranked], named_ids, hints)
         except Exception:  # noqa: BLE001 -- this path must never fail a question
             logger.warning("table query failed; using the ordinary path", exc_info=True)
@@ -2359,6 +2364,7 @@ class QueryService:
         approximates the generator's, so the reserve doubles as the safety
         margin for that mismatch as well as room for the answer."""
         conflict_note = bool(getattr(self._settings, "answer_source_conflict_note", False))
+        marks_note = bool(getattr(self._settings, "pdf_format_marks", False))
         if history:
             head = f"Conversation so far:\n{format_history_block(history)}\n\n"
             system = SYSTEM_PROMPT_WITH_HISTORY
@@ -2375,6 +2381,7 @@ class QueryService:
                 f"{head}Context:\n{build_context_block(chunks)}\n\n{rows_note(chunks)}"
                 f"{MULTI_DOCUMENT_NOTE if self._multi_question else ''}"
                 f"{SOURCE_CONFLICT_NOTE if conflict_note and len({c.evidence_version_id for c in chunks}) > 1 else ''}"
+                f"{CROSSED_OUT_NOTE if marks_note and any(MARK_NOTE in c.text for c in chunks) else ''}"
                 f"Question: {question}\n\nAnswer:"
             )
 

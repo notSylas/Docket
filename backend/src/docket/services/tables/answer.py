@@ -146,3 +146,29 @@ def render_alternatives(kind: str, results: list) -> str:
     for number, (label, item) in enumerate(results, 1):
         lines += ["", f"{number}. {_clean(label)}", render(item)]
     return "\n".join(lines)
+
+
+_COMBINE_HEAD = {
+    "difference": "Two separate table calculations were combined by Docket (first minus second).",
+    "ratio": "Two separate table calculations were combined by Docket (first divided by second).",
+    "percent_of": "Two separate table calculations were combined by Docket (first as a percentage of second).",
+    "compare": "Two separate table calculations were compared by Docket.",
+    "report": "Separate table calculations, each over its own table; no combination is claimed.",
+}
+
+
+def render_combined(combined) -> str:
+    """Each part exactly as the engine reported it, then the one combined figure computed by code, with the
+    citations of every figure it rests on. A combination that could not be made says so and is not claimed."""
+    lines = [_COMBINE_HEAD.get(combined.kind, _COMBINE_HEAD["report"])]
+    labels: list[str] = []
+    for number, result in enumerate(combined.parts, 1):
+        lines.append(f"Part {number}:")
+        lines.append(render(result))
+        found = {e.chunk_id: e.citation_label for e in result.evidence}
+        labels += [found[c] for o in result.operands for c in o.chunk_ids if c in found]
+    cites = " ".join(dict.fromkeys(labels))
+    if combined.value is not None:
+        lines.append(f"Combined result ({combined.kind.replace('_', ' ')}): {combined.shown} ({combined.formula}). {cites}".rstrip())
+    lines += [f"Note: {_clean(n)}" for n in combined.notes]
+    return "\n".join(lines)

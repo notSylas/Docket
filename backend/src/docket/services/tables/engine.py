@@ -112,6 +112,7 @@ class _Context:
     chunks: dict  # chunk id -> StoredChunk
     pages: integrity.PageText | None = None
     problem: str | None = None  # what is known to be wrong with the table's structure
+    figures: bool = False  # a lookup reads each cell as a number with its unit (several tables combined by code)
 
     @property
     def is_pdf(self) -> bool:
@@ -367,7 +368,7 @@ class TableEngine:
 
     def execute(
         self, plan: Plan | dict | str, allowed_version_ids: Iterable[str], *,
-        records: dict[str, dict] | None = None,
+        records: dict[str, dict] | None = None, figures: bool = False,
     ) -> OperationResult:
         """Run ``plan`` within ``allowed_version_ids``; raises `Refusal`.
         ``records`` may pass what `records` returned for the same scope."""
@@ -392,7 +393,7 @@ class TableEngine:
             raise Refusal("unsupported", "calculations over tables in this file type are not supported")
         with self._session_factory() as session:
             chunks = {c.chunk_id: c for c in load_chunks(session, version_id)}
-        ctx = _Context(version_id, record, table, chunks)
+        ctx = _Context(version_id, record, table, chunks, figures=figures)
         problem = integrity.structure_problem(record, table)
         ctx.problem = problem
         if table["header_basis"] == "none" or (problem or "").startswith("most columns"):
@@ -651,7 +652,11 @@ class TableEngine:
         columns = [ctx.column(name) for name in plan.columns]
         keys = [ctx.column(f.column) for f in plan.filters]
         row, verification, notes = self._single_row(ctx, plan.filters, columns)
-        operands = [self._operand(ctx, "value", row, c, also=keys) for c in columns]
+        qualifiers = unit_columns(ctx.table, ctx.table["rows"]) if ctx.figures else []
+        operands = [
+            self._operand(ctx, "value", row, c, ctx.number(c, row, qualifiers) if ctx.figures else None, also=keys)
+            for c in columns
+        ]
         return self._result(
             ctx, plan, rows=[row], columns=[*keys, *columns], operands=operands,
             verification=verification, notes=notes,

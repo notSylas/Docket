@@ -23,6 +23,8 @@ Two deliberate choices:
 
 from __future__ import annotations
 
+import contextlib
+
 import importlib.resources as resources
 import sys
 from functools import cached_property
@@ -120,7 +122,31 @@ def ensure_schema(sqlite_path: Path) -> None:
     existing installs permanently on whatever schema they were created with
     unless someone ran `alembic upgrade head` by hand.
     """
-    command.upgrade(_alembic_config(sqlite_path), "head")
+    with _schema_lock(sqlite_path):
+        command.upgrade(_alembic_config(sqlite_path), "head")
+
+
+@contextlib.contextmanager
+def _schema_lock(sqlite_path: Path):
+    """One migration at a time per library, across processes.
+
+    The daemon's worker and the import subprocess both open a brand-new library at about the same moment; two
+    `alembic upgrade head` runs racing on an empty database can each try to add the same column and one crashes
+    ("duplicate column name"). An exclusive advisory lock on a file next to the database makes the second run wait
+    and then find the schema current. Where file locks are unavailable the migration runs unguarded, as before."""
+    try:
+        import fcntl
+    except ImportError:  # pragma: no cover - not POSIX
+        yield
+        return
+    path = Path(str(sqlite_path) + ".migrate.lock")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 class AppContext:

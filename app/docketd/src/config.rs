@@ -57,6 +57,10 @@ pub struct Config {
     /// case bounded by SQLite's 15 s busy timeout, not by this value. A read
     /// is refused as `busy` once a question holds the ask slot.
     pub evidence_timeout: Duration,
+    /// An import whose subprocess reports nothing for this long is stopped (its process group ended) and reported
+    /// failed, so a wedged import can never hold the one import slot forever. A file is reported when it starts and
+    /// when it ends; zero disables the watchdog. `DOCKET_IMPORT_STALL_MS`, default 20 minutes.
+    pub import_stall: Duration,
 }
 
 fn env_ms(name: &str, default: u64) -> Duration {
@@ -148,6 +152,7 @@ impl Config {
             ),
             health_timeout: env_ms("DOCKET_HEALTH_TIMEOUT_MS", 2_000),
             evidence_timeout,
+            import_stall: env_ms("DOCKET_IMPORT_STALL_MS", 1_200_000),
         })
     }
 }

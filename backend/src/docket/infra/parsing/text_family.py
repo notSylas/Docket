@@ -147,6 +147,17 @@ def csv_header_record(records: list[list[str]]) -> int:
     from docket.core.config import settings
     if not getattr(settings, "heading_recovery", False) or len(records) < 3:
         return 0
+    # Leading comment records ("# Title: ...", "# Units: ..."): the file's own comment marker says they are not data.
+    comments = 0
+    while comments < len(records) - 2 and sum(bool(v.strip()) for v in records[comments]) == 1 \
+            and records[comments][0].lstrip().startswith("#"):
+        comments += 1
+    if comments:
+        head, first = records[comments], records[comments + 1]
+        if len(head) >= 2 and all(v.strip() and not _NUMBERLIKE.fullmatch(v.strip()) for v in head) \
+                and len(first) == len(head) and any(_NUMBERLIKE.fullmatch(v.strip()) for v in first):
+            return comments + 1
+        return 0
     title, head, first = records[0], records[1], records[2]
     width = len(head)
     if sum(bool(v.strip()) for v in title) != 1 or width < 3 or len(title) > width:

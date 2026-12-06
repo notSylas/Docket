@@ -285,6 +285,10 @@ async fn sources(State(st): State<AppState>, Extension(rid): Extension<RequestId
     }
 }
 
+/// Follow-up context limits (the worker trims again to its own budget).
+const MAX_HISTORY_TURNS: usize = 12;
+const MAX_HISTORY_ANSWER_CHARS: usize = 20_000;
+
 fn parse_ask(body: &Bytes) -> Result<AskRequest, &'static str> {
     let req: AskRequest =
         serde_json::from_slice(body).map_err(|_| "body must be {\"question\": string}")?;
@@ -293,6 +297,14 @@ fn parse_ask(body: &Bytes) -> Result<AskRequest, &'static str> {
     }
     if req.question.chars().count() > MAX_QUESTION_CHARS {
         return Err("question is too long");
+    }
+    if req.history.len() > MAX_HISTORY_TURNS
+        || req.history.iter().any(|t| {
+            t.question.chars().count() > MAX_QUESTION_CHARS
+                || t.answer.chars().count() > MAX_HISTORY_ANSWER_CHARS
+        })
+    {
+        return Err("history is too long");
     }
     if let Some(sc) = &req.scope {
         if let Some(docs) = &sc.documents {
