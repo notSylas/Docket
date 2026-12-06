@@ -402,6 +402,8 @@ class Settings(BaseSettings):
     # Recovery: the planner may propose several single-table parts (two or three figures from different tables or
     # documents) combined by code with unit checks. Every part is validated and executed as an ordinary plan.
     table_combine: bool = False
+    # The planner's table view names each column's role (row names / figures) so row names are not used as columns.
+    table_source_bound: bool = False
 
     # EXPERIMENTAL, DEFAULT OFF (env DOCKET_COVERAGE_GUARD_ENABLED=true; only has an effect together with
     # `unified_engine_enabled`). E6.2 required-evidence coverage guard: when a question asks for known facts (term,

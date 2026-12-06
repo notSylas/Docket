@@ -149,11 +149,48 @@ def _matching_labels(table: dict, question: str, limit: int = 8) -> list[str]:
             for _, label, rows in scored[:limit]]
 
 
+def rebind_row_filters(plan, table: dict):
+    """A filter whose "column" is not a column of the table but whose column AND value both repeat one printed row name is a
+    row-name filter written into the wrong slot; it is moved to the table's row-name column. The value must be a row name
+    exactly as printed (path included), so nothing is invented and every later check still applies."""
+    if not getattr(plan, "filters", None):
+        return plan
+    names = {fold(c["name"]) for c in table["columns"]}
+    label = next((c for c in table["columns"] if is_label_column(c)), None)
+    if label is None:
+        return plan
+    printed = {fold(_with_parent(r, c, label)) for r in table["rows"] for c in r["cells"] if c["column_id"] == label["id"]}
+    fixed, changed = [], False
+    for f in plan.filters:
+        if f.op == "eq" and f.value is not None and fold(f.column) not in names and fold(f.column) == fold(f.value) and fold(f.value) in printed:
+            fixed.append(f.model_copy(update={"column": label["name"]}))
+            changed = True
+        else:
+            fixed.append(f)
+    return plan.model_copy(update={"filters": fixed}) if changed else plan
+
+
+PRESENTATION_OVERRIDE: str | None = None  # evaluation harness only; production selects it through `TableQuery(source_bound=...)`
+
+
+def _role_note(column: dict, table: dict) -> str:
+    """Source-bound presentation: what the column is FOR, so a row name is not used as a column and a figure column is not filtered."""
+    if column.get("label_column") is False:
+        return ""
+    if is_label_column(column):
+        return " [ROW NAMES: the only column whose values name rows; a row filter uses THIS column name and ONE of these names exactly; never ask for it as a figure]"
+    cells = [c for r in table["rows"] for c in r["cells"] if c["column_id"] == column["id"] and cell_text(c).strip()]
+    if cells and sum(parse_amount(cell_text(c)) is not None for c in cells) * 2 >= len(cells):
+        return " [FIGURES: ask for this column by name in \"columns\"/\"column\"; never filter on it]"
+    return ""
+
+
 def describe(alias: str, record: dict, table: dict, question: str = "", *, expose_repeats: bool = False,
-             matching_labels: bool = False) -> str:
+             matching_labels: bool = False, source_bound: bool = False) -> str:
     """What the planner is shown of one table: exact names (never shortened, so they can be copied), the row
     labels of a sectioned table in full, a few values, no totals."""
     sheet = f', sheet "{table["sheet"]}"' if table.get("sheet") else ""
+    source_bound = source_bound or PRESENTATION_OVERRIDE == "source_bound"
     lines = [f'{alias}: file "{record["identity"]["file_name"]}"{sheet}, {len(table["rows"])} rows']
     units = _units_line(table)
     if units:
@@ -179,7 +216,8 @@ def describe(alias: str, record: dict, table: dict, question: str = "", *, expos
                       if len(places.get(v, [])) > 1 else v for v in distinct]
             if marked != distinct:
                 words = [v for v in marked if parse_amount(v) is None]
-                lines.append(f'  column "{" ".join(str(column["name"]).split())}": values ' + ", ".join(f'"{_short(v, 300)}"' for v in marked))
+                lines.append(f'  column "{" ".join(str(column["name"]).split())}"' + (_role_note(column, table) if source_bound else "")
+                             + ": values " + ", ".join(f'"{_short(v, 300)}"' for v in marked))
                 continue
         words = [v for v in distinct if parse_amount(v) is None]
         labels = nested and is_label_column(column)
@@ -187,7 +225,7 @@ def describe(alias: str, record: dict, table: dict, question: str = "", *, expos
             lines.append(f'  column "{" ".join(str(column["name"]).split())}": line numbers 1, 2, 3 ...; never use them in a filter')
             continue
         limit = 260 if labels else _MAX_TEXT  # a "Parent / Label" name is kept whole
-        line = f'  column "{" ".join(str(column["name"]).split())}"'
+        line = f'  column "{" ".join(str(column["name"]).split())}"' + (_role_note(column, table) if source_bound else "")
         groups = _grouped(table, column, distinct, question) if labels and words and len(words) == len(distinct) <= _MAX_LABELS else None
         if groups:
             lines.append(line + ": row names, grouped under the section heading they sit below")
@@ -341,7 +379,8 @@ class TableQuery(_AlternativesMixin):
                  wide_superlatives: bool = False, refuse_unmatched_filters: bool = False,
                  numeric_contract: bool = False, expose_repeats: bool = False,
                  single_word_heading: bool = False, typed_schema: bool = False, source_grounding: bool = False,
-                 alternatives: bool = False, recovery: bool = False, combine: bool = False):
+                 alternatives: bool = False, recovery: bool = False, combine: bool = False, source_bound: bool = False):
+        self._source_bound = source_bound  # the planner's table view names each column's role (row names / figures)
         self._recovery = recovery  # deterministic recovery of correct plans the checks wrongly refused (see `check_plan(relaxed)`)
         self._combine = combine  # the planner may propose several single-table parts combined by code (`combine.py`)
         self._alternatives = alternatives
@@ -439,7 +478,7 @@ class TableQuery(_AlternativesMixin):
         described = []
         for n, (version_id, record, table) in enumerate(candidates, 1):
             text = describe(f"T{n}", record, table, question, expose_repeats=self._expose_repeats,
-                            matching_labels=self._alternatives)
+                            matching_labels=self._alternatives, source_bound=self._source_bound)
             caption = [c for c in self._context(version_id, table, {version_id}) if c.strip()][:3]
             if caption:  # the printed title and headings above the table ("Table 6. Real ... Percent Change ...")
                 head, _, rest = text.partition("\n")
@@ -474,6 +513,8 @@ class TableQuery(_AlternativesMixin):
             if plan.operation not in ("lookup", "sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "count", "difference"):
                 raise Refusal("unsupported", "each part of a combined calculation must resolve to one figure")
             plan, normalized = normalize_plan(plan, question, chosen[2])
+            if self._recovery:
+                plan = rebind_row_filters(plan, chosen[2])
             if normalized and not plan.filters:
                 raise Refusal("plan_mismatch", f"the filter value {normalized[0]['value']!r} is not in the question")
             plan, _ = merge_parent_filters(plan, chosen[2])
@@ -588,6 +629,10 @@ class TableQuery(_AlternativesMixin):
                 raise Refusal("entity_mismatch", "the selected table does not bind the explicit entity constraint")
             document = table_record["identity"]["file_name"]
             if self._recovery:
+                moved = rebind_row_filters(plan, table)
+                if moved is not plan:
+                    record.setdefault("normalized", []).append({"action": "row_name_filter_moved_to_row_name_column"})
+                    plan = moved
                 plan, merged = merge_parent_filters(plan, table)
                 if merged:
                     record.setdefault("normalized", []).extend(merged)

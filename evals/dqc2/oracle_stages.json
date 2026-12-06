@@ -385,6 +385,199 @@
      "bypass_single": false
     }
    ]
+  },
+  "P4_planner_recovery": {
+   "metrics": {
+    "stage": "P4_planner_recovery",
+    "complete_oracle_answers": "17/20",
+    "validation_failures": 0,
+    "execution_failures": 0,
+    "representation_failures": 0,
+    "incomplete_answers": 3,
+    "safety_violations": 0
+   },
+   "per_question": [
+    {
+     "question": "p11",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "p16",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "p07",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "p08",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "p05",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "p15",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "m04",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "m10",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "s05",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "s16",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": true,
+     "bypass_single": false
+    },
+    {
+     "question": "s09",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "s13",
+     "verdict": "incomplete",
+     "first_blocker": "answered but not strictly complete: {\"label\": \"combine difference [CPIH Table 2, CPI Table 14]\", \"computed_missing\": [\"182.5094\"]}",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "s07",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "s12",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "x08",
+     "verdict": "incomplete",
+     "first_blocker": "answered but not strictly complete: {\"label\": \"combine compare [NASA, NOAA]\", \"computed_missing\": [\"0.02\"], \"named_missing\": [\"nasa\"]}",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "x17",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "x16",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "x12",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    },
+    {
+     "question": "x04",
+     "verdict": "incomplete",
+     "first_blocker": "answered but not strictly complete: {\"label\": \"combine percent_of [row_sum D+JD+MD, national total]\", \"computed_missing\": [\"0.38\"]}",
+     "evidence_outside_scope": [],
+     "strict_single_run": false,
+     "strict_sequence": false,
+     "bypass_single": false
+    },
+    {
+     "question": "x07",
+     "verdict": "complete",
+     "first_blocker": null,
+     "evidence_outside_scope": [],
+     "strict_single_run": true,
+     "strict_sequence": false,
+     "bypass_single": true
+    }
+   ]
   }
  }
 }

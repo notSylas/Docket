@@ -1100,6 +1100,7 @@ class QueryService:
                     alternatives=bool(getattr(self._settings, "table_alternatives", False)),
                     recovery=bool(getattr(self._settings, "table_recovery", False)),
                     combine=bool(getattr(self._settings, "table_combine", False)),
+                    source_bound=bool(getattr(self._settings, "table_source_bound", False)),
                 ).run(question, allowed, [r.chunk_id for r in ranked], named_ids, hints)
             if outcome.status == "answered" and getattr(self._settings, "table_combine", False):
                 # mixed question: prose the table cannot hold is quoted from the passages retrieval already returned

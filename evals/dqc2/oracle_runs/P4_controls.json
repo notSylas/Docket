@@ -1,0 +1,116 @@
+{
+ "harness": "oracle_controls.py",
+ "model_calls": 0,
+ "controls": [
+  {
+   "id": "C1_entity_other_department",
+   "question": "x16",
+   "kind": "refused",
+   "controlled": "PASS",
+   "stage": "validation",
+   "blocker": "validation refused: plan_mismatch: the filter value 'Department of Labor' is not in the question",
+   "answered": false,
+   "answer_head": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Department of Labor' is not in the question). No figure is given."
+  },
+  {
+   "id": "C2_entity_absent",
+   "question": "x16",
+   "kind": "refused",
+   "controlled": "PASS",
+   "stage": "validation",
+   "blocker": "validation refused: plan_mismatch: the filter value 'Department of Wizardry' is not in the question",
+   "answered": false,
+   "answer_head": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Department of Wizardry' is not in the question). No figure is given."
+  },
+  {
+   "id": "C3_period_other_fiscal_year",
+   "question": "p07",
+   "kind": "refused",
+   "controlled": "PASS",
+   "stage": "validation",
+   "blocker": "validation refused: plan_mismatch: the filter value 'FY 2023 / September' is not in the question",
+   "answered": false,
+   "answer_head": "The table calculation in treasury_monthly_treasury_statement_fy2024_sep.pdf could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'FY 2023 / September' is not in the question). No figure is given."
+  },
+  {
+   "id": "C4_period_other_month",
+   "question": "p07",
+   "kind": "refused",
+   "controlled": "PASS",
+   "stage": "validation",
+   "blocker": "validation refused: plan_mismatch: the filter value 'FY 2024 / August' is not in the question",
+   "answered": false,
+   "answer_head": "The table calculation in treasury_monthly_treasury_statement_fy2024_sep.pdf could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'FY 2024 / August' is not in the question). No figure is given."
+  },
+  {
+   "id": "C5_period_ambiguous_label",
+   "question": "p07",
+   "kind": "refused",
+   "controlled": "PASS",
+   "stage": "execution",
+   "blocker": "engine refused: ambiguous_row: 2 rows have Period eq 'September', for example the table row on page 5 (row 13) and the table row on page 5 (row 27)",
+   "answered": false,
+   "answer_head": "Docket did not calculate this from the table in treasury_monthly_treasury_statement_fy2024_sep.pdf: 2 rows have Period eq 'September', for example the table row on page 5 (row 13) and the table row on page 5 (row 27). No figure is given rather than an unreliable one."
+  },
+  {
+   "id": "C6_cumulative_for_a_month",
+   "question": "p07",
+   "kind": "refused",
+   "controlled": "PASS",
+   "stage": "validation",
+   "blocker": "validation refused: plan_mismatch: the filter value 'FY 2024 / Year-to-Date' is not in the question",
+   "answered": false,
+   "answer_head": "The table calculation in treasury_monthly_treasury_statement_fy2024_sep.pdf could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'FY 2024 / Year-to-Date' is not in the question). No figure is given."
+  },
+  {
+   "id": "C7_measure_other_column",
+   "question": "p05",
+   "kind": "refused",
+   "controlled": "PASS",
+   "stage": "validation",
+   "blocker": "validation refused: plan_mismatch: the question mentions the period '2026', which the plan does not use",
+   "answered": false,
+   "answer_head": "The table calculation in fed_g17_industrial_production.pdf could not be completed: the operation proposed for this question did not match the question or the table (the question mentions the period '2026', which the plan does not use). No figure is given."
+  },
+  {
+   "id": "C8_invented_filter",
+   "question": "s07",
+   "kind": "refused",
+   "controlled": "PASS",
+   "stage": "validation",
+   "blocker": "validation refused: plan_mismatch: the filter value 'Physical sciences and earth sciences / R2: doctoral universities - high research activity' is not in the question",
+   "answered": false,
+   "answer_head": "The table calculation in nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Physical sciences and earth sciences / R2: doctoral universities - high research activity' is not in the question). No figure is given."
+  },
+  {
+   "id": "C9_year_span_other_year",
+   "question": "x04",
+   "kind": "refused",
+   "controlled": "PASS",
+   "stage": "validation",
+   "blocker": "validation refused: plan_mismatch: the filter value '20-21' is not in the question",
+   "answered": false,
+   "answer_head": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value '20-21' is not in the question). No figure is given."
+  },
+  {
+   "id": "C10_wrong_section_member",
+   "question": "s07",
+   "kind": "refused",
+   "controlled": "PASS",
+   "stage": "validation",
+   "blocker": "validation refused: plan_mismatch: the filter value 'Life sciences / Other universities' is not in the question",
+   "answered": false,
+   "answer_head": "The table calculation in nsf_ncses_doctorates_by_field_and_carnegie_2012_2022.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Life sciences / Other universities' is not in the question). No figure is given."
+  },
+  {
+   "id": "C11_stated_unit_against_none",
+   "question": "x12",
+   "kind": "no_combined_figure",
+   "controlled": "PASS",
+   "stage": "validation",
+   "blocker": "validation refused: plan_mismatch: the filter value '2016' is not in the question",
+   "answered": false,
+   "answer_head": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value '2016' is not in the question). No figure is given."
+  }
+ ]
+}

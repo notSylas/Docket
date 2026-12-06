@@ -160,7 +160,7 @@ def build_table_query(svc, gateway, recorder, tq_module):
         typed_schema=bool(getattr(s, "planner_typed_schema", False)),
         source_grounding=bool(getattr(s, "planner_source_grounding", False)),
         alternatives=bool(getattr(s, "table_alternatives", False)),
-        recovery=bool(getattr(s, "table_recovery", False)), combine=bool(getattr(s, "table_combine", False)))
+        recovery=bool(getattr(s, "table_recovery", False)), combine=bool(getattr(s, "table_combine", False)), source_bound=bool(getattr(s, "table_source_bound", False)))
     return tq, engine
 
 
