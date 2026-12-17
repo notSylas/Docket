@@ -1,0 +1,69 @@
+...F.F........                                                           [100%]
+=================================== FAILURES ===================================
+___________________ test_missing_measure_in_one_file_refuses ___________________
+tests/unit/ingestion/test_semantic_integration.py:66: in test_missing_measure_in_one_file_refuses
+    assert r.abstained and 'Cost' in r.answer and len(gw.calls)==1
+E   AssertionError: assert (False)
+E    +  where False = QueryResult(question='Report June Revenue (USD) and Cost (USD) in Revenue-2025.csv.', answer='Where Month is June:\n- ...0007661720001124195, 'compute': 0.03324337399999422}, latency_s=0.03519316600022648, doc_layer=None, completeness=None).abstained
+---------------------------- Captured stderr setup -----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 9432eff2dba5, evidence core schema
+INFO  [alembic.runtime.migration] Running upgrade 9432eff2dba5 -> b3f1c9a02d17, evidence_versions.file_path
+INFO  [alembic.runtime.migration] Running upgrade b3f1c9a02d17 -> 777be29455a6, fts_chunks porter stemming
+INFO  [alembic.runtime.migration] Running upgrade 777be29455a6 -> c84a9d115a40, Store detected formula page regions without promoting OCR equations to evidence.
+INFO  [alembic.runtime.migration] Running upgrade c84a9d115a40 -> d9149687aa25, Store per-chunk page provenance (page_start/page_end) without a re-chunk.
+INFO  [alembic.runtime.migration] Running upgrade d9149687aa25 -> f3a6b8c1d204, Store page-image content hashes on EvidenceVersion (visual retrieval CP2).
+INFO  [alembic.runtime.migration] Running upgrade f3a6b8c1d204 -> e9d307126406, Store unverified formula-region VLM transcriptions (Phase B checkpoint 1).
+INFO  [alembic.runtime.migration] Running upgrade e9d307126406 -> 0f0bcf448de1, evidence_versions.status (replaces is_current)
+INFO  [alembic.runtime.migration] Running upgrade 0f0bcf448de1 -> f9749e87a0e7, EvidenceUnit.unit_kind/locator_json, Chunk.provenance (sub-file granularity)
+INFO  [alembic.runtime.migration] Running upgrade f9749e87a0e7 -> c4753b731e9c, Source lifecycle fields + evidence_blob_references
+INFO  [alembic.runtime.migration] Running upgrade c4753b731e9c -> a7d2e4c18b5f, fts_chunks carries source_id and evidence_version_id
+INFO  [alembic.runtime.migration] Running upgrade a7d2e4c18b5f -> b8e1f3a45c92, Folder-first foundation: source names/rules, version failure reason and mtime
+INFO  [alembic.runtime.migration] Running upgrade b8e1f3a45c92 -> c9f2a4b56d03, Add durable per-file ingestion job results (no existing rows rewritten).
+INFO  [alembic.runtime.migration] Running upgrade c9f2a4b56d03 -> d1a7c3e58b14, Add read-only mail connector accounts (additive; no secrets stored).
+INFO  [alembic.runtime.migration] Running upgrade d1a7c3e58b14 -> e5b8d2f07a31, Add `fts_chunk_map` so FTS5 deletes and existence checks are O(log n).
+INFO  [alembic.runtime.migration] Running upgrade e5b8d2f07a31 -> f6c9e3a18b42, Document layer: `documents`, `document_fields` and a document-level FTS5 index.
+INFO  [alembic.runtime.migration] Running upgrade f6c9e3a18b42 -> f6c9e3a18d25, Tiered indexing: provisional chunks, replacement aliases, persisted work queue.
+INFO  [alembic.runtime.migration] Running upgrade f6c9e3a18d25 -> f6c9e3a18e36, Entity graph (KAG-lite): entities, document->entity edges, document->clause->chunk links.
+INFO  [alembic.runtime.migration] Running upgrade f6c9e3a18e36 -> f6c9e3a18f47, KAG graph provenance: chunk-relative spans and an evidence kind on graph edges.
+----------------------------- Captured stderr call -----------------------------
+[2026-12-17T13:29:19Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+__________ test_actual_chained_period_turns_revalidate_authorization ___________
+tests/unit/ingestion/test_semantic_integration.py:82: in test_actual_chained_period_turns_revalidate_authorization
+    SourcePurgeService(fx.env.session_factory,fx.store).purge_source(fx.env.source.id)
+src/docket/core/writer_lock.py:171: in guarded
+    return method(self, *args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/docket/services/sources/purge.py:98: in purge_source
+    raise SourceNotPurgeableError(source_id, source.status)
+E   docket.services.sources.purge.SourceNotPurgeableError: source src_275c9244cbc543a48c7863d72cc98200 is not HARD_DELETE_PENDING (status=active); refusing to purge
+---------------------------- Captured stderr setup -----------------------------
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 9432eff2dba5, evidence core schema
+INFO  [alembic.runtime.migration] Running upgrade 9432eff2dba5 -> b3f1c9a02d17, evidence_versions.file_path
+INFO  [alembic.runtime.migration] Running upgrade b3f1c9a02d17 -> 777be29455a6, fts_chunks porter stemming
+INFO  [alembic.runtime.migration] Running upgrade 777be29455a6 -> c84a9d115a40, Store detected formula page regions without promoting OCR equations to evidence.
+INFO  [alembic.runtime.migration] Running upgrade c84a9d115a40 -> d9149687aa25, Store per-chunk page provenance (page_start/page_end) without a re-chunk.
+INFO  [alembic.runtime.migration] Running upgrade d9149687aa25 -> f3a6b8c1d204, Store page-image content hashes on EvidenceVersion (visual retrieval CP2).
+INFO  [alembic.runtime.migration] Running upgrade f3a6b8c1d204 -> e9d307126406, Store unverified formula-region VLM transcriptions (Phase B checkpoint 1).
+INFO  [alembic.runtime.migration] Running upgrade e9d307126406 -> 0f0bcf448de1, evidence_versions.status (replaces is_current)
+INFO  [alembic.runtime.migration] Running upgrade 0f0bcf448de1 -> f9749e87a0e7, EvidenceUnit.unit_kind/locator_json, Chunk.provenance (sub-file granularity)
+INFO  [alembic.runtime.migration] Running upgrade f9749e87a0e7 -> c4753b731e9c, Source lifecycle fields + evidence_blob_references
+INFO  [alembic.runtime.migration] Running upgrade c4753b731e9c -> a7d2e4c18b5f, fts_chunks carries source_id and evidence_version_id
+INFO  [alembic.runtime.migration] Running upgrade a7d2e4c18b5f -> b8e1f3a45c92, Folder-first foundation: source names/rules, version failure reason and mtime
+INFO  [alembic.runtime.migration] Running upgrade b8e1f3a45c92 -> c9f2a4b56d03, Add durable per-file ingestion job results (no existing rows rewritten).
+INFO  [alembic.runtime.migration] Running upgrade c9f2a4b56d03 -> d1a7c3e58b14, Add read-only mail connector accounts (additive; no secrets stored).
+INFO  [alembic.runtime.migration] Running upgrade d1a7c3e58b14 -> e5b8d2f07a31, Add `fts_chunk_map` so FTS5 deletes and existence checks are O(log n).
+INFO  [alembic.runtime.migration] Running upgrade e5b8d2f07a31 -> f6c9e3a18b42, Document layer: `documents`, `document_fields` and a document-level FTS5 index.
+INFO  [alembic.runtime.migration] Running upgrade f6c9e3a18b42 -> f6c9e3a18d25, Tiered indexing: provisional chunks, replacement aliases, persisted work queue.
+INFO  [alembic.runtime.migration] Running upgrade f6c9e3a18d25 -> f6c9e3a18e36, Entity graph (KAG-lite): entities, document->entity edges, document->clause->chunk links.
+INFO  [alembic.runtime.migration] Running upgrade f6c9e3a18e36 -> f6c9e3a18f47, KAG graph provenance: chunk-relative spans and an evidence kind on graph edges.
+----------------------------- Captured stderr call -----------------------------
+[2026-12-17T13:29:20Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+[2026-12-17T13:29:20Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+=========================== short test summary info ============================
+FAILED tests/unit/ingestion/test_semantic_integration.py::test_missing_measure_in_one_file_refuses
+FAILED tests/unit/ingestion/test_semantic_integration.py::test_actual_chained_period_turns_revalidate_authorization
+2 failed, 12 passed in 6.21s

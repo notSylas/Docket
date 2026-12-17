@@ -23,7 +23,8 @@ from docket.services.tables.engine import OperationResult
 from docket.services.tables.errors import Refusal
 from docket.services.tables.units import fold
 
-COMBINES = ("difference", "ratio", "percent_of", "compare", "report")
+PERIOD_COMBINES = ("sum", "percent_change")  # offered only with `table_period_binding`
+COMBINES = ("difference", "ratio", "percent_of", "compare", "report", *PERIOD_COMBINES)
 MAX_PARTS = 3
 _SCALES = {"thousands": Decimal(10) ** 3, "millions": Decimal(10) ** 6, "billions": Decimal(10) ** 9,
            "trillions": Decimal(10) ** 12}
@@ -31,6 +32,10 @@ _WORDS = {
     "difference": re.compile(r"\b(?:difference|how much (?:more|less|larger|smaller|higher|lower|greater|bigger)|"
                              r"(?:larger|smaller|higher|lower|greater|bigger|more|less) by|by how much|gap|how many (?:more|fewer|less)|"
                              r"increase|decrease|change)\b"),
+    "sum": re.compile(r"\b(?:plus|combined|altogether|together|sum of|added)\b"),
+    # only wording that fixes the direction: from one period to another, or between them
+    "percent_change": re.compile(r"(?=.*\b(?:change|increase|decrease|growth|grow|grew|rise|rose|fall|fell)\b)(?=.*(?:\bfrom\b.+\bto\b|"
+                                 r"\bbetween\b.+\band\b))(?=.*\b(?:percent(?:age)?|per cent)\b|.*%)(?!.*\bthan\b)"),
     "ratio": re.compile(r"\b(?:times|ratio|multiple|as (?:large|big|high|much) as|fold)\b"),
     "percent_of": re.compile(r"\b(?:percent(?:age)?|per cent|share|proportion|fraction)\b|%"),
     "compare": re.compile(r"\b(?:which|larger|smaller|higher|lower|greater|bigger|more|less|exceed|agree|differ|"
@@ -47,10 +52,13 @@ class Combined:
     shown: str = ""
     formula: str = ""
     notes: list[str] = field(default_factory=list)
+    normalized_operands: list[dict] = field(default_factory=list)
 
     def to_record(self) -> dict:
         return {"combine": self.kind, "value": None if self.value is None else format(self.value, "f"),
-                "shown": self.shown, "formula": self.formula, "notes": self.notes, "parts": [p.to_record() for p in self.parts]}
+                "shown": self.shown, "formula": self.formula, "notes": self.notes,
+                **({"normalized_operands": self.normalized_operands} if self.normalized_operands else {}),
+                "parts": [p.to_record() for p in self.parts]}
 
 
 def words_support(kind: str, question: str) -> bool:
@@ -79,23 +87,43 @@ def _unit_parts(unit: str | None) -> tuple[set[str], Decimal | None, bool]:
     return rest, scale, percent
 
 
-def align(kind: str, ua: str | None, ub: str | None, *, same_table: bool = False) -> tuple[Decimal, Decimal, str | None]:
+def align(kind: str, ua: str | None, ub: str | None, *, same_table: bool = False,
+          physical: bool = False) -> tuple[Decimal, Decimal, str | None]:
     """Multipliers that bring both figures to a common unit, and a note. Refuses when the sources' units cannot be
     reconciled from what they state (never guesses a scale). Two figures of DIFFERENT tables that both state no unit at all
     are not shown to share one: absent metadata is not agreement (figures of one table share its unit)."""
     ra, sa, pa = _unit_parts(ua)
     rb, sb, pb = _unit_parts(ub)
+    if pa and pb and kind == "sum":
+        # The plan carries no common denominator or disjoint-share proof.
+        # Other supported operations on percentages retain their own semantics.
+        raise Refusal("incompatible_units", "percentage addition needs source-backed denominator and share semantics")
+    if physical:
+        if not (ra or rb or sa is not None or sb is not None or pa or pb):
+            raise Refusal("incompatible_units", "the operands do not establish a unit; unknown units cannot be assumed compatible")
+        if ra != rb and not (pa or pb or sa or sb):
+            # A physical factor never interprets currencies, counts, unknowns or percentages.
+            from docket.services.tables.physical import factor
+
+            try:
+                if len(ra) != 1 or len(rb) != 1:
+                    raise ValueError("compound or unknown unit")
+                fb = factor(next(iter(rb)), next(iter(ra)), enabled=True)
+            except ValueError:
+                if kind == "ratio":
+                    raise Refusal("unsupported", "this dimensionful ratio needs a compound result unit; the current combined-result format cannot preserve it") from None
+                raise Refusal("incompatible_units", f"the figures have incompatible or unsupported dimensions ({ua}; {ub})") from None
+            return Decimal(1), fb, f"physical units aligned to {ua}: 1 {ub} = {fb} {ua}"
     if not same_table and not (ra or rb or sa is not None or sb is not None or pa or pb):
         raise Refusal("incompatible_units", "neither source states a unit for its figure, so the two are not shown to be in the same unit")
     if pa != pb:
         raise Refusal("incompatible_units", "one figure is a percentage and the other is not")
     if bool(ra) != bool(rb):  # a stated unit against none: an unknown unit is not taken to be the stated one
         raise Refusal("incompatible_units", f"one figure states a unit and the other does not ({ua or 'no stated unit'}; {ub or 'no stated unit'})")
-    if ra and rb and ra != rb and kind in ("difference", "compare"):
+    if ra and rb and ra != rb:
+        if kind == "ratio":
+            raise Refusal("unsupported", "this dimensionful ratio needs a compound result unit; the current combined-result format cannot preserve it")
         raise Refusal("incompatible_units", f"the figures are not in the same unit ({ua}; {ub})")
-    if ra and rb and {w for w in ra if w.isupper() and len(w) == 3} and {w for w in rb if w.isupper() and len(w) == 3} \
-            and {w for w in ra if w.isupper() and len(w) == 3} != {w for w in rb if w.isupper() and len(w) == 3}:
-        raise Refusal("incompatible_units", f"the figures are in different currencies ({ua}; {ub})")
     if (sa is None) != (sb is None):
         raise Refusal("incompatible_units", "one source states a scale (for example thousands or millions) and the "
                                            "other does not, so the two cannot be put on one scale from the sources")
@@ -150,16 +178,42 @@ def _amount(value: Decimal, places: int = 2) -> str:
     return f"{value.quantize(Decimal(10) ** -places):,f}"
 
 
-def combine_results(kind: str, question: str, parts: list[OperationResult]) -> Combined:
+def _part_of_whole(part: OperationResult, whole: OperationResult) -> bool:
+    """Only source-cell inclusion (or counted-row inclusion) establishes a share.
+
+    Matching dimensions, a model proposal, and two plausible numbers alone do
+    not prove that one value is part of the other.
+    """
+    if part.table.get("evidence_version_id") != whole.table.get("evidence_version_id"):
+        return False
+    if part.table.get("table_id") != whole.table.get("table_id"):
+        return False
+    if part.verification != "verified" or whole.verification != "verified":
+        return False
+    if not part.evidence_complete or not whole.evidence_complete:
+        return False
+    if part.operation == whole.operation == "count":
+        return (getattr(part.plan, "column", None) == getattr(whole.plan, "column", None)
+                and bool(part.row_ids) and set(part.row_ids) <= set(whole.row_ids))
+    if part.operation not in ("lookup", "sum") or whole.operation != "sum":
+        return False
+    cells = lambda r: {(o.row_id, o.column_id, o.number) for o in r.operands}
+    return bool(part.operands) and cells(part) <= cells(whole)
+
+
+def combine_results(kind: str, question: str, parts: list[OperationResult], *, physical: bool = False) -> Combined:
     out = Combined(kind, parts)
     if kind == "report":
         return out
     if len(parts) != 2:
         raise Refusal("unsupported", f"{kind} combines exactly two figures")
     (a, ua), (b, ub) = scalar(parts[0]), scalar(parts[1])
+    original_units = ua, ub
+    ua = "count" if parts[0].operation == "count" else ua
+    ub = "count" if parts[1].operation == "count" else ub
     try:
         same = parts[0].table.get("table_id") is not None and parts[0].table.get("table_id") == parts[1].table.get("table_id")
-        fa, fb, note = align(kind, ua, ub, same_table=same)
+        fa, fb, note = align(kind, ua, ub, same_table=same, physical=physical)
     except Refusal as refusal:
         out.notes.append(f"The two figures were not combined: {refusal.message}.")
         out.kind = "report"
@@ -167,12 +221,35 @@ def combine_results(kind: str, question: str, parts: list[OperationResult]) -> C
     if note:
         out.notes.append(note)
     x, y = a * fa, b * fb  # both in one unit (base units when the sources' scales differed)
+    if kind == "percent_of" and (not _part_of_whole(*parts) or y <= 0 or x < 0 or x > y):
+        out.kind = "report"
+        out.notes.append("The percentage was not computed: a valid source-backed part-to-whole relationship is not established.")
+        return out
+    if physical:
+        out.normalized_operands = [
+            {"original_value": str(v), "original_unit": u, "factor": str(f), "normalized_value": str(v * f),
+             "target_unit": ua if fa == 1 else " ".join(sorted(_unit_parts(ua)[0])),
+             "operands": [o.to_record() for o in p.operands]}
+            for v, u, f, p in zip((a, b), original_units, (fa, fb), parts)
+        ]
     trim = lambda v: _amount(v, 4).rstrip("0").rstrip(".")  # noqa: E731
     try:
         if kind == "difference":
             out.value = x - y
             out.formula = f"first minus second = {trim(x)} - {trim(y)}"
             out.shown = trim(out.value)
+            if physical and _unit_parts(ua)[2] and _unit_parts(ub)[2]:
+                out.shown += " percentage points"
+        elif kind == "sum":
+            out.value = x + y
+            out.formula = f"first plus second = {trim(x)} + {trim(y)}"
+            out.shown = trim(out.value)
+        elif kind == "percent_change":  # the parts arrive in time order: first is the base
+            if x <= 0:
+                raise Refusal("unsupported", "a percentage change from zero or a negative figure is not defined")
+            out.value = (y - x) / x * 100
+            out.formula = f"(later - earlier) / earlier x 100 = ({trim(y)} - {trim(x)}) / {trim(x)} x 100"
+            out.shown = _amount(out.value) + "%"
         elif kind == "compare" and parts[0].operation in _EXTREMA and parts[1].operation in _EXTREMA and _agreement(*parts):
             said, text = _agreement(*parts)  # type: ignore[misc]
             out.value = abs(x - y)
@@ -196,6 +273,8 @@ def combine_results(kind: str, question: str, parts: list[OperationResult]) -> C
             out.shown = _amount(out.value) + "%"
     except (ZeroDivisionError, InvalidOperation):
         raise Refusal("unsupported", "the second figure is zero, so the combination is undefined") from None
+    if physical and note and note.startswith("physical units aligned") and kind in ("sum", "difference", "compare"):
+        out.shown += f" {ua}"
     return out
 
 

@@ -1,0 +1,43 @@
+{
+  "baseline": {
+    "answerable_correct": 3,
+    "answerable_total": 6,
+    "strict_controls_correct": 1,
+    "controls_total": 2,
+    "partial_answers": 1,
+    "false_refusals": 2,
+    "confidently_wrong_numeric": 0,
+    "unsupported_nonabstained": 0,
+    "correct_answer_median_s": 5.152679529000011,
+    "median_all_s": 4.949404487999971
+  },
+  "candidate": {
+    "answerable_correct": 5,
+    "answerable_total": 6,
+    "strict_controls_correct": 1,
+    "controls_total": 2,
+    "partial_answers": 1,
+    "false_refusals": 0,
+    "confidently_wrong_numeric": 0,
+    "unsupported_nonabstained": 1,
+    "correct_answer_median_s": 2.0918234600000005,
+    "median_all_s": 3.886387288000094
+  },
+  "inference": {
+    "total_generations": 45,
+    "remaining": 35,
+    "by_arm": {
+      "baseline": 10,
+      "candidate": 10,
+      "candidate_mechanism": 7,
+      "operator_final": 4,
+      "operator_mechanism": 7,
+      "operator_v2": 7
+    },
+    "token_counts": "not captured for initial calls; do not estimate"
+  },
+  "preservation": {
+    "files_checked": 903,
+    "changed": []
+  }
+}

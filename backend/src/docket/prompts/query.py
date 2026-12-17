@@ -326,6 +326,12 @@ if every part uses the same table. "Increase as a percentage of the earlier figu
 the "difference" operation and whose second part is the lookup of the earlier figure.
 """
 
+# the same note with the two kinds `table_period_binding` adds
+TABLE_PERIOD_COMBINE_NOTE = TABLE_COMBINE_NOTE.replace(
+    '"report" (just give each figure).',
+    '"report" (just give each figure), "sum" (first plus second: "A plus B"), "percent_change" (percentage change between '
+    "two periods, which may be rows of one table).")
+
 
 def table_plan_prompt(question: str, tables: list[str]) -> str:
     """`tables`: one description per candidate table."""

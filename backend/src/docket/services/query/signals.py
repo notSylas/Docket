@@ -260,7 +260,8 @@ def verbatim_name_span(question: str, file_name: str) -> tuple[int, int] | None:
 
 
 def extract_signals(
-    question: str, eligible_files: Sequence[EligibleFile], *, verbatim_names: bool = False
+    question: str, eligible_files: Sequence[EligibleFile], *, verbatim_names: bool = False,
+    exact_short_names: bool = False,
 ) -> QuerySignals:
     """All deterministic signals for `question` against the eligible files.
 
@@ -284,11 +285,11 @@ def extract_signals(
     def contained(a: tuple[int, int], b: tuple[int, int]) -> bool:
         return b[0] <= a[0] and a[1] <= b[1] and a != b
 
-    if not spans and verbatim_names:
+    if (not spans and verbatim_names) or exact_short_names:
         # E1b (M-B1, opt-in): the stem rules found nothing; accept the VERBATIM full file name with its
         # extension (commas, parentheses and trailing dots included) at non-alphanumeric boundaries.
         for key, name in display.items():
-            if len(_stem_tokens(Path(name).stem)) < MIN_STEM_TOKENS:
+            if len(_stem_tokens(Path(name).stem)) < MIN_STEM_TOKENS and not exact_short_names:
                 continue
             sp = verbatim_name_span(question, name)
             if sp is not None:
@@ -363,7 +364,7 @@ class NamedSources:
 
 
 def find_named_sources(
-    question: str, eligible_names: Sequence[str], ineligible_names: Sequence[str]
+    question: str, eligible_names: Sequence[str], ineligible_names: Sequence[str], *, exact_short_names: bool = False,
 ) -> NamedSources:
     """Every explicitly named file, classified. A name that any eligible version carries is available even when an
     older version of it is not (a re-ingested file); the longest name wins over a name contained in its span.
@@ -377,7 +378,7 @@ def find_named_sources(
     spans: dict[str, tuple[int, int]] = {}
     for key, name in (*elig.items(), *inel.items()):
         toks = _name_tokens(name)
-        if len(toks) < MIN_STEM_TOKENS or not all(t in ql for t in toks):
+        if (len(toks) < MIN_STEM_TOKENS and not exact_short_names) or not all(t in ql for t in toks):
             continue                                   # cheap prefilter (every stem token present) before any regex
         span = _explicit_matches(question, name) or verbatim_name_span(question, name)
         if span is not None:
@@ -394,16 +395,16 @@ def find_named_sources(
             continue
         if not looks_like_file_name(m.group(1)):
             continue
-        if len(_stem_tokens(Path(quoted).stem)) < MIN_STEM_TOKENS and not keep:
+        if len(_stem_tokens(Path(quoted).stem)) < MIN_STEM_TOKENS and not keep and not exact_short_names:
             continue
         if quoted not in unknown:
             unknown.append(quoted)
-    if keep:
+    if keep or exact_short_names:
         for m in _BARE_FILE_RE.finditer(question):
             bare = m.group(1).strip().lower()
             if bare in elig or bare in inel or bare in unknown or any(bare in k or k in bare for k in spans):
                 continue
-            if re.search(r"[-_0-9]", bare) and looks_like_file_name(m.group(1)):
+            if exact_short_names or (re.search(r"[-_0-9]", bare) and looks_like_file_name(m.group(1))):
                 unknown.append(bare)
     return NamedSources(
         available=tuple(sorted(k for k in keep if k in elig)),

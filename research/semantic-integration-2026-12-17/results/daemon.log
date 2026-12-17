@@ -1,0 +1,114 @@
+2026-12-17T13:32:42.455027Z  INFO docketd: listening socket=/tmp/dk-external-ovu7kd2d/integrated.sock
+2026-12-17T13:32:42.455214Z  INFO docketd::worker: worker launched starts=1 generation=1
+2026-12-17T13:32:42.953522Z  INFO docketd::http: request request_id=6b23e47a-000001 method=GET path=/v1/status status=200 ms=0
+2026-12-17T13:32:43.854198Z  INFO worker: [2026-12-17T13:32:43Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:32:45.645553Z  INFO docketd::tasks: task finished task="t-18f20dc9fcca15d0-1" state=Succeeded events=8
+2026-12-17T13:32:45.645602Z  INFO docketd::http: request request_id=6b23e47a-000002 method=POST path=/v1/ask status=200 ms=2691
+2026-12-17T13:32:45.667711Z  INFO worker: [2026-12-17T13:32:45Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:32:46.836955Z  INFO docketd::tasks: task finished task="t-18f20dc9fcca15d0-2" state=Succeeded events=8
+2026-12-17T13:32:46.837020Z  INFO docketd::http: request request_id=6b23e47a-000003 method=POST path=/v1/ask status=200 ms=1190
+2026-12-17T13:32:46.856381Z  INFO worker: [2026-12-17T13:32:46Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:32:48.565870Z  INFO docketd::tasks: task finished task="t-18f20dc9fcca15d0-3" state=Succeeded events=8
+2026-12-17T13:32:48.565931Z  INFO docketd::http: request request_id=6b23e47a-000004 method=POST path=/v1/ask status=200 ms=1728
+2026-12-17T13:32:48.585926Z  INFO worker: [2026-12-17T13:32:48Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:32:50.812751Z  INFO docketd::tasks: task finished task="t-18f20dc9fcca15d0-4" state=Succeeded events=8
+2026-12-17T13:32:50.812803Z  INFO docketd::http: request request_id=6b23e47a-000005 method=POST path=/v1/ask status=200 ms=2246
+2026-12-17T13:32:50.833640Z  INFO worker: [2026-12-17T13:32:50Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:32:53.152766Z  INFO docketd::tasks: task finished task="t-18f20dc9fcca15d0-5" state=Succeeded events=8
+2026-12-17T13:32:53.152830Z  INFO docketd::http: request request_id=6b23e47a-000006 method=POST path=/v1/ask status=200 ms=2339
+2026-12-17T13:32:53.154770Z  INFO docketd::tasks: task finished task="t-18f20dc9fcca15d0-6" state=Succeeded events=6
+2026-12-17T13:32:53.154792Z  INFO docketd::http: request request_id=6b23e47a-000007 method=POST path=/v1/ask status=200 ms=1
+2026-12-17T13:32:53.173183Z  INFO worker: [2026-12-17T13:32:53Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:32:53.406549Z  INFO docketd::tasks: task finished task="t-18f20dc9fcca15d0-7" state=Succeeded events=8
+2026-12-17T13:32:53.406584Z  INFO docketd::http: request request_id=6b23e47a-000008 method=POST path=/v1/ask status=200 ms=251
+2026-12-17T13:32:53.426975Z  INFO worker: [2026-12-17T13:32:53Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:32:55.860421Z  INFO docketd::tasks: task finished task="t-18f20dc9fcca15d0-8" state=Succeeded events=8
+2026-12-17T13:32:55.860509Z  INFO docketd::http: request request_id=6b23e47a-000009 method=POST path=/v1/ask status=200 ms=2453
+2026-12-17T13:32:55.880984Z  INFO worker: [2026-12-17T13:32:55Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:32:56.909421Z  INFO docketd::tasks: task finished task="t-18f20dc9fcca15d0-9" state=Succeeded events=8
+2026-12-17T13:32:56.909507Z  INFO docketd::http: request request_id=6b23e47a-00000a method=POST path=/v1/ask status=200 ms=1048
+2026-12-17T13:32:56.928425Z  INFO worker: [2026-12-17T13:32:56Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:32:57.894796Z  INFO docketd::tasks: task finished task="t-18f20dc9fcca15d0-10" state=Succeeded events=8
+2026-12-17T13:32:57.894838Z  INFO docketd::http: request request_id=6b23e47a-00000b method=POST path=/v1/ask status=200 ms=984
+2026-12-17T13:32:57.919592Z  INFO worker: [2026-12-17T13:32:57Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:32:58.882976Z  INFO docketd::tasks: task finished task="t-18f20dc9fcca15d0-11" state=Succeeded events=8
+2026-12-17T13:32:58.883022Z  INFO docketd::http: request request_id=6b23e47a-00000c method=POST path=/v1/ask status=200 ms=987
+2026-12-17T13:32:58.901724Z  INFO worker: [2026-12-17T13:32:58Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:32:59.081639Z  INFO docketd::tasks: task finished task="t-18f20dc9fcca15d0-12" state=Succeeded events=8
+2026-12-17T13:32:59.081669Z  INFO docketd::http: request request_id=6b23e47a-00000d method=POST path=/v1/ask status=200 ms=198
+2026-12-17T13:32:59.366081Z  INFO docketd: stopped
+2026-12-17T13:34:34.704087Z  INFO docketd: listening socket=/tmp/dk-external-ovu7kd2d/integrated.sock
+2026-12-17T13:34:34.704206Z  INFO docketd::worker: worker launched starts=1 generation=1
+2026-12-17T13:34:35.203187Z  INFO docketd::http: request request_id=6b23e4ea-000001 method=GET path=/v1/status status=200 ms=0
+2026-12-17T13:34:36.113679Z  INFO worker: [2026-12-17T13:34:36Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:34:44.743571Z  INFO docketd::tasks: task finished task="t-18f20de41f5b0c2b-1" state=Succeeded events=8
+2026-12-17T13:34:44.743621Z  INFO docketd::http: request request_id=6b23e4ea-000002 method=POST path=/v1/ask status=200 ms=9540
+2026-12-17T13:34:44.770973Z  INFO worker: [2026-12-17T13:34:44Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:35:01.301613Z  INFO docketd::tasks: task finished task="t-18f20de41f5b0c2b-2" state=Succeeded events=8
+2026-12-17T13:35:01.301663Z  INFO docketd::http: request request_id=6b23e4ea-000003 method=POST path=/v1/ask status=200 ms=16557
+2026-12-17T13:35:01.329157Z  INFO worker: [2026-12-17T13:35:01Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:35:13.178509Z  INFO docketd::tasks: task finished task="t-18f20de41f5b0c2b-3" state=Succeeded events=8
+2026-12-17T13:35:13.178570Z  INFO docketd::http: request request_id=6b23e4ea-000004 method=POST path=/v1/ask status=200 ms=11876
+2026-12-17T13:35:13.197063Z  INFO worker: [2026-12-17T13:35:13Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:35:14.162944Z  INFO docketd::tasks: task finished task="t-18f20de41f5b0c2b-4" state=Succeeded events=8
+2026-12-17T13:35:14.162993Z  INFO docketd::http: request request_id=6b23e4ea-000005 method=POST path=/v1/ask status=200 ms=983
+2026-12-17T13:35:14.184255Z  INFO worker: [2026-12-17T13:35:14Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:35:15.148076Z  INFO docketd::tasks: task finished task="t-18f20de41f5b0c2b-5" state=Succeeded events=8
+2026-12-17T13:35:15.148129Z  INFO docketd::http: request request_id=6b23e4ea-000006 method=POST path=/v1/ask status=200 ms=984
+2026-12-17T13:35:15.478705Z  INFO docketd: stopped
+2026-12-17T13:40:21.614280Z  INFO docketd: listening socket=/tmp/dk-sem-adapters-x5xs_sp3/integrated.sock
+2026-12-17T13:40:21.614472Z  INFO docketd::worker: worker launched starts=1 generation=1
+2026-12-17T13:40:22.113447Z  INFO docketd::http: request request_id=6b23e645-000001 method=GET path=/v1/status status=200 ms=0
+2026-12-17T13:40:23.089258Z  INFO worker: [2026-12-17T13:40:23Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:40:27.721392Z  INFO docketd::tasks: task finished task="t-18f20e34e4d0732d-1" state=Succeeded events=8
+2026-12-17T13:40:27.721441Z  INFO docketd::http: request request_id=6b23e645-000002 method=POST path=/v1/ask status=200 ms=5607
+2026-12-17T13:40:27.725120Z  INFO docketd::tasks: task finished task="t-18f20e34e4d0732d-2" state=Succeeded events=6
+2026-12-17T13:40:27.725146Z  INFO docketd::http: request request_id=6b23e645-000003 method=POST path=/v1/ask status=200 ms=3
+2026-12-17T13:40:27.981353Z  INFO docketd: stopped
+2026-12-17T13:43:51.242186Z  INFO docketd: listening socket=/tmp/dk-sem-adapters-x5xs_sp3/integrated.sock
+2026-12-17T13:43:51.242258Z  INFO docketd::worker: worker launched starts=1 generation=1
+2026-12-17T13:43:51.741421Z  INFO docketd::http: request request_id=6b23e717-000001 method=GET path=/v1/status status=200 ms=0
+2026-12-17T13:43:52.830923Z  INFO worker: [2026-12-17T13:43:52Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:43:58.131288Z  INFO docketd::tasks: task finished task="t-18f20e65b39c6e72-1" state=Succeeded events=8
+2026-12-17T13:43:58.131340Z  INFO docketd::http: request request_id=6b23e717-000002 method=POST path=/v1/ask status=200 ms=6389
+2026-12-17T13:43:58.156094Z  INFO worker: [2026-12-17T13:43:58Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:44:14.662318Z  INFO docketd::tasks: task finished task="t-18f20e65b39c6e72-2" state=Succeeded events=8
+2026-12-17T13:44:14.662385Z  INFO docketd::http: request request_id=6b23e717-000003 method=POST path=/v1/ask status=200 ms=16530
+2026-12-17T13:44:14.988628Z  INFO docketd: stopped
+2026-12-17T13:44:54.722517Z  INFO docketd: listening socket=/tmp/dk-external-ovu7kd2d/integrated.sock
+2026-12-17T13:44:54.722735Z  INFO docketd::worker: worker launched starts=1 generation=1
+2026-12-17T13:44:55.221412Z  INFO docketd::http: request request_id=6b23e756-000001 method=GET path=/v1/status status=200 ms=0
+2026-12-17T13:44:56.132616Z  INFO worker: [2026-12-17T13:44:56Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:44:58.782883Z  INFO docketd::tasks: task finished task="t-18f20e747b55698e-1" state=Succeeded events=8
+2026-12-17T13:44:58.782927Z  INFO docketd::http: request request_id=6b23e756-000002 method=POST path=/v1/ask status=200 ms=3561
+2026-12-17T13:44:58.802815Z  INFO worker: [2026-12-17T13:44:58Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:45:01.160735Z  INFO docketd::tasks: task finished task="t-18f20e747b55698e-2" state=Succeeded events=8
+2026-12-17T13:45:01.160783Z  INFO docketd::http: request request_id=6b23e756-000003 method=POST path=/v1/ask status=200 ms=2377
+2026-12-17T13:45:01.487257Z  INFO docketd: stopped
+2026-12-17T13:47:14.330184Z  INFO docketd: listening socket=/tmp/dk-external-ovu7kd2d/integrated.sock
+2026-12-17T13:47:14.330397Z  INFO docketd::worker: worker launched starts=1 generation=1
+2026-12-17T13:47:14.828924Z  INFO docketd::http: request request_id=6b23e7e2-000001 method=GET path=/v1/status status=200 ms=0
+2026-12-17T13:47:15.742522Z  INFO worker: [2026-12-17T13:47:15Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:47:17.051707Z  INFO docketd::tasks: task finished task="t-18f20e94fc9928b5-1" state=Succeeded events=8
+2026-12-17T13:47:17.051755Z  INFO docketd::http: request request_id=6b23e7e2-000002 method=POST path=/v1/ask status=200 ms=2222
+2026-12-17T13:47:17.072060Z  INFO worker: [2026-12-17T13:47:17Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:47:18.240011Z  INFO docketd::tasks: task finished task="t-18f20e94fc9928b5-2" state=Succeeded events=8
+2026-12-17T13:47:18.240058Z  INFO docketd::http: request request_id=6b23e7e2-000003 method=POST path=/v1/ask status=200 ms=1187
+2026-12-17T13:47:18.259757Z  INFO worker: [2026-12-17T13:47:18Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:47:19.968029Z  INFO docketd::tasks: task finished task="t-18f20e94fc9928b5-3" state=Succeeded events=8
+2026-12-17T13:47:19.968075Z  INFO docketd::http: request request_id=6b23e7e2-000004 method=POST path=/v1/ask status=200 ms=1727
+2026-12-17T13:47:19.987818Z  INFO worker: [2026-12-17T13:47:19Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:47:22.235810Z  INFO docketd::tasks: task finished task="t-18f20e94fc9928b5-4" state=Succeeded events=8
+2026-12-17T13:47:22.235856Z  INFO docketd::http: request request_id=6b23e7e2-000005 method=POST path=/v1/ask status=200 ms=2267
+2026-12-17T13:47:22.255181Z  INFO worker: [2026-12-17T13:47:22Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:47:24.572627Z  INFO docketd::tasks: task finished task="t-18f20e94fc9928b5-5" state=Succeeded events=8
+2026-12-17T13:47:24.572674Z  INFO docketd::http: request request_id=6b23e7e2-000006 method=POST path=/v1/ask status=200 ms=2336
+2026-12-17T13:47:24.574899Z  INFO docketd::tasks: task finished task="t-18f20e94fc9928b5-6" state=Succeeded events=6
+2026-12-17T13:47:24.574918Z  INFO docketd::http: request request_id=6b23e7e2-000007 method=POST path=/v1/ask status=200 ms=1
+2026-12-17T13:47:24.593983Z  INFO worker: [2026-12-17T13:47:24Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:47:24.825354Z  INFO docketd::tasks: task finished task="t-18f20e94fc9928b5-7" state=Succeeded events=8
+2026-12-17T13:47:24.825393Z  INFO docketd::http: request request_id=6b23e7e2-000008 method=POST path=/v1/ask status=200 ms=250
+2026-12-17T13:47:24.843013Z  INFO worker: [2026-12-17T13:47:24Z WARN  lance::dataset::scanner] Deprecation warning, this behavior will change in the future. This search specified output columns but did not include `_distance`.  Currently the `_distance` column will be included.  In the future it will not.  Call `disable_scoring_autoprojection` to adopt the future behavior and avoid this warning
+2026-12-17T13:47:27.277538Z  INFO docketd::tasks: task finished task="t-18f20e94fc9928b5-8" state=Succeeded events=8
+2026-12-17T13:47:27.277585Z  INFO docketd::http: request request_id=6b23e7e2-000009 method=POST path=/v1/ask status=200 ms=2451
+2026-12-17T13:47:27.578553Z  INFO docketd: stopped

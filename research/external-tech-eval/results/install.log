@@ -1,0 +1,37 @@
+WARNING: The directory '/home/pc/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+Looking in links: research/external-tech-eval/wheels
+Processing ./research/external-tech-eval/wheels/datedelta-1.4-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 1))
+Processing ./research/external-tech-eval/wheels/duckdb-2.0.1-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (from -r research/external-tech-eval/requirements.lock (line 2))
+Processing ./research/external-tech-eval/wheels/emoji-2.16.0-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 3))
+Processing ./research/external-tech-eval/wheels/flexcache-0.3-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 4))
+Processing ./research/external-tech-eval/wheels/flexparser-0.4-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 5))
+Processing ./research/external-tech-eval/wheels/hypothesis-6.177.1-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (from -r research/external-tech-eval/requirements.lock (line 6))
+Processing ./research/external-tech-eval/wheels/iniconfig-2.3.1-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 7))
+Processing ./research/external-tech-eval/wheels/multipledispatch-1.0.0-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 8))
+Processing ./research/external-tech-eval/wheels/packaging-26.4-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 9))
+Processing ./research/external-tech-eval/wheels/pint-0.26.2-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 10))
+Processing ./research/external-tech-eval/wheels/platformdirs-4.15.1-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 11))
+Processing ./research/external-tech-eval/wheels/pluggy-1.7.0-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 12))
+Processing ./research/external-tech-eval/wheels/pygments-2.21.0-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 13))
+Processing ./research/external-tech-eval/wheels/pytest-9.2.0-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 14))
+Processing ./research/external-tech-eval/wheels/recognizers_text-1.0.2a2-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 15))
+Processing ./research/external-tech-eval/wheels/recognizers_text_date_time-1.0.2a2-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 16))
+Processing ./research/external-tech-eval/wheels/recognizers_text_number-1.0.2a2-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 17))
+Processing ./research/external-tech-eval/wheels/recognizers_text_number_with_unit-1.0.2a2-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 18))
+Processing ./research/external-tech-eval/wheels/regex-2026.12.10-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (from -r research/external-tech-eval/requirements.lock (line 19))
+Processing ./research/external-tech-eval/wheels/sortedcontainers-2.4.0-py2.py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 20))
+Processing ./research/external-tech-eval/wheels/typing_extensions-4.16.0-py3-none-any.whl (from -r research/external-tech-eval/requirements.lock (line 21))
+Installing collected packages: sortedcontainers, multipledispatch, typing_extensions, regex, Pygments, pluggy, platformdirs, packaging, iniconfig, hypothesis, emoji, duckdb, datedelta, recognizers-text, pytest, flexparser, flexcache, recognizers-text-number, Pint, recognizers-text-number-with-unit, recognizers-text-date-time
+  Attempting uninstall: Pygments
+    Found existing installation: Pygments 2.17.2
+    Not uninstalling pygments at /usr/lib/python3/dist-packages, outside environment /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/external-tech-eval/.venv
+    Can't uninstall 'Pygments'. No files were found to uninstall.
+  Attempting uninstall: platformdirs
+    Found existing installation: platformdirs 4.2.0
+    Not uninstalling platformdirs at /usr/lib/python3/dist-packages, outside environment /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/external-tech-eval/.venv
+    Can't uninstall 'platformdirs'. No files were found to uninstall.
+  Attempting uninstall: packaging
+    Found existing installation: packaging 24.0
+    Not uninstalling packaging at /usr/lib/python3/dist-packages, outside environment /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/external-tech-eval/.venv
+    Can't uninstall 'packaging'. No files were found to uninstall.
+Successfully installed Pint-0.26.2 Pygments-2.21.0 datedelta-1.4 duckdb-2.0.1 emoji-2.16.0 flexcache-0.3 flexparser-0.4 hypothesis-6.177.1 iniconfig-2.3.1 multipledispatch-1.0.0 packaging-26.4 platformdirs-4.15.1 pluggy-1.7.0 pytest-9.2.0 recognizers-text-1.0.2a2 recognizers-text-date-time-1.0.2a2 recognizers-text-number-1.0.2a2 recognizers-text-number-with-unit-1.0.2a2 regex-2026.12.10 sortedcontainers-2.4.0 typing_extensions-4.16.0

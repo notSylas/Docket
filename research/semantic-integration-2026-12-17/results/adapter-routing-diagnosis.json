@@ -1,0 +1,37 @@
+[
+  {
+    "question": "What is the difference between June Mass in MassA.csv and June Mass in MassB.csv?",
+    "signals": "QuerySignals(scope_version_ids=[], scope_files=[], has_period=False, number_forms=[], named_gap=False, named_groups=(), named_scope=(), named_variants=())",
+    "route": {
+      "route": "identity",
+      "reason": "identity unknown: refused rather than answered from other documents"
+    },
+    "documents": []
+  },
+  {
+    "question": "Compare \"MassA.csv\" and \"MassB.csv\" for June.",
+    "signals": "QuerySignals(scope_version_ids=[], scope_files=[], has_period=False, number_forms=[], named_gap=False, named_groups=(), named_scope=(), named_variants=())",
+    "route": {
+      "route": "table",
+      "reason": "table operation over in-scope tabular evidence",
+      "name_hints": [
+        "ev_b0976441ab9246ad97ec4c3b3df4c4e8",
+        "ev_ed2121a5b25b4599a13fa6c8a4221763"
+      ]
+    },
+    "documents": []
+  },
+  {
+    "question": "What is the difference between June Mass (kg) from MassA.csv and June Mass (g) from MassB.csv?",
+    "signals": "QuerySignals(scope_version_ids=[], scope_files=[], has_period=False, number_forms=[], named_gap=False, named_groups=(), named_scope=(), named_variants=())",
+    "route": {
+      "route": "table",
+      "reason": "table operation over in-scope tabular evidence",
+      "name_hints": [
+        "ev_b0976441ab9246ad97ec4c3b3df4c4e8",
+        "ev_ed2121a5b25b4599a13fa6c8a4221763"
+      ]
+    },
+    "documents": []
+  }
+]

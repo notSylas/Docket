@@ -1,0 +1,438 @@
+[
+  {
+    "name": "datedelta",
+    "version": "1.4",
+    "license": "BSD-3-Clause",
+    "classifiers": [
+      "License :: OSI Approved :: BSD License"
+    ],
+    "requires": [],
+    "license_files": [
+      "datedelta-1.4.dist-info/LICENSE"
+    ],
+    "sha256": "9f7a8a2bd80d29d6cfe1036990979ea404c8e1ddbc5a73cff74d283186d12b4d",
+    "bytes": 6426
+  },
+  {
+    "name": "duckdb",
+    "version": "2.0.1",
+    "license": null,
+    "classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "requires": [
+      "ipython; extra == \"all\"",
+      "fsspec; extra == \"all\"",
+      "numpy; extra == \"all\"",
+      "pandas; extra == \"all\"",
+      "pyarrow; extra == \"all\"",
+      "adbc-driver-manager; extra == \"all\""
+    ],
+    "license_files": [
+      "duckdb/experimental/spark/LICENSE",
+      "duckdb-2.0.1.dist-info/licenses/",
+      "duckdb-2.0.1.dist-info/licenses/LICENSE"
+    ],
+    "sha256": "39ffeb136abed770a496e5592a464f18a07b1543e7ddb1ff6453215e179f1647",
+    "bytes": 24944619
+  },
+  {
+    "name": "emoji",
+    "version": "2.16.0",
+    "license": null,
+    "classifiers": [
+      "License :: OSI Approved :: BSD License"
+    ],
+    "requires": [
+      "pytest>=7.4.4; extra == \"dev\"",
+      "coverage; extra == \"dev\""
+    ],
+    "license_files": [
+      "emoji-2.16.0.dist-info/licenses/LICENSE.txt"
+    ],
+    "sha256": "c4230d80640def9071599ff56b1b5950fe13a2a94c0da98c5deab12431b24330",
+    "bytes": 610912
+  },
+  {
+    "name": "flexcache",
+    "version": "0.3",
+    "license": "BSD",
+    "classifiers": [
+      "License :: OSI Approved :: BSD License"
+    ],
+    "requires": [
+      "typing-extensions",
+      "pytest ; extra == 'test'",
+      "pytest-mpl ; extra == 'test'",
+      "pytest-cov ; extra == 'test'",
+      "pytest-subtests ; extra == 'test'"
+    ],
+    "license_files": [
+      "flexcache-0.3.dist-info/LICENSE"
+    ],
+    "sha256": "d43c9fea82336af6e0115e308d9d33a185390b8346a017564611f1466dcd2e32",
+    "bytes": 13263
+  },
+  {
+    "name": "flexparser",
+    "version": "0.4",
+    "license": "BSD-3-Clause",
+    "classifiers": [
+      "License :: OSI Approved :: BSD License"
+    ],
+    "requires": [
+      "typing-extensions",
+      "pytest; extra == \"test\"",
+      "pytest-mpl; extra == \"test\"",
+      "pytest-cov; extra == \"test\"",
+      "pytest-subtests; extra == \"test\""
+    ],
+    "license_files": [
+      "flexparser-0.4.dist-info/LICENSE"
+    ],
+    "sha256": "3738b456192dcb3e15620f324c447721023c0293f6af9955b481e91d00179846",
+    "bytes": 27625
+  },
+  {
+    "name": "hypothesis",
+    "version": "6.177.1",
+    "license": "MPL-2.0",
+    "classifiers": [],
+    "requires": [
+      "sortedcontainers>=2.1.0,<3.0.0",
+      "hypothesis[cli,codemods,crosshair,dateutil,django,dpcontracts,fuzz,ghostwriter,lark,numpy,pandas,pytest,pytz,redis,watchdog,zoneinfo] ; extra == 'all'",
+      "click>=7.0 ; extra == 'cli'",
+      "black>=20.8b0 ; extra == 'cli'",
+      "rich>=9.0.0 ; extra == 'cli'",
+      "libcst>=0.3.16 ; extra == 'codemods'",
+      "hypothesis-crosshair>=0.0.33 ; extra == 'crosshair'",
+      "crosshair-tool>=0.0.116 ; extra == 'crosshair'",
+      "python-dateutil>=1.4 ; extra == 'dateutil'",
+      "django>=5.2 ; extra == 'django'",
+      "hypothesis[zoneinfo] ; extra == 'django'",
+      "dpcontracts>=0.4 ; extra == 'dpcontracts'",
+      "black>=23.3.0 ; extra == 'fuzz'",
+      "click>=7.0 ; extra == 'fuzz'",
+      "hypercorn>=0.14.0 ; extra == 'fuzz'",
+      "libcst>=1.0.0 ; extra == 'fuzz'",
+      "psutil>=3.0.0 ; extra == 'fuzz'",
+      "pytest>=7.0.0 ; extra == 'fuzz'",
+      "rich>=9.0.0 ; extra == 'fuzz'",
+      "starlette>=0.16.0 ; extra == 'fuzz'",
+      "trio>=0.22.1 ; extra == 'fuzz'",
+      "watchdog>=4.0.0 ; extra == 'fuzz'",
+      "black>=20.8b0 ; extra == 'ghostwriter'",
+      "lark>=0.10.1 ; extra == 'lark'",
+      "numpy>=1.23.2 ; extra == 'numpy'",
+      "pandas>=1.5 ; extra == 'pandas'",
+      "pytest>=4.6 ; extra == 'pytest'",
+      "pytz>=2014.1 ; extra == 'pytz'",
+      "redis>=3.0.0 ; extra == 'redis'",
+      "watchdog>=4.0.0 ; extra == 'watchdog'",
+      "tzdata>=2026.6 ; (sys_platform == 'emscripten' and extra == 'zoneinfo') or (sys_platform == 'win32' and extra == 'zoneinfo')"
+    ],
+    "license_files": [
+      "hypothesis/extra/hypofuzz/frontend/dist/THIRD_PARTY_LICENSES.txt",
+      "hypothesis-6.177.1.dist-info/licenses/LICENSE.txt"
+    ],
+    "sha256": "d25b7b5b76616e412fa0b42c969baae84689893f16b1960c198b91c1a90150eb",
+    "bytes": 1511934
+  },
+  {
+    "name": "iniconfig",
+    "version": "2.3.1",
+    "license": "MIT",
+    "classifiers": [],
+    "requires": [],
+    "license_files": [
+      "iniconfig-2.3.1.dist-info/licenses/LICENSE"
+    ],
+    "sha256": "9121e2c1fdb355232495be3194c8dfe87ccc2d5dee45947b78e68f499790d7a7",
+    "bytes": 7552
+  },
+  {
+    "name": "multipledispatch",
+    "version": "1.0.0",
+    "license": "BSD",
+    "classifiers": [],
+    "requires": [],
+    "license_files": [
+      "multipledispatch-1.0.0.dist-info/LICENSE.txt"
+    ],
+    "sha256": "0c53cd8b077546da4e48869f49b13164bebafd0c2a5afceb6bb6a316e7fb46e4",
+    "bytes": 12818
+  },
+  {
+    "name": "packaging",
+    "version": "26.4",
+    "license": "Apache-2.0 OR BSD-2-Clause",
+    "classifiers": [],
+    "requires": [],
+    "license_files": [
+      "packaging/licenses/__init__.py",
+      "packaging/licenses/_spdx.py",
+      "packaging-26.4.dist-info/licenses/LICENSE",
+      "packaging-26.4.dist-info/licenses/LICENSE.APACHE",
+      "packaging-26.4.dist-info/licenses/LICENSE.BSD"
+    ],
+    "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+    "bytes": 140049
+  },
+  {
+    "name": "Pint",
+    "version": "0.26.2",
+    "license": "BSD-3-Clause",
+    "classifiers": [],
+    "requires": [
+      "flexcache>=0.3",
+      "flexparser>=0.4",
+      "platformdirs>=2.1.0",
+      "typing-extensions>=4.0.0",
+      "babel; extra == 'all'",
+      "dask<2025.3.0; extra == 'all'",
+      "matplotlib; extra == 'all'",
+      "numpy>=2.0.0; extra == 'all'",
+      "optype[numpy]; extra == 'all'",
+      "pint-pandas>=0.3; extra == 'all'",
+      "scipy; extra == 'all'",
+      "uncertainties>=3.1.6; extra == 'all'",
+      "xarray; extra == 'all'",
+      "babel; extra == 'babel'",
+      "pytest; extra == 'codspeed'",
+      "pytest-benchmark; extra == 'codspeed'",
+      "pytest-codspeed; extra == 'codspeed'",
+      "pytest-cov; extra == 'codspeed'",
+      "pytest-mpl; extra == 'codspeed'",
+      "pytest-subtests; extra == 'codspeed'",
+      "dask<2025.3.0; extra == 'dask'",
+      "babel; extra == 'docs'",
+      "commonmark==0.8.1; extra == 'docs'",
+      "currencyconverter; extra == 'docs'",
+      "dask[complete]<2025.3.0; extra == 'docs'",
+      "docutils; extra == 'docs'",
+      "graphviz; extra == 'docs'",
+      "ipykernel; extra == 'docs'",
+      "ipython<=8.12; extra == 'docs'",
+      "jupyter-client; extra == 'docs'",
+      "jupyterlite-pyodide-kernel>=0.4; extra == 'docs'",
+      "jupyterlite-sphinx>=0.20; extra == 'docs'",
+      "matplotlib; extra == 'docs'",
+      "nbsphinx; extra == 'docs'",
+      "numba>=0.59; extra == 'docs'",
+      "numpy<2.5; extra == 'docs'",
+      "optype[numpy]; extra == 'docs'",
+      "pooch; extra == 'docs'",
+      "pygments>=2.4; extra == 'docs'",
+      "recommonmark==0.5.0; extra == 'docs'",
+      "sciform; extra == 'docs'",
+      "scipy; extra == 'docs'",
+      "serialize; extra == 'docs'",
+      "sparse; extra == 'docs'",
+      "sphinx-book-theme>=1.1.0; extra == 'docs'",
+      "sphinx-copybutton; extra == 'docs'",
+      "sphinx-design; extra == 'docs'",
+      "sphinx<8.2,>=6; extra == 'docs'",
+      "xarray; extra == 'docs'",
+      "matplotlib; extra == 'matplotlib'",
+      "numpy>=2.0.0; extra == 'numpy'",
+      "optype[numpy]; extra == 'optype'",
+      "pint-pandas>=0.3; extra == 'pandas'",
+      "scipy; extra == 'scipy'",
+      "pytest; extra == 'test'",
+      "pytest-benchmark; extra == 'test'",
+      "pytest-cov; extra == 'test'",
+      "pytest-subtests; extra == 'test'",
+      "pytest; extra == 'test-all'",
+      "pytest-benchmark; extra == 'test-all'",
+      "pytest-cov; extra == 'test-all'",
+      "pytest-mpl; extra == 'test-all'",
+      "pytest-subtests; extra == 'test-all'",
+      "pytest-mpl; extra == 'test-mpl'",
+      "uncertainties>=3.1.6; extra == 'uncertainties'",
+      "xarray; extra == 'xarray'"
+    ],
+    "license_files": [
+      "pint-0.26.2.dist-info/licenses/AUTHORS",
+      "pint-0.26.2.dist-info/licenses/LICENSE"
+    ],
+    "sha256": "c94124cdb19baa1a84bb65c8bb9a620a9636b9b9cd80f32f30ad7ff795ea2eb8",
+    "bytes": 351853
+  },
+  {
+    "name": "platformdirs",
+    "version": "4.15.1",
+    "license": "MIT",
+    "classifiers": [],
+    "requires": [],
+    "license_files": [
+      "platformdirs-4.15.1.dist-info/licenses/LICENSE"
+    ],
+    "sha256": "0240841bd188c9faa801d410c660650f3996f9e88c630ac94a3e7d9649f0b630",
+    "bytes": 95574
+  },
+  {
+    "name": "pluggy",
+    "version": "1.7.0",
+    "license": "MIT",
+    "classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "requires": [],
+    "license_files": [
+      "pluggy-1.7.0.dist-info/licenses/LICENSE"
+    ],
+    "sha256": "7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec",
+    "bytes": 27082
+  },
+  {
+    "name": "Pygments",
+    "version": "2.21.0",
+    "license": "BSD-2-Clause",
+    "classifiers": [],
+    "requires": [
+      "colorama>=0.4.6; extra == 'windows-terminal'"
+    ],
+    "license_files": [
+      "pygments-2.21.0.dist-info/licenses/AUTHORS",
+      "pygments-2.21.0.dist-info/licenses/LICENSE"
+    ],
+    "sha256": "2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9",
+    "bytes": 1250147
+  },
+  {
+    "name": "pytest",
+    "version": "9.2.0",
+    "license": "MIT",
+    "classifiers": [],
+    "requires": [
+      "colorama>=0.4; sys_platform == \"win32\"",
+      "exceptiongroup>=1; python_version < \"3.11\"",
+      "iniconfig>=2",
+      "packaging>=24",
+      "pluggy<2,>=1.6",
+      "pygments>=2.15",
+      "tomli>=2; python_version < \"3.11\"",
+      "argcomplete; extra == \"dev\"",
+      "asynctest; python_version < \"3.11\" and extra == \"dev\"",
+      "attrs>=23.1; extra == \"dev\"",
+      "coverage>=7.5; extra == \"dev\"",
+      "hypothesis>=6.75; extra == \"dev\"",
+      "mock; extra == \"dev\"",
+      "numpy>=1.26; extra == \"dev\"",
+      "pexpect>=4.9; extra == \"dev\"",
+      "pytest-xdist>=3.5; extra == \"dev\"",
+      "pyyaml; extra == \"dev\"",
+      "requests; extra == \"dev\"",
+      "setuptools; extra == \"dev\"",
+      "xmlschema; extra == \"dev\""
+    ],
+    "license_files": [
+      "pytest-9.2.0.dist-info/licenses/LICENSE"
+    ],
+    "sha256": "07acdcf88ec174f907dc01af70bf52d49b014bbab03faeeade31c96b18c2e588",
+    "bytes": 411776
+  },
+  {
+    "name": "recognizers-text",
+    "version": "1.0.2a2",
+    "license": "MIT",
+    "classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "requires": [
+      "emoji",
+      "multipledispatch"
+    ],
+    "license_files": [],
+    "sha256": "0679d60e952fa3c55b1d459da8f7881425900b0aad29fdfd9291d053168f86af",
+    "bytes": 14514
+  },
+  {
+    "name": "recognizers-text-date-time",
+    "version": "1.0.2a2",
+    "license": "MIT",
+    "classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "requires": [
+      "recognizers-text (>=1.0.2.a2)",
+      "recognizers-text-number (>=1.0.2.a2)",
+      "recognizers-text-number-with-unit (>=1.0.2.a2)",
+      "regex",
+      "datedelta"
+    ],
+    "license_files": [],
+    "sha256": "701819711f4c23c33f5748fc2135c0e65dc2ad27356b20479cccb1d49da9f627",
+    "bytes": 248534
+  },
+  {
+    "name": "recognizers-text-number",
+    "version": "1.0.2a2",
+    "license": "MIT",
+    "classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "requires": [
+      "recognizers-text (>=1.0.2.a2)",
+      "regex"
+    ],
+    "license_files": [],
+    "sha256": "b6b098dee2333362e4ba5a410550eef77019940a8f6dbd32aa7342c53359700e",
+    "bytes": 60927
+  },
+  {
+    "name": "recognizers-text-number-with-unit",
+    "version": "1.0.2a2",
+    "license": "MIT",
+    "classifiers": [
+      "License :: OSI Approved :: MIT License"
+    ],
+    "requires": [
+      "recognizers-text (>=1.0.2.a2)",
+      "recognizers-text-number (>=1.0.2.a2)",
+      "regex"
+    ],
+    "license_files": [],
+    "sha256": "c7b118cfcbc4435fefec0ecc17a0954fe37e7248648a50953912dac12240058a",
+    "bytes": 75018
+  },
+  {
+    "name": "regex",
+    "version": "2026.12.10",
+    "license": "Apache-2.0 AND CNRI-Python",
+    "classifiers": [],
+    "requires": [],
+    "license_files": [
+      "regex-2026.12.10.dist-info/licenses/",
+      "regex-2026.12.10.dist-info/licenses/LICENSE.txt"
+    ],
+    "sha256": "dd1e49a1e6739678cf4769f1976e6795171313747e0210308da7a722b570b04b",
+    "bytes": 824506
+  },
+  {
+    "name": "sortedcontainers",
+    "version": "2.4.0",
+    "license": "Apache 2.0",
+    "classifiers": [
+      "License :: OSI Approved :: Apache Software License"
+    ],
+    "requires": [],
+    "license_files": [
+      "sortedcontainers-2.4.0.dist-info/LICENSE"
+    ],
+    "sha256": "a163dcaede0f1c021485e957a39245190e74249897e2ae4b2aa38595db237ee0",
+    "bytes": 29575
+  },
+  {
+    "name": "typing_extensions",
+    "version": "4.16.0",
+    "license": "PSF-2.0",
+    "classifiers": [],
+    "requires": [],
+    "license_files": [
+      "typing_extensions-4.16.0.dist-info/licenses/LICENSE"
+    ],
+    "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+    "bytes": 45571
+  }
+]

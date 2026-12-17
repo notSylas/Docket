@@ -1,0 +1,82 @@
+{
+  "normalization": {
+    "docket_period_label": {
+      "correct": 36,
+      "total": 84,
+      "false_equivalence": 36,
+      "false_negative": 12
+    },
+    "recognizers_raw": {
+      "correct": 72,
+      "total": 84,
+      "false_equivalence": 12,
+      "false_negative": 0
+    },
+    "hybrid": {
+      "correct": 84,
+      "total": 84,
+      "false_equivalence": 0,
+      "false_negative": 0
+    }
+  },
+  "pint": [
+    {
+      "a": "kg",
+      "b": "g",
+      "docket_common_unit": false,
+      "pint_compatible": true,
+      "pint_factor": "1E+3"
+    },
+    {
+      "a": "kWh",
+      "b": "MWh",
+      "docket_common_unit": false,
+      "pint_compatible": true,
+      "pint_factor": "0.001"
+    },
+    {
+      "a": "meter/second",
+      "b": "kilometer/hour",
+      "docket_common_unit": false,
+      "pint_compatible": true,
+      "pint_factor": "3.600"
+    },
+    {
+      "a": "kg",
+      "b": "second",
+      "docket_common_unit": false,
+      "pint_compatible": false,
+      "pint_factor": null
+    },
+    {
+      "a": "USD",
+      "b": "EUR",
+      "docket_common_unit": false,
+      "pint_compatible": null,
+      "pint_factor": "UndefinedUnitError"
+    },
+    {
+      "a": "percent",
+      "b": "dimensionless",
+      "docket_common_unit": false,
+      "pint_compatible": true,
+      "pint_factor": "0.01"
+    }
+  ],
+  "minimized_counterexamples": [
+    {
+      "kind": "duplicate period members not detected by set completeness helper",
+      "input": [
+        "Apr",
+        "Apr",
+        "May",
+        "Jun"
+      ]
+    },
+    {
+      "kind": "fiscal end year not validated",
+      "input": "FY2025-00"
+    }
+  ],
+  "maxrss_kib": 106072
+}

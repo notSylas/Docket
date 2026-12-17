@@ -118,6 +118,7 @@ class _Context:
     pages: integrity.PageText | None = None
     problem: str | None = None  # what is known to be wrong with the table's structure
     figures: bool = False  # a lookup reads each cell as a number with its unit (several tables combined by code)
+    temporal_normalization: bool = False
 
     @property
     def is_pdf(self) -> bool:
@@ -191,6 +192,11 @@ def _first_text_column(table: dict, column: dict) -> bool:
 
 def _same_value(ctx: _Context, column: dict, row: dict, cell: dict, wanted: str) -> bool:
     held = cell_text(cell)
+    if ctx.temporal_normalization:
+        from docket.services.tables.temporal import equivalent
+
+        if equivalent(held, wanted, both_labels=True):
+            return True
     if fold(held) == fold(wanted):
         return True
     if cell.get("value_type", "text") == "text":
@@ -336,8 +342,10 @@ class TableEngine:
     def __init__(
         self, session_factory: sessionmaker, store: ContentAddressedStore, *, max_pages: int = 0,
         row_context: bool = False, overlap_tolerance: float = 0.0, unit_provenance: bool = False, unit_suffixes: bool = False,
+        temporal_normalization: bool = False,
     ):
         self._unit_provenance = unit_provenance
+        self._temporal_normalization = temporal_normalization
         self._unit_suffixes = unit_suffixes
         self._table_lines: dict[str, tuple[str, ...]] = {}
         self._session_factory = session_factory
@@ -413,7 +421,8 @@ class TableEngine:
             raise Refusal("unsupported", "calculations over tables in this file type are not supported")
         with self._session_factory() as session:
             chunks = {c.chunk_id: c for c in load_chunks(session, version_id)}
-        ctx = _Context(version_id, record, table, chunks, figures=figures)
+        ctx = _Context(version_id, record, table, chunks, figures=figures,
+                       temporal_normalization=self._temporal_normalization)
         problem = integrity.structure_problem(record, table)
         ctx.problem = problem
         if table["header_basis"] == "none" or (problem or "").startswith("most columns"):

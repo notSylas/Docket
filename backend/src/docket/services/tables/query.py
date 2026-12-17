@@ -20,12 +20,13 @@ from __future__ import annotations
 import json
 import logging
 import re
+from decimal import Decimal
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from docket.infra.retrieval.resolver import ResolvedEvidence
 from docket.services.tables.plan_schema import plan_json_schema
-from docket.prompts.query import TABLE_COMBINE_NOTE, TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
+from docket.prompts.query import TABLE_COMBINE_NOTE, TABLE_PERIOD_COMBINE_NOTE, TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
 from docket.services.tables import contract
 from docket.services.tables.answer import render, render_alternatives, render_combined, render_limitation
 from docket.services.tables import combine as combine_module
@@ -33,6 +34,7 @@ from docket.services.tables.derive import percent_note
 from docket.services.tables.entities import requested_entity
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.errors import Refusal
+from docket.services.tables import periods
 from docket.services.tables.relevance import heading_terms, phrase_bonus, rank_scores, table_terms, table_texts
 from docket.services.tables.plan import Aggregate, Count, Lookup, Pairwise, RowAggregate, Select, parse_plan, plan_columns, plan_filters
 from docket.services.tables.question import (
@@ -298,10 +300,41 @@ class _AlternativesMixin:
     def _run_plan(self, plan, question, version_id, record, table, allowed, records, *, derived=frozenset()):
         check_plan(plan, question, record, table, wide_superlatives=self._wide_superlatives,
                    context=self._context(version_id, table, allowed), heading_min_run=self._heading_min_run,
-                   source_grounding=self._source_grounding, derived_columns=derived)
+                   source_grounding=self._source_grounding, derived_columns=derived, period_binding=self._period_binding,
+                   temporal_normalization=self._temporal_normalization)
         result = self._engine.execute(plan, allowed, records=records)
         check_result(result, question, record, table, absence_guard=True)
         return result
+
+    def _period_alternatives(self, question, refusal, plan, chosen, records, allowed):
+        """A question that does not tell the files of one series apart: it names no year ("August revenue"), or names one that
+        several files hold (actual and forecast). Every figure, each under its file. Never a choice."""
+        rivals = getattr(refusal, "rival_tables", [])
+        if refusal.code != "ambiguous_table" or not rivals or len(rivals) > _MAX_VERSION_RIVALS:
+            return None
+        asked = periods.asked_years(question)
+        if periods.year_wording(question) and not asked:
+            return None
+        if asked:  # a year is named: every file must be shown to hold exactly that year, so only the scenario differs
+            values = [t for f in plan_filters(plan) if f.op in ("eq", "in") for t in f.texts]
+            if len(asked) != 1 or any(periods.period_years(r, t, values) != asked for _v, r, t in (chosen, *rivals)):
+                return None
+        if isinstance(plan, Pairwise) or re.search(r"\b(?:compar\w*|versus|vs|than)\b", question.casefold()):
+            return None
+        if any(periods.series(record) != periods.series(chosen[1]) for _v, record, _t in rivals):
+            return None
+        results = []
+        for version_id, record, table in (chosen, *rivals):
+            names = _column_map(plan_columns(plan), [c["name"] for c in table["columns"]])
+            if names is None:
+                return None
+            data = plan.model_dump()
+            data["table"] = table["id"]
+            _rename_columns(data, names)
+            results.append((record["identity"]["file_name"] + (f" ({table['sheet']})" if table.get("sheet") else ""),
+                            self._run_plan(parse_plan(data), question, version_id, record, table, allowed, records)))
+        results.sort(key=lambda item: item[0])
+        return "source_versions", results
 
     def _version_alternatives(self, question, plan, chosen, rivals, allowed, records):
         tables = [chosen, *rivals][: _MAX_VERSION_RIVALS + 1]
@@ -379,7 +412,13 @@ class TableQuery(_AlternativesMixin):
                  wide_superlatives: bool = False, refuse_unmatched_filters: bool = False,
                  numeric_contract: bool = False, expose_repeats: bool = False,
                  single_word_heading: bool = False, typed_schema: bool = False, source_grounding: bool = False,
-                 alternatives: bool = False, recovery: bool = False, combine: bool = False, source_bound: bool = False):
+                 alternatives: bool = False, recovery: bool = False, combine: bool = False, source_bound: bool = False,
+                 period_binding: bool = False, temporal_normalization: bool = False, physical_units: bool = False,
+                 semantic_recovery: bool = False):
+        self._temporal_normalization = temporal_normalization
+        self._physical_units = physical_units
+        self._semantic_recovery = semantic_recovery
+        self._period_binding = period_binding  # month rows, fiscal years and actual/budget judged from printed text (`periods.py`)
         self._source_bound = source_bound  # the planner's table view names each column's role (row names / figures)
         self._recovery = recovery  # deterministic recovery of correct plans the checks wrongly refused (see `check_plan(relaxed)`)
         self._combine = combine  # the planner may propose several single-table parts combined by code (`combine.py`)
@@ -470,7 +509,7 @@ class TableQuery(_AlternativesMixin):
             "options": {"temperature": 0.0, "num_predict": self._num_predict},
             "think": False,
             # the operation, the table label and the filter operator can only be ones that exist (Ollama enforces it)
-            "format": (plan_json_schema(len(candidates), combine=self._combine) if self._typed_schema or self._combine
+            "format": (plan_json_schema(len(candidates), combine=self._combine, period_combines=self._period_binding) if self._typed_schema or self._combine
                        else _plan_schema(len(candidates))),
         }
         if self._model:
@@ -486,7 +525,7 @@ class TableQuery(_AlternativesMixin):
             described.append(text)
         return self._gateway.generate(
             system=TABLE_PLAN_SYSTEM_PROMPT + (MULTIPLE_READINGS_NOTE if self._alternatives else "")
-            + (TABLE_COMBINE_NOTE if self._combine else ""),
+            + ((TABLE_PERIOD_COMBINE_NOTE if self._period_binding else TABLE_COMBINE_NOTE) if self._combine else ""),
             prompt=table_plan_prompt(question, described), **options
         ) or ""
 
@@ -500,6 +539,8 @@ class TableQuery(_AlternativesMixin):
         kind = str(data.get("combine"))
         raw_parts = data.get("parts")
         if kind not in combine_module.COMBINES or not isinstance(raw_parts, list) or not 2 <= len(raw_parts) <= combine_module.MAX_PARTS:
+            raise Refusal("invalid_plan", "the combined plan is not valid")
+        if kind in combine_module.PERIOD_COMBINES and not self._period_binding:
             raise Refusal("invalid_plan", "the combined plan is not valid")
         if not combine_module.words_support(kind, question):
             raise Refusal("plan_mismatch", f"the question does not ask for a {kind.replace('_', ' ')} of two figures")
@@ -530,8 +571,23 @@ class TableQuery(_AlternativesMixin):
             from docket.services.tables.question import _names, _header_text  # noqa: PLC0415 -- same module family
 
             check_entity_plan(question, table, plan_filters(plan))
+            if self._period_binding and periods.scenario_conflicts(question, table_record, table):
+                raise Refusal("plan_mismatch", f"a part reads {periods.scenario(table_record, table)} figures, which the question does not ask for")
+            if self._temporal_normalization:
+                from docket.services.tables.temporal import validate_source_year
+
+                validate_source_year(question, table_record, table, [v for f in plan_filters(plan) for v in f.texts])
             for f in plan_filters(plan):
+                if self._period_binding and f.op == "in" and periods.month_list_incomplete(f.texts, question):
+                    raise Refusal("plan_mismatch", "the months listed are not exactly the months asked for")
                 for text in f.texts:
+                    if self._temporal_normalization:
+                        from docket.services.tables.temporal import equivalent
+
+                        if equivalent(text, question):
+                            continue
+                    if self._period_binding and periods.row_label_grounded(text, question, tuple(f.texts)):
+                        continue
                     if not _grounded(text, asked, asked_words, amounts, table, self._heading_min_run,
                                      _column_values(table, f.column) if self._source_grounding else None, True):
                         bound = bind_value(text, f, question, table, tuple(plan_columns(plan)))
@@ -547,14 +603,26 @@ class TableQuery(_AlternativesMixin):
         context = " | ".join(caption_text(self._context(v, t, allowed), t) for v, _, t in chosen_parts)
         row_text = " | ".join(selected_row_text(plan, chosen[2]) for plan, chosen in zip(parts, chosen_parts))
         inherited = " | ".join(inherited_years(plan, chosen[2]) for plan, chosen in zip(parts, chosen_parts))
+        row_years: set[str] = set()
+        if self._period_binding:
+            if all(periods.other_document_named(question, r, t) for _, r, t in chosen_parts):
+                raise Refusal("plan_mismatch", "the question also asks about a written document, which these tables do not hold")
+            wanted = periods.scenarios_asked(question)
+            if len(wanted) > 1 and not wanted <= {periods.scenario(r, t) for _, r, t in chosen_parts}:
+                raise Refusal("plan_mismatch", f"the question asks for {' and '.join(sorted(wanted))} figures; the plan does not read both")
+            for plan, (_, r, t) in zip(parts, chosen_parts):
+                values = [x for f in plan_filters(plan) if f.op in ("eq", "in") for x in f.texts]
+                row_years |= periods.period_years(r, t, values)
+                if periods.pair_conflict(question, r, t, values):
+                    raise Refusal("plan_mismatch", "a part reads another year's month than the one asked")
         numeric_constraints(question, names, " | ".join(headers), filters, names_text, context, relaxed=True, row_text=row_text,
-                            inherited=inherited)
+                            inherited=inherited, row_years=frozenset(row_years))
         part_tables = {c[2]["id"] for c in chosen_parts}
         results, evidence = [], []
         for plan, chosen in zip(parts, chosen_parts):
             try:
                 check_only_table(plan, question, chosen, records, frozenset(name_hints),
-                                 captions=lambda v, t: self._context(v, t, allowed))
+                                 captions=lambda v, t: self._context(v, t, allowed), period_binding=self._period_binding)
             except Refusal as refusal:
                 rivals = {t["id"] for _, _, t in getattr(refusal, "rival_tables", [])}
                 if refusal.code != "ambiguous_table" or not rivals or not rivals <= part_tables:
@@ -564,14 +632,40 @@ class TableQuery(_AlternativesMixin):
             check_result(result, question, chosen[1], chosen[2], absence_guard=self._alternatives, also_used=siblings)
             results.append(result)
             evidence += result.evidence
-        combined = combine_module.combine_results(kind, question, results)
+        if kind == "sum":  # adding a figure to itself, or to a total that already holds it, is double counting
+            months = [[x for f in plan_filters(p) if f.op == "eq" for x in f.texts] for p in parts]
+            if (len({c[2]["id"] for c in chosen_parts}) != len(chosen_parts)
+                    or len({(c[1]["identity"]["content_hash"], c[2].get("sheet")) for c in chosen_parts}) != len(chosen_parts)
+                    or any(len(m) != 1 or not periods.is_month(m[0]) for m in months) or len({fold(m[0]) for m in months}) != 1):
+                raise Refusal("unsupported", "a sum across parts needs the same single month from different tables")
+        if kind == "percent_change":  # the base is the earlier period, decided from the files, not from the plan's order
+            keys = [periods.period_key(r, t, [x for f in plan_filters(p) if f.op == "eq" for x in f.texts])
+                    for p, (_, r, t) in zip(parts, chosen_parts)]
+            if len(parts) != 2 or None in keys or keys[0] == keys[1]:
+                raise Refusal("unsupported", "which figure comes first in time is not established")
+            if keys[0] > keys[1]:
+                results.reverse()
+        if self._semantic_recovery and kind == "report" and re.search(r"\b(?:sum of|combined total|add together)\b", question, re.I):
+            # A report cannot silently replace an explicitly requested calculation. Surface
+            # dimensional incompatibility from the actual bound operands, without calculating.
+            a, ua = combine_module.scalar(results[0])
+            b, ub = combine_module.scalar(results[1])
+            try:
+                combine_module.align("sum", ua, ub, physical=self._physical_units)
+            except Refusal as refusal:
+                combined = combine_module.combine_results("report", question, results)
+                combined.notes.append("The requested sum was not computed: " + refusal.message + ".")
+            else:
+                raise Refusal("incomplete_data", "the proposed report does not perform the requested sum")
+        else:
+            combined = combine_module.combine_results(kind, question, results, physical=self._physical_units)
         derived = combine_module.percent_of_difference(question, parts, combined)
         if derived:
             combined.notes.append(derived)
         record.update(status="answered", **combined.to_record())
         record["contract"] = contract.record_for(contract.COMPUTED, "executed by the table engine", numeric=True)
         unique = list({e.chunk_id: e for e in evidence}.values())
-        return TableOutcome("answered", record, render_combined(combined), unique,
+        return TableOutcome("answered", record, render_combined(combined, units=self._period_binding), unique,
                             document=", ".join(dict.fromkeys(r.table["document"] for r in results)))
 
     def run(
@@ -640,12 +734,18 @@ class TableQuery(_AlternativesMixin):
             bound: list = []
             check_plan(plan, question, table_record, table, wide_superlatives=self._wide_superlatives,
                        context=self._context(chosen[0], table, allowed), heading_min_run=self._heading_min_run,
-                       source_grounding=self._source_grounding, relaxed=self._recovery, bindings=bound)
+                       source_grounding=self._source_grounding, relaxed=self._recovery, bindings=bound,
+                       period_binding=self._period_binding, temporal_normalization=self._temporal_normalization)
             if bound:
                 record["bindings"] = bound
             check_only_table(plan, question, chosen, records, frozenset(name_hints),
-                             captions=lambda v, t: self._context(v, t, allowed))
+                             captions=lambda v, t: self._context(v, t, allowed), period_binding=self._period_binding)
             result = self._engine.execute(plan, allowed, records=records)
+            if self._period_binding and result.operation == "lookup":
+                try:  # read the cells as figures so that the answer states their unit; a cell that is no figure stays as printed
+                    result = self._engine.execute(plan, allowed, records=records, figures=True)
+                except Refusal:
+                    pass
             check_result(result, question, table_record, table, absence_guard=self._alternatives)
             if self._recovery:
                 derived = percent_note(result, question)
@@ -656,10 +756,11 @@ class TableQuery(_AlternativesMixin):
                 if note:
                     result.notes.append(note)
         except Refusal as refusal:
-            if self._alternatives and plan is not None and chosen is not None and not entity_requested:
+            if (self._alternatives or self._period_binding) and plan is not None and chosen is not None and not entity_requested:
                 found = None
                 try:
-                    found = self._alternatives_for(question, refusal, plan, chosen, records, allowed, name_hints)
+                    found = (self._alternatives_for(question, refusal, plan, chosen, records, allowed, name_hints) if self._alternatives
+                             else self._period_alternatives(question, refusal, plan, chosen, records, allowed))
                 except Refusal:
                     found = None
                 if found is not None:
@@ -670,7 +771,7 @@ class TableQuery(_AlternativesMixin):
                     record["alternatives"] = [{"label": label, **item.to_record()} for label, item in results]
                     record["contract"] = contract.record_for(contract.COMPUTED, "executed by the table engine", numeric=True)
                     evidence = list({e.chunk_id: e for _, item in results for e in item.evidence}.values())
-                    return TableOutcome("answered", record, render_alternatives(kind, results), evidence, document=document)
+                    return TableOutcome("answered", record, render_alternatives(kind, results, units=self._period_binding), evidence, document=document)
             numeric = contract.numeric_request(question, plan, table)
             if entity_requested and not refusal.is_limitation:
                 record["refusal_before"] = refusal.to_record()
@@ -735,13 +836,53 @@ class TableQuery(_AlternativesMixin):
             return TableOutcome("fallback", record)
         record.update(status="answered", **result.to_record())
         record["contract"] = contract.record_for(contract.COMPUTED, "executed by the table engine", numeric=True)
-        return TableOutcome("answered", record, render(result), result.evidence, document=document)
+        return TableOutcome("answered", record, render(result, percents=_percent_cells(table) if self._period_binding else None, units=self._period_binding), result.evidence, document=document)
 
 
 _AGGREGATE_VALUE = re.compile(r"\b(?:total|totals|subtotal|all|overall|average|mean|median|other|unknown|unclassified)\b")
 _MAX_ALTERNATIVES = 6
 _MAX_CATEGORY_VALUES = 60
 _MAX_VERSION_RIVALS = 4
+
+
+def _percent_cells(table: dict) -> dict[tuple[str, str], str]:
+    """(row id, column id) -> the percentage a cell shows, for cells the file formats as a percentage and stores as a fraction."""
+    out = {}
+    for row in table["rows"]:
+        for cell in row["cells"]:
+            derived = cell.get("derived") or {}
+            if derived.get("percent") and "%" in str(cell.get("number_format") or ""):
+                out[row["id"], cell["column_id"]] = f"{Decimal(derived['number']).normalize():,f}"
+    return out
+
+
+def _column_map(wanted: Iterable[str], held: list[str]) -> dict[str, str] | None:
+    """Each wanted column in another table's spelling: the same name, else the only one that differs by a unit suffix on one
+    side. None (no listing) when that is not unique, or both state different units ("Total (INR)" and "Total (USD)")."""
+    out = {}
+    for name in wanted:
+        same = [h for h in held if fold(h) == fold(name)]
+        near = same or [h for h in held if periods.heading(fold(h)) == periods.heading(fold(name))
+                        and (periods.heading(fold(h)) == fold(h) or periods.heading(fold(name)) == fold(name))]
+        if len(near) != 1:
+            return None
+        out[name] = near[0]
+    return out
+
+
+def _rename_columns(node: object, names: dict[str, str]) -> None:
+    """Give a dumped plan another table's spelling of the same headings (a unit suffix may differ)."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "column" and isinstance(value, str):
+                node[key] = names.get(value, value)
+            elif key == "columns" and isinstance(value, list):
+                node[key] = [names.get(v, v) for v in value]
+            else:
+                _rename_columns(value, names)
+    elif isinstance(node, list):
+        for item in node:
+            _rename_columns(item, names)
 
 
 def _output_columns(plan: object) -> set[str]:

@@ -1,0 +1,60 @@
+[
+  {
+    "case": "reversed",
+    "arm": "upstream",
+    "status": "accepted",
+    "result": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "case": "reversed",
+    "arm": "strict_adapter",
+    "status": "accepted",
+    "result": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "case": "cycle",
+    "arm": "upstream",
+    "status": "refused",
+    "result": "Graph Logic Error: Cycle detected in steps [('a', 'b'), ('b', 'a')]"
+  },
+  {
+    "case": "cycle",
+    "arm": "strict_adapter",
+    "status": "refused",
+    "result": "Graph Logic Error: Cycle detected in steps [('a', 'b'), ('b', 'a')]"
+  },
+  {
+    "case": "missing",
+    "arm": "upstream",
+    "status": "accepted",
+    "result": [
+      "a"
+    ]
+  },
+  {
+    "case": "missing",
+    "arm": "strict_adapter",
+    "status": "refused",
+    "result": "missing dependency"
+  },
+  {
+    "case": "duplicate",
+    "arm": "upstream",
+    "status": "accepted",
+    "result": [
+      "a"
+    ]
+  },
+  {
+    "case": "duplicate",
+    "arm": "strict_adapter",
+    "status": "refused",
+    "result": "duplicate step"
+  }
+]

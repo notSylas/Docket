@@ -1,0 +1,22 @@
+{
+  "matched_answerable_correct": 6,
+  "matched_answerable_total": 6,
+  "controls_correct": 2,
+  "controls_total": 2,
+  "matched_requests_identical": true,
+  "additional_daemon_cases_correct": 5,
+  "additional_daemon_cases_total": 5,
+  "partial_answers_observed": 0,
+  "wrong_numeric_answers_observed": 0,
+  "inference": {
+    "prior": 73,
+    "additional": 7,
+    "total": 80,
+    "remaining": 0,
+    "retries": 0
+  },
+  "correct_matched_median_seconds": 1.9903968470002837,
+  "followup_seconds": 0.07360015199992631,
+  "actual_chain_seconds": 0.07539344199994957,
+  "qualification": "Exposed development subset only; no independent accuracy or production-readiness claim."
+}

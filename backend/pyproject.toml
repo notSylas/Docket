@@ -32,6 +32,22 @@ dev = [
     "pytest",
     "pytest-cov",
     "pytest-mock",
+    "hypothesis==6.177.1",
+]
+semantic-experiment = [
+    "Pint==0.26.2",
+    "recognizers-text-date-time==1.0.2a2",
+    "recognizers-text==1.0.2a2",
+    "recognizers-text-number==1.0.2a2",
+    "recognizers-text-number-with-unit==1.0.2a2",
+    "emoji==2.16.0",
+    "regex==2026.12.10",
+    "datedelta==1.4",
+    "multipledispatch==1.0.0",
+    "flexcache==0.3",
+    "flexparser==0.4",
+    "platformdirs==4.15.1",
+    "typing_extensions==4.16.0",
 ]
 
 [project.scripts]

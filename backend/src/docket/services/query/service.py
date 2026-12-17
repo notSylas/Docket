@@ -444,9 +444,10 @@ class QueryService:
         files = load_eligible_files(self._engine)
         # E1b (verbatim full file name, punctuation-safe) only with the M-B1 flag on: flag off is unchanged.
         verbatim = flag_on(getattr(self._settings, "doc_identity_routing", "off")) or self._identity_first_on()
-        signals = extract_signals(question, files, verbatim_names=verbatim)
+        exact_short = bool(getattr(self._settings, "semantic_recovery_enabled", False))
+        signals = extract_signals(question, files, verbatim_names=verbatim, exact_short_names=exact_short)
         if not signals.scoped and standalone:
-            alt = extract_signals(standalone, files, verbatim_names=verbatim)
+            alt = extract_signals(standalone, files, verbatim_names=verbatim, exact_short_names=exact_short)
             if alt.scoped:
                 signals = dataclass_replace(
                     signals, scope_version_ids=alt.scope_version_ids, scope_files=alt.scope_files
@@ -488,7 +489,8 @@ class QueryService:
         groups: dict[str, set[str]] = {}
         scope_keys: list[str] = []
         for text_ in texts:
-            ns = find_named_sources(text_, names, ineligible)
+            ns = find_named_sources(text_, names, ineligible,
+                                    exact_short_names=bool(getattr(self._settings, "semantic_recovery_enabled", False)))
             gap = gap or bool(ns.unavailable) or bool(ns.unknown)
             for n in ns.available:
                 groups.setdefault(n, set()).update(by_name.get(n, ()))
@@ -665,16 +667,68 @@ class QueryService:
                 boundary.reason or AbstentionReason.NO_EVIDENCE.value,
             )
         trimmed = trim_history(history)
+        original_question = question
+        semantic_on = bool(getattr(self._settings, "semantic_recovery_enabled", False))
+        analytical_reference = None
+        analytical_request = False
+        if semantic_on:
+            from docket.services.query.followup_table import analytical_followup, _EXPLANATION
+
+            analytical_request = analytical_followup(question, trimmed)
+        if semantic_on and trimmed and analytical_request:
+            from docket.services.query.followup_table import resolve
+
+            resolved_question = resolve(question, trimmed)
+            if resolved_question is None:
+                from docket.services.query.analytical_context import reconstruct_request
+
+                analytical_reference = reconstruct_request(question, trimmed)
+                if analytical_reference is not None:
+                    resolved_question = analytical_reference.question
+            if resolved_question is None:
+                return QueryResult(question=original_question,
+                    answer="Please specify the source, measure and periods for this calculation. A previous answer is not source evidence.",
+                    citations=[], abstained=True, validation_warnings=[], mode=mode.value,
+                    abstention_reason=AbstentionReason.INSUFFICIENT_SUPPORT.value)
+            if analytical_reference is None and resolved_question != question:
+                from docket.services.query.followup_table import analytical_request as explicit_calculation
+                from docket.services.tables.contract import _holds_numbers
+                from docket.services.tables.question import _phrase_in, _words
+                from docket.services.tables.periods import heading
+
+                if not explicit_calculation(resolved_question):
+                    signals = self._query_signals(resolved_question, None, None)
+                    if not self._named_source_gap(signals, boundary):
+                        allowed = (boundary.version_ids if boundary is not None and boundary.version_ids is not None
+                                   else [v.version_id for v in load_eligible_versions(self._engine)])
+                        reader = TableEngine(get_session_factory(self._engine),
+                            ContentAddressedStore(self._settings.evidence_store_path))
+                        backed = any(_holds_numbers(t, c["name"]) and _phrase_in(heading(c["name"]), _words(resolved_question))
+                                     for r in reader.records(allowed).values() for t in r["tables"] for c in t["columns"])
+                        if not backed:
+                            # A date-only narrative follow-up stays conversational.
+                            resolved_question, analytical_request = question, False
+            question = resolved_question
+            # The request context is now explicit. Rewriting from assistant prose
+            # would add another interpretation and can launder an earlier figure.
+            if analytical_request:
+                trimmed = []
         run = RunContext()
         kwargs: dict[str, Any] = {"boundary": boundary} if boundary is not None else {}
         scope_sink: dict[str, Any] = {}
+        if analytical_reference is not None:
+            scope_sink["analytical_reference"] = analytical_reference
         kwargs["scope_sink"] = scope_sink
         table_record: dict[str, Any] | None = None
         table_result: QueryResult | None = None
         plan: unified.RoutePlan | None = None
         unified_on = bool(getattr(getattr(self, "_settings", None), "unified_engine_enabled", False))
-        if unified_on and not trimmed:
+        if unified_on and (not trimmed or semantic_on):
             plan = self._unified_plan(question, mode, mode_given, boundary)
+            if semantic_on and not analytical_request and plan.route == unified.ROUTE_TABLE and (
+                _EXPLANATION.search(question)
+            ):
+                plan = dataclass_replace(plan, route=unified.ROUTE_TEXT, reason="ordinary factual or explanatory request")
             if plan.force_fast and mode == QueryMode.AGENT and not mode_given:
                 mode = QueryMode.FAST  # the per-document evidence guarantees live on the fast path
             scope_sink["unified_plan"] = plan
@@ -689,11 +743,30 @@ class QueryService:
             plan.route == unified.ROUTE_TABLE if plan is not None
             else getattr(getattr(self, "_settings", None), "table_query_enabled", False)
         )
-        if table_on and not trimmed:
+        if semantic_on and analytical_request:
+            # Only explicit computation / bounded source-reconstructed follow-ups
+            # can require execution independently of the existing route.
+            table_on = True
+        elif semantic_on and _EXPLANATION.search(question):
+            table_on = False  # the same prose boundary when unified routing is disabled
+        if semantic_on and (analytical_request or analytical_reference is not None):
+            scope_sink["semantic_table_request"] = True
+        if (table_on or analytical_reference is not None) and (not trimmed or semantic_on):
             table_result, table_record = self._ask_table(question, mode, boundary, scope_sink)
+        if semantic_on and scope_sink.get("semantic_table_request") and table_result is None:
+            # A failed structured request must not become an unverified text calculation.
+            table_result = QueryResult(question=original_question,
+                answer="The requested table evidence could not be bound completely and unambiguously. Please clarify the source, measure or period.",
+                citations=[], abstained=True, validation_warnings=[], mode=mode.value,
+                abstention_reason=AbstentionReason.INSUFFICIENT_SUPPORT.value, table_query=table_record)
         if table_result is not None:
             result = table_result
         else:
+            if getattr(getattr(self, "_settings", None), "table_period_binding", False):
+                from docket.services.tables import periods
+
+                if periods.asked_years(question):  # `_period_guard` may withdraw this answer: show nothing before it has run
+                    on_delta = None
             result = (
                 self._ask_agent(question, trimmed, run, **kwargs)
                 if mode == QueryMode.AGENT
@@ -701,6 +774,8 @@ class QueryService:
             )
             if table_record is not None:
                 result = result.model_copy(update={"table_query": table_record})
+            if getattr(getattr(self, "_settings", None), "table_period_binding", False):
+                result = self._period_guard(question, result)
         adaptive.THINK_OVERRIDE.set(None)
         # Deterministic belt-and-suspenders for the system prompt's "no
         # LaTeX" instruction (see `docket.services.query.latex`'s docstring for why):
@@ -725,6 +800,12 @@ class QueryService:
             update["unified"] = self._unified_record(plan, mode, table_result, table_record, scope_sink)
             if scope_sink.get("thinking") is not None:
                 update["unified"]["thinking"] = scope_sink["thinking"]
+        if semantic_on and question != original_question:
+            update["question"] = original_question
+            contextual = dict(result.table_query or {})
+            contextual["request_context"] = {"original": original_question, "resolved": question,
+                                              "basis": "prior user request; source operands revalidated"}
+            update["table_query"] = contextual
         final = result.model_copy(update=update)
         if getattr(getattr(self, "_settings", None), "claim_verification_shadow", False):
             final = self._with_shadow_verification(final)
@@ -755,7 +836,7 @@ class QueryService:
         self, question: str, mode: QueryMode, mode_given: bool, boundary: ResolvedScope | None
     ) -> unified.RoutePlan:
         """Pick the route for this question without a model call. Any failure, or anything uncertain, is `text`."""
-        if mode == QueryMode.AGENT and mode_given:
+        if mode == QueryMode.AGENT and mode_given and not getattr(self._settings, "semantic_recovery_enabled", False):
             return unified.text_plan("agent mode was requested explicitly")
         token = unified.FORCE_IDENTITY.set(True)  # verbatim file names and E1 resolution, for this decision only
         try:
@@ -809,6 +890,13 @@ class QueryService:
                 spreadsheet_recovery=bool(getattr(self._settings, "spreadsheet_recovery_enabled", False)),
                 source_hints=bool(getattr(self._settings, "table_recovery", False)),
             )
+            if (getattr(self._settings, "semantic_recovery_enabled", False)
+                    and plan.route == unified.ROUTE_MULTI
+                    and all(len(g) == 1 for g in plan.documents)
+                    and all(unified.is_tabular(eligible.get(v, "")) and bool((record(v) or {}).get("tables"))
+                            for g in plan.documents for v in g)):
+                plan = dataclass_replace(plan, route=unified.ROUTE_TABLE,
+                                         reason="complete named tabular sources; deterministic operation required")
             basis = tuple(getattr(seen[0], "basis", ()) or ()) if seen else ()
             if basis and plan.documents:
                 plan = dataclass_replace(plan, resolution=basis)
@@ -1011,7 +1099,7 @@ class QueryService:
         table_record: dict[str, Any] | None, scope_sink: dict[str, Any],
     ) -> dict[str, Any]:
         rec = plan.record()
-        executed = plan.route
+        executed = unified.ROUTE_TABLE if scope_sink.get("semantic_table_request") else plan.route
         if plan.route == unified.ROUTE_TABLE:
             executed = unified.ROUTE_TABLE if table_result is not None else unified.ROUTE_TEXT
             if table_result is None:
@@ -1026,6 +1114,21 @@ class QueryService:
             rec["table_contract"] = contract_record.get("class")
         rec.update(scope_sink.get("unified_info") or {})
         return rec
+
+    def _period_guard(self, question: str, result: "QueryResult") -> "QueryResult":
+        """`table_period_binding`: abstain when an answer about a month and year cites only rows of that month in another
+        year (a text answer can otherwise give August 2025's figure for August 2024)."""
+        if result.abstained or not result.citations:
+            return result
+        from docket.services.tables import periods
+
+        engine = TableEngine(get_session_factory(self._engine), ContentAddressedStore(self._settings.evidence_store_path),
+                             max_pages=self._settings.parse_max_pages)
+        records = engine.records({v.version_id for v in load_eligible_versions(self._engine)})
+        if not periods.cited_period_conflict(question, records, {c.chunk_id for c in result.citations}):
+            return result
+        return result.model_copy(update={"answer": ABSTENTION_PHRASE, "abstained": True, "citations": [],
+                                         "abstention_reason": AbstentionReason.INSUFFICIENT_SUPPORT.value})
 
     @timed_phase("compute")
     def _ask_table(
@@ -1056,6 +1159,13 @@ class QueryService:
                 list(scope_ids) if scope_ids is not None
                 else [v.version_id for v in load_eligible_versions(self._engine)]
             )
+            if getattr(self._settings, "semantic_recovery_enabled", False) and routed is not None and routed.documents:
+                # The route already resolved each explicitly requested document. Offer all of those
+                # authorized tables even if the global top-k retrieval contains only one document.
+                required = {v for group in routed.documents for v in group}
+                if not required <= set(allowed):
+                    return None, None
+                named_ids = list(dict.fromkeys([*named_ids, *required]))
             ranked = self._hybrid(question, None, scope_ids)
             recovery = bool(getattr(self._settings, "spreadsheet_recovery_enabled", False))
             planned = scope_sink.get("unified_plan")
@@ -1074,8 +1184,16 @@ class QueryService:
                 overlap_tolerance=0.25 if variant is not None and variant.construction_fixes else 0.0,
                 unit_provenance=bool(getattr(self._settings, "table_unit_provenance", False)),
                 unit_suffixes=bool(getattr(self._settings, "table_unit_suffixes", False)),
+                temporal_normalization=bool(getattr(self._settings, "temporal_normalization_enabled", False)),
             )
-            if candidate_on:
+            if scope_sink.get("analytical_reference") is not None:
+                from docket.services.query.analytical_context import execute
+
+                outcome = execute(scope_sink["analytical_reference"], table_engine, allowed,
+                    {v.version_id: v for v in load_eligible_versions(self._engine)},
+                    temporal=bool(getattr(self._settings, "temporal_normalization_enabled", False)),
+                    physical=bool(getattr(self._settings, "physical_units_enabled", False)))
+            elif candidate_on:
                 # DIR-01/02 research path (opt-in): programs are built from authorized records and ranked, not generated
                 from docket.services.tables.captions import DocumentCaptions
                 from docket.services.tables.candidates import CandidateEngine
@@ -1101,8 +1219,31 @@ class QueryService:
                     recovery=bool(getattr(self._settings, "table_recovery", False)),
                     combine=bool(getattr(self._settings, "table_combine", False)),
                     source_bound=bool(getattr(self._settings, "table_source_bound", False)),
+                    period_binding=bool(getattr(self._settings, "table_period_binding", False)),
+                    temporal_normalization=bool(getattr(self._settings, "temporal_normalization_enabled", False)),
+                    physical_units=bool(getattr(self._settings, "physical_units_enabled", False)),
+                    semantic_recovery=bool(getattr(self._settings, "semantic_recovery_enabled", False)),
                 ).run(question, allowed, [r.chunk_id for r in ranked], named_ids, hints)
-            if outcome.status == "answered" and getattr(self._settings, "table_combine", False):
+            if getattr(self._settings, "semantic_recovery_enabled", False) and outcome.status == "answered":
+                # A named document is required, not an optional relevance hint. Every group
+                # must contribute a verified operand; citation presence alone is insufficient.
+                part_records = outcome.record.get("parts") or [outcome.record]
+                covered = {p.get("table", {}).get("evidence_version_id") for p in part_records}
+                groups = (getattr(routed, "documents", ()) or tuple((v,) for v in named_ids)
+                          or tuple((v,) for v in covered if v))
+                from docket.services.tables.completeness import missing_measures
+
+                gaps = missing_measures(question, table_engine.records(allowed), part_records, groups)
+                if gaps:
+                    return QueryResult(question=question, answer="The proposed answer omits requested measures: " + ", ".join(gaps) + ". Please clarify the complete calculation.",
+                        citations=[], abstained=True, validation_warnings=[], mode=mode.value,
+                        abstention_reason=AbstentionReason.INSUFFICIENT_SUPPORT.value), None
+                if any(not covered.intersection(g) for g in groups):
+                    return QueryResult(question=question, answer="The proposed answer leaves out requested source evidence; no complete result is available.",
+                        citations=[], abstained=True, validation_warnings=[], mode=mode.value,
+                        abstention_reason=AbstentionReason.INSUFFICIENT_SUPPORT.value), None
+            if (outcome.status == "answered" and getattr(self._settings, "table_combine", False)
+                    and scope_sink.get("analytical_reference") is None):
                 # mixed question: prose the table cannot hold is quoted from the passages retrieval already returned
                 # (authorized, in scope), each with its own citation; figures stated in that prose are summed by code
                 from docket.services.tables.compose import support_text
@@ -1113,7 +1254,7 @@ class QueryService:
                 if supported is not None:
                     outcome = supported.outcome
         except Exception:  # noqa: BLE001 -- this path must never fail a question
-            logger.warning("table query failed; using the ordinary path", exc_info=True)
+            logger.warning("table query failed", exc_info=True)
             return None, None
         if outcome.status == "not_applicable":
             return None, None

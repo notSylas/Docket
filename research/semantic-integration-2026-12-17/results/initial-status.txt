@@ -1,0 +1,47 @@
+ M backend/src/docket/core/config.py
+ M backend/src/docket/prompts/query.py
+ M backend/src/docket/services/query/service.py
+ M backend/src/docket/services/tables/answer.py
+ M backend/src/docket/services/tables/combine.py
+ M backend/src/docket/services/tables/plan_schema.py
+ M backend/src/docket/services/tables/query.py
+ M backend/src/docket/services/tables/question.py
+ M evals/dqc2/oracle_controls.py
+?? #/
+?? backend/src/docket/services/tables/periods.py
+?? backend/tests/unit/test_period_binding.py
+?? docs/research/upgrade/23-evidence-intelligence-v2-assessment.md
+?? docs/research/upgrade/24-structured-evidence-foundation.md
+?? docs/research/upgrade/25-deterministic-table-intelligence.md
+?? docs/research/upgrade/26-claim-verification.md
+?? docs/research/upgrade/27-unified-engine.md
+?? docs/research/upgrade/28-model-inference-optimization.md
+?? docs/research/upgrade/29-context-aware-scheduler.md
+?? docs/research/upgrade/30-coverage-guard.md
+?? docs/research/upgrade/31-e7a-qualification-prep.md
+?? docs/research/upgrade/32-e7b-qualification-results.md
+?? docs/research/upgrade/33-false-refusal-recovery.md
+?? docs/research/upgrade/34-spreadsheet-recovery.md
+?? docs/research/upgrade/35-pdf-table-recovery.md
+?? docs/research/upgrade/36-combined-recovery-evaluation.md
+?? docs/research/upgrade/37-final-qualification.md
+?? docs/research/upgrade/38-accuracy-ceiling-diagnosis.md
+?? docs/research/upgrade/39-consolidated-recovery-results.md
+?? docs/research/upgrade/40-correctness-closeout-and-adaptive-inference.md
+?? docs/research/upgrade/41-final-qualification-100-checkpoint.md
+?? docs/research/upgrade/42-intent-first-architecture-challenge.md
+?? docs/research/upgrade/43-extraction-and-evidence-recovery.md
+?? docs/research/upgrade/44-dir01-candidate-engine-experiment.md
+?? docs/research/upgrade/45-dir02-source-preserving-candidates.md
+?? docs/research/upgrade/46-semantic-capability-probe.md
+?? docs/research/upgrade/47-h1-semantic-foundation.md
+?? docs/research/upgrade/48-h1-integration-and-typed-planner-contract.md
+?? docs/research/upgrade/49-dqc1-integrated-candidate-qualification.md
+?? docs/research/upgrade/50-dqc2-ambiguity-conflict-evidence-correctness.md
+?? docs/research/upgrade/51-source-fidelity-and-diagnostic-evaluation.md
+?? docs/research/upgrade/52-table-reasoning-validation-recovery.md
+?? docs/research/upgrade/candidate-freeze-2026-12-17/
+?? evals/dir01/results/dir02/prov_cases_fresh_A2P.jsonl
+?? evals/semprobe/results/h2a_replay_V0raws_on_V1.jsonl
+?? research/
+?? voice-rd/

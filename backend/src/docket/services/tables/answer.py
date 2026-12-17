@@ -33,7 +33,7 @@ def _amount(number: str, unit: str | None) -> str:
     return f"{text} {unit.replace(' %', '%')}"
 
 
-def render(result: OperationResult) -> str:
+def render(result: OperationResult, *, percents: dict[tuple[str, str], str] | None = None, units: bool = False) -> str:
     labels = {e.chunk_id: e.citation_label for e in result.evidence}
     headings = {  # passages no operand points at: the column headings
         e.citation_label for e in result.evidence
@@ -51,7 +51,9 @@ def render(result: OperationResult) -> str:
     if result.operation == "lookup":
         lines.append(f"Where {_said(list(plan.filters))}:")
         lines += [
-            f"- {_clean(o.column)}: {_EMPTY if not (o.original or '').strip() else _clean(o.original)} {cites(o)}"
+            f"- {_clean(o.column)}: {_EMPTY if not (o.original or '').strip() else _clean(o.original)}"
+            f"{f' ({percents[o.row_id, o.column_id]}%)' if percents and (o.row_id, o.column_id) in percents else ''}"
+            f"{f' {o.unit}' if units and o.unit and o.unit not in ('no stated unit', '%') and (o.original or '').strip() else ''} {cites(o)}"
             for o in operands
         ]
     elif result.operation == "filter":
@@ -149,7 +151,7 @@ _ALTERNATIVES_HEAD = {
 }
 
 
-def render_alternatives(kind: str, results: list) -> str:
+def render_alternatives(kind: str, results: list, *, units: bool = False) -> str:
     """Each alternative's own rendering under its label (a column value, or the document it comes from)."""
     lines = [_ALTERNATIVES_HEAD[kind]]
     if kind == "source_versions":
@@ -157,7 +159,7 @@ def render_alternatives(kind: str, results: list) -> str:
                   for _, item in results}
         lines.append("The documents give different figures." if len(values) > 1 else "The documents give the same figure.")
     for number, (label, item) in enumerate(results, 1):
-        lines += ["", f"{number}. {_clean(label)}", render(item)]
+        lines += ["", f"{number}. {_clean(label)}", render(item, units=units)]
     return "\n".join(lines)
 
 
@@ -167,6 +169,8 @@ _COMBINE_HEAD = {
     "percent_of": "Two separate table calculations were combined by Docket (first as a percentage of second).",
     "compare": "Two separate table calculations were compared by Docket.",
     "report": "Separate table calculations, each over its own table; no combination is claimed.",
+    "sum": "Two separate table calculations were added by Docket.",
+    "percent_change": "Two separate table calculations were compared by Docket (percentage change, earlier to later).",
 }
 
 
@@ -177,14 +181,14 @@ def _source_name(result) -> str:
     return f"{name}, sheet {table['sheet']}" if table.get("sheet") else name
 
 
-def render_combined(combined) -> str:
+def render_combined(combined, *, units: bool = False) -> str:
     """Each part exactly as the engine reported it, then the one combined figure computed by code, with the
     citations of every figure it rests on. A combination that could not be made says so and is not claimed."""
     lines = [_COMBINE_HEAD.get(combined.kind, _COMBINE_HEAD["report"])]
     labels: list[str] = []
     for number, result in enumerate(combined.parts, 1):
         lines.append(f"Part {number}:")
-        lines.append(render(result))
+        lines.append(render(result, units=units))
         found = {e.chunk_id: e.citation_label for e in result.evidence}
         labels += [found[c] for o in result.operands for c in o.chunk_ids if c in found]
     cites = " ".join(dict.fromkeys(labels))

@@ -1,0 +1,12 @@
+{
+  "qwen3:14b": {
+    "freeze": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+    "observed": "bdbd181c33f2ed1b31c972991882db3cf4d192569092138a7d29e973cd9debe8",
+    "matches": true
+  },
+  "qwen3-embedding:0.6b": {
+    "freeze": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "observed": "ac6da0dfba84a81fdbfbaf330198c33cd77c4cdfc53e8bc50eb581914a15621d",
+    "matches": true
+  }
+}

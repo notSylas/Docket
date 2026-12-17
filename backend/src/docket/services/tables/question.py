@@ -35,6 +35,7 @@ from collections.abc import Iterable
 import re
 from pathlib import Path
 
+from docket.services.tables import periods
 from docket.services.tables.derive import percent_base
 from docket.services.tables.entities import check_entity_plan, check_entity_result
 from docket.services.tables.engine import _SUBPART_MARK, OperationResult
@@ -564,7 +565,7 @@ _CODE_TOKEN_RE = re.compile(r"^[A-Za-z]{1,6}[-/_](\d+)$")
 
 def numeric_constraints(
     question: str, names: list[str], headers: str, filters: list, names_text: str, context_text: str = "",
-    relaxed: bool = False, row_text: str = "", inherited: str = "",
+    relaxed: bool = False, row_text: str = "", inherited: str = "", row_years: frozenset[str] = frozenset(),
 ) -> None:
     """Every number the question states, judged by its role, is carried by the plan's filters, the chosen columns'
     headings, the file or sheet name or (for the day of a month) the table's own printed caption.
@@ -598,6 +599,10 @@ def numeric_constraints(
         ):
             continue  # a release code ("G.17") that the selected file's own name carries ("fed_g17_..."): it scopes the document
         if role == "temporal":
+            if row_years and re.fullmatch(r"(?:19|20)\d{2}", word):  # the selected month rows have known calendar years
+                if word not in row_years or not row_years <= periods.asked_years(question):
+                    mismatch(f"the period {token!r} is not the one of the selected rows ({', '.join(sorted(row_years))})")
+                continue
             if not _temporal_found(token, month, headers, filters_text, names_text, context_text if relaxed else "", relaxed):
                 if not (relaxed and _year_established(word, headers, filters_text, names_text, context_text, row_text, inherited)):
                     mismatch(f"the question mentions the period {token!r}, which the plan does not use")
@@ -615,6 +620,7 @@ def check_plan(
     plan: Plan, question: str, record: dict, table: dict, *, wide_superlatives: bool = False,
     context: tuple[str, ...] = (), heading_min_run: int | None = None, source_grounding: bool = False,
     derived_columns: frozenset[str] = frozenset(), relaxed: bool = False, bindings: list | None = None,
+    period_binding: bool = False, temporal_normalization: bool = False,
 ) -> None:
     """Before execution: `Refusal("plan_mismatch" | "unsupported")`. `bindings` (relaxed only) receives, for each filter value
     justified by a source-backed rule instead of the question's own words, the rule and the source that supports it. `context`: lines printed with the table
@@ -632,6 +638,25 @@ def check_plan(
 
     if _UNSUPPORTED_RE.search(asked):
         raise Refusal("unsupported", "the question asks for a calculation that is not supported")
+    if temporal_normalization:
+        from docket.services.tables.temporal import validate_source_year
+
+        validate_source_year(question, record, table, [v for f in filters for v in f.texts])
+    if period_binding and periods.scenario_conflicts(question, record, table):
+        mismatch(f"the selected table holds {periods.scenario(record, table)} figures, which the question does not ask for")
+    if period_binding and periods.other_document_named(question, record, table):
+        mismatch("the question also asks about a written document, which this table does not hold")
+    if period_binding and not isinstance(plan, Pairwise) and periods.range_stated(question) and any(
+        f.op == "eq" and periods.is_month(t) for f in filters for t in f.texts
+    ):
+        mismatch("the question asks for a range of months and the plan reads one of them")
+    if period_binding:
+        wrong = periods.pair_conflict(question, record, table, [t for f in filters if f.op in ("eq", "in") for t in f.texts])
+        sides = [plan.left, plan.right] if isinstance(plan, Pairwise) else []
+        for side in sides:
+            wrong = wrong or periods.pair_conflict(question, record, table, [t for f in side.filters if f.op in ("eq", "in") for t in f.texts])
+        if wrong:
+            mismatch(f"the plan reads {wrong}, which is not the month and year asked")
     for found in _HEADING_CALC_RE.finditer(asked):
         phrase = found.group(0).replace("percentage", "percent")
         if relaxed and phrase in ("percent of", "per cent of") and percent_base(plan, question) is not None:
@@ -642,10 +667,16 @@ def check_plan(
             raise Refusal("unsupported", "the question asks for a calculation that is not supported")
     amounts = _amounts(question)
     for item in filters:
+        if period_binding and item.op == "in" and periods.month_list_incomplete(item.texts, question):
+            mismatch("the months listed are not exactly the months asked for", ungrounded=[item.column, ",".join(item.texts), item.op])
         for text in item.texts:
             value = fold(text)
             if fold(item.column) in derived_columns:
                 pass  # a value taken from the table as one of several alternatives (see TableQuery._category_alternatives)
+            elif period_binding and periods.row_label_grounded(text, question, tuple(item.texts)):
+                pass
+            elif temporal_normalization and _temporal_grounded(text, question):
+                pass
             elif not _grounded(text, asked, asked_words, amounts, table, heading_min_run,
                                _column_values(table, item.column) if source_grounding else None, relaxed):
                 bound = bind_value(text, item, question, table, tuple(plan_columns(plan))) if relaxed else None
@@ -669,7 +700,9 @@ def check_plan(
     used = [fold(t) for f in filters for t in f.texts]
     numeric_constraints(question, names, headers, filters, names_text, caption_text(context, table), relaxed,
                         row_text=selected_row_text(plan, table) if relaxed else "",
-                        inherited=inherited_years(plan, table) if relaxed else "")
+                        inherited=inherited_years(plan, table) if relaxed else "",
+                        row_years=frozenset(periods.period_years(record, table, [t for f in filters if f.op in ("eq", "in")
+                                                                                for t in f.texts])) if period_binding else frozenset())
     both = [m.span() for m in _BOTH_SIDES_RE.finditer(asked)] if relaxed else []
     negations = [m for m in _NEGATION_RE.finditer(asked)
                  if not any(a <= m.start() < b for a, b in both)
@@ -696,6 +729,12 @@ def check_plan(
         mismatch("the question asks for a highest or lowest value")
     if _DIFFERENCE_RE.search(asked) and operation not in ("difference", "compare"):
         mismatch("the question asks for a difference between two values")
+
+
+def _temporal_grounded(value: str, question: str) -> bool:
+    from docket.services.tables.temporal import equivalent
+
+    return equivalent(value, question)
 
 
 def check_result(result: OperationResult, question: str, record: dict, table: dict, *, absence_guard: bool = False,
@@ -741,25 +780,26 @@ def check_result(result: OperationResult, question: str, record: dict, table: di
 
 def check_only_table(
     plan: Plan, question: str, chosen: tuple[str, dict, dict], records: dict[str, dict],
-    preferred: frozenset[str] = frozenset(), captions=None,
+    preferred: frozenset[str] = frozenset(), captions=None, period_binding: bool = False,
 ) -> None:
     """Refuse when another table in scope could equally be meant and the
     question does not say which: `Refusal("ambiguous_table")`. `captions(version_id, table)`: the lines printed
     above a table, so that "Table 6" in the question singles out the table captioned "Table 6." """
     version_id, record, table = chosen
-    wanted = {fold(c) for c in plan_columns(plan)}
     filters = plan_filters(plan)
+    head = (lambda name: periods.heading(fold(name))) if period_binding else fold
+    wanted = {head(c) for c in plan_columns(plan)}
 
     def could_answer(other: dict) -> bool:
         held = {}
         for column in other["columns"]:
             for name in (column["name"], (column["header_path"] or [""])[-1]):
-                held.setdefault(fold(name), set()).add(column["id"])
+                held.setdefault(head(name), set()).add(column["id"])
         if not wanted <= set(held):
             return False
         def holds(f, text: str | None) -> bool:
             return any(
-                c["column_id"] in held[fold(f.column)] and (text is None or fold(cell_text(c)) == fold(text))
+                c["column_id"] in held[head(f.column)] and (text is None or fold(cell_text(c)) == fold(text))
                 for row in other["rows"] for c in row["cells"]
             )
 
@@ -799,6 +839,11 @@ def check_only_table(
         for position, other in enumerate(other_record["tables"]):
             if other["id"] == table["id"] or (copy and position == chosen_position):
                 continue
+            if period_binding:  # a table of another scenario or another year is not what the question could mean
+                years = periods.period_years(other_record, other, [t for f in filters if f.op in ("eq", "in") for t in f.texts])
+                asked_for = periods.asked_years(question)
+                if periods.scenario_conflicts(question, other_record, other) or (years and asked_for and not years <= asked_for):
+                    continue
             if could_answer(other) and named(other_record, other, other_version) >= mine:
                 rivals.append(other_record["identity"]["file_name"]
                               + (f" ({other['sheet']})" if other.get("sheet") else ""))

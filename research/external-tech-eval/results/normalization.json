@@ -1,0 +1,1468 @@
+{
+  "normalization": {
+    "docket_period_label": {
+      "correct": 36,
+      "total": 84,
+      "false_equivalence": 36,
+      "false_negative": 12
+    },
+    "recognizers_raw": {
+      "correct": 72,
+      "total": 84,
+      "false_equivalence": 12,
+      "false_negative": 0
+    },
+    "hybrid": {
+      "correct": 84,
+      "total": 84,
+      "false_equivalence": 0,
+      "false_negative": 0
+    }
+  },
+  "cases": [
+    {
+      "label": "Jan",
+      "question": "revenue in January",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.04090700008418935,
+        "recognizers_raw": 138.80322999989403,
+        "hybrid": 0.01440699998056516
+      }
+    },
+    {
+      "label": "2025-01-14",
+      "question": "revenue on January 14, 2025",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.04750900006911252,
+        "recognizers_raw": 8.313548999922205,
+        "hybrid": 8.528171000079965
+      }
+    },
+    {
+      "label": "2025-01-14",
+      "question": "revenue on January 15, 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0033960000109800603,
+        "recognizers_raw": 7.814304000021366,
+        "hybrid": 7.7431100000922015
+      }
+    },
+    {
+      "label": "2025-01-14",
+      "question": "revenue on January 14, 2024",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0028449999263102654,
+        "recognizers_raw": 7.7117509999879985,
+        "hybrid": 7.731739000064408
+      }
+    },
+    {
+      "label": "January",
+      "question": "revenue in January 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.003296000159025425,
+        "recognizers_raw": 5.071563999990758,
+        "hybrid": 0.004318000037528691
+      }
+    },
+    {
+      "label": "Feb",
+      "question": "revenue in February",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.0026550001166469883,
+        "recognizers_raw": 4.527614000153335,
+        "hybrid": 0.004398000100991339
+      }
+    },
+    {
+      "label": "2025-02-14",
+      "question": "revenue on February 14, 2025",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.002173999973820173,
+        "recognizers_raw": 7.884724999939863,
+        "hybrid": 7.867473000032987
+      }
+    },
+    {
+      "label": "2025-02-14",
+      "question": "revenue on February 15, 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0028950000796612585,
+        "recognizers_raw": 7.798764000199299,
+        "hybrid": 7.797020999987581
+      }
+    },
+    {
+      "label": "2025-02-14",
+      "question": "revenue on February 14, 2024",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.003015999936906155,
+        "recognizers_raw": 7.8146349999315134,
+        "hybrid": 7.799535999993168
+      }
+    },
+    {
+      "label": "February",
+      "question": "revenue in February 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0031049999051901978,
+        "recognizers_raw": 5.354885000087961,
+        "hybrid": 0.004267999884177698
+      }
+    },
+    {
+      "label": "Mar",
+      "question": "revenue in March",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.002573999836386065,
+        "recognizers_raw": 4.253710999819305,
+        "hybrid": 0.003997000021627173
+      }
+    },
+    {
+      "label": "2025-03-14",
+      "question": "revenue on March 14, 2025",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.0021139999262231868,
+        "recognizers_raw": 7.704668000087622,
+        "hybrid": 7.687556000064433
+      }
+    },
+    {
+      "label": "2025-03-14",
+      "question": "revenue on March 15, 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0028360000214888714,
+        "recognizers_raw": 7.660265000140498,
+        "hybrid": 7.681254000090121
+      }
+    },
+    {
+      "label": "2025-03-14",
+      "question": "revenue on March 14, 2024",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.002795000000332948,
+        "recognizers_raw": 7.669661999898381,
+        "hybrid": 7.6837689998683345
+      }
+    },
+    {
+      "label": "March",
+      "question": "revenue in March 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0027650000902212923,
+        "recognizers_raw": 4.982507000022451,
+        "hybrid": 0.004358000069260015
+      }
+    },
+    {
+      "label": "Apr",
+      "question": "revenue in April",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.0025450001430726843,
+        "recognizers_raw": 4.296301000067615,
+        "hybrid": 0.004318000037528691
+      }
+    },
+    {
+      "label": "2025-04-14",
+      "question": "revenue on April 14, 2025",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.002243999915663153,
+        "recognizers_raw": 7.750033000093026,
+        "hybrid": 7.746967999992194
+      }
+    },
+    {
+      "label": "2025-04-14",
+      "question": "revenue on April 15, 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0028449999263102654,
+        "recognizers_raw": 7.7029550000133895,
+        "hybrid": 7.742549000113286
+      }
+    },
+    {
+      "label": "2025-04-14",
+      "question": "revenue on April 14, 2024",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0026249999791616574,
+        "recognizers_raw": 7.719376000068223,
+        "hybrid": 7.768388000158666
+      }
+    },
+    {
+      "label": "April",
+      "question": "revenue in April 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.002635000100781326,
+        "recognizers_raw": 5.077475000007325,
+        "hybrid": 0.0041480000163574005
+      }
+    },
+    {
+      "label": "May",
+      "question": "revenue in May",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.002384000026722788,
+        "recognizers_raw": 4.210179999972752,
+        "hybrid": 0.003947999857700779
+      }
+    },
+    {
+      "label": "2025-05-14",
+      "question": "revenue on May 14, 2025",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.0022240001271711662,
+        "recognizers_raw": 7.7071239998076635,
+        "hybrid": 7.678028999862363
+      }
+    },
+    {
+      "label": "2025-05-14",
+      "question": "revenue on May 15, 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0026650000108929817,
+        "recognizers_raw": 7.676317000004929,
+        "hybrid": 7.722392999994554
+      }
+    },
+    {
+      "label": "2025-05-14",
+      "question": "revenue on May 14, 2024",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.002584999947430333,
+        "recognizers_raw": 7.688878999942972,
+        "hybrid": 7.702395000023898
+      }
+    },
+    {
+      "label": "May",
+      "question": "revenue in May 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.002654999889273313,
+        "recognizers_raw": 4.87768099992536,
+        "hybrid": 0.004067000190843828
+      }
+    },
+    {
+      "label": "Jun",
+      "question": "revenue in June",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.0025249998998333467,
+        "recognizers_raw": 4.1620810000040365,
+        "hybrid": 0.003967999873566441
+      }
+    },
+    {
+      "label": "2025-06-14",
+      "question": "revenue on June 14, 2025",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.0022140000055514975,
+        "recognizers_raw": 7.679481999957716,
+        "hybrid": 7.665065000082905
+      }
+    },
+    {
+      "label": "2025-06-14",
+      "question": "revenue on June 15, 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0028750000637955964,
+        "recognizers_raw": 7.650847999912003,
+        "hybrid": 7.682947999910539
+      }
+    },
+    {
+      "label": "2025-06-14",
+      "question": "revenue on June 14, 2024",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0028459999157348648,
+        "recognizers_raw": 7.677357999909873,
+        "hybrid": 7.636722000142981
+      }
+    },
+    {
+      "label": "June",
+      "question": "revenue in June 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0027349999527359614,
+        "recognizers_raw": 4.83842700009518,
+        "hybrid": 0.004137999894737732
+      }
+    },
+    {
+      "label": "Jul",
+      "question": "revenue in July",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.0024239998310804367,
+        "recognizers_raw": 4.154235000214612,
+        "hybrid": 0.003997000021627173
+      }
+    },
+    {
+      "label": "2025-07-14",
+      "question": "revenue on July 14, 2025",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.0021040000319771934,
+        "recognizers_raw": 7.635740000068836,
+        "hybrid": 7.598670999868773
+      }
+    },
+    {
+      "label": "2025-07-14",
+      "question": "revenue on July 15, 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.002804999894578941,
+        "recognizers_raw": 7.576538999956028,
+        "hybrid": 7.60187700007009
+      }
+    },
+    {
+      "label": "2025-07-14",
+      "question": "revenue on July 14, 2024",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.00274500007435563,
+        "recognizers_raw": 7.54448899988347,
+        "hybrid": 7.5850050000099145
+      }
+    },
+    {
+      "label": "July",
+      "question": "revenue in July 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0026650000108929817,
+        "recognizers_raw": 4.849648999879719,
+        "hybrid": 0.004027999921163428
+      }
+    },
+    {
+      "label": "Aug",
+      "question": "revenue in August",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.002384000026722788,
+        "recognizers_raw": 4.370090000065829,
+        "hybrid": 0.004007000143246842
+      }
+    },
+    {
+      "label": "2025-08-14",
+      "question": "revenue on August 14, 2025",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.002184000095439842,
+        "recognizers_raw": 7.746156999928644,
+        "hybrid": 7.757136999998693
+      }
+    },
+    {
+      "label": "2025-08-14",
+      "question": "revenue on August 15, 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0027650000902212923,
+        "recognizers_raw": 7.696364000139511,
+        "hybrid": 7.7583100000993
+      }
+    },
+    {
+      "label": "2025-08-14",
+      "question": "revenue on August 14, 2024",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.002584999947430333,
+        "recognizers_raw": 7.739334999996572,
+        "hybrid": 7.779339000080654
+      }
+    },
+    {
+      "label": "August",
+      "question": "revenue in August 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.002694999921004637,
+        "recognizers_raw": 5.111799999895084,
+        "hybrid": 0.004197999942334718
+      }
+    },
+    {
+      "label": "Sep",
+      "question": "revenue in September",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.002544999915699009,
+        "recognizers_raw": 4.4422349999422295,
+        "hybrid": 0.004208000063954387
+      }
+    },
+    {
+      "label": "2025-09-14",
+      "question": "revenue on September 14, 2025",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.002274000053148484,
+        "recognizers_raw": 7.8000080000038,
+        "hybrid": 7.822931000191602
+      }
+    },
+    {
+      "label": "2025-09-14",
+      "question": "revenue on September 15, 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0028550000479299342,
+        "recognizers_raw": 7.779027999958998,
+        "hybrid": 7.8212680000433465
+      }
+    },
+    {
+      "label": "2025-09-14",
+      "question": "revenue on September 14, 2024",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.002795000000332948,
+        "recognizers_raw": 7.7734280000640865,
+        "hybrid": 7.80747099997825
+      }
+    },
+    {
+      "label": "September",
+      "question": "revenue in September 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.003116000016234466,
+        "recognizers_raw": 5.344255999943925,
+        "hybrid": 0.004327999931774684
+      }
+    },
+    {
+      "label": "Oct",
+      "question": "revenue in October",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.002514000016162754,
+        "recognizers_raw": 4.370671000060611,
+        "hybrid": 0.004037999815409421
+      }
+    },
+    {
+      "label": "2025-10-14",
+      "question": "revenue on October 14, 2025",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.0021939999896858353,
+        "recognizers_raw": 7.733823999842571,
+        "hybrid": 7.7308079999056645
+      }
+    },
+    {
+      "label": "2025-10-14",
+      "question": "revenue on October 15, 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.00284600014310854,
+        "recognizers_raw": 7.688439000048675,
+        "hybrid": 7.739484000012453
+      }
+    },
+    {
+      "label": "2025-10-14",
+      "question": "revenue on October 14, 2024",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0027850001060869545,
+        "recognizers_raw": 7.6759349999520055,
+        "hybrid": 7.72960599988437
+      }
+    },
+    {
+      "label": "October",
+      "question": "revenue in October 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.002735000180109637,
+        "recognizers_raw": 5.1659220000601636,
+        "hybrid": 0.004237999974066042
+      }
+    },
+    {
+      "label": "Nov",
+      "question": "revenue in November",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.002525000127207022,
+        "recognizers_raw": 4.37865599997167,
+        "hybrid": 0.004087999968760414
+      }
+    },
+    {
+      "label": "2025-11-14",
+      "question": "revenue on November 14, 2025",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.002153999957954511,
+        "recognizers_raw": 7.760303999930329,
+        "hybrid": 7.753169999887177
+      }
+    },
+    {
+      "label": "2025-11-14",
+      "question": "revenue on November 15, 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.002786000095511554,
+        "recognizers_raw": 7.73342299999058,
+        "hybrid": 7.7379009999276605
+      }
+    },
+    {
+      "label": "2025-11-14",
+      "question": "revenue on November 14, 2024",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0027449998469819548,
+        "recognizers_raw": 7.694088999869564,
+        "hybrid": 7.791512000039802
+      }
+    },
+    {
+      "label": "November",
+      "question": "revenue in November 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0029860000267944997,
+        "recognizers_raw": 5.248096000059377,
+        "hybrid": 0.004589000127452891
+      }
+    },
+    {
+      "label": "Dec",
+      "question": "revenue in December",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.00274500007435563,
+        "recognizers_raw": 4.2571880001105455,
+        "hybrid": 0.004247999868312036
+      }
+    },
+    {
+      "label": "2025-12-14",
+      "question": "revenue on December 14, 2025",
+      "expected": true,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": true,
+        "hybrid": true
+      },
+      "ms": {
+        "docket_period_label": 0.0021140001535968622,
+        "recognizers_raw": 7.700311000007787,
+        "hybrid": 7.700882000108322
+      }
+    },
+    {
+      "label": "2025-12-14",
+      "question": "revenue on December 15, 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.002904999973907252,
+        "recognizers_raw": 7.814184999915597,
+        "hybrid": 7.9096629999639845
+      }
+    },
+    {
+      "label": "2025-12-14",
+      "question": "revenue on December 14, 2024",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": false,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0058409998473507585,
+        "recognizers_raw": 7.827618999954211,
+        "hybrid": 7.848798999930295
+      }
+    },
+    {
+      "label": "December",
+      "question": "revenue in December 2025",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.005330000021785963,
+        "recognizers_raw": 5.099678000078711,
+        "hybrid": 0.008165000053850235
+      }
+    },
+    {
+      "label": "January",
+      "question": "revenue in January 2000",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.003577000143195619,
+        "recognizers_raw": 5.036599000050046,
+        "hybrid": 0.006563000169990119
+      }
+    },
+    {
+      "label": "January",
+      "question": "revenue in January 2030",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0033260000691370806,
+        "recognizers_raw": 5.06710599984217,
+        "hybrid": 0.006923000000824686
+      }
+    },
+    {
+      "label": "February",
+      "question": "revenue in February 2000",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0036869998893962475,
+        "recognizers_raw": 5.411451999862038,
+        "hybrid": 0.008154999932230567
+      }
+    },
+    {
+      "label": "February",
+      "question": "revenue in February 2030",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.004027999921163428,
+        "recognizers_raw": 5.377707999969061,
+        "hybrid": 0.008515999979863409
+      }
+    },
+    {
+      "label": "March",
+      "question": "revenue in March 2000",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.004358000069260015,
+        "recognizers_raw": 5.068730000175492,
+        "hybrid": 0.008034999837036594
+      }
+    },
+    {
+      "label": "March",
+      "question": "revenue in March 2030",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0039569999898958486,
+        "recognizers_raw": 4.999949999955788,
+        "hybrid": 0.0073639998845465016
+      }
+    },
+    {
+      "label": "April",
+      "question": "revenue in April 2000",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.003626000079748337,
+        "recognizers_raw": 5.156764000048497,
+        "hybrid": 0.007162999963838956
+      }
+    },
+    {
+      "label": "April",
+      "question": "revenue in April 2030",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0037370000427472405,
+        "recognizers_raw": 5.127769999944576,
+        "hybrid": 0.008044999958656263
+      }
+    },
+    {
+      "label": "May",
+      "question": "revenue in May 2000",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0046889999794075266,
+        "recognizers_raw": 4.911164000077406,
+        "hybrid": 0.00737400000616617
+      }
+    },
+    {
+      "label": "May",
+      "question": "revenue in May 2030",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0037370000427472405,
+        "recognizers_raw": 4.892659000006461,
+        "hybrid": 0.005911000016567414
+      }
+    },
+    {
+      "label": "June",
+      "question": "revenue in June 2000",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.003266000021540094,
+        "recognizers_raw": 4.89507399993272,
+        "hybrid": 0.006783000117138727
+      }
+    },
+    {
+      "label": "June",
+      "question": "revenue in June 2030",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.00322599998980877,
+        "recognizers_raw": 4.855970999869896,
+        "hybrid": 0.00669199994263181
+      }
+    },
+    {
+      "label": "July",
+      "question": "revenue in July 2000",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0035569998999562813,
+        "recognizers_raw": 4.8713589999351825,
+        "hybrid": 0.007333999974434846
+      }
+    },
+    {
+      "label": "July",
+      "question": "revenue in July 2030",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.003417000016270322,
+        "recognizers_raw": 4.914229999940289,
+        "hybrid": 0.0068730000748473685
+      }
+    },
+    {
+      "label": "August",
+      "question": "revenue in August 2000",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.004197999942334718,
+        "recognizers_raw": 5.224100000077669,
+        "hybrid": 0.007222999784062267
+      }
+    },
+    {
+      "label": "August",
+      "question": "revenue in August 2030",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0035569998999562813,
+        "recognizers_raw": 5.182022000099096,
+        "hybrid": 0.006532000043080188
+      }
+    },
+    {
+      "label": "September",
+      "question": "revenue in September 2000",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.0036970000110159162,
+        "recognizers_raw": 5.480570999907286,
+        "hybrid": 0.007643999879292096
+      }
+    },
+    {
+      "label": "September",
+      "question": "revenue in September 2030",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.003817000106209889,
+        "recognizers_raw": 5.678532000047198,
+        "hybrid": 0.012964000006832066
+      }
+    },
+    {
+      "label": "October",
+      "question": "revenue in October 2000",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.005149999878995004,
+        "recognizers_raw": 5.349735999971017,
+        "hybrid": 0.01018900002236478
+      }
+    },
+    {
+      "label": "October",
+      "question": "revenue in October 2030",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.004338000053394353,
+        "recognizers_raw": 5.260850000013306,
+        "hybrid": 0.007173999847509549
+      }
+    },
+    {
+      "label": "November",
+      "question": "revenue in November 2000",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.004237999974066042,
+        "recognizers_raw": 5.8936650000305235,
+        "hybrid": 0.01656099993851967
+      }
+    },
+    {
+      "label": "November",
+      "question": "revenue in November 2030",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.006631999895034824,
+        "recognizers_raw": 5.607318999864219,
+        "hybrid": 0.006381999810400885
+      }
+    },
+    {
+      "label": "December",
+      "question": "revenue in December 2000",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": true,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.003536999884090619,
+        "recognizers_raw": 5.204033000154595,
+        "hybrid": 0.006092000148782972
+      }
+    },
+    {
+      "label": "December",
+      "question": "revenue in December 2030",
+      "expected": false,
+      "predictions": {
+        "docket_period_label": true,
+        "recognizers_raw": false,
+        "hybrid": false
+      },
+      "ms": {
+        "docket_period_label": 0.003315999947517412,
+        "recognizers_raw": 5.159378999906039,
+        "hybrid": 0.0061619998632522766
+      }
+    }
+  ],
+  "reference_sensitivity": {
+    "June": {
+      "2000": [
+        {
+          "text": "june",
+          "start": 0,
+          "end": 3,
+          "resolution": {
+            "values": [
+              {
+                "timex": "XXXX-06",
+                "type": "daterange",
+                "start": "1999-06-01",
+                "end": "1999-07-01"
+              },
+              {
+                "timex": "XXXX-06",
+                "type": "daterange",
+                "start": "2000-06-01",
+                "end": "2000-07-01"
+              }
+            ]
+          }
+        }
+      ],
+      "2030": [
+        {
+          "text": "june",
+          "start": 0,
+          "end": 3,
+          "resolution": {
+            "values": [
+              {
+                "timex": "XXXX-06",
+                "type": "daterange",
+                "start": "2029-06-01",
+                "end": "2029-07-01"
+              },
+              {
+                "timex": "XXXX-06",
+                "type": "daterange",
+                "start": "2030-06-01",
+                "end": "2030-07-01"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "last year": {
+      "2000": [
+        {
+          "text": "last year",
+          "start": 0,
+          "end": 8,
+          "resolution": {
+            "values": [
+              {
+                "timex": "1999",
+                "type": "daterange",
+                "start": "1999-01-01",
+                "end": "2000-01-01"
+              }
+            ]
+          }
+        }
+      ],
+      "2030": [
+        {
+          "text": "last year",
+          "start": 0,
+          "end": 8,
+          "resolution": {
+            "values": [
+              {
+                "timex": "2029",
+                "type": "daterange",
+                "start": "2029-01-01",
+                "end": "2030-01-01"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "FY2025-26": {
+      "2000": [],
+      "2030": []
+    },
+    "03/04/2025": {
+      "2000": [
+        {
+          "text": "03/04/2025",
+          "start": 0,
+          "end": 9,
+          "resolution": {
+            "values": [
+              {
+                "timex": "2025-03-04",
+                "type": "date",
+                "value": "2025-03-04"
+              }
+            ]
+          }
+        }
+      ],
+      "2030": [
+        {
+          "text": "03/04/2025",
+          "start": 0,
+          "end": 9,
+          "resolution": {
+            "values": [
+              {
+                "timex": "2025-03-04",
+                "type": "date",
+                "value": "2025-03-04"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "pint": [
+    {
+      "a": "kg",
+      "b": "g",
+      "docket_common_unit": false,
+      "pint_compatible": true,
+      "pint_factor": "1E+3"
+    },
+    {
+      "a": "kWh",
+      "b": "MWh",
+      "docket_common_unit": false,
+      "pint_compatible": true,
+      "pint_factor": "0.001"
+    },
+    {
+      "a": "meter/second",
+      "b": "kilometer/hour",
+      "docket_common_unit": false,
+      "pint_compatible": true,
+      "pint_factor": "3.600"
+    },
+    {
+      "a": "kg",
+      "b": "second",
+      "docket_common_unit": false,
+      "pint_compatible": false,
+      "pint_factor": null
+    },
+    {
+      "a": "USD",
+      "b": "EUR",
+      "docket_common_unit": false,
+      "pint_compatible": null,
+      "pint_factor": "UndefinedUnitError"
+    },
+    {
+      "a": "percent",
+      "b": "dimensionless",
+      "docket_common_unit": false,
+      "pint_compatible": true,
+      "pint_factor": "0.01"
+    }
+  ],
+  "minimized_counterexamples": [
+    {
+      "kind": "duplicate period members not detected by set completeness helper",
+      "input": [
+        "Apr",
+        "Apr",
+        "May",
+        "Jun"
+      ]
+    },
+    {
+      "kind": "fiscal end year not validated",
+      "input": "FY2025-00"
+    }
+  ],
+  "maxrss_kib": 106072
+}

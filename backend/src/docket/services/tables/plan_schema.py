@@ -77,7 +77,7 @@ def _swap_filters(node, form):
     return node
 
 
-def plan_json_schema(tables: int, *, combine: bool = False) -> dict:
+def plan_json_schema(tables: int, *, combine: bool = False, period_combines: bool = False) -> dict:
     """The schema for one planner call that offers tables T1..T{tables}. With `combine`, one more form is allowed:
     two or three ordinary single-table plans (`parts`) plus how their figures are combined (see `combine.py`)."""
     raw = _ADAPTER.json_schema()
@@ -92,12 +92,14 @@ def plan_json_schema(tables: int, *, combine: bool = False) -> dict:
     none = {"type": "object", "properties": {"operation": {"enum": ["none"]}}, "required": ["operation"],
             "additionalProperties": False}
     if combine:
-        from docket.services.tables.combine import COMBINES, MAX_PARTS
+        from docket.services.tables.combine import COMBINES, MAX_PARTS, PERIOD_COMBINES
+
+        kinds = [k for k in COMBINES if period_combines or k not in PERIOD_COMBINES]
 
         part = {"oneOf": [deepcopy(b) for b in branches]}
         branches = [*branches, {
             "type": "object",
-            "properties": {"operation": {"enum": ["combine"]}, "combine": {"enum": list(COMBINES)},
+            "properties": {"operation": {"enum": ["combine"]}, "combine": {"enum": kinds},
                            "parts": {"type": "array", "items": part, "minItems": 2, "maxItems": MAX_PARTS}},
             "required": ["operation", "combine", "parts"], "additionalProperties": False}]
     return {"oneOf": [*branches, none]}
