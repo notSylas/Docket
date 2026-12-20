@@ -117,6 +117,21 @@ def test_imported_copy_is_deleted_and_the_original_is_not(ctx, tmp_path):
     assert keyword_hits(ctx, CANARY) == 1
 
 
+def test_compaction_drops_deleted_words_from_the_document_level_index_too(ctx, tmp_path):
+    from sqlalchemy import text
+
+    library(ctx, tmp_path)
+    word = "quillback"
+    with ctx.engine.begin() as conn:
+        conn.execute(text("INSERT INTO fts_documents(rowid, doc_text, meta) VALUES (999, :w, '')"), {"w": word})
+    with ctx.engine.begin() as conn:
+        conn.execute(text("DELETE FROM fts_documents WHERE rowid = 999"))
+
+    removal._compact(ctx)
+
+    assert bytes_holding(Path(ctx.settings.data_dir), word) == []
+
+
 def test_unknown_and_malformed_ids_change_nothing(ctx, tmp_path):
     library(ctx, tmp_path)
     for bad in ("doc_" + "0" * 32, "../../etc/passwd", "doc_x", ""):

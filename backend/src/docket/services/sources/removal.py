@@ -214,7 +214,8 @@ def _compact(context) -> None:
                 table.optimize(cleanup_older_than=timedelta(0), delete_unverified=True)
         except Exception as exc:  # noqa: BLE001 -- the rows are already deleted; compaction can happen later
             logger.warning("removal: vector compaction failed (%s)", type(exc).__name__)
-    for statement in ("INSERT INTO fts_chunks(fts_chunks) VALUES('optimize')", "VACUUM", "PRAGMA wal_checkpoint(TRUNCATE)"):
+    for statement in ("INSERT INTO fts_chunks(fts_chunks) VALUES('optimize')",
+                      "INSERT INTO fts_documents(fts_documents) VALUES('optimize')", "VACUUM", "PRAGMA wal_checkpoint(TRUNCATE)"):
         try:
             with context.engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
                 conn.execute(text(statement))

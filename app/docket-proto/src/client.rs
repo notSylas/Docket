@@ -112,17 +112,21 @@ pub fn request(
     // and a separate body write then fails with a broken pipe although the request was served.
     let mut message = head.into_bytes();
     message.extend_from_slice(body.unwrap_or_default());
-    stream.write_all(&message)?;
-    stream.flush()?;
+    // The service may answer and close while a large body is still being sent (413). The answer is then waiting to be
+    // read, so a broken write is only reported when there is none.
+    let sent = stream.write_all(&message).and_then(|_| stream.flush());
+    if let Err(e) = &sent {
+        if !matches!(e.kind(), io::ErrorKind::BrokenPipe | io::ErrorKind::ConnectionReset) {
+            return Err(sent.unwrap_err());
+        }
+    }
 
     let mut reader = BufReader::new(stream);
     let mut status_line = String::new();
-    reader.read_line(&mut status_line)?;
-    let status = status_line
-        .split_whitespace()
-        .nth(1)
-        .and_then(|s| s.parse::<u16>().ok())
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "bad status line"))?;
+    let status = reader.read_line(&mut status_line).ok().and_then(|_| status_line.split_whitespace().nth(1).and_then(|s| s.parse::<u16>().ok()));
+    let Some(status) = status else {
+        return Err(sent.err().unwrap_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "bad status line")));
+    };
     let mut headers = Vec::new();
     loop {
         let mut line = String::new();
@@ -249,5 +253,34 @@ mod tests {
         assert_eq!(evs.len(), 2);
         assert_eq!(evs[0].event, "phase");
         assert_eq!(evs[1].data, "a\nb");
+    }
+}
+
+#[cfg(test)]
+mod early_answer {
+    use super::*;
+    use std::os::unix::net::UnixListener;
+
+    /// A service that refuses from the headers alone and closes, with most of the body unread.
+    #[test]
+    fn an_answer_sent_before_the_body_was_read_is_still_received() {
+        let path = std::env::temp_dir().join(format!("docket-early-{}.sock", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let listener = UnixListener::bind(&path).unwrap();
+        let server = std::thread::spawn(move || {
+            for _ in 0..20 {
+                let (mut s, _) = listener.accept().unwrap();
+                let mut head = [0u8; 64];
+                let _ = s.read(&mut head).unwrap();
+                s.write_all(b"HTTP/1.1 413 Payload Too Large\r\nContent-Length: 0\r\n\r\n").unwrap();
+            }
+        });
+        let body = vec![b'a'; 4 << 20];
+        for _ in 0..20 {
+            let got = request(&path, "POST", "/v1/ask", &[], Some(&body), Some(Duration::from_secs(5))).map(|r| r.status);
+            assert_eq!(got.ok(), Some(413));
+        }
+        server.join().unwrap();
+        let _ = std::fs::remove_file(&path);
     }
 }

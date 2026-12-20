@@ -9,11 +9,11 @@ use super::approval::{self, Approval};
 use super::store::now_ms;
 use super::tools::Effect;
 use serde::{Deserialize, Serialize};
+use super::vault::Vault;
 use std::collections::BTreeMap;
-use std::io::Write;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// The single local user. There are no other principals and no administrator that skips a check.
@@ -337,23 +337,14 @@ impl Record {
 pub struct Journal {
     dir: PathBuf,
     lock: Mutex<()>,
+    vault: Vault,
     /// Held for the life of the daemon.
     _owner: std::fs::File,
     pub ttl_ms: u64,
 }
 
-fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    let tmp = path.with_extension("tmp");
-    let mut f = std::fs::OpenOptions::new().create(true).write(true).truncate(true).mode(0o600).open(&tmp)?;
-    f.write_all(bytes)?;
-    f.sync_all()?;
-    std::fs::rename(&tmp, path)?;
-    // The rename itself has to survive a crash before anything is dispatched on the strength of it.
-    std::fs::File::open(path.parent().unwrap_or(Path::new(".")))?.sync_all()
-}
-
 impl Journal {
-    pub fn open(dir: PathBuf, ttl_ms: u64) -> std::io::Result<Self> {
+    pub fn open(dir: PathBuf, ttl_ms: u64, vault: Vault) -> std::io::Result<Self> {
         std::fs::create_dir_all(&dir)?;
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
         let owner = std::fs::OpenOptions::new().create(true).write(true).truncate(false).mode(0o600).open(dir.join("owner.lock"))?;
@@ -361,7 +352,7 @@ impl Journal {
         if unsafe { libc::flock(owner.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
             return Err(std::io::Error::other("another service already owns the action journal"));
         }
-        let journal = Journal { dir, lock: Mutex::new(()), _owner: owner, ttl_ms };
+        let journal = Journal { dir, lock: Mutex::new(()), _owner: owner, ttl_ms, vault };
         journal.recover();
         Ok(journal)
     }
@@ -392,15 +383,15 @@ impl Journal {
     }
 
     pub fn save(&self, r: &Record) -> std::io::Result<()> {
-        write_atomic(&self.path(&r.id, false), &serde_json::to_vec(r).map_err(std::io::Error::other)?)
+        self.vault.write(&self.path(&r.id, false), &serde_json::to_vec(r).map_err(std::io::Error::other)?)
     }
 
     fn read(&self, id: &str) -> Option<Record> {
         if !super::store::valid_id(id) {
             return None;
         }
-        let mut r: Record = serde_json::from_slice(&std::fs::read(self.path(id, false)).ok()?).ok()?;
-        r.args = std::fs::read(self.path(id, true)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        let mut r: Record = serde_json::from_slice(&self.vault.read(&self.path(id, false)).ok()?).ok()?;
+        r.args = self.vault.read(&self.path(id, true)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
         Some(r)
     }
 
@@ -477,7 +468,7 @@ impl Journal {
         r.events.push(Event { t: now, what: "proposed".into() });
         let lost = |r: &Record| Box::new(("it couldn't be recorded".to_string(), r.clone()));
         let payload = serde_json::to_vec(&r.args).map_err(|_| lost(&r))?;
-        write_atomic(&self.path(&r.id, true), &payload).and_then(|_| self.save(&r)).map_err(|_| lost(&r))?;
+        self.vault.write(&self.path(&r.id, true), &payload).and_then(|_| self.save(&r)).map_err(|_| lost(&r))?;
         Ok(r)
     }
 
@@ -548,11 +539,11 @@ impl Journal {
     }
 
     pub fn grants(&self) -> Vec<Grant> {
-        std::fs::read(self.dir.join("grants.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+        self.vault.read(&self.dir.join("grants.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
     }
 
     pub fn set_grants(&self, grants: &[Grant]) -> std::io::Result<()> {
-        write_atomic(&self.dir.join("grants.json"), &serde_json::to_vec_pretty(grants).map_err(std::io::Error::other)?)
+        self.vault.write(&self.dir.join("grants.json"), &serde_json::to_vec_pretty(grants).map_err(std::io::Error::other)?)
     }
 
     /// Written once, when actions are first switched on for this data directory. After that it is the user's.
@@ -585,14 +576,14 @@ mod tests {
     #[test]
     fn a_restart_never_resumes_and_one_journal_has_one_owner() {
         let dir = tempfile::tempdir().unwrap();
-        let j = Journal::open(dir.path().into(), 60_000).unwrap();
-        assert!(Journal::open(dir.path().into(), 60_000).is_err());
+        let j = Journal::open(dir.path().into(), 60_000, Default::default()).unwrap();
+        assert!(Journal::open(dir.path().into(), 60_000, Default::default()).is_err());
         let (waiting, _) = j.propose(record("a1", "a@x")).unwrap();
         let (running, _) = j.propose(Record { resource: "mail:work:t2".into(), ..record("a2", "b@x") }).unwrap();
         j.update(&running.id, |r| r.state = State::Executing).unwrap();
         assert!(j.begin_commit("a2") && !j.begin_commit("a2"), "one dispatch per action");
         drop(j);
-        let j = Journal::open(dir.path().into(), 60_000).unwrap();
+        let j = Journal::open(dir.path().into(), 60_000, Default::default()).unwrap();
         assert_eq!(j.get(&waiting.id).unwrap().state, State::Invalidated);
         assert_eq!(j.get("a2").unwrap().state, State::ReconciliationRequired);
         assert!(j.propose(record("a3", "b@x")).is_ok(), "another resource is free");
@@ -602,7 +593,7 @@ mod tests {
     #[test]
     fn cancel_wins_before_the_commit_point_and_not_after() {
         let dir = tempfile::tempdir().unwrap();
-        let j = Journal::open(dir.path().into(), 60_000).unwrap();
+        let j = Journal::open(dir.path().into(), 60_000, Default::default()).unwrap();
         for (id, commit_first) in [("a1", false), ("a2", true)] {
             j.propose(Record { resource: id.into(), ..record(id, "a@x") }).unwrap();
             j.update(id, |r| r.state = State::Executing).unwrap();
@@ -618,7 +609,7 @@ mod tests {
     #[test]
     fn grants_default_to_no_and_expire() {
         let dir = tempfile::tempdir().unwrap();
-        let j = Journal::open(dir.path().into(), 60_000).unwrap();
+        let j = Journal::open(dir.path().into(), 60_000, Default::default()).unwrap();
         assert!(!j.allowed("mail.send", "work", "r"));
         let g = |account: &str, expires_ms| Grant { principal: PRINCIPAL.into(), app: "sim-mail".into(), account: account.into(), resource: "*".into(), operation: "message.send".into(), expires_ms };
         j.set_grants(&[g("work", None), g("personal", Some(1))]).unwrap();

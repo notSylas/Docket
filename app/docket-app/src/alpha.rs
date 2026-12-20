@@ -34,6 +34,8 @@ pub struct Alpha {
 #[derive(Clone, Debug, PartialEq)]
 pub struct VoicePrefs {
     pub mic: String,
+    /// Empty is the system default.
+    pub speaker: String,
     /// "engine voice" as `alpha.sh voices` names them; empty keeps the saved choice.
     pub voice: String,
     pub proactivity: String,
@@ -46,14 +48,14 @@ pub struct VoicePrefs {
 
 impl Default for VoicePrefs {
     fn default() -> Self {
-        Self { mic: String::new(), voice: String::new(), proactivity: "low".into(), wake: true, rate: 1.0, barge_in: false }
+        Self { mic: String::new(), speaker: String::new(), voice: String::new(), proactivity: "low".into(), wake: true, rate: 1.0, barge_in: false }
     }
 }
 
 impl VoicePrefs {
     /// Only what the user chose in the Voice menu is kept, next to the scratch library it belongs to.
     pub fn to_json(&self) -> String {
-        serde_json::json!({"mic": self.mic, "voice": self.voice, "proactivity": self.proactivity, "wake": self.wake, "rate": self.rate, "barge_in": self.barge_in}).to_string()
+        serde_json::json!({"mic": self.mic, "speaker": self.speaker, "voice": self.voice, "proactivity": self.proactivity, "wake": self.wake, "rate": self.rate, "barge_in": self.barge_in}).to_string()
     }
 
     /// A missing, damaged or unrecognised value falls back to the default for that field.
@@ -63,6 +65,7 @@ impl VoicePrefs {
         let word = |k: &str| v[k].as_str().unwrap_or("").to_string();
         Self {
             mic: word("mic"),
+            speaker: word("speaker"),
             voice: Some(word("voice")).filter(|x| VOICES.iter().any(|(l, _, _)| l == x)).unwrap_or(d.voice),
             proactivity: Some(word("proactivity")).filter(|x| ["off", "low", "balanced", "high"].contains(&x.as_str())).unwrap_or(d.proactivity),
             wake: v["wake"].as_bool().unwrap_or(d.wake),
@@ -101,6 +104,9 @@ pub fn voice_args(data: &std::path::Path, p: &VoicePrefs) -> Vec<String> {
     let mut a = vec!["voice".to_string(), "--data".into(), data.display().to_string(), "--proactivity".into(), p.proactivity.clone()];
     if !p.mic.is_empty() {
         a.extend(["--mic".into(), p.mic.clone()]);
+    }
+    if !p.speaker.is_empty() {
+        a.extend(["--speaker".into(), p.speaker.clone()]);
     }
     if let Some((_, engine, voice)) = VOICES.iter().find(|(label, _, _)| *label == p.voice) {
         a.extend(["--tts".into(), engine.to_string(), "--voice".into(), voice.to_string()]);
@@ -351,6 +357,14 @@ impl Alpha {
     pub fn microphones(&self) -> Vec<(String, String)> {
         std::process::Command::new("pactl")
             .args(["list", "short", "sources"])
+            .output()
+            .map(|o| parse_sources(&String::from_utf8_lossy(&o.stdout)))
+            .unwrap_or_default()
+    }
+
+    pub fn speakers(&self) -> Vec<(String, String)> {
+        std::process::Command::new("pactl")
+            .args(["list", "short", "sinks"])
             .output()
             .map(|o| parse_sources(&String::from_utf8_lossy(&o.stdout)))
             .unwrap_or_default()
@@ -721,7 +735,7 @@ mod pref_tests {
 
     #[test]
     fn saved_choices_round_trip_and_bad_values_fall_back() {
-        let p = VoicePrefs { mic: "usb".into(), voice: "Kokoro af_heart".into(), proactivity: "off".into(), wake: false, rate: 1.2, barge_in: true };
+        let p = VoicePrefs { mic: "usb".into(), speaker: "hdmi".into(), voice: "Kokoro af_heart".into(), proactivity: "off".into(), wake: false, rate: 1.2, barge_in: true };
         assert_eq!(VoicePrefs::from_json(&p.to_json()), p);
         assert_eq!(VoicePrefs::from_json("not json"), VoicePrefs::default());
         let odd = VoicePrefs::from_json(r#"{"voice": "rm -rf /", "proactivity": "max", "wake": "yes"}"#);

@@ -53,8 +53,8 @@ impl Actions {
         self.mail.mailbox()
     }
 
-    pub fn open(cfg: &ActionConfig, dir: &std::path::Path, mailbox: Option<&std::path::Path>, portal: bool) -> std::io::Result<Self> {
-        let journal = Journal::open(dir.join("actions"), cfg.ttl_ms)?;
+    pub fn open(cfg: &ActionConfig, dir: &std::path::Path, mailbox: Option<&std::path::Path>, portal: bool, vault: super::vault::Vault) -> std::io::Result<Self> {
+        let journal = Journal::open(dir.join("actions"), cfg.ttl_ms, vault)?;
         let grant = |app: &str, account: &str, operation: &str| Grant { principal: PRINCIPAL.into(), app: app.into(), account: account.into(),
             resource: "*".into(), operation: operation.into(), expires_ms: None };
         let mut grants = vec![];

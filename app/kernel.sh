@@ -9,6 +9,7 @@
 #   app/kernel.sh app   [--data DIR]                                         the desktop app on the kernel path
 #   app/kernel.sh voice [--data DIR] [--mic ID] [--tts E --voice V] [--rate N] [--no-wake] [--barge-in]   voice companion
 #   app/kernel.sh status | stop | gens  [--data DIR]
+#   --encrypt: seal conversations, memory, reminders, tasks and action records with a key kept in the desktop keyring.
 #   --mail (with up or start): add the SIMULATED mailbox and an isolated local page view; no real account exists
 #   --gmail-client FILE [--gmail-account ADDRESS]: allow Gmail, read only, from this OAuth desktop client file. Nothing
 #     connects until you choose Connect in the app. Without the flag Gmail is off.
@@ -30,11 +31,11 @@ REAL_LIB="${XDG_DATA_HOME:-$HOME/.local/share}/docket"
 die() { echo "kernel: $*" >&2; exit 1; }
 cmd="${1:-help}"; shift || true
 data="${KERNEL_DATA:-$HOME/docket-kernel-scratch}"; sample=0; cap=""; genlog=""; mail=0; rest=(); gmail=""; gaccount=""
-web=0; site=studio; show=0; acts=0; cog=0; wsp=0; mic="";  tts=""; vname=""; rate=""; wake=on; barge=0; vision=""; desk=0
+web=0; site=studio; show=0; acts=0; cog=0; wsp=0; mic=""; speaker=""; encrypt=0; tts=""; vname=""; rate=""; wake=on; barge=0; vision=""; desk=0
 while [ $# -gt 0 ]; do case "$1" in
-  --data) data="$2"; shift 2 ;; --mic) mic="$2"; shift 2 ;; --tts) tts="$2"; shift 2 ;; --voice) vname="$2"; shift 2 ;;
+  --data) data="$2"; shift 2 ;; --mic) mic="$2"; shift 2 ;; --speaker) speaker="$2"; shift 2 ;; --tts) tts="$2"; shift 2 ;; --voice) vname="$2"; shift 2 ;;
   --rate) rate="$2"; shift 2 ;; --no-wake) wake=off; shift ;; --barge-in) barge=1; shift ;; --proactivity) shift 2 ;;
-  --sample) sample=1; shift ;; --mail) mail=1; shift ;; --web) web=1; shift ;; --site) site="$2"; shift 2 ;; --show-browser) show=1; shift ;; --vision) vision="$2"; shift 2 ;; --desk) desk=1; shift ;; --actions) acts=1; shift ;; --cognition) cog=1; shift ;; --workspace) wsp=1; cog=1; shift ;; --cap) cap="$2"; shift 2 ;; --gmail-client) gmail="$(realpath -m "$2")"; shift 2 ;; --gmail-account) gaccount="$2"; shift 2 ;; --gen-log) genlog="$2"; shift 2 ;;
+  --encrypt) encrypt=1; shift ;; --sample) sample=1; shift ;; --mail) mail=1; shift ;; --web) web=1; shift ;; --site) site="$2"; shift 2 ;; --show-browser) show=1; shift ;; --vision) vision="$2"; shift 2 ;; --desk) desk=1; shift ;; --actions) acts=1; shift ;; --cognition) cog=1; shift ;; --workspace) wsp=1; cog=1; shift ;; --cap) cap="$2"; shift 2 ;; --gmail-client) gmail="$(realpath -m "$2")"; shift 2 ;; --gmail-account) gaccount="$2"; shift 2 ;; --gen-log) genlog="$2"; shift 2 ;;
   *) rest+=("$1"); shift ;; esac; done
 data="$(realpath -m "$data")"; st="$data/.kernel"; sock="$st/d.sock"
 case "$data/" in "$(realpath -m "$REAL_LIB")"/*) die "refusing: $data is the real Docket library." ;; esac
@@ -58,7 +59,7 @@ run_app() {
     DOCKET_VOICE_LOG="$st/voice.jsonl" DOCKET_VOICE_CONTROL="$st/voice.cmd" DOCKET_VOICE_LAUNCH="$here/kernel.sh" DOCKET_ALPHA_DATA="$data" "$bin"
 }
 case "$cmd" in
-help|-h|--help) sed -n 2,22p "$0"; exit 0 ;;
+help|-h|--help) sed -n 2,23p "$0"; exit 0 ;;
 status) alive && { echo "docketd with kernel: running (pid $(cat "$st/docketd.pid"))"; client --status; } || echo "stopped"; exit 0 ;;
 gens) wc -l < "$(cat "$st/genlog" 2>/dev/null)" 2>/dev/null || echo 0; exit 0 ;;
 stop)
@@ -77,6 +78,7 @@ up) alive && { run_app; exit $?; }
   [ "$acts" = 1 ] && args+=(--actions)
   [ "$cog" = 1 ] && args+=(--cognition)
   [ "$wsp" = 1 ] && args+=(--workspace)
+  [ "$encrypt" = 1 ] && args+=(--encrypt)
   "$here/kernel.sh" "${args[@]}" || exit 1
   trap '"$here/kernel.sh" stop --data "$data" >/dev/null' EXIT; trap 'exit 0' INT TERM
   run_app; exit $? ;;
@@ -90,7 +92,7 @@ voice) alive || die "not running; start it first"
   cd "$vr/runtime" && . ./env.sh
   exec "$bin" talk --answerer kernel --socket "$sock" --log "$st/voice.jsonl" --control "$st/voice.cmd" --partials on --hands-free \
      --assistant "$(cfg identity name)" --tts "${tts:-supertonic}" --voice "${vname:-F1}" --wake "$wake" --wake-names "$(cfg identity wake_names)" \
-     --sleep-after "$(cfg conversation sleep_after_s)" ${rate:+--rate "$rate"} ${mic:+--mic "$mic"} "${bargeopts[@]}" ;;
+     --sleep-after "$(cfg conversation sleep_after_s)" ${rate:+--rate "$rate"} ${mic:+--mic "$mic"} ${speaker:+--speaker "$speaker"} "${bargeopts[@]}" ;;
 start) ;;
 *) die "unknown command '$cmd'" ;;
 esac
@@ -121,6 +123,12 @@ export PYTHONPATH="$repo/backend/src:$here/alpha" ALPHA_GEN_LOG="$genlog"
 [ -n "$cap" ] && export ALPHA_GEN_CAP="$cap"
 export DOCKET_WORKER_CMD="$PY $here/alpha/worker.py" DOCKET_IMPORT_CMD="$PY -m docket import-run"
 export DOCKET_KERNEL=on DOCKET_KERNEL_DIR="$st/records" DOCKET_KERNEL_INTERPRET=on
+# Saved memory is also matched by meaning, with the embedding model the document library uses; never through the gate.
+[ "${KERNEL_SEMANTIC:-on}" = on ] && export DOCKET_KERNEL_EMBED="qwen3-embedding:0.6b"
+# Records that were once sealed are only ever opened sealed.
+if [ "$encrypt" = 1 ] || [ -f "$st/records/vault.check" ]; then
+  export DOCKET_KERNEL_KEY_CMD="${KERNEL_KEY_CMD:-/usr/bin/python3 $here/keyring_key.py}"
+fi
 if [ -n "$gmail" ]; then
   [ -f "$gmail" ] || die "Gmail client file not found: $gmail"
   case "$gmail" in "$repo"/*|"$data"/*) die "keep the Gmail client file outside the repository and the data folder" ;; esac
@@ -166,6 +174,11 @@ rm -f "$sock"
 setsid "$here/target/release/docketd" > "$st/docketd.log" 2>&1 & echo $! > "$st/docketd.pid"
 for _ in $(seq 150); do [ -S "$sock" ] && break; alive || { tail -5 "$st/docketd.log" >&2; die "docketd exited"; }; sleep 0.2; done
 [ -S "$sock" ] || die "docketd did not create its socket"
+# The socket exists before the kernel has opened its records: wait for an answer, and pass on why if there is none.
+for _ in $(seq 150); do
+  curl -fsS -m 3 --unix-socket "$sock" http://localhost/v1/kernel/about >/dev/null 2>&1 && break
+  alive || { grep -v '^.\[' "$st/docketd.log" | tail -3 >&2; die "docketd exited"; }; sleep 0.2
+done
 if [ "$sample" = 1 ]; then
   folders=("$here/alpha/sample-docs"); [ "$mail" = 1 ] && folders+=("$here/kernel/project-docs")
   [ "$web" = 1 ] && folders+=("$here/browser/docs")

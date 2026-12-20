@@ -7,9 +7,9 @@
 use super::clarify::Clarification;
 use super::store::{now_ms, Evidence};
 use serde::{Deserialize, Serialize};
+use super::vault::Vault;
 use std::collections::BTreeMap;
-use std::io::Write;
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
@@ -169,15 +169,16 @@ impl Task {
 pub const FINISHED_KEPT: usize = 100;
 
 pub struct Tasks {
+    vault: Vault,
     dir: PathBuf,
     lock: Mutex<()>,
 }
 
 impl Tasks {
-    pub fn open(dir: PathBuf) -> std::io::Result<Self> {
+    pub fn open(dir: PathBuf, vault: Vault) -> std::io::Result<Self> {
         std::fs::create_dir_all(&dir)?;
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
-        Ok(Self { dir, lock: Mutex::new(()) })
+        Ok(Self { dir, vault, lock: Mutex::new(()) })
     }
 
     fn path(&self, id: &str) -> PathBuf {
@@ -185,16 +186,11 @@ impl Tasks {
     }
 
     fn read(&self, id: &str) -> Option<Task> {
-        serde_json::from_slice(&std::fs::read(self.path(id)).ok()?).ok()
+        serde_json::from_slice(&self.vault.read(&self.path(id)).ok()?).ok()
     }
 
     fn write(&self, t: &Task) -> std::io::Result<()> {
-        let tmp = self.path(&t.id).with_extension("tmp");
-        let mut f = std::fs::OpenOptions::new().create(true).write(true).truncate(true).mode(0o600).open(&tmp)?;
-        f.write_all(&serde_json::to_vec(t).map_err(std::io::Error::other)?)?;
-        f.sync_data()?;
-        std::fs::rename(tmp, self.path(&t.id))?;
-        std::fs::File::open(&self.dir)?.sync_data()
+        self.vault.write(&self.path(&t.id), &serde_json::to_vec(t).map_err(std::io::Error::other)?)
     }
 
     /// Oldest first. A damaged file is left where it is and not listed.
@@ -206,7 +202,7 @@ impl Tasks {
     fn list_locked(&self) -> Vec<Task> {
         let Ok(dir) = std::fs::read_dir(&self.dir) else { return vec![] };
         let mut out: Vec<Task> = dir.flatten().map(|e| e.path()).filter(|p| p.to_string_lossy().ends_with(".task.json"))
-            .filter_map(|p| serde_json::from_slice(&std::fs::read(p).ok()?).ok()).collect();
+            .filter_map(|p| serde_json::from_slice(&self.vault.read(&p).ok()?).ok()).collect();
         out.sort_by_key(|t| t.number);
         out
     }
@@ -270,7 +266,7 @@ mod tests {
     #[test]
     fn a_finished_task_never_moves_again_and_a_repeated_request_adds_nothing() {
         let dir = tempfile::tempdir().unwrap();
-        let s = Tasks::open(dir.path().into()).unwrap();
+        let s = Tasks::open(dir.path().into(), Default::default()).unwrap();
         let (a, fresh) = s.add(task("1"), 2).unwrap().unwrap();
         assert!(fresh && a.number == 1);
         assert!(!s.add(task("1"), 2).unwrap().unwrap().1);

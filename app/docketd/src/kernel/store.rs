@@ -4,6 +4,7 @@
 use super::provenance::{Arg, Value as Figure};
 use docket_proto::api::Citation;
 use serde::{Deserialize, Serialize};
+use super::vault::Vault;
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
@@ -141,6 +142,7 @@ pub struct Summary {
 }
 
 pub struct Store {
+    vault: Vault,
     dir: PathBuf,
     lock: Mutex<()>,
 }
@@ -150,10 +152,10 @@ pub fn valid_id(s: &str) -> bool {
 }
 
 impl Store {
-    pub fn open(dir: PathBuf) -> std::io::Result<Self> {
+    pub fn open(dir: PathBuf, vault: Vault) -> std::io::Result<Self> {
         std::fs::create_dir_all(dir.join("conversations"))?;
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
-        let store = Self { dir, lock: Mutex::new(()) };
+        let store = Self { dir, lock: Mutex::new(()), vault };
         store.close_interrupted();
         Ok(store)
     }
@@ -191,7 +193,7 @@ impl Store {
     /// `Ok(None)` when there is no such conversation; an error when its record exists and cannot be read, so that nothing
     /// is ever rebuilt over a damaged file.
     fn read(&self, id: &str) -> std::io::Result<Option<Conversation>> {
-        match std::fs::read(self.path(id)) {
+        match self.vault.read(&self.path(id)) {
             Ok(bytes) => serde_json::from_slice(&bytes).map(Some).map_err(std::io::Error::other),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e),
@@ -199,11 +201,7 @@ impl Store {
     }
 
     fn write(&self, c: &Conversation) -> std::io::Result<()> {
-        let tmp = self.path(&c.id).with_extension("tmp");
-        let mut f = std::fs::OpenOptions::new().create(true).write(true).truncate(true).mode(0o600).open(&tmp)?;
-        f.write_all(&serde_json::to_vec(c).map_err(std::io::Error::other)?)?;
-        f.sync_data()?;
-        std::fs::rename(tmp, self.path(&c.id))
+        self.vault.write(&self.path(&c.id), &serde_json::to_vec(c).map_err(std::io::Error::other)?)
     }
 
     /// Erase what every turn took from a connected mail account (`None`: from any). Returns how many were erased.
@@ -231,13 +229,30 @@ impl Store {
     }
 
     /// Erase every turn that quoted or proposed a memory that is now forgotten.
-    pub fn erase_memories(&self, ids: &[String]) {
+    /// Remove what rested on forgotten memories. A reply that lists saved entries loses only the lines that quote them;
+    /// any other reply that used them may have reworded them, so it goes whole.
+    pub fn erase_memories(&self, ids: &[String], said: &[String]) {
         let _g = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
+        let quotes = |text: &str| said.iter().any(|s| !s.is_empty() && text.to_lowercase().contains(&s.to_lowercase()));
         for conv in self.ids() {
             let Ok(Some(mut c)) = self.read(&conv) else { continue };
             let mut changed = false;
             for t in &mut c.turns {
-                if !t.revoked && t.memories.iter().any(|m| ids.contains(m)) {
+                if t.revoked || !t.memories.iter().any(|m| ids.contains(m)) {
+                    continue;
+                }
+                let listing = t.grounding == "memory" && said.iter().all(|s| !s.is_empty()) && quotes(&t.answer);
+                let kept: Vec<&str> = t.answer.lines().filter(|l| !quotes(l)).collect();
+                if listing && kept.iter().any(|l| l.starts_with('\u{2022}')) {
+                    t.answer = format!("{}\n[a forgotten entry was removed]", kept.join("\n"));
+                    t.memories.retain(|m| !ids.contains(m));
+                    if quotes(&t.original) {
+                        t.original = "[forgotten]".into();
+                        t.normalized = t.original.clone();
+                        t.heard = None;
+                    }
+                    t.notes.retain(|n| !ids.iter().any(|id| n.contains(id.as_str())));
+                } else {
                     t.revoked = true;
                     erase(t);
                     // The words that stated it go too.
@@ -245,8 +260,8 @@ impl Store {
                     t.normalized = t.original.clone();
                     t.heard = None;
                     t.notes.clear();
-                    changed = true;
                 }
+                changed = true;
             }
             if changed && self.write(&c).is_err() {
                 let _ = std::fs::remove_file(self.path(&conv));
@@ -399,7 +414,7 @@ mod tests {
     #[test]
     fn a_restart_closes_unfinished_turns_keeps_damaged_records_and_rotates_the_journal() {
         let dir = tempfile::tempdir().unwrap();
-        let store = Store::open(dir.path().into()).unwrap();
+        let store = Store::open(dir.path().into(), Vault::default()).unwrap();
         let turn = serde_json::json!({"id": "t1", "request_id": "r1", "original": "q", "normalized": "q", "channel": "typed", "status": "running",
             "proposal": null, "relation": "", "refers_to": [], "path": "model", "action": null, "answer": "", "grounding": "none"});
         store.update("c1", "local", |c| c.turns.push(serde_json::from_value(turn).unwrap())).unwrap();
@@ -407,7 +422,7 @@ mod tests {
         std::fs::write(dir.path().join("journal.jsonl"), vec![b'x'; JOURNAL_BYTES as usize]).unwrap();
         drop(store);
 
-        let store = Store::open(dir.path().into()).unwrap();
+        let store = Store::open(dir.path().into(), Vault::default()).unwrap();
         let c = store.load("c1").unwrap();
         assert!(c.turns[0].status == Status::Failed && c.turns[0].unpublished);
         assert!(store.damaged("c2") && store.update("c2", "local", |_| ()).is_err());

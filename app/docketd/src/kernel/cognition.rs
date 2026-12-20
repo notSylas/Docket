@@ -251,9 +251,10 @@ impl Run<'_> {
         s.insert("documents".into(), json!(self.k.titles().await));
         // Only what this message is about, and the preferences; never the whole store, and never another session's.
         let now = self.k.clock.now();
-        let facts = self.k.memory.recall(&self.session, &turn.original, now);
+        let (facts, meant) = self.recalled(&turn.original);
         turn.memories.extend(facts.iter().map(|m| m.id.clone()));
-        let line = |m: &super::memory::Record| clip(&format!("{} ({}, {})", m.statement(), m.provenance.say(), super::clock::date(m.observed_ms)), 200);
+        let hint = if meant { ", possibly related" } else { "" };
+        let line = |m: &super::memory::Record| clip(&format!("{} ({}, {}{hint})", m.statement(), m.provenance.say(), super::clock::date(m.observed_ms)), 200);
         if !facts.is_empty() {
             s.insert("remembered".into(), json!(facts.iter().map(line).collect::<Vec<_>>()));
         }
@@ -307,6 +308,12 @@ impl Run<'_> {
         let files = self.k.workspace.as_ref().is_some_and(|w| w.may_read(&self.session));
         let vision = self.k.web.as_ref().is_some_and(|w| w.vision().is_some());
         let mut messages = messages(&situation, &turn.original, turn.channel == "voice", files);
+        let wording = self.style(turn).directive();
+        if !wording.is_empty() {
+            if let Some(system) = messages[0]["content"].as_str().map(|s| s.replacen("\nCONTEXT: ", &format!("{wording}\nCONTEXT: "), 1)) {
+                messages[0]["content"] = json!(system);
+            }
+        }
         if vision {
             if let Some(system) = messages[0]["content"].as_str().map(|s| s.replacen("\nCONTEXT: ", &format!("{VIEW_PROMPT}\nCONTEXT: "), 1)) {
                 messages[0]["content"] = json!(system);
@@ -528,7 +535,7 @@ impl Run<'_> {
             "task_check" | "task_followup" | "task_report" | "task_update" => self.start_task(turn, &r),
             // Something the user asked to have kept answers this, and no document is named: not an empty library search.
             "ask_documents" if !says_document(&turn.original) && self.named_in(&turn.original).await.is_none() && !self.library_covers(&turn.original).await
-                && !self.k.memory.recall(&self.session, &turn.original, self.k.clock.now()).is_empty() => self.memory_goal(turn, context, "recall_memory", "", ""),
+                && !self.recalled(&turn.original).0.is_empty() => self.memory_goal(turn, context, "recall_memory", "", ""),
             "remember" | "recall_memory" | "forget_memory" | "remind" => self.memory_goal(turn, context, &r.goal, &r.item, &r.text),
             "chat" => {
                 // What the library holds evidence on is read, not answered from general knowledge.

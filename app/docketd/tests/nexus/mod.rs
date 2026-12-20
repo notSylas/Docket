@@ -34,7 +34,7 @@ impl World {
         self.tasks().await.into_iter().find(|t| t["number"] == number).unwrap_or_else(|| panic!("no task {number}"))
     }
 
-    async fn until(&self, number: u64, state: &str) -> Value {
+    pub(crate) async fn until(&self, number: u64, state: &str) -> Value {
         let t0 = Instant::now();
         loop {
             let t = self.task(number).await;
@@ -55,7 +55,7 @@ impl World {
         }).await.unwrap()
     }
 
-    async fn action_of(&self, t: &Value) -> Value {
+    pub(crate) async fn action_of(&self, t: &Value) -> Value {
         let id = t["action"]["id"].clone();
         self.actions().await.into_iter().find(|a| a["id"] == id).expect("the task's action")
     }

@@ -195,7 +195,7 @@ impl Kernel {
             self.store.journal("step_started", json!({"task": id, "step": name}));
             let began = Instant::now();
             let context = self.context(&conv, &session, Some(&turn.id)).await;
-            let mut run = Run { k: &self, active, conv: conv.clone(), session: session.clone(), events: vec![], calls: 0, progress: None, background: true, chosen: None, reading: Reading::default() };
+            let mut run = Run { k: &self, active, conv: conv.clone(), session: session.clone(), events: vec![], calls: 0, progress: None, background: true, chosen: None, reading: Reading::default(), near: vec![] };
             let next = workflows::step(&mut run, &mut turn, &context, &t, &name).await;
             let calls = run.calls;
             turn.status = if active.stop.is_cancelled() { Status::Cancelled } else { Status::Answered };

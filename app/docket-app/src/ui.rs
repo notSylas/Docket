@@ -17,6 +17,7 @@ mod inspector;
 mod library;
 mod script;
 mod setup;
+mod home;
 mod memory;
 mod tasks;
 use eframe::egui::{self, Color32, RichText};
@@ -129,6 +130,7 @@ pub struct DocketApp {
     voice_report: std::cell::RefCell<Option<String>>,
     conv_search: std::cell::RefCell<String>,
     mics: std::cell::RefCell<Vec<(String, String)>>,
+    speakers: std::cell::RefCell<Vec<(String, String)>>,
     conv_delete: std::cell::RefCell<Option<String>>,
     conv_rename: std::cell::RefCell<Option<(String, String)>>,
     asking: Option<(Pending, Instant)>,
@@ -153,6 +155,7 @@ pub struct DocketApp {
     /// Kernel path only: the task list as last fetched, and which task is open.
     tasks: tasks::TasksState,
     memory: memory::MemoryState,
+    home: home::HomeState,
     thinking_orb: ThinkingOrb,
     last_latency: Option<f64>,
     alpha: Alpha,
@@ -396,6 +399,7 @@ impl DocketApp {
             voice_report: Default::default(),
             conv_search: Default::default(),
             mics: Default::default(),
+            speakers: Default::default(),
             conv_delete: Default::default(),
             conv_rename: Default::default(),
             asking: None,
@@ -413,6 +417,7 @@ impl DocketApp {
             deciding: Default::default(),
             tasks: Default::default(),
             memory: Default::default(),
+            home: Default::default(),
             thinking_orb: ThinkingOrb::default(),
             last_latency: None,
             alpha: Alpha::from_env(),
@@ -601,6 +606,7 @@ impl DocketApp {
             }
             Event::Work { result, commanded } => self.apply_work(result, commanded),
             Event::Memory { result, commanded } => self.apply_memory(result, commanded),
+            Event::About(result) => self.apply_about(result),
             Event::Actions(Err(why)) => {
                 self.deciding.clear();
                 self.actions_note = Some(why);
@@ -1480,6 +1486,14 @@ impl DocketApp {
                     ui.selectable_value(&mut p.mic, name.clone(), short.clone());
                 }
             });
+            let speakers = self.speakers.borrow();
+            egui::ComboBox::from_label("Speaker").selected_text(if p.speaker.is_empty() { "System default" } else { p.speaker.as_str() }).show_ui(ui, |ui| {
+                ui.selectable_value(&mut p.speaker, String::new(), "System default");
+                for (name, short) in speakers.iter() {
+                    ui.selectable_value(&mut p.speaker, name.clone(), short.clone());
+                }
+            });
+            shell::caption(ui, "Volume and input level are set in your system's sound settings; Docket does not change them.", t);
             ui.checkbox(&mut p.wake, "Wake phrase (otherwise always listening while on)");
             ui.checkbox(&mut p.barge_in, "Let me interrupt by talking (experimental; use headphones)");
             let chosen = if p.voice.is_empty() { self.alpha.default_voice } else { p.voice.as_str() };
@@ -2155,6 +2169,7 @@ impl DocketApp {
                 | Command::Setup
                 | Command::Tasks
                 | Command::Memory
+                | Command::Home
                 | Command::FocusQuestion
         ) {
             self.close_inspector();
@@ -2289,6 +2304,7 @@ impl DocketApp {
         }
         self.tasks_tick(&ctx);
         self.memory_tick(&ctx);
+        self.home_tick();
         let t = self.shell.theme.tokens();
         let compact = Shell::compact(ctx.content_rect().width());
         if !compact {
@@ -2369,6 +2385,7 @@ impl DocketApp {
             Destination::Library => "Sources",
             Destination::Tasks => "Current and past",
             Destination::Memory => "What you asked me to keep",
+            Destination::Home => "What is available",
         }
         .into();
         self.import_accept_drops(&ctx);
@@ -2424,6 +2441,15 @@ impl DocketApp {
                     }))
                     .show(ui, |ui| self.library(ui));
             }
+            Destination::Home => {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::new().fill(t.canvas).inner_margin(if compact {
+                        16
+                    } else {
+                        shell::GUTTER
+                    }))
+                    .show(ui, |ui| self.home_view(ui));
+            }
             Destination::Memory => {
                 egui::CentralPanel::default()
                     .frame(egui::Frame::new().fill(t.canvas).inner_margin(if compact {
@@ -2454,6 +2480,7 @@ impl eframe::App for DocketApp {
             self.conv_requested = true;
             self.backend.conversations(None);
             *self.mics.borrow_mut() = self.alpha.microphones();
+            *self.speakers.borrow_mut() = self.alpha.speakers();
         }
         self.take_voice_exchanges();
         self.render(ui);
@@ -2509,6 +2536,7 @@ mod tests {
             voice_report: Default::default(),
             conv_search: Default::default(),
             mics: Default::default(),
+            speakers: Default::default(),
             conv_delete: Default::default(),
             conv_rename: Default::default(),
             asking: None,
@@ -2526,6 +2554,7 @@ mod tests {
             deciding: Default::default(),
             tasks: Default::default(),
             memory: Default::default(),
+            home: Default::default(),
             thinking_orb: ThinkingOrb::default(),
             last_latency: None,
             alpha: Alpha::from_env(),
@@ -2729,5 +2758,7 @@ mod voice_tests;
 
 #[cfg(test)]
 mod memory_tests;
+#[cfg(test)]
+mod home_tests;
 #[cfg(test)]
 mod tasks_tests;

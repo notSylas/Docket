@@ -175,6 +175,7 @@ impl Run<'_> {
         let said = turn.normalized.clone();
         let words = bare(&said);
         let words = words.strip_prefix("please ").unwrap_or(&words);
+        self.look_near(&said).await;
 
         if let Some(p) = self.pending() {
             let yes = ["save it", "yes save it", "save that", "yes", "yes please", "confirm", "do it", "forget it now", "yes forget it", "yes forget them", "replace it", "yes replace it", "schedule it", "yes schedule it"].contains(&words);
@@ -219,8 +220,10 @@ impl Run<'_> {
 
         if let Some(what) = after(&said, &["what do you remember about ", "what do you remember on ", "what do you know from memory about "]) {
             let found: Vec<Record> = self.named(&format!("everything about {}", what.trim_end_matches('?')), context).into_iter().filter(|r| r.validity != Validity::Superseded).collect();
+            let (found, meant) = if found.is_empty() { (self.near.clone(), true) } else { (found, false) };
             turn.memories.extend(found.iter().map(|r| r.id.clone()));
-            let text = if found.is_empty() { format!("I have nothing saved about {}.", what.trim_end_matches('?')) } else { format!("From memory:\n{}", Self::memory_lines(&found)) };
+            let lead = if meant { "Nothing is saved under those words. This may be what you mean, from memory:" } else { "From memory:" };
+            let text = if found.is_empty() { format!("I have nothing saved about {}.", what.trim_end_matches('?')) } else { format!("{lead}\n{}", Self::memory_lines(&found)) };
             turn.grounding = "memory".into();
             self.end(turn, Status::Answered, &text);
             return true;
@@ -265,7 +268,7 @@ impl Run<'_> {
                 return true;
             }
             let ids: Vec<String> = found.iter().map(|r| r.id.clone()).collect();
-            let preview = format!("Forget {}?\n{}\nSaved entries are deleted, with earlier versions and the replies here that quoted them. Documents and records of actions are not touched. Say \u{201c}yes, forget it\u{201d} or \u{201c}keep it\u{201d}.",
+            let preview = format!("Forget {}?\n{}\nSaved entries are deleted, with earlier versions. Here, listed lines quoting them are removed and other replies that used them are removed whole; reminders and notifications about them are deleted. Documents, task results and records of actions are not touched. Say \u{201c}yes, forget it\u{201d} or \u{201c}keep it\u{201d}.",
                                   if found.len() == 1 { "this".to_string() } else { format!("these {}", found.len()) }, Self::memory_lines(&found));
             turn.memories.extend(ids.clone());
             let id = self.k.id("forget");
@@ -284,7 +287,9 @@ impl Run<'_> {
             return true;
         }
 
-        if matches!(words, "update it" | "that's outdated update it" | "that is outdated update it" | "that's outdated" | "update that memory" | "update the memory") {
+        // Spoken "update it" after "that's outdated" is often recognised as "updated".
+        let outdated = words.strip_prefix("that's outdated ").or_else(|| words.strip_prefix("that is outdated ")).is_some_and(|rest| rest.starts_with("updat"));
+        if outdated || matches!(words, "update it" | "that's outdated" | "update that memory" | "update the memory") {
             // The newer value is one actually seen since: a noted difference.
             let seen = context.turns.iter().rev().find_map(|t| t.notes.iter().find_map(|n| n.strip_prefix("memory-differs\u{1f}")).map(|n| (n.to_string(), t.id.clone())));
             let Some((found, turn_id)) = seen else {
@@ -491,11 +496,11 @@ impl Run<'_> {
             }
             "recall_memory" => {
                 let subject = if item.trim().is_empty() { turn.original.clone() } else { item.to_string() };
-                let now = self.k.clock.now();
-                let found = self.k.memory.recall(&self.session, &subject, now);
+                let (found, meant) = self.recalled(&subject);
                 turn.memories.extend(found.iter().map(|r| r.id.clone()));
                 turn.grounding = "memory".into();
-                let answer = if found.is_empty() { "I have nothing saved about that.".to_string() } else { format!("From memory:\n{}", Self::memory_lines(&found)) };
+                let lead = if meant { "This may be what you mean, from memory:" } else { "From memory:" };
+                let answer = if found.is_empty() { "I have nothing saved about that.".to_string() } else { format!("{lead}\n{}", Self::memory_lines(&found)) };
                 self.end(turn, Status::Answered, &answer);
             }
             "forget_memory" => {

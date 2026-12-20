@@ -84,7 +84,7 @@ impl Model {
 }
 
 /// The body of a `200` response, undoing chunked encoding.
-fn body_of(raw: &[u8]) -> Option<Vec<u8>> {
+pub(super) fn body_of(raw: &[u8]) -> Option<Vec<u8>> {
     let split = raw.windows(4).position(|w| w == b"\r\n\r\n")?;
     let head = String::from_utf8_lossy(&raw[..split]).to_lowercase();
     if head.split_whitespace().nth(1) != Some("200") {

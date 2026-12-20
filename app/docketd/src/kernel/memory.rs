@@ -3,10 +3,10 @@
 //! Retrieval filters by owner before anything else looks, and forgetting deletes the file and every trace it left in
 //! the conversations. Deletion is logical: the filesystem and any backup of it may still hold the old bytes.
 
+use super::vault::Vault;
 use super::{semantics, store};
 use serde::{Deserialize, Serialize};
-use std::io::Write;
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
@@ -122,21 +122,21 @@ struct Settings {
 
 pub struct Memory {
     dir: PathBuf,
+    vault: Vault,
     /// The records as on disk. Every change writes the file first.
     held: Mutex<Vec<Record>>,
     settings: Mutex<Settings>,
+    /// By record id. Never written anywhere.
+    vectors: Mutex<std::collections::HashMap<String, Vec<f32>>>,
 }
 
-fn write_private(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
-    let tmp = path.with_extension("tmp");
-    let mut f = std::fs::OpenOptions::new().create(true).write(true).truncate(true).mode(0o600).open(&tmp)?;
-    f.write_all(bytes)?;
-    f.sync_data()?;
-    std::fs::rename(tmp, path)
-}
+/// Cosine below this is not "about" the question, and a candidate this far under the best one is left out.
+pub const NEAR: f32 = 0.50;
+const MARGIN: f32 = 0.08;
+const CANDIDATES: usize = 3;
 
 impl Memory {
-    pub fn open(dir: PathBuf) -> std::io::Result<Self> {
+    pub fn open(dir: PathBuf, vault: Vault) -> std::io::Result<Self> {
         std::fs::create_dir_all(dir.join("records"))?;
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
         let mut held = vec![];
@@ -144,7 +144,7 @@ impl Memory {
             let path = e.path();
             if path.extension().is_some_and(|x| x == "json") {
                 // A damaged record is left where it is and not used.
-                if let Some(r) = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice::<Record>(&b).ok()) {
+                if let Some(r) = vault.read(&path).ok().and_then(|b| serde_json::from_slice::<Record>(&b).ok()) {
                     held.push(r);
                 }
             } else {
@@ -152,8 +152,8 @@ impl Memory {
             }
         }
         held.sort_by_key(|r| (r.created_ms, r.id.clone()));
-        let settings = std::fs::read(dir.join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-        Ok(Self { dir, held: Mutex::new(held), settings: Mutex::new(settings) })
+        let settings = vault.read(&dir.join("settings.json")).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
+        Ok(Self { dir, vault, held: Mutex::new(held), settings: Mutex::new(settings), vectors: Default::default() })
     }
 
     fn path(&self, id: &str) -> PathBuf {
@@ -174,7 +174,7 @@ impl Memory {
         if !on {
             s.off.push(owner.into());
         }
-        write_private(&self.dir.join("settings.json"), &serde_json::to_vec(&*s).map_err(std::io::Error::other)?)
+        self.vault.write(&self.dir.join("settings.json"), &serde_json::to_vec(&*s).map_err(std::io::Error::other)?)
     }
 
     /// Save an agreed record. A correction marks what it replaces in the same step; the same statement is not kept twice.
@@ -189,7 +189,7 @@ impl Memory {
         if held.len() >= MAX_RECORDS {
             return Err("memory is full; forget something first");
         }
-        let write = |r: &Record| write_private(&self.path(&r.id), &serde_json::to_vec(r).map_err(std::io::Error::other)?);
+        let write = |r: &Record| self.vault.write(&self.path(&r.id), &serde_json::to_vec(r).map_err(std::io::Error::other)?);
         if let Some(old) = &r.supersedes {
             let Some(h) = held.iter_mut().find(|h| &h.id == old && h.owner == r.owner) else { return Err("there is no such memory to replace") };
             let mut gone = h.clone();
@@ -208,7 +208,7 @@ impl Memory {
         let mut next = h.clone();
         next.validity = validity;
         let Ok(bytes) = serde_json::to_vec(&next) else { return false };
-        if write_private(&self.path(id), &bytes).is_err() {
+        if self.vault.write(&self.path(id), &bytes).is_err() {
             return false;
         }
         *h = next;
@@ -233,7 +233,55 @@ impl Memory {
         let gone: Vec<String> = held.iter().filter(|r| r.owner == owner && wanted.contains(&r.id))
             .filter(|r| std::fs::remove_file(self.path(&r.id)).is_ok()).map(|r| r.id.clone()).collect();
         held.retain(|r| !gone.contains(&r.id));
+        self.vectors().retain(|id, _| !gone.contains(id));
         gone
+    }
+
+    fn vectors(&self) -> std::sync::MutexGuard<'_, std::collections::HashMap<String, Vec<f32>>> {
+        self.vectors.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The owner's current records that have no vector yet: only theirs are ever shown to the embedding model.
+    pub fn unembedded(&self, owner: &str, now: u64) -> Vec<(String, String)> {
+        if !self.enabled(owner) {
+            return vec![];
+        }
+        let held = self.held();
+        let done = self.vectors();
+        held.iter().filter(|r| r.owner == owner && r.current(now) && r.category != Category::Preference && !done.contains_key(&r.id))
+            .map(|r| (r.id.clone(), r.statement())).collect()
+    }
+
+    pub fn put_vectors(&self, of: Vec<(String, Vec<f32>)>) {
+        let held = self.held();
+        // One forgotten while it was being embedded does not come back.
+        self.vectors().extend(of.into_iter().filter(|(id, _)| held.iter().any(|r| &r.id == id)));
+    }
+
+    /// Records close in meaning to the question, best first. A question that names something is only ever matched to
+    /// records that name it too: closeness never says who or what a fact is about.
+    pub fn near(&self, owner: &str, words: &str, question: &[f32], now: u64) -> Vec<Record> {
+        if !self.enabled(owner) {
+            return vec![];
+        }
+        let held = self.held();
+        let mine: Vec<&Record> = held.iter().filter(|r| r.owner == owner && r.current(now) && r.category != Category::Preference).collect();
+        let lower: Vec<String> = semantics::words(words);
+        let mut named = names(words);
+        // A known subject said without a capital still names it.
+        named.extend(mine.iter().filter(|r| r.subject.chars().next().is_some_and(char::is_uppercase))
+            .map(|r| r.subject.to_lowercase()).filter(|s| lower.contains(s)));
+        let done = self.vectors();
+        let mut scored: Vec<(f32, &Record)> = mine.into_iter()
+            .filter(|r| {
+                let about = semantics::words(&format!("{} {} {}", r.subject, r.value, r.project.as_deref().unwrap_or_default()));
+                named.is_empty() || named.iter().any(|n| about.contains(n))
+            })
+            .filter_map(|r| done.get(&r.id).map(|v| (v.iter().zip(question).map(|(a, b)| a * b).sum::<f32>(), r)))
+            .filter(|(s, _)| *s >= NEAR).collect();
+        scored.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let best = scored.first().map_or(0.0, |s| s.0);
+        scored.into_iter().take(CANDIDATES).filter(|s| s.0 >= best - MARGIN).map(|(_, r)| r.clone()).collect()
     }
 
     pub fn all(&self, owner: &str) -> Vec<Record> {
@@ -292,6 +340,22 @@ fn score(r: &Record, asked: &[String]) -> Option<u32> {
     let project = r.project.as_deref().is_some_and(|p| terms(p).iter().all(|t| asked.contains(t)));
     let score = if named || project { 8 } else { 0 } + attribute * 4 + value;
     (named || project || attribute + value >= 2).then_some(score)
+}
+
+/// Capitalised words that name something: not the first word of a sentence, and not a day, a month or "I".
+fn names(text: &str) -> Vec<String> {
+    const NOT: [&str; 24] = ["i", "docket", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "january", "february", "march", "april", "may", "june",
+        "july", "august", "september", "october", "november", "december", "ok", "okay", "please"];
+    let mut out = vec![];
+    let mut first = true;
+    for word in text.split_whitespace() {
+        let w = word.trim_matches(|c: char| !c.is_alphanumeric()).trim_end_matches("'s");
+        if !first && w.len() > 2 && w.chars().next().is_some_and(char::is_uppercase) && !NOT.contains(&w.to_lowercase().as_str()) {
+            out.push(w.to_lowercase());
+        }
+        first = word.ends_with(['.', '?', '!', ':']);
+    }
+    out
 }
 
 /// Zero-width, direction and tag characters are dropped: what is stored is what the preview shows.
@@ -424,7 +488,7 @@ mod tests {
     #[test]
     fn secrets_are_refused_and_only_the_owner_finds_a_record() {
         let dir = tempfile::tempdir().unwrap();
-        let m = Memory::open(dir.path().into()).unwrap();
+        let m = Memory::open(dir.path().into(), Default::default()).unwrap();
         assert!(m.save(record("m1", "local", "the portal password is hunter2")).is_err());
         assert!(secret("token sk-abcdefgh12345678ijkl") && !secret("the review is on Friday"));
         m.save(record("m2", "local", "the Atlas testing deadline is January 15")).unwrap();
@@ -437,17 +501,17 @@ mod tests {
     #[test]
     fn a_correction_supersedes_and_forgetting_takes_every_version_after_a_restart() {
         let dir = tempfile::tempdir().unwrap();
-        let m = Memory::open(dir.path().into()).unwrap();
+        let m = Memory::open(dir.path().into(), Default::default()).unwrap();
         m.save(record("m1", "local", "the Atlas testing deadline is January 15")).unwrap();
         let mut next = record("m2", "local", "the Atlas testing deadline is January 20");
         next.supersedes = Some("m1".into());
         m.save(next).unwrap();
-        let again = Memory::open(dir.path().into()).unwrap();
+        let again = Memory::open(dir.path().into(), Default::default()).unwrap();
         let found = again.recall("local", "Atlas deadline", 2);
         assert_eq!(found.iter().map(|r| r.value.as_str()).collect::<Vec<_>>(), ["January 20"]);
         assert_eq!(again.forget("local", &["m2".into()]).len(), 2);
         assert_eq!(std::fs::read_dir(dir.path().join("records")).unwrap().count(), 0);
-        assert!(Memory::open(dir.path().into()).unwrap().all("local").is_empty());
+        assert!(Memory::open(dir.path().into(), Default::default()).unwrap().all("local").is_empty());
     }
 
     /// cargo test --release -p docketd --lib -- --ignored --nocapture memory_cost
@@ -456,14 +520,14 @@ mod tests {
     fn memory_cost_at_100_1000_and_10000_records() {
         for n in [100usize, 1_000, 10_000] {
             let dir = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR").to_string() + "/../target").unwrap();
-            let m = Memory::open(dir.path().into()).unwrap();
+            let m = Memory::open(dir.path().into(), Default::default()).unwrap();
             let t = std::time::Instant::now();
             for i in 0..n {
                 m.save(record(&format!("m{i}"), "local", &format!("the Item{i} review is on {} March", 1 + i % 28))).unwrap();
             }
             let save = t.elapsed();
             let t = std::time::Instant::now();
-            let m = Memory::open(dir.path().into()).unwrap();
+            let m = Memory::open(dir.path().into(), Default::default()).unwrap();
             let open = t.elapsed();
             let t = std::time::Instant::now();
             let mut chars = 0;

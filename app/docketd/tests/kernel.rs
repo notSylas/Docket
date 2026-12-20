@@ -14,6 +14,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::oneshot;
 
 mod gmail_mock;
+mod ascension;
 mod mnemosyne;
 
 const T: Duration = Duration::from_secs(20);
@@ -159,6 +160,8 @@ impl World {
             import_stall: Duration::ZERO,
         };
         let kernel = KernelConfig {
+            key_cmd: None,
+            embed: None,
             dir: root.join("kernel"),
             model: Model { addr, name: "scripted".into(), gen_log: Some(root.join("generations.jsonl")), gen_cap: cap, timeout: T },
             mailbox: mail.then(|| {

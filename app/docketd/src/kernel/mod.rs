@@ -30,6 +30,10 @@ mod schedule_turn;
 mod memory;
 mod memory_turn;
 mod sessions;
+mod vault;
+mod about;
+mod style;
+pub mod embed;
 mod store;
 mod tools;
 pub mod web;
@@ -96,6 +100,10 @@ pub struct KernelConfig {
     pub actions: Option<execute::ActionConfig>,
     /// A synthetic scratch workspace and its test applications. Off unless a folder is named.
     pub workspace: Option<workspace::WorkspaceConfig>,
+    /// Prints the 256-bit key the records are sealed with. `None`: they are stored as plain owner-only files.
+    pub key_cmd: Option<String>,
+    /// Meaning-based memory candidates. `None`: memory is found by its words alone.
+    pub embed: Option<embed::Embedder>,
 }
 
 impl KernelConfig {
@@ -131,7 +139,18 @@ impl KernelConfig {
             approver: var("DOCKET_KERNEL_APPROVER").map(PathBuf::from), http_approval: var("DOCKET_KERNEL_APPROVAL").as_deref() == Some("http-test"),
             timeout: var("DOCKET_KERNEL_ACTION_TIMEOUT_MS").and_then(|v| v.trim().parse::<u64>().ok()).map(Duration::from_millis) });
         let workspace = var("DOCKET_KERNEL_WORKSPACE").map(|root| workspace::WorkspaceConfig { root: PathBuf::from(root), apps: var("DOCKET_KERNEL_TESTAPPS").map(PathBuf::from) });
-        Ok(Some(Self { workspace, actions, gmail, interpret: var("DOCKET_KERNEL_INTERPRET").as_deref() == Some("on"), cognition: var("DOCKET_KERNEL_COGNITION").as_deref() == Some("on"), dir, model: Model { addr, name: var("DOCKET_KERNEL_MODEL").unwrap_or_else(|| "qwen3:14b".into()),
+        let embed = match var("DOCKET_KERNEL_EMBED") {
+            Some(name) => {
+                let addr: std::net::SocketAddr = var("DOCKET_KERNEL_EMBED_ADDR").as_deref().unwrap_or("127.0.0.1:11434")
+                    .parse().map_err(|_| "DOCKET_KERNEL_EMBED_ADDR must be an ip:port")?;
+                if !addr.ip().is_loopback() {
+                    return Err("DOCKET_KERNEL_EMBED_ADDR must be a loopback address".into());
+                }
+                Some(embed::Embedder { addr, name })
+            }
+            None => None,
+        };
+        Ok(Some(Self { key_cmd: var("DOCKET_KERNEL_KEY_CMD"), embed, workspace, actions, gmail, interpret: var("DOCKET_KERNEL_INTERPRET").as_deref() == Some("on"), cognition: var("DOCKET_KERNEL_COGNITION").as_deref() == Some("on"), dir, model: Model { addr, name: var("DOCKET_KERNEL_MODEL").unwrap_or_else(|| "qwen3:14b".into()),
             gen_log: var("ALPHA_GEN_LOG").map(PathBuf::from), gen_cap, timeout: Duration::from_secs(120) },
             mailbox: var("DOCKET_KERNEL_MAILBOX").map(PathBuf::from), browser: var("DOCKET_KERNEL_BROWSER").map(PathBuf::from),
             web: var("DOCKET_KERNEL_WEB").map(|launcher| web::WebConfig { launcher: PathBuf::from(launcher), site: var("DOCKET_KERNEL_WEB_SITE").unwrap_or_else(|| "studio".into()),
@@ -169,6 +188,9 @@ pub struct Kernel {
     desk_front: std::sync::atomic::AtomicBool,
     pub(super) sessions: sessions::Sessions,
     memory: memory::Memory,
+    embed: Option<embed::Embedder>,
+    dir: PathBuf,
+    vault_on: bool,
     /// Changes to memory that have been shown and not yet agreed. They do not outlive the service.
     pending_memory: Mutex<HashMap<String, Vec<memory_turn::Pending>>>,
     clock: clock::Clock,
@@ -407,8 +429,10 @@ impl Kernel {
         let desk = cfg.web.as_ref().and_then(|w| Some((w, w.vision.as_ref()?.desk.clone()?))).map(|(w, launcher)| {
             Arc::new(web::Web::new(web::WebConfig { launcher, headed: false, shots: false, ..w.clone() }, cfg.dir.join("desk"), None))
         });
+        // Before anything is read: with a key command the records are sealed, without one sealed records are refused.
+        let vault = vault::Vault::open(&cfg.dir, cfg.key_cmd.as_deref())?;
         let actions = match &cfg.actions {
-            Some(a) => Some(Arc::new(execute::Actions::open(a, &cfg.dir, cfg.mailbox.as_deref(), cfg.web.is_some())?)),
+            Some(a) => Some(Arc::new(execute::Actions::open(a, &cfg.dir, cfg.mailbox.as_deref(), cfg.web.is_some(), vault.clone())?)),
             None => None,
         };
         let boot = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0);
@@ -417,15 +441,15 @@ impl Kernel {
             Some(w) => Some(Arc::new(workspace::Workspace::open(w, &cfg.dir)?)),
             None => None,
         };
-        let work = work::Tasks::open(cfg.dir.join("work"))?;
-        let store = store::Store::open(cfg.dir.clone())?;
+        let work = work::Tasks::open(cfg.dir.join("work"), vault.clone())?;
+        let store = store::Store::open(cfg.dir.clone(), vault.clone())?;
         let sessions = sessions::Sessions::open(&cfg.dir)?;
-        let memory = memory::Memory::open(cfg.dir.join("memory"))?;
-        let schedule = schedule::Schedule::open(cfg.dir.join("schedule"))?;
+        let memory = memory::Memory::open(cfg.dir.join("memory"), vault.clone())?;
+        let schedule = schedule::Schedule::open(cfg.dir.join("schedule"), vault.clone())?;
         let approver = cfg.actions.as_ref().and_then(|a| a.approver.clone()).map(|c| Arc::new(approver::Approver::new(c)));
         // Sign-ins do not outlive the service, so neither does anything read through one.
         store.erase_account(None);
-        let kernel = Arc::new(Self { work, running: Mutex::new(HashMap::new()), wake: Arc::new(tokio::sync::Notify::new()), gate: Arc::new(gate::Gate::default()), page_by_task: AtomicBool::new(false), myself: std::sync::OnceLock::new(), model: cfg.model, mail: hub::MailHub::new(cfg.mailbox, cfg.gmail), interpret: cfg.interpret, cognition: cfg.cognition, browser: cfg.browser, web, desk, desk_front: Default::default(), sessions, memory, pending_memory: Default::default(), clock: clock::Clock::new(&cfg.dir), schedule, scheduling: AtomicBool::new(false), actions, workspace, approver, view_dir, store, tasks, worker, call_timeout, ask_timeout,
+        let kernel = Arc::new(Self { work, running: Mutex::new(HashMap::new()), wake: Arc::new(tokio::sync::Notify::new()), gate: Arc::new(gate::Gate::default()), page_by_task: AtomicBool::new(false), myself: std::sync::OnceLock::new(), model: cfg.model, mail: hub::MailHub::new(cfg.mailbox, cfg.gmail), interpret: cfg.interpret, cognition: cfg.cognition, browser: cfg.browser, web, desk, desk_front: Default::default(), sessions, memory, embed: cfg.embed, dir: cfg.dir.clone(), vault_on: vault.on(), pending_memory: Default::default(), clock: clock::Clock::new(&cfg.dir), schedule, scheduling: AtomicBool::new(false), actions, workspace, approver, view_dir, store, tasks, worker, call_timeout, ask_timeout,
                            active: Mutex::new(HashMap::new()), titles: Mutex::new(vec![]), boot, counter: AtomicU64::new(1) });
         let _ = kernel.myself.set(Arc::downgrade(&kernel));
         kernel.supervise();
@@ -460,9 +484,12 @@ impl Kernel {
                 Ok((vec![], format!("Scheduled. {}.", job.say())))
             }
             Change::Forget(ids) => {
+                // What they said, taken before they go, so that derived text quoting them can be found.
+                let held = self.memory.all(session);
                 let gone = self.memory.forget(session, &ids);
-                self.schedule.forget(session, &gone);
-                self.store.erase_memories(&gone);
+                let said: Vec<String> = held.iter().filter(|r| gone.contains(&r.id)).map(|r| r.statement()).collect();
+                self.schedule.forget(session, &gone, &said);
+                self.store.erase_memories(&gone, &said);
                 lock(&self.pending_memory).entry(session.to_string()).or_default().retain(|p| !gone.contains(&p.id));
                 self.store.journal("memory_forgotten", json!({"count": gone.len()}));
                 if gone.is_empty() {
@@ -550,7 +577,7 @@ impl Kernel {
             let _ = self.store.set_current(&session, &conv);
         }
         self.store.journal("turn_accepted", json!({"conversation": conv, "turn": turn.id, "channel": turn.channel}));
-        let mut run = Run { k: &self, active: &active, conv: conv.clone(), session: session.clone(), events: vec!["turn_accepted".into()], calls: 0, progress, background: false, chosen: None, reading: Default::default() };
+        let mut run = Run { k: &self, active: &active, conv: conv.clone(), session: session.clone(), events: vec!["turn_accepted".into()], calls: 0, progress, background: false, chosen: None, reading: Default::default(), near: vec![] };
         let disconnects = self.mail.disconnects();
         run.send("turn_accepted", json!({"conversation_id": conv, "turn_id": turn.id}));
         if saved.is_ok() {
@@ -794,9 +821,40 @@ struct Run<'a> {
     chosen: Option<(String, String)>,
     /// What is being carried out, kept so that a question about it can resume it.
     reading: cognition::Reading,
+    /// Saved records close in meaning to this request, for when its words find none.
+    near: Vec<memory::Record>,
 }
 
 impl Run<'_> {
+    pub(super) fn style(&self, turn: &Turn) -> style::Style {
+        let held = self.k.memory.preferences(&self.session, self.k.clock.now());
+        style::of(held.iter().map(|r| r.value.as_str()), &turn.original)
+    }
+
+    /// Embed what this session has saved and not yet embedded, then the question.
+    pub(super) async fn look_near(&mut self, words: &str) {
+        let Some(e) = self.k.embed.as_ref() else { return };
+        let now = self.k.clock.now();
+        if !self.k.memory.enabled(&self.session) || self.k.memory.all(&self.session).is_empty() {
+            return;
+        }
+        for batch in self.k.memory.unembedded(&self.session, now).chunks(128) {
+            let texts: Vec<String> = batch.iter().map(|b| b.1.clone()).collect();
+            let Some(vectors) = e.embed(&texts).await else { return };
+            self.k.memory.put_vectors(batch.iter().map(|b| b.0.clone()).zip(vectors).collect());
+        }
+        if let Some(q) = e.question(words).await {
+            self.near = self.k.memory.near(&self.session, words, &q, now);
+        }
+    }
+
+    /// Records about these words: by the words themselves first, and only when those find nothing, by meaning. The
+    /// flag says which, so a match by meaning is never presented as certain.
+    pub(super) fn recalled(&self, words: &str) -> (Vec<memory::Record>, bool) {
+        let found = self.k.memory.recall(&self.session, words, self.k.clock.now());
+        if found.is_empty() { (self.near.clone(), true) } else { (found, false) }
+    }
+
     /// A lifecycle event for the waiting client. Only what has actually happened is sent.
     fn send(&self, what: &str, mut fields: Value) {
         if let (Some(tx), Some(map)) = (&self.progress, fields.as_object_mut()) {
@@ -1136,7 +1194,12 @@ impl Run<'_> {
             return self.end(turn, Status::NeedsClarification, "I haven't read that for this question, so I won't say what it contains. Ask me to open or look at it.");
         }
         turn.grounding = "model".into();
-        self.end(turn, Status::Answered, &semantics::without_closer(text));
+        let text = semantics::without_closer(text);
+        // Asking the model for the user's units is not enough; general-knowledge wording is put into them here.
+        match self.style(turn).units {
+            Some(units) => self.end(turn, Status::Answered, &style::in_units(&text, units)),
+            None => self.end(turn, Status::Answered, &text),
+        }
     }
 
     /// Give checked results again, exactly as recorded. `context` has already dropped anything whose source is gone.
@@ -1674,6 +1737,7 @@ pub fn router(kernel: Arc<Kernel>) -> Router {
         .route("/v1/kernel/conversations/{id}", get(get_conversation).delete(delete_conversation))
         .route("/v1/kernel/web", get(get_web))
         .route("/v1/kernel/view", get(get_view))
+        .route("/v1/kernel/about", get(about::get_about))
         .route("/v1/kernel/memory", get(memory_turn::get_memory))
         .route("/v1/kernel/memory/{verb}/{id}", post(memory_turn::act_memory))
         .route("/v1/kernel/workspace", get(workspace_turn::status))

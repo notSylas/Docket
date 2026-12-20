@@ -381,6 +381,17 @@ pub fn work(socket: &std::path::Path, command: Option<(&str, &str)>, limit: std:
     Ok((tasks.iter().map(WorkTask::read).collect(), said))
 }
 
+/// What the service says it can do, and where it keeps things.
+pub fn about(socket: &std::path::Path, limit: std::time::Duration) -> Result<Value, String> {
+    let r = docket_proto::client::request(socket, "GET", "/v1/kernel/about?session_id=local", &[], None, Some(limit)).map_err(|_| "Could not reach the assistant.".to_string())?;
+    let code = r.status;
+    let v: Value = serde_json::from_str(&r.text().unwrap_or_default()).map_err(|_| "unexpected response from the service".to_string())?;
+    if code != 200 || !v["capabilities"].is_array() {
+        return Err("unexpected response from the service".into());
+    }
+    Ok(v)
+}
+
 /// What this user's session holds: saved entries, proposals, scheduled items and notifications. With a command
 /// ("forget" | "correct" | "accept" | …, id, new value) it is done first and the reply carries what was said.
 pub fn memory(socket: &std::path::Path, command: Option<(&str, &str, Option<&str>)>, limit: std::time::Duration) -> Result<Value, String> {

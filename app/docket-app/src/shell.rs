@@ -16,6 +16,7 @@ pub enum Destination {
     Setup,
     Tasks,
     Memory,
+    Home,
 }
 impl Destination {
     pub fn name(self) -> &'static str {
@@ -26,6 +27,7 @@ impl Destination {
             Self::Setup => "Setup",
             Self::Tasks => "Tasks",
             Self::Memory => "Memory",
+            Self::Home => "Home",
         }
     }
 }
@@ -40,6 +42,7 @@ pub enum Command {
     Memory,
     FocusQuestion,
     Theme,
+    Home,
     Settings,
     Stop,
 }
@@ -52,6 +55,7 @@ impl Command {
             Self::Setup => "Check setup",
             Self::Tasks => "Go to Tasks",
             Self::Memory => "Go to Memory",
+            Self::Home => "Go to Home",
             Self::FocusQuestion => "Focus question",
             Self::Theme => "Switch theme",
             Self::Settings => "Appearance settings",
@@ -66,6 +70,7 @@ impl Command {
             Self::Setup => "Ctrl 4",
             Self::Tasks => "Ctrl 5",
             Self::Memory => "Ctrl 6",
+            Self::Home => "Ctrl 0",
             Self::FocusQuestion => "Assistant",
             Self::Theme => "Ctrl Shift T",
             Self::Settings => "Appearance",
@@ -85,6 +90,8 @@ pub struct Shell {
     pub tasks: Option<usize>,
     /// Set on the same path: how many memory proposals wait for a decision.
     pub memory: Option<usize>,
+    /// Shown only against the kernel, like Tasks and Memory.
+    pub home: bool,
     palette_open: bool,
     settings_open: bool,
     query: String,
@@ -129,6 +136,7 @@ impl Shell {
             Command::Setup => self.destination = Destination::Setup,
             Command::Tasks => self.destination = Destination::Tasks,
             Command::Memory => self.destination = Destination::Memory,
+            Command::Home => self.destination = Destination::Home,
             Command::Theme => {
                 self.theme = self.theme.other();
                 self.theme.save();
@@ -160,6 +168,7 @@ impl Shell {
             (egui::Key::Num4, egui::Modifiers::CTRL, Command::Setup),
             (egui::Key::Num5, egui::Modifiers::CTRL, Command::Tasks),
             (egui::Key::Num6, egui::Modifiers::CTRL, Command::Memory),
+            (egui::Key::Num0, egui::Modifiers::CTRL, Command::Home),
             (
                 egui::Key::T,
                 egui::Modifiers::CTRL | egui::Modifiers::SHIFT,
@@ -174,6 +183,7 @@ impl Shell {
             if (cmd != Command::Stop || can_stop)
                 && (cmd != Command::Tasks || self.tasks.is_some())
                 && (cmd != Command::Memory || self.memory.is_some())
+                && (cmd != Command::Home || self.home)
                 && ctx.input_mut(|i| i.consume_key(modifiers, key))
             {
                 return Some(cmd);
@@ -201,6 +211,9 @@ impl Shell {
                 self.open(ui.ctx(), true);
             }
             ui.add_space(16.0);
+            if self.home && row_button(ui, "Home", "", self.destination == Destination::Home, Icon::Check, t).clicked() {
+                command = Some(Command::Home);
+            }
             for (dest, glyph, cmd) in [
                 (Destination::Assistant, Icon::Assistant, Command::Assistant),
                 (Destination::Library, Icon::Library, Command::Library),
@@ -236,6 +249,9 @@ impl Shell {
         let mut command = None;
         ui.horizontal_wrapped(|ui| {
             if compact {
+                if self.home && ui.selectable_label(self.destination == Destination::Home, "Home").clicked() {
+                    command = Some(Command::Home);
+                }
                 for (dest, cmd) in [
                     (Destination::Assistant, Command::Assistant),
                     (Destination::Library, Command::Library),
@@ -295,6 +311,7 @@ impl Shell {
         if tasks {
             commands.push(Command::Tasks);
             commands.push(Command::Memory);
+            commands.push(Command::Home);
         }
         let query = query.trim().to_lowercase();
         commands.retain(|c| c.label().to_lowercase().contains(&query));

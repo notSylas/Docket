@@ -34,11 +34,12 @@ impl Run<'_> {
     fn job(&self, kind: Kind, purpose: String, scope: String, at: u64, every: u32, runs: u32) -> Job {
         let now = self.k.clock.now();
         Job { id: self.k.id(&format!("job-{now:x}")), owner: self.session.clone(), kind, purpose, scope, next_ms: at, every_days: every, runs_left: runs,
-              expires_ms: at.saturating_add(EXPIRY_MS), state: State::Active, created_ms: now, memory_id: None, baseline: None, last_ms: 0, last_outcome: String::new() }
+              expires_ms: at.saturating_add(EXPIRY_MS), state: State::Active, created_ms: now, memory_id: None, baseline: None, report: false, conversation: self.conv.clone(), last_ms: 0, last_outcome: String::new() }
     }
 
     fn offer_job(&mut self, turn: &mut Turn, job: Job) {
         let what = match job.kind {
+            Kind::Summary if job.report => format!("Read the workspace files about {0}, prepare a report on it, and ask you to approve the exact file before writing it", job.scope),
             Kind::Reminder => format!("Remind you \u{201c}{}\u{201d}", job.purpose),
             Kind::Check => format!("Read the {} project in the portal, without changing anything, and tell you when it changes", job.scope),
             Kind::Summary => format!("Put together what I have on {} and notify you", job.scope),
@@ -176,15 +177,24 @@ impl Run<'_> {
             return true;
         }
 
-        if (words.starts_with("summarise ") || words.starts_with("summarize ") || words.contains("summary of ")) && (words.contains(" every ") || words.contains("weekly") || words.contains("daily")) {
+        let report = words.contains("report") && ["prepare ", "write ", "create ", "make ", "draft ", "summarise ", "summarize "].iter().any(|v| words.starts_with(v));
+        if (report || words.starts_with("summarise ") || words.starts_with("summarize ") || words.contains("summary of ")) && (words.contains(" every ") || words.contains("weekly") || words.contains("daily")) {
             let Some(w) = schedule::when(&said, now) else { return false };
-            let after = w.rest.split_once(" of ").map(|(_, r)| r.to_string()).unwrap_or_else(|| w.rest.split_once(' ').map_or(String::new(), |(_, r)| r.to_string()));
+            let after = [" of ", " on ", " about ", " for "].iter().find_map(|p| w.rest.split_once(p)).map(|(_, r)| r.to_string()).unwrap_or_else(|| w.rest.split_once(' ').map_or(String::new(), |(_, r)| r.to_string()));
+            // "… and prepare a report" is what to do with it, not part of what it is about.
+            let after = [" and prepare", " and write", " and create", " and make", " as a report"].iter().fold(after, |a, p| a.split(p).next().unwrap_or("").to_string());
             let subject = after.trim().trim_start_matches("the ").trim_end_matches(" project").trim_matches(|c: char| !c.is_alphanumeric()).to_string();
             if subject.is_empty() {
                 self.end(turn, Status::NeedsClarification, "A summary of what?");
                 return true;
             }
-            let job = self.job(Kind::Summary, format!("summary of {subject}"), subject, w.at_ms, w.every_days.max(7), w.runs);
+            if report && (self.k.workspace.as_ref().is_none_or(|ws| !ws.may_read(&self.session)) || self.k.actions.is_none()) {
+                self.end(turn, Status::Denied, "I can't write a report file here: it needs a workspace you have allowed and changes switched on. I can schedule a summary that only notifies you.");
+                return true;
+            }
+            let purpose = if report { format!("report on {subject}") } else { format!("summary of {subject}") };
+            let mut job = self.job(Kind::Summary, purpose, subject, w.at_ms, w.every_days.max(7), w.runs);
+            job.report = report;
             self.offer_job(turn, job);
             return true;
         }
@@ -232,6 +242,15 @@ impl Kernel {
                     }
                 }
                 (Some(text), "notified".to_string(), None)
+            }
+            Kind::Summary if job.report => {
+                // Preparing reads only; the file is written after the owner approves that exact text. The request key
+                // is the job and its due time, so a restart cannot start the same week's report twice.
+                let params = std::collections::BTreeMap::from([("item".to_string(), job.scope.clone())]);
+                match self.new_task(&job.owner, &job.conversation, "workspace_report", params, &format!("Scheduled report on {}", job.scope), &format!("{}-{due}", job.id)) {
+                    Ok((t, _)) => (Some(format!("Your report on {}{late} is being prepared as task {}. It will ask you to approve the exact file before anything is written.", job.scope, t.number)), "prepared".to_string(), None),
+                    Err(why) => (Some(format!("I couldn't start the report on {}: {why}", job.scope)), "not started".to_string(), None),
+                }
             }
             Kind::Summary => {
                 let known: Vec<String> = self.memory.recall(&job.owner, &job.scope, now).iter().map(|r| format!("\u{2022} {}", r.statement())).collect();

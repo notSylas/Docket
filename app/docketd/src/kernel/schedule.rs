@@ -3,9 +3,9 @@
 //! A notification's name is made from its job and the time it was due, so a restart cannot make the same one twice.
 
 use super::clock::{self, Local};
+use super::vault::Vault;
 use serde::{Deserialize, Serialize};
-use std::io::Write;
-use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 
@@ -51,6 +51,12 @@ pub struct Job {
     /// What the last check saw, to compare the next one with.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub baseline: Option<String>,
+    /// A summary that also prepares a report file. Writing it still needs its own approval each time.
+    #[serde(default)]
+    pub report: bool,
+    /// The conversation it was asked in, where the report's approval belongs.
+    #[serde(default)]
+    pub conversation: String,
     #[serde(default)]
     pub last_ms: u64,
     #[serde(default)]
@@ -71,6 +77,7 @@ impl Job {
         let kind = match self.kind {
             Kind::Reminder => "Reminder",
             Kind::Check => "Check",
+            Kind::Summary if self.report => "Report",
             Kind::Summary => "Summary",
         };
         format!("{kind}: {} \u{2014} {when}{}", self.purpose, if self.state == State::Paused { " (paused)" } else { "" })
@@ -110,30 +117,27 @@ pub struct Notice {
 
 pub struct Schedule {
     dir: PathBuf,
+    vault: Vault,
     lock: Mutex<()>,
 }
 
-fn write<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()> {
-    let tmp = path.with_extension("tmp");
-    let mut f = std::fs::OpenOptions::new().create(true).write(true).truncate(true).mode(0o600).open(&tmp)?;
-    f.write_all(&serde_json::to_vec(value).map_err(std::io::Error::other)?)?;
-    f.sync_data()?;
-    std::fs::rename(tmp, path)
+fn write<T: Serialize>(vault: &Vault, path: &Path, value: &T) -> std::io::Result<()> {
+    vault.write(path, &serde_json::to_vec(value).map_err(std::io::Error::other)?)
 }
 
-fn read_all<T: serde::de::DeserializeOwned>(dir: &Path) -> Vec<T> {
+fn read_all<T: serde::de::DeserializeOwned>(vault: &Vault, dir: &Path) -> Vec<T> {
     let Ok(entries) = std::fs::read_dir(dir) else { return vec![] };
     entries.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "json"))
-        .filter_map(|p| std::fs::read(p).ok().and_then(|b| serde_json::from_slice(&b).ok())).collect()
+        .filter_map(|p| vault.read(&p).ok().and_then(|b| serde_json::from_slice(&b).ok())).collect()
 }
 
 impl Schedule {
-    pub fn open(dir: PathBuf) -> std::io::Result<Self> {
+    pub fn open(dir: PathBuf, vault: Vault) -> std::io::Result<Self> {
         for d in ["jobs", "notices"] {
             std::fs::create_dir_all(dir.join(d))?;
         }
         std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
-        Ok(Self { dir, lock: Mutex::new(()) })
+        Ok(Self { dir, vault, lock: Mutex::new(()) })
     }
 
     fn guard(&self) -> std::sync::MutexGuard<'_, ()> {
@@ -142,7 +146,7 @@ impl Schedule {
 
     pub fn jobs(&self, owner: Option<&str>) -> Vec<Job> {
         let _g = self.guard();
-        let mut all: Vec<Job> = read_all(&self.dir.join("jobs"));
+        let mut all: Vec<Job> = read_all(&self.vault, &self.dir.join("jobs"));
         all.retain(|j| owner.is_none_or(|o| j.owner == o));
         all.sort_by_key(|j| (j.created_ms, j.id.clone()));
         all
@@ -153,26 +157,27 @@ impl Schedule {
             return Err("too many scheduled items; cancel some first");
         }
         let _g = self.guard();
-        write(&self.dir.join("jobs").join(format!("{}.json", job.id)), job).map_err(|_| "it could not be written")
+        write(&self.vault, &self.dir.join("jobs").join(format!("{}.json", job.id)), job).map_err(|_| "it could not be written")
     }
 
     /// Change one job of this owner, if it is there.
     pub fn update(&self, owner: &str, id: &str, f: impl FnOnce(&mut Job)) -> Option<Job> {
         let _g = self.guard();
         let path = self.dir.join("jobs").join(format!("{id}.json"));
-        let mut job: Job = serde_json::from_slice(&std::fs::read(&path).ok()?).ok()?;
+        let mut job: Job = serde_json::from_slice(&self.vault.read(&path).ok()?).ok()?;
         if job.owner != owner || !super::store::valid_id(id) {
             return None;
         }
         f(&mut job);
-        write(&path, &job).ok()?;
+        write(&self.vault, &path, &job).ok()?;
         Some(job)
     }
 
-    /// Delete every job and notification that came from a forgotten memory.
-    pub fn forget(&self, owner: &str, memory: &[String]) {
-        let jobs: Vec<String> = self.jobs(Some(owner)).into_iter().filter(|j| j.memory_id.as_ref().is_some_and(|m| memory.contains(m))).map(|j| j.id).collect();
-        let notices: Vec<String> = self.notices(owner).into_iter().filter(|n| jobs.contains(&n.job_id)).map(|n| n.id).collect();
+    /// Delete every job and notification that came from a forgotten memory, or that repeats what it said.
+    pub fn forget(&self, owner: &str, memory: &[String], said: &[String]) {
+        let quotes = |text: &str| said.iter().any(|s| !s.is_empty() && text.to_lowercase().contains(&s.to_lowercase()));
+        let jobs: Vec<String> = self.jobs(Some(owner)).into_iter().filter(|j| j.memory_id.as_ref().is_some_and(|m| memory.contains(m)) || quotes(&j.purpose)).map(|j| j.id).collect();
+        let notices: Vec<String> = self.notices(owner).into_iter().filter(|n| jobs.contains(&n.job_id) || quotes(&n.text)).map(|n| n.id).collect();
         let _g = self.guard();
         for id in jobs {
             let _ = std::fs::remove_file(self.dir.join("jobs").join(format!("{id}.json")));
@@ -184,7 +189,7 @@ impl Schedule {
 
     pub fn notices(&self, owner: &str) -> Vec<Notice> {
         let _g = self.guard();
-        let mut all: Vec<Notice> = read_all(&self.dir.join("notices"));
+        let mut all: Vec<Notice> = read_all(&self.vault, &self.dir.join("notices"));
         all.retain(|n| n.owner == owner);
         all.sort_by_key(|n| (n.at_ms, n.id.clone()));
         all
@@ -198,12 +203,12 @@ impl Schedule {
         if path.exists() {
             return false;
         }
-        let mut old: Vec<Notice> = read_all(&self.dir.join("notices"));
+        let mut old: Vec<Notice> = read_all(&self.vault, &self.dir.join("notices"));
         if old.len() >= MAX_NOTICES {
             old.sort_by_key(|n| (!n.dismissed, n.at_ms));
             let _ = std::fs::remove_file(self.dir.join("notices").join(format!("{}.json", old[0].id)));
         }
-        write(&path, &Notice { id, owner: job.owner.clone(), job_id: job.id.clone(), at_ms: now, due_ms, text, dismissed: false, snoozed_until: None }).is_ok()
+        write(&self.vault, &path, &Notice { id, owner: job.owner.clone(), job_id: job.id.clone(), at_ms: now, due_ms, text, dismissed: false, snoozed_until: None }).is_ok()
     }
 
     pub fn settle_notice(&self, owner: &str, id: &str, snooze_until: Option<u64>) -> bool {
@@ -212,12 +217,12 @@ impl Schedule {
             return false;
         }
         let path = self.dir.join("notices").join(format!("{id}.json"));
-        let Some(mut n) = std::fs::read(&path).ok().and_then(|b| serde_json::from_slice::<Notice>(&b).ok()).filter(|n| n.owner == owner) else { return false };
+        let Some(mut n) = self.vault.read(&path).ok().and_then(|b| serde_json::from_slice::<Notice>(&b).ok()).filter(|n| n.owner == owner) else { return false };
         match snooze_until {
             Some(t) => n.snoozed_until = Some(t),
             None => n.dismissed = true,
         }
-        write(&path, &n).is_ok()
+        write(&self.vault, &path, &n).is_ok()
     }
 }
 
@@ -341,10 +346,10 @@ mod tests {
     use super::*;
 
     fn job(dir: &Path) -> (Schedule, Job) {
-        let s = Schedule::open(dir.into()).unwrap();
+        let s = Schedule::open(dir.into(), Default::default()).unwrap();
         let t = clock::at(2026, 3, 1, 9, 0);
         let j = Job { id: "j1".into(), owner: "local".into(), kind: Kind::Reminder, purpose: "p".into(), scope: String::new(), next_ms: t, every_days: 1, runs_left: 30,
-                      expires_ms: t + 100 * 86_400_000, state: State::Active, created_ms: t, memory_id: None, baseline: None, last_ms: 0, last_outcome: String::new() };
+                      expires_ms: t + 100 * 86_400_000, state: State::Active, created_ms: t, memory_id: None, baseline: None, report: false, conversation: String::new(), last_ms: 0, last_outcome: String::new() };
         s.add(&j).unwrap();
         (s, j)
     }
@@ -356,7 +361,7 @@ mod tests {
         let due = j.next_ms;
         let late = due + 5 * 86_400_000 + 3_600_000;
         assert!(s.notify(&j, due, late, "a".into()) && !s.notify(&j, due, late, "a".into()));
-        assert!(!Schedule::open(dir.path().into()).unwrap().notify(&j, due, late, "a".into()));
+        assert!(!Schedule::open(dir.path().into(), Default::default()).unwrap().notify(&j, due, late, "a".into()));
         j.advance(late);
         let t = clock::local(j.next_ms);
         assert_eq!((t.day, t.hour, j.runs_left), (7, 9, 29));
