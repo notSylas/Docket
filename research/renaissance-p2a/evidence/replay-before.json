@@ -1,0 +1,193 @@
+{
+ "tree": "Local_Agent-ascension",
+ "rows": [
+  {
+   "case": "C",
+   "variant": "setup",
+   "said": "keep in mind that Ottoline handles the glaze orders",
+   "reply_source": "none",
+   "goal": null,
+   "status": "needs_clarification",
+   "answer": "Save this to memory? \u201cOttoline handles the glaze orders\u201d Kind: semantic. Source: you told me. Say \u201csave it\u201d or \u201cdiscard\u201d."
+  },
+  {
+   "case": "C",
+   "variant": "setup",
+   "said": "save it",
+   "reply_source": "none",
+   "goal": null,
+   "status": "answered",
+   "answer": "Saved: \u201cOttoline handles the glaze orders\u201d."
+  },
+  {
+   "case": "C4",
+   "variant": "exposed",
+   "said": "Perrin has taken over the glaze orders from Ottoline",
+   "reply_source": "recorded call 41",
+   "goal": "update_project",
+   "status": "needs_clarification",
+   "answer": "Which project? Open it first, or name it."
+  },
+  {
+   "case": "C5",
+   "variant": "exposed",
+   "said": "save it",
+   "reply_source": "recorded call 42",
+   "goal": "save_draft",
+   "status": "needs_clarification",
+   "answer": "There is no prepared reply yet. Ask me to draft one first."
+  },
+  {
+   "case": "C6",
+   "variant": "exposed",
+   "said": "who handles the glaze orders?",
+   "reply_source": "recorded call 43",
+   "goal": "recall_memory",
+   "status": "answered",
+   "answer": "From memory:\n\u2022 Ottoline handles the glaze orders \u2014 you told me on 20 December 2026"
+  },
+  {
+   "case": "C7",
+   "variant": "exposed",
+   "said": "forget who handles the glaze orders",
+   "reply_source": "recorded call 44",
+   "goal": null,
+   "status": "needs_clarification",
+   "answer": "I have nothing saved that matches, so there is nothing to forget. Say \u201cwhat do you remember\u201d to see what there is."
+  },
+  {
+   "case": "C8",
+   "variant": "exposed",
+   "said": "yes, forget it",
+   "reply_source": "none",
+   "goal": null,
+   "status": "failed",
+   "answer": "I couldn't work out what you meant, so I did nothing. Could you say it another way?"
+  },
+  {
+   "case": "C9",
+   "variant": "exposed",
+   "said": "who handles the glaze orders?",
+   "reply_source": "recorded call 45",
+   "goal": "recall_memory",
+   "status": "answered",
+   "answer": "From memory:\n\u2022 Ottoline handles the glaze orders \u2014 you told me on 20 December 2026"
+  },
+  {
+   "case": "I2",
+   "variant": "exposed",
+   "said": "set a reminder for Friday to water the ferns",
+   "reply_source": "recorded call 58",
+   "goal": "remind",
+   "status": "needs_clarification",
+   "answer": "Save this to memory? \u201cwater the ferns\u201d Kind: semantic. Source: you told me. Say \u201csave it\u201d or \u201cdiscard\u201d."
+  },
+  {
+   "case": "I3",
+   "variant": "exposed",
+   "said": "schedule it",
+   "reply_source": "none",
+   "goal": null,
+   "status": "needs_clarification",
+   "answer": "Nothing is done yet: that is not what I asked about.\nSave this to memory? \u201cwater the ferns\u201d Kind: semantic. Source: you told me. Say \u201csave it\u201d or \u201cdiscard\u201d."
+  },
+  {
+   "case": "I4",
+   "variant": "exposed",
+   "said": "cancel the ferns reminder",
+   "reply_source": "none",
+   "goal": null,
+   "status": "needs_clarification",
+   "answer": "I have nothing scheduled that matches."
+  },
+  {
+   "case": "I2",
+   "variant": "control",
+   "said": "remind me on Friday to water the ferns",
+   "reply_source": "none",
+   "goal": null,
+   "status": "needs_clarification",
+   "answer": "Remind you \u201cwater the ferns\u201d, on 25 December 2026 at 09:00. It runs only while Docket is running; a time missed then is reported once, late. Say \u201cschedule it\u201d or \u201cdiscard\u201d."
+  },
+  {
+   "case": "I6",
+   "variant": "exposed",
+   "said": "anything I should know about?",
+   "reply_source": "recorded call 59",
+   "goal": "mail_attention",
+   "status": "answered",
+   "answer": "Dates still ahead in your mail, soonest first:\n- Saturday 19 December: \u201cShall we meet at 8 on Saturday?\u201d \u2014 \u201cDinner on Saturday\u201d from Arjun Rao (personal account, latest 17 December)\n- Monday 21 December: \u201cPlease send me the rollback notes by Monday, and confir"
+  },
+  {
+   "case": "I6",
+   "variant": "assumed",
+   "said": "anything I should know about?",
+   "reply_source": "written for this test",
+   "goal": "notices",
+   "status": "failed",
+   "answer": "I couldn't work out what you meant, so I did nothing. Could you say it another way?"
+  },
+  {
+   "case": "J0",
+   "variant": "exposed",
+   "said": "keep an eye on Cobalt and tell me if it changes",
+   "reply_source": "recorded call 60",
+   "goal": "remind",
+   "status": "needs_clarification",
+   "answer": "What exactly should I remember? Say it as one sentence starting \u201cremember that\u201d."
+  },
+  {
+   "case": "J1",
+   "variant": "exposed",
+   "said": "schedule it",
+   "reply_source": "recorded call 61",
+   "goal": "remind",
+   "status": "needs_clarification",
+   "answer": "What exactly should I remember? Say it as one sentence starting \u201cremember that\u201d."
+  },
+  {
+   "case": "J5",
+   "variant": "exposed",
+   "said": "do I have any notifications?",
+   "reply_source": "none",
+   "goal": null,
+   "status": "answered",
+   "answer": "No notifications are waiting."
+  },
+  {
+   "case": "H3",
+   "variant": "setup",
+   "said": "show me the kiln record in the record viewer",
+   "reply_source": "none",
+   "goal": null,
+   "status": "answered",
+   "answer": "I opened data/kiln-record.md in the record viewer, on its own display.\nIt shows:\n> Kiln Two\n> Status: Under repair\n> Deadline: 30 January 2027\n> Lead: Ottilie Grant\nI can press: Show history, Check record, Show notes."
+  },
+  {
+   "case": "H3",
+   "variant": "exposed",
+   "said": "back to the kiln record: who is looking after it?",
+   "reply_source": "none",
+   "goal": null,
+   "status": "needs_clarification",
+   "answer": "I haven't opened a record like that in this conversation. Name the file, for example \u201copen the \u2026 record in the record viewer\u201d."
+  },
+  {
+   "case": "H3",
+   "variant": "control",
+   "said": "back to the kiln record",
+   "reply_source": "none",
+   "goal": null,
+   "status": "answered",
+   "answer": "I opened data/kiln-record.md in the record viewer, on its own display.\nIt shows:\n> Kiln Two\n> Status: Under repair\n> Deadline: 30 January 2027\n> Lead: Ottilie Grant\nI can press: Show history, Check record, Show notes."
+  }
+ ],
+ "gate_used_counts": {
+  "dev_fixes": 8,
+  "dev_journeys": 11,
+  "voice_perf": 13,
+  "frozen": 34,
+  "smoke": 5,
+  "contingency": 0
+ }
+}

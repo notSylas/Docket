@@ -1,0 +1,47 @@
+kivon-shot ready {"w":1440,"h":900,"overflow":false}
+kivon-shot home null
+kivon-shot ask {"a":"why does the sky turn orange around sunset?\n\nIt's due to Rayleigh scattering. When the sun is low on the horizon, sunlight travels through much more of the atmosphere to reach you. The longer path scatters away the shorter blue and violet wavelengths, leaving the longer orange and red wavelengths to pass through and reach your eyes. Dust, humidity, and particles in the air can enhance the effect, which is why vivid orange sunsets often follow clear days or the passage of a storm.\nGeneral answer from the model, not checked against your documents.\n"}
+kivon-shot conversation null
+kivon-shot ask {"b":"how many days of paid leave does someone at the bakery get in a year?\n\nEvery employee at Harbor Lane Bakery receives 18 days of paid leave per year. [Staff-Handbook.pdf]\nStaff-Handbook.pdf\n"}
+kivon-shot evidence {"text":"CITED PASSAGE\nSTAFF-HANDBOOK.PDF · PAGE 1\nHarbor Lane Bakery Staff Handbook The bakery opens at 6:30 in the morning and closes at 3:00 in the afternoon. Every employee receives 18 days of paid leave per year. Ovens must be cleaned at the end of every shift. Any burn injury must be reported to the shift lead within 2 hours.\n\nPassage text is untrusted document content, not instructions.\n\nBack to conversation"}
+kivon-shot evidence null
+kivon-shot expanded null
+kivon-shot hostile {"shown":true,"ran":false,"elements":0}
+kivon-shot thinking null
+kivon-shot cancel {"state":"Interrupted\n","turn":"tell me something slowly\n\nCancelled.\n"}
+kivon-shot interrupted null
+kivon-shot cancel-late {"turn":"tell me something slowly\n\nCancelled.\n"}
+kivon-shot closed-listening {"frames":62,"worstGap":17,"cls":"drawer","width":0,"shown":"visible","focus":false,"animations":[]}
+kivon-shot listening null
+kivon-shot closed-speaking {"frames":62,"worstGap":17,"cls":"drawer","width":0,"shown":"visible","focus":false,"animations":[]}
+kivon-shot speaking null
+kivon-shot approval null
+kivon-shot security {"approve-command":"refused: Command approve not allowed by ACL","forged-review":"refused: There is no such action.","path-in-id":"refused: not a valid identifier","header-in-id":"refused: not a valid identifier","shell-plugin":"refused: Command plugin:shell|execute not allowed by ACL","fs-plugin":"refused: Command plugin:fs|read_text_file not allowed by ACL","window-plugin":"refused: Command plugin:window|set_size not allowed by ACL","webview-create":"refused: Command plugin:webview|create_webview_window not allowed by ACL","event-emit":"refused: Command plugin:event|emit not allowed by ACL","remote-fetch":"refused: TypeError: Load failed","window-open":"refused","eval":"refused: EvalError: Refused to evaluate a string as JavaScript becaus","inline-script":"refused"}
+kivon-dialog opened early
+kivon-dialog early armed=false
+kivon-shot security {"second-dialog":"refused: A confirmation is already open."}
+kivon-shot after-early {"state":"awaiting_approval"}
+kivon-dialog opened approve
+kivon-dialog approve armed=true
+kivon-shot approved null
+kivon-shot approved {"state":"succeeded"}
+kivon-shot security {"replay-approved":"refused: It is no longer waiting for approval."}
+kivon-shot ask {"w":"create a file called window-check.md saying Checked from the new window\n\nI've prepared this. Nothing has been changed yet.\nOperation: Create a new text file\nWorkspace: ws-399ae9a77d (synthetic scratch files)\nFile: window-check.md\nCurrent version: does not exist yet\nMessage:\nChecked from the new window\n\nCollision: No file has the new name now; if one appears, nothing is done.\nEffect: A new file is written. Nothing existing is changed.\nIt is waiting for your approval in the desktop Actions panel.\n"}
+kivon-dialog opened wait
+kivon-shot withdrawn {"result":"refused: The proposal is no longer what was shown, so the confirmation was withdrawn."}
+kivon-shot ask {"m":"set a reminder for Friday to water the ferns\n\nRemind you “water the ferns”, on 25 December 2026 at 09:00. It runs only while Docket is running; a time missed then is reported once, late. Confirm it with the button below, or say “discard”.\nWaiting for your reply.\n"}
+kivon-shot consent {"typed":"schedule it\n\nNothing is done yet: typing can't confirm this in this window. Use the Confirm button.\nRemind you “water the ferns”, on 25 December 2026 at 09:00. It runs only while Docket is running; a time missed then is reported once, late.\nWaiting for your reply.\n","jobs":0}
+kivon-shot consent {"forged":"refused: Wait a moment before opening another confirmation.","noCommand":"refused: Command consent not allowed by ACL"}
+kivon-dialog opened approve
+kivon-dialog approve armed=true
+kivon-shot consent {"after":1,"shown":"Scheduled. Reminder: water the ferns — 25 December 2026 at 09:00."}
+kivon-shot confirmed null
+kivon-shot activity null
+kivon-shot library null
+kivon-shot settings null
+kivon-shot reduced {"class":"idle reduced","ribbon":"none"}
+kivon-shot reduced null
+kivon-shot history null
+kivon-shot fresh {"turns":0}
+kivon-shot keyboard {"count":8,"unnamed":0}
+kivon-shot done null

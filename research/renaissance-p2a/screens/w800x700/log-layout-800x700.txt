@@ -1,0 +1,5 @@
+kivon-shot ready {"w":800,"h":700,"overflow":false}
+kivon-shot home null
+kivon-shot panel null
+kivon-shot layout {"w":800,"h":700,"overflow":false,"drawer":390,"composer":378}
+kivon-shot done null
