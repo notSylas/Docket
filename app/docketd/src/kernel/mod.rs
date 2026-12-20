@@ -104,6 +104,8 @@ pub struct KernelConfig {
     pub key_cmd: Option<String>,
     /// Meaning-based memory candidates. `None`: memory is found by its words alone.
     pub embed: Option<embed::Embedder>,
+    /// The window that may confirm saved memory and schedules when actions are off (with actions on it is theirs).
+    pub consent_window: Option<PathBuf>,
 }
 
 impl KernelConfig {
@@ -150,7 +152,7 @@ impl KernelConfig {
             }
             None => None,
         };
-        Ok(Some(Self { key_cmd: var("DOCKET_KERNEL_KEY_CMD"), embed, workspace, actions, gmail, interpret: var("DOCKET_KERNEL_INTERPRET").as_deref() == Some("on"), cognition: var("DOCKET_KERNEL_COGNITION").as_deref() == Some("on"), dir, model: Model { addr, name: var("DOCKET_KERNEL_MODEL").unwrap_or_else(|| "qwen3:14b".into()),
+        Ok(Some(Self { consent_window: var("DOCKET_KERNEL_CONSENT_WINDOW").map(PathBuf::from), key_cmd: var("DOCKET_KERNEL_KEY_CMD"), embed, workspace, actions, gmail, interpret: var("DOCKET_KERNEL_INTERPRET").as_deref() == Some("on"), cognition: var("DOCKET_KERNEL_COGNITION").as_deref() == Some("on"), dir, model: Model { addr, name: var("DOCKET_KERNEL_MODEL").unwrap_or_else(|| "qwen3:14b".into()),
             gen_log: var("ALPHA_GEN_LOG").map(PathBuf::from), gen_cap, timeout: Duration::from_secs(120) },
             mailbox: var("DOCKET_KERNEL_MAILBOX").map(PathBuf::from), browser: var("DOCKET_KERNEL_BROWSER").map(PathBuf::from),
             web: var("DOCKET_KERNEL_WEB").map(|launcher| web::WebConfig { launcher: PathBuf::from(launcher), site: var("DOCKET_KERNEL_WEB_SITE").unwrap_or_else(|| "studio".into()),
@@ -446,7 +448,7 @@ impl Kernel {
         let sessions = sessions::Sessions::open(&cfg.dir)?;
         let memory = memory::Memory::open(cfg.dir.join("memory"), vault.clone())?;
         let schedule = schedule::Schedule::open(cfg.dir.join("schedule"), vault.clone())?;
-        let approver = cfg.actions.as_ref().and_then(|a| a.approver.clone()).map(|c| Arc::new(approver::Approver::new(c)));
+        let approver = cfg.actions.as_ref().and_then(|a| a.approver.clone()).or_else(|| cfg.consent_window.clone()).map(|c| Arc::new(approver::Approver::new(c)));
         // Sign-ins do not outlive the service, so neither does anything read through one.
         store.erase_account(None);
         let kernel = Arc::new(Self { work, running: Mutex::new(HashMap::new()), wake: Arc::new(tokio::sync::Notify::new()), gate: Arc::new(gate::Gate::default()), page_by_task: AtomicBool::new(false), myself: std::sync::OnceLock::new(), model: cfg.model, mail: hub::MailHub::new(cfg.mailbox, cfg.gmail), interpret: cfg.interpret, cognition: cfg.cognition, browser: cfg.browser, web, desk, desk_front: Default::default(), sessions, memory, embed: cfg.embed, dir: cfg.dir.clone(), vault_on: vault.on(), pending_memory: Default::default(), clock: clock::Clock::new(&cfg.dir), schedule, scheduling: AtomicBool::new(false), actions, workspace, approver, view_dir, store, tasks, worker, call_timeout, ask_timeout,
@@ -454,6 +456,10 @@ impl Kernel {
         let _ = kernel.myself.set(Arc::downgrade(&kernel));
         kernel.supervise();
         Ok(kernel)
+    }
+
+    fn test_approval(&self) -> bool {
+        self.actions.as_ref().is_some_and(|a| a.test_approval())
     }
 
     fn id(&self, kind: &str) -> String {
@@ -1672,6 +1678,8 @@ async fn delete_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String
     }
     // Anything still running for it is stopped first; a late result cannot recreate it.
     k.cancel(&CancelRequest { scope: CancelScope::Task, conversation_id: Some(id.clone()), request_id: None, turn_id: None });
+    // What it proposed and nobody confirmed goes with it.
+    lock(&k.pending_memory).entry(session.clone()).or_default().retain(|p| p.conversation != id);
     if !k.store.delete(&id) {
         return error(StatusCode::NOT_FOUND, "no such conversation");
     }
@@ -1740,6 +1748,7 @@ pub fn router(kernel: Arc<Kernel>) -> Router {
         .route("/v1/kernel/about", get(about::get_about))
         .route("/v1/kernel/memory", get(memory_turn::get_memory))
         .route("/v1/kernel/memory/{verb}/{id}", post(memory_turn::act_memory))
+        .route("/v1/kernel/consent/{id}", post(memory_turn::test_consent))
         .route("/v1/kernel/workspace", get(workspace_turn::status))
         .route("/v1/kernel/workspace/revoke", post(workspace_turn::revoke))
         .route("/v1/kernel/workspace/close", post(workspace_turn::close_app))

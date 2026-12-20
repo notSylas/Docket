@@ -86,6 +86,8 @@ impl Approver {
                 let reply = match serde_json::from_str::<Request>(&line) {
                     Ok(r) if r.op == "approve" => execute::decide(&kernel, &r.id, &r.digest, &format!("window:{channel}")).await,
                     Ok(r) if r.op == "reject" => execute::decline(&kernel, &r.id),
+                    Ok(r) if r.op == "consent" => kernel.consent(&r.id, &r.digest, true),
+                    Ok(r) if r.op == "decline" => kernel.consent(&r.id, &r.digest, false),
                     _ => (400, json!({"error": {"message": "not a decision"}})),
                 };
                 let out = json!({"status": reply.0, "body": reply.1}).to_string() + "\n";

@@ -290,13 +290,15 @@ pub fn when(text: &str, now: u64) -> Option<When> {
                 runs = Some(n as u32);
             }
             (used[i], used[i + 1], used[i + 2]) = (true, true, true);
+        } else if w[i] == "for" && (next == "tomorrow" || next == "next" && DAYS.contains(&after)) {
+            used[i] = true;
         } else if w[i] == "tomorrow" {
             date = Some((year, month, day + 1));
             used[i] = true;
         } else if w[i] == "next" && next == "week" {
             date = Some((year, month, day + 7));
             (used[i], used[i + 1]) = (true, true);
-        } else if matches!(w[i], "on" | "next" | "this") && DAYS.contains(&next) {
+        } else if matches!(w[i], "on" | "next" | "this" | "for") && DAYS.contains(&next) {
             let d = DAYS.iter().position(|d| *d == next)? as u32;
             date = Some((year, month, day + ((d + 6 - weekday) % 7) + 1));
             (used[i], used[i + 1]) = (true, true);

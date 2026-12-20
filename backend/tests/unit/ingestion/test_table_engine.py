@@ -471,3 +471,13 @@ def test_a_column_that_states_dollars_is_not_rescaled_by_the_sheets_thousands_no
     assert not heading_states_whole_units("Revenue (USD)", {"columns": [alone]}, alone)  # nothing sets it apart: the note stays
     dollars = {"id": "d", "name": "Amount ($)", "header_path": ["AGI", "Amount ($)"]}
     assert not heading_states_whole_units("AGI Amount ($)", {"columns": [dollars, {**amount, "header_path": ["AGI", "Count"]}]}, dollars)
+
+
+def test_a_listing_of_two_amounts_says_nothing_was_calculated(orders):
+    lib, versions = orders
+    note = "nothing was calculated"
+    two = _run(lib, versions, "orders.csv", operation="lookup", filters=[f("Order", "O-1001")], columns=["Units", "Amount (GBP)"])
+    assert note in render(two)
+    one = _run(lib, versions, "orders.csv", operation="lookup", filters=[f("Order", "O-1001")], columns=["Amount (GBP)"])
+    words = _run(lib, versions, "orders.csv", operation="lookup", filters=[f("Order", "O-1001")], columns=["Order", "Region"])
+    assert note not in render(one) and note not in render(words)

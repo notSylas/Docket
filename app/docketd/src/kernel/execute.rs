@@ -48,6 +48,13 @@ pub struct Actions {
 }
 
 impl Actions {
+    /// Whether the labelled test route stands in for the approval window.
+    pub(super) fn test_approval(&self) -> bool {
+        self.http_approval
+    }
+}
+
+impl Actions {
     /// The simulated mailbox as the application that changes it sees it.
     pub(super) fn mailbox(&self) -> Result<Mailbox, String> {
         self.mail.mailbox()

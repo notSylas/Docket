@@ -32,6 +32,25 @@ pub struct Pending {
 const PENDING_MS: u64 = 15 * 60_000;
 pub const MAX_PENDING: usize = 20;
 
+/// The web window's turns. Its page renders text the model and documents wrote, so what it "types" can ask for a change
+/// but can never agree to one: that takes the native confirmation, on the approval channel.
+pub const WEB_CHANNEL: &str = "webview";
+
+/// A proposal without the sentence telling the reader what to type.
+fn asked(preview: &str) -> &str {
+    preview.rsplit_once("Say \u{201c}").map_or(preview, |p| p.0).trim_end()
+}
+
+fn kind_of(change: &Change) -> &'static str {
+    match change {
+        Change::Save(r) if r.supersedes.is_some() => "Replace a saved memory",
+        Change::Save(_) => "Save to memory",
+        Change::Forget(_) => "Delete saved memory",
+        Change::Mark(..) => "Mark a saved memory",
+        Change::Schedule(_) => "Schedule",
+    }
+}
+
 fn bare(said: &str) -> String {
     said.to_lowercase().split(|c: char| !c.is_alphanumeric() && c != '\'').filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
 }
@@ -71,7 +90,8 @@ impl Run<'_> {
             list.remove(0);
         }
         drop(held);
-        self.end(turn, Status::NeedsClarification, &preview);
+        let shown = if turn.channel == WEB_CHANNEL { format!("{} Confirm it with the button below, or say \u{201c}discard\u{201d}.", asked(&preview)) } else { preview };
+        self.end(turn, Status::NeedsClarification, &shown);
     }
 
     /// A statement as a record that has not been agreed yet, or why it can't be one.
@@ -147,7 +167,8 @@ impl Run<'_> {
         if what.contains("preference") {
             return held.into_iter().filter(|r| r.category == Category::Preference).collect();
         }
-        let asked = memory::terms(&what);
+        let subject_of = ["who ", "what ", "when ", "where ", "which ", "whose ", "how "].iter().find_map(|q| what.strip_prefix(q)).unwrap_or(&what);
+        let asked = memory::terms(subject_of);
         let generic = ["that", "that one", "that memory", "it", "this", "that deadline", "the deadline", "that note", "that preference"].contains(&what.as_str());
         if generic {
             let last = context.turns.iter().rev().find_map(|t| (!t.memories.is_empty()).then(|| t.memories.clone())).unwrap_or_default();
@@ -183,6 +204,11 @@ impl Run<'_> {
             // "Yes" means yes to this only when it was the last thing asked.
             let just_asked = context.turns.last().is_some_and(|t| t.memories.contains(&p.id));
             if (yes || no) && (just_asked || words.contains("save") || words.contains("discard") || words.contains("forget") || words.contains("replace") || words.contains("schedule")) {
+                if yes && turn.channel == WEB_CHANNEL {
+                    turn.memories.push(p.id.clone());
+                    self.end(turn, Status::NeedsClarification, &format!("Nothing is done yet: typing can't confirm this in this window. Use the Confirm button.\n{}", asked(&p.preview)));
+                    return true;
+                }
                 // Agreeing in words that name another action ("schedule it" to a memory) is not agreement to this one.
                 let other = yes && if words.contains("schedule") { !matches!(p.change, Change::Schedule(_)) }
                     else if words.contains("save") || words.contains("replace") { !matches!(p.change, Change::Save(_)) }
@@ -485,8 +511,93 @@ impl Run<'_> {
 
     /// A request the resolver understood as being about memory, whatever its wording. The model's sentence is a
     /// proposal: it is kept only if the user's own words carry it, and only after they see it and agree.
+    /// Offer to replace one saved fact. The new sentence may only use words the user said or the old fact already had.
+    pub(super) fn offer_correction(&mut self, turn: &mut Turn, old: &Record, statement: &str) {
+        let known = memory::terms(&format!("{} {}", turn.original, old.statement()));
+        let new = memory::terms(statement);
+        if statement.trim().is_empty() || new.iter().any(|w| !known.contains(w)) || !semantics::unchecked_figures(statement, &format!("{} {}", turn.original, old.statement()), &[], false).is_empty() {
+            return self.end(turn, Status::NeedsClarification, &format!("What should it say instead of \u{201c}{}\u{201d}?", old.statement()));
+        }
+        let mut next = match self.draft(turn, statement, Provenance::UserInstruction, Source { kind: "turn".into(), id: String::new(), version: None }) {
+            Ok(r) => r,
+            Err(why) => return self.end(turn, Status::Denied, why),
+        };
+        if next.statement().eq_ignore_ascii_case(&old.statement()) {
+            return self.end(turn, Status::Answered, &format!("I already have that: {}.", describe(old)));
+        }
+        next.supersedes = Some(old.id.clone());
+        turn.memories.push(old.id.clone());
+        let preview = format!("Replace \u{201c}{}\u{201d} ({} on {}) with \u{201c}{}\u{201d}? Say \u{201c}save it\u{201d} or \u{201c}discard\u{201d}.",
+                              old.statement(), old.provenance.say(), clock::date(old.observed_ms), next.statement());
+        self.propose_memory(turn, next.id.clone(), preview, Change::Save(Box::new(next)));
+    }
+
+    /// "Perrin has taken over … from Ottoline", read as a change to a record that does not exist: if exactly one saved fact
+    /// names the one being replaced, offer to correct that fact instead.
+    pub(super) fn correction_instead(&mut self, turn: &mut Turn, value: &str) -> bool {
+        let value = value.trim();
+        let said = turn.original.clone();
+        let has = |text: &str, word: &str| text.split(|c: char| !c.is_alphanumeric()).any(|w| w.eq_ignore_ascii_case(word));
+        if value.is_empty() || value.contains(' ') || !has(&said, value) {
+            return false;
+        }
+        let proper = |w: &str| w.len() > 2 && w.chars().next().is_some_and(char::is_uppercase);
+        let found: Vec<(Record, String)> = self.k.memory.all(&self.session).into_iter()
+            .filter(|r| r.current(self.k.clock.now()) && !has(&r.statement(), value))
+            .filter_map(|r| {
+                let statement = r.statement();
+                let replaced = statement.split(|c: char| !c.is_alphanumeric()).find(|w| proper(w) && has(&said, w))?.to_string();
+                Some((r, statement.replacen(&replaced, value, 1)))
+            })
+            .collect();
+        let [(old, new)] = found.as_slice() else { return false };
+        self.offer_correction(turn, old, new);
+        true
+    }
+
+    /// What is waiting to be seen, and what is scheduled.
+    pub(super) fn notices_goal(&mut self, turn: &mut Turn) {
+        let now = self.k.clock.now();
+        let mut lines: Vec<String> = self.k.schedule.notices(&self.session).into_iter().filter(|n| !n.dismissed && n.snoozed_until.is_none_or(|t| t <= now))
+            .map(|n| format!("\u{2022} {}", n.text)).collect();
+        if lines.is_empty() {
+            lines.push("No notifications are waiting.".into());
+        }
+        let jobs: Vec<String> = self.k.schedule.jobs(Some(&self.session)).into_iter().filter(|j| j.open()).map(|j| format!("\u{2022} {}", j.say())).collect();
+        if !jobs.is_empty() {
+            lines.push("Scheduled:".into());
+            lines.extend(jobs);
+        }
+        self.end(turn, Status::Answered, &lines.join("\n"));
+    }
+
     pub(super) fn memory_goal(&mut self, turn: &mut Turn, context: &Context, goal: &str, item: &str, text: &str) {
         match goal {
+            "correct_memory" => {
+                let what = if item.trim().is_empty() { turn.original.clone() } else { item.to_string() };
+                let mut found = self.named(&what, context);
+                if found.is_empty() {
+                    found = self.recalled(&what).0;
+                }
+                found.retain(|r| r.current(self.k.clock.now()));
+                match found.as_slice() {
+                    [old] => {
+                        let old = old.clone();
+                        self.offer_correction(turn, &old, text)
+                    }
+                    [] => self.end(turn, Status::NeedsClarification, "I have nothing saved about that to correct. Say \u{201c}remember that \u{2026}\u{201d} to save it."),
+                    many => {
+                        let lines = Self::memory_lines(many);
+                        self.end(turn, Status::NeedsClarification, &format!("Which one should change?\n{lines}"))
+                    }
+                }
+            }
+            "watch" => {
+                let name = [item, text].into_iter().find(|n| !n.trim().is_empty()).unwrap_or("");
+                if !self.watch_named(turn, name) && !self.watch_project(turn) {
+                    self.end(turn, Status::NeedsClarification, "Which project should I watch? Name it.");
+                }
+            }
             "remember" => {
                 if !self.k.memory.enabled(&self.session) {
                     return self.end(turn, Status::Denied, "Memory is off. Say \u{201c}turn memory on\u{201d} first.");
@@ -541,13 +652,17 @@ impl Run<'_> {
                 let timed = super::schedule::when(&turn.original, self.k.clock.now());
                 // "Let me know whenever something changes on the X project" is a watch, however it was read.
                 let low = turn.original.to_lowercase();
-                if low.split(|c: char| !c.is_alphanumeric()).any(|w| matches!(w, "change" | "changes" | "moves" | "update" | "updates" | "happens")) && self.watch_project(turn) {
-                    return;
+                if low.split(|c: char| !c.is_alphanumeric()).any(|w| matches!(w, "change" | "changes" | "moves" | "update" | "updates" | "happens")) {
+                    // Their sentence may not say "project"; the reading of it does, about a name they used.
+                    let read = super::schedule_turn::project_named(&format!("{text} {item}"));
+                    if self.watch_project(turn) || read.is_some_and(|name| self.watch_named(turn, &name)) {
+                        return;
+                    }
                 }
                 // "Don't let me forget that …" with no time and no saved date is something to keep.
                 let now = self.k.clock.now();
                 if timed.is_none() && !about.trim().is_empty() && !self.k.memory.recall(&self.session, about, now).iter().any(|r| r.category == Category::Prospective) {
-                    return self.memory_goal(turn, context, "remember", item, about);
+                    return self.end(turn, Status::NeedsClarification, &format!("When should I remind you: \u{201c}{about}\u{201d}? Or say \u{201c}remember that \u{2026}\u{201d} to keep it without a time."));
                 }
                 // The time comes from the user's own words, never from the model's rendering of them.
                 let words = match &timed {
@@ -636,13 +751,59 @@ impl Kernel {
             "replaces": r.supersedes.as_ref().and_then(|id| self.memory.get(session, id)).map(|o| o.statement()),
         })).collect();
         let proposals: Vec<Value> = self.pending_memory.lock().unwrap_or_else(PoisonError::into_inner).get(session).into_iter().flatten()
-            .filter(|p| now.saturating_sub(p.at_ms) < PENDING_MS).map(|p| json!({"id": p.id, "preview": p.preview})).collect();
+            .filter(|p| now.saturating_sub(p.at_ms) < PENDING_MS).map(|p| json!({"id": p.id, "preview": p.preview, "conversation": p.conversation, "kind": kind_of(&p.change),
+                "asks": asked(&p.preview), "digest": self.consent_digest(session, p), "expires_in_ms": PENDING_MS - now.saturating_sub(p.at_ms)})).collect();
         let jobs: Vec<Value> = self.schedule.jobs(Some(session)).iter().rev().map(|j| json!({
             "id": j.id, "say": j.say(), "state": j.state, "next_ms": j.next_ms, "last_ms": j.last_ms, "last_outcome": j.last_outcome, "open": j.open(),
         })).collect();
         let notices: Vec<Value> = self.schedule.notices(session).iter().rev().filter(|n| !n.dismissed && n.snoozed_until.is_none_or(|t| t <= now))
             .map(|n| json!({"id": n.id, "job_id": n.job_id, "text": n.text, "at_ms": n.at_ms})).collect();
         json!({"enabled": self.memory.enabled(session), "records": records, "proposals": proposals, "jobs": jobs, "notices": notices})
+    }
+
+    /// Binds a confirmation to exactly one proposal: whose it is, where it was made, what is shown, what would be done, and
+    /// the saved records it would touch as they are now.
+    fn consent_digest(&self, session: &str, p: &Pending) -> String {
+        let record = |id: &str| json!(self.memory.get(session, id));
+        let (change, touched) = match &p.change {
+            Change::Save(r) => (json!(["save", r]), r.supersedes.iter().map(|id| record(id)).collect::<Vec<_>>()),
+            Change::Forget(ids) => (json!(["forget", ids]), ids.iter().map(|id| record(id)).collect()),
+            Change::Mark(id, to) => (json!(["mark", id, to]), vec![record(id)]),
+            Change::Schedule(job) => (json!(["schedule", job]), vec![]),
+        };
+        let bound = json!([session, p.id, p.conversation, p.preview, change, touched]).to_string();
+        ring::digest::digest(&ring::digest::SHA256, bound.as_bytes()).as_ref().iter().map(|b| format!("{b:02x}")).collect()
+    }
+
+    /// The native confirmation said yes, or no, to the proposal it showed. Only the local session's proposals are reachable,
+    /// each is applied at most once, and a yes holds only for the digest that was shown.
+    pub(super) fn consent(&self, id: &str, digest: &str, yes: bool) -> (u16, Value) {
+        const SESSION: &str = "local";
+        let refused = |why: &str| (409, json!({"error": {"message": why}}));
+        let now = self.clock.now();
+        let p = {
+            let mut held = self.pending_memory.lock().unwrap_or_else(PoisonError::into_inner);
+            let Some(list) = held.get_mut(SESSION) else { return refused("that proposal is not waiting any more") };
+            let Some(at) = list.iter().position(|p| p.id == id && now.saturating_sub(p.at_ms) < PENDING_MS) else {
+                return refused("that proposal is not waiting any more");
+            };
+            if yes && self.consent_digest(SESSION, &list[at]) != digest {
+                return refused("what was shown is not what would be done now; look at it again");
+            }
+            // A one-off reminder has a time to miss. A repeating job, and a watch's first look, start as soon as agreed.
+            if yes && matches!(&list[at].change, Change::Schedule(job) if job.kind == schedule::Kind::Reminder && job.every_days == 0 && job.next_ms <= now) {
+                return refused("that time has passed");
+            }
+            list.remove(at)
+        };
+        self.store.journal(if yes { "consent_given" } else { "consent_declined" }, json!({"id": id}));
+        if !yes {
+            return (200, json!({"message": "Discarded."}));
+        }
+        match self.apply_memory(SESSION, p.change) {
+            Ok((_, said)) => (200, json!({"message": said})),
+            Err(why) => refused(why),
+        }
     }
 
     /// A button the owner pressed. It says what happened; the state is read again afterwards.
@@ -711,4 +872,14 @@ pub(super) async fn act_memory(State(k): State<Arc<Kernel>>, Path((verb, id)): P
     let mut state = k.memory_state(&session);
     (state["ok"], state["message"]) = (json!(ok), json!(message));
     Json(state).into_response()
+}
+
+/// The confirmation route for tests, as for actions: it exists only in the labelled test mode.
+pub(super) async fn test_consent(State(k): State<Arc<Kernel>>, Path(id): Path<String>, body: Option<Json<Value>>) -> Response {
+    if !k.test_approval() {
+        return (axum::http::StatusCode::FORBIDDEN, Json(json!({"error": {"message": "only the approval window can confirm"}}))).into_response();
+    }
+    let digest = body.as_ref().and_then(|b| b.0["digest"].as_str()).unwrap_or("").to_string();
+    let (status, body) = k.consent(&id, &digest, true);
+    (axum::http::StatusCode::from_u16(status).unwrap_or(axum::http::StatusCode::CONFLICT), Json(body)).into_response()
 }

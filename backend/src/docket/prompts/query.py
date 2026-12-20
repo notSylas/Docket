@@ -313,7 +313,8 @@ row the question names. Never use "in" for lookup, difference or compare.
 - count: how many rows. sum: the total of a column. max or min: the highest or lowest value of a column.
 - row_sum, row_max ...: when the question adds up, or finds the highest of, several columns of the same row (three degree \
 types in one year; the twelve month columns of one year). A row_max or row_min names every column that ties.
-- difference: left value minus right value. compare: which of two values is greater.
+- difference: left value minus right value, also when the question asks what is left or remains after one amount is \
+taken from another (two columns of one row: left and right then use the same filters). compare: which of two values is greater.
 - Use {"operation": "none"} for ratios, percentages of a total, grouping, several \
 calculations, anything needing two tables, or if these tables do not hold the answer.
 """

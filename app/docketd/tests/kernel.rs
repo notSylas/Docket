@@ -16,6 +16,7 @@ use tokio::sync::oneshot;
 mod gmail_mock;
 mod ascension;
 mod mnemosyne;
+mod renaissance;
 
 const T: Duration = Duration::from_secs(20);
 
@@ -160,6 +161,7 @@ impl World {
             import_stall: Duration::ZERO,
         };
         let kernel = KernelConfig {
+            consent_window: None,
             key_cmd: None,
             embed: None,
             dir: root.join("kernel"),

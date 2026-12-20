@@ -19,7 +19,7 @@ fn bare(said: &str) -> String {
 }
 
 /// "the Atlas project status", "project Atlas": the name.
-fn project_named(words: &str) -> Option<String> {
+pub(super) fn project_named(words: &str) -> Option<String> {
     let w: Vec<&str> = words.split_whitespace().collect();
     let w: Vec<&str> = w.into_iter().map(|x| x.trim_end_matches(['.', ',', '?', '!'])).collect();
     let at = w.iter().position(|x| x.eq_ignore_ascii_case("project"))?;
@@ -61,7 +61,24 @@ impl Run<'_> {
         if !bare(&said).split(' ').any(|w| w == "project") {
             return false;
         }
-        let Some(name) = project_named(&said) else { return false };
+        match project_named(&said) {
+            Some(name) => self.watch_named(turn, &name),
+            None => false,
+        }
+    }
+
+    /// Offer to watch the project of this name. The name has to be one the user said: a model's reading of the request may
+    /// say which of their words is the project, never supply a new one. `false` when it is not theirs.
+    pub(super) fn watch_named(&mut self, turn: &mut Turn, name: &str) -> bool {
+        let said = turn.original.clone();
+        let spoken = bare(&said);
+        let spoken: Vec<&str> = spoken.split(' ').map(|w| w.trim_end_matches("'s")).collect();
+        let wanted: Vec<String> = bare(name).split(' ').filter(|w| !w.is_empty() && !["the", "project"].contains(w)).map(String::from).collect();
+        if wanted.is_empty() || !wanted.iter().all(|w| spoken.contains(&w.as_str())) {
+            return false;
+        }
+        let name = said.split_whitespace().map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()).trim_end_matches("'s"))
+            .filter(|w| wanted.contains(&w.to_lowercase())).collect::<Vec<_>>().join(" ");
         if self.k.web.is_none() {
             self.end(turn, Status::Denied, "I have no portal to read here, so I can't watch it.");
             return true;

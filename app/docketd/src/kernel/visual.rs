@@ -795,8 +795,10 @@ struct Back {
 
 /// "Back to the gauge record please": a return to something already looked at, not a new search for it.
 fn going_back(said: &str) -> Option<Back> {
-    let t = format!(" {} ", said.to_lowercase().replace(|c: char| !c.is_alphanumeric(), " ").split_whitespace().collect::<Vec<_>>().join(" "));
-    let rest = [" back to ", " return to ", " reopen "].iter().find_map(|l| t.split_once(l).map(|(_, r)| r))?;
+    let low = said.to_lowercase();
+    let (_, after) = ["back to ", "return to ", "reopen "].iter().find_map(|l| low.split_once(l))?;
+    let name = after.split([':', ';', ',', '?', '.', '!']).next().unwrap_or(after);
+    let rest = name.replace(|c: char| !c.is_alphanumeric(), " ");
     let words: Vec<&str> = rest.split_whitespace().collect();
     let has = |w: &[&str]| words.iter().any(|x| w.contains(x));
     let viewer = has(&["record", "viewer"]);

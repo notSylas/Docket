@@ -9,7 +9,7 @@ reserved against its category before it is sent, so failed and cancelled calls c
 
 POST /__mode   {"real": bool, "category": str, "backend": "ollama"|"llamacpp", "upstream_model": str,
                 "reasoning": "off"|"low"|"high"|"xhigh"}
-POST /__script {"replies": [str, ...]}
+POST /__script {"replies": [str, ...], "worker": [str | {"text": str, "delay": seconds}, ...]}   (planner and other calls, scripted mode only)
 GET  /__state
 """
 import http.client, json, os, select, socket, sys, threading, time
@@ -20,7 +20,7 @@ BACKENDS = {"ollama": ("127.0.0.1", int(os.environ.get("DOCKET_OLLAMA_PORT", "11
 PORT, LEDGER, CAPTURE = int(sys.argv[1]), sys.argv[2], sys.argv[3]
 lock = threading.Lock()
 mode = {"real": False, "category": None, "backend": "ollama", "upstream_model": None, "reasoning": "off"}
-script, used = [], {k: 0 for k in CAPS}
+script, worker_script, used = [], [], {k: 0 for k in CAPS}
 # "--serve": everyday use through qwen4.sh. Always real Qwen4 on llama.cpp, no allowance, and no prompt is written down.
 SERVE = "--serve" in sys.argv
 if SERVE:
@@ -119,7 +119,8 @@ class H(BaseHTTPRequestHandler):
             mode.update(json.loads(raw))
             return self.send(200, {"ok": True})
         if self.path == "/__script":
-            script[:] = json.loads(raw)["replies"]
+            given = json.loads(raw)
+            script[:], worker_script[:] = given.get("replies", []), given.get("worker", [])
             return self.send(200, {"ok": True})
         if self.path not in ("/api/chat", "/api/generate"):
             return self.forward("ollama", "POST", raw)
@@ -131,7 +132,11 @@ class H(BaseHTTPRequestHandler):
         if not SERVE:
             record(CAPTURE, {"t": time.time(), "planner": planner, "real": mode["real"], "body": body})
         if not mode["real"]:
-            text = script.pop(0) if planner and script else "I don't know based on the available evidence."
+            queue = script if planner else worker_script
+            text = queue.pop(0) if queue else "I don't know based on the available evidence."
+            if isinstance(text, dict):
+                time.sleep(min(float(text.get("delay", 0)), 30))
+                text = text["text"]
             return self.send(200, self.shaped({"message": {"role": "assistant", "content": text}, "done": True, "done_reason": "stop", "prompt_eval_count": 0, "eval_count": 0}))
         m = dict(mode)
         with lock:

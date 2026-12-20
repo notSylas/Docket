@@ -33,6 +33,10 @@ def _amount(number: str, unit: str | None) -> str:
     return f"{text} {unit.replace(' %', '%')}"
 
 
+# A printed amount: digits with separators, perhaps a currency sign or code or a percent sign.
+_AMOUNT = re.compile(r"[^\w\s]?\s?\d[\d,. ]*\s?(%|[A-Z]{3})?")
+
+
 def render(result: OperationResult, *, percents: dict[tuple[str, str], str] | None = None, units: bool = False) -> str:
     labels = {e.chunk_id: e.citation_label for e in result.evidence}
     headings = {  # passages no operand points at: the column headings
@@ -56,6 +60,8 @@ def render(result: OperationResult, *, percents: dict[tuple[str, str], str] | No
             f"{f' {o.unit}' if units and o.unit and o.unit not in ('no stated unit', '%') and (o.original or '').strip() else ''} {cites(o)}"
             for o in operands
         ]
+        if len(plan.filters) and sum(1 for o in operands if _AMOUNT.fullmatch((o.original or '').strip())) >= 2 and len({o.row_id for o in operands}) == 1:
+            lines.append("These figures are quoted as printed; nothing was calculated from them.")
     elif result.operation == "filter":
         lines.append(f"{result.value} rows where {_said(list(plan.filters))}:")
         for row_id in result.row_ids:
