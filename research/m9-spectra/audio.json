@@ -1,0 +1,96 @@
+{
+ "summary": {
+  "passed": 9,
+  "of": 9,
+  "used": {
+   "fixes": 8,
+   "perception": 30,
+   "workflow": 9,
+   "frozen": 0,
+   "audio": 7
+  }
+ },
+ "rows": [
+  {
+   "case": "look_before_open",
+   "said": "Hey Kivon, what am I looking at?",
+   "heard": "Hey Kivan, what am I looking at?",
+   "ok": true,
+   "spoken": "{\"abstained\": false, \"answer\": \"I don't capture your screen. I can only look at the test application I open myself, and none is open.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"I don't capture your screen.\"} {\"kind\": \"answer\", \"spoken\": \"I can only look at the test application I open myself, and none is open.\"}",
+   "page": "",
+   "stderr": ""
+  },
+  {
+   "case": "look",
+   "said": "Hey Kivon, what am I looking at?",
+   "heard": "Hey Kivan, what am I looking at?",
+   "ok": true,
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"From the picture (my reading, not checked): You are looking at a simple web application page titled \\\"Chart\\\" that displays a bar chart labeled \\\"Visits per month.\\\" The chart shows three months: March with 120 visits, April with 180 visits, and May with 90 visits. At the top of the page, there is a navigation bar with links for Dashboard, Projects, Reports, Help, and Feedback.\\nI couldn't confirm 90 in the text on the page.\", \"citations\": [{\"chunk_id\": \"web:p1:3\", \"evidence_version_id\": \"web:b1797755951651-1:3\", \"excerpt\": \"Dashboard Projects\\nReports Help\\nFeedback\\nChart\\nVisits per month\\n180\\n_\\n120\\nMarch\\nAp",
+   "page": "http://127.0.0.1:8750/visual/chart",
+   "stderr": ""
+  },
+  {
+   "case": "chart",
+   "said": "Hey Kivon, explain the chart.",
+   "heard": "Hey Kivan explained the chart.",
+   "ok": true,
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"From the picture (my reading, not checked): The chart is a bar graph titled \\\"Visits per month\\\" showing data for three months. March had 120 visits, April had 180 visits (the highest), and May had 90 visits (the lowest). The bars are displayed in blue with their values labeled above each bar.\\nI couldn't confirm 90 in the text on the page.\", \"citations\": [{\"chunk_id\": \"web:p1:4\", \"evidence_version_id\": \"web:b1797755951651-1:4\", \"excerpt\": \"Dashboard Projects\\nReports Help\\nFeedback\\nChart\\nVisits per month\\n180\\n_\\n120\\nMarch\\nApril\\nMay\\n(read from the page, version 4 of tab p1)\", \"label\": \"[page]\", \"source_displ",
+   "page": "http://127.0.0.1:8750/visual/chart",
+   "stderr": ""
+  },
+  {
+   "case": "cancel-capture",
+   "cancel_after_s": 0.3,
+   "returned_after_cancel_s": 0.002,
+   "status": "cancelled",
+   "answer": "That was cancelled, so there is no answer.",
+   "generations": 0,
+   "ok": true
+  },
+  {
+   "case": "cancel-inference",
+   "cancel_after_s": 2.3,
+   "returned_after_cancel_s": 0.002,
+   "status": "cancelled",
+   "answer": "That was cancelled, so there is no answer.",
+   "generations": 1,
+   "ok": true
+  },
+  {
+   "case": "press",
+   "said": "Hey Kivon, press the filter button.",
+   "heard": "Hey Kivan, press the filter button.",
+   "ok": true,
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"I pressed \\u201cFilter\\u201d and the view changed.\\nIt now reads:\\n> Control board\\n> Filter panel: Cleaned 2 May\", \"citations\": [{\"chunk_id\": \"web:p1:11\", \"evidence_version_id\": \"web:b1797755951651-1:11\", \"excerpt\": \"Dashboard\\nProjects\\nReports Help\\nFeedback\\nControl board\\nIntake\\nFilter\\nOutflow\\nFilter panel: Cleaned 2 May\\n(read from the page, version 11 of tab p1)\", \"label\": \"[page]\", \"source_display_name\": \"Web page: Control board - Northwind Studio portal \\u2014 http://127.0.0.1:8750/visual/board?open=Filter\", \"source_id\": \"web\"}], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"I pressed \\u201",
+   "page": "http://127.0.0.1:8750/visual/board?open=Filter",
+   "stderr": ""
+  },
+  {
+   "case": "missing",
+   "said": "Hey Kivon, which fields are still missing?",
+   "heard": "Hey Kivan, which fields are still missing?",
+   "ok": true,
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"Still empty and required: Location, Needed by.\", \"citations\": [{\"chunk_id\": \"web:p1:14\", \"evidence_version_id\": \"web:b1797755951651-1:14\", \"excerpt\": \"Dashboard Projects\\nReports Help\\nFeedback\\nSite request\\nFields marked * are required.\\nRequester * Sam Lee\\nLocation *\\nNeeded by *\\nNote\\nSend request\\n(read from the page, version 14 of tab p1)\", \"label\": \"[page]\", \"source_display_name\": \"Web page: Site request - Northwind Studio portal \\u2014 http://127.0.0.1:8750/visual/form\", \"source_id\": \"web\"}], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"Still empty and required: Location, Needed by.\"} {\"kind",
+   "page": "http://127.0.0.1:8750/visual/form",
+   "stderr": ""
+  },
+  {
+   "case": "back",
+   "said": "Hey Kivon, go back.",
+   "heard": "Hey Kivon go back.",
+   "ok": true,
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"I went back. The page is \\u201cDashboard\\u201d (Dashboard - Northwind Studio portal).\\nIt says:\\n> 6 projects, 1 needing attention.\\n> Browse all projects\\n> Visits chart Control board Export Site request Bulletin\\nYou can open or use: Browse all projects, Visits chart, Control board, Export, Site request, Bulletin.\", \"citations\": [{\"chunk_id\": \"web:p1:15\", \"evidence_version_id\": \"web:b1797755951651-1:15\", \"excerpt\": \"Dashboard Projects Reports Help Feedback\\nDashboard\\n6 projects, 1 needing attention.\\nBrowse all projects\\nVisits chart Control board Export Site request Bulletin\\n(read from the page, version 15 of ",
+   "page": "http://127.0.0.1:8750/",
+   "stderr": ""
+  },
+  {
+   "case": "stop",
+   "said": "Hey Kivon, stop speaking.",
+   "heard": "Hey Kivan stopped speaking.",
+   "ok": true,
+   "spoken": "{\"abstained\": false, \"answer\": \"Stopped.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"Stopped.\"}",
+   "page": "http://127.0.0.1:8750/",
+   "stderr": ""
+  }
+ ]
+}

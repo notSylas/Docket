@@ -1,0 +1,64 @@
+{
+ "rows": [
+  {
+   "mode": "ocr",
+   "case": "chart_fewest",
+   "said": "Which shift packed the fewest crates?",
+   "goal": "ask_documents",
+   "status": "abstained",
+   "answer": "I don't know based on the available evidence.",
+   "page": "http://127.0.0.1:8750/visual/chart",
+   "s": 3.41,
+   "generations": 2,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": false
+  },
+  {
+   "mode": "ocr",
+   "case": "error_meaning",
+   "said": "Why did that upload stop, going by this box?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "From the text read off the picture (I haven't seen the picture itself): The error box labeled \"Error R-71\" states that the upload stopped because the security certificate has expired. This means the certificate used to secure the connection was no longer valid at the time of the upload attempt.",
+   "page": "http://127.0.0.1:8750/visual/error",
+   "s": 4.42,
+   "generations": 2,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "mode": "ocr",
+   "case": "fields",
+   "said": "Is there anything I still have to fill in?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "From the text read off the picture (I haven't seen the picture itself): Yes, there are still several required fields to fill in. The Host field shows \"Ines Rao\" as already entered, but the Visitor name, Entry gate, and Badge type fields all appear empty and are marked with asterisks as required. The Car plate field is optional and does not need to be filled.",
+   "page": "http://127.0.0.1:8750/visual/form",
+   "s": 5.16,
+   "generations": 2,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": false
+  }
+ ],
+ "passed": 1,
+ "of": 3,
+ "used": {
+  "fixes": 8,
+  "perception": 30,
+  "workflow": 9,
+  "frozen": 24,
+  "audio": 7
+ }
+}

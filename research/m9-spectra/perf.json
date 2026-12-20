@@ -1,0 +1,40 @@
+{
+ "vram_bytes": 14038290432,
+ "meminfo_kb": {
+  "MemTotal": 31938020,
+  "MemAvailable": 22435020,
+  "SwapTotal": 2097148,
+  "SwapFree": 32
+ },
+ "generation_fields": [
+  "cache_n",
+  "predicted_ms",
+  "predicted_n",
+  "predicted_per_second",
+  "predicted_per_token_ms",
+  "prompt_ms",
+  "prompt_n",
+  "prompt_per_second",
+  "prompt_per_token_ms"
+ ],
+ "generations": {
+  "n": 77,
+  "median_s": 1.45,
+  "max_s": 3.05,
+  "median_prompt_ms": 774,
+  "max_prompt_tokens": 1939
+ },
+ "cancel_image_generation": {
+  "was_processing": true,
+  "slot_free_after_s": 0.515,
+  "still_processing": false
+ },
+ "vram_bytes_after": 14065483776,
+ "used": {
+  "fixes": 8,
+  "perception": 30,
+  "workflow": 9,
+  "frozen": 24,
+  "audio": 8
+ }
+}
