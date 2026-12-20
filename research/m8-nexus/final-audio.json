@@ -1,0 +1,66 @@
+{
+ "mode": "real Qwen4",
+ "passed": 1,
+ "cases": 7,
+ "scores": [
+  {
+   "case": "spoken: start",
+   "pass": false,
+   "note": "heard 'Hey Kivan, run the comparison for the Juniper Project.' []"
+  },
+  {
+   "case": "spoken: working",
+   "pass": false,
+   "note": "heard 'Hey Kivan, what are you working on?' []"
+  },
+  {
+   "case": "spoken: approval",
+   "pass": false,
+   "note": "heard 'Hey Kivan, which task needs my approval?' []"
+  },
+  {
+   "case": "spoken: stop",
+   "pass": true,
+   "note": "heard 'Hey Kivan stopped speaking.' []"
+  },
+  {
+   "case": "spoken: other",
+   "pass": false,
+   "note": "heard 'Hey Kivan, explain what a ward refit usually involves.' []"
+  },
+  {
+   "case": "spoken: progress",
+   "pass": false,
+   "note": "heard 'Hey Kivan, how far have you got with that task?' []"
+  },
+  {
+   "case": "spoken: cancel",
+   "pass": false,
+   "note": "heard 'Hey Kivan, cancel the project comparison.' []"
+  }
+ ],
+ "resources": {
+  "generation_gate": {
+   "busy": false,
+   "deepest_queue": 1,
+   "granted": 3,
+   "longest_wait_ms": 0,
+   "waiting_background": 0,
+   "waiting_interactive": 0
+  },
+  "limits": {
+   "open": 8,
+   "reserve_mib": 3000,
+   "running": 2
+  },
+  "memory_available_mib": 22433,
+  "tasks_open": 0,
+  "tasks_running": 0
+ },
+ "generations": {
+  "regression": 7,
+  "development": 16,
+  "final": 24,
+  "contingency": 0
+ }
+}
