@@ -806,6 +806,9 @@ class TableQuery(_AlternativesMixin):
                 record.update(status="fallback", refusal=refusal.to_record())
                 return TableOutcome("fallback", record)
             record["contract"] = contract.record_for(cls, refusal.code, numeric=numeric)
+            if refusal.code == "unsupported":
+                # whether any offered table is what the question is about; the caller may answer from prose if not
+                record["contract"]["engaged"] = any(contract.engages(question, t) for _, _, t in candidates)
             record.update(status="limitation" if refusal.is_limitation else "fallback",
                           refusal=refusal.to_record())
             if refusal.is_limitation:

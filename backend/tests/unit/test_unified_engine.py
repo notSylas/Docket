@@ -220,7 +220,10 @@ def test_a_comparison_reports_separate_coverage_per_document_and_runs_on_the_fas
 
 def test_a_comparison_the_classifier_would_send_to_the_agent_moves_to_the_fast_path_when_mode_is_not_forced(fx):
     q = "Compare the Promotion Agreement with Nantz Communications and the Master License Agreement with Hazelnut Systems."
-    assert fx.svc(unified_on=False).ask(q).mode == "agent"
+    plain = fx.svc(unified_on=False)
+    # The agent itself is a stand-in: only which path was chosen is under test, and the real one asks the model.
+    plain._get_agent = lambda: SimpleNamespace(invoke=lambda state, config=None: {**state, "messages": state["messages"]})
+    assert plain.ask(q).mode == "agent"
     assert fx.svc().ask(q).mode == "fast"
 
 

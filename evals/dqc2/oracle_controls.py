@@ -1,4 +1,4 @@
-"""Negative controls for the oracle suite: plans that are VALID against the source (every value exists in the table) but wrong
+R"""Negative controls for the oracle suite: plans that are VALID against the source (every value exists in the table) but wrong
 for the question. The pipeline must refuse each one, or answer only what the question asked. Same harness as
 `oracle_replay.py` (scripted planner, real validation, engine and renderer; no model call).
 

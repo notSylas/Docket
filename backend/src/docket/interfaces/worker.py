@@ -8,7 +8,8 @@ Logs go to stderr, which the daemon captures; log lines never carry question
 or answer text.
 
 Methods: ``ping``, ``status``, ``health``, ``sources.list``, ``query.ask``,
-``evidence.get``. ``ping`` additionally lists ``features`` (``health.v1``,
+``evidence.get``, ``documents.remove`` (the one method that writes: see
+``docket.services.sources.removal``). ``ping`` additionally lists ``features`` (``health.v1``,
 ``sources.counts.v1``, ``ask.meta.v1``, ``evidence.v1``); ``health`` returns per-section state, code and producer
 timestamp from a dedicated read-only SQLite connection and GET-only local
 Ollama probes (no migration, write, model load or inference). Counts and codes
@@ -48,7 +49,7 @@ checked. Delta text is UNVALIDATED; the final response's ``answer`` and
 ``citations`` are authoritative and replace it (an answer whose citations fail
 validation arrives as the abstention). Without ``stream`` nothing changes.
 
-The worker is read-only by convention (not enforced; M1): it reuses
+Apart from ``documents.remove`` the worker is read-only by convention (not enforced; M1): it reuses
 ``SourceManager``/``QueryService`` exactly as the CLI and TUI do, performs no
 ingestion and takes no writer lock, but its engine is a normal read-write one
 and start-up may run migrations. Enforced read-only is deferred to M1. Requests
@@ -71,7 +72,7 @@ SERVER_ERROR = -32000
 
 PROTOCOL_VERSION = 1
 # Additive capabilities advertised by `ping`; the protocol version is unchanged.
-FEATURES = ["health.v1", "sources.counts.v1", "ask.meta.v1", "evidence.v1", "documents.v1", "documents.search.v1", "scope.documents.v1"]
+FEATURES = ["health.v1", "sources.counts.v1", "ask.meta.v1", "evidence.v1", "documents.v1", "documents.search.v1", "scope.documents.v1", "documents.remove.v1", "documents.analyze.v1"]
 EXCERPT_CHARS = 400
 
 def excerpt_text(text: object) -> str:
@@ -250,6 +251,35 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
             return ""
         return excerpt_text(text)
 
+    def finish_removals() -> None:
+        """An interrupted removal is completed before anything else is read; if it cannot be, nothing is answered."""
+        if getattr(getattr(context, "settings", None), "data_dir", None) is None:
+            return
+        from docket.services.sources.removal import resume_removals
+
+        try:
+            resume_removals(context)
+        except Exception:  # noqa: BLE001 -- never let paths or content reach messages
+            raise RpcError(SERVER_ERROR, "a document is still being removed; try again shortly", "RemovalPending") from None
+
+    def documents_remove(params: dict, _notify: Notify) -> dict:
+        from docket.core.writer_lock import WriterLockBusyError
+        from docket.services.sources.removal import remove_document
+
+        document_id = params.get("document_id")
+        if set(params) != {"document_id"} or not isinstance(document_id, str) or not 0 < len(document_id) <= 100:
+            raise RpcError(INVALID_PARAMS, "document_id must be a document id string")
+        try:
+            done = remove_document(context, document_id)
+        except WriterLockBusyError:
+            return {"outcome": "busy"}
+        except Exception:  # noqa: BLE001 -- never let paths or content reach messages
+            raise RpcError(SERVER_ERROR, "the document could not be removed completely", "RemovalFailed") from None
+        if done.outcome != "removed":
+            return {"outcome": done.outcome}
+        return {"outcome": "removed", "name": done.name, "source_id": done.source_id,
+                "version_ids": done.version_ids, "original_kept": done.original_kept}
+
     def query_ask(params: dict, notify: Notify) -> dict:
         question = params.get("question")
         if not isinstance(question, str) or not question.strip():
@@ -293,6 +323,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
                 )
             ):
                 raise RpcError(INVALID_PARAMS, "history must be up to 12 {question, answer} strings")
+        finish_removals()
         t0 = time.perf_counter()
         notify("progress", {"phase": "retrieving"})
         # Fresh table handle per question so a concurrent index write is seen.
@@ -372,6 +403,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
             args = parse_evidence_params(params)
         except ValueError:
             raise RpcError(INVALID_PARAMS, "invalid evidence.get params") from None
+        finish_removals()
         try:
             from docket.infra.retrieval.evidence_read import EvidenceReader
 
@@ -420,8 +452,35 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
         except Exception:  # noqa: BLE001 -- never let paths or content reach messages
             raise RpcError(SERVER_ERROR, "document listing failed", "DocumentsListFailed") from None
 
+    def documents_analyze(params: dict, _notify: Notify) -> dict:
+        """Read-only, model-free: subject-word coverage for `query`, or computed observations and quoted conditions."""
+        ids, query, mode = params.get("ids"), params.get("query"), params.get("mode")
+        if mode not in ("coverage", "analyze"):
+            raise RpcError(INVALID_PARAMS, "mode must be coverage or analyze")
+        if ids is not None and (not isinstance(ids, list) or not 1 <= len(ids) <= 50
+                                or not all(isinstance(i, str) and 0 < len(i) <= 200 for i in ids)):
+            raise RpcError(INVALID_PARAMS, "ids must be 1..50 document id strings")
+        if mode == "coverage" and (not isinstance(query, str) or not 0 < len(query) <= 8000):
+            raise RpcError(INVALID_PARAMS, "query must be text")
+        finish_removals()
+        try:
+            from docket.infra.evidence.store import ContentAddressedStore
+            from docket.services.analysis.observe import Analyst
+            from docket.services.tables.engine import TableEngine
+
+            engine = TableEngine(context.session_factory, ContentAddressedStore(context.settings.evidence_store_path),
+                                 max_pages=context.settings.parse_max_pages)
+            analyst = Analyst(context.session_factory, engine)
+            if mode == "coverage":
+                return {"documents": analyst.coverage(query, ids)}
+            return {"documents": analyst.analyze(ids)}
+        except Exception:  # noqa: BLE001 -- never let content reach messages or logs
+            raise RpcError(SERVER_ERROR, "analysis failed", "DocumentsAnalyzeFailed") from None
+
     return {
+        "documents.analyze": documents_analyze,
         "documents.list": documents_list,
+        "documents.remove": documents_remove,
         "ping": ping,
         "status": status,
         "health": health,
@@ -445,6 +504,12 @@ def run() -> None:
 
     context = build_context()
     try:
+        try:
+            from docket.services.sources.removal import resume_removals
+
+            resume_removals(context)
+        except Exception as exc:  # noqa: BLE001 -- retried before the next question
+            print(f"worker: a document removal is still pending: {type(exc).__name__}", file=sys.stderr, flush=True)
         serve(build_methods(context, _default_factory), sys.stdin, proto)
     finally:
         try:

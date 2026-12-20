@@ -128,6 +128,14 @@ def thinking_decision(
     return Decision(not reasons, reasons)
 
 
+_QUANTITY_UNDER_CONDITION = re.compile(r"\bhow (?:many|much|long)\b.*\bif\b|\bif\b.*\bhow (?:many|much|long)\b")
+
+
+def quantity_under_condition(question: str) -> bool:
+    """"How many days can they take if they carry over the maximum?": a figure to be worked out under a stated supposition."""
+    return bool(_QUANTITY_UNDER_CONDITION.search(_norm(question)))
+
+
 def _flat(text: str) -> str:
     return " ".join(re.sub(r"[^\w]+", " ", (text or "").lower().replace("’", "'")).split())
 

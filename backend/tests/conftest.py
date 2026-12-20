@@ -1,4 +1,5 @@
 import os
+import sys
 import tempfile
 from pathlib import Path
 
@@ -13,6 +14,20 @@ for _flag in ("STRUCTURED_EVIDENCE", "TABLE_QUERY_ENABLED", "UNIFIED_ENGINE_ENAB
               "SPREADSHEET_RECOVERY_ENABLED", "PDF_TABLE_CAPTION_CONTEXT", "EXPLICIT_SOURCE_RESOLUTION",
               "ADAPTIVE_THINKING_ENABLED", "DETERMINISTIC_CITATIONS"):
     os.environ.setdefault("DOCKET_" + _flag, "false")
+
+# Ordinary tests never reach the model. A live-model run says so, and names the ledger and the cap it is counted against.
+_APP = Path(__file__).resolve().parents[2] / "app" / "alpha"
+sys.path.append(str(_APP))
+import ledger  # noqa: E402
+
+LIVE_MODEL = os.environ.get("DOCKET_LIVE_MODEL") == "1"
+if LIVE_MODEL:
+    if not (os.environ.get("ALPHA_GEN_LOG") and os.environ.get("ALPHA_GEN_CAP")):
+        raise RuntimeError("DOCKET_LIVE_MODEL=1 needs ALPHA_GEN_LOG and ALPHA_GEN_CAP")
+    ledger.install()
+else:
+    os.environ["OLLAMA_HOST"] = "http://127.0.0.1:9"      # for child processes, which the socket guard does not reach
+    ledger.block_model()
 
 # SAFETY NET: no test may ever resolve the real user data directory. Opening
 # the app against it runs database migrations on the user's live data (a test

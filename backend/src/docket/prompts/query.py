@@ -72,6 +72,13 @@ answered from the Context, respond with the abstention sentence as usual.
 
 SYSTEM_PROMPT_WITH_HISTORY = SYSTEM_PROMPT + _HISTORY_NOTE
 
+# Appended (with the note below) when the question asks for a quantity under a supposed condition: "how many ... if ...".
+CONDITION_QUANTITY_NOTE = (
+    "The question supposes a condition and asks for the resulting quantity. Apply the condition: give the base figure, "
+    "the change the passages allow under it, and the resulting figure, showing the arithmetic (for example 10 + 2 = 12). "
+    "If the passages do not say how the figures combine, say that instead of choosing."
+)
+
 # Appended to the system prompt only with `Settings.adaptive_thinking_enabled` (experimental, default off).
 ADAPTIVE_QUOTE_NOTE = (
     "Do not quote the source unless the question asks for exact wording; answer in your own words and cite."

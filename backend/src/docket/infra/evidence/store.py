@@ -214,6 +214,13 @@ class ContentAddressedStore:
         os.utime(trash_path, (now, now))
         return trash_path
 
+    def destroy(self, content_hash: str) -> None:
+        """Delete an unreferenced object and its manifest now, with no grace window: the user removed the document and
+        asked for it to be gone. The caller has verified that no reference remains."""
+        self._object_path(content_hash).unlink(missing_ok=True)
+        self._trash_path(content_hash).unlink(missing_ok=True)
+        self._manifest_path(content_hash).unlink(missing_ok=True)
+
     def is_in_trash(self, content_hash: str) -> bool:
         return self._trash_path(content_hash).exists()
 

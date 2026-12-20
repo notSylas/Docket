@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from contextlib import nullcontext
 from dataclasses import replace as dataclass_replace
 from typing import Any, Callable
 
@@ -72,6 +73,7 @@ from docket.services.query.citations import (
 from docket.services.query.latex import normalize_latex
 from docket.prompts.query import (
     ADAPTIVE_QUOTE_NOTE,
+    CONDITION_QUANTITY_NOTE,
     COMPUTE_PLAN_SYSTEM_PROMPT,
     compute_note,
     compute_plan_prompt,
@@ -104,6 +106,8 @@ from docket.services.query.scope import (
 )
 from docket.services.query import coverage as coverage_guard
 from docket.services.query import adaptive, table_rows, unified
+from docket.infra.retrieval.authorization import evidence_scope
+from docket.services.analysis.observe import TABULAR_SUFFIXES, stems
 from docket.services.structure.reader import StructureReader
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.query import TableQuery
@@ -668,7 +672,7 @@ class QueryService:
             )
         trimmed = trim_history(history)
         original_question = question
-        semantic_on = bool(getattr(self._settings, "semantic_recovery_enabled", False))
+        semantic_on = bool(getattr(getattr(self, "_settings", None), "semantic_recovery_enabled", False))
         analytical_reference = None
         analytical_request = False
         if semantic_on:
@@ -767,11 +771,13 @@ class QueryService:
 
                 if periods.asked_years(question):  # `_period_guard` may withdraw this answer: show nothing before it has run
                     on_delta = None
-            result = (
-                self._ask_agent(question, trimmed, run, **kwargs)
-                if mode == QueryMode.AGENT
-                else self._ask_fast(question, trimmed, on_delta=on_delta, **kwargs)
-            )
+            prose = scope_sink.pop("prose_only", None)
+            with evidence_scope(prose) if prose else nullcontext():
+                result = (
+                    self._ask_agent(question, trimmed, run, **kwargs)
+                    if mode == QueryMode.AGENT
+                    else self._ask_fast(question, trimmed, on_delta=on_delta, **kwargs)
+                )
             if table_record is not None:
                 result = result.model_copy(update={"table_query": table_record})
             if getattr(getattr(self, "_settings", None), "table_period_binding", False):
@@ -1130,6 +1136,24 @@ class QueryService:
         return result.model_copy(update={"answer": ABSTENTION_PHRASE, "abstained": True, "citations": [],
                                          "abstention_reason": AbstentionReason.INSUFFICIENT_SUPPORT.value})
 
+    def _prose_instead(self, question: str, record: dict, ranked, allowed) -> list[str] | None:
+        """The versions to answer from when a "no table operation fits" refusal was not about any offered table:
+        every non-spreadsheet version in scope, provided a retrieved prose passage holds most of the question's
+        subject words. Otherwise None and the limitation stands."""
+        found = record.get("contract") or {}
+        if found.get("class") != "unresolved_intent" or found.get("engaged") is not False:
+            return None
+        wanted = stems(question)
+        if len(wanted) < 2:
+            return None
+        permitted = set(allowed)
+        passages = [e for e in self._resolver.resolve_many([r.chunk_id for r in ranked]) if e.evidence_version_id in permitted]
+        prose = [e for e in passages if not e.source_display_name.lower().endswith(TABULAR_SUFFIXES)]
+        best = max((len(wanted & stems(f"{e.source_display_name} {e.text}")) for e in prose), default=0)
+        if best < 2 or best / len(wanted) < 0.5:
+            return None
+        return sorted({e.evidence_version_id for e in prose})
+
     @timed_phase("compute")
     def _ask_table(
         self, question: str, mode: QueryMode, boundary: ResolvedScope | None, scope_sink: dict[str, Any],
@@ -1266,6 +1290,14 @@ class QueryService:
             # Unified route only: a PDF table whose layout gave two columns the same heading cannot be operated on
             # by heading, but a plain lookup is still answerable from the cited text. No figure is computed.
             return None, {**outcome.record, "status": "fallback", "fallback_from": "ambiguous_pdf_header"}
+        if outcome.status == "limitation":
+            prose = self._prose_instead(question, outcome.record, ranked, allowed)
+            if prose:
+                # No offered table is what was asked about and stored prose is: answer from the prose alone, so no
+                # spreadsheet cell can reach the text model.
+                scope_sink["prose_only"] = prose
+                contract_record = {**outcome.record["contract"], "class": "prose_fact", "prose_only": True, "final": False}
+                return None, {**outcome.record, "status": "fallback", "contract": contract_record}
         cited = [e for e in outcome.evidence if e.citation_label in outcome.answer]
         if outcome.status == "answered":
             validation = validate_citations(outcome.answer, outcome.evidence)
@@ -1787,6 +1819,12 @@ class QueryService:
         if getattr(self._settings, "adaptive_thinking_enabled", False):
             system += "\n\n" + ADAPTIVE_QUOTE_NOTE
             thinking_record = self._adaptive_thinking(question, history, resolved, scope_sink, boundary)
+            if adaptive.quantity_under_condition(question):
+                # The steps are written into the answer, where they can be checked, instead of into hidden reasoning that
+                # took 40 seconds and still left the condition out.
+                system += "\n\n" + CONDITION_QUANTITY_NOTE
+                adaptive.THINK_OVERRIDE.set(False)
+                thinking_record = {**thinking_record, "think": False, "quantity_under_condition": True}
             if scope_sink is not None:
                 scope_sink["thinking"] = thinking_record
 
