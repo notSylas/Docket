@@ -91,6 +91,9 @@ pub struct Turn {
     /// The user did not receive this answer (superseded or cancelled), so it is never used as context.
     #[serde(default)]
     pub unpublished: bool,
+    /// Saved memories this turn quoted or proposed: forgetting one erases the turn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub memories: Vec<String>,
     /// Its source was removed or changed; the answer is gone.
     #[serde(default)]
     pub revoked: bool,
@@ -225,6 +228,30 @@ impl Store {
             }
         }
         n
+    }
+
+    /// Erase every turn that quoted or proposed a memory that is now forgotten.
+    pub fn erase_memories(&self, ids: &[String]) {
+        let _g = self.lock.lock().unwrap_or_else(PoisonError::into_inner);
+        for conv in self.ids() {
+            let Ok(Some(mut c)) = self.read(&conv) else { continue };
+            let mut changed = false;
+            for t in &mut c.turns {
+                if !t.revoked && t.memories.iter().any(|m| ids.contains(m)) {
+                    t.revoked = true;
+                    erase(t);
+                    // The words that stated it go too.
+                    t.original = "[forgotten]".into();
+                    t.normalized = t.original.clone();
+                    t.heard = None;
+                    t.notes.clear();
+                    changed = true;
+                }
+            }
+            if changed && self.write(&c).is_err() {
+                let _ = std::fs::remove_file(self.path(&conv));
+            }
+        }
     }
 
     pub fn load(&self, id: &str) -> Option<Conversation> {

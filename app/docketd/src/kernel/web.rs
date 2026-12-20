@@ -89,6 +89,8 @@ pub enum WebError {
     Cancelled,
     Timeout,
     Gone,
+    /// Another session has this application open.
+    Held,
     Refused { code: String, message: String, dispatched: bool },
 }
 
@@ -99,6 +101,7 @@ impl WebError {
             WebError::Cancelled => "it was cancelled".into(),
             WebError::Timeout => "the browser did not answer in time, so it was closed".into(),
             WebError::Gone => "the browser stopped unexpectedly".into(),
+            WebError::Held => "that application is open in another session, and only that session can see or use it".into(),
             WebError::Refused { message, dispatched: true, .. } => format!("{message}. It may already have happened, so I haven't tried it again"),
             WebError::Refused { message, .. } => message.clone(),
         }
@@ -106,8 +109,8 @@ impl WebError {
 }
 
 struct Session {
-    /// Held so that dropping the session kills the sandbox and everything in it.
-    _child: Child,
+    /// Dropping the session kills the sandbox and everything in it.
+    child: Child,
     stdin: ChildStdin,
     lines: Lines<BufReader<ChildStdout>>,
     next: u64,
@@ -143,6 +146,8 @@ pub struct Web {
     view: Mutex<Option<super::visual::View>>,
     /// The state just before the latest interaction, so that "what changed" has something true to compare with.
     before: Mutex<Option<super::visual::Before>>,
+    /// The session that opened this application. Nobody else may see or operate it until it is closed.
+    owner: Mutex<Option<String>>,
     /// What the user last had typed into a form, for a submission they then approve.
     typed: Mutex<Option<String>>,
     /// Where the editable portal keeps its records, so that they outlive a browser session. Only with actions on.
@@ -151,14 +156,23 @@ pub struct Web {
 
 impl Web {
     pub fn new(cfg: WebConfig, dir: PathBuf, state: Option<PathBuf>) -> Self {
-        Web { cfg, dir, session: tokio::sync::Mutex::new(None), last: Mutex::new(None), view: Mutex::new(None), before: Mutex::new(None), typed: Mutex::new(None), state }
+        Web { cfg, dir, session: tokio::sync::Mutex::new(None), last: Mutex::new(None), view: Mutex::new(None), before: Mutex::new(None), owner: Mutex::new(None), typed: Mutex::new(None), state }
     }
 
-    pub fn typed(&self) -> Option<String> {
-        self.typed.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    /// Open, and opened by some other session.
+    pub fn held_by_other(&self, session: &str) -> bool {
+        self.owner.lock().unwrap_or_else(PoisonError::into_inner).as_deref().is_some_and(|o| o != session)
     }
 
-    pub fn last(&self) -> Option<Observation> {
+    pub fn typed(&self, session: &str) -> Option<String> {
+        self.typed.lock().unwrap_or_else(PoisonError::into_inner).clone().filter(|_| !self.held_by_other(session))
+    }
+
+    pub fn last(&self, session: &str) -> Option<Observation> {
+        self.seen().filter(|_| !self.held_by_other(session))
+    }
+
+    fn seen(&self) -> Option<Observation> {
         self.last.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
@@ -166,7 +180,11 @@ impl Web {
         self.cfg.vision.as_ref()
     }
 
-    pub fn view(&self) -> Option<super::visual::View> {
+    pub fn view(&self, session: &str) -> Option<super::visual::View> {
+        self.looked().filter(|_| !self.held_by_other(session))
+    }
+
+    fn looked(&self) -> Option<super::visual::View> {
         self.view.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
@@ -174,8 +192,8 @@ impl Web {
         *self.view.lock().unwrap_or_else(PoisonError::into_inner) = v;
     }
 
-    pub fn before(&self) -> Option<super::visual::Before> {
-        self.before.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    pub fn before(&self, session: &str) -> Option<super::visual::Before> {
+        self.before.lock().unwrap_or_else(PoisonError::into_inner).clone().filter(|_| !self.held_by_other(session))
     }
 
     /// Several steps asked for as one: the starting point is the one before the first of them.
@@ -189,7 +207,7 @@ impl Web {
 
     /// Called just before an operation that can change what is shown.
     fn remember_before(&self, op: &str, args: &Value) {
-        let Some(seen) = self.last() else { return };
+        let Some(seen) = self.seen() else { return };
         let named = |key: &str| seen.elements.iter().find(|e| Some(e.id.as_str()) == args[key].as_str()).map_or_else(String::new, |e| e.name.trim_end_matches(['*', ' ']).to_string());
         let what = match op {
             "click" => format!("you opened or pressed “{}”", named("ref")),
@@ -199,7 +217,7 @@ impl Web {
             "navigate" | "open" | "search" | "select_tab" => "you moved to another page".into(),
             _ => return,
         };
-        let view = self.view().filter(|v| v.version == seen.version && v.browser_session == seen.session);
+        let view = self.looked().filter(|v| v.version == seen.version && v.browser_session == seen.session);
         *self.before.lock().unwrap_or_else(PoisonError::into_inner) = Some(super::visual::Before { what, seen, view });
     }
 
@@ -209,6 +227,7 @@ impl Web {
 
     fn keep(&self, o: Option<Observation>) {
         if o.is_none() {
+            *self.owner.lock().unwrap_or_else(PoisonError::into_inner) = None;
             self.keep_view(None);
             self.forget_before();
         }
@@ -237,18 +256,23 @@ impl Web {
             .spawn().map_err(|_| WebError::Gone)?;
         let stdin = child.stdin.take().ok_or(WebError::Gone)?;
         let stdout = child.stdout.take().ok_or(WebError::Gone)?;
-        Ok(Session { _child: child, stdin, lines: BufReader::new(stdout).lines(), next: 0, name })
+        Ok(Session { child, stdin, lines: BufReader::new(stdout).lines(), next: 0, name })
     }
 
     /// One operation. Only `open` starts a browser. A cancelled operation is told to stop; a session that does not
     /// answer is killed rather than left doing something nobody is watching.
-    pub async fn call(&self, op: &str, args: Value, cancel: &CancelToken) -> Result<Value, WebError> {
+    pub async fn call(&self, session: &str, op: &str, args: Value, cancel: &CancelToken) -> Result<Value, WebError> {
         let mut held = tokio::select! {
             _ = cancel.cancelled() => return Err(WebError::Cancelled),
             held = self.session.lock() => held,
         };
         if cancel.is_cancelled() {
             return Err(WebError::Cancelled);
+        }
+        self.reap(&mut held);
+        // Checked where the operation is dispatched, under the lock that opens and closes the application.
+        if held.is_some() && self.held_by_other(session) {
+            return Err(WebError::Held);
         }
         if held.is_none() {
             if op != "open" {
@@ -261,6 +285,7 @@ impl Web {
             };
             ready?;
             *held = Some(s);
+            *self.owner.lock().unwrap_or_else(PoisonError::into_inner) = Some(session.to_string());
         }
         self.remember_before(op, &args);
         let s = held.as_mut().ok_or(WebError::Gone)?;
@@ -314,9 +339,9 @@ impl Web {
         Ok(result)
     }
 
-    pub async fn observed(&self, op: &str, args: Value, cancel: &CancelToken) -> Result<Observation, WebError> {
-        let mut v = self.call(op, args, cancel).await?;
-        v["session"] = json!(self.last().map(|o| o.session).unwrap_or_default());
+    pub async fn observed(&self, session: &str, op: &str, args: Value, cancel: &CancelToken) -> Result<Observation, WebError> {
+        let mut v = self.call(session, op, args, cancel).await?;
+        v["session"] = json!(self.seen().map(|o| o.session).unwrap_or_default());
         serde_json::from_value(v).map_err(|_| WebError::Gone)
     }
 
@@ -326,8 +351,18 @@ impl Web {
         self.keep(None);
     }
 
-    pub async fn is_open(&self) -> bool {
-        self.session.lock().await.is_some()
+    /// Open, and this session's to use.
+    pub async fn is_open(&self, session: &str) -> bool {
+        let mut held = self.session.lock().await;
+        self.reap(&mut held);
+        held.is_some() && !self.held_by_other(session)
+    }
+
+    /// An application that ended by itself belongs to nobody, and nothing seen in it is kept.
+    fn reap(&self, held: &mut Option<Session>) {
+        if held.as_mut().is_some_and(|s| !matches!(s.child.try_wait(), Ok(None))) {
+            (*held, _) = (None, self.keep(None));
+        }
     }
 }
 
@@ -573,7 +608,7 @@ fn squash(s: &str) -> String {
 impl Run<'_> {
     /// A library tool proposed for what is plainly a question about the page in front of the user.
     pub(super) async fn web_instead(&mut self, turn: &mut Turn, context: &Context) -> bool {
-        let Some(o) = self.web().and_then(|w| w.last()) else { return false };
+        let Some(o) = self.web().and_then(|w| w.last(&self.session)) else { return false };
         if !in_browser(context) || !about_page(&o, &turn.original) {
             return false;
         }
@@ -587,7 +622,7 @@ impl Run<'_> {
     }
 
     pub(super) fn web(&self) -> Option<std::sync::Arc<Web>> {
-        self.k.surface()
+        self.k.surface(&self.session)
     }
 
     /// Record a browser action that is about to happen. One action per turn; later steps are journalled under it.
@@ -627,7 +662,7 @@ impl Run<'_> {
             return None;
         }
         self.send("phase", json!({"phase": "browser", "op": op}));
-        match web.observed(op, args, &self.active.model).await {
+        match web.observed(&self.session, op, args, &self.active.model).await {
             Ok(o) => Some(o),
             Err(e) => {
                 self.web_end(turn, e);
@@ -666,10 +701,10 @@ impl Run<'_> {
     /// One project's page, found by name and read. With `answering`, the asked field is given in a sentence.
     pub(super) async fn show_project(&mut self, turn: &mut Turn, name: Option<&str>, answering: bool, property: &str) {
         let cancel = self.active.model.clone();
-        let here = self.web().and_then(|w| w.last()).and_then(|o| o.url.split_once("/projects/").map(|(_, p)| p.split(['?', '/']).next().unwrap_or("").to_string())).filter(|s| !s.is_empty());
+        let here = self.web().and_then(|w| w.last(&self.session)).and_then(|o| o.url.split_once("/projects/").map(|(_, p)| p.split(['?', '/']).next().unwrap_or("").to_string())).filter(|s| !s.is_empty());
         let slug = match name {
             None => here,
-            Some(n) => match self.k.find_projects(n, &cancel).await {
+            Some(n) => match self.k.find_projects(&self.session, n, &cancel).await {
                 Err(e) => return self.end(turn, Status::Failed, &format!("I couldn't look for that: {}.", e.say())),
                 Ok(found) => match found.iter().find(|(p, _)| p.eq_ignore_ascii_case(n)).or_else(|| (found.len() == 1).then(|| &found[0])) {
                     Some((_, slug)) => Some(slug.clone()),
@@ -691,7 +726,7 @@ impl Run<'_> {
         if !self.web_record(turn, "browser.find", name.unwrap_or(&slug)) {
             return;
         }
-        let o = match self.k.portal_page(&format!("/projects/{slug}"), &cancel).await {
+        let o = match self.k.portal_page(&self.session, &format!("/projects/{slug}"), &cancel).await {
             Ok(o) => o,
             Err(e) => return self.web_end(turn, e),
         };
@@ -768,7 +803,7 @@ impl Run<'_> {
         let Some(web) = self.web() else { return false };
         let Some(want) = want(&turn.original, in_browser(context)) else { return false };
         // Words like "open the Kettle contract" mean the browser only if the browser is actually in use.
-        if !matches!(want, Want::Open | Want::Close) && !web.is_open().await {
+        if !matches!(want, Want::Open | Want::Close) && !web.is_open(&self.session).await {
             return false;
         }
         turn.path = "browser".into();
@@ -783,7 +818,7 @@ impl Run<'_> {
                 if !self.web_record(turn, "browser.open", "") {
                     return;
                 }
-                let already = web.is_open().await;
+                let already = web.is_open(&self.session).await;
                 if let Some(o) = self.web_op(turn, "open", json!({"path": "/"})).await {
                     self.show(turn, &o, if already { "The browser was already open; I went to the portal's first page. " } else { "I opened the browser. " });
                 }
@@ -792,7 +827,7 @@ impl Run<'_> {
                 if !self.web_record(turn, "browser.close", "") {
                     return;
                 }
-                match web.call("close", json!({}), &self.active.model).await {
+                match web.call(&self.session, "close", json!({}), &self.active.model).await {
                     Ok(_) => self.finish(turn, Status::Answered, "I closed the browser."),
                     Err(WebError::NotOpen) => self.finish(turn, Status::Answered, "The browser was not open."),
                     Err(e) => self.web_end(turn, e),
@@ -1074,14 +1109,14 @@ impl Run<'_> {
         if self.stopped() {
             return self.web_end(turn, WebError::Cancelled);
         }
-        let at = web_title(self.web().and_then(|w| w.last()));
+        let at = web_title(self.web().and_then(|w| w.last(&self.session)));
         let steps = if history.is_empty() { String::new() } else { format!(" I {}.", history.join(", then ")) };
         self.finish(turn, Status::Failed, &format!("I couldn't do that from what the pages show, so I stopped on {at}.{steps}"));
     }
 
     /// The figure last read from a page, beside what the library says about the same thing.
     async fn web_compare(&mut self, req: &TurnRequest, turn: &mut Turn, context: &Context) {
-        let Some(o) = self.web().and_then(|w| w.last()) else {
+        let Some(o) = self.web().and_then(|w| w.last(&self.session)) else {
             turn.path = "browser".into();
             return self.end(turn, Status::NeedsClarification, "Which detail on the page should I compare? I haven't read one yet.");
         };
@@ -1136,7 +1171,7 @@ impl Run<'_> {
         let target = args.get("target").cloned().unwrap_or_default().to_lowercase();
         let want = match tool {
             // "Open" proposed while it is open means the rest of the request has not been done yet.
-            "browser.open" if self.web().is_some_and(|w| w.last().is_some()) => {
+            "browser.open" if self.web().is_some_and(|w| w.last(&self.session).is_some()) => {
                 if !self.web_record(turn, "browser.find", &turn.original.clone()) {
                     return;
                 }
@@ -1191,6 +1226,23 @@ pub(super) fn dates(text: &str) -> Vec<(u32, usize, u32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn an_application_that_ends_by_itself_is_released_to_other_sessions() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let launcher = dir.path().join("app.sh");
+        std::fs::write(&launcher, "#!/bin/sh\necho '{\"ready\":true}'\nread line\necho '{\"id\":1,\"ok\":true,\"result\":{}}'\nsleep 0.3\n").unwrap();
+        std::fs::set_permissions(&launcher, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let web = Web::new(WebConfig { launcher: launcher.clone(), site: "s".into(), headed: false, shots: false, vision: None }, dir.path().join("run"), None);
+        let cancel = CancelToken::new();
+        web.call("first", "open", Value::Null, &cancel).await.unwrap();
+        assert!(matches!(web.call("second", "open", Value::Null, &cancel).await, Err(WebError::Held)));
+        tokio::time::sleep(std::time::Duration::from_millis(600)).await;
+        assert!(!web.is_open("first").await);
+        web.call("second", "open", Value::Null, &cancel).await.unwrap();
+        assert!(web.is_open("second").await && !web.is_open("first").await);
+    }
 
     fn element(n: u32, name: &str, path: &str, context: &str) -> Element {
         Element { id: format!("e{n}.v1"), kind: "link".into(), effect: "navigate".into(), name: name.into(), context: context.into(), path: path.into(), ..Default::default() }

@@ -312,7 +312,7 @@ impl Run<'_> {
             return done(format!("Taken as named: {asked}."), json!({"name": asked, "slug": Value::Null, "all": []}));
         }
         let cancel = self.active.model.clone();
-        let found = match self.k.find_projects(&asked, &cancel).await {
+        let found = match self.k.find_projects(&self.session, &asked, &cancel).await {
             Ok(f) => f,
             Err(e) => return Next::Fail(format!("I couldn't look for the project in the portal: {}.", e.say())),
         };
@@ -320,7 +320,7 @@ impl Run<'_> {
             return Next::Fail("Stopped.".into());
         }
         let pick = found.iter().find(|(n, s)| n.eq_ignore_ascii_case(&asked) || *s == asked).or_else(|| (found.len() == 1).then(|| &found[0]));
-        let every = self.k.all_projects(&cancel).await.unwrap_or_else(|_| found.clone());
+        let every = self.k.all_projects(&self.session, &cancel).await.unwrap_or_else(|_| found.clone());
         match pick {
             Some((name, slug)) => {
                 let all: Vec<&String> = every.iter().map(|f| &f.0).filter(|n| *n != name).collect();
@@ -454,11 +454,11 @@ impl Run<'_> {
     /// The application as it stands now. Its structured fields are what is compared; drawn values are not read here.
     async fn step_screen(&mut self, turn: &mut Turn) -> Next {
         let Some(web) = self.k.web.clone() else { return Next::Fail("No application is open.".into()) };
-        if !web.is_open().await {
+        if !web.is_open(&self.session).await {
             return Next::Fail("No application is open, so there is nothing on screen to compare.".into());
         }
         let cancel = self.active.model.clone();
-        let seen = match web.observed("observe", json!({}), &cancel).await {
+        let seen = match web.observed(&self.session, "observe", json!({}), &cancel).await {
             Ok(o) => o,
             Err(e) => return Next::Fail(format!("I couldn't read the application: {}.", e.say())),
         };
@@ -476,7 +476,7 @@ impl Run<'_> {
     async fn step_portal(&mut self, turn: &mut Turn, task: &Task) -> Next {
         let Some(slug) = task.outputs.get("resolve").and_then(|v| v["slug"].as_str()) else { return Next::Skip("There is no portal page for it.".into()) };
         let cancel = self.active.model.clone();
-        let page = match self.k.portal_page(&format!("/projects/{slug}"), &cancel).await {
+        let page = match self.k.portal_page(&self.session, &format!("/projects/{slug}"), &cancel).await {
             Ok(o) => o,
             Err(e) => return Next::Fail(format!("I couldn't read the portal page: {}.", e.say())),
         };

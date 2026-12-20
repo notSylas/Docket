@@ -15,6 +15,7 @@ pub enum Destination {
     Import,
     Setup,
     Tasks,
+    Memory,
 }
 impl Destination {
     pub fn name(self) -> &'static str {
@@ -24,6 +25,7 @@ impl Destination {
             Self::Import => "Import",
             Self::Setup => "Setup",
             Self::Tasks => "Tasks",
+            Self::Memory => "Memory",
         }
     }
 }
@@ -35,6 +37,7 @@ pub enum Command {
     Import,
     Setup,
     Tasks,
+    Memory,
     FocusQuestion,
     Theme,
     Settings,
@@ -48,6 +51,7 @@ impl Command {
             Self::Import => "Import documents",
             Self::Setup => "Check setup",
             Self::Tasks => "Go to Tasks",
+            Self::Memory => "Go to Memory",
             Self::FocusQuestion => "Focus question",
             Self::Theme => "Switch theme",
             Self::Settings => "Appearance settings",
@@ -61,6 +65,7 @@ impl Command {
             Self::Import => "Ctrl 3",
             Self::Setup => "Ctrl 4",
             Self::Tasks => "Ctrl 5",
+            Self::Memory => "Ctrl 6",
             Self::FocusQuestion => "Assistant",
             Self::Theme => "Ctrl Shift T",
             Self::Settings => "Appearance",
@@ -78,6 +83,8 @@ pub struct Shell {
     pub trail: String,
     /// Set by the app when it has tasks to show (kernel path): how many of them are waiting for the user.
     pub tasks: Option<usize>,
+    /// Set on the same path: how many memory proposals wait for a decision.
+    pub memory: Option<usize>,
     palette_open: bool,
     settings_open: bool,
     query: String,
@@ -121,6 +128,7 @@ impl Shell {
             Command::Import => self.destination = Destination::Import,
             Command::Setup => self.destination = Destination::Setup,
             Command::Tasks => self.destination = Destination::Tasks,
+            Command::Memory => self.destination = Destination::Memory,
             Command::Theme => {
                 self.theme = self.theme.other();
                 self.theme.save();
@@ -151,6 +159,7 @@ impl Shell {
             (egui::Key::Num3, egui::Modifiers::CTRL, Command::Import),
             (egui::Key::Num4, egui::Modifiers::CTRL, Command::Setup),
             (egui::Key::Num5, egui::Modifiers::CTRL, Command::Tasks),
+            (egui::Key::Num6, egui::Modifiers::CTRL, Command::Memory),
             (
                 egui::Key::T,
                 egui::Modifiers::CTRL | egui::Modifiers::SHIFT,
@@ -164,6 +173,7 @@ impl Shell {
         ] {
             if (cmd != Command::Stop || can_stop)
                 && (cmd != Command::Tasks || self.tasks.is_some())
+                && (cmd != Command::Memory || self.memory.is_some())
                 && ctx.input_mut(|i| i.consume_key(modifiers, key))
             {
                 return Some(cmd);
@@ -207,6 +217,12 @@ impl Shell {
                     command = Some(Command::Tasks);
                 }
             }
+            if let Some(waiting) = self.memory {
+                let note = if waiting > 0 { format!("{waiting} waiting") } else { String::new() };
+                if row_button(ui, "Memory", &note, self.destination == Destination::Memory, Icon::Library, t).clicked() {
+                    command = Some(Command::Memory);
+                }
+            }
             ui.add_space(24.0);
             if row_button(ui, "Settings", "", self.settings_open, Icon::Settings, t).clicked() {
                 command = Some(Command::Settings);
@@ -237,6 +253,12 @@ impl Shell {
                     let label = if waiting > 0 { format!("Tasks ({waiting} waiting)") } else { "Tasks".to_string() };
                     if ui.selectable_label(self.destination == Destination::Tasks, label).clicked() {
                         command = Some(Command::Tasks);
+                    }
+                }
+                if let Some(waiting) = self.memory {
+                    let label = if waiting > 0 { format!("Memory ({waiting} waiting)") } else { "Memory".to_string() };
+                    if ui.selectable_label(self.destination == Destination::Memory, label).clicked() {
+                        command = Some(Command::Memory);
                     }
                 }
                 if crate::components::button(ui, "Commands", crate::components::Variant::Outline)
@@ -272,6 +294,7 @@ impl Shell {
         }
         if tasks {
             commands.push(Command::Tasks);
+            commands.push(Command::Memory);
         }
         let query = query.trim().to_lowercase();
         commands.retain(|c| c.label().to_lowercase().contains(&query));

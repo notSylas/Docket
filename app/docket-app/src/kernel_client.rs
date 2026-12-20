@@ -381,6 +381,23 @@ pub fn work(socket: &std::path::Path, command: Option<(&str, &str)>, limit: std:
     Ok((tasks.iter().map(WorkTask::read).collect(), said))
 }
 
+/// What this user's session holds: saved entries, proposals, scheduled items and notifications. With a command
+/// ("forget" | "correct" | "accept" | …, id, new value) it is done first and the reply carries what was said.
+pub fn memory(socket: &std::path::Path, command: Option<(&str, &str, Option<&str>)>, limit: std::time::Duration) -> Result<Value, String> {
+    let (method, path, body) = match command {
+        Some((verb, id, value)) => ("POST", format!("/v1/kernel/memory/{verb}/{id}?session_id=local"), value.map(|v| serde_json::json!({"value": v}).to_string())),
+        None => ("GET", "/v1/kernel/memory?session_id=local".to_string(), None),
+    };
+    let headers: &[(&str, &str)] = if body.is_some() { &[("Content-Type", "application/json")] } else { &[] };
+    let r = docket_proto::client::request(socket, method, &path, headers, body.as_deref().map(str::as_bytes), Some(limit)).map_err(|_| "Could not reach the assistant.".to_string())?;
+    let code = r.status;
+    let v: Value = serde_json::from_str(&r.text().unwrap_or_default()).map_err(|_| "unexpected response from the service".to_string())?;
+    if code != 200 || !v["records"].is_array() {
+        return Err("unexpected response from the service".into());
+    }
+    Ok(v)
+}
+
 /// The private channel to the service that started this window: the only place an approval is accepted.
 static APPROVALS: std::sync::Mutex<Option<std::os::unix::net::UnixStream>> = std::sync::Mutex::new(None);
 

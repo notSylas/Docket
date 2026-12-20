@@ -1,0 +1,302 @@
+//! Asking for a reminder, a watch or a summary, and running them. A job is shown before it starts and only the owner's
+//! yes starts it. Running one can read and notify; anything that would change something still needs its own approval.
+
+use super::memory::{self, Category};
+use super::memory_turn::Change;
+use super::schedule::{self, Job, Kind, State};
+use super::web::WebError;
+use super::{clock, Kernel, Run, Status, Turn};
+use crate::worker::CancelToken;
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
+
+const LATE_MS: u64 = 10 * 60_000;
+const BUSY_RETRY_MS: u64 = 5 * 60_000;
+const EXPIRY_MS: u64 = 366 * 86_400_000;
+
+fn bare(said: &str) -> String {
+    said.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join(" ")
+}
+
+/// "the Atlas project status", "project Atlas": the name.
+fn project_named(words: &str) -> Option<String> {
+    let w: Vec<&str> = words.split_whitespace().collect();
+    let w: Vec<&str> = w.into_iter().map(|x| x.trim_end_matches(['.', ',', '?', '!'])).collect();
+    let at = w.iter().position(|x| x.eq_ignore_ascii_case("project"))?;
+    let stop = ["the", "status", "of", "for", "my", "our", "that", "a", "check", "watch"];
+    let named = |x: &&str| !stop.contains(&x.to_lowercase().as_str());
+    let before = at.checked_sub(1).map(|i| w[i]).filter(|x| named(x));
+    before.or_else(|| w.get(at + 1).copied().filter(|x| named(x) && x.chars().next().is_some_and(char::is_uppercase)))
+        .map(|x| x.trim_end_matches("'s").trim_matches(|c: char| !c.is_alphanumeric()).to_string())
+}
+
+impl Run<'_> {
+    fn job(&self, kind: Kind, purpose: String, scope: String, at: u64, every: u32, runs: u32) -> Job {
+        let now = self.k.clock.now();
+        Job { id: self.k.id(&format!("job-{now:x}")), owner: self.session.clone(), kind, purpose, scope, next_ms: at, every_days: every, runs_left: runs,
+              expires_ms: at.saturating_add(EXPIRY_MS), state: State::Active, created_ms: now, memory_id: None, baseline: None, last_ms: 0, last_outcome: String::new() }
+    }
+
+    fn offer_job(&mut self, turn: &mut Turn, job: Job) {
+        let what = match job.kind {
+            Kind::Reminder => format!("Remind you \u{201c}{}\u{201d}", job.purpose),
+            Kind::Check => format!("Read the {} project in the portal, without changing anything, and tell you when it changes", job.scope),
+            Kind::Summary => format!("Put together what I have on {} and notify you", job.scope),
+        };
+        let when = match job.every_days {
+            0 => format!("on {}", clock::date_time(job.next_ms)),
+            1 => format!("every day from {}, {} times at most", clock::date_time(job.next_ms), job.runs_left),
+            n => format!("every {} from {}, {} times at most", if n == 7 { "week".into() } else { format!("{n} days") }, clock::date_time(job.next_ms), job.runs_left),
+        };
+        let first = if job.kind == Kind::Check { " The first look, now, only notes what is there." } else { "" };
+        let preview = format!("{what}, {when}.{first} It runs only while Docket is running; a time missed then is reported once, late. Say \u{201c}schedule it\u{201d} or \u{201c}discard\u{201d}.");
+        let id = job.id.clone();
+        self.propose_memory(turn, id, preview, Change::Schedule(Box::new(job)));
+    }
+
+    /// Offer to watch the project these words name. `false` when they name none.
+    pub(super) fn watch_project(&mut self, turn: &mut Turn) -> bool {
+        let said = turn.original.clone();
+        if !bare(&said).split(' ').any(|w| w == "project") {
+            return false;
+        }
+        let Some(name) = project_named(&said) else { return false };
+        if self.k.web.is_none() {
+            self.end(turn, Status::Denied, "I have no portal to read here, so I can't watch it.");
+            return true;
+        }
+        let now = self.k.clock.now();
+        let w = schedule::when(&said, now);
+        let (every, runs) = w.as_ref().map_or((1, 30), |w| (w.every_days.max(1), if w.every_days == 0 { 30 } else { w.runs }));
+        let job = self.job(Kind::Check, format!("watch the {name} project for changes"), name, now, every, runs);
+        self.offer_job(turn, job);
+        true
+    }
+
+    /// Whether this turn was about something scheduled, and has now been answered.
+    pub(super) fn schedule_turn(&mut self, turn: &mut Turn) -> bool {
+        let said = turn.normalized.clone();
+        let words = bare(&said);
+        let words = words.strip_prefix("please ").unwrap_or(&words).to_string();
+        let now = self.k.clock.now();
+        let mine = || self.k.schedule.jobs(Some(&self.session)).into_iter().filter(Job::open).collect::<Vec<_>>();
+
+        let listing = ["what reminders are active", "what reminders do i have", "list my reminders", "show my reminders", "what is scheduled", "what s scheduled", "what have you scheduled", "what are my reminders"];
+        if listing.contains(&words.as_str()) {
+            let jobs = mine();
+            let text = if jobs.is_empty() { "Nothing is scheduled.".to_string() } else { jobs.iter().map(|j| format!("\u{2022} {}", j.say())).collect::<Vec<_>>().join("\n") };
+            self.end(turn, Status::Answered, &text);
+            return true;
+        }
+        if ["any notifications", "do i have any notifications", "what did i miss", "show my notifications", "any reminders due"].contains(&words.as_str()) {
+            let open: Vec<String> = self.k.schedule.notices(&self.session).into_iter().filter(|n| !n.dismissed && n.snoozed_until.is_none_or(|t| t <= now))
+                .map(|n| format!("\u{2022} {}", n.text)).collect();
+            let text = if open.is_empty() { "No notifications are waiting.".to_string() } else { open.join("\n") };
+            self.end(turn, Status::Answered, &text);
+            return true;
+        }
+
+        let verb = words.split(' ').next().unwrap_or("").to_string();
+        if matches!(verb.as_str(), "cancel" | "pause" | "resume" | "stop") && ["reminder", "check", "summary", "watching", "monitoring"].iter().any(|w| words.contains(w)) {
+            let named = memory::terms(&words);
+            let kind = if words.contains("reminder") { Some(Kind::Reminder) } else if words.contains("summary") { Some(Kind::Summary) } else { Some(Kind::Check) };
+            let jobs: Vec<Job> = mine().into_iter().filter(|j| Some(j.kind) == kind).collect();
+            let generic = |t: &String| ["cancel", "pause", "resume", "stop", "remind", "check", "summar", "watchi", "monito", "the"].contains(&t.as_str());
+            let wanted: Vec<&String> = named.iter().filter(|t| !generic(t)).collect();
+            let found: Vec<&Job> = jobs.iter().filter(|j| wanted.iter().all(|t| memory::terms(&format!("{} {}", j.purpose, j.scope)).contains(t))).collect();
+            // "That reminder" is the one just spoken of; otherwise it must be the only one.
+            let [job] = found.as_slice() else {
+                let text = if found.is_empty() { "I have nothing scheduled that matches.".to_string() }
+                    else { format!("Which one?\n{}", found.iter().map(|j| format!("\u{2022} {}", j.say())).collect::<Vec<_>>().join("\n")) };
+                self.end(turn, Status::NeedsClarification, &text);
+                return true;
+            };
+            let (to, done) = match verb.as_str() {
+                "pause" => (State::Paused, "Paused"),
+                "resume" => (State::Active, "Resumed"),
+                _ => (State::Cancelled, "Cancelled"),
+            };
+            let changed = self.k.schedule.update(&self.session, &job.id, |j| j.state = to);
+            let text = changed.map_or_else(|| "I couldn't change it.".to_string(), |j| format!("{done}: {}.", j.purpose));
+            self.end(turn, Status::Answered, &text);
+            return true;
+        }
+
+        let lower = said.to_lowercase();
+        let lead = ["remind me ", "please remind me ", "can you remind me "].iter().find(|l| lower.starts_with(**l));
+        if let Some(lead) = lead {
+            let rest = said[lead.len()..].trim();
+            let timed = schedule::when(rest, now);
+            let mut purpose = timed.as_ref().map_or(rest, |w| w.rest.as_str()).trim().trim_end_matches(['.', '!']).to_string();
+            for p in ["to ", "about ", "that ", "of "] {
+                if purpose.to_lowercase().starts_with(p) {
+                    purpose = purpose[p.len()..].to_string();
+                }
+            }
+            if purpose.is_empty() {
+                self.end(turn, Status::NeedsClarification, "Remind you of what?");
+                return true;
+            }
+            let known = self.k.memory.recall(&self.session, &purpose, now).into_iter().find(|r| r.category == Category::Prospective
+                && memory::terms(&r.attribute).iter().any(|t| memory::terms(&purpose).contains(t)));
+            let job = match (timed, &known) {
+                (Some(w), _) => {
+                    if w.at_ms <= now {
+                        self.end(turn, Status::NeedsClarification, "That time has passed. When should it be?");
+                        return true;
+                    }
+                    let mut job = self.job(Kind::Reminder, purpose, String::new(), w.at_ms, w.every_days, w.runs);
+                    job.memory_id = known.map(|r| r.id);
+                    job
+                }
+                (None, Some(r)) => {
+                    // The day before a saved date, or that morning if the day before has gone.
+                    let at = clock::read_date(&r.value, r.observed_ms).and_then(|(y, m, d)| [clock::at(y, m, d - 1, 9, 0), clock::at(y, m, d, 9, 0)].into_iter().find(|t| *t > now));
+                    let Some(at) = at else {
+                        self.end(turn, Status::NeedsClarification, &format!("I have \u{201c}{}\u{201d}, and I can't take a future date from it. When should I remind you?", r.statement()));
+                        return true;
+                    };
+                    let mut job = self.job(Kind::Reminder, r.statement(), String::new(), at, 0, 1);
+                    job.memory_id = Some(r.id.clone());
+                    job
+                }
+                (None, None) => {
+                    self.end(turn, Status::NeedsClarification, "When should I remind you?");
+                    return true;
+                }
+            };
+            turn.memories.extend(job.memory_id.clone());
+            self.offer_job(turn, job);
+            return true;
+        }
+
+        let watches = ["tell me if ", "tell me when ", "let me know if ", "let me know when ", "notify me if ", "notify me when ", "watch ", "monitor ", "keep an eye on "].iter().any(|l| words.starts_with(l.trim_end()))
+            || words.starts_with("check ") && (words.contains(" every ") || words.ends_with(" daily") || words.ends_with(" weekly") || words.contains("tell me if"));
+        if watches && self.watch_project(turn) {
+            return true;
+        }
+
+        if (words.starts_with("summarise ") || words.starts_with("summarize ") || words.contains("summary of ")) && (words.contains(" every ") || words.contains("weekly") || words.contains("daily")) {
+            let Some(w) = schedule::when(&said, now) else { return false };
+            let after = w.rest.split_once(" of ").map(|(_, r)| r.to_string()).unwrap_or_else(|| w.rest.split_once(' ').map_or(String::new(), |(_, r)| r.to_string()));
+            let subject = after.trim().trim_start_matches("the ").trim_end_matches(" project").trim_matches(|c: char| !c.is_alphanumeric()).to_string();
+            if subject.is_empty() {
+                self.end(turn, Status::NeedsClarification, "A summary of what?");
+                return true;
+            }
+            let job = self.job(Kind::Summary, format!("summary of {subject}"), subject, w.at_ms, w.every_days.max(7), w.runs);
+            self.offer_job(turn, job);
+            return true;
+        }
+        false
+    }
+}
+
+impl Kernel {
+    /// Run whatever has come due, one pass at a time.
+    pub(super) fn run_due(self: &Arc<Self>) {
+        let now = self.clock.now();
+        if !self.schedule.jobs(None).iter().any(|j| j.state == State::Active && j.next_ms <= now) || self.scheduling.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let k = self.clone();
+        tokio::spawn(async move {
+            // Kept apart so that a panic in one job frees the scheduler for the rest.
+            let work = tokio::spawn({
+                let k = k.clone();
+                async move {
+                    let now = k.clock.now();
+                    for job in k.schedule.jobs(None).into_iter().filter(|j| j.state == State::Active && j.next_ms <= now) {
+                        k.run_job(job, now).await;
+                    }
+                }
+            });
+            let _ = work.await;
+            k.scheduling.store(false, Ordering::SeqCst);
+        });
+    }
+
+    async fn run_job(&self, job: Job, now: u64) {
+        let due = job.next_ms;
+        let late = if now > due + LATE_MS && job.kind != Kind::Check { format!(" (was due on {}; Docket was not running then)", clock::date_time(due)) } else { String::new() };
+        let (notice, outcome, baseline) = match job.kind {
+            Kind::Reminder => {
+                let mut text = format!("Reminder: {}{late}", job.purpose);
+                // A saved value that has since been corrected or withdrawn is said, not repeated as current.
+                if let Some(r) = job.memory_id.as_ref().and_then(|id| self.memory.get(&job.owner, id)) {
+                    if r.validity != memory::Validity::Active {
+                        match self.memory.all(&job.owner).iter().find(|n| n.supersedes.as_ref() == Some(&r.id) && n.current(now)) {
+                            Some(n) => text.push_str(&format!(". Since you set this it has changed: {}", n.statement())),
+                            None => text.push_str(". What this was about has since been withdrawn"),
+                        }
+                    }
+                }
+                (Some(text), "notified".to_string(), None)
+            }
+            Kind::Summary => {
+                let known: Vec<String> = self.memory.recall(&job.owner, &job.scope, now).iter().map(|r| format!("\u{2022} {}", r.statement())).collect();
+                let tasks: Vec<String> = self.work.all().iter().filter(|t| t.session == job.owner && format!("{} {}", t.title, t.goal).to_lowercase().contains(&job.scope.to_lowercase()))
+                    .rev().take(5).map(|t| format!("\u{2022} Task: {} ({})", t.title, format!("{:?}", t.state).to_lowercase())).collect();
+                let body = if known.is_empty() && tasks.is_empty() { "Nothing is saved or recorded about it.".to_string() } else { [known, tasks].concat().join("\n") };
+                (Some(format!("Summary of {}{late}, from memory and tasks:\n{body}", job.scope)), "notified".to_string(), None)
+            }
+            Kind::Check => match self.read_project(&job.owner, &job.scope).await {
+                Ok(Some(seen)) => {
+                    let was: Vec<(String, String)> = job.baseline.as_ref().and_then(|b| serde_json::from_str(b).ok()).unwrap_or_default();
+                    let changed: Vec<String> = seen.iter().filter_map(|(l, v)| was.iter().find(|(wl, wv)| wl == l && wv != v).map(|(_, wv)| format!("{l}: {wv} \u{2192} {v}"))).collect();
+                    let kept = serde_json::to_string(&seen).unwrap_or_default();
+                    match (job.baseline.is_some(), changed.is_empty()) {
+                        (false, _) => (None, "noted what is there".to_string(), Some(kept)),
+                        (true, true) => (None, "no change".to_string(), Some(kept)),
+                        (true, false) => (Some(format!("The {} project changed \u{2014} {}. I only read it.", job.scope, changed.join("; "))), "changed".to_string(), Some(kept)),
+                    }
+                }
+                Ok(None) => (Some(format!("I couldn't find one {} project to check.", job.scope)), "not found".to_string(), None),
+                Err(WebError::Held) => {
+                    self.schedule.update(&job.owner, &job.id, |j| {
+                        j.next_ms = now + BUSY_RETRY_MS;
+                        j.last_outcome = "waiting: the browser is in use by another session".into();
+                    });
+                    return;
+                }
+                Err(e) => (None, format!("could not read: {}", e.say()), None),
+            },
+        };
+        // The notification is written first: stopping between the two writes must not lose it, and its name stops a second.
+        if let Some(text) = notice {
+            self.schedule.notify(&job, due, now, text);
+            self.store.journal("notified", serde_json::json!({"job": job.id}));
+        }
+        self.schedule.update(&job.owner, &job.id, |j| {
+            // Cancelled or paused while it was running stays so.
+            if j.state != State::Active {
+                return;
+            }
+            j.last_ms = now;
+            j.last_outcome = outcome;
+            if let Some(b) = baseline {
+                j.baseline = Some(b);
+            }
+            j.advance(now);
+        });
+    }
+
+    /// One project's recorded values, read from the portal. A browser opened for this is closed again.
+    async fn read_project(&self, owner: &str, name: &str) -> Result<Option<Vec<(String, String)>>, WebError> {
+        let web = self.web.as_ref().ok_or(WebError::NotOpen)?;
+        let opened = !web.is_open(owner).await;
+        let cancel = CancelToken::new();
+        let got = async {
+            let found = self.find_projects(owner, name, &cancel).await?;
+            let wanted: Vec<&(String, String)> = found.iter().filter(|(n, _)| n.to_lowercase().split_whitespace().any(|w| w == name.to_lowercase())).collect();
+            let [(_, slug)] = wanted.as_slice() else { return Ok(None) };
+            let page = self.portal_page(owner, &format!("/projects/{slug}"), &cancel).await?;
+            Ok(Some(page.fields.clone()))
+        }
+        .await;
+        if opened && web.is_open(owner).await {
+            let _ = web.call(owner, "close", serde_json::json!({}), &cancel).await;
+        }
+        got
+    }
+}

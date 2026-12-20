@@ -80,6 +80,7 @@ impl DocketApp {
                 self.backend.actions(None);
             }
             "tasks" => self.shell_command(crate::shell::Command::Tasks, ctx),
+            "memory" => self.shell_command(crate::shell::Command::Memory, ctx),
             "task" => match self.tasks.list.get(rest.parse().unwrap_or(0)) {
                 Some(task) => self.tasks.selected = Some(task.id.clone()),
                 None => eprintln!("script: no task {rest}"),

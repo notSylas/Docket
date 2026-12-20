@@ -135,13 +135,27 @@ async fn a_discrepancy_check_compares_real_sources_waits_for_approval_and_verifi
     assert!(written.contains("## Differences") && written.contains("portal page Atlas") && written.contains("28 March 2027"), "{written}");
     assert!(t["result"].as_str().unwrap().contains("28 March 2027"), "{t}");
     assert_eq!(t["steps"].as_array().unwrap().iter().filter(|s| s["state"] == "done").count(), 8, "{t}");
+    // Journey D: the outcome is offered for keeping, kept on agreement, and recalled after a restart without running again.
+    let r = w.say("keep", "remember the result of task 1").await;
+    assert!(text(&r).contains("Save this to memory") && text(&r).contains("a task returned it"), "{r}");
+    w.say("keep", "save it").await;
+    let calls = w.model_calls().len();
+    let mut w = w;
+    w.restart().await;
+    let r = w.say("later", "what do you remember about Atlas?").await;
+    assert!(text(&r).contains("28 March 2027"), "{r}");
+    assert_eq!((w.model_calls().len(), w.tasks().await.len()), (calls, 1));
+    assert!(text(&w.say("keep", "remember the result of task 9").await).contains("no completed task"));
+
     // The task's private records are not conversations the user sees.
     let listed = w.http("GET", "/v1/kernel/conversations", None).await.1;
     assert!(!listed.to_string().contains("task-w-"), "{listed}");
     // Another session sees nothing of it and can do nothing to it.
-    let other = w.http("GET", "/v1/kernel/work?session_id=other", None).await.1;
+    let key = w.claim("other").await;
+    let other = w.keyed("GET", "/v1/kernel/work?session_id=other", None, &key).await.1;
     assert_eq!(other["tasks"], json!([]));
-    assert_eq!(w.http("GET", &format!("/v1/kernel/work/{}?session_id=other", t["id"].as_str().unwrap()), None).await.0, 404);
+    assert_eq!(w.keyed("GET", &format!("/v1/kernel/work/{}?session_id=other", t["id"].as_str().unwrap()), None, &key).await.0, 404);
+    assert_eq!(w.http("GET", "/v1/kernel/work?session_id=other", None).await.0, 403);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -318,7 +332,7 @@ async fn a_restart_interrupts_a_waiting_task_and_resuming_needs_a_new_approval()
     let addr = model_server(script.clone()).await;
     let mut child = workspace_daemon(dir.path(), addr);
     let (stop, _rx) = oneshot::channel::<()>();
-    let w = World { sock: dir.path().join("rt/docket/docketd.sock"), dir, script, _stop: stop };
+    let w = World { sock: dir.path().join("rt/docket/docketd.sock"), dir, script, _stop: stop, make: Box::new(|| unreachable!("this world is not restarted")) };
     up(&w).await;
     w.will(json!({"facts": []}));
     w.http("POST", "/v1/kernel/work", Some(json!({"template": "workspace_report", "params": {"item": "Atlas"}, "goal": "report on Atlas", "request_id": "r1"}))).await;

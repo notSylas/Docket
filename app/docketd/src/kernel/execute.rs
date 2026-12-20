@@ -248,33 +248,33 @@ fn field<'a>(o: &'a Observation, label: &str) -> Option<&'a str> {
 
 impl Kernel {
     /// Read one portal page, opening the browser if it is closed. Reading needs no approval.
-    pub(super) async fn portal_page(&self, path: &str, cancel: &CancelToken) -> Result<Observation, WebError> {
+    pub(super) async fn portal_page(&self, session: &str, path: &str, cancel: &CancelToken) -> Result<Observation, WebError> {
         let web = self.web.as_ref().ok_or(WebError::NotOpen)?;
-        if !web.is_open().await {
-            web.observed("open", json!({"path": "/"}), cancel).await?;
+        if !web.is_open(session).await {
+            web.observed(session, "open", json!({"path": "/"}), cancel).await?;
         }
-        match web.observed("navigate", json!({"path": path}), cancel).await {
+        match web.observed(session, "navigate", json!({"path": path}), cancel).await {
             // A browser left without a usable page is restarted, so that the application can still be read.
             Err(WebError::Refused { code, .. }) if code == "page_closed" || code == "not_open" => {
-                let _ = web.call("close", json!({}), cancel).await;
-                web.observed("open", json!({"path": "/"}), cancel).await?;
-                web.observed("navigate", json!({"path": path}), cancel).await
+                let _ = web.call(session, "close", json!({}), cancel).await;
+                web.observed(session, "open", json!({"path": "/"}), cancel).await?;
+                web.observed(session, "navigate", json!({"path": path}), cancel).await
             }
             other => other,
         }
     }
 
     /// Projects the portal's own search returns for a name, as (name, address part).
-    pub(super) async fn find_projects(&self, name: &str, cancel: &CancelToken) -> Result<Vec<(String, String)>, WebError> {
+    pub(super) async fn find_projects(&self, session: &str, name: &str, cancel: &CancelToken) -> Result<Vec<(String, String)>, WebError> {
         let query: String = name.chars().filter(|c| c.is_alphanumeric() || *c == ' ').collect::<String>().replace(' ', "+");
-        self.listed(&format!("/projects?q={query}"), cancel).await
+        self.listed(session, &format!("/projects?q={query}"), cancel).await
     }
 
     /// Every project the portal lists, page by page.
-    pub(super) async fn all_projects(&self, cancel: &CancelToken) -> Result<Vec<(String, String)>, WebError> {
+    pub(super) async fn all_projects(&self, session: &str, cancel: &CancelToken) -> Result<Vec<(String, String)>, WebError> {
         let mut all: Vec<(String, String)> = vec![];
         for page in 1..=10 {
-            let new: Vec<_> = self.listed(&format!("/projects?page={page}"), cancel).await?.into_iter().filter(|p| !all.contains(p)).collect();
+            let new: Vec<_> = self.listed(session, &format!("/projects?page={page}"), cancel).await?.into_iter().filter(|p| !all.contains(p)).collect();
             if new.is_empty() {
                 break;
             }
@@ -283,8 +283,8 @@ impl Kernel {
         Ok(all)
     }
 
-    async fn listed(&self, path: &str, cancel: &CancelToken) -> Result<Vec<(String, String)>, WebError> {
-        let list = self.portal_page(path, cancel).await?;
+    async fn listed(&self, session: &str, path: &str, cancel: &CancelToken) -> Result<Vec<(String, String)>, WebError> {
+        let list = self.portal_page(session, path, cancel).await?;
         let mut found: Vec<(String, String)> = list.elements.iter().filter(|e| e.context != "navigation" && e.path.starts_with("/projects/"))
             .filter(|e| !matches!(e.name.as_str(), "Details"))
             .map(|e| (e.name.trim_start_matches("Open ").to_string(), e.path.trim_start_matches("/projects/").to_string())).collect();
@@ -296,7 +296,7 @@ impl Kernel {
     async fn portal_check(&self, r: &Record) -> Option<bool> {
         let cancel = CancelToken::new();
         if r.tool == "portal.submit_request" {
-            let o = self.portal_page("/visual/form", &cancel).await.ok()?;
+            let o = self.portal_page(&r.session, "/visual/form", &cancel).await.ok()?;
             if o.text.contains(&r.id) {
                 return Some(true);
             }
@@ -304,7 +304,7 @@ impl Kernel {
             return (!full).then_some(false);
         }
         if r.tool == "portal.submit_form" {
-            let o = self.portal_page("/feedback", &cancel).await.ok()?;
+            let o = self.portal_page(&r.session, "/feedback", &cancel).await.ok()?;
             if o.text.contains(&r.id) {
                 return Some(true);
             }
@@ -313,7 +313,7 @@ impl Kernel {
             return (!full).then_some(false);
         }
         let slug = r.resource.strip_prefix("portal:")?;
-        let o = self.portal_page(&format!("/projects/{slug}"), &cancel).await.ok()?;
+        let o = self.portal_page(&r.session, &format!("/projects/{slug}"), &cancel).await.ok()?;
         let referenced = field(&o, "Change references").is_some_and(|v| v.contains(&r.id));
         if referenced {
             return Some(true);
@@ -332,7 +332,7 @@ impl Kernel {
         let request = r.tool == "portal.submit_request";
         let form = r.tool == "portal.submit_form" || request;
         let path = if request { "/visual/form".to_string() } else if form { "/feedback".to_string() } else { format!("/projects/{}/edit", r.resource.trim_start_matches("portal:")) };
-        let mut page = match self.portal_page(&path, cancel).await {
+        let mut page = match self.portal_page(&r.session, &path, cancel).await {
             Ok(o) => o,
             Err(e) => return failed(e),
         };
@@ -357,7 +357,7 @@ impl Kernel {
                 return Done::Cancelled;
             }
             let Some(e) = page.elements.iter().find(|e| plain_label(&e.name).eq_ignore_ascii_case(label)) else { return Done::NotApplied(format!("the {label} box is not on the page")) };
-            page = match web.observed("fill", json!({"ref": e.id, "value": value}), cancel).await {
+            page = match web.observed(&r.session, "fill", json!({"ref": e.id, "value": value}), cancel).await {
                 Ok(o) => o,
                 Err(e) => return failed(e),
             };
@@ -370,7 +370,7 @@ impl Kernel {
             return Done::Cancelled;
         }
         // Past the commit point nothing is cancelled: the only honest thing left is to find out what happened.
-        let clicked = web.observed("click", json!({"ref": button, "permit": permit}), &CancelToken::new()).await;
+        let clicked = web.observed(&r.session, "click", json!({"ref": button, "permit": permit}), &CancelToken::new()).await;
         let checked = self.portal_check(r).await;
         match (clicked, checked) {
             (_, Some(true)) => Done::Applied,
@@ -776,17 +776,17 @@ impl Run<'_> {
         let web = self.k.web.clone()?;
         let cancel = self.active.model.clone();
         let Some(name) = named else {
-            let slug = web.last().and_then(|o| {
+            let slug = web.last(&self.session).and_then(|o| {
                 let path = o.url.split_once("/projects/")?.1.split(['?', '/']).next()?.to_string();
                 (!path.is_empty()).then_some(path)
             });
-            if slug.is_none() || !web.is_open().await {
+            if slug.is_none() || !web.is_open(&self.session).await {
                 self.end(turn, Status::NeedsClarification, "Which project? Open it first, or name it.");
                 return None;
             }
             return slug;
         };
-        let found = match self.k.find_projects(name, &cancel).await {
+        let found = match self.k.find_projects(&self.session, name, &cancel).await {
             Ok(f) => f,
             Err(e) => {
                 self.end(turn, Status::Failed, &format!("I couldn't look for that project: {}.", e.say()));
@@ -827,7 +827,7 @@ impl Run<'_> {
         }
         let Some(slug) = self.project_meant(turn, project).await else { return };
         let cancel = self.active.model.clone();
-        let page = match self.k.portal_page(&format!("/projects/{slug}/edit"), &cancel).await {
+        let page = match self.k.portal_page(&self.session, &format!("/projects/{slug}/edit"), &cancel).await {
             Ok(o) => o,
             Err(e) => return self.end(turn, Status::Failed, &format!("I couldn't open that project for editing: {}.", e.say())),
         };
@@ -863,7 +863,7 @@ impl Run<'_> {
                     known.extend(mb.threads(None).iter().flat_map(|t| t.messages.iter().map(|m| super::mail::person(&m.from).to_string())));
                 }
             }
-            if let Ok(list) = self.k.portal_page("/projects", &cancel).await {
+            if let Ok(list) = self.k.portal_page(&self.session, "/projects", &cancel).await {
                 known.push(list.text.clone());
             }
             let full = full_names(&value, &known);
@@ -887,10 +887,10 @@ impl Run<'_> {
     pub(super) fn propose_form(&mut self, turn: &mut Turn) {
         let Some(web) = self.k.web.clone() else { return };
         // The message is what the user put in the form, not anything from a page or a model.
-        if let Some(o) = web.last().filter(|o| o.url.ends_with("/visual/form")) {
+        if let Some(o) = web.last(&self.session).filter(|o| o.url.ends_with("/visual/form")) {
             return self.propose_request(turn, &o);
         }
-        let typed = web.last().filter(|o| o.url.ends_with("/feedback")).and_then(|_| web.typed());
+        let typed = web.last(&self.session).filter(|o| o.url.ends_with("/feedback")).and_then(|_| web.typed(&self.session));
         let Some(message) = typed else { return self.end(turn, Status::NeedsClarification, "Tell me what to put in the message box first.") };
         let args = BTreeMap::from([("message".to_string(), message)]);
         self.offer(turn, "portal.submit_form", "portal", "portal:feedback", "Feedback form", "form".into(), args);

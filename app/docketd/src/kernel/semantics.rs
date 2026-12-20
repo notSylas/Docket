@@ -4,7 +4,7 @@
 
 use super::provenance::{anchors, figures, Value as Figure};
 
-fn words(text: &str) -> Vec<String> {
+pub fn words(text: &str) -> Vec<String> {
     text.to_lowercase().split(|c: char| !(c.is_alphanumeric() || c == '\'')).filter(|w| !w.is_empty()).map(String::from).collect()
 }
 
@@ -99,6 +99,16 @@ pub fn general_question(text: &str) -> bool {
     let t = format!(" {} ", words(text).join(" "));
     ["what is a ", "what is an ", "what's a ", "what's an ", "how does a ", "how does an "].iter().any(|p| t.trim_start().starts_with(p))
         || [" in general ", " don't look ", " do not look ", " no searching ", " generally speaking "].iter().any(|p| t.contains(p))
+}
+
+/// Wording that says an answer was read from somewhere.
+pub fn claims_a_source(text: &str) -> bool {
+    let t = format!(" {} ", words(text).join(" "));
+    let sources = ["record", "report", "note", "notes", "document", "file", "screen", "page", "entry"];
+    let reads = ["says", "say", "shows", "show", "states", "mentions", "mention", "notes", "lists", "indicates", "warns", "flags", "highlights"];
+    sources.iter().any(|s| {
+        reads.iter().any(|r| t.contains(&format!(" the {s} {r} "))) || [" according to the ", " based on the ", " as shown in the ", " from the "].iter().any(|l| t.contains(&format!("{l}{s} ")))
+    })
 }
 
 /// "Say that more simply": about the answer just given, whatever else the conversation holds.

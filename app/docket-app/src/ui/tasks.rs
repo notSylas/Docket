@@ -102,6 +102,8 @@ impl DocketApp {
         if let Some(problem) = &self.tasks.problem {
             ui.label(RichText::new(format!("{problem} What is shown may be out of date.")).color(t.danger));
         }
+        let t = self.shell.theme.tokens();
+        self.scheduled_section(ui);
         if self.tasks.list.is_empty() {
             shell::caption(ui, "No tasks yet. Longer requests made in the conversation appear here and stay as history.", t);
             return;

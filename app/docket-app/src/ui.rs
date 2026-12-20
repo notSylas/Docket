@@ -17,6 +17,7 @@ mod inspector;
 mod library;
 mod script;
 mod setup;
+mod memory;
 mod tasks;
 use eframe::egui::{self, Color32, RichText};
 use inspector::{Inspector, Load};
@@ -151,6 +152,7 @@ pub struct DocketApp {
     deciding: std::collections::HashSet<String>,
     /// Kernel path only: the task list as last fetched, and which task is open.
     tasks: tasks::TasksState,
+    memory: memory::MemoryState,
     thinking_orb: ThinkingOrb,
     last_latency: Option<f64>,
     alpha: Alpha,
@@ -410,6 +412,7 @@ impl DocketApp {
             actions_note: None,
             deciding: Default::default(),
             tasks: Default::default(),
+            memory: Default::default(),
             thinking_orb: ThinkingOrb::default(),
             last_latency: None,
             alpha: Alpha::from_env(),
@@ -597,6 +600,7 @@ impl DocketApp {
                 self.actions_read = Some(Instant::now());
             }
             Event::Work { result, commanded } => self.apply_work(result, commanded),
+            Event::Memory { result, commanded } => self.apply_memory(result, commanded),
             Event::Actions(Err(why)) => {
                 self.deciding.clear();
                 self.actions_note = Some(why);
@@ -2150,6 +2154,7 @@ impl DocketApp {
                 | Command::Import
                 | Command::Setup
                 | Command::Tasks
+                | Command::Memory
                 | Command::FocusQuestion
         ) {
             self.close_inspector();
@@ -2283,6 +2288,7 @@ impl DocketApp {
             }
         }
         self.tasks_tick(&ctx);
+        self.memory_tick(&ctx);
         let t = self.shell.theme.tokens();
         let compact = Shell::compact(ctx.content_rect().width());
         if !compact {
@@ -2362,6 +2368,7 @@ impl DocketApp {
             }
             Destination::Library => "Sources",
             Destination::Tasks => "Current and past",
+            Destination::Memory => "What you asked me to keep",
         }
         .into();
         self.import_accept_drops(&ctx);
@@ -2416,6 +2423,15 @@ impl DocketApp {
                         shell::GUTTER
                     }))
                     .show(ui, |ui| self.library(ui));
+            }
+            Destination::Memory => {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::new().fill(t.canvas).inner_margin(if compact {
+                        16
+                    } else {
+                        shell::GUTTER
+                    }))
+                    .show(ui, |ui| self.memory_view(ui));
             }
             Destination::Tasks => {
                 egui::CentralPanel::default()
@@ -2509,6 +2525,7 @@ mod tests {
             actions_note: None,
             deciding: Default::default(),
             tasks: Default::default(),
+            memory: Default::default(),
             thinking_orb: ThinkingOrb::default(),
             last_latency: None,
             alpha: Alpha::from_env(),
@@ -2710,5 +2727,7 @@ mod orb_tests;
 #[cfg(test)]
 mod voice_tests;
 
+#[cfg(test)]
+mod memory_tests;
 #[cfg(test)]
 mod tasks_tests;

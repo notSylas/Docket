@@ -195,10 +195,27 @@ fn content_words(text: &str) -> HashSet<String> {
     text.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| w.len() >= 4 && !PLAIN.contains(w)).map(|w| w.trim_end_matches('s').to_string()).collect()
 }
 
-fn names_the_screen(said: &str) -> bool {
+pub(super) fn names_the_screen(said: &str) -> bool {
     let t = format!(" {} ", said.to_lowercase().replace(|c: char| !c.is_alphanumeric(), " "));
     ["chart", "graph", "screen", "window", "panel", "shown", "picture", "on this page", "on the page", "this form", "the form", "this box", "error box", "button"]
         .iter().any(|w| t.contains(&format!(" {w} ")))
+}
+
+/// A question that can only be answered from what is in front: it points at it, or asks what to watch out for.
+/// A question about the assistant's own words ("what do you mean by that") does not.
+pub(super) fn points_at_it(said: &str) -> bool {
+    let t = format!(" {} ", said.to_lowercase().replace(|c: char| !c.is_alphanumeric(), " "));
+    let any = |w: &[&str]| w.iter().any(|w| t.contains(&format!(" {w} ")));
+    !any(&["you", "your"]) && !names_another_source(said) && any(&["this", "that", "it", "its", "these", "those", "them", "here", "record", "careful", "caution",
+        "risk", "risks", "warning", "warnings", "concern", "concerns", "watch out", "given all that", "ought to"])
+}
+
+/// Pointing at the record itself ("it", "that"), with nothing that asks about the screen.
+pub(super) fn points_at_record(said: &str) -> bool {
+    // "Looking after it" is about the record; "looking at" is about the screen.
+    let low = said.to_lowercase();
+    points_at_it(said) && !names_the_screen(said) && !low.contains("looking at") && !low.contains("look at")
+        && !["see", "showing", "shows", "changed", "missing", "where"].iter().any(|w| low.split(|c: char| !c.is_alphanumeric()).any(|x| x == *w))
 }
 
 fn names_another_source(said: &str) -> bool {
@@ -292,7 +309,7 @@ impl Run<'_> {
         let cfg = web.vision()?.clone();
         self.send("phase", json!({"phase": "browser", "op": "capture"}));
         let started = Instant::now();
-        let got = match web.call("capture", json!({}), &self.active.model).await {
+        let got = match web.call(&self.session, "capture", json!({}), &self.active.model).await {
             Ok(got) => got,
             Err(e) => {
                 self.look_failed(turn, e);
@@ -373,7 +390,7 @@ impl Run<'_> {
         let Some(mode) = web.vision().map(|v| v.mode) else {
             return self.end(turn, Status::Denied, "Looking at pictures of an application isn't switched on. I don't capture your screen.");
         };
-        if !web.is_open().await {
+        if !web.is_open(&self.session).await {
             return self.end(turn, Status::NeedsClarification, "I don't capture your screen. I can only look at the test application I open myself, and none is open.");
         }
         turn.path = "browser".into();
@@ -386,16 +403,16 @@ impl Run<'_> {
 
     /// A question the model took for a library or general one, asked while an application is being looked at. It is
     /// answered from the screen if it speaks of the screen or shares its words, and no other source is named.
-    pub(super) async fn screen_question(&mut self, turn: &mut Turn) -> bool {
+    pub(super) async fn screen_question(&mut self, turn: &mut Turn, pointed: bool) -> bool {
         let Some(web) = self.web() else { return false };
         let Some(mode) = web.vision().map(|v| v.mode) else { return false };
         let said = turn.original.clone();
-        if !web.is_open().await || names_another_source(&said) {
+        if !web.is_open(&self.session).await || names_another_source(&said) {
             return false;
         }
         let Some(view) = self.capture(turn).await else { return true };
         let shown = content_words(&format!("{}\n{}\n{}", view.title, view.text, view.read_text()));
-        if !names_the_screen(&said) && content_words(&said).intersection(&shown).count() < 2 {
+        if !pointed && !names_the_screen(&said) && content_words(&said).intersection(&shown).count() < 2 {
             return false;
         }
         turn.path = "browser".into();
@@ -408,7 +425,7 @@ impl Run<'_> {
 
     async fn answer_look(&mut self, turn: &mut Turn, question: &str, mut view: View, mode: Mode) {
         let Some(web) = self.web() else { return };
-        let before = web.view();
+        let before = web.view(&self.session);
         let asked = question.to_lowercase();
         match kind(&asked) {
             Ask::Missing if view.elements.iter().any(|e| e.required) => {
@@ -432,11 +449,11 @@ impl Run<'_> {
                 }
             }
             Ask::Changed => {
-                let fields = web.last().map(|o| o.fields).unwrap_or_default();
+                let fields = web.last(&self.session).map(|o| o.fields).unwrap_or_default();
                 // The latest interaction, unless the application has changed again by itself since a later look.
                 // A question asked in between does not move that starting point.
                 let look = before.filter(|b| b.browser_session == view.browser_session && b.conversation == view.conversation);
-                let change = web.before().filter(|b| b.seen.session == view.browser_session)
+                let change = web.before(&self.session).filter(|b| b.seen.session == view.browser_session)
                     .filter(|b| !look.as_ref().is_some_and(|v| v.version > b.seen.version && v.sha256 != view.sha256));
                 // Both readings of the question are answered when a later look found the same thing as now.
                 let unmoved = change.as_ref().zip(look.as_ref()).is_some_and(|(b, v)| v.version > b.seen.version && v.sha256 == view.sha256);
@@ -522,7 +539,7 @@ impl Run<'_> {
         let (x, y) = (region.area[0] + region.area[2] / 2, region.area[1] + region.area[3] / 2);
         web.keep_view(Some(view.clone()));
         let args = json!({"x": x, "y": y, "version": view.version, "name": region.name, "permit": ""});
-        if let Err(e) = web.call("click_at", args, &self.active.model).await {
+        if let Err(e) = web.call(&self.session, "click_at", args, &self.active.model).await {
             return self.look_failed(turn, e);
         }
         turn.notes.push(format!("pressed “{}” at {x},{y} on version {}", region.name, view.version));
@@ -549,7 +566,7 @@ impl Run<'_> {
         if self.k.web.as_ref().and_then(|w| w.vision()).is_none() {
             return false;
         }
-        if self.desk_turn(turn).await {
+        if self.desk_turn(turn, context).await {
             return true;
         }
         let Some(web) = self.web() else { return false };
@@ -559,24 +576,24 @@ impl Run<'_> {
             return true;
         }
         // Preparing text in a box of the test application: the words say what and where.
-        if matches!(super::web::want(&turn.original, true), Some(super::web::Want::Fill(..))) && web.is_open().await {
+        if matches!(super::web::want(&turn.original, true), Some(super::web::Want::Fill(..))) && web.is_open(&self.session).await {
             let handled = self.web_turn(req, turn, context).await;
             self.reprepare(turn);
             return handled;
         }
-        if web.is_open().await && compare_screen(&turn.original) {
+        if web.is_open(&self.session).await && compare_screen(&turn.original) {
             self.compare_task(turn);
             return true;
         }
-        if web.is_open().await && self.form_turn(turn).await {
+        if web.is_open(&self.session).await && self.form_turn(turn).await {
             return true;
         }
         let Some(name) = pressed(&turn.original) else { return false };
-        if !web.is_open().await {
+        if !web.is_open(&self.session).await {
             return false;
         }
         // A link on the page called exactly that needs no model to find it.
-        let links: Vec<Element> = web.last().map(|o| o.elements.into_iter().filter(|e| e.kind == "link" && e.effect == "navigate" && e.name.eq_ignore_ascii_case(&name)).collect()).unwrap_or_default();
+        let links: Vec<Element> = web.last(&self.session).map(|o| o.elements.into_iter().filter(|e| e.kind == "link" && e.effect == "navigate" && e.name.eq_ignore_ascii_case(&name)).collect()).unwrap_or_default();
         if let [link] = links.as_slice() {
             turn.path = "browser".into();
             if self.web_record(turn, "browser.click", &name) {
@@ -587,7 +604,7 @@ impl Run<'_> {
             return true;
         }
         // A button of the isolated application: a real pointer press on it, then what the application shows.
-        if let Some(o) = web.last().filter(|o| o.url.starts_with("app://")) {
+        if let Some(o) = web.last(&self.session).filter(|o| o.url.starts_with("app://")) {
             let Some(button) = o.elements.iter().find(|e| e.kind == "button" && e.name.eq_ignore_ascii_case(&name)).cloned() else { return false };
             turn.path = "browser".into();
             if self.web_record(turn, "browser.click", &button.name) {
@@ -598,7 +615,7 @@ impl Run<'_> {
             return true;
         }
         // Only a drawn control of the page in front, which ordinary element matching cannot reach.
-        if !web.last().is_some_and(|o| o.url.contains("/visual/")) {
+        if !web.last(&self.session).is_some_and(|o| o.url.contains("/visual/")) {
             return false;
         }
         let Some(view) = self.capture(turn).await else { return true };
@@ -643,13 +660,13 @@ fn fill_source(said: &str) -> Option<String> {
 impl Run<'_> {
     async fn type_into(&mut self, turn: &mut Turn, label: &str, value: &str) -> bool {
         let Some(web) = self.web() else { return false };
-        let Some(id) = web.last().and_then(|o| o.elements.iter().find(|e| execute::plain_label(&e.name).eq_ignore_ascii_case(label)).map(|e| e.id.clone())) else { return false };
+        let Some(id) = web.last(&self.session).and_then(|o| o.elements.iter().find(|e| execute::plain_label(&e.name).eq_ignore_ascii_case(label)).map(|e| e.id.clone())) else { return false };
         self.web_op(turn, "fill", json!({"ref": id, "value": value})).await.is_some()
     }
 
     /// A field the user changed after a preview: the waiting preview is replaced, so that only what is shown can be sent.
     fn reprepare(&mut self, turn: &mut Turn) {
-        let Some(o) = self.web().and_then(|w| w.last()).filter(|o| o.url.ends_with("/visual/form")) else { return };
+        let Some(o) = self.web().and_then(|w| w.last(&self.session)).filter(|o| o.url.ends_with("/visual/form")) else { return };
         if turn.status != Status::Answered || !self.actions_here().iter().any(|r| r.state == State::AwaitingApproval && r.tool == "portal.submit_request") {
             return;
         }
@@ -665,7 +682,7 @@ impl Run<'_> {
     /// Corrections and filling from a named workspace file, on the form that is open.
     async fn form_turn(&mut self, turn: &mut Turn) -> bool {
         let Some(web) = self.web() else { return false };
-        let Some(o) = web.last().filter(|o| o.url.ends_with("/visual/form")) else { return false };
+        let Some(o) = web.last(&self.session).filter(|o| o.url.ends_with("/visual/form")) else { return false };
         let fields = execute::request_fields(&o);
         let labels: Vec<String> = fields.iter().map(|f| f.0.clone()).collect();
         if let Some((label, value)) = correction(&turn.original, &labels) {
@@ -700,7 +717,7 @@ impl Run<'_> {
         if !self.web_record(turn, "browser.fill", path) {
             return true;
         }
-        let start = (web.last(), web.view());
+        let start = (web.last(&self.session), web.view(&self.session));
         let mut done = vec![];
         let mut left = vec![];
         for (label, before, required) in &fields {
@@ -748,7 +765,7 @@ fn compare_screen(said: &str) -> bool {
 impl Run<'_> {
     /// The comparison runs as a background task: it can be asked after, and cancelled, while other things are said.
     fn compare_task(&mut self, turn: &mut Turn) {
-        let Some(o) = self.web().and_then(|w| w.last()) else { return self.end(turn, Status::NeedsClarification, "Open the page to compare first.") };
+        let Some(o) = self.web().and_then(|w| w.last(&self.session)) else { return self.end(turn, Status::NeedsClarification, "Open the page to compare first.") };
         let name = o.headings.first().cloned().unwrap_or_default();
         if o.fields.is_empty() || name.is_empty() {
             return self.end(turn, Status::NeedsClarification, "The page on screen shows no labelled values I can compare. Open a project's page first.");
@@ -769,6 +786,28 @@ impl Run<'_> {
     }
 }
 
+struct Back {
+    named: Vec<String>,
+    previous: bool,
+    /// The words say "record" or "viewer", so this is about the application and nothing else.
+    viewer: bool,
+}
+
+/// "Back to the gauge record please": a return to something already looked at, not a new search for it.
+fn going_back(said: &str) -> Option<Back> {
+    let t = format!(" {} ", said.to_lowercase().replace(|c: char| !c.is_alphanumeric(), " ").split_whitespace().collect::<Vec<_>>().join(" "));
+    let rest = [" back to ", " return to ", " reopen "].iter().find_map(|l| t.split_once(l).map(|(_, r)| r))?;
+    let words: Vec<&str> = rest.split_whitespace().collect();
+    let has = |w: &[&str]| words.iter().any(|x| w.contains(x));
+    let viewer = has(&["record", "viewer"]);
+    if (!viewer && !has(&["note", "notes"])) || has(&["portal", "browser", "website", "page", "project", "dashboard", "email"]) {
+        return None;
+    }
+    let named = words.iter().filter(|w| w.len() > 2 && !["the", "record", "viewer", "note", "notes", "please", "that", "this", "one", "now", "file", "again", "was", "looking", "before",
+        "earlier", "previous", "first", "had", "open", "for"].contains(w)).map(|w| w.to_string()).collect();
+    Some(Back { named, previous: has(&["previous"]), viewer })
+}
+
 /// "open the orchard record in the record viewer": the words that name the file.
 fn viewer_file(said: &str) -> Option<String> {
     let t = said.to_lowercase();
@@ -781,25 +820,25 @@ fn viewer_file(said: &str) -> Option<String> {
 
 impl Run<'_> {
     /// Opening, closing and scrolling the application on the isolated display.
-    async fn desk_turn(&mut self, turn: &mut Turn) -> bool {
+    async fn desk_turn(&mut self, turn: &mut Turn, context: &Context) -> bool {
         let Some(desk) = self.k.desk.clone() else { return false };
         let said = turn.original.to_lowercase();
         let said = said.trim_end_matches(['.', '!']).trim();
         if matches!(said, "close the record viewer" | "close the viewer") {
             turn.path = "browser".into();
             if self.web_record(turn, "desk.close", "") {
-                let open = desk.is_open().await;
+                let open = desk.is_open(&self.session).await;
                 if open {
-                    let _ = desk.call("close", json!({}), &self.active.model).await;
+                    let _ = desk.call(&self.session, "close", json!({}), &self.active.model).await;
                 }
-                self.k.desk_front.store(false, std::sync::atomic::Ordering::SeqCst);
+                self.k.set_front(&self.session, false);
                 self.finish(turn, Status::Answered, if open { "I closed the record viewer." } else { "The record viewer was not open." });
             }
             return true;
         }
-        if matches!(said, "scroll down" | "scroll up") && self.k.desk_front.load(std::sync::atomic::Ordering::SeqCst) && desk.is_open().await {
+        if matches!(said, "scroll down" | "scroll up") && self.k.desk_front.load(std::sync::atomic::Ordering::SeqCst) && desk.is_open(&self.session).await {
             turn.path = "browser".into();
-            let old = desk.last();
+            let old = desk.last(&self.session);
             if self.web_record(turn, "desk.scroll", said) {
                 if let Some(o) = self.web_op(turn, "scroll", json!({"direction": said.trim_start_matches("scroll ")})).await {
                     self.publish_app(turn, &o, old.as_ref(), "I scrolled.");
@@ -807,18 +846,62 @@ impl Run<'_> {
             }
             return true;
         }
-        let Some(named) = viewer_file(&turn.original) else { return false };
+        let opening = viewer_file(&turn.original);
+        let back = if opening.is_none() { going_back(&turn.original) } else { None };
+        if opening.is_none() && back.is_none() {
+            return false;
+        }
+        // Only what this conversation really opened can be gone back to, and only while its source is still readable:
+        // a revoked workspace takes its turns out of the context.
+        let mut seen: Vec<String> = Vec::new();
+        for (_, a) in context.actions().filter(|(_, a)| a.tool == "desk.open") {
+            if let Some(path) = a.args.get("target").map(|v| v.value.clone()) {
+                seen.retain(|p| *p != path);
+                seen.push(path);
+            }
+        }
+        if let Some(b) = &back {
+            // A "note" that was never opened here may be something else altogether, so it is left to be read normally.
+            if seen.is_empty() && !b.viewer {
+                return false;
+            }
+        }
         let Some(w) = self.k.workspace.clone().filter(|w| w.may_read(&self.session)) else {
             self.end(turn, Status::Denied, "I don't have a workspace I may read a file from.");
             return true;
         };
-        let wanted: Vec<String> = named.split(|c: char| !c.is_alphanumeric()).filter(|x| x.len() > 2 && !["the", "file", "record", "notes"].contains(x)).map(String::from).collect();
-        let hits: Vec<String> = w.files().into_iter().filter(|p| { let p = p.to_lowercase(); !wanted.is_empty() && wanted.iter().all(|x| p.contains(x.as_str())) }).collect();
+        let matches = |wanted: &[String], p: &str| { let p = p.to_lowercase(); wanted.iter().all(|x| p.contains(x.as_str())) };
+        let hits: Vec<String> = match (&opening, &back) {
+            (Some(named), _) => {
+                let wanted: Vec<String> = named.split(|c: char| !c.is_alphanumeric()).filter(|x| x.len() > 2 && !["the", "file", "record", "notes"].contains(x)).map(String::from).collect();
+                w.files().into_iter().filter(|p| !wanted.is_empty() && matches(&wanted, p)).collect()
+            }
+            (None, Some(b)) => {
+                let mut found: Vec<String> = seen.iter().filter(|p| matches(&b.named, p)).cloned().collect();
+                // "The previous record": the one looked at before the one looked at last.
+                if b.previous && found.len() > 1 {
+                    found = vec![found[found.len() - 2].clone()];
+                }
+                if found.is_empty() && !b.viewer {
+                    return false;
+                }
+                found
+            }
+            (None, None) => return false,
+        };
         let [path] = hits.as_slice() else {
-            let why = if hits.is_empty() { format!("I found no workspace file matching “{named}”.") } else { format!("Which file do you mean: {}?", hits.join(" or ")) };
+            let why = match &opening {
+                Some(named) if hits.is_empty() => format!("I found no workspace file matching “{named}”."),
+                None if hits.is_empty() => "I haven't opened a record like that in this conversation. Name the file, for example “open the … record in the record viewer”.".to_string(),
+                _ => format!("Which file do you mean: {}?", hits.join(" or ")),
+            };
             self.end(turn, Status::NeedsClarification, &why);
             return true;
         };
+        if back.is_some() && !w.files().contains(path) {
+            self.end(turn, Status::Failed, &format!("{path} is no longer in the workspace, so I can't go back to it."));
+            return true;
+        }
         let Ok((text, _)) = w.text(path) else {
             self.end(turn, Status::Failed, &format!("I couldn't read {path}."));
             return true;
@@ -829,12 +912,12 @@ impl Run<'_> {
             return true;
         }
         let name = path.rsplit('/').next().unwrap_or(path);
-        match desk.call("open", json!({"name": name, "text": text}), &self.active.model).await {
+        match desk.call(&self.session, "open", json!({"name": name, "text": text}), &self.active.model).await {
             Ok(_) => {
-                self.k.desk_front.store(true, std::sync::atomic::Ordering::SeqCst);
+                self.k.set_front(&self.session, true);
                 desk.forget_before();
                 desk.keep_view(None);
-                if let Some(o) = desk.last() {
+                if let Some(o) = desk.last(&self.session) {
                     self.publish_app(turn, &o, None, &format!("I opened {path} in the record viewer, on its own display."));
                 }
             }

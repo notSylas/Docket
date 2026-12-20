@@ -40,6 +40,10 @@ pub enum Event {
     Workspace(Result<kernel_client::WorkspaceView, String>),
     Actions(Result<(Option<Vec<kernel_client::ActionView>>, Option<String>), String>),
     /// The task list; `commanded` marks the reply to a button press.
+    Memory {
+        result: Result<serde_json::Value, String>,
+        commanded: bool,
+    },
     Work { result: Result<(Vec<kernel_client::WorkTask>, Option<String>), String>, commanded: bool },
     /// A piece of the streamed answer: shown as unverified until `Answer`.
     Delta(String),
@@ -475,6 +479,16 @@ impl Backend {
             let d = decision.as_ref().map(|(id, what, digest)| (id.as_str(), *what, digest.as_str()));
             let limit = if d.is_some() { Duration::from_secs(90) } else { SHORT };
             send(&tx, &ctx, Event::Actions(kernel_client::actions(&socket, d, limit)));
+        });
+    }
+
+    /// Memory, schedule and notifications after an optional command.
+    pub fn memory(&self, command: Option<(String, String, Option<String>)>) {
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            let c = command.as_ref().map(|(verb, id, value)| (verb.as_str(), id.as_str(), value.as_deref()));
+            let result = kernel_client::memory(&socket, c, SHORT);
+            send(&tx, &ctx, Event::Memory { result, commanded: c.is_some() });
         });
     }
 

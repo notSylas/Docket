@@ -14,6 +14,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::oneshot;
 
 mod gmail_mock;
+mod mnemosyne;
 
 const T: Duration = Duration::from_secs(20);
 
@@ -23,11 +24,14 @@ struct Script {
     seen: Vec<Value>,
 }
 
+type Configure = Box<dyn Fn() -> (Config, KernelConfig) + Send + Sync>;
+
 struct World {
     sock: PathBuf,
     dir: TempDir,
     script: Arc<Mutex<Script>>,
     _stop: oneshot::Sender<()>,
+    make: Configure,
 }
 
 /// `@ref:Name` in a scripted reply becomes the reference the last request listed for that element.
@@ -128,10 +132,13 @@ impl World {
         let script = Arc::new(Mutex::new(Script::default()));
         let addr = model_server(script.clone()).await;
         let worker = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/kernel_worker.py");
+        let root = dir.path().to_path_buf();
+        // Kept so that the service can be stopped and started again over the same files.
+        let make: Configure = Box::new(move || {
         let cfg = Config {
-            socket: dir.path().join("rt/docket/docketd.sock"),
+            socket: root.join("rt/docket/docketd.sock"),
             socket_is_default: true,
-            worker_cmd: vec!["python3".into(), worker.into(), dir.path().display().to_string()],
+            worker_cmd: vec!["python3".into(), worker.into(), root.display().to_string()],
             import_cmd: vec![],
             data_dir: None,
             ask_timeout: Duration::from_secs(10),
@@ -152,33 +159,56 @@ impl World {
             import_stall: Duration::ZERO,
         };
         let kernel = KernelConfig {
-            dir: dir.path().join("kernel"),
-            model: Model { addr, name: "scripted".into(), gen_log: Some(dir.path().join("generations.jsonl")), gen_cap: cap, timeout: T },
+            dir: root.join("kernel"),
+            model: Model { addr, name: "scripted".into(), gen_log: Some(root.join("generations.jsonl")), gen_cap: cap, timeout: T },
             mailbox: mail.then(|| {
-                let at = dir.path().join("mailbox.json");
-                std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/../kernel/mailbox.json"), &at).unwrap();
+                let at = root.join("mailbox.json");
+                if !at.exists() {
+                    std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/../kernel/mailbox.json"), &at).unwrap();
+                }
                 at
             }),
-            browser,
-            gmail,
-            web,
+            browser: browser.clone(),
+            gmail: gmail.clone(),
+            web: web.clone(),
             interpret,
             cognition: workspace,
-            actions,
-            workspace: workspace.then(|| docketd::kernel::workspace::WorkspaceConfig { root: dir.path().join("data/workspace"), apps: Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../testapps").into()) }),
+            actions: actions.clone(),
+            workspace: workspace.then(|| docketd::kernel::workspace::WorkspaceConfig { root: root.join("data/workspace"), apps: Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../testapps").into()) }),
         };
+        (cfg, kernel)
+        });
+        let (cfg, kernel) = make();
         let sock = cfg.socket.clone();
         let (stop, rx) = oneshot::channel::<()>();
         tokio::spawn(docketd::serve_with(cfg, Some(kernel), async {
             let _ = rx.await;
         }));
-        let w = World { sock, dir, script, _stop: stop };
+        let w = World { sock, dir, script, _stop: stop, make };
         let t0 = Instant::now();
         loop {
             if w.sock.exists() && w.http("GET", "/v1/status", None).await.1["worker"]["state"] == "up" {
                 return w;
             }
             assert!(t0.elapsed() < T, "daemon did not start");
+            tokio::time::sleep(Duration::from_millis(30)).await;
+        }
+    }
+
+    /// Stop the service and start it again on the same folder, as after closing and reopening Docket.
+    async fn restart(&mut self) {
+        let (cfg, kernel) = (self.make)();
+        let (stop, rx) = oneshot::channel::<()>();
+        let _ = std::mem::replace(&mut self._stop, stop).send(());
+        let t0 = Instant::now();
+        while self.sock.exists() && t0.elapsed() < T {
+            tokio::time::sleep(Duration::from_millis(30)).await;
+        }
+        tokio::spawn(docketd::serve_with(cfg, Some(kernel), async {
+            let _ = rx.await;
+        }));
+        while !(self.sock.exists() && self.http("GET", "/v1/status", None).await.1["worker"]["state"] == "up") {
+            assert!(t0.elapsed() < T, "daemon did not restart");
             tokio::time::sleep(Duration::from_millis(30)).await;
         }
     }
@@ -194,6 +224,26 @@ impl World {
         })
         .await
         .unwrap()
+    }
+
+    /// A request made as a session other than `local`, with the key issued for it.
+    async fn keyed(&self, method: &'static str, path: &str, body: Option<Value>, key: &str) -> (u16, Value) {
+        let (s, path, key) = (self.sock.clone(), path.to_string(), key.to_string());
+        tokio::task::spawn_blocking(move || {
+            let body = body.map(|b| b.to_string());
+            let headers = [("Content-Type", "application/json"), ("x-docket-session-key", key.as_str())];
+            let r = client::request(&s, method, &path, &headers, body.as_deref().map(str::as_bytes), Some(T)).unwrap();
+            let status = r.status;
+            (status, serde_json::from_str(&r.text().unwrap()).unwrap_or(Value::Null))
+        })
+        .await
+        .unwrap()
+    }
+
+    async fn claim(&self, session: &str) -> String {
+        let (code, v) = self.http("POST", "/v1/kernel/sessions", Some(json!({"session_id": session}))).await;
+        assert_eq!(code, 201, "{v}");
+        v["session_key"].as_str().unwrap().to_string()
     }
 
     fn will(&self, reply: Value) {
@@ -1867,7 +1917,7 @@ async fn a_daemon_that_dies_mid_action_neither_forgets_nor_repeats_it() {
         let addr = model_server(script.clone()).await;
         let mut child = daemon(dir.path(), addr);
         let (stop, _rx) = oneshot::channel::<()>();
-        let w = World { sock: dir.path().join("rt/docket/docketd.sock"), dir, script, _stop: stop };
+        let w = World { sock: dir.path().join("rt/docket/docketd.sock"), dir, script, _stop: stop, make: Box::new(|| unreachable!("this world is not restarted")) };
         up(&w).await;
         let a = w.prepare_reply("c1").await;
         w.fault("sim-mail", json!({fault: true}));
@@ -2316,7 +2366,8 @@ async fn a_revoked_workspace_is_closed_to_reading_writing_and_memory() {
     let a = w.proposed("c1", "copy that file as Ember backup", want("copy_file", "", "Ember backup", "")).await;
     // Another session has no grant.
     w.will(want("list_files", "", "", ""));
-    let r = w.say_with(json!({"conversation_id": "other", "session_id": "elsewhere", "utterance": "list the files"})).await;
+    let key = w.claim("elsewhere").await;
+    let r = w.say_with(json!({"conversation_id": "other", "session_id": "elsewhere", "session_key": key, "utterance": "list the files"})).await;
     assert_eq!(r["turn"]["status"], "denied", "{r}");
 
     let (code, v) = w.http("POST", "/v1/kernel/workspace/revoke", None).await;
@@ -2429,7 +2480,7 @@ async fn a_daemon_that_dies_mid_change_is_reconciled_from_the_disk_and_never_rep
         let addr = model_server(script.clone()).await;
         let mut child = workspace_daemon(dir.path(), addr);
         let (stop, _rx) = oneshot::channel::<()>();
-        let w = World { sock: dir.path().join("rt/docket/docketd.sock"), dir, script, _stop: stop };
+        let w = World { sock: dir.path().join("rt/docket/docketd.sock"), dir, script, _stop: stop, make: Box::new(|| unreachable!("this world is not restarted")) };
         up(&w).await;
         let a = w.proposed("c1", "rename the Cobalt closeout file to Cobalt archive", want("rename_file", "Cobalt closeout", "Cobalt archive", "")).await;
         w.fault("workspace", json!({fault: true}));

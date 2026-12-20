@@ -24,6 +24,12 @@ mod mail;
 mod model;
 mod provenance;
 mod semantics;
+pub mod clock;
+mod schedule;
+mod schedule_turn;
+mod memory;
+mod memory_turn;
+mod sessions;
 mod store;
 mod tools;
 pub mod web;
@@ -41,7 +47,7 @@ use crate::tasks::{Pull, Tasks};
 use crate::worker::{CallOpts, CancelToken, WorkerHandle};
 use axum::extract::{Path, RawQuery, State};
 use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -161,6 +167,14 @@ pub struct Kernel {
     /// The test application on the isolated display, and whether it, not the browser, is what was last opened.
     desk: Option<Arc<web::Web>>,
     desk_front: std::sync::atomic::AtomicBool,
+    pub(super) sessions: sessions::Sessions,
+    memory: memory::Memory,
+    /// Changes to memory that have been shown and not yet agreed. They do not outlive the service.
+    pending_memory: Mutex<HashMap<String, Vec<memory_turn::Pending>>>,
+    clock: clock::Clock,
+    schedule: schedule::Schedule,
+    /// One pass of due jobs at a time.
+    scheduling: AtomicBool,
     actions: Option<Arc<execute::Actions>>,
     workspace: Option<Arc<workspace::Workspace>>,
     approver: Option<Arc<approver::Approver>>,
@@ -191,6 +205,8 @@ pub struct TurnRequest {
     pub utterance: String,
     pub conversation_id: Option<String>,
     pub session_id: Option<String>,
+    /// Proof for a session other than `local`, as issued once by this service.
+    pub session_key: Option<String>,
     pub request_id: Option<String>,
     pub channel: Option<String>,
     /// Restrictions chosen in the client. The model can never widen them.
@@ -402,11 +418,14 @@ impl Kernel {
             None => None,
         };
         let work = work::Tasks::open(cfg.dir.join("work"))?;
-        let store = store::Store::open(cfg.dir)?;
+        let store = store::Store::open(cfg.dir.clone())?;
+        let sessions = sessions::Sessions::open(&cfg.dir)?;
+        let memory = memory::Memory::open(cfg.dir.join("memory"))?;
+        let schedule = schedule::Schedule::open(cfg.dir.join("schedule"))?;
         let approver = cfg.actions.as_ref().and_then(|a| a.approver.clone()).map(|c| Arc::new(approver::Approver::new(c)));
         // Sign-ins do not outlive the service, so neither does anything read through one.
         store.erase_account(None);
-        let kernel = Arc::new(Self { work, running: Mutex::new(HashMap::new()), wake: Arc::new(tokio::sync::Notify::new()), gate: Arc::new(gate::Gate::default()), page_by_task: AtomicBool::new(false), myself: std::sync::OnceLock::new(), model: cfg.model, mail: hub::MailHub::new(cfg.mailbox, cfg.gmail), interpret: cfg.interpret, cognition: cfg.cognition, browser: cfg.browser, web, desk, desk_front: Default::default(), actions, workspace, approver, view_dir, store, tasks, worker, call_timeout, ask_timeout,
+        let kernel = Arc::new(Self { work, running: Mutex::new(HashMap::new()), wake: Arc::new(tokio::sync::Notify::new()), gate: Arc::new(gate::Gate::default()), page_by_task: AtomicBool::new(false), myself: std::sync::OnceLock::new(), model: cfg.model, mail: hub::MailHub::new(cfg.mailbox, cfg.gmail), interpret: cfg.interpret, cognition: cfg.cognition, browser: cfg.browser, web, desk, desk_front: Default::default(), sessions, memory, pending_memory: Default::default(), clock: clock::Clock::new(&cfg.dir), schedule, scheduling: AtomicBool::new(false), actions, workspace, approver, view_dir, store, tasks, worker, call_timeout, ask_timeout,
                            active: Mutex::new(HashMap::new()), titles: Mutex::new(vec![]), boot, counter: AtomicU64::new(1) });
         let _ = kernel.myself.set(Arc::downgrade(&kernel));
         kernel.supervise();
@@ -415,6 +434,49 @@ impl Kernel {
 
     fn id(&self, kind: &str) -> String {
         format!("{kind}-{:x}-{}", self.boot, self.counter.fetch_add(1, Ordering::Relaxed))
+    }
+
+    /// Do what the owner agreed to. Forgetting also erases every reply that quoted what is gone.
+    fn apply_memory(&self, session: &str, change: memory_turn::Change) -> Result<(Vec<String>, String), &'static str> {
+        use memory_turn::Change;
+        match change {
+            Change::Save(mut r) => {
+                let now = self.clock.now();
+                (r.created_ms, r.observed_ms) = (now, now);
+                let replaced = r.supersedes.is_some();
+                let saved = self.memory.save(*r)?;
+                self.store.journal("memory_saved", json!({"id": saved.id}));
+                Ok((vec![saved.id.clone()], format!("{} \u{201c}{}\u{201d}.", if replaced { "Updated. I now remember" } else { "Saved:" }, saved.statement())))
+            }
+            Change::Schedule(mut job) => {
+                job.created_ms = self.clock.now();
+                // A newer reminder about the same thing replaces the older one.
+                for old in self.schedule.jobs(Some(session)).iter().filter(|j| j.open() && j.kind == job.kind && j.memory_id.is_some() && j.memory_id == job.memory_id) {
+                    self.schedule.update(session, &old.id, |j| j.state = schedule::State::Cancelled);
+                }
+                self.schedule.add(&job)?;
+                self.store.journal("job_scheduled", json!({"id": job.id}));
+                self.wake.notify_one();
+                Ok((vec![], format!("Scheduled. {}.", job.say())))
+            }
+            Change::Forget(ids) => {
+                let gone = self.memory.forget(session, &ids);
+                self.schedule.forget(session, &gone);
+                self.store.erase_memories(&gone);
+                lock(&self.pending_memory).entry(session.to_string()).or_default().retain(|p| !gone.contains(&p.id));
+                self.store.journal("memory_forgotten", json!({"count": gone.len()}));
+                if gone.is_empty() {
+                    return Err("there was nothing left to forget");
+                }
+                Ok((gone.clone(), format!("Forgotten: {} saved {}.", gone.len(), if gone.len() == 1 { "entry" } else { "entries" })))
+            }
+            Change::Mark(id, to) => {
+                if !self.memory.mark(session, &id, to) {
+                    return Err("that memory is not there any more");
+                }
+                Ok((vec![id], "Marked. I won't treat it as current.".into()))
+            }
+        }
     }
 
     /// The daemon removed documents: nothing answered from them may be shown or used again.
@@ -438,6 +500,9 @@ impl Kernel {
         let request = req.request_id.clone().unwrap_or_else(|| self.id("r"));
         if ![&session, &request].into_iter().all(|s| store::valid_id(s)) {
             return Err("ids may hold letters, digits, - and _");
+        }
+        if !self.sessions.admits(&session, req.session_key.as_deref()) {
+            return Err("that session needs its own key");
         }
         // A client that names no conversation continues the session's current one.
         let conv = req.conversation_id.clone().or_else(|| self.store.current(&session)).unwrap_or_else(|| self.id("c"));
@@ -478,7 +543,7 @@ impl Kernel {
             refers_to: vec![], path: "deterministic".into(), action: None, answer: String::new(), grounding: "none".into(), citations: vec![],
             notes: vec![], unpublished: false, revoked: false, at_ms: store::now_ms(), source_account: None,
             heard: req.heard.as_ref().and_then(|h| serde_json::to_value(h).ok()),
-            clarification: None, settles: None,
+            clarification: None, settles: None, memories: vec![],
         };
         let saved = self.store.update(&conv, &session, |c| c.turns.push(turn.clone()));
         if saved.is_ok() && self.store.current(&session).is_none() {
@@ -490,6 +555,7 @@ impl Kernel {
         run.send("turn_accepted", json!({"conversation_id": conv, "turn_id": turn.id}));
         if saved.is_ok() {
             run.turn(&req, &mut turn).await;
+            run.memory_against_live(&mut turn);
         } else {
             run.end(&mut turn, Status::Failed, "I couldn't record the request, so I did nothing.");
         }
@@ -851,6 +917,12 @@ impl Run<'_> {
         if self.task_command(turn).await {
             return;
         }
+        if self.schedule_turn(turn) {
+            return;
+        }
+        if self.memory_turn(turn, &context).await {
+            return;
+        }
         if self.view_turn(req, turn, &context).await {
             return;
         }
@@ -891,7 +963,7 @@ impl Run<'_> {
         }
         // The page is offered to the planner only while the conversation is in the browser.
         if context.turns.iter().rev().find_map(|t| t.action.as_ref()).is_some_and(|a| a.tool.starts_with("browser.")) {
-            if let Some(o) = self.k.web.as_ref().and_then(|w| w.last()) {
+            if let Some(o) = self.k.web.as_ref().and_then(|w| w.last(&self.session)) {
                 state["browser_page_untrusted"] = json!({"title": o.title, "links": o.elements.iter().filter(|e| e.context != "navigation").map(|e| e.name.as_str()).take(20).collect::<Vec<_>>()});
             }
         }
@@ -1038,7 +1110,9 @@ impl Run<'_> {
         // A reply worded with an account's mail in the context goes when that account does.
         turn.source_account = context.turns.iter().rev().find_map(|t| t.source_account.clone());
         let verified: Vec<Figure> = context.actions().flat_map(|(_, a)| a.values.clone()).collect();
-        let mine = context.turns.iter().map(|t| t.original.as_str()).chain([turn.original.as_str()]).collect::<Vec<_>>().join(" ");
+        // What the user asked to have remembered is theirs too, so its figures are not new ones.
+        let kept: Vec<String> = turn.memories.iter().filter_map(|id| self.k.memory.get(&self.session, id)).map(|m| m.statement()).collect();
+        let mine = context.turns.iter().map(|t| t.original.as_str()).chain([turn.original.as_str()]).chain(kept.iter().map(String::as_str)).collect::<Vec<_>>().join(" ");
         let in_play = checked.iter().any(|(_, a)| !a.evidence.is_empty());
         let bad = semantics::unchecked_figures(text, &mine, &verified, in_play);
         let copied = checked.iter().rev().find(|(t, a)| !a.evidence.is_empty() && semantics::shares_phrase(text, &t.answer));
@@ -1056,6 +1130,10 @@ impl Run<'_> {
             turn.notes.push("a reply claiming a change was replaced by the record".into());
             let said = self.honest();
             return self.end(turn, Status::Answered, &said);
+        }
+        if semantics::claims_a_source(text) {
+            turn.notes.push("a reply presenting itself as read from a record was withheld, as nothing was read for it".into());
+            return self.end(turn, Status::NeedsClarification, "I haven't read that for this question, so I won't say what it contains. Ask me to open or look at it.");
         }
         turn.grounding = "model".into();
         self.end(turn, Status::Answered, &semantics::without_closer(text));
@@ -1451,14 +1529,28 @@ fn session_of(q: Option<String>) -> Option<String> {
     store::valid_id(&s).then_some(s)
 }
 
-async fn list_conversations(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery) -> Response {
-    let Some(session) = session_of(q) else { return error(StatusCode::BAD_REQUEST, "not a session id") };
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NewSession {
+    session_id: String,
+}
+
+/// Claim a session name other than `local`. Its key is returned once.
+async fn new_session(State(k): State<Arc<Kernel>>, Json(req): Json<NewSession>) -> Response {
+    match k.sessions.issue(&req.session_id) {
+        Ok(key) => (StatusCode::CREATED, Json(json!({"session_id": req.session_id, "session_key": key}))).into_response(),
+        Err(why) => error(StatusCode::CONFLICT, why),
+    }
+}
+
+async fn list_conversations(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
+    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
     Json(overview(&k, &session)).into_response()
 }
 
 /// A new, empty conversation, made current.
-async fn new_conversation(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery) -> Response {
-    let Some(session) = session_of(q) else { return error(StatusCode::BAD_REQUEST, "not a session id") };
+async fn new_conversation(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
+    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
     // An unused empty one is taken again rather than piling up.
     let id = match k.store.list(&session).into_iter().find(|c| c.turns == 0 && !c.damaged) {
         Some(c) => c.id,
@@ -1473,8 +1565,8 @@ async fn new_conversation(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery) -
     Json(v).into_response()
 }
 
-async fn select_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String>, RawQuery(q): RawQuery) -> Response {
-    let Some(session) = session_of(q) else { return error(StatusCode::BAD_REQUEST, "not a session id") };
+async fn select_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
+    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
     if !store::valid_id(&id) || k.store.load(&id).is_none_or(|c| c.session != session) {
         return error(StatusCode::NOT_FOUND, "no such conversation");
     }
@@ -1488,14 +1580,15 @@ async fn post_cancel(State(k): State<Arc<Kernel>>, Json(req): Json<CancelRequest
     Json(json!({"matched": k.cancel(&req)})).into_response()
 }
 
-async fn get_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String>) -> Response {
+async fn get_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
+    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
     if !store::valid_id(&id) {
         return error(StatusCode::BAD_REQUEST, "not a conversation id");
     }
     if k.store.damaged(&id) {
         return error(StatusCode::CONFLICT, "that conversation's record is damaged");
     }
-    let Some(c) = k.store.load(&id) else { return error(StatusCode::NOT_FOUND, "no such conversation") };
+    let Some(c) = k.store.load(&id).filter(|c| c.session == session) else { return error(StatusCode::NOT_FOUND, "no such conversation") };
     // Re-check sources first, so a removed one is never shown again; what cannot be checked now is withheld.
     let shown = k.context(&id, &c.session, None).await;
     let mut now = k.store.load(&id).unwrap_or(c);
@@ -1509,8 +1602,9 @@ async fn get_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String>) 
     Json(now).into_response()
 }
 
-async fn delete_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String>) -> Response {
-    if !store::valid_id(&id) {
+async fn delete_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
+    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
+    if !store::valid_id(&id) || k.store.load(&id).is_some_and(|c| c.session != session) {
         return error(StatusCode::NOT_FOUND, "no such conversation");
     }
     // Anything still running for it is stopped first; a late result cannot recreate it.
@@ -1528,20 +1622,38 @@ async fn delete_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String
 /// The browser as it stands, for the desktop. Opening and closing go through ordinary turns, not through here.
 impl Kernel {
     /// What is in front: the isolated application if it was opened last, otherwise the browser.
-    fn surface(&self) -> Option<Arc<web::Web>> {
-        self.desk.clone().filter(|_| self.desk_front.load(Ordering::SeqCst)).or_else(|| self.web.clone())
+    fn surface(&self, session: &str) -> Option<Arc<web::Web>> {
+        self.desk.clone().filter(|d| self.desk_front.load(Ordering::SeqCst) && !d.held_by_other(session)).or_else(|| self.web.clone())
+    }
+
+    /// Only the session that has the isolated application may say whether it is in front.
+    fn set_front(&self, session: &str, desk: bool) {
+        if !self.desk.as_ref().is_some_and(|d| d.held_by_other(session)) {
+            self.desk_front.store(desk, Ordering::SeqCst);
+        }
+    }
+
+    /// The session a request is made for, proved where proof is needed.
+    pub(super) fn caller(&self, q: Option<String>, headers: &HeaderMap) -> Result<String, Response> {
+        let Some(session) = session_of(q) else { return Err(error(StatusCode::BAD_REQUEST, "not a session id")) };
+        if !self.sessions.admits_headers(&session, headers) {
+            return Err(error(StatusCode::FORBIDDEN, "that session needs its own key"));
+        }
+        Ok(session)
     }
 }
 
-async fn get_web(State(k): State<Arc<Kernel>>) -> Response {
-    let Some(web) = k.surface() else { return Json(json!({"enabled": false})).into_response() };
-    let open = web.is_open().await;
-    Json(json!({"enabled": true, "open": open, "page": web.last()})).into_response()
+async fn get_web(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
+    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
+    let Some(web) = k.surface(&session) else { return Json(json!({"enabled": false})).into_response() };
+    let open = web.is_open(&session).await;
+    Json(json!({"enabled": true, "open": open, "page": web.last(&session)})).into_response()
 }
 
-async fn get_view(State(k): State<Arc<Kernel>>) -> Response {
-    let Some(web) = k.surface() else { return Json(json!({"enabled": false})).into_response() };
-    let view = web.view().map(|v| visual::published(&v, &web.session_dir(&v.browser_session)));
+async fn get_view(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery, headers: HeaderMap) -> Response {
+    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
+    let Some(web) = k.surface(&session) else { return Json(json!({"enabled": false})).into_response() };
+    let view = web.view(&session).map(|v| visual::published(&v, &web.session_dir(&v.browser_session)));
     Json(json!({"enabled": web.vision().is_some(), "view": view})).into_response()
 }
 
@@ -1555,12 +1667,15 @@ async fn get_tools(State(k): State<Arc<Kernel>>) -> Response {
 pub fn router(kernel: Arc<Kernel>) -> Router {
     Router::new()
         .route("/v1/kernel/turns", post(post_turn))
+        .route("/v1/kernel/sessions", post(new_session))
         .route("/v1/kernel/cancel", post(post_cancel))
         .route("/v1/kernel/conversations", get(list_conversations).post(new_conversation))
         .route("/v1/kernel/conversations/{id}/select", post(select_conversation))
         .route("/v1/kernel/conversations/{id}", get(get_conversation).delete(delete_conversation))
         .route("/v1/kernel/web", get(get_web))
         .route("/v1/kernel/view", get(get_view))
+        .route("/v1/kernel/memory", get(memory_turn::get_memory))
+        .route("/v1/kernel/memory/{verb}/{id}", post(memory_turn::act_memory))
         .route("/v1/kernel/workspace", get(workspace_turn::status))
         .route("/v1/kernel/workspace/revoke", post(workspace_turn::revoke))
         .route("/v1/kernel/workspace/close", post(workspace_turn::close_app))

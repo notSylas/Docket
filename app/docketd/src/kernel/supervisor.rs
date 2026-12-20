@@ -71,6 +71,7 @@ impl Kernel {
     }
 
     async fn tick(self: &Arc<Self>) {
+        self.run_due();
         let now = now_ms();
         for t in self.work.all().into_iter().filter(Task::open) {
             match t.state {
@@ -184,7 +185,7 @@ impl Kernel {
             let (session, conv) = (t.session.clone(), t.conversation());
             let mut turn = Turn { id: turn_id.clone(), request_id: format!("{}-{}", t.steps[i].id, turn_id), original: t.goal.clone(), normalized: t.goal.clone(), channel: "task".into(),
                 status: Status::Running, proposal: None, relation: String::new(), refers_to: vec![], path: "workflow".into(), action: None, answer: String::new(), grounding: "none".into(),
-                citations: vec![], notes: vec![], unpublished: false, revoked: false, at_ms: now_ms(), source_account: None, heard: None, clarification: None, settles: None };
+                citations: vec![], notes: vec![], unpublished: false, revoked: false, at_ms: now_ms(), source_account: None, heard: None, clarification: None, settles: None, memories: vec![] };
             if self.store.update(&conv, &session, |c| c.turns.push(turn.clone())).is_err() {
                 self.finish_task(id, State::Failed, "I couldn't record the step, so I didn't run it.");
                 return;
@@ -530,18 +531,14 @@ fn error(status: StatusCode, message: &str) -> Response {
     (status, Json(json!({"error": {"code": "work", "message": message}}))).into_response()
 }
 
-fn session_of(q: Option<String>) -> Option<String> {
-    let s = q.as_deref().and_then(|q| q.split('&').find_map(|p| p.strip_prefix("session_id="))).unwrap_or("local").to_string();
-    store::valid_id(&s).then_some(s)
-}
 
 /// A task is visible to the session that owns it and to nobody else.
 async fn mine(k: &Arc<Kernel>, id: &str, session: &str) -> Option<Task> {
     k.work.get(id).filter(|t| t.session == session)
 }
 
-pub async fn list(Server(k): Server<Arc<Kernel>>, RawQuery(q): RawQuery) -> Response {
-    let Some(session) = session_of(q) else { return error(StatusCode::BAD_REQUEST, "not a session id") };
+pub async fn list(Server(k): Server<Arc<Kernel>>, RawQuery(q): RawQuery, headers: axum::http::HeaderMap) -> Response {
+    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
     let mut out = vec![];
     for t in k.work.all().into_iter().filter(|t| t.session == session) {
         let t = k.task_as_usable(t).await;
@@ -560,6 +557,7 @@ pub struct NewTask {
     pub goal: String,
     pub request_id: Option<String>,
     pub session_id: Option<String>,
+    pub session_key: Option<String>,
 }
 
 pub async fn create(Server(k): Server<Arc<Kernel>>, Json(req): Json<NewTask>) -> Response {
@@ -569,6 +567,9 @@ pub async fn create(Server(k): Server<Arc<Kernel>>, Json(req): Json<NewTask>) ->
         || req.params.keys().any(|k| k.starts_with("chosen_")) {
         return error(StatusCode::BAD_REQUEST, "not a task request");
     }
+    if !k.sessions.admits(&session, req.session_key.as_deref()) {
+        return error(StatusCode::FORBIDDEN, "that session needs its own key");
+    }
     let origin = k.store.current(&session).unwrap_or_default();
     match k.new_task(&session, &origin, &req.template, req.params, &req.goal, &key) {
         Ok((t, fresh)) => Json(json!({"task": k.task_view(&t), "duplicate": !fresh})).into_response(),
@@ -576,15 +577,15 @@ pub async fn create(Server(k): Server<Arc<Kernel>>, Json(req): Json<NewTask>) ->
     }
 }
 
-pub async fn one(Server(k): Server<Arc<Kernel>>, Path(id): Path<String>, RawQuery(q): RawQuery) -> Response {
-    let Some(session) = session_of(q) else { return error(StatusCode::BAD_REQUEST, "not a session id") };
+pub async fn one(Server(k): Server<Arc<Kernel>>, Path(id): Path<String>, RawQuery(q): RawQuery, headers: axum::http::HeaderMap) -> Response {
+    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
     let Some(t) = mine(&k, &id, &session).await else { return error(StatusCode::NOT_FOUND, "no such task") };
     let t = k.task_as_usable(t).await;
     Json(k.task_view(&t)).into_response()
 }
 
-pub async fn act(Server(k): Server<Arc<Kernel>>, Path((id, verb)): Path<(String, String)>, RawQuery(q): RawQuery) -> Response {
-    let Some(session) = session_of(q) else { return error(StatusCode::BAD_REQUEST, "not a session id") };
+pub async fn act(Server(k): Server<Arc<Kernel>>, Path((id, verb)): Path<(String, String)>, RawQuery(q): RawQuery, headers: axum::http::HeaderMap) -> Response {
+    let session = match k.caller(q, &headers) { Ok(s) => s, Err(r) => return r };
     if mine(&k, &id, &session).await.is_none() {
         return error(StatusCode::NOT_FOUND, "no such task");
     }
