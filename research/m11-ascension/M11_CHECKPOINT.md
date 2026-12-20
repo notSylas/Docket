@@ -9,8 +9,9 @@ merged. No attribution lines.
 |---|---|
 | `0a9579834e813b0227bd1271e8c014efceef6077` | frozen candidate as evaluated: source, tests, launchers, frozen cases |
 | `de2b650de34a095c9700415e8a60c0cd021b7aef` | consent correction, made after the evaluation |
+| `8bbe5fbc2559cbba75563dd42a3a9b2e87243dd9` | evaluation records, screenshots, documents |
 
-Records and documents follow in a third commit, whose hash is added here by a fourth.
+A fourth commit adds the third hash to this file.
 
 Audit before committing: the only secret-like match is made-up input to a secret-detection test; no personal address or
 home path in committed records; the only binaries are six screenshots of synthetic data. Environment and model links,
