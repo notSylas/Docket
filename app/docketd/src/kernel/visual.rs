@@ -454,7 +454,7 @@ impl Run<'_> {
     }
 }
 
-/// `GET /v1/kernel/view`: the last look and its picture, to the session that may see the conversation it was taken in.
+/// `GET /v1/kernel/view`: the last look and its picture. Like `/v1/kernel/web`, it is guarded by the local socket only.
 pub(super) fn published(view: &View, dir: &Path) -> Value {
     use base64::Engine as _;
     let picture = std::fs::read(dir.join(&view.image)).ok().filter(|b| b.len() <= PICTURE_LIMIT && super::fsafe::sha256(b) == view.sha256);
