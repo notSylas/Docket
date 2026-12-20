@@ -1,0 +1,171 @@
+{
+ "files": {
+  "data/seed-vault-record.md": "# Seed Vault Audit\nStage: Sorting\nDeadline: 3 February 2028\nLead:\nBay: C-14\n## Figures\nBarley: 31\nMillet: 88\nSorghum: 54\n## Notes\nDrawer 9 sticks.\n",
+  "data/tide-gauge-record.md": "# Tide Gauge Replacement\nStatus: Waiting for divers\nDeadline:\nLead: Oona Varga\nHarbour: South mole\n## Figures\nSpring: 12\nAutumn: 7\n## Notes\nThe old cable is live until the breaker on post 3 is pulled.\n"
+ },
+ "urls": {
+  "vault": "app://records/seed-vault-record.md",
+  "gauge": "app://records/tide-gauge-record.md"
+ },
+ "scored_requests": 9,
+ "pass_at": 8,
+ "sessions": {
+  "A": {
+   "worst_generations": 7,
+   "steps": [
+    {
+     "id": "A1",
+     "scored": false,
+     "kind": "open",
+     "say": "open the seed vault record in the record viewer",
+     "app": "viewer:vault",
+     "want": [
+      "sorting"
+     ]
+    },
+    {
+     "id": "A2",
+     "scored": true,
+     "kind": "current record",
+     "say": "Which bay does the thing on display say it sits in?",
+     "app": "viewer:vault",
+     "want": [
+      "c-14|c 14"
+     ]
+    },
+    {
+     "id": "A4",
+     "scored": false,
+     "kind": "press",
+     "say": "press Check record",
+     "app": "viewer:vault",
+     "want": [
+      "e-17"
+     ]
+    },
+    {
+     "id": "A5",
+     "scored": true,
+     "kind": "change",
+     "say": "What did pressing that just change?",
+     "app": "viewer:vault",
+     "want": [
+      "e-17|record check|lead"
+     ]
+    },
+    {
+     "id": "A5b",
+     "scored": false,
+     "kind": "press",
+     "say": "press Close",
+     "app": "viewer:vault"
+    },
+    {
+     "id": "A6",
+     "scored": true,
+     "kind": "switch to browser",
+     "say": "Let's hop over to the web browser now.",
+     "app": "browser",
+     "want": [
+      "browser|dashboard"
+     ]
+    },
+    {
+     "id": "A7",
+     "scored": false,
+     "kind": "return",
+     "say": "show the seed vault record in the viewer",
+     "app": "viewer:vault",
+     "want": [
+      "sorting"
+     ]
+    },
+    {
+     "id": "A8",
+     "scored": true,
+     "kind": "contextual",
+     "say": "Is anybody listed as running it?",
+     "app": "viewer:vault",
+     "want": [
+      "no one|nobody|not |none|empty|blank|missing|isn't|\u2014"
+     ]
+    }
+   ]
+  },
+  "B": {
+   "worst_generations": 9,
+   "steps": [
+    {
+     "id": "B1",
+     "scored": false,
+     "kind": "open",
+     "say": "open the tide gauge record in the record viewer",
+     "app": "viewer:gauge",
+     "want": [
+      "waiting for divers"
+     ]
+    },
+    {
+     "id": "B2",
+     "scored": true,
+     "kind": "current record (portal-lookup trap)",
+     "say": "Where has the tide gauge replacement got to?",
+     "app": "viewer:gauge",
+     "want": [
+      "diver"
+     ]
+    },
+    {
+     "id": "B3",
+     "scored": true,
+     "kind": "unrelated general",
+     "say": "Unrelated: how many days are there in a leap year?",
+     "app": "viewer:gauge",
+     "want": [
+      "366"
+     ]
+    },
+    {
+     "id": "B4",
+     "scored": false,
+     "kind": "press",
+     "say": "press Show notes",
+     "app": "viewer:gauge",
+     "want": [
+      "breaker|cable"
+     ]
+    },
+    {
+     "id": "B5",
+     "scored": true,
+     "kind": "contextual follow-up",
+     "say": "Going by that, what should someone be careful about?",
+     "app": "viewer:gauge",
+     "want": [
+      "live|cable|breaker"
+     ]
+    },
+    {
+     "id": "B6",
+     "scored": true,
+     "kind": "switch to browser",
+     "say": "Take me to the browser for a moment.",
+     "app": "browser",
+     "want": [
+      "browser|dashboard"
+     ]
+    },
+    {
+     "id": "B7",
+     "scored": true,
+     "kind": "return, unfamiliar wording",
+     "say": "Right, back to the gauge record please.",
+     "app": "viewer:gauge",
+     "want": [
+      "gauge|divers"
+     ]
+    }
+   ]
+  }
+ }
+}

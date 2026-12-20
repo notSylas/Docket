@@ -1,0 +1,282 @@
+{
+ "requests_received": [],
+ "tasks": [
+  {
+   "action": null,
+   "active_ms": 2305,
+   "can": {
+    "cancel": false,
+    "pause": false,
+    "resume": false
+   },
+   "created_ms": 1797759818900,
+   "error": "",
+   "evidence": [],
+   "generations": 1,
+   "goal": "compare what's on screen with the report in my files",
+   "id": "w-18f2ed03d610d798-9",
+   "number": 1,
+   "question": null,
+   "result": "# Cobalt: discrepancy check\n\n2 possible differences: sign-off, budget.\n\n## Differences\n\nSign-off:\n- Open \u2014 application on screen (Cobalt): \u201cSign-off: Open\u201d\n- received from the operations team \u2014 file reports/Cobalt-closeout.md: \u201cSign-off received from the operations team.\u201d\n\nBudget:\n- 6,000 \u2014 application on screen (Cobalt): \u201cBudget: 6,000\u201d\n- 6,750 \u2014 file data/cobalt-notes.md: \u201cBudget: 6,750\u201d\n\n## Agreed\n\n- Status: Complete\n- Lead: Mira Holt\n\n## Sources checked\n\n- application on screen (Cobalt)\n- file data/cobalt-notes.md\n- file reports/Cobalt-closeout.md\n\nOnly statements quoted word for word from a source are compared. Read the quotations before acting.\n\nOnly the screen states: Deadline.",
+   "state": "completed",
+   "status": "finished",
+   "steps": [
+    {
+     "ended_ms": 1797759818917,
+     "executions": [
+      "a-18f2ed03d610d798-12"
+     ],
+     "id": "s1",
+     "name": "screen",
+     "note": "On screen: Cobalt.",
+     "started_ms": 1797759818903,
+     "state": "done",
+     "title": "Read the open application"
+    },
+    {
+     "ended_ms": 1797759818920,
+     "executions": [
+      "a-18f2ed03d610d798-14"
+     ],
+     "id": "s2",
+     "name": "files",
+     "note": "Read data/cobalt-notes.md, reports/Cobalt-closeout.md.",
+     "started_ms": 1797759818918,
+     "state": "done",
+     "title": "Read the matching workspace file"
+    },
+    {
+     "ended_ms": 1797759821213,
+     "executions": [],
+     "id": "s3",
+     "name": "compare",
+     "note": "2 possible differences: sign-off, budget.\nOnly the screen states: Deadline.",
+     "started_ms": 1797759818921,
+     "state": "done",
+     "title": "Compare what they say"
+    },
+    {
+     "ended_ms": 1797759821215,
+     "executions": [],
+     "id": "s4",
+     "name": "propose",
+     "note": "No file was asked for.",
+     "started_ms": 1797759821214,
+     "state": "skipped",
+     "title": "Prepare the summary file"
+    },
+    {
+     "ended_ms": 1797759821217,
+     "executions": [],
+     "id": "s5",
+     "name": "verify",
+     "note": "Nothing was changed, so there is nothing to check.",
+     "started_ms": 1797759821216,
+     "state": "done",
+     "title": "Check the written file"
+    }
+   ],
+   "template": "screen_check",
+   "title": "Screen comparison: Cobalt",
+   "updated_ms": 1797759821218
+  }
+ ],
+ "rows": [
+  {
+   "case": "open",
+   "said": "open the browser",
+   "goal": "open_browser",
+   "status": "answered",
+   "answer": "I opened the browser. The page is \u201cDashboard\u201d (Dashboard - Northwind Studio portal).\nIt says:\n> 6 projects, 1 needing attention.\n> Browse all projects\n> Visits chart Control board Export Site request Bulletin\nYou can open or use: Browse all projects, Visits chart, Control board, Export, Site request, Bulletin.",
+   "s": 2.49,
+   "generations": 1,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "project",
+   "said": "show me the Cobalt project",
+   "goal": "open_page",
+   "status": "answered",
+   "answer": "The page is \u201cCobalt\u201d (Cobalt - Northwind Studio portal).\n- Status: Complete\n- Deadline: 11 January 2027\n- Lead: Mira Holt\n- Budget: 6,000\n- Sign-off: Open\n- Record version: 1\n- Change references: none\nYou can open or use: Overview, Team, Activity, Open in new tab, Show notes.",
+   "s": 2.6,
+   "generations": 1,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "compare",
+   "said": "compare what's on screen with the report in my files",
+   "goal": null,
+   "status": "answered",
+   "answer": "I've started task 1: Screen comparison: Cobalt. No file will be written. You can keep talking.",
+   "s": 0.0,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "status",
+   "said": "what tasks are running?",
+   "goal": null,
+   "status": "answered",
+   "answer": "Nothing is in progress. The last was task 1, Screen comparison: Cobalt: finished.",
+   "s": 0.0,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  }
+ ],
+ "passed": 4,
+ "of": 4,
+ "used": {
+  "fixes": 10,
+  "native": 13,
+  "forms": 15,
+  "frozen": 0,
+  "contingency": 3
+ },
+ "memory": {
+  "before": {
+   "seconds": 21.8,
+   "available_mb_min": 20483,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15847,
+   "gtt_mb_max": 65,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 5000,
+   "peak": {
+    "desktop-app": {
+     "rss_mb": 82,
+     "pss_mb": 80,
+     "swap_mb": 0
+    },
+    "docketd": {
+     "rss_mb": 909,
+     "pss_mb": 882,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 15305,
+     "pss_mb": 15299,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 148,
+     "pss_mb": 137,
+     "swap_mb": 0
+    }
+   }
+  },
+  "turns": {
+   "seconds": 8.3,
+   "available_mb_min": 21788,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15813,
+   "gtt_mb_max": 63,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 55,
+   "peak": {
+    "browser-adapter": {
+     "rss_mb": 34,
+     "pss_mb": 23,
+     "swap_mb": 0
+    },
+    "docketd": {
+     "rss_mb": 10,
+     "pss_mb": 8,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 15391,
+     "pss_mb": 15385,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 148,
+     "pss_mb": 137,
+     "swap_mb": 0
+    }
+   }
+  },
+  "closing": {
+   "seconds": 0.4,
+   "available_mb_min": 21908,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15813,
+   "gtt_mb_max": 61,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 0,
+   "peak": {
+    "browser-adapter": {
+     "rss_mb": 34,
+     "pss_mb": 23,
+     "swap_mb": 0
+    },
+    "docketd": {
+     "rss_mb": 10,
+     "pss_mb": 8,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 15269,
+     "pss_mb": 15263,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 148,
+     "pss_mb": 136,
+     "swap_mb": 0
+    }
+   }
+  },
+  "stopped": {
+   "seconds": 0.2,
+   "available_mb_min": 22211,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15813,
+   "gtt_mb_max": 61,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 0,
+   "peak": {
+    "llama-server": {
+     "rss_mb": 15269,
+     "pss_mb": 15263,
+     "swap_mb": 0
+    }
+   }
+  }
+ }
+}

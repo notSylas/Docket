@@ -1,0 +1,402 @@
+{
+ "requests_received": [
+  {
+   "reference": "act-18f2eceef64f1280-23",
+   "fields": {
+    "Requester": "Sam Lee",
+    "Location": "Dock 7",
+    "Needed by": "4 March 2027",
+    "Note": ""
+   }
+  }
+ ],
+ "tasks": [
+  {
+   "action": null,
+   "active_ms": 12,
+   "can": {
+    "cancel": true,
+    "pause": true,
+    "resume": false
+   },
+   "created_ms": 1797759742995,
+   "error": "",
+   "evidence": [],
+   "generations": 0,
+   "goal": "compare what's on screen with the report in my files",
+   "id": "w-18f2eceef64f1280-30",
+   "number": 1,
+   "question": null,
+   "result": "",
+   "state": "running",
+   "status": "running",
+   "steps": [
+    {
+     "ended_ms": 1797759743010,
+     "executions": [
+      "a-18f2eceef64f1280-33"
+     ],
+     "id": "s1",
+     "name": "screen",
+     "note": "On screen: Cobalt.",
+     "started_ms": 1797759742997,
+     "state": "done",
+     "title": "Read the open application"
+    },
+    {
+     "ended_ms": 1797759743013,
+     "executions": [
+      "a-18f2eceef64f1280-35"
+     ],
+     "id": "s2",
+     "name": "files",
+     "note": "Read data/cobalt-notes.md, reports/Cobalt-closeout.md.",
+     "started_ms": 1797759743011,
+     "state": "done",
+     "title": "Read the matching workspace file"
+    },
+    {
+     "ended_ms": 0,
+     "executions": [],
+     "id": "s3",
+     "name": "compare",
+     "note": "",
+     "started_ms": 1797759743014,
+     "state": "running",
+     "title": "Compare what they say"
+    },
+    {
+     "ended_ms": 0,
+     "executions": [],
+     "id": "s4",
+     "name": "propose",
+     "note": "",
+     "started_ms": 0,
+     "state": "pending",
+     "title": "Prepare the summary file"
+    },
+    {
+     "ended_ms": 0,
+     "executions": [],
+     "id": "s5",
+     "name": "verify",
+     "note": "",
+     "started_ms": 0,
+     "state": "pending",
+     "title": "Check the written file"
+    }
+   ],
+   "template": "screen_check",
+   "title": "Screen comparison: Cobalt",
+   "updated_ms": 1797759743014
+  }
+ ],
+ "rows": [
+  {
+   "case": "open",
+   "said": "Open the browser.",
+   "goal": "open_browser",
+   "status": "answered",
+   "answer": "I opened the browser. The page is \u201cDashboard\u201d (Dashboard - Northwind Studio portal).\nIt says:\n> 6 projects, 1 needing attention.\n> Browse all projects\n> Visits chart Control board Export Site request Bulletin\nYou can open or use: Browse all projects, Visits chart, Control board, Export, Site request, Bulletin.",
+   "s": 2.08,
+   "generations": 1,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "goto_form",
+   "said": "open the site request",
+   "goal": null,
+   "status": "answered",
+   "answer": "I opened \u201cSite request\u201d. The page is \u201cSite request\u201d (Site request - Northwind Studio portal).\n- Received requests: none",
+   "s": 0.55,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "missing",
+   "said": "Is there anything I still have to fill in?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "From the picture (my reading, not checked): Yes, you still need to fill in two required fields: **Location** and **Needed by**, both marked with an asterisk (*). The \"Note\" and \"Reference\" fields are optional, so you can leave those blank if you don't need them.",
+   "s": 4.48,
+   "generations": 2,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "fill",
+   "said": "fill in the form from the visit notes",
+   "goal": null,
+   "status": "answered",
+   "answer": "Typed from data/visit-notes.md:\n- Location: Dock 2\n- Needed by: 4 March 2027\nNothing has been submitted.\nStill empty: Note.",
+   "s": 0.03,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "what_changed",
+   "said": "What changed on that form?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "Compared after you typed \u201c4 March 2027\u201d into \u201cNeeded by\u201d:\n- Needed by: empty is now \u201c4 March 2027\u201d.",
+   "s": 4.23,
+   "generations": 1,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": false
+  },
+  {
+   "case": "submit",
+   "said": "Please send that request off.",
+   "goal": "submit_form",
+   "status": "answered",
+   "answer": "I've prepared this. Nothing has been changed yet.\nOperation: Submit the site request form (synthetic portal)\nApplication: Project portal (test fixture)\nForm: Site request\nRequester: Sam Lee\nLocation: Dock 2\nNeeded by: 4 March 2027\nNote: (left empty)\nRead from: page reading 6 of the open form\nEffect: The form is submitted. It cannot be withdrawn.\nIt is waiting for your approval in the desktop Actions panel.",
+   "s": 1.15,
+   "generations": 1,
+   "effects": {
+    "waiting": 1,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "correct",
+   "said": "change the location to Dock 7",
+   "goal": null,
+   "status": "answered",
+   "answer": "Location is now \u201cDock 7\u201d (it was \u201cDock 2\u201d). Nothing has been submitted.\nThe request that was waiting for approval is replaced.\nI've prepared this. Nothing has been changed yet.\nOperation: Submit the site request form (synthetic portal)\nApplication: Project portal (test fixture)\nForm: Site request\nRequester: Sam Lee\nLocation: Dock 7\nNeeded by: 4 March 2027\nNote: (left empty)\nRead from: page reading 7 of the open form\nEffect: The form is submitted. It cannot be withdrawn.\nIt is waiting for your approval in the desktop Actions panel.",
+   "s": 0.02,
+   "generations": 0,
+   "effects": {
+    "waiting": 1,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "approve",
+   "said": null,
+   "goal": null,
+   "status": "approved",
+   "answer": "[[\"portal.submit_request\", \"invalidated\", \"I did not carry out the form submission: a newer version of it was prepared. Nothing was changed by it.\"], [\"portal.submit_request\", \"succeeded\", \"The form was submitted in the test portal and confirmed.\"]]",
+   "s": 0,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 1,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "project",
+   "said": "show me the Cobalt project",
+   "goal": "open_page",
+   "status": "answered",
+   "answer": "The page is \u201cCobalt\u201d (Cobalt - Northwind Studio portal).\n- Status: Complete\n- Deadline: 11 January 2027\n- Lead: Mira Holt\n- Budget: 6,000\n- Sign-off: Open\n- Record version: 1\n- Change references: none\nYou can open or use: Overview, Team, Activity, Open in new tab, Show notes.",
+   "s": 2.15,
+   "generations": 1,
+   "effects": {
+    "waiting": 0,
+    "executed": 1,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "compare",
+   "said": "compare what's on screen with the report in my files",
+   "goal": null,
+   "status": "answered",
+   "answer": "I've started task 1: Screen comparison: Cobalt. No file will be written. You can keep talking.",
+   "s": 0.0,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 1,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "status",
+   "said": "what tasks are running?",
+   "goal": null,
+   "status": "answered",
+   "answer": "I have 1 unfinished task:\n- Task 1, Screen comparison: Cobalt: running.",
+   "s": 0.0,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 1,
+    "sent": 0
+   },
+   "script_ok": true
+  }
+ ],
+ "passed": 10,
+ "of": 11,
+ "used": {
+  "fixes": 10,
+  "native": 13,
+  "forms": 15,
+  "frozen": 0,
+  "contingency": 0
+ },
+ "memory": {
+  "before": {
+   "seconds": 21.6,
+   "available_mb_min": 20112,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15840,
+   "gtt_mb_max": 65,
+   "swapped_in_pages": 1,
+   "swapped_out_pages": 0,
+   "major_faults": 1785,
+   "peak": {
+    "desktop-app": {
+     "rss_mb": 82,
+     "pss_mb": 80,
+     "swap_mb": 0
+    },
+    "docketd": {
+     "rss_mb": 909,
+     "pss_mb": 883,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 15467,
+     "pss_mb": 15461,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 148,
+     "pss_mb": 137,
+     "swap_mb": 0
+    }
+   }
+  },
+  "turns": {
+   "seconds": 20.1,
+   "available_mb_min": 21350,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15809,
+   "gtt_mb_max": 63,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 29,
+   "peak": {
+    "browser-adapter": {
+     "rss_mb": 36,
+     "pss_mb": 25,
+     "swap_mb": 0
+    },
+    "docketd": {
+     "rss_mb": 11,
+     "pss_mb": 8,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 15482,
+     "pss_mb": 15476,
+     "swap_mb": 0
+    },
+    "ocr": {
+     "rss_mb": 746,
+     "pss_mb": 730,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 148,
+     "pss_mb": 137,
+     "swap_mb": 0
+    }
+   }
+  },
+  "closing": {
+   "seconds": 0.4,
+   "available_mb_min": 21898,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15805,
+   "gtt_mb_max": 61,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 4,
+   "peak": {
+    "browser-adapter": {
+     "rss_mb": 36,
+     "pss_mb": 25,
+     "swap_mb": 0
+    },
+    "docketd": {
+     "rss_mb": 11,
+     "pss_mb": 8,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 15293,
+     "pss_mb": 15287,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 149,
+     "pss_mb": 137,
+     "swap_mb": 0
+    }
+   }
+  },
+  "stopped": {
+   "seconds": 0.2,
+   "available_mb_min": 22162,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15809,
+   "gtt_mb_max": 63,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 0,
+   "peak": {
+    "llama-server": {
+     "rss_mb": 15305,
+     "pss_mb": 15299,
+     "swap_mb": 0
+    }
+   }
+  }
+ }
+}

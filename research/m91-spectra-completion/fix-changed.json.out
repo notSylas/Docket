@@ -1,0 +1,227 @@
+{
+ "requests_received": [],
+ "tasks": [],
+ "rows": [
+  {
+   "case": "open",
+   "said": "open the pump record in the record viewer",
+   "goal": null,
+   "status": "answered",
+   "answer": "I opened data/pump-record.md in the record viewer, on its own display.\nIt shows:\n> Pump Station 4\n> Status: Commissioning\n> Deadline: \u2014\n> Lead: Nadia Rahman\n> Site: North quay\nI can press: Show history, Check record, Show notes.",
+   "s": 0.43,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "press",
+   "said": "press Check record",
+   "goal": null,
+   "status": "answered",
+   "answer": "I pressed \u201cCheck record\u201d.\nNow shown:\n> Record check failed\n> E-17: Deadline missing from this record.",
+   "s": 0.18,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "why",
+   "said": "Why is it complaining?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "From the picture (my reading, not checked): The application is complaining because the record check failed with error E-17, which states that the deadline is missing from this record. The Deadline field at the top of the form shows an em dash (\u2014), indicating no value has been entered. The Comment field also has no actual value entered, only a grey placeholder hint reading \"not saved anywhere.\"",
+   "s": 5.11,
+   "generations": 2,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "changed",
+   "said": "What changed?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "Compared after you opened or pressed \u201cCheck record\u201d:\n- Now shown: \u201cRecord check failed\u201d, \u201cE-17: Deadline missing from this record.\u201d.\nNothing visible has changed since I last looked.",
+   "s": 3.52,
+   "generations": 1,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "close",
+   "said": "close the record viewer",
+   "goal": null,
+   "status": "answered",
+   "answer": "I closed the record viewer.",
+   "s": 0.0,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  }
+ ],
+ "passed": 5,
+ "of": 5,
+ "used": {
+  "fixes": 3,
+  "native": 13,
+  "forms": 0,
+  "frozen": 0,
+  "contingency": 0
+ },
+ "memory": {
+  "before": {
+   "seconds": 22.2,
+   "available_mb_min": 20460,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15787,
+   "gtt_mb_max": 65,
+   "swapped_in_pages": 1,
+   "swapped_out_pages": 0,
+   "major_faults": 9923,
+   "peak": {
+    "desktop-app": {
+     "rss_mb": 82,
+     "pss_mb": 80,
+     "swap_mb": 0
+    },
+    "docketd": {
+     "rss_mb": 908,
+     "pss_mb": 806,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 15401,
+     "pss_mb": 15395,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 147,
+     "pss_mb": 136,
+     "swap_mb": 0
+    }
+   }
+  },
+  "turns": {
+   "seconds": 10.8,
+   "available_mb_min": 21705,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15754,
+   "gtt_mb_max": 63,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 96,
+   "peak": {
+    "docketd": {
+     "rss_mb": 10,
+     "pss_mb": 8,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 15262,
+     "pss_mb": 15256,
+     "swap_mb": 0
+    },
+    "ocr": {
+     "rss_mb": 536,
+     "pss_mb": 519,
+     "swap_mb": 0
+    },
+    "viewer": {
+     "rss_mb": 48,
+     "pss_mb": 31,
+     "swap_mb": 0
+    },
+    "viewer-adapter": {
+     "rss_mb": 38,
+     "pss_mb": 21,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 148,
+     "pss_mb": 137,
+     "swap_mb": 0
+    },
+    "xvfb": {
+     "rss_mb": 18,
+     "pss_mb": 11,
+     "swap_mb": 0
+    }
+   }
+  },
+  "closing": {
+   "seconds": 0.4,
+   "available_mb_min": 22091,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15750,
+   "gtt_mb_max": 61,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 2,
+   "peak": {
+    "docketd": {
+     "rss_mb": 10,
+     "pss_mb": 8,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 15262,
+     "pss_mb": 15256,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 148,
+     "pss_mb": 137,
+     "swap_mb": 0
+    }
+   }
+  },
+  "stopped": {
+   "seconds": 0.2,
+   "available_mb_min": 22216,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15750,
+   "gtt_mb_max": 61,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 0,
+   "peak": {
+    "llama-server": {
+     "rss_mb": 15262,
+     "pss_mb": 15256,
+     "swap_mb": 0
+    }
+   }
+  }
+ }
+}

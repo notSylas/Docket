@@ -1,0 +1,82 @@
+{
+ "display": "private Xvfb, not the desktop",
+ "human": false,
+ "generations": 0,
+ "checks": [
+  {
+   "check": "a preview is waiting",
+   "passed": true,
+   "detail": "I've prepared this. Nothing has been changed yet.\nOperation: Submit the site request form (synthetic portal)\nApplication: Project portal (test fixture)\nForm: Site request\nRequester: Sam Lee\nLocation: Dock 2\nNeeded by: 4 March 2027\nNote: (left empty)\nRead from: page reading 4 of the open form\nEffect: The form is submitted. It cannot be withdrawn.\nIt is waiting for your approval in the desktop Actio"
+  },
+  {
+   "check": "the local socket cannot approve: only the window can",
+   "passed": true,
+   "detail": "403 {'action': None, 'error': {'message': 'approval is only possible in the Docket window that the service opened'}}"
+  },
+  {
+   "check": "the service opened its approval window on the private display",
+   "passed": true,
+   "detail": "{'available': True, 'open': True}"
+  },
+  {
+   "check": "the window names the form and the application",
+   "passed": true,
+   "detail": "Docket | Assistant / Current conversation | Conversation: open the browser (switch) | Voice: off | Mail: simulated | Browser: onen | Worksnace | Actions: 1 waitina | Evnariment | Commands | Ctrl K | Actions | X | Docket Library response | Assistant | Simulated applications only: nothing here sends real mail or touches a real site. | lil\\ | Library | I've prepared this. Nothing has been chan | Wait"
+  },
+  {
+   "check": "the window shows every field",
+   "passed": true,
+   "detail": "Docket | Assistant / Current conversation | Conversation: open the browser (switch) | Voice: off | Mail: simulated | Browser: onen | Worksnace | Actions: 1 waitina | Evnariment | Commands | Ctrl K | Actions | X | Docket Library response | Assistant | Simulated applications only: nothing here sends real mail or touches a real site. | lil\\ | Library | I've prepared this. Nothing has been chan | Wait"
+  },
+  {
+   "check": "one Approve and one Reject",
+   "passed": true,
+   "detail": "Docket | Assistant / Current conversation | Conversation: open the browser (switch) | Voice: off | Mail: simulated | Browser: onen | Worksnace | Actions: 1 waitina | Evnariment | Commands | Ctrl K | Actions | X | Docket Library response | Assistant | Simulated applications only: nothing here sends real mail or touches a real site. | lil\\ | Library | I've prepared this. Nothing has been chan | Wait"
+  },
+  {
+   "check": "the corrected preview replaces the old one",
+   "passed": true,
+   "detail": "Assistant / Current conversation | Docket | Conversation: open the browser (switch) | Voice: off | Mail: simulated | Browser: onen | Worksnace | Actions: 1 waitina | Evnorimenti | Commands | Ctrl K | Actions | X |  Assistant | Location is now \u201cDock 7\" (it was \u201cDock 2\" | The request that was waiting for approval | Simis e  r r  s ss roe us  ste ie | lil\\ | Library | I've prepared this. Nothing has "
+  },
+  {
+   "check": "Reject in the window sends nothing",
+   "passed": true,
+   "detail": "[{'account': 'portal', 'attempts': 0, 'conversation': 'a1', 'created_ms': 1797760579577, 'digest': 'b1a931fd2e9669917f5e911cec845c81cd6c8b79cc31f432bdeb73c88c4fcad8', 'effect': 'external_irreversible', 'events': [{'t': 1797760579577, 'what': 'proposed'}, {'t': 1797760584497, 'what': 'replaced'}], 'e"
+  },
+  {
+   "check": "the window says it was not done",
+   "passed": true,
+   "detail": "Docket | Assistant / Current conversation | Conversation: open the browser (switch) | Voice: off | Mail: simulated | Browser: onen | Worksnace | Actions | Commands | Ctrl K | Actions | X |  Assistant | Location is now \u201cDock 7\" (it was \u201cDock 2\" | The request that was waiting for approval | Simulated applications only: nothing here sends real mail or touches a real site. | lil\\ | Library | I've prep"
+  },
+  {
+   "check": "Approve in the window sends exactly the previewed values once",
+   "passed": true,
+   "detail": "[{'reference': 'act-18f2edb5f8dabfd1-21', 'fields': {'Requester': 'Sam Lee', 'Location': 'Dock 7', 'Needed by': '4 March 2027', 'Note': ''}}]"
+  },
+  {
+   "check": "the outcome is verified and shown",
+   "passed": true,
+   "detail": "Docket | Assistant / Current conversation | Conversation: open the browser (switch) | Voice: off | Mail: simulated | Browser: onen | Worksnace | Actions | Commands | Ctrl K | Actions | X | \u53e3 | Docket Library response | Assistant | Simulated applications only: nothing here sends real mail or touches a real site. | lil\\ | Library | I've prepared this. Nothing has been chan | Done and verified \u00b7 Site"
+  },
+  {
+   "check": "pressing where Approve was does not send again",
+   "passed": true,
+   "detail": "[{'reference': 'act-18f2edb5f8dabfd1-21', 'fields': {'Requester': 'Sam Lee', 'Location': 'Dock 7', 'Needed by': '4 March 2027', 'Note': ''}}]"
+  },
+  {
+   "check": "a second preview is shown",
+   "passed": true,
+   "detail": "I've prepared this. Nothing has been changed yet.\nOperation: Submit the site request form (synthetic portal)\nApplication: Project portal (test fixture)\nForm: Site request\nRequester: Sam Lee\nLocation: Dock 2\nNeeded by: 4 March 2027\nNote: (left empty)\nRead from: page reading 16 of the open form\nEffect: The form is submitted. It cannot be withdrawn.\nIt is waiting for your approval in the desktop Acti"
+  },
+  {
+   "check": "an expired preview cannot be approved",
+   "passed": true,
+   "detail": "['invalidated', 'rejected', 'succeeded', 'expired']"
+  },
+  {
+   "check": "the window shows that it expired",
+   "passed": true,
+   "detail": "Docket | Assistant / Current conversation | Conversation: open the browser (switch) | Voice: off | Mail: simulated | Browser: onen | Worksnace | Actions | Commands | Ctrl K | Actions | X | \u53e3 | Docket Library response | Assistant | Simulated applications only: nothing here sends real mail or touches a real site. | lil\\ | Library | I've prepared this. Nothing has been chan | Expired \u00b7 Site request f"
+  }
+ ]
+}

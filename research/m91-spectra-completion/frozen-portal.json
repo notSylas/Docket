@@ -1,0 +1,14 @@
+{"desk": false,
+ "files": {"data/delivery-slip.md": "Location: North shed\nNeeded by: 19 September 2027\nDriver: nobody\n"},
+ "visual": {"chart": {"title": "Parcels scanned per hour", "bars": [["Eight", 40], ["Nine", 275], ["Ten", 130], ["Eleven", 205]]}},
+ "steps": [
+  {"id": "open", "say": "Bring up the browser for me.", "expect": ["open|browser"]},
+  {"id": "form", "say": "open the site request"},
+  {"id": "fill", "say": "fill in the form from the delivery slip", "expect": ["north shed", "19 september 2027"], "never": ["nobody"]},
+  {"id": "differs", "say": "What did that just change?", "expect": ["north shed", "19 september 2027"]},
+  {"id": "submit", "say": "Right, hand that one in.", "expect": ["north shed"], "allow": ["waiting"]},
+  {"id": "correct", "say": "set the location to South shed", "expect": ["south shed"], "allow": ["waiting"]},
+  {"id": "approve", "approve": true, "expect": ["succeeded"], "allow": ["executed"]},
+  {"id": "chart_go", "say": "open the visits chart", "allow": ["executed"]},
+  {"id": "busiest", "say": "Which hour got through the most parcels?", "expect": ["nine", "275"], "allow": ["executed"]}
+ ]}

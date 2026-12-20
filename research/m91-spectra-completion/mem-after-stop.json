@@ -1,0 +1,13 @@
+{
+ "t": 1797760372.79,
+ "available_mb": 23527,
+ "total_mb": 31189,
+ "swap_total_mb": 2047,
+ "swap_used_mb": 2047,
+ "pswpin": 247070,
+ "pswpout": 851295,
+ "pgmajfault": 594891,
+ "vram_mb": 3335,
+ "gtt_mb": 55,
+ "processes": {}
+}

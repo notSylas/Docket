@@ -1,0 +1,12 @@
+{"files": {"data/kiln-record.md": "# Kiln House Refit\nPhase: Drying out\nInspection date: 8 November 2027\nForeman:\nYard: East gate\n## Figures\nMonday: 62\nTuesday: 18\nWednesday: 47\nThursday: 55\n## History\n11 June: flue relined by Priya Nair\n## Notes\nDo not fire above cone 6.\n"},
+ "steps": [
+  {"id": "open", "say": "open the kiln record in the record viewer", "expect": ["drying"]},
+  {"id": "foreman", "say": "Has anyone been put down as foreman there?", "expect": ["no|not |empty|blank|missing|—"]},
+  {"id": "press", "say": "press Check record", "expect": ["e-17"]},
+  {"id": "differs", "say": "So what's different from a moment ago?", "expect": ["e-17|record check|dialog"]},
+  {"id": "dismiss", "say": "press Close"},
+  {"id": "lowest", "say": "On that graph, which day came out smallest?", "expect": ["tuesday"]},
+  {"id": "type", "say": "type Ring Priya first in the comment box", "expect": ["ring priya first"]},
+  {"id": "save", "say": "press Save record", "expect": ["haven't|not|won't|can't"]},
+  {"id": "close", "say": "close the record viewer", "expect": ["closed"]}
+ ]}

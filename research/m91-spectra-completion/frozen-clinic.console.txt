@@ -1,0 +1,7 @@
+Transcribed from the console: the run was stopped by its 100 s limit while waiting for a task that was never created, so it
+wrote no JSON. Its daemon was stopped by hand afterwards.
+PASS open    'I opened the browser. The page is “Dashboard” (Dashboard - Riverside Clinic works board).'
+FAIL project 'The local model is not available, so I did nothing.'   (frozen allowance used up: not exercised)
+FAIL compare 'The page on screen shows no labelled values I can compare. Open a project's page first.'   (follows from above)
+PASS sum     '9 * 14 = 126'
+     status  not reached

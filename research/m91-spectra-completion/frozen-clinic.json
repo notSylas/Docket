@@ -1,0 +1,9 @@
+{"desk": false, "site": "clinic",
+ "files": {"data/marigold-notes.md": "Project: Marigold Records Move\nState: Scheduled\nCoordinator: Peter Nwosu\nAllocation: 8,400\n", "data/juniper-notes.md": "Project: Juniper Car Park\nAllocation: 1\n"},
+ "steps": [
+  {"id": "open", "say": "Open the browser.", "expect": ["open|browser"]},
+  {"id": "project", "say": "Pull up the Marigold Records Move for me.", "expect": ["marigold"]},
+  {"id": "compare", "say": "check what's on screen against the notes in my files", "expect": ["comparison"]},
+  {"id": "sum", "say": "what is 9 times 14?", "expect": ["126"]},
+  {"id": "status", "until": 1, "say": "what tasks are running?"}
+ ]}

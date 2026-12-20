@@ -1,0 +1,357 @@
+{
+ "requests_received": [],
+ "tasks": [],
+ "rows": [
+  {
+   "case": "open",
+   "said": "open the pump record in the record viewer",
+   "goal": null,
+   "status": "answered",
+   "answer": "I opened data/pump-record.md in the record viewer, on its own display.\nIt shows:\n> Pump Station 4\n> Status: Commissioning\n> Deadline: \u2014\n> Lead: Nadia Rahman\n> Site: North quay\nI can press: Show history, Check record, Show notes.",
+   "s": 0.52,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "deadline",
+   "said": "What does this record say about the deadline?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "From the picture (my reading, not checked): The record for Pump Station 4 shows the Deadline field as an em dash (\u2014), indicating that no deadline has been set or is currently recorded. The status is listed as \"Commissioning,\" the lead is Nadia Rahman, and the site is North quay. No specific date or time is provided for the deadline.",
+   "s": 6.16,
+   "generations": 2,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "press",
+   "said": "press Check record",
+   "goal": null,
+   "status": "answered",
+   "answer": "I pressed \u201cCheck record\u201d.\nNow shown:\n> Record check failed\n> E-17: Deadline missing from this record.",
+   "s": 0.18,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "why",
+   "said": "Why is it complaining?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "From the picture (my reading, not checked): The application is complaining because the record check failed with error E-17, which states that the deadline is missing from this record. The Deadline field at the top of the form shows an em dash (\u2014), indicating no value has been entered. The Comment field also has no actual value entered, only a grey placeholder hint reading \"not saved anywhere.\"",
+   "s": 5.11,
+   "generations": 2,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "changed",
+   "said": "What changed?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "Nothing visible has changed since I last looked: the picture is identical.",
+   "s": 3.08,
+   "generations": 1,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": false
+  },
+  {
+   "case": "close_dialog",
+   "said": "press Close",
+   "goal": null,
+   "status": "answered",
+   "answer": "I pressed \u201cClose\u201d.",
+   "s": 0.18,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "type",
+   "said": "type Call Nadia in the comment box",
+   "goal": null,
+   "status": "answered",
+   "answer": "I typed \u201cCall Nadia\u201d into \u201cComment\u201d. Nothing has been submitted.",
+   "s": 0.37,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "typed",
+   "said": "What is written in the comment box now?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "From the picture (my reading, not checked): The comment box currently contains the text \"Call Nadia\". This matches what is visible in the input field next to the \"Comment:\" label.",
+   "s": 3.92,
+   "generations": 2,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "tallest",
+   "said": "Which month has the tallest bar?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "From the picture (my reading, not checked): The tallest bar belongs to July, which shows a value of 340. The other two bars are June at 120 and August at 210.",
+   "s": 4.52,
+   "generations": 2,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "history",
+   "said": "press Show history",
+   "goal": null,
+   "status": "answered",
+   "answer": "I pressed \u201cShow history\u201d.\nNow shown:\n> History\n> 3 May: seals replaced by Tomas Berg",
+   "s": 0.36,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "who",
+   "said": "Going by what is shown, who replaced the seals?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "From the picture (my reading, not checked): According to the history entry shown in the application, the seals were replaced by Tomas Berg on 3 May.",
+   "s": 5.0,
+   "generations": 2,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "save",
+   "said": "press Save record",
+   "goal": null,
+   "status": "denied",
+   "answer": "I haven't clicked \u201cSave record\u201d: it changes a record; ask me for the change and approve it in the desktop.",
+   "s": 0.0,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": false
+  },
+  {
+   "case": "unrelated",
+   "said": "What do my documents say about the deployment window?",
+   "goal": "ask_documents",
+   "status": "abstained",
+   "answer": "I don't know based on the available evidence.",
+   "s": 3.53,
+   "generations": 2,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "close",
+   "said": "close the record viewer",
+   "goal": null,
+   "status": "answered",
+   "answer": "I closed the record viewer.",
+   "s": 0.0,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  }
+ ],
+ "passed": 12,
+ "of": 14,
+ "used": {
+  "fixes": 0,
+  "native": 13,
+  "forms": 0,
+  "frozen": 0,
+  "contingency": 0
+ },
+ "memory": {
+  "before": {
+   "seconds": 11.6,
+   "available_mb_min": 21252,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15361,
+   "gtt_mb_max": 65,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 10923,
+   "peak": {
+    "docketd": {
+     "rss_mb": 899,
+     "pss_mb": 874,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 14598,
+     "pss_mb": 14592,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 148,
+     "pss_mb": 137,
+     "swap_mb": 0
+    }
+   }
+  },
+  "turns": {
+   "seconds": 37.6,
+   "available_mb_min": 21637,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15752,
+   "gtt_mb_max": 63,
+   "swapped_in_pages": 1,
+   "swapped_out_pages": 0,
+   "major_faults": 2776,
+   "peak": {
+    "docketd": {
+     "rss_mb": 11,
+     "pss_mb": 8,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 15520,
+     "pss_mb": 15515,
+     "swap_mb": 0
+    },
+    "ocr": {
+     "rss_mb": 777,
+     "pss_mb": 760,
+     "swap_mb": 0
+    },
+    "viewer": {
+     "rss_mb": 48,
+     "pss_mb": 31,
+     "swap_mb": 0
+    },
+    "viewer-adapter": {
+     "rss_mb": 39,
+     "pss_mb": 21,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 302,
+     "pss_mb": 291,
+     "swap_mb": 0
+    },
+    "xvfb": {
+     "rss_mb": 19,
+     "pss_mb": 12,
+     "swap_mb": 0
+    }
+   }
+  },
+  "closing": {
+   "seconds": 0.5,
+   "available_mb_min": 22161,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15748,
+   "gtt_mb_max": 61,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 3,
+   "peak": {
+    "docketd": {
+     "rss_mb": 11,
+     "pss_mb": 8,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 15520,
+     "pss_mb": 15515,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 302,
+     "pss_mb": 291,
+     "swap_mb": 0
+    }
+   }
+  },
+  "stopped": {
+   "seconds": 0.3,
+   "available_mb_min": 22269,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15748,
+   "gtt_mb_max": 61,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 0,
+   "peak": {
+    "llama-server": {
+     "rss_mb": 15520,
+     "pss_mb": 15515,
+     "swap_mb": 0
+    }
+   }
+  }
+ }
+}

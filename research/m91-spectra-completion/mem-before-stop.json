@@ -1,0 +1,21 @@
+{
+ "t": 1797760368.98,
+ "available_mb": 21969,
+ "total_mb": 31189,
+ "swap_total_mb": 2047,
+ "swap_used_mb": 2047,
+ "pswpin": 247069,
+ "pswpout": 851295,
+ "pgmajfault": 594815,
+ "vram_mb": 15844,
+ "gtt_mb": 63,
+ "processes": {
+  "llama-server": {
+   "n": 1,
+   "rss_mb": 14755,
+   "pss_mb": 14750,
+   "swap_mb": 0,
+   "majflt": 2808
+  }
+ }
+}

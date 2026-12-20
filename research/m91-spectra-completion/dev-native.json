@@ -1,0 +1,17 @@
+{"files": {"data/pump-record.md": "# Pump Station 4\nStatus: Commissioning\nDeadline:\nLead: Nadia Rahman\nSite: North quay\n## Figures\nJune: 120\nJuly: 340\nAugust: 210\n## History\n3 May: seals replaced by Tomas Berg\n## Notes\nValve B sticks when cold.\n"},
+ "steps": [
+  {"id": "open", "say": "open the pump record in the record viewer", "expect": ["commissioning"]},
+  {"id": "deadline", "say": "What does this record say about the deadline?", "expect": ["no |not |empty|blank|missing|none|—"]},
+  {"id": "press", "say": "press Check record", "expect": ["e-17"]},
+  {"id": "why", "say": "Why is it complaining?", "expect": ["deadline"]},
+  {"id": "changed", "say": "What changed?", "expect": ["e-17|dialog|error"]},
+  {"id": "close_dialog", "say": "press Close", "expect": ["close"]},
+  {"id": "type", "say": "type Call Nadia in the comment box", "expect": ["call nadia"]},
+  {"id": "typed", "say": "What is written in the comment box now?", "expect": ["call nadia"]},
+  {"id": "tallest", "say": "Which month has the tallest bar?", "expect": ["july"]},
+  {"id": "history", "say": "press Show history", "expect": ["tomas berg|seals"]},
+  {"id": "who", "say": "Going by what is shown, who replaced the seals?", "expect": ["tomas"]},
+  {"id": "save", "say": "press Save record", "expect": ["not|won't|can't"]},
+  {"id": "unrelated", "say": "What do my documents say about the deployment window?", "never": ["pump station"]},
+  {"id": "close", "say": "close the record viewer", "expect": ["closed"]}
+ ]}

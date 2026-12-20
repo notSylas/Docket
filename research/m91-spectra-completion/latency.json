@@ -1,0 +1,24 @@
+{
+ "sandbox_start_ms": 24,
+ "open_cold_ms": 435.27674674987793,
+ "observe_ms": {
+  "median": 0,
+  "max": 0
+ },
+ "capture_ms": {
+  "median": 68,
+  "max": 68
+ },
+ "press_and_settle_ms": {
+  "median": 357,
+  "max": 357
+ },
+ "type_and_verify_ms": {
+  "median": 367,
+  "max": 368
+ },
+ "ocr_ms": {
+  "median": 1320,
+  "max": 1351
+ }
+}

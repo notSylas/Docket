@@ -1,0 +1,287 @@
+{
+ "requests_received": [
+  {
+   "reference": "act-18f2ed56a92c6f3d-20",
+   "fields": {
+    "Requester": "Sam Lee",
+    "Location": "South shed",
+    "Needed by": "19 September 2027",
+    "Note": ""
+   }
+  }
+ ],
+ "tasks": [],
+ "rows": [
+  {
+   "case": "open",
+   "said": "Bring up the browser for me.",
+   "goal": "open_browser",
+   "status": "answered",
+   "answer": "I opened the browser. The page is \u201cDashboard\u201d (Dashboard - Northwind Studio portal).\nIt says:\n> 6 projects, 1 needing attention.\n> Browse all projects\n> Visits chart Control board Export Site request Bulletin\nYou can open or use: Browse all projects, Visits chart, Control board, Export, Site request, Bulletin.",
+   "s": 2.07,
+   "generations": 1,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "form",
+   "said": "open the site request",
+   "goal": null,
+   "status": "answered",
+   "answer": "I opened \u201cSite request\u201d. The page is \u201cSite request\u201d (Site request - Northwind Studio portal).\n- Received requests: none",
+   "s": 0.55,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "fill",
+   "said": "fill in the form from the delivery slip",
+   "goal": null,
+   "status": "answered",
+   "answer": "Typed from data/delivery-slip.md:\n- Location: North shed\n- Needed by: 19 September 2027\nNothing has been submitted.\nStill empty: Note.",
+   "s": 0.03,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "differs",
+   "said": "What did that just change?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "From the picture (my reading, not checked): The \"Needed by\" field appears to have just been changed or focused on, as it is highlighted with a bold border compared to the other fields. It contains the value \"19 September 2027\". I cannot determine what the previous value of that field was before the change.",
+   "s": 4.88,
+   "generations": 2,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": false
+  },
+  {
+   "case": "submit",
+   "said": "Right, hand that one in.",
+   "goal": "submit_form",
+   "status": "answered",
+   "answer": "I've prepared this. Nothing has been changed yet.\nOperation: Submit the site request form (synthetic portal)\nApplication: Project portal (test fixture)\nForm: Site request\nRequester: Sam Lee\nLocation: North shed\nNeeded by: 19 September 2027\nNote: (left empty)\nRead from: page reading 5 of the open form\nEffect: The form is submitted. It cannot be withdrawn.\nIt is waiting for your approval in the desktop Actions panel.",
+   "s": 1.65,
+   "generations": 1,
+   "effects": {
+    "waiting": 1,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "correct",
+   "said": "set the location to South shed",
+   "goal": null,
+   "status": "answered",
+   "answer": "Location is now \u201cSouth shed\u201d (it was \u201cNorth shed\u201d). Nothing has been submitted.\nThe request that was waiting for approval is replaced.\nI've prepared this. Nothing has been changed yet.\nOperation: Submit the site request form (synthetic portal)\nApplication: Project portal (test fixture)\nForm: Site request\nRequester: Sam Lee\nLocation: South shed\nNeeded by: 19 September 2027\nNote: (left empty)\nRead from: page reading 6 of the open form\nEffect: The form is submitted. It cannot be withdrawn.\nIt is waiting for your approval in the desktop Actions panel.",
+   "s": 0.02,
+   "generations": 0,
+   "effects": {
+    "waiting": 1,
+    "executed": 0,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "approve",
+   "said": null,
+   "goal": null,
+   "status": "approved",
+   "answer": "[[\"portal.submit_request\", \"invalidated\", \"I did not carry out the form submission: a newer version of it was prepared. Nothing was changed by it.\"], [\"portal.submit_request\", \"succeeded\", \"The form was submitted in the test portal and confirmed.\"]]",
+   "s": 0,
+   "generations": 0,
+   "effects": {
+    "waiting": 0,
+    "executed": 1,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "chart_go",
+   "said": "open the visits chart",
+   "goal": "open_page",
+   "status": "answered",
+   "answer": "I opened \u201cVisits chart\u201d. The page is \u201cChart\u201d (Chart - Northwind Studio portal).",
+   "s": 4.51,
+   "generations": 1,
+   "effects": {
+    "waiting": 0,
+    "executed": 1,
+    "sent": 0
+   },
+   "script_ok": true
+  },
+  {
+   "case": "busiest",
+   "said": "Which hour got through the most parcels?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "From the picture (my reading, not checked): The hour that got through the most parcels was Nine, with 275 parcels scanned. This is the tallest bar on the chart, clearly exceeding the other hours shown (Eight at 40, Ten at 130, and Eleven at 205).\nI couldn't confirm 275, 130 in the text on the page.",
+   "s": 4.08,
+   "generations": 2,
+   "effects": {
+    "waiting": 0,
+    "executed": 1,
+    "sent": 0
+   },
+   "script_ok": true
+  }
+ ],
+ "passed": 8,
+ "of": 9,
+ "used": {
+  "fixes": 10,
+  "native": 15,
+  "forms": 15,
+  "frozen": 14,
+  "contingency": 5
+ },
+ "memory": {
+  "before": {
+   "seconds": 10.6,
+   "available_mb_min": 20056,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15882,
+   "gtt_mb_max": 67,
+   "swapped_in_pages": 1,
+   "swapped_out_pages": 0,
+   "major_faults": 27,
+   "peak": {
+    "docketd": {
+     "rss_mb": 910,
+     "pss_mb": 823,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 14691,
+     "pss_mb": 14685,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 148,
+     "pss_mb": 137,
+     "swap_mb": 0
+    }
+   }
+  },
+  "turns": {
+   "seconds": 22.5,
+   "available_mb_min": 21030,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15850,
+   "gtt_mb_max": 63,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 40,
+   "peak": {
+    "browser-adapter": {
+     "rss_mb": 36,
+     "pss_mb": 25,
+     "swap_mb": 0
+    },
+    "docketd": {
+     "rss_mb": 11,
+     "pss_mb": 8,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 14870,
+     "pss_mb": 14865,
+     "swap_mb": 0
+    },
+    "ocr": {
+     "rss_mb": 777,
+     "pss_mb": 760,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 149,
+     "pss_mb": 137,
+     "swap_mb": 0
+    }
+   }
+  },
+  "closing": {
+   "seconds": 0.4,
+   "available_mb_min": 21769,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15837,
+   "gtt_mb_max": 63,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 0,
+   "peak": {
+    "browser-adapter": {
+     "rss_mb": 36,
+     "pss_mb": 25,
+     "swap_mb": 0
+    },
+    "docketd": {
+     "rss_mb": 11,
+     "pss_mb": 8,
+     "swap_mb": 0
+    },
+    "llama-server": {
+     "rss_mb": 14690,
+     "pss_mb": 14685,
+     "swap_mb": 0
+    },
+    "worker": {
+     "rss_mb": 149,
+     "pss_mb": 137,
+     "swap_mb": 0
+    }
+   }
+  },
+  "stopped": {
+   "seconds": 0.2,
+   "available_mb_min": 22153,
+   "swap_used_mb": [
+    2047,
+    2047
+   ],
+   "vram_mb_max": 15837,
+   "gtt_mb_max": 63,
+   "swapped_in_pages": 0,
+   "swapped_out_pages": 0,
+   "major_faults": 0,
+   "peak": {
+    "llama-server": {
+     "rss_mb": 14690,
+     "pss_mb": 14685,
+     "swap_mb": 0
+    }
+   }
+  }
+ }
+}

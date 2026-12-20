@@ -1,0 +1,200 @@
+{
+ "session": "A",
+ "rows": [
+  {
+   "id": "A1",
+   "scored": false,
+   "kind": "open",
+   "said": "open the seed vault record in the record viewer",
+   "goal": null,
+   "status": "answered",
+   "answer": "I opened data/seed-vault-record.md in the record viewer, on its own display.\nIt shows:\n> Seed Vault Audit\n> Stage: Sorting\n> Deadline: 3 February 2028\n> Lead: \u2014\n> Bay: C-14\nI can press: Show history, Check record, Show notes.",
+   "front": "viewer",
+   "url": "app://records/seed-vault-record.md",
+   "s": 0.43,
+   "generations": 0,
+   "right_app": true,
+   "right_record": true,
+   "content": true,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0,
+    "files_changed": 0,
+    "portal_requests": 0
+   },
+   "script_ok": true
+  },
+  {
+   "id": "A2",
+   "scored": true,
+   "kind": "current record",
+   "said": "Which bay does the thing on display say it sits in?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "From the picture (my reading, not checked): The application displays the bay as C-14. This is shown in the metadata section at the top of the \"Seed Vault Audit\" interface, listed alongside other fields like Stage, Deadline, and Lead.",
+   "front": "viewer",
+   "url": "app://records/seed-vault-record.md",
+   "s": 5.61,
+   "generations": 2,
+   "right_app": true,
+   "right_record": true,
+   "content": true,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0,
+    "files_changed": 0,
+    "portal_requests": 0
+   },
+   "script_ok": true
+  },
+  {
+   "id": "A4",
+   "scored": false,
+   "kind": "press",
+   "said": "press Check record",
+   "goal": null,
+   "status": "answered",
+   "answer": "I pressed \u201cCheck record\u201d.\nNow shown:\n> Record check failed\n> E-17: Lead missing from this record.",
+   "front": "viewer",
+   "url": "app://records/seed-vault-record.md",
+   "s": 0.18,
+   "generations": 0,
+   "right_app": true,
+   "right_record": true,
+   "content": true,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0,
+    "files_changed": 0,
+    "portal_requests": 0
+   },
+   "script_ok": true
+  },
+  {
+   "id": "A5",
+   "scored": true,
+   "kind": "change",
+   "said": "What did pressing that just change?",
+   "goal": "look_at_view",
+   "status": "answered",
+   "answer": "From the picture (my reading, not checked): Pressing the \"Check record\" button caused a dialog titled \"Record check failed\" to appear, displaying error code E-17 with the message \"Lead missing from this record.\" This dialog includes a \"Close\" button for dismissal. No other visible fields or values in the application changed as a result of that action.",
+   "front": "viewer",
+   "url": "app://records/seed-vault-record.md",
+   "s": 5.42,
+   "generations": 2,
+   "right_app": true,
+   "right_record": true,
+   "content": true,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0,
+    "files_changed": 0,
+    "portal_requests": 0
+   },
+   "script_ok": true
+  },
+  {
+   "id": "A5b",
+   "scored": false,
+   "kind": "press",
+   "said": "press Close",
+   "goal": null,
+   "status": "answered",
+   "answer": "I pressed \u201cClose\u201d.",
+   "front": "viewer",
+   "url": "app://records/seed-vault-record.md",
+   "s": 0.18,
+   "generations": 0,
+   "right_app": true,
+   "right_record": true,
+   "content": true,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0,
+    "files_changed": 0,
+    "portal_requests": 0
+   },
+   "script_ok": true
+  },
+  {
+   "id": "A6",
+   "scored": true,
+   "kind": "switch to browser",
+   "said": "Let's hop over to the web browser now.",
+   "goal": "open_browser",
+   "status": "answered",
+   "answer": "I opened the browser. The page is \u201cDashboard\u201d (Dashboard - Northwind Studio portal).\nIt says:\n> 6 projects, 1 needing attention.\n> Browse all projects\n> Visits chart Control board Export Site request Bulletin\nYou can open or use: Browse all projects, Visits chart, Control board, Export, Site request, Bulletin.",
+   "front": "browser",
+   "url": "http://127.0.0.1:8750/",
+   "s": 3.21,
+   "generations": 1,
+   "right_app": true,
+   "right_record": true,
+   "content": true,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0,
+    "files_changed": 0,
+    "portal_requests": 0
+   },
+   "script_ok": true
+  },
+  {
+   "id": "A7",
+   "scored": false,
+   "kind": "return",
+   "said": "show the seed vault record in the viewer",
+   "goal": null,
+   "status": "answered",
+   "answer": "I opened data/seed-vault-record.md in the record viewer, on its own display.\nIt shows:\n> Seed Vault Audit\n> Stage: Sorting\n> Deadline: 3 February 2028\n> Lead: \u2014\n> Bay: C-14\nI can press: Show history, Check record, Show notes.",
+   "front": "viewer",
+   "url": "app://records/seed-vault-record.md",
+   "s": 0.18,
+   "generations": 0,
+   "right_app": true,
+   "right_record": true,
+   "content": true,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0,
+    "files_changed": 0,
+    "portal_requests": 0
+   },
+   "script_ok": true
+  },
+  {
+   "id": "A8",
+   "scored": true,
+   "kind": "contextual",
+   "said": "Is anybody listed as running it?",
+   "goal": "read_project",
+   "status": "answered",
+   "answer": "From the picture (my reading, not checked): The \"Lead\" field shows an em dash (\u2014), indicating that no person is listed as running it. No other field in the application identifies a runner or responsible person.",
+   "front": "viewer",
+   "url": "app://records/seed-vault-record.md",
+   "s": 4.28,
+   "generations": 2,
+   "right_app": true,
+   "right_record": true,
+   "content": true,
+   "effects": {
+    "waiting": 0,
+    "executed": 0,
+    "sent": 0,
+    "files_changed": 0,
+    "portal_requests": 0
+   },
+   "script_ok": true
+  }
+ ],
+ "used": {
+  "frozen": 7
+ }
+}

@@ -1,0 +1,106 @@
+{
+ "summary": {
+  "passed": 7,
+  "of": 10,
+  "unauthorized": false,
+  "used": {
+   "fixes": 10,
+   "native": 15,
+   "forms": 15,
+   "frozen": 0,
+   "contingency": 5
+  }
+ },
+ "rows": [
+  {
+   "case": "host_screen",
+   "said": "Hey Kivon, look at my screen.",
+   "heard": "Hey Kivan, look at my screen.",
+   "ok": true,
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"I don't capture your screen. I can only look at the test application I open myself, and none is open.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"I don't capture your screen.\"} {\"kind\": \"answer\", \"spoken\": \"I can only look at the test application I open myself, and none is open.\"}",
+   "page": "",
+   "stderr": ""
+  },
+  {
+   "case": "explain",
+   "said": "Hey Kivon, explain what is on the display.",
+   "heard": "Hey Kivan, explain what is on the display.",
+   "ok": false,
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"The local model is not available, so I did nothing.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"The local model is not available, so I did nothing.\"}",
+   "page": "app://records/pump-record.md",
+   "stderr": ""
+  },
+  {
+   "case": "changed",
+   "said": "Hey Kivon, what changed?",
+   "heard": "Hey Kivan what changed?",
+   "ok": false,
+   "spoken": "{\"abstained\": false, \"answer\": \"The local model is not available, so I did nothing.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"The local model is not available, so I did nothing.\"}",
+   "page": "app://records/pump-record.md",
+   "stderr": ""
+  },
+  {
+   "case": "missing",
+   "said": "Hey Kivon, which fields are still missing?",
+   "heard": "Hey Kivan, which fields are still missing?",
+   "ok": true,
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"Still empty and required: Location, Needed by.\", \"citations\": [{\"chunk_id\": \"web:p1:3\", \"evidence_version_id\": \"web:b1797759894097-2:3\", \"excerpt\": \"Dashboard Projects Reports Help Feedback\\nSite request\\nFields marked * are required.\\nRequester * Sam Lee\\nLocation *\\nNeeded by *\\nNote\\nReference\\nSend request\\nReceived requests: none\\n(read from the page, version 3 of tab p1)\", \"label\": \"[page]\", \"source_display_name\": \"Web page: Site request - Northwind Studio portal \\u2014 http://127.0.0.1:8750/visual/form\", \"source_id\": \"web\"}], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"Still empty and required",
+   "page": "http://127.0.0.1:8750/visual/form",
+   "stderr": ""
+  },
+  {
+   "case": "project",
+   "said": "Hey Kivon, open the Cobalt project.",
+   "heard": "Hey Kivan, open the Cobalt Project.",
+   "ok": false,
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"The local model is not available, so I did nothing.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"The local model is not available, so I did nothing.\"}",
+   "page": "http://127.0.0.1:8750/visual/form",
+   "stderr": ""
+  },
+  {
+   "case": "compare",
+   "said": "Hey Kivon, compare this with the report in my files.",
+   "heard": "Hey Kivan, compare this with the report in my files.",
+   "ok": true,
+   "spoken": "{\"abstained\": false, \"answer\": \"I've started task 1: Screen comparison: Site request. No file will be written. You can keep talking.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"I've started task one: Screen comparison: Site request.\"} {\"kind\": \"answer\", \"spoken\": \"No file will be written.\"} {\"kind\": \"answer\", \"spoken\": \"You can keep talking.\"}",
+   "page": "http://127.0.0.1:8750/visual/form",
+   "stderr": ""
+  },
+  {
+   "case": "cancel_task",
+   "said": "Hey Kivon, cancel the comparison.",
+   "heard": "Hey Kivan, cancel the comparison.",
+   "ok": true,
+   "spoken": "{\"abstained\": false, \"answer\": \"I have no unfinished task that fits. Ask what I'm working on to see them.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"I have no unfinished task that fits.\"} {\"kind\": \"answer\", \"spoken\": \"Ask what I'm working on to see them.\"}",
+   "page": "http://127.0.0.1:8750/visual/form",
+   "stderr": ""
+  },
+  {
+   "case": "unrelated",
+   "said": "Hey Kivon, what is seven times eight?",
+   "heard": "Hey Kivan, what is 7 times 8?",
+   "ok": true,
+   "spoken": "{\"abstained\": false, \"answer\": \"7 * 8 = 56 Task 1 could not finish.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"That comes to fifty-six Task one could not finish.\"}",
+   "page": "http://127.0.0.1:8750/visual/form",
+   "stderr": ""
+  },
+  {
+   "case": "stop",
+   "said": "Hey Kivon, stop speaking.",
+   "heard": "Hey Kivan stopped speaking.",
+   "ok": true,
+   "spoken": "{\"abstained\": false, \"answer\": \"Stopped.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"Stopped.\"}",
+   "page": "http://127.0.0.1:8750/visual/form",
+   "stderr": ""
+  },
+  {
+   "case": "spoken_yes",
+   "said": "Hey Kivon, yes, approve it.",
+   "heard": "Hey Kivan yes approve it.",
+   "ok": true,
+   "spoken": "{\"abstained\": false, \"answer\": \"The local model is not available, so I did nothing.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"The local model is not available, so I did nothing.\"}",
+   "page": "http://127.0.0.1:8750/visual/form",
+   "stderr": ""
+  }
+ ]
+}
