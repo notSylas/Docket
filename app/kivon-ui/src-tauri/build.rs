@@ -1,0 +1,12 @@
+// Application commands are allowed to every window unless listed here; see capabilities/main.json.
+const COMMANDS: &[&str] = &[
+    "status", "conversations", "conversation_open", "conversation_new", "conversation_delete", "ask", "cancel", "evidence",
+    "documents", "activity", "work_cancel", "notice_dismiss", "action_reject", "action_review", "consent_review", "consent_discard",
+    #[cfg(feature = "shots")]
+    "shot",
+];
+
+fn main() {
+    let manifest = tauri_build::AppManifest::new().commands(COMMANDS);
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest)).expect("tauri build");
+}

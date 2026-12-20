@@ -29,6 +29,15 @@ SETTINGS="$repo/research/final-semantic-checkpoint-2026-12-17/experimental-setti
 PY="$repo/research/external-tech-eval/.venv/bin/python"
 REAL_LIB="${XDG_DATA_HOME:-$HOME/.local/share}/docket"
 die() { echo "kernel: $*" >&2; exit 1; }
+# KERNEL_UI=web (set by `docket.sh --ui web`) uses the KIVON window. DOCKET_* variables are cleared below, so the choice
+# deliberately travels under another name.
+web_bin="$here/kivon-ui/src-tauri/target/release/docket-kivon"
+app_bin() { if [ -n "${KERNEL_APP_BIN:-${DOCKET_APP_BIN:-}}" ]; then echo "${KERNEL_APP_BIN:-$DOCKET_APP_BIN}"; elif [ "${KERNEL_UI:-egui}" = web ]; then echo "$web_bin"; else echo "$here/target/release/docket-app"; fi; }
+build_web() {
+  [ -d "$here/kivon-ui/node_modules" ] || die "web window: run \`npm ci\` in app/kivon-ui first"
+  (cd "$here/kivon-ui" && npm run -s build >/dev/null) || die "web window: the page did not build"
+  (cd "$here/kivon-ui/src-tauri" && cargo build --release --offline -q) || die "web window: cargo build failed"
+}
 cmd="${1:-help}"; shift || true
 data="${KERNEL_DATA:-$HOME/docket-kernel-scratch}"; sample=0; cap=""; genlog=""; mail=0; rest=(); gmail=""; gaccount=""
 web=0; site=studio; show=0; acts=0; cog=0; wsp=0; mic=""; speaker=""; encrypt=0; tts=""; vname=""; rate=""; wake=on; barge=0; vision=""; desk=0
@@ -54,7 +63,7 @@ run_app() {
     while curl -fsS --unix-socket "$sock" http://localhost/v1/kernel/approver 2>/dev/null | grep -q '"open":true'; do sleep 1; done
     return
   fi
-  local bin="$here/target/release/docket-app"; bin="${DOCKET_APP_BIN:-$bin}"
+  local bin; bin="$(app_bin)"
   DOCKET_SOCKET="$sock" DOCKET_KERNEL_CLIENT=1 DOCKET_ALPHA_BANNER="Experimental agent kernel (test data only)" DOCKET_DEFAULT_VOICE="supertonic F1" \
     DOCKET_VOICE_LOG="$st/voice.jsonl" DOCKET_VOICE_CONTROL="$st/voice.cmd" DOCKET_VOICE_LAUNCH="$here/kernel.sh" DOCKET_ALPHA_DATA="$data" "$bin"
 }
@@ -103,6 +112,7 @@ alive && die "already running for $data"
 curl -fsS -m 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 || die "Ollama is not answering on 127.0.0.1:11434"
 echo "building (offline, release)..." >&2
 (cd "$here" && cargo build --release --offline -q -p docketd -p docket-app) || die "cargo build failed"
+[ "${KERNEL_UI:-egui}" != web ] || build_web
 for v in $(env | grep -o '^DOCKET_[A-Z0-9_]*'); do unset "$v"; done
 eval "$("$PY" - "$SETTINGS" <<'PYE'
 import json,sys,shlex
@@ -145,12 +155,14 @@ if [ "$acts" = 1 ]; then
     echo "kernel: TEST MODE - any local process can approve actions. Fixtures only." >&2
   else
     # Only the window the service itself starts can approve; it inherits this environment.
-    export DOCKET_KERNEL_APPROVER="${DOCKET_APP_BIN:-$here/target/release/docket-app}"
+    export DOCKET_KERNEL_APPROVER="$(app_bin)"
     export DOCKET_KERNEL_CLIENT=1 DOCKET_ALPHA_BANNER="Experimental agent kernel (test data only)" DOCKET_DEFAULT_VOICE="supertonic F1"
     export DOCKET_VOICE_LOG="$st/voice.jsonl" DOCKET_VOICE_CONTROL="$st/voice.cmd" DOCKET_VOICE_LAUNCH="$here/kernel.sh" DOCKET_ALPHA_DATA="$data"
   fi
   [ -n "${KERNEL_APPROVAL_TTL_S:-}" ] && export DOCKET_KERNEL_APPROVAL_TTL_S="$KERNEL_APPROVAL_TTL_S"
 fi
+# The web window cannot agree to anything by typing, so it needs its confirmation even when actions are off.
+[ "$acts" = 1 ] || [ "${KERNEL_UI:-egui}" != web ] || export DOCKET_KERNEL_CONSENT_WINDOW="$(app_bin)"
 [ "$cog" = 1 ] && export DOCKET_KERNEL_COGNITION=on
 [ "$wsp" = 1 ] && export DOCKET_KERNEL_WORKSPACE="$data/workspace" DOCKET_KERNEL_TESTAPPS="$here/testapps"
 [ "$desk" = 0 ] || [ "$web" = 1 ] || die "--desk needs --web"

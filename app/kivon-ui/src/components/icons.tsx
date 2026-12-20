@@ -1,0 +1,11 @@
+const Icon = ({ d, children }: { d?: string; children?: React.ReactNode }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">{d ? <path d={d} /> : children}</svg>;
+export const Plus = () => <Icon d="M12 5v14M5 12h14" />;
+export const LibraryIcon = () => <Icon d="M4 5v14M9 5v14M14 5l5 14M3 19h18" />;
+export const ActivityIcon = () => <Icon d="M3 12h4l3-7 4 14 3-7h4" />;
+export const SettingsIcon = () => <Icon><circle cx="12" cy="12" r="3" /><path d="m10 3-1 3-3 1-3 3 3 2-1 4 3 3 3-1 3 3 3-3-1-3 3-3-2-3-3-1-1-3z" /></Icon>;
+export const StopIcon = () => <Icon><rect x="7" y="7" width="10" height="10" rx="1" fill="currentColor" stroke="none" /></Icon>;
+export const MicIcon = () => <Icon><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8" /></Icon>;
+export const KeyboardIcon = () => <Icon><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M6 10h1m3 0h1m3 0h1m3 0h1M7 14h10" /></Icon>;
+export const SendIcon = () => <Icon d="M12 19V5m-6 6 6-6 6 6" />;
+export const ExpandIcon = () => <Icon d="M14 4h6v6M20 4l-6 6M10 20H4v-6m0 6 6-6" />;
+export const CloseIcon = () => <Icon d="m6 6 12 12M18 6 6 18" />;

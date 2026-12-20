@@ -14,16 +14,18 @@
 #   --encrypt    seal conversations, memory, reminders, tasks and action records with a key in your desktop keyring.
 #                Once used for a data folder it stays on.
 #   --data DIR   default ~/docket-product (or ~/docket-demo with --demo). Never your real Docket library.
+#   --ui NAME    egui (default, the fallback) or web: the experimental KIVON window (Tauri; needs `npm ci` in app/kivon-ui).
 #   --no-app     leave the service running without a window.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/.." && pwd)"
 VERSION="0.11.0-experimental"
 die() { echo "docket: $*" >&2; exit 1; }
 cmd="${1:-help}"; shift || true
-demo=0; qwen4=0; encrypt=0; data=""; noapp=0; rest=()
+demo=0; qwen4=0; encrypt=0; data=""; noapp=0; ui=egui; rest=()
 while [ $# -gt 0 ]; do case "$1" in
   --demo) demo=1; shift ;; --qwen4) qwen4=1; shift ;; --encrypt) encrypt=1; shift ;; --data) data="${2:-}"; [ -n "$data" ] || die "--data needs a folder"; shift 2 ;;
-  --no-app) noapp=1; shift ;; *) rest+=("$1"); shift ;; esac; done
+  --ui) ui="${2:-}"; shift 2 ;; --no-app) noapp=1; shift ;; *) rest+=("$1"); shift ;; esac; done
+case "$ui" in egui|web) export KERNEL_UI="$ui" ;; *) die "--ui must be egui or web" ;; esac
 if [ -z "$data" ]; then data="$HOME/docket-product"; [ "$demo" = 1 ] && data="$HOME/docket-demo"; fi
 models="${QWEN4_DIR:-$HOME/docket-m7-models}"; llama="${LLAMA_SERVER:-$HOME/docket-m7-llama/bin/llama-server}"
 run_qwen="${XDG_RUNTIME_DIR:-/tmp}/docket-qwen4"
@@ -66,7 +68,7 @@ diagnose() {
   return "$missing"
 }
 case "$cmd" in
-help|-h|--help) sed -n 2,19p "$0"; exit 0 ;;
+help|-h|--help) sed -n 2,20p "$0"; exit 0 ;;
 version) echo "$VERSION ($(git -C "$repo" rev-parse --short HEAD 2>/dev/null || echo unknown))"; exit 0 ;;
 diagnose) diagnose; exit $? ;;
 audio)

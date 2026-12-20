@@ -1,0 +1,36 @@
+// The shapes that cross from the Rust adapter. Every string in them is untrusted text and is only ever rendered as text.
+export interface Citation { label: string; source_display_name: string; chunk_id: string; excerpt?: string }
+export interface TurnRecord {
+  id: string; request_id: string; original: string; status: string; answer: string; grounding: string;
+  citations?: Citation[]; action?: { task_id?: string | null } | null; revoked?: boolean;
+}
+export type TurnEvent =
+  | { event: 'turn_accepted'; conversation_id?: string; turn_id?: string }
+  | { event: 'resolving' | 'proposal' | 'action_finished' }
+  | { event: 'action_started'; tool?: string }
+  | { event: 'phase'; phase?: string }
+  | { event: 'result'; turn: TurnRecord; conversation_id?: string }
+  | { event: 'error'; error?: { message?: string } };
+export interface ConversationInfo { id: string; title: string; turns: number }
+export interface Conversations { conversations: ConversationInfo[]; current: string | null }
+export interface Conversation { turns: TurnRecord[] }
+export interface Status { ready: boolean; problem?: string | null; approvals: boolean; about?: Record<string, unknown> | null; status?: Record<string, unknown> | null }
+export interface ActionView {
+  id: string; tool: string; state: string; target: string; conversation: string; preview: [string, string][];
+  expires_in_ms: number; report?: unknown; simulated?: boolean;
+}
+/** Something to be remembered, forgotten or scheduled, waiting for the native confirmation. */
+export interface Proposal { id: string; conversation: string; kind: string; asks: string }
+export interface Activity {
+  memory: {
+    records: { id: string; statement: string; current: boolean; provenance: string }[];
+    jobs: { id: string; say: string; state: string; open: boolean; next_ms?: number | null }[];
+    notices: { id: string; text: string; at_ms: number }[];
+    proposals: Proposal[];
+  };
+  work: { tasks: { id: string; title: string; status: string; state: string }[] };
+  actions: { enabled: boolean; actions: ActionView[] };
+}
+export interface Passage { chunk_id: string; source_display_name: string; text: string; heading?: string; location?: string; page_start?: number; truncated?: boolean }
+export interface Evidence { passage?: Passage; context_before?: Passage[]; context_after?: Passage[]; notice?: string; status?: string; message?: string }
+export interface Documents { documents: { document_id: string; name: string; file_type: string; source_name: string }[]; total: number }
