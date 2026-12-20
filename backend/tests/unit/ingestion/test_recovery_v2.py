@@ -91,12 +91,13 @@ FILES = ["deficit.csv", "credit.csv"]
 # -- combine -----------------------------------------------------------------------------------------------------
 
 
-def test_two_documents_are_calculated_separately_and_combined_on_one_scale(lib):
+def test_two_documents_are_calculated_separately_and_no_unsupported_percentage_is_claimed(lib):
     out = run(lib, Q_PCT, two_parts("percent_of"), FILES)
     assert out.status == "answered", out.record.get("refusal")
-    # 1,832,816 million = 1.832816e12; 4,947.2 billion = 4.9472e12 -> 37.05%
-    assert "37.05%" in out.answer and "1832816" in out.answer.replace(",", "") and "4947.2" in out.answer
-    assert out.record["combine"] == "percent_of" and len(out.record["parts"]) == 2
+    # Since the part-to-whole rule, a deficit is not stated as a percentage of an unrelated total: both figures are
+    # reported with their own units and the answer says why nothing was computed.
+    assert "37.05%" not in out.answer and "1832816" in out.answer.replace(",", "") and "4947.2" in out.answer
+    assert "part-to-whole" in out.answer and len(out.record["parts"]) == 2
     docs = {e.source_display_name for e in out.evidence}
     assert len(docs) == 2  # each figure is cited from its own document
 
@@ -324,3 +325,14 @@ def test_words_support_reads_how_many_more():
 
     assert words_support("difference", "How many more doctorates were awarded in 2022 than in 2012?")
     assert not words_support("difference", "What were the doctorates in 2022 and in 2012?")
+
+
+def test_reading_a_date_leaves_decimal_precision_alone():
+    from decimal import getcontext
+
+    from docket.services.tables import temporal
+
+    temporal._recognizer.cache_clear()
+    before = getcontext().prec
+    assert temporal.canonical("March 2027") == "2027-03"
+    assert getcontext().prec == before

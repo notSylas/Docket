@@ -3,6 +3,7 @@ Compatibility shim is process-local; installed packages are unmodified.
 """
 import re
 from datetime import datetime
+from decimal import localcontext
 from functools import lru_cache
 
 @lru_cache(maxsize=1)
@@ -10,15 +11,19 @@ def _recognizer():
     import emoji
     if not hasattr(emoji, 'UNICODE_EMOJI'):
         emoji.UNICODE_EMOJI = set(emoji.EMOJI_DATA)
-    from recognizers_date_time import recognize_datetime
-    from recognizers_text import Culture
+    # recognizers_number sets the thread's decimal precision to 15 when it is imported, which would make later table
+    # arithmetic on large figures lose digits or be refused. The import runs in a context that is thrown away.
+    with localcontext():
+        from recognizers_date_time import recognize_datetime
+        from recognizers_text import Culture
     return recognize_datetime, Culture.English
 
 REFERENCE = datetime(2000, 1, 1)
 
 def raw(text, reference=REFERENCE):
     recognize_datetime, culture = _recognizer()
-    return [dict(text=x.text,start=x.start,end=x.end,resolution=x.resolution) for x in recognize_datetime(text, culture, reference=reference)]
+    with localcontext():
+        return [dict(text=x.text,start=x.start,end=x.end,resolution=x.resolution) for x in recognize_datetime(text, culture, reference=reference)]
 
 def canonical(text, *, source=False):
     # Numeric slash dates are locale ambiguous; relative dates/FY need source context.
