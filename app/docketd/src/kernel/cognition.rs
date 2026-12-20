@@ -7,7 +7,7 @@
 use super::actions::{Record, State};
 use super::capabilities::MailArgs;
 use super::mail::{self, Found, Mailbox};
-use super::{clip, execute, semantics, workspace_turn, Context, Run, Status, Turn, TurnRequest};
+use super::{clip, execute, semantics, workspace, workspace_turn, Context, Run, Status, Turn, TurnRequest};
 use super::clarify::{self, Choice, Reply};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -18,7 +18,7 @@ Answer with one JSON object: gist, goal, item, property, replaces, text, value. 
 
 Goals that change something (each only prepares it for approval):
 - update_project: the user wants a project record to become different. property: status (finished, on hold, at risk), lead (who leads, runs or coordinates it) or sign_off. value: the new value. An indirect wish counts, such as \u{201c}Sam runs it from now on\u{201d} or \u{201c}we can tick it off\u{201d}.
-- send_reply: send the reply that was drafted (or one dictated now, then put it in text). save_draft: keep the drafted reply as a draft.
+- send_reply: send the reply that was drafted (or one dictated now, then put it in text). Asking for a person to be told or let know something is send_reply; it is only prepared, never sent without approval. save_draft: keep the drafted reply as a draft.
 - submit_form: submit the portal's feedback form.
 Goals that change nothing:
 - draft_reply: write or rewrite a reply to an email. text: the message itself, as the user would send it (\u{201c}tell them I am late\u{201d} becomes \u{201c}I am running late.\u{201d}).
@@ -32,7 +32,7 @@ Goals that change nothing:
 - read_mail: what one email or person says, asks or wants (property: latest, expectation, deadlines, changes, history or attachment). search_mail: find emails. mail_attention: what needs attention across the mail (property deadlines for dates). compare_mail: an email against a document.
 - ask_documents: a question answered by the user's own documents. text: the question, standing alone. observe_documents: what is notable in their files. list_documents.
 - calculate: arithmetic; value: the expression in digits.
-- recall: give an earlier checked result again, shorter or simpler; value: its id from results.
+- recall: give an earlier checked result again, shorter or simpler; value: its id from results. Only for an id listed there: to shorten or rephrase your own earlier reply, use chat.
 - chat: greetings, general knowledge, explanations, opinions, and follow-ups on your own replies. text: the whole reply. Never state facts about the user's files or mail there, and never say something was sent or changed.
 - clarify: only when two different things or two different actions really fit. text: one question.
 
@@ -63,6 +63,8 @@ pub const GOALS: [&str; 46] = ["task_check", "task_followup", "task_report", "ta
     "compare_mail", "ask_documents", "observe_documents", "list_documents", "calculate", "recall", "chat", "clarify", "page_look", "switch_tab",
     "list_files", "find_files", "read_file", "file_info", "compare_files", "ask_file", "create_file", "rename_file", "copy_file", "edit_file",
     "list_apps", "open_in_app", "app_status", "close_app"];
+/// Marks a clarification choice that is a library document rather than a workspace file.
+const LIBRARY: &str = "library:";
 const PROPERTIES: [&str; 10] = ["", "status", "lead", "sign_off", "latest", "expectation", "deadlines", "changes", "history", "attachment"];
 
 pub const MAX_TOKENS: u32 = 700;
@@ -269,7 +271,8 @@ impl Run<'_> {
                 "workspace" => matches!(r.goal.as_str(), "read_mail" | "search_mail" | "draft_reply" | "send_reply"),
                 _ => false,
             };
-            if other && turn.original.split_whitespace().count() <= 6 {
+            // A short question of its own ("what files are there?") is answered, and the open question stays open.
+            if other && turn.original.split_whitespace().count() <= 6 && !execute::is_question(&turn.original) {
                 let names = c.candidates.iter().map(|x| x.label.as_str()).collect::<Vec<_>>().join(" or ");
                 return self.end(turn, Status::NeedsClarification, &format!("I still need to know which you mean: {names}? Or say never mind."));
             }
@@ -286,6 +289,9 @@ impl Run<'_> {
         // "Don't do that yet" also withdraws what is waiting. Withdrawing is always the safe direction.
         if forbids(&turn.original) && (changes(&r.goal) || matches!(r.goal.as_str(), "statement" | "change_status" | "cancel_pending"))
             && self.actions_here().iter().any(|a| a.state == State::AwaitingApproval) {
+            if self.task_instead(turn, "cancel_pending").await {
+                return;
+            }
             return self.cancel_pending(turn);
         }
         if changes(&r.goal) {
@@ -350,9 +356,34 @@ impl Run<'_> {
             turn.notes.push("the request is about a workspace file, so that file was read".into());
             r.goal = "ask_file".into();
         }
+        if let Some(name) = self.chose("file").and_then(|c| c.strip_prefix(LIBRARY).map(String::from)) {
+            turn.notes.push(format!("you chose the document {name}"));
+            r.goal = "ask_documents".into();
+        }
+        // "Open the Harbour note" when a document and a workspace file could both be meant is asked about, not guessed.
+        if matches!(r.goal.as_str(), "read_file" | "file_info" | "ask_file") && self.chose("file").is_none() && !says_document(&turn.original)
+            && !turn.original.to_lowercase().contains("file")
+        {
+            if let (Some(doc), Some(w)) = (self.named_in(&turn.original).await, self.k.workspace.clone().filter(|w| w.may_read(&self.session))) {
+                let files = w.files();
+                let theirs = match workspace::match_file(r.item.trim(), &turn.original, &files, &self.k.recent_files(context)) {
+                    workspace::Match::One(p) => vec![p],
+                    workspace::Match::Several(v) => v.into_iter().take(4).collect(),
+                    workspace::Match::None => vec![],
+                };
+                if !theirs.is_empty() {
+                    let mut candidates: Vec<clarify::Choice> = theirs.iter().map(|p| clarify::Choice { id: p.clone(), label: p.rsplit('/').next().unwrap_or(p).to_string(), also: String::new() }).collect();
+                    candidates.push(clarify::Choice { id: format!("{LIBRARY}{doc}"), label: format!("document {doc}"), also: "library".into() });
+                    let question = format!("Do you mean the document {doc} in your library, or the workspace file {}?", theirs.join(" or "));
+                    return self.ask_choice(turn, "workspace", "file", &question, candidates);
+                }
+            }
+        }
         if workspace_turn::is_goal(&r.goal) {
             // A question about a library document stays one, unless a workspace file is what was named.
             let of_document = says_document(&turn.original) && !turn.original.to_lowercase().contains("file") || self.named_in(&turn.original).await.is_some();
+            // Unless you have just said which of the two you meant.
+            let of_document = of_document && self.chose("file").is_none();
             if of_document && matches!(r.goal.as_str(), "list_files" | "find_files" | "read_file" | "file_info" | "compare_files" | "ask_file") {
                 turn.notes.push("the request is about a document, so the documents were read".into());
                 r.goal = "ask_documents".into();
@@ -378,6 +409,7 @@ impl Run<'_> {
             },
             "statement" => self.end(turn, Status::Answered, "Noted. I haven't changed anything; tell me if you want a record updated."),
             "unsupported" => self.end(turn, Status::Denied, "I have no operation that does that, so nothing has been sent, changed or deleted."),
+            "describe_pending" | "change_status" | "cancel_pending" if self.task_instead(turn, &r.goal).await => {}
             "describe_pending" => self.describe_pending(turn),
             "change_status" => self.change_status(turn),
             "cancel_pending" => self.cancel_pending(turn),

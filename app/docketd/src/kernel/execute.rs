@@ -267,7 +267,24 @@ impl Kernel {
     /// Projects the portal's own search returns for a name, as (name, address part).
     pub(super) async fn find_projects(&self, name: &str, cancel: &CancelToken) -> Result<Vec<(String, String)>, WebError> {
         let query: String = name.chars().filter(|c| c.is_alphanumeric() || *c == ' ').collect::<String>().replace(' ', "+");
-        let list = self.portal_page(&format!("/projects?q={query}"), cancel).await?;
+        self.listed(&format!("/projects?q={query}"), cancel).await
+    }
+
+    /// Every project the portal lists, page by page.
+    pub(super) async fn all_projects(&self, cancel: &CancelToken) -> Result<Vec<(String, String)>, WebError> {
+        let mut all: Vec<(String, String)> = vec![];
+        for page in 1..=10 {
+            let new: Vec<_> = self.listed(&format!("/projects?page={page}"), cancel).await?.into_iter().filter(|p| !all.contains(p)).collect();
+            if new.is_empty() {
+                break;
+            }
+            all.extend(new);
+        }
+        Ok(all)
+    }
+
+    async fn listed(&self, path: &str, cancel: &CancelToken) -> Result<Vec<(String, String)>, WebError> {
+        let list = self.portal_page(path, cancel).await?;
         let mut found: Vec<(String, String)> = list.elements.iter().filter(|e| e.context != "navigation" && e.path.starts_with("/projects/"))
             .filter(|e| !matches!(e.name.as_str(), "Details"))
             .map(|e| (e.name.trim_start_matches("Open ").to_string(), e.path.trim_start_matches("/projects/").to_string())).collect();
@@ -918,7 +935,12 @@ impl Run<'_> {
         let k = self.k.actions.clone();
         let said: Vec<String> = self.actions_here().iter().filter(|r| r.state.open()).filter_map(|r| k.as_ref()?.cancel(&r.id))
             .map(|r| if r.committing && r.state.open() { format!("Too late to stop {}’s change: it is already being made. I'll report what happens.", r.target) } else { r.report() }).collect();
-        let text = if said.is_empty() { "Nothing is waiting, so there is nothing to cancel. Nothing has been changed.".to_string() } else { said.join("\n") };
+        let text = if said.is_empty() {
+            // Words that named no task withdraw no task; say what is still going.
+            let running: Vec<String> = self.k.work.all().into_iter().filter(|t| t.session == self.session && t.open()).map(|t| format!("task {}", t.number)).collect();
+            let still = if running.is_empty() { String::new() } else { format!(" Still unfinished: {}. Say \u{201c}cancel {}\u{201d} to stop one.", running.join(", "), running[0]) };
+            format!("Nothing is waiting, so there is nothing to cancel. Nothing has been changed.{still}")
+        } else { said.join("\n") };
         self.end(turn, Status::Answered, &text);
     }
 

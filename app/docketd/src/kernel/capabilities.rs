@@ -413,6 +413,9 @@ impl Run<'_> {
                     "deadlines" => compose::thread_deadlines(&thread),
                     "attachment" => match compose::attachment(&thread, "") {
                         Some(o) => o,
+                        // "What have they sent over?" can be read as asking for a file. Unless a file was what was asked
+                        // for, what they said is the answer.
+                        None if !["attach", "file", "document", "pdf", "enclos"].iter().any(|w| said.contains(w)) => compose::latest(&thread),
                         None => return self.finish(turn, Status::Failed, "That thread has no attachment."),
                     },
                     _ => compose::latest(&thread),

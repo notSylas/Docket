@@ -48,7 +48,7 @@ fn folder_of(path: &str) -> &str {
 impl Kernel {
     /// The files this conversation has had in front of it, newest first. A change that succeeded counts under the name it
     /// left behind.
-    fn recent_files(&self, context: &Context) -> Vec<String> {
+    pub(super) fn recent_files(&self, context: &Context) -> Vec<String> {
         let mut out: Vec<String> = vec![];
         for (_, a) in context.actions() {
             let record = a.entities.iter().find_map(|e| e.strip_prefix("action:")).and_then(|id| self.actions.as_ref()?.journal.get(id));

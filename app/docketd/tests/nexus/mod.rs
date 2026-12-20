@@ -72,6 +72,8 @@ async fn two_people_with_one_name_keep_the_operation_and_the_answer_fills_only_t
     // An unrelated question is answered and leaves the question open.
     let r = w.ask_ws("c1", "what is a good name for a boat?", want("chat", "", "", "Something short.")).await;
     assert_eq!(text(&r), "Something short.");
+    let r = w.ask_ws("c1", "what files are in my workspace?", want("list_files", "", "", "")).await;
+    assert!(text(&r).contains("Atlas-status-report.md"), "{r}");
     let calls = w.model_calls().len();
     let r = w.say("c1", "The Harbour Foods one.").await;
     assert_eq!(w.model_calls().len(), calls, "the answer is read by code");
@@ -342,4 +344,91 @@ async fn a_restart_interrupts_a_waiting_task_and_resuming_needs_a_new_approval()
     assert!(w.disk("reports/Atlas-summary.md").is_some());
     child.kill().unwrap();
     child.wait().unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn status_and_cancellation_come_from_the_supervisor_whatever_the_model_reads() {
+    let w = world(false).await;
+    let new = |n: usize, item: &str| json!({"template": "workspace_report", "params": {"item": item}, "goal": format!("report on {item}"), "request_id": format!("s{n}")});
+    // A change waiting in this conversation is not what a task number means.
+    w.ask_ws("c1", "create a file called todo saying buy milk", want("create_file", "todo", "", "buy milk")).await;
+    let waiting = w.last_action().await;
+    assert_eq!(waiting["state"], "awaiting_approval");
+    w.will(json!({"facts": []}));
+    w.http("POST", "/v1/kernel/work", Some(new(1, "Atlas"))).await;
+    w.until(1, "waiting_approval").await;
+    // Read by the model as a question about approvals, answered from the task records.
+    let r = w.ask_ws("c2", "any news for me on all that?", want("describe_pending", "", "", "")).await;
+    assert!(text(&r).contains("Task 1, Workspace report: Atlas") && text(&r).contains("approval"), "{r}");
+
+    w.will_after(json!({"facts": []}), Duration::from_secs(8));
+    let calls = w.model_calls().len();
+    w.http("POST", "/v1/kernel/work", Some(new(2, "Ember"))).await;
+    let t0 = Instant::now();
+    while w.model_calls().len() == calls {
+        assert!(t0.elapsed() < T);
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let r = w.say("c1", "Call off task 4.").await;
+    assert_eq!(text(&r), "There is no task 4.", "{r}");
+    assert_eq!(w.task(2).await["state"], "running");
+    let r = w.ask_ws("c3", "I don't want number two after all", want("cancel_pending", "", "", "")).await;
+    assert!(text(&r).contains("cancelled task 2"), "{r}");
+    assert_eq!(w.task(2).await["state"], "cancelled");
+    assert_eq!(w.task(1).await["state"], "waiting_approval");
+    let held = w.actions().await.into_iter().find(|a| a["id"] == waiting["id"]).unwrap();
+    assert_eq!(held["state"], "awaiting_approval", "the unrelated change still waits");
+    let r = w.say("c1", "Call off task 2.").await;
+    assert!(text(&r).contains("already cancelled"), "{r}");
+    let r = w.say("c1", "Where is task 2?").await;
+    assert!(text(&r).contains("cancelled") && !text(&r).contains("running"), "{r}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_report_follows_a_stated_short_name_and_nothing_that_only_shares_a_word() {
+    let w = world(false).await;
+    for (path, text) in [
+        ("reports/Tern-Slipway-Survey.md", "# Tern Slipway Survey\n\nAlso known as: Shearwater.\nStatus: Open\nBudget: 4,000\n"),
+        ("data/costs.md", "Project: Shearwater\nBudget: 6,500\n"),
+        ("data/dredging.md", "# Tern Point Dredging\n\nProject: Tern Point Dredging\nBudget: 90,000\n"),
+    ] {
+        std::fs::write(w.ws(path), text).unwrap();
+    }
+    w.will(json!({"facts": []}));
+    w.http("POST", "/v1/kernel/work", Some(json!({"template": "workspace_report", "params": {"item": "Tern Slipway Survey"}, "goal": "report on the Tern Slipway Survey", "request_id": "a1"}))).await;
+    let t = w.until(1, "waiting_approval").await;
+    let report = w.action_of(&t).await.to_string();
+    assert!(report.contains("data/costs.md") && report.contains("6,500") && report.contains("4,000"), "{report}");
+    assert!(report.contains("1 possible difference: budget") && report.contains("Shearwater"), "{report}");
+    assert!(!report.contains("Dredging") && !report.contains("90,000"), "{report}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_check_says_which_kinds_of_source_held_nothing() {
+    let w = world(true).await;
+    let r = w.ask_ws("c1", "check whether everything agrees about the Beacon project", want("task_check", "the Beacon project", "", "")).await;
+    assert!(text(&r).starts_with("I've started task 1"), "{r}");
+    w.will(json!({"facts": []}));
+    let t = w.until(1, "waiting_approval").await;
+    assert_eq!(t["title"], "Discrepancy check: Beacon", "{t}");
+    let report = w.action_of(&t).await.to_string();
+    assert!(report.contains("Incomplete: nothing was found in") && report.contains("mail"), "{report}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_name_shared_by_a_document_and_a_workspace_file_is_asked_about() {
+    let w = world(false).await;
+    std::fs::write(w.ws("data/orchard-lease-notes.md"), "Call the landlord on Friday.\n").unwrap();
+    for (conv, answer) in [("c1", "the notes one"), ("c2", "the document")] {
+        let r = w.ask_ws(conv, "open the orchard lease", want("read_file", "orchard lease", "", "")).await;
+        assert_eq!(r["turn"]["status"], "needs_clarification", "{r}");
+        assert!(text(&r).contains("Orchard-Lease.pdf") && text(&r).contains("data/orchard-lease-notes.md"), "{r}");
+        let r = w.say(conv, answer).await;
+        assert_eq!(r["turn"]["relation"], "clarification_answer", "{r}");
+        if conv == "c1" {
+            assert!(text(&r).contains("Call the landlord on Friday."), "{r}");
+        } else {
+            assert!(!text(&r).contains("landlord"), "{r}");
+        }
+    }
 }

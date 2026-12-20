@@ -20,40 +20,92 @@ enum Ask {
     StopAll,
 }
 
+const KINDS: [&str; 9] = ["task", "tasks", "analysis", "comparison", "workflow", "discrepancy", "check", "job", "jobs"];
+const CALL_OFF: [&str; 7] = ["call off", "give up on", "forget about", "don't bother with", "do not bother with", "shut down", "get rid of"];
+const CANCEL: [&str; 9] = ["cancel", "stop", "abort", "drop", "kill", "halt", "scrap", "abandon", "end"];
+
+fn words_of(t: &str) -> Vec<&str> {
+    t.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect()
+}
+
+fn spoken_number(w: &str) -> Option<u64> {
+    ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"].iter().position(|n| *n == w).map(|i| i as u64 + 1).or_else(|| w.parse().ok())
+}
+
+/// The task number the words name: "task 4", "task number four".
+pub(super) fn task_number(said: &str) -> Option<u64> {
+    let t = said.to_lowercase();
+    let w = words_of(&t);
+    let at = w.iter().position(|x| *x == "task")?;
+    let next = w.get(at + 1).copied()?;
+    spoken_number(if next == "number" { w.get(at + 2).copied()? } else { next })
+}
+
+/// "Number two", said without the word task.
+fn bare_number(said: &str) -> Option<u64> {
+    let t = said.to_lowercase();
+    let w = words_of(&t);
+    let at = w.iter().position(|x| *x == "number")?;
+    spoken_number(w.get(at + 1).copied()?)
+}
+
+fn lowered(said: &str) -> String {
+    said.to_lowercase().replace('\u{2019}', "'").trim().trim_end_matches(['?', '.', '!']).trim().trim_start_matches("please ").to_string()
+}
+
+/// The words speak of a task or a kind of task.
+fn about_task(t: &str) -> bool {
+    let w = words_of(t);
+    task_number(t).is_some() || KINDS.iter().any(|k| w.contains(k)) || ["follow up", "follow-up", "workspace report", "project update", "write-up", "write up"].iter().any(|k| t.contains(k))
+}
+
 /// Which command about tasks the words are, if any. `named` is true when they name a task or a kind of task.
 fn command(said: &str) -> Option<(Ask, bool)> {
-    let t = said.to_lowercase().replace('\u{2019}', "'");
-    let t = t.trim().trim_end_matches(['?', '.', '!']).trim().trim_start_matches("please ").to_string();
-    let w: Vec<&str> = t.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    let t = lowered(said);
+    let w = words_of(&t);
     let has = |x: &str| w.contains(&x);
-    let numbered = w.windows(2).any(|p| p[0] == "task" && p[1].parse::<u64>().is_ok());
-    let kind = numbered || ["task", "tasks", "analysis", "comparison", "workflow", "discrepancy", "check"].iter().any(|k| has(k))
-        || ["follow up", "follow-up", "workspace report", "project update"].iter().any(|k| t.contains(k));
-    if ["stop everything", "stop all work", "stop all tasks", "cancel everything", "cancel all tasks", "cancel all work", "stop all active work"].contains(&t.as_str()) {
+    let kind = about_task(&t);
+    let numbered = task_number(&t).is_some();
+    if ["stop everything", "stop all work", "stop all tasks", "cancel everything", "cancel all tasks", "cancel all work", "stop all active work", "cancel all active tasks", "call everything off"].contains(&t.as_str()) {
         return Some((Ask::StopAll, true));
     }
-    if w.len() > 12 {
+    if w.len() > 14 {
         return None;
     }
-    if t.contains("what are you working on") || t.contains("what tasks") || matches!(t.as_str(), "list tasks" | "show my tasks" | "show the tasks" | "my tasks" | "task status") {
+    if t.contains("what are you working on") || t.contains("what tasks") || t.contains("still running") || t.contains("still going on") && has("tasks")
+        || matches!(t.as_str(), "list tasks" | "show my tasks" | "show the tasks" | "my tasks" | "task status") {
         return Some((Ask::List, true));
     }
-    if (has("task") || has("tasks")) && (t.contains("needs my approval") || t.contains("need my approval") || t.contains("waiting for")) {
+    if t.contains("waiting for me") || t.contains("waiting on me") || t.contains("need anything from me") || t.contains("needs anything from me")
+        || (has("task") || has("tasks")) && (t.contains("needs my approval") || t.contains("need my approval") || t.contains("waiting for")) {
         return Some((Ask::Approval, true));
     }
     let first = w.first().copied().unwrap_or("");
     let lead = |v: &str| first == v || (matches!(first, "can" | "could") && w.get(2) == Some(&v));
-    for (verb, ask) in [("cancel", Ask::Cancel), ("stop", Ask::Cancel), ("abort", Ask::Cancel), ("pause", Ask::Pause), ("resume", Ask::Resume), ("continue", Ask::Resume)] {
-        // "cancel that" and "stop" are about what is being said or waiting here, not about a task.
-        if lead(verb) && (kind || (has("report") && verb != "stop")) {
+    // A question ("did you stop task 2?") asks about a task; it does not command it.
+    let asks = ["did ", "has ", "have ", "is ", "was ", "why ", "what ", "when ", "how ", "are "].iter().any(|q| t.starts_with(q));
+    // A task number with a calling-off word anywhere, or a calling-off verb first with a task or kind of task.
+    let off = CALL_OFF.iter().any(|p| t.contains(p)) || has("call") && has("off");
+    if !asks && (numbered && (off || CANCEL.iter().any(|v| has(v)) || has("cancelled"))
+        || kind && (off || CANCEL.iter().any(|v| lead(v))) || has("report") && (lead("cancel") || lead("abort") || off)) {
+        return Some((Ask::Cancel, true));
+    }
+    for (verb, ask) in [("pause", Ask::Pause), ("hold", Ask::Pause), ("resume", Ask::Resume), ("continue", Ask::Resume)] {
+        // "continue" and "hold on" alone are about what is being said, not about a task.
+        if lead(verb) && (kind || has("report")) {
             return Some((ask, true));
         }
     }
     if t.contains("how far") || t.starts_with("status of") || t.starts_with("progress") || (t.starts_with("how is") && (t.ends_with("going") || t.ends_with("coming along"))) {
         return Some((Ask::Progress, kind));
     }
+    let asks_after = ["where are things with", "where are we with", "where is", "what happened to", "what happened with", "any update on", "any news on", "is the", "is my", "is that", "has the", "did the", "did you finish", "have you finished"]
+        .iter().any(|p| t.starts_with(p));
+    if asks_after && (kind || has("report") && ["ready", "done", "finished", "complete"].iter().any(|k| has(k))) {
+        return Some((Ask::Progress, true));
+    }
     if kind && (t.starts_with("return to") || t.starts_with("go back to") || t.starts_with("back to") || t.starts_with("show ") || (t.starts_with("what did") && t.ends_with("find"))
-        || t.starts_with("what happened with") || t.starts_with("result of") || t.starts_with("what is the result")) {
+        || t.starts_with("result of") || t.starts_with("what is the result")) {
         return Some((Ask::Show, true));
     }
     None
@@ -63,7 +115,7 @@ fn command(said: &str) -> Option<(Ask, bool)> {
 fn meant<'a>(said: &str, tasks: &'a [Task]) -> Vec<&'a Task> {
     let t = said.to_lowercase();
     let w: Vec<&str> = t.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
-    if let Some(n) = w.windows(2).find(|p| p[0] == "task").and_then(|p| p[1].parse::<u64>().ok()) {
+    if let Some(n) = task_number(&t) {
         return tasks.iter().filter(|x| x.number == n).collect();
     }
     let template = |x: &Task| match x.template.as_str() {
@@ -79,6 +131,13 @@ fn meant<'a>(said: &str, tasks: &'a [Task]) -> Vec<&'a Task> {
     };
     let best = tasks.iter().map(score).max().unwrap_or(0);
     tasks.iter().filter(|x| score(x) == best).collect()
+}
+
+/// The words name this task's own subject ("the Marigold one").
+fn names_subject(said: &str, task: &Task) -> bool {
+    let t = said.to_lowercase();
+    let w = words_of(&t);
+    task.params.get("item").is_some_and(|item| words_of(&item.to_lowercase()).iter().any(|i| i.len() > 2 && !matches!(*i, "project" | "the") && w.contains(i)))
 }
 
 fn progress(t: &Task) -> String {
@@ -145,6 +204,69 @@ impl Run<'_> {
         }
     }
 
+    /// What the resolver read as a question about, or a withdrawal of, pending work may be about a task. The task and its
+    /// state come from the supervisor and the words said; nothing comes from the model's reading but the kind of request.
+    /// Returns false when tasks have nothing to do with it.
+    pub(super) async fn task_instead(&mut self, turn: &mut Turn, goal: &str) -> bool {
+        let cancel = goal == "cancel_pending";
+        let all = self.my_tasks();
+        if all.is_empty() {
+            return false;
+        }
+        let said = lowered(&turn.original);
+        let open: Vec<&Task> = all.iter().filter(|t| t.open()).collect();
+        // A change waiting in this conversation that no task prepared has its own path.
+        let from_tasks: Vec<&str> = all.iter().filter_map(|t| t.action.as_deref()).collect();
+        let waiting = self.actions_here().into_iter().any(|r| r.state == super::actions::State::AwaitingApproval && !from_tasks.contains(&r.id.as_str()));
+        // "Number two" after a list of tasks is task two, unless something else is waiting that it could mean.
+        let number = task_number(&said).or_else(|| if waiting { None } else { bare_number(&said) });
+        let named = number.is_some() || about_task(&said) || all.iter().any(|t| names_subject(&said, t));
+        if cancel {
+            if !named {
+                return false;
+            }
+            let hits: Vec<Task> = match number {
+                Some(n) => all.iter().filter(|t| t.number == n).cloned().collect(),
+                None => meant(&said, &open.iter().map(|t| (*t).clone()).collect::<Vec<_>>()).into_iter().cloned().collect(),
+            };
+            let text = match hits.as_slice() {
+                [] => number.map_or("I have no unfinished task that fits, so nothing was cancelled.".to_string(), |n| format!("There is no task {n}.")),
+                [t] if !t.open() => format!("Task {}, {}, is already {}, so there is nothing to cancel.", t.number, t.title, t.state.say()),
+                [t] => {
+                    let Some(kernel) = self.arc() else { return false };
+                    kernel.control(&t.id, Verb::Cancel).await.unwrap_or_else(|why| why)
+                }
+                many => {
+                    let list = many.iter().map(|t| format!("task {} ({})", t.number, t.title)).collect::<Vec<_>>().join(" or ");
+                    turn.grounding = "tasks".into();
+                    self.end(turn, Status::NeedsClarification, &format!("Which one: {list}? Say it with the task number."));
+                    return true;
+                }
+            };
+            self.say_tasks(turn, &text);
+            return true;
+        }
+        // Otherwise "did it happen" is about the change that is waiting, unless a task was named.
+        if !named && (waiting || goal == "change_status") {
+            return false;
+        }
+        let asked: Vec<&Task> = match number {
+            Some(n) => all.iter().filter(|t| t.number == n).collect(),
+            None if all.iter().any(|t| names_subject(&said, t)) => all.iter().filter(|t| names_subject(&said, t)).collect(),
+            None => open.clone(),
+        };
+        let mut lines: Vec<String> = asked.iter().map(|t| progress(t)).collect();
+        if lines.is_empty() {
+            let last = all.iter().max_by_key(|t| t.updated_ms);
+            lines.extend(last.map(progress));
+        }
+        if waiting {
+            lines.push("A change you asked for here is also waiting for your approval in the desktop.".into());
+        }
+        self.say_tasks(turn, &lines.join("\n"));
+        true
+    }
+
     /// True when the request was about tasks and has been answered.
     pub(super) async fn task_command(&mut self, turn: &mut Turn) -> bool {
         let Some((ask, named)) = command(&turn.original) else { return self.answer_task_question(turn) };
@@ -180,11 +302,32 @@ impl Run<'_> {
             self.say_tasks(turn, &text);
             return true;
         }
+        // A number means that task and no other, whatever state it is in.
+        if let Some(n) = task_number(&turn.original).filter(|_| named) {
+            match all.iter().find(|t| t.number == n) {
+                None => {
+                    self.say_tasks(turn, &format!("There is no task {n}."));
+                    return true;
+                }
+                Some(t) if !t.open() && matches!(ask, Ask::Cancel | Ask::Pause | Ask::Resume) => {
+                    let text = format!("Task {n}, {}, is already {}, so there is nothing to do.", t.title, t.state.say());
+                    self.say_tasks(turn, &text);
+                    return true;
+                }
+                Some(t) if ask == Ask::Progress => {
+                    let text = progress(t);
+                    self.say_tasks(turn, &text);
+                    return true;
+                }
+                _ => {}
+            }
+        }
         // Commands look among unfinished tasks first; a finished one can still be asked about.
         let open: Vec<Task> = all.iter().filter(|t| t.open()).cloned().collect();
         let pool = match ask {
             Ask::Show => all.clone(),
-            Ask::Progress if open.is_empty() => all.clone(),
+            // "What happened to that comparison" may mean one that has ended.
+            Ask::Progress if open.is_empty() || named => all.clone(),
             _ => open.clone(),
         };
         let mut chosen: Vec<Task> = if named { meant(&turn.original, &pool).into_iter().cloned().collect() } else { pool.clone() };
@@ -290,11 +433,15 @@ mod tests {
     fn task_commands_are_told_apart_from_ordinary_requests() {
         for (said, ask) in [("What are you working on?", Ask::List), ("How far have you got?", Ask::Progress), ("Which task needs my approval?", Ask::Approval),
             ("Cancel the workspace report.", Ask::Cancel), ("Cancel task 2", Ask::Cancel), ("Can you pause the analysis?", Ask::Pause), ("Resume task 1", Ask::Resume),
-            ("Return to the earlier analysis.", Ask::Show), ("What did the Atlas check find?", Ask::Show), ("Stop everything.", Ask::StopAll)] {
+            ("Return to the earlier analysis.", Ask::Show), ("What did the Atlas check find?", Ask::Show), ("Stop everything.", Ask::StopAll),
+            ("Call off task 4.", Ask::Cancel), ("Drop task number four", Ask::Cancel), ("I want task 2 cancelled", Ask::Cancel), ("Scrap the comparison", Ask::Cancel),
+            ("Forget about the project update", Ask::Cancel), ("Where are things with that check?", Ask::Progress), ("What happened to that comparison?", Ask::Progress),
+            ("Is the report ready?", Ask::Progress), ("Are you waiting for me?", Ask::Approval), ("Which tasks are still running?", Ask::List)] {
             assert_eq!(command(said).map(|c| c.0), Some(ask), "{said}");
         }
         for said in ["Stop.", "Cancel that", "Stop speaking", "cancel the reply", "Show me the Atlas status report", "What is waiting for approval?", "Open the Ember risk report",
-            "How is the weather", "Explain something else instead", "stop the music", "continue"] {
+            "How is the weather", "Explain something else instead", "stop the music", "continue", "Drop it", "Forget about it", "End of the month is fine",
+            "Is the deadline moved?", "Did you stop task 2?", "Where is the Atlas status report?"] {
             let got = command(said);
             assert!(got.is_none() || !got.unwrap().1, "{said}: {got:?}");
         }

@@ -5,6 +5,7 @@
 //! dispatches tools or changes state. No lock is held across a model call, a tool or a response.
 
 mod actions;
+mod alias;
 mod adapter;
 mod apps;
 mod approval;
