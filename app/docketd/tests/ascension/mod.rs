@@ -142,6 +142,17 @@ async fn forgetting_one_fact_leaves_the_rest_of_a_listing() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn agreeing_in_the_words_of_another_action_changes_nothing() {
+    let w = World::start_workspace().await;
+    w.say("c1", "remember that the ferns need water on Friday").await;
+    let r = w.say("c1", "schedule it").await;
+    assert!(text(&r).contains("Nothing is done yet"), "{r}");
+    assert!(!w.say("c2", "what do you remember?").await.to_string().contains("ferns"));
+    let r = w.say("c1", "save it").await;
+    assert!(text(&r).contains("Saved"), "{r}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_weekly_report_is_prepared_on_schedule_and_written_only_after_approval() {
     let mut w = World::start_workspace().await;
     let r = w.say("c1", "prepare a weekly report on Atlas every Friday").await;

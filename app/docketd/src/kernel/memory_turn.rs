@@ -183,6 +183,15 @@ impl Run<'_> {
             // "Yes" means yes to this only when it was the last thing asked.
             let just_asked = context.turns.last().is_some_and(|t| t.memories.contains(&p.id));
             if (yes || no) && (just_asked || words.contains("save") || words.contains("discard") || words.contains("forget") || words.contains("replace") || words.contains("schedule")) {
+                // Agreeing in words that name another action ("schedule it" to a memory) is not agreement to this one.
+                let other = yes && if words.contains("schedule") { !matches!(p.change, Change::Schedule(_)) }
+                    else if words.contains("save") || words.contains("replace") { !matches!(p.change, Change::Save(_)) }
+                    else { words.contains("forget") && !matches!(p.change, Change::Forget(_)) };
+                if other {
+                    turn.memories.push(p.id.clone());
+                    self.end(turn, Status::NeedsClarification, &format!("Nothing is done yet: that is not what I asked about.\n{}", p.preview));
+                    return true;
+                }
                 self.settle_pending(&p.id);
                 if no {
                     turn.memories.push(p.id.clone());
