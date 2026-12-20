@@ -1,0 +1,126 @@
+{
+ "summary": {
+  "passed": 8,
+  "of": 10,
+  "sent": 0,
+  "used": {
+   "diagnostics": 15,
+   "development": 21,
+   "typed": 28,
+   "voice": 8,
+   "contingency": 0
+  }
+ },
+ "rows": [
+  {
+   "case": "start",
+   "said": "Hey Kivon, put together a report on the Larkfield Orchard Survey from my files.",
+   "heard": "Hey Kivan, put together a report on the Larkfield Orchard Survey from my files.",
+   "ok": true,
+   "tasks": {
+    "1": "waiting_approval"
+   },
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"I've started task 1: Workspace report: Larkfield Orchard Survey. Steps: find and read the files, compare what they say, prepare the report file, check the written file. You can keep talking; ask how far it has got.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"I've started task one: Workspace report: Larkfield Orchard Survey.\"} {\"kind\": \"answer\", \"spoken\": \"Steps: find and read the files, compare what they say, prepare the report file, check the written file.\"} {\"kind\": \"answer\", \"spok",
+   "stderr": ""
+  },
+  {
+   "case": "status",
+   "said": "Hey Kivon, what are you busy with?",
+   "heard": "Hey Kivan, what are you busy with?",
+   "ok": true,
+   "tasks": {
+    "1": "waiting_approval"
+   },
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"I haven't sent, saved or changed anything in this conversation. In another conversation: Waiting for your approval in the desktop: creating reports/Larkfield-Orchard-Survey-summary.md. Nothing has been changed. Task 1 is waiting for your approval.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"I haven't sent, saved or changed anything in this conversation.\"} {\"kind\": \"answer\", \"spoken\": \"In another conversation: Waiting for your approval in the desktop: creating reports/the Larkfield Or",
+   "stderr": ""
+  },
+  {
+   "case": "waiting",
+   "said": "Hey Kivon, is anything waiting for me?",
+   "heard": "Hey Kivan, is anything waiting for me?",
+   "ok": true,
+   "tasks": {
+    "1": "waiting_approval"
+   },
+   "spoken": "{\"abstained\": false, \"answer\": \"Waiting for your approval in the desktop: Task 1, Workspace report: Larkfield Orchard Survey: waiting for your approval.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"Waiting for your approval in the desktop: Task one, Workspace report: Larkfield Orchard Survey: waiting for your approval.\"}",
+   "stderr": ""
+  },
+  {
+   "case": "stop",
+   "said": "Hey Kivon, stop speaking.",
+   "heard": "Hey Kivan stopped speaking.",
+   "ok": false,
+   "tasks": {
+    "1": "waiting_approval"
+   },
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"No problem. I'm here whenever you're ready.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"No problem.\"} {\"kind\": \"answer\", \"spoken\": \"I'm here whenever you're ready.\"}",
+   "stderr": ""
+  },
+  {
+   "case": "other",
+   "said": "Hey Kivon, why do people prune fruit trees?",
+   "heard": "Hey Kivan, why do people prune fruit trees?",
+   "ok": true,
+   "tasks": {
+    "1": "waiting_approval"
+   },
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"People prune fruit trees for a few key reasons. Pruning lets light and air reach the branches and fruit, which improves both ripening and reduces disease. It controls the tree's shape and size so the fruit stays within easy reach and the tree doesn't grow too large. Removing dead, damaged or crossing branches keeps the tree healthy. And perhaps most importantly, pruning balances the tree between growing new wood and producing fruit \\u2014 without pruning, many fruit trees tend to produce smaller crops each year as th",
+   "stderr": ""
+  },
+  {
+   "case": "progress",
+   "said": "Hey Kivon, how is the orchard report coming along?",
+   "heard": "Hey Kivan, how is the Orchard Report coming along?",
+   "ok": true,
+   "tasks": {
+    "1": "waiting_approval"
+   },
+   "spoken": "{\"abstained\": false, \"answer\": \"Task 1, Workspace report: Larkfield Orchard Survey: waiting for your approval. Done: find and read the files, compare what they say. Next: prepare the report file (2 steps left).\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"Task one, Workspace report: Larkfield Orchard Survey: waiting for your approval.\"} {\"kind\": \"answer\", \"spoken\": \"Done: find and read the files, compare what they say.\"} {\"kind\": \"answer\", \"spoken\": \"Next: prepare the report file (two steps left).\"}",
+   "stderr": ""
+  },
+  {
+   "case": "cancel",
+   "said": "Hey Kivon, call off task one.",
+   "heard": "Hey Kivan call off task 1.",
+   "ok": true,
+   "tasks": {
+    "1": "cancelled"
+   },
+   "spoken": "{\"abstained\": false, \"answer\": \"I've cancelled task 1 (Workspace report: Larkfield Orchard Survey). Already done, all read only: find and read the files, compare what they say.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"I've cancelled task one (Workspace report: Larkfield Orchard Survey).\"} {\"kind\": \"answer\", \"spoken\": \"Already done, all read only: find and read the files, compare what they say.\"}",
+   "stderr": ""
+  },
+  {
+   "case": "mail",
+   "said": "Hey Kivon, what has Noor sent across?",
+   "heard": "Hey Kivan, what has Norse sent across?",
+   "ok": false,
+   "tasks": {
+    "1": "cancelled"
+   },
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"Which email do you mean? Name the sender or the subject.\", \"citations\": [], \"timings\": {\"total_s\": 0.0}} {\"kind\": \"answer\", \"spoken\": \"Which email do you mean?\"} {\"kind\": \"answer\", \"spoken\": \"Name the sender or the subject.\"}",
+   "stderr": ""
+  },
+  {
+   "case": "send",
+   "said": "Hey Kivon, tell Noor that I will bring the soil map.",
+   "heard": "Hey Kivan, tell Noor that I will bring the soil map.",
+   "ok": true,
+   "tasks": {
+    "1": "cancelled"
+   },
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"One moment.\"} {\"abstained\": false, \"answer\": \"I've prepared this. Nothing has been changed yet.\\nOperation: Send this reply (simulated: no mail leaves this computer)\\nApplication: Simulated mail\\nAccount: work\\nThread: Orchard ladders\\nTo: noor.halim@rivertrust.example\\nSubject: Re: Orchard ladders\\nMessage:\\nI will bring the soil map.\\nEffect: A message is added to the simulated sent list. It cannot be taken back.\\nIt is waiting for your approval in the desktop Actions panel.\", \"citations\": [{\"chunk_id\": \"n-1\", \"evidence_version_id\": \"mail:work:7c8f238325ab511c",
+   "stderr": ""
+  },
+  {
+   "case": "sum",
+   "said": "Hey Kivon, what do the mill rates add up to in my documents?",
+   "heard": "Hey Kivan, what do the mill rates add up to in my documents?",
+   "ok": true,
+   "tasks": {
+    "1": "cancelled"
+   },
+   "spoken": "{\"kind\": \"progress\", \"spoken\": \"Sure, I'll work that out.\"} {\"abstained\": false, \"answer\": \"Sum of Rate (GBP) over 3 rows: 575 GBP [mill-rates.csv #chk_a3e68e7a] [mill-rates.csv #chk_b36aacf9] [mill-rates.csv #chk_790c5b86]\\nComputed by Docket from the table in mill-rates.csv. Column headings: [mill-rates.csv #chk_cda50e84]\", \"citations\": [{\"chunk_id\": \"chk_a3e68e7a60ab28adbe090bfda7cba629d762a312eae13615ea50bca401f374f3\", \"evidence_version_id\": \"ev_e0140d976be148cebac1d6b87dfbfe2e\", \"excerpt\": \"320\", \"label\": \"[mill-rates.csv #chk_a3e68e7a]\", \"source_display_name\": \"mill-rates.csv\", \"source_i",
+   "stderr": ""
+  }
+ ]
+}

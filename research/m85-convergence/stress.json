@@ -1,0 +1,137 @@
+{
+ "cycles": 150,
+ "start": {
+  "fds": 16,
+  "rss_kib": 9988,
+  "threads": 33,
+  "records_bytes": 1058
+ },
+ "cancel_cycle": {
+  "seconds": 18.3,
+  "release_ms_median": 6,
+  "release_ms_p95": 7,
+  "release_ms_max": 9,
+  "failed_tasks": [],
+  "states": {
+   "cancelled": 101
+  },
+  "approvals_left_waiting": 0,
+  "usage": [
+   {
+    "fds": 16,
+    "rss_kib": 13736,
+    "threads": 34,
+    "records_bytes": 164048
+   },
+   {
+    "fds": 16,
+    "rss_kib": 15976,
+    "threads": 34,
+    "records_bytes": 322071
+   },
+   {
+    "fds": 16,
+    "rss_kib": 18200,
+    "threads": 34,
+    "records_bytes": 498032
+   },
+   {
+    "fds": 16,
+    "rss_kib": 19168,
+    "threads": 34,
+    "records_bytes": 669930
+   },
+   {
+    "fds": 16,
+    "rss_kib": 19912,
+    "threads": 34,
+    "records_bytes": 799579
+   },
+   {
+    "fds": 16,
+    "rss_kib": 20360,
+    "threads": 34,
+    "records_bytes": 920351
+   }
+  ]
+ },
+ "report_written_by_cancelled_tasks": false,
+ "queue": {
+  "asked": 13,
+  "open": 8,
+  "states": {
+   "waiting_approval": 8,
+   "cancelled": 100
+  },
+  "last_answer": "There are already 8 unfinished tasks. Cancel or finish one first.",
+  "resources": {
+   "generation_gate": {
+    "busy": false,
+    "deepest_queue": 1,
+    "granted": 246,
+    "longest_wait_ms": 0,
+    "waiting_background": 0,
+    "waiting_interactive": 0
+   },
+   "limits": {
+    "open": 8,
+    "reserve_mib": 3000,
+    "running": 2
+   },
+   "memory_available_mib": 23431,
+   "tasks_open": 8,
+   "tasks_running": 0
+  }
+ },
+ "reads": {
+  "count": 500,
+  "ok": 500,
+  "seconds": 0.91
+ },
+ "restart": {
+  "before": [
+   "waiting_approval",
+   "waiting_approval",
+   "waiting_approval",
+   "waiting_approval",
+   "waiting_approval",
+   "waiting_approval",
+   "waiting_approval",
+   "waiting_approval"
+  ],
+  "after": [
+   "interrupted",
+   "interrupted",
+   "interrupted",
+   "interrupted",
+   "interrupted",
+   "interrupted",
+   "interrupted",
+   "interrupted"
+  ],
+  "approvals_left_waiting": 0
+ },
+ "window_ms": 14797,
+ "expiry": {
+  "cancelled_first": 8,
+  "was": "waiting_approval",
+  "now": "failed",
+  "error": "The approval window ran out, so nothing was changed.",
+  "written": false
+ },
+ "end": {
+  "fds": 16,
+  "rss_kib": 18520,
+  "threads": 33,
+  "records_bytes": 995100
+ },
+ "open_at_end": 0,
+ "processes_left_after_stop": [],
+ "generations_counted": {
+  "diagnostics": 15,
+  "development": 0,
+  "typed": 0,
+  "voice": 0,
+  "contingency": 0
+ }
+}

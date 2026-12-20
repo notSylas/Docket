@@ -1,0 +1,2907 @@
+{
+ "base": [
+  {
+   "case": "control",
+   "echo_gain": 0.0,
+   "expect": "none",
+   "speech_began_ms": 5567,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.3,
+   "expect": "none",
+   "speech_began_ms": 5648,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.8,
+   "expect": "none",
+   "speech_began_ms": 5642,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "wake_name",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5512,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?",
+    "what about the ovens?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 65,
+   "silence_after_detection_ms": 4.353667000000001,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon."
+   ]
+  },
+  {
+   "case": "wake_name",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5461,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?",
+    "What about the ovens?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -157,
+   "silence_after_detection_ms": 7.181598,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kiva"
+   ]
+  },
+  {
+   "case": "wake_name",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5465,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?",
+    "What about the ovens?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -56,
+   "silence_after_detection_ms": 6.2033499999999995,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey, Kivon."
+   ]
+  },
+  {
+   "case": "wake_request",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5444,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -1323,
+   "silence_after_detection_ms": 7.089681,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon"
+   ]
+  },
+  {
+   "case": "wake_request",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5432,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -1352,
+   "silence_after_detection_ms": 1.234794,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey, Kivon."
+   ]
+  },
+  {
+   "case": "wake_request",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5406,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -1322,
+   "silence_after_detection_ms": null,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey, Kival."
+   ]
+  },
+  {
+   "case": "stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5357,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -53,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5436,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 71,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5439,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 80,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5377,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -572,
+   "silence_after_detection_ms": 6.978244,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan"
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5430,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -401,
+   "silence_after_detection_ms": 6.701168,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan"
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5435,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 9,
+   "silence_after_detection_ms": 2.8994530000000003,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivon stop."
+   ]
+  },
+  {
+   "case": "late_name",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5371,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -27,
+   "silence_after_detection_ms": 1.504294,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon."
+   ]
+  },
+  {
+   "case": "late_name",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5487,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 143,
+   "silence_after_detection_ms": 0.237851,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon."
+   ]
+  },
+  {
+   "case": "late_name",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5445,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 118,
+   "silence_after_detection_ms": null,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon."
+   ]
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.0,
+   "expect": "open_floor",
+   "speech_began_ms": 5583,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.3,
+   "expect": "open_floor",
+   "speech_began_ms": 5565,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.8,
+   "expect": "open_floor",
+   "speech_began_ms": 5523,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "preview",
+   "echo_gain": 0.0,
+   "expect": "none",
+   "speech_began_ms": 3152,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "preview",
+   "echo_gain": 0.3,
+   "expect": "none",
+   "speech_began_ms": 3181,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "preview",
+   "echo_gain": 0.8,
+   "expect": "none",
+   "speech_began_ms": 3188,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "file_preview",
+   "echo_gain": 0.0,
+   "expect": "none",
+   "speech_began_ms": 3386,
+   "turns_sent": [
+    "write the file."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "file_preview",
+   "echo_gain": 0.3,
+   "expect": "none",
+   "speech_began_ms": 3365,
+   "turns_sent": [
+    "write the file."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "file_preview",
+   "echo_gain": 0.8,
+   "expect": "none",
+   "speech_began_ms": 3356,
+   "turns_sent": [
+    "write the file."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 3208,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 227,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 3293,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -105,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "I've prepared a reply to Dana at the stop."
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 3251,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 231,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 4055,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -154,
+   "silence_after_detection_ms": 1.45561,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 4007,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 136,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 4020,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -225,
+   "silence_after_detection_ms": 1.5793949999999999,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_question",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 3960,
+   "turns_sent": [
+    "read the full preview.",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -1322,
+   "silence_after_detection_ms": 1.787689,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey, Kivon."
+   ]
+  },
+  {
+   "case": "full_preview_question",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 3950,
+   "turns_sent": [
+    "read the full preview.",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -1277,
+   "silence_after_detection_ms": 2.912491,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey, Kivon."
+   ]
+  },
+  {
+   "case": "full_preview_question",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 3909,
+   "turns_sent": [
+    "read the full preview.",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -1387,
+   "silence_after_detection_ms": null,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey, Kiva."
+   ]
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.0,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 265,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.3,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 274,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.8,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 277,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "thinking_new",
+   "echo_gain": 0.0,
+   "expect": "cancel",
+   "speech_began_ms": 9071,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -536,
+   "silence_after_detection_ms": null,
+   "by": "sustained speech",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    null
+   ]
+  },
+  {
+   "case": "thinking_new",
+   "echo_gain": 0.3,
+   "expect": "cancel",
+   "speech_began_ms": 9046,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -548,
+   "silence_after_detection_ms": null,
+   "by": "sustained speech",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    null
+   ]
+  },
+  {
+   "case": "thinking_new",
+   "echo_gain": 0.8,
+   "expect": "cancel",
+   "speech_began_ms": 9124,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -558,
+   "silence_after_detection_ms": null,
+   "by": "sustained speech",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    null
+   ]
+  }
+ ],
+ "after": [
+  {
+   "case": "control",
+   "echo_gain": 0.0,
+   "expect": "none",
+   "speech_began_ms": 5593,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.3,
+   "expect": "none",
+   "speech_began_ms": 5604,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.8,
+   "expect": "none",
+   "speech_began_ms": 5569,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "wake_name",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5516,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?",
+    "What about the ovens?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -108,
+   "silence_after_detection_ms": null,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon."
+   ]
+  },
+  {
+   "case": "wake_name",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5465,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?",
+    "what about the ovens?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 93,
+   "silence_after_detection_ms": 4.670801,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon."
+   ]
+  },
+  {
+   "case": "wake_name",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5500,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?",
+    "What about the ovens?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 60,
+   "silence_after_detection_ms": null,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon."
+   ]
+  },
+  {
+   "case": "wake_request",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5577,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -1126,
+   "silence_after_detection_ms": 0.650061,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon."
+   ]
+  },
+  {
+   "case": "wake_request",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5570,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -1043,
+   "silence_after_detection_ms": 4.983213,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon."
+   ]
+  },
+  {
+   "case": "wake_request",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5482,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -1115,
+   "silence_after_detection_ms": null,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon."
+   ]
+  },
+  {
+   "case": "stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5532,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -229,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop"
+   ]
+  },
+  {
+   "case": "stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5402,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 18,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5488,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -234,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5463,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -479,
+   "silence_after_detection_ms": 1.524518,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan"
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5379,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -403,
+   "silence_after_detection_ms": 2.158349,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan."
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5503,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -378,
+   "silence_after_detection_ms": null,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan."
+   ]
+  },
+  {
+   "case": "late_name",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5500,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 83,
+   "silence_after_detection_ms": 5.270404999999999,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon."
+   ]
+  },
+  {
+   "case": "late_name",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5454,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -43,
+   "silence_after_detection_ms": 4.355631000000001,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon."
+   ]
+  },
+  {
+   "case": "late_name",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5526,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -23,
+   "silence_after_detection_ms": null,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon"
+   ]
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.0,
+   "expect": "open_floor",
+   "speech_began_ms": 5555,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.3,
+   "expect": "open_floor",
+   "speech_began_ms": 5580,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.8,
+   "expect": "open_floor",
+   "speech_began_ms": 5586,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "preview",
+   "echo_gain": 0.0,
+   "expect": "none",
+   "speech_began_ms": 3053,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "preview",
+   "echo_gain": 0.3,
+   "expect": "none",
+   "speech_began_ms": 3109,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "preview",
+   "echo_gain": 0.8,
+   "expect": "none",
+   "speech_began_ms": 3027,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "file_preview",
+   "echo_gain": 0.0,
+   "expect": "none",
+   "speech_began_ms": 3388,
+   "turns_sent": [
+    "write the file."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "file_preview",
+   "echo_gain": 0.3,
+   "expect": "none",
+   "speech_began_ms": 3403,
+   "turns_sent": [
+    "write the file."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "file_preview",
+   "echo_gain": 0.8,
+   "expect": "none",
+   "speech_began_ms": 3407,
+   "turns_sent": [
+    "write the file."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 3249,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 150,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 3248,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -71,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "I've prepared a reply to Dana and stop."
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 3104,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 1468,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 4058,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -209,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 4024,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -175,
+   "silence_after_detection_ms": 2.06419,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 4049,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 111,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_question",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 3845,
+   "turns_sent": [
+    "read the full preview.",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -1424,
+   "silence_after_detection_ms": null,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey, Kiva."
+   ]
+  },
+  {
+   "case": "full_preview_question",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 3877,
+   "turns_sent": [
+    "read the full preview.",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -1288,
+   "silence_after_detection_ms": 0.420326,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kivon."
+   ]
+  },
+  {
+   "case": "full_preview_question",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 3885,
+   "turns_sent": [
+    "read the full preview.",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -1429,
+   "silence_after_detection_ms": 2.4993939999999997,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Hey Kiva."
+   ]
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.0,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 255,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.3,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 263,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.8,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 266,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "thinking_new",
+   "echo_gain": 0.0,
+   "expect": "cancel",
+   "speech_began_ms": 8984,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -556,
+   "silence_after_detection_ms": null,
+   "by": "sustained speech",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    null
+   ]
+  },
+  {
+   "case": "thinking_new",
+   "echo_gain": 0.3,
+   "expect": "cancel",
+   "speech_began_ms": 8986,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -556,
+   "silence_after_detection_ms": null,
+   "by": "sustained speech",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    null
+   ]
+  },
+  {
+   "case": "thinking_new",
+   "echo_gain": 0.8,
+   "expect": "cancel",
+   "speech_began_ms": 8943,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?",
+    "what is the deposit?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -564,
+   "silence_after_detection_ms": null,
+   "by": "sustained speech",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    null
+   ]
+  }
+ ],
+ "r1-off": [
+  {
+   "case": "stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5554,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 254,
+   "silence_after_detection_ms": 1.215812,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5510,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -155,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5535,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -217,
+   "silence_after_detection_ms": 7.765855,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5421,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -498,
+   "silence_after_detection_ms": null,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan"
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5406,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -501,
+   "silence_after_detection_ms": null,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan"
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5422,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -515,
+   "silence_after_detection_ms": null,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kiva"
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 3206,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 152,
+   "silence_after_detection_ms": 1.2204810000000001,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 3111,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 95,
+   "silence_after_detection_ms": 4.8391329999999995,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 3195,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 186,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 4038,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -118,
+   "silence_after_detection_ms": 3.835503,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 4056,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -162,
+   "silence_after_detection_ms": 2.198693,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 4013,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 149,
+   "silence_after_detection_ms": 5.399033,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.0,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 262,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.3,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 260,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.8,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 263,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.0,
+   "expect": "none",
+   "speech_began_ms": 5447,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.3,
+   "expect": "none",
+   "speech_began_ms": 5453,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.8,
+   "expect": "none",
+   "speech_began_ms": 5386,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.0,
+   "expect": "open_floor",
+   "speech_began_ms": 5573,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.3,
+   "expect": "open_floor",
+   "speech_began_ms": 5593,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.8,
+   "expect": "open_floor",
+   "speech_began_ms": 5544,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  }
+ ],
+ "r1-on": [
+  {
+   "case": "stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5523,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -226,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5515,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -168,
+   "silence_after_detection_ms": 5.903397,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5581,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 296,
+   "silence_after_detection_ms": 3.0624979999999997,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5611,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 143,
+   "silence_after_detection_ms": 3.507521,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivon stop."
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5523,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -404,
+   "silence_after_detection_ms": 2.485015,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan"
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5594,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 106,
+   "silence_after_detection_ms": 7.846445,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan stop."
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 3181,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 158,
+   "silence_after_detection_ms": 3.339533,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 3130,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 700,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 3130,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 1101,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Dana stop example."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 3880,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -18,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 3923,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -205,
+   "silence_after_detection_ms": 3.820502,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 3976,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 533,
+   "silence_after_detection_ms": 4.623653,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.0,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 261,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.3,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 256,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.8,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 256,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.0,
+   "expect": "none",
+   "speech_began_ms": 5522,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.3,
+   "expect": "none",
+   "speech_began_ms": 5570,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.8,
+   "expect": "none",
+   "speech_began_ms": 5548,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.0,
+   "expect": "open_floor",
+   "speech_began_ms": 5531,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.3,
+   "expect": "open_floor",
+   "speech_began_ms": 5575,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.8,
+   "expect": "open_floor",
+   "speech_began_ms": 5594,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  }
+ ],
+ "r2-off": [
+  {
+   "case": "stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5531,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 237,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5443,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 102,
+   "silence_after_detection_ms": 6.669237,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5514,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 145,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5408,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -496,
+   "silence_after_detection_ms": null,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan"
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5385,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -534,
+   "silence_after_detection_ms": 0.149232,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan"
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5433,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?",
+    "Stock."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -24,
+   "silence_after_detection_ms": 2.076422,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan stop."
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 3236,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 147,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 3194,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 775,
+   "silence_after_detection_ms": 5.946263999999999,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 3204,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 287,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Prepare to reply to Dan or stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 3952,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 117,
+   "silence_after_detection_ms": 1.691637,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 3925,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 124,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 3926,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 130,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.0,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 261,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.3,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 262,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.8,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 257,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.0,
+   "expect": "none",
+   "speech_began_ms": 5621,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.3,
+   "expect": "none",
+   "speech_began_ms": 5543,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.8,
+   "expect": "none",
+   "speech_began_ms": 5598,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.0,
+   "expect": "open_floor",
+   "speech_began_ms": 5488,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.3,
+   "expect": "open_floor",
+   "speech_began_ms": 5404,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.8,
+   "expect": "open_floor",
+   "speech_began_ms": 5476,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  }
+ ],
+ "r2-on": [
+  {
+   "case": "stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5580,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -167,
+   "silence_after_detection_ms": 4.140116,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5627,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -71,
+   "silence_after_detection_ms": 3.148561,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5561,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -197,
+   "silence_after_detection_ms": 5.9008840000000005,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 5510,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -362,
+   "silence_after_detection_ms": 4.942303,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan"
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 5482,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -390,
+   "silence_after_detection_ms": 6.459760999999999,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan"
+   ]
+  },
+  {
+   "case": "kivon_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 5485,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -411,
+   "silence_after_detection_ms": 8.277376,
+   "by": "Name",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Kivan"
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 3012,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -94,
+   "silence_after_detection_ms": 1.994681,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 3080,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 475,
+   "silence_after_detection_ms": 0.198435,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "reply to Dana and stop."
+   ]
+  },
+  {
+   "case": "preview_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 3011,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 1242,
+   "silence_after_detection_ms": 4.841713,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.0,
+   "expect": "speech",
+   "speech_began_ms": 3831,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -72,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 3874,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": -24,
+   "silence_after_detection_ms": 2.26363,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "full_preview_stop",
+   "echo_gain": 0.8,
+   "expect": "speech",
+   "speech_began_ms": 3883,
+   "turns_sent": [
+    "read the full preview."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 429,
+   "silence_after_detection_ms": null,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.0,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 261,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.3,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 255,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "thinking_stop",
+   "echo_gain": 0.8,
+   "expect": "cancel",
+   "speech_began_ms": null,
+   "turns_sent": [
+    "slowly, what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 1,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 255,
+   "silence_after_detection_ms": null,
+   "by": null,
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.0,
+   "expect": "none",
+   "speech_began_ms": 5624,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.3,
+   "expect": "none",
+   "speech_began_ms": 5597,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "control",
+   "echo_gain": 0.8,
+   "expect": "none",
+   "speech_began_ms": 5612,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.0,
+   "expect": "open_floor",
+   "speech_began_ms": 5537,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.3,
+   "expect": "open_floor",
+   "speech_began_ms": 5552,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  },
+  {
+   "case": "plain_question",
+   "echo_gain": 0.8,
+   "expect": "open_floor",
+   "speech_began_ms": 5503,
+   "turns_sent": [
+    "what does the handbook say about the morning routine?"
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "detected": false,
+   "heard_over": []
+  }
+ ]
+}

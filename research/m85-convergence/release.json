@@ -1,0 +1,17 @@
+[
+ {
+  "idle_after_s": 0.509,
+  "next_request_s": 0.126,
+  "status": 200
+ },
+ {
+  "idle_after_s": 0.53,
+  "next_request_s": 0.121,
+  "status": 200
+ },
+ {
+  "idle_after_s": 0.509,
+  "next_request_s": 0.12,
+  "status": 200
+ }
+]
