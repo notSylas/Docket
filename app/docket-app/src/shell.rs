@@ -14,6 +14,7 @@ pub enum Destination {
     Library,
     Import,
     Setup,
+    Tasks,
 }
 impl Destination {
     pub fn name(self) -> &'static str {
@@ -22,6 +23,7 @@ impl Destination {
             Self::Library => "Library",
             Self::Import => "Import",
             Self::Setup => "Setup",
+            Self::Tasks => "Tasks",
         }
     }
 }
@@ -32,6 +34,7 @@ pub enum Command {
     Library,
     Import,
     Setup,
+    Tasks,
     FocusQuestion,
     Theme,
     Settings,
@@ -44,6 +47,7 @@ impl Command {
             Self::Library => "Go to Library",
             Self::Import => "Import documents",
             Self::Setup => "Check setup",
+            Self::Tasks => "Go to Tasks",
             Self::FocusQuestion => "Focus question",
             Self::Theme => "Switch theme",
             Self::Settings => "Appearance settings",
@@ -56,6 +60,7 @@ impl Command {
             Self::Library => "Ctrl 2",
             Self::Import => "Ctrl 3",
             Self::Setup => "Ctrl 4",
+            Self::Tasks => "Ctrl 5",
             Self::FocusQuestion => "Assistant",
             Self::Theme => "Ctrl Shift T",
             Self::Settings => "Appearance",
@@ -71,6 +76,8 @@ pub struct Shell {
     pub destination: Destination,
     /// What the header shows after the destination name (set by the app each frame).
     pub trail: String,
+    /// Set by the app when it has tasks to show (kernel path): how many of them are waiting for the user.
+    pub tasks: Option<usize>,
     palette_open: bool,
     settings_open: bool,
     query: String,
@@ -113,6 +120,7 @@ impl Shell {
             Command::Library => self.destination = Destination::Library,
             Command::Import => self.destination = Destination::Import,
             Command::Setup => self.destination = Destination::Setup,
+            Command::Tasks => self.destination = Destination::Tasks,
             Command::Theme => {
                 self.theme = self.theme.other();
                 self.theme.save();
@@ -142,6 +150,7 @@ impl Shell {
             (egui::Key::Num2, egui::Modifiers::CTRL, Command::Library),
             (egui::Key::Num3, egui::Modifiers::CTRL, Command::Import),
             (egui::Key::Num4, egui::Modifiers::CTRL, Command::Setup),
+            (egui::Key::Num5, egui::Modifiers::CTRL, Command::Tasks),
             (
                 egui::Key::T,
                 egui::Modifiers::CTRL | egui::Modifiers::SHIFT,
@@ -154,6 +163,7 @@ impl Shell {
             ),
         ] {
             if (cmd != Command::Stop || can_stop)
+                && (cmd != Command::Tasks || self.tasks.is_some())
                 && ctx.input_mut(|i| i.consume_key(modifiers, key))
             {
                 return Some(cmd);
@@ -191,6 +201,12 @@ impl Shell {
                     command = Some(cmd);
                 }
             }
+            if let Some(waiting) = self.tasks {
+                let note = if waiting > 0 { format!("{waiting} waiting") } else { String::new() };
+                if row_button(ui, "Tasks", &note, self.destination == Destination::Tasks, Icon::Tasks, t).clicked() {
+                    command = Some(Command::Tasks);
+                }
+            }
             ui.add_space(24.0);
             if row_button(ui, "Settings", "", self.settings_open, Icon::Settings, t).clicked() {
                 command = Some(Command::Settings);
@@ -217,6 +233,12 @@ impl Shell {
                         command = Some(cmd);
                     }
                 }
+                if let Some(waiting) = self.tasks {
+                    let label = if waiting > 0 { format!("Tasks ({waiting} waiting)") } else { "Tasks".to_string() };
+                    if ui.selectable_label(self.destination == Destination::Tasks, label).clicked() {
+                        command = Some(Command::Tasks);
+                    }
+                }
                 if crate::components::button(ui, "Commands", crate::components::Variant::Outline)
                     .on_hover_text("Ctrl K")
                     .clicked()
@@ -235,7 +257,7 @@ impl Shell {
         });
         command
     }
-    fn commands(can_stop: bool, query: &str) -> Vec<Command> {
+    fn commands(can_stop: bool, tasks: bool, query: &str) -> Vec<Command> {
         let mut commands = vec![
             Command::Assistant,
             Command::Library,
@@ -247,6 +269,9 @@ impl Shell {
         ];
         if can_stop {
             commands.push(Command::Stop);
+        }
+        if tasks {
+            commands.push(Command::Tasks);
         }
         let query = query.trim().to_lowercase();
         commands.retain(|c| c.label().to_lowercase().contains(&query));
@@ -276,7 +301,7 @@ impl Shell {
                     if edit.changed() {
                         self.index = 0;
                     }
-                    let commands = Self::commands(can_stop, &self.query);
+                    let commands = Self::commands(can_stop, self.tasks.is_some(), &self.query);
                     if !commands.is_empty() {
                         if ctx.input_mut(|i| {
                             i.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown)
@@ -389,6 +414,7 @@ pub enum Icon {
     Document,
     Upload,
     Check,
+    Tasks,
 }
 
 /// Lucide icons (via shadcn-egui), painted at 16 points.
@@ -403,6 +429,7 @@ pub fn icon(p: &egui::Painter, center: egui::Pos2, icon: Icon, color: egui::Colo
         Icon::Document => lucide::FILE_TEXT,
         Icon::Upload => lucide::FILE_UP,
         Icon::Check => lucide::CIRCLE_CHECK,
+        Icon::Tasks => lucide::LIST_CHECKS,
     };
     shadcn_egui::components::icon::paint_icon(p, r, &glyph, color, 2.0);
 }
@@ -602,10 +629,10 @@ mod tests {
 
     #[test]
     fn commands_only_offer_stop_when_supported_and_filter_locally() {
-        assert!(!Shell::commands(false, "").contains(&Command::Stop));
-        assert_eq!(Shell::commands(true, "stop"), vec![Command::Stop]);
-        assert_eq!(Shell::commands(false, " THEME "), vec![Command::Theme]);
-        assert!(Shell::commands(true, "demo").is_empty());
+        assert!(!Shell::commands(false, false, "").contains(&Command::Stop));
+        assert_eq!(Shell::commands(true, false, "stop"), vec![Command::Stop]);
+        assert_eq!(Shell::commands(false, false, " THEME "), vec![Command::Theme]);
+        assert!(Shell::commands(true, false, "demo").is_empty());
         assert!(Shell::compact(640.0) && Shell::compact(800.0));
         assert!(!Shell::compact(900.0) && !Shell::compact(1440.0));
     }

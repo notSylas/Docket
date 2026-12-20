@@ -1,3 +1,4 @@
+use crate::alpha::{Alpha, VoiceTone};
 use crate::backend::{Backend, Event};
 use crate::components;
 use crate::model::{self, Connection, Message, Pending, Segment};
@@ -14,7 +15,9 @@ mod documents;
 mod import;
 mod inspector;
 mod library;
+mod script;
 mod setup;
+mod tasks;
 use eframe::egui::{self, Color32, RichText};
 use inspector::{Inspector, Load};
 use std::collections::BTreeMap;
@@ -114,10 +117,42 @@ pub struct DocketApp {
     inspector: Option<Inspector>,
     input: String,
     messages: Vec<Message>,
+    /// What was actually said aloud for a voice answer (message index), shown under its complete visual answer.
+    voice_spoken: BTreeMap<usize, Vec<String>>,
+    /// Kernel mode: when the conversation list was last asked for.
+    kernel_poll: Option<std::time::Instant>,
+    /// Stored conversations (alpha gateway): the list, the current one, and a pending delete or rename.
+    convs: crate::alpha::ConvState,
+    conv_requested: bool,
+    voice_note: std::cell::RefCell<Option<String>>,
+    voice_report: std::cell::RefCell<Option<String>>,
+    conv_search: std::cell::RefCell<String>,
+    mics: std::cell::RefCell<Vec<(String, String)>>,
+    conv_delete: std::cell::RefCell<Option<String>>,
+    conv_rename: std::cell::RefCell<Option<(String, String)>>,
     asking: Option<(Pending, Instant)>,
     activity_phase: Option<Phase>,
+    /// The latest kernel request and what the runtime reported about it.
+    task_view: Option<crate::kernel_client::TaskView>,
+    /// Kernel path only: which mail is selected, as last reported.
+    mail: Option<crate::kernel_client::MailView>,
+    mail_note: Option<String>,
+    /// Kernel path only: the controlled browser, as last reported. Absent when it is not enabled.
+    web: Option<crate::kernel_client::WebView>,
+    /// Kernel path only: the synthetic workspace, when the service has one.
+    workspace: Option<crate::kernel_client::WorkspaceView>,
+    /// Kernel path only: state-changing actions, when the service has them switched on.
+    actions: Option<Vec<crate::kernel_client::ActionView>>,
+    actions_read: Option<Instant>,
+    actions_open: bool,
+    actions_note: Option<String>,
+    /// Actions with a decision on its way: their buttons stay disabled.
+    deciding: std::collections::HashSet<String>,
+    /// Kernel path only: the task list as last fetched, and which task is open.
+    tasks: tasks::TasksState,
     thinking_orb: ThinkingOrb,
     last_latency: Option<f64>,
+    alpha: Alpha,
     /// Capability captured for the submitted request, independent of later polls.
     active_tasks: bool,
     stop_error: Option<String>,
@@ -139,6 +174,8 @@ pub struct DocketApp {
     documents_available: bool,
     /// Debug builds only (`DOCKET_APP_AUTOIMPORT`, `_AUTOCANCEL`, `_AUTORETRY`): drive the import flow for acceptance runs.
     auto_import: AutoImport,
+    /// Debug builds only: `DOCKET_APP_SCRIPT`.
+    script: script::Script,
 }
 
 /// Only reported phases may select a detailed animation. Pending's default
@@ -348,10 +385,32 @@ impl DocketApp {
             inspector: None,
             input: String::new(),
             messages: Vec::new(),
+            voice_spoken: BTreeMap::new(),
+            convs: Default::default(),
+            kernel_poll: None,
+            conv_requested: false,
+            voice_note: Default::default(),
+            voice_report: Default::default(),
+            conv_search: Default::default(),
+            mics: Default::default(),
+            conv_delete: Default::default(),
+            conv_rename: Default::default(),
             asking: None,
             activity_phase: None,
+            task_view: None,
+            mail: None,
+            mail_note: None,
+            web: None,
+            workspace: None,
+            actions: None,
+            actions_read: None,
+            actions_open: false,
+            actions_note: None,
+            deciding: Default::default(),
+            tasks: Default::default(),
             thinking_orb: ThinkingOrb::default(),
             last_latency: None,
+            alpha: Alpha::from_env(),
             active_tasks: false,
             stop_error: None,
             open_cite: None,
@@ -385,6 +444,7 @@ impl DocketApp {
             docs: documents::DocumentsState::default(),
             documents_available: false,
             auto_import: AutoImport::from_env(),
+            script: script::Script::from_env(),
         }
     }
 
@@ -473,6 +533,7 @@ impl DocketApp {
                     self.docs.refresh_due = true;
                 }
                 self.documents_available = docs_cap;
+                self.docs.can_remove = s.as_ref().is_ok_and(|s| s.has_capability("documents.remove.v1"));
                 self.evidence_available = available;
                 self.conn.apply_status(s.clone().map_err(|e| e.to_string()));
                 self.status.apply(s, now);
@@ -499,7 +560,55 @@ impl DocketApp {
                 // SourcesState retains last-good data and supplies safe age text.
                 self.src.apply(Err(()), now);
             }
+            Event::Conversations(r) => {
+                if crate::kernel_client::enabled() && self.mail.is_none() {
+                    self.mail = Some(Default::default());
+                    self.backend.mail(None, std::time::Duration::ZERO);
+                }
+                if crate::kernel_client::enabled() {
+                    self.backend.web();
+                    self.backend.workspace(None);
+                    self.backend.actions(None);
+                }
+                self.apply_conversations(r)
+            }
+            Event::Web(Ok(view)) => self.web = view.enabled.then_some(view),
+            Event::Web(Err(_)) => self.web = None,
+            Event::Workspace(Ok(view)) => self.workspace = view.enabled.then_some(view),
+            Event::Workspace(Err(_)) => self.workspace = None,
+            Event::Actions(Ok((list, refused))) => {
+                let had = self.actions.as_ref().map_or(0, |a| a.iter().filter(|a| a.waiting()).count());
+                if let Some(list) = &list {
+                    // A new proposal opens the panel; nothing is ever approved by opening it.
+                    if list.iter().filter(|a| a.waiting()).count() > had {
+                        self.actions_open = true;
+                    }
+                    for a in list.iter().filter(|a| !a.waiting()) {
+                        self.deciding.remove(&a.id);
+                    }
+                }
+                if refused.is_some() {
+                    self.deciding.clear();
+                }
+                self.actions_note = refused;
+                self.actions = list;
+                self.actions_read = Some(Instant::now());
+            }
+            Event::Work { result, commanded } => self.apply_work(result, commanded),
+            Event::Actions(Err(why)) => {
+                self.deciding.clear();
+                self.actions_note = Some(why);
+            }
+            Event::Mail(Ok(view)) => {
+                if view.state == "waiting_for_consent" {
+                    self.backend.mail(None, std::time::Duration::from_secs(2));
+                }
+                self.mail_note = None;
+                self.mail = Some(view);
+            }
+            Event::Mail(Err(why)) => self.mail_note = Some(why),
             Event::Documents(r) => self.docs.apply(r, now),
+            Event::DocumentRemoved(r) => self.document_removed(r),
             Event::SelectedDocuments(r) => self.docs.apply_selected(r),
             Event::ImportStarted(Ok(id)) => {
                 self.import.stage = import::Stage::Running(id);
@@ -519,6 +628,13 @@ impl DocketApp {
                 self.import.status = Some(s);
             }
             Event::ImportStatus(Err(message)) => self.import.note_poll_failure(message),
+            Event::KernelStep(event, data) => {
+                if event == "request" {
+                    self.task_view = Some(crate::kernel_client::TaskView::new(data["question"].as_str().unwrap_or("")));
+                } else if let Some(v) = &mut self.task_view {
+                    v.apply(&event, &data);
+                }
+            }
             Event::Phase(p) => {
                 if let Some((cur, _)) = &mut self.asking {
                     cur.set_phase(p);
@@ -531,6 +647,9 @@ impl DocketApp {
                 }
             }
             Event::Answer(r, wall) => {
+                if self.alpha.is_alpha() {
+                    self.backend.conversations(None); // the gateway has stored the turn: refresh titles and counts
+                }
                 // A result already accepted before Stop is immutable. If Stop
                 // won locally, discard this result without inventing a confirmed
                 // server cancellation (the server may already have completed).
@@ -634,8 +753,113 @@ impl DocketApp {
     fn submit(&mut self) {
         let documents = self.docs.selected.clone();
         if let Some((question, scope)) = self.begin_question() {
+            // The conversation so far, as the user's own questions and what was answered: typed and spoken turns share it.
+            // The engine reads only the questions to resolve "and April?"; an earlier answer is never evidence.
+            let history = self.conversation_history();
             self.backend
-                .ask(question, scope, documents, self.active_tasks);
+                .ask(question, scope, documents, self.active_tasks, history);
+        }
+    }
+
+    /// Earlier question and answer pairs (the question just typed is last in `messages` and excluded).
+    fn conversation_history(&self) -> Vec<docket_proto::api::Turn> {
+        let earlier = &self.messages[..self.messages.len().saturating_sub(1)];
+        let mut turns = Vec::new();
+        let mut question: Option<&String> = None;
+        for m in earlier {
+            match m {
+                Message::User(q) => question = Some(q),
+                Message::Answer { result, .. } if !result.abstained => {
+                    if let Some(q) = question.take() {
+                        turns.push(docket_proto::api::Turn { question: q.clone(), answer: result.answer.chars().take(4000).collect() });
+                    }
+                }
+                _ => question = None,
+            }
+        }
+        let skip = turns.len().saturating_sub(6);
+        turns.split_off(skip)
+    }
+
+    /// The gateway's reply to a conversation command. A different current conversation replaces what is on screen: its stored
+    /// turns, nothing from the old one, and nothing the voice companion logged before this moment.
+    fn apply_conversations(&mut self, r: Result<serde_json::Value, String>) {
+        let Ok(mut state) = r.and_then(|v| crate::alpha::parse_conversations(&v)) else { return };
+        let kernel = crate::kernel_client::enabled();
+        if kernel && !state.has_turns {
+            // A cheap poll: something was said elsewhere (voice, terminal) if the stamp moved. Never while asking here,
+            // or the question on screen would be replaced before its answer arrived.
+            if state.stamp != self.convs.stamp && self.asking.is_none() {
+                self.backend.conversations(None);
+            }
+            (self.convs.list, self.convs.current) = (state.list, state.current);
+            return;
+        }
+        if kernel && self.asking.is_some() {
+            return;
+        }
+        if kernel {
+            crate::kernel_client::show(state.current.clone());
+            // A task belongs to the conversation it was asked in.
+            if self.convs.current.is_some() && state.current != self.convs.current {
+                self.task_view = None;
+            }
+        }
+        // The kernel's record is what is shown, so any difference in it replaces the screen.
+        let changed = state.has_turns && if kernel { state.stamp != self.convs.stamp }
+            else { state.current != self.convs.current || !self.conv_requested_done() };
+        if changed {
+            self.messages.clear();
+            self.voice_spoken.clear();
+            self.answer_tasks.clear();
+            self.submitted_scopes.clear();
+            self.inspector = None;
+            self.open_cite = None;
+            for (n, (q, result)) in state.turns.iter().enumerate() {
+                self.messages.push(Message::User(q.clone()));
+                if let Some((said, cut)) = state.spoken.get(n).filter(|(s, _)| !s.is_empty()) {
+                    // Reported by the voice runtime at the end of the turn; "stopped early" when playback was interrupted.
+                    let mut said = said.clone();
+                    if *cut {
+                        said.push("(stopped early)".into());
+                    }
+                    self.voice_spoken.insert(self.messages.len(), said);
+                }
+                self.messages.push(Message::Answer { result: result.clone(), wall_s: 0.0 });
+            }
+            self.alpha.skip_voice_log();
+        }
+        if !state.has_turns {
+            state.stamp = self.convs.stamp.clone();
+        }
+        self.convs = state;
+    }
+
+    fn conv_requested_done(&self) -> bool {
+        self.convs.current.is_some()
+    }
+
+
+    /// Voice exchanges the companion has finished become ordinary messages: one conversation, typed and spoken.
+    fn take_voice_exchanges(&mut self) {
+        if crate::kernel_client::enabled() {
+            // The voice log drives the live state and captions only. The exchange itself is read from the kernel.
+            let spoke = !self.alpha.poll_voice().is_empty();
+            let due = self.kernel_poll.is_none_or(|at| at.elapsed() > std::time::Duration::from_millis(1500));
+            if spoke || (due && self.asking.is_none()) {
+                self.kernel_poll = Some(std::time::Instant::now());
+                let command = if spoke { None } else { Some(serde_json::json!({"action": "list"})) };
+                self.backend.conversations(command);
+            }
+            return;
+        }
+        for item in self.alpha.poll_voice() {
+            let i = self.messages.len() + 1;
+            self.messages.push(Message::User(item.question));
+            let wall = item.result.timings.total_s;
+            self.last_latency = Some(wall);
+            self.voice_spoken.insert(i, item.spoken);
+            self.messages.push(Message::Answer { result: item.result, wall_s: wall });
         }
     }
 
@@ -695,6 +919,15 @@ impl DocketApp {
             )),
             _ => None,
         }
+    }
+
+    /// The Stop button and Escape: stop speaking, and stop the question this window is waiting on.
+    fn stop_everything(&mut self) {
+        let (_, _, running) = self.alpha.voice_flags();
+        if running || self.alpha.owns_voice() {
+            self.alpha.voice_command("x");
+        }
+        self.stop();
     }
 
     fn stop(&mut self) {
@@ -812,6 +1045,439 @@ impl DocketApp {
     }
 
     /// Chips with tooltips: one per fact, never one constant "ok".
+    /// Conversation switcher (alpha: the gateway stores conversations). Changing is disabled while a question runs, so a late
+    /// answer can never land in a conversation it was not asked in.
+    fn conversation_menu(&self, ui: &mut egui::Ui, t: Tokens) {
+        let (list, current, busy) = (self.convs.list.clone(), self.convs.current.clone(), self.asking.is_some());
+        let title = list.iter().find(|c| Some(&c.id) == current.as_ref()).map(|c| c.title.clone()).unwrap_or_else(|| "Conversation".into());
+        let short: String = if title.chars().count() > 28 { title.chars().take(27).collect::<String>() + "…" } else { title };
+        let mut cmd: Option<serde_json::Value> = None;
+        ui.menu_button(format!("Conversation: {short}  (switch)"), |ui| {
+            ui.set_min_width(280.0);
+            if busy {
+                shell::caption(ui, "Stop the current question to change conversation.", t);
+            }
+            ui.add_enabled_ui(!busy, |ui| {
+                if ui.button("New conversation").clicked() {
+                    cmd = Some(serde_json::json!({"action": "new"}));
+                    ui.close();
+                }
+                ui.separator();
+                {
+                    let mut query = self.conv_search.borrow_mut();
+                    if ui.add(egui::TextEdit::singleline(&mut *query).hint_text("Search conversations")).changed() {
+                        cmd = Some(serde_json::json!({"action": "search", "query": query.clone()}));
+                    }
+                }
+                if list.is_empty() {
+                    shell::caption(ui, "No conversation matches.", t);
+                }
+                for c in &list {
+                    let cur = Some(&c.id) == current.as_ref();
+                    ui.horizontal(|ui| {
+                        let label: String = c.title.chars().take(30).collect();
+                        if ui.selectable_label(cur, format!("{label} ({})", c.turns)).clicked() && !cur {
+                            cmd = Some(serde_json::json!({"action": "switch", "id": c.id}));
+                            ui.close();
+                        }
+                        // The kernel titles a conversation by its first request; renaming it is not offered there.
+                        if !crate::kernel_client::enabled() && ui.small_button("Rename").clicked() {
+                            *self.conv_rename.borrow_mut() = Some((c.id.clone(), c.title.clone()));
+                        }
+                        if ui.small_button("Delete").clicked() {
+                            *self.conv_delete.borrow_mut() = Some(c.id.clone());
+                        }
+                    });
+                    if self.conv_delete.borrow().as_deref() == Some(c.id.as_str()) {
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new("Delete this conversation for good?").color(t.warning));
+                            if ui.small_button("Delete").clicked() {
+                                cmd = Some(serde_json::json!({"action": "delete", "id": c.id}));
+                                *self.conv_delete.borrow_mut() = None;
+                            }
+                            if ui.small_button("Keep").clicked() {
+                                *self.conv_delete.borrow_mut() = None;
+                            }
+                        });
+                    }
+                    let mut editing = self.conv_rename.borrow_mut();
+                    if let Some((id, text)) = editing.as_mut().filter(|(id, _)| *id == c.id) {
+                        ui.horizontal(|ui| {
+                            ui.text_edit_singleline(text);
+                            if ui.small_button("Save").clicked() {
+                                cmd = Some(serde_json::json!({"action": "rename", "id": id.clone(), "title": text.clone()}));
+                            }
+                        });
+                    }
+                }
+            });
+        });
+        if cmd.as_ref().is_some_and(|c| c["action"] == "rename") {
+            *self.conv_rename.borrow_mut() = None;
+        }
+        if let Some(c) = cmd {
+            self.backend.conversations(Some(c));
+        }
+    }
+
+    /// Choose the simulated mailbox or Gmail, and connect or disconnect. Changing either reloads the conversation, so
+    /// that nothing erased stays on screen.
+    fn mail_menu(&mut self, ui: &mut egui::Ui, t: Tokens) {
+        let Some(view) = self.mail.clone().filter(|v| v.simulated || !v.state.is_empty()) else { return };
+        let mut action: Option<(&'static str, serde_json::Value)> = None;
+        let menu = ui.menu_button(view.label(), |ui| {
+            ui.set_min_width(340.0);
+            ui.set_max_width(380.0);
+            if view.simulated && ui.radio(!view.gmail_selected, "Simulated mailbox (made-up mail, no account)").clicked() {
+                action = Some(("select", serde_json::json!({"provider": "simulated"})));
+            }
+            let enabled = view.state != "disabled" && !view.state.is_empty();
+            if ui.add_enabled(enabled, egui::RadioButton::new(view.gmail_selected, "Gmail, read only")).clicked() {
+                action = Some(("select", serde_json::json!({"provider": "gmail"})));
+            }
+            ui.separator();
+            if !enabled {
+                shell::caption(ui, "Gmail is off. It needs a test-account client file given when the service starts.", t);
+            } else {
+                shell::caption(ui, match (view.state.as_str(), &view.account) {
+                    ("connected", Some(a)) => format!("Connected: {a}"),
+                    ("waiting_for_consent", _) => "Waiting for consent in your browser.".to_string(),
+                    _ => "Not connected.".to_string(),
+                }, t);
+                if view.state == "connected" {
+                    if ui.button("Disconnect and erase mail answers").clicked() {
+                        action = Some(("disconnect", serde_json::json!({})));
+                    }
+                } else if ui.button("Connect a Gmail account…").clicked() {
+                    action = Some(("connect", serde_json::json!({})));
+                }
+                shell::caption(ui, view.permission.clone(), t);
+                shell::caption(ui, view.retention.clone(), t);
+            }
+            if let Some(e) = view.error.as_ref().or(self.mail_note.as_ref()) {
+                shell::caption(ui, e.clone(), t);
+            }
+        });
+        if std::mem::take(&mut self.script.open_mail) {
+            egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&menu.response));
+        }
+        if let Some(a) = action {
+            self.mail_action(a);
+        }
+    }
+
+    /// The controlled browser. Opening and closing are ordinary requests, so they appear in the conversation, run as
+    /// tasks and can be stopped like anything else.
+    fn web_menu(&mut self, ui: &mut egui::Ui, t: Tokens) {
+        let Some(view) = self.web.clone() else { return };
+        let mut ask: Option<&str> = None;
+        let can = self.can_ask();
+        let menu = ui.menu_button(view.label(), |ui| {
+            ui.set_min_width(380.0);
+            ui.set_max_width(440.0);
+            shell::caption(ui, "An isolated browser over a synthetic test portal. It has no network and cannot see your own browser.".to_string(), t);
+            ui.horizontal(|ui| {
+                if ui.add_enabled(can && !view.open, egui::Button::new("Open browser")).clicked() {
+                    ask = Some("Open the browser.");
+                }
+                if ui.add_enabled(can && view.open, egui::Button::new("Close browser")).clicked() {
+                    ask = Some("Close the browser.");
+                }
+                if ui.button("Refresh").clicked() {
+                    self.backend.web();
+                }
+            });
+            if view.open {
+                ui.separator();
+                ui.label(RichText::new(&view.title).size(13.0).strong());
+                shell::caption(ui, view.url.clone(), t);
+                shell::caption(ui, format!("Page reading {} · {} controls · tabs: {}", view.version, view.elements, view.tabs.join(", ")), t);
+                for (label, value) in &view.fields {
+                    ui.label(format!("{label}: {value}"));
+                }
+                if view.fields.is_empty() {
+                    ui.label(view.text.chars().take(360).collect::<String>());
+                }
+                if !view.blocked.is_empty() {
+                    shell::caption(ui, format!("Blocked from loading: {}", view.blocked.join(", ")), t);
+                }
+            }
+        });
+        if std::mem::take(&mut self.script.open_web) {
+            egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&menu.response));
+        }
+        if let Some(said) = ask {
+            self.input = said.to_string();
+            self.submit();
+        }
+    }
+
+    /// The synthetic workspace: what is permitted, the files, the registered applications and what is open. Changes are
+    /// asked for in the conversation and approved in the Actions panel; here permission can only be taken away.
+    fn workspace_menu(&mut self, ui: &mut egui::Ui, t: Tokens) {
+        let Some(view) = self.workspace.clone() else { return };
+        let mut action: Option<(&'static str, serde_json::Value)> = None;
+        let mut refresh = false;
+        let label = if view.revoked { "Workspace: off" } else { "Workspace" };
+        let menu = ui.menu_button(label, |ui| {
+            ui.set_min_width(380.0);
+            ui.set_max_width(440.0);
+            shell::caption(ui, "Made-up scratch files for trying this out. Not your own folders.".to_string(), t);
+            // Menus justify text, which spreads a path with no spaces letter by letter across the panel.
+            ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| shell::caption(ui, view.root.clone(), t));
+            ui.horizontal(|ui| {
+                ui.label(view.permission());
+                if ui.add_enabled(!view.revoked, egui::Button::new("Revoke")).clicked() {
+                    action = Some(("revoke", serde_json::json!({})));
+                }
+                refresh = ui.button("Refresh").clicked();
+            });
+            if !view.files.is_empty() {
+                ui.separator();
+                egui::ScrollArea::vertical().max_height(260.0).show(ui, |ui| {
+                    for (path, size, dir) in &view.files {
+                        ui.horizontal(|ui| {
+                            ui.label(if *dir { format!("{path}/") } else { path.clone() });
+                            if !*dir {
+                                shell::caption(ui, format!("{size} bytes"), t);
+                            }
+                        });
+                    }
+                });
+            }
+            if !view.apps.is_empty() {
+                ui.separator();
+                ui.label(RichText::new("Registered test applications").size(13.0).strong());
+                for (name, types) in &view.apps {
+                    shell::caption(ui, format!("{name}: {types}"), t);
+                }
+                for (id, app, path, state) in &view.open {
+                    ui.horizontal(|ui| {
+                        ui.label(format!("{app}: {path} ({state})"));
+                        if state == "running" && ui.small_button("Close").clicked() {
+                            action = Some(("close", serde_json::json!({"id": id})));
+                        }
+                    });
+                }
+            }
+        });
+        if std::mem::take(&mut self.script.open_workspace) {
+            egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&menu.response));
+        }
+        if refresh {
+            self.backend.workspace(None);
+        }
+        if let Some(a) = action {
+            let revoking = a.0 == "revoke";
+            self.backend.workspace(Some(a));
+            // What was erased must not stay on screen.
+            if revoking && self.asking.is_none() {
+                self.close_inspector();
+                self.messages.clear();
+                self.task_view = None;
+                self.tasks.list.clear();
+                self.convs.stamp = Default::default();
+                self.backend.conversations(None);
+                self.backend.actions(None);
+            }
+        }
+    }
+
+    /// The review panel for changes. The only place an approval can be given.
+    fn actions_panel(&mut self, ui: &mut egui::Ui, t: Tokens) {
+        let Some(list) = self.actions.clone() else { return };
+        let waiting = list.iter().filter(|a| a.waiting()).count();
+        let label = if waiting > 0 { format!("Actions: {waiting} waiting") } else { "Actions".to_string() };
+        if ui.selectable_label(self.actions_open, label).clicked() {
+            self.actions_open = !self.actions_open;
+            self.backend.actions(None);
+        }
+        if !self.actions_open {
+            return;
+        }
+        // Kept current while it is open, for the countdown and for work in progress.
+        if self.actions_read.is_none_or(|at| at.elapsed() > std::time::Duration::from_secs(2)) {
+            self.actions_read = Some(Instant::now());
+            self.backend.actions(None);
+        }
+        ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
+        let since = self.actions_read.map_or(0, |at| at.elapsed().as_millis() as u64);
+        let mut open = true;
+        let mut decision: Option<(String, &'static str, String)> = None;
+        // As tall as the app window allows, so the buttons under a preview are not cut off.
+        let tall = (ui.ctx().content_rect().height() - 150.0).max(300.0);
+        egui::Window::new("Actions").open(&mut open).collapsible(false).default_width(520.0).min_height(tall)
+            .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-12.0, 80.0)).show(ui.ctx(), |ui| {
+            ui.label(RichText::new("Simulated applications only: nothing here sends real mail or touches a real site.").size(12.0).color(t.warning));
+            if let Some(note) = &self.actions_note {
+                ui.label(RichText::new(format!("Not done: {note}.")).color(t.danger));
+            }
+            egui::ScrollArea::vertical().max_height(tall - 40.0).auto_shrink([false, false]).show(ui, |ui| {
+                if list.is_empty() {
+                    shell::caption(ui, "No actions yet. Ask for a change and it will appear here before anything happens.".to_string(), t);
+                }
+                // Waiting first, then the newest history.
+                let mut shown: Vec<&crate::kernel_client::ActionView> = list.iter().rev().collect();
+                shown.sort_by_key(|a| !a.waiting());
+                for (at, a) in shown.into_iter().enumerate().take(12) {
+                    ui.separator();
+                    let color = match a.state.as_str() {
+                        "succeeded" => t.success,
+                        "awaiting_approval" | "outcome_unknown" | "reconciliation_required" => t.warning,
+                        "failed" | "denied" | "invalidated" => t.danger,
+                        _ => t.secondary,
+                    };
+                    ui.label(RichText::new(format!("{} · {}", a.badge(), a.target)).strong().color(color));
+                    // The full preview for what needs a decision and the newest item; older ones are one line.
+                    if a.waiting() || at == 0 {
+                        for (k, v) in &a.preview {
+                            // Short fields share a line; a message or an explanation gets its own.
+                            if v.contains('\n') || v.chars().count() > 48 {
+                                shell::caption(ui, k.clone(), t);
+                                ui.label(v);
+                            } else {
+                                ui.horizontal(|ui| {
+                                    shell::caption(ui, k.clone(), t);
+                                    ui.label(v);
+                                });
+                            }
+                        }
+                    }
+                    ui.label(&a.report);
+                    let busy = self.deciding.contains(&a.id);
+                    ui.horizontal(|ui| {
+                        if a.waiting() {
+                            let left = a.expires_in_ms.saturating_sub(since) / 1000;
+                            if ui.add_enabled(!busy && left > 0, egui::Button::new("Approve")).clicked() {
+                                decision = Some((a.id.clone(), "approve", a.digest.clone()));
+                            }
+                            if ui.add_enabled(!busy, egui::Button::new("Reject")).clicked() {
+                                decision = Some((a.id.clone(), "reject", a.digest.clone()));
+                            }
+                            shell::caption(ui, format!("Expires in {left} s"), t);
+                        }
+                        if matches!(a.state.as_str(), "executing" | "verifying") && ui.button("Cancel").clicked() {
+                            decision = Some((a.id.clone(), "cancel", a.digest.clone()));
+                        }
+                        if matches!(a.state.as_str(), "outcome_unknown" | "reconciliation_required") && ui.add_enabled(!busy, egui::Button::new("Check what happened")).clicked() {
+                            decision = Some((a.id.clone(), "reconcile", a.digest.clone()));
+                        }
+                    });
+                }
+            });
+        });
+        self.actions_open = open;
+        if let Some(d) = decision {
+            self.decide(d);
+        }
+    }
+
+    fn decide(&mut self, decision: (String, &'static str, String)) {
+        if decision.1 != "cancel" && !self.deciding.insert(decision.0.clone()) {
+            return;
+        }
+        self.backend.actions(Some(decision));
+    }
+
+    fn mail_action(&mut self, action: (&'static str, serde_json::Value)) {
+        let reload = action.0 != "connect";
+        self.backend.mail(Some(action), std::time::Duration::ZERO);
+        if reload && self.asking.is_none() {
+            self.close_inspector();
+            self.messages.clear();
+            self.task_view = None;
+            self.tasks.list.clear();
+            self.convs.stamp = Default::default();
+            self.backend.conversations(None);
+        }
+    }
+
+    /// Start and stop the voice companion this app owns, and choose how it starts. Nothing here touches a companion that was
+    /// started elsewhere, and a second start is refused while one holds the microphone.
+    fn voice_menu(&self, ui: &mut egui::Ui, t: Tokens) {
+        let owned = self.alpha.owns_voice();
+        let (_, muted, running) = self.alpha.voice_flags();
+        let label = match (owned, running) {
+            (true, _) => "Voice: on",
+            (false, true) => "Voice: on (terminal)",
+            _ => "Voice: off",
+        };
+        ui.menu_button(label, |ui| {
+            ui.set_min_width(300.0);
+            if owned {
+                if ui.button("Stop listening").clicked() {
+                    self.alpha.stop_voice();
+                    ui.close();
+                }
+            } else if ui.button("Start listening").clicked() {
+                if let Err(e) = self.alpha.start_voice() {
+                    *self.voice_note.borrow_mut() = Some(e);
+                } else {
+                    *self.voice_note.borrow_mut() = Some("Starting. The first start takes a few seconds while the models load.".into());
+                }
+            }
+            if let Some(n) = self.voice_note.borrow().as_ref() {
+                shell::caption(ui, n.clone(), t);
+            }
+            if running && self.alpha.can_control_voice() {
+                if ui.button(if muted { "Unmute microphone" } else { "Mute microphone" }).clicked() {
+                    self.alpha.voice_command("m");
+                }
+                if ui.button("Stop speaking").clicked() {
+                    self.alpha.voice_command("x");
+                }
+            }
+            ui.separator();
+            shell::caption(ui, if owned { "Changes apply the next time voice starts." } else { "Choose before starting." }, t);
+            let mut p = self.alpha.prefs.lock().map(|g| g.clone()).unwrap_or_default();
+            let before = p.clone();
+            egui::ComboBox::from_label("Voice").selected_text(if p.voice.is_empty() { "Saved choice" } else { p.voice.as_str() }).show_ui(ui, |ui| {
+                ui.selectable_value(&mut p.voice, String::new(), "Saved choice");
+                for (name, _, _) in crate::alpha::VOICES {
+                    ui.selectable_value(&mut p.voice, name.to_string(), name);
+                }
+            });
+            egui::ComboBox::from_label("Proactivity").selected_text(p.proactivity.clone()).show_ui(ui, |ui| {
+                for l in ["off", "low", "balanced", "high"] {
+                    ui.selectable_value(&mut p.proactivity, l.to_string(), l);
+                }
+            });
+            let mics = self.mics.borrow();
+            egui::ComboBox::from_label("Microphone").selected_text(if p.mic.is_empty() { "System default" } else { p.mic.as_str() }).show_ui(ui, |ui| {
+                ui.selectable_value(&mut p.mic, String::new(), "System default");
+                for (name, short) in mics.iter() {
+                    ui.selectable_value(&mut p.mic, name.clone(), short.clone());
+                }
+            });
+            ui.checkbox(&mut p.wake, "Wake phrase (otherwise always listening while on)");
+            ui.checkbox(&mut p.barge_in, "Let me interrupt by talking (experimental; use headphones)");
+            let chosen = if p.voice.is_empty() { self.alpha.default_voice } else { p.voice.as_str() };
+            if crate::alpha::supports_rate(chosen) {
+                ui.add(egui::Slider::new(&mut p.rate, 0.8..=1.4).step_by(0.05).text("Speaking rate"));
+            } else {
+                shell::caption(ui, "This voice has no speaking-rate setting.", t);
+            }
+            let chosen = if p.voice.is_empty() { self.alpha.default_voice } else { p.voice.as_str() };
+            if ui.button("Play a sample of this voice").clicked() {
+                self.alpha.preview_voice(chosen);
+            }
+            if p != before {
+                self.alpha.save_prefs(p);
+            }
+            ui.separator();
+            if ui.button("Voice diagnostics (last session)").clicked() {
+                *self.voice_report.borrow_mut() = Some(self.alpha.diagnostics());
+            }
+            let close = self.voice_report.borrow().as_ref().is_some_and(|report| {
+                egui::ScrollArea::vertical().max_height(220.0).show(ui, |ui| ui.monospace(report.as_str()));
+                ui.small_button("Hide").clicked()
+            });
+            if close {
+                *self.voice_report.borrow_mut() = None;
+            }
+        });
+    }
+
     fn status_bar(&self, ui: &mut egui::Ui) {
         let t = self.shell.theme.tokens();
         ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
@@ -831,6 +1497,32 @@ impl DocketApp {
                 shell::caption(ui, format!("Last answer: {s:.1} s"), t);
             } else if self.shell.destination != Destination::Assistant {
                 ui.label("Last answer: -");
+            }
+            if self.alpha.voice_enabled() {
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
+                if let Some((label, tone)) = self.alpha.voice_state() {
+                    ui.add_space(6.0);
+                    dot(ui, match tone {
+                        VoiceTone::Active => t.info,
+                        VoiceTone::Warn => t.warning,
+                        VoiceTone::Bad => t.danger,
+                        VoiceTone::Idle => t.secondary,
+                    });
+                    shell::caption(ui, format!("Voice: {label}"), t);
+                }
+                let (awake, muted, running) = self.alpha.voice_flags();
+                if running {
+                    ui.add_space(6.0);
+                    shell::caption(ui, if muted { "Mic muted" } else if awake { "Awake" } else { "Standby (say the wake phrase)" }, t);
+                    if self.alpha.can_control_voice() {
+                        if ui.small_button(if muted { "Unmute" } else { "Mute" }).on_hover_text("Stops or resumes listening. A muted microphone is never used.").clicked() {
+                            self.alpha.voice_command("m");
+                        }
+                        if ui.small_button("Stop speaking").on_hover_text("Interrupts KIVON now and discards the rest of its reply.").clicked() {
+                            self.alpha.voice_command("x");
+                        }
+                    }
+                }
             }
             if !self.conn.note.is_empty() && self.conn.note.starts_with("could not stop") {
                 // A generic vertical separator fills the available row height.
@@ -1061,7 +1753,8 @@ impl DocketApp {
                 t,
             );
             ui.add_space(8.0);
-            ui.horizontal_wrapped(|ui| {
+            // One per line: in a wrapping row each chip is sized from the space left on it, and long names collapse.
+            ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing = egui::vec2(8.0, 8.0);
                 for (n, ci) in order.iter().enumerate() {
                     ui.push_id(("source", idx, n), |ui| {
@@ -1265,7 +1958,7 @@ impl DocketApp {
                                                     )
                                                     .clicked()
                                                 {
-                                                    self.stop();
+                                                    self.stop_everything();
                                                 }
                                             } else if shell::primary(
                                                 ui,
@@ -1292,6 +1985,63 @@ impl DocketApp {
     fn chat(&mut self, ui: &mut egui::Ui) {
         let t = self.shell.theme.tokens();
         self.composer(ui);
+        if let Some(task) = &self.task_view {
+            egui::Panel::bottom("task-view")
+                .exact_size(48.0)
+                .resizable(false)
+                .frame(egui::Frame::new().fill(t.canvas).inner_margin(egui::Margin::symmetric(16, 4)))
+                .show(ui, |ui| {
+                    let status = task.outcome.as_deref().unwrap_or("Running");
+                    let request: String = task.request.chars().take(80).collect();
+                    ui.label(RichText::new(format!("Task: {request} — {status}")).size(13.0).color(t.text));
+                    ui.add(egui::Label::new(RichText::new(task.line()).size(12.0).color(t.secondary)).truncate());
+                });
+        }
+        if let Some(problem) = self.alpha.voice_problem() {
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
+            egui::Panel::bottom("audio-problem")
+                .exact_size(30.0)
+                .resizable(false)
+                .frame(egui::Frame::new().fill(t.canvas).inner_margin(egui::Margin::symmetric(16, 4)))
+                .show(ui, |ui| {
+                    ui.label(RichText::new(format!("Microphone: {problem}")).size(13.0).color(t.danger));
+                });
+        }
+        if let Some(text) = self.alpha.voice_partial() {
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+            egui::Panel::bottom("hearing")
+                .exact_size(26.0)
+                .resizable(false)
+                .frame(egui::Frame::new().fill(t.canvas).inner_margin(egui::Margin::symmetric(16, 2)))
+                .show(ui, |ui| {
+                    ui.label(RichText::new(format!("Hearing (provisional): {text} …")).italics().size(13.0).color(t.secondary));
+                });
+        }
+        if self.alpha.is_alpha() {
+            egui::Panel::top("conversation-bar")
+                .exact_size(34.0)
+                .resizable(false)
+                .frame(egui::Frame::new().fill(t.canvas).inner_margin(egui::Margin::symmetric(16, 4)))
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        self.conversation_menu(ui, t);
+                        if self.alpha.can_launch_voice() {
+                            self.voice_menu(ui, t);
+                        }
+                        self.mail_menu(ui, t);
+                        self.web_menu(ui, t);
+                        self.workspace_menu(ui, t);
+                        self.actions_panel(ui, t);
+                        // Always visible here: the status bar clips at ordinary window widths.
+                        if let Some(banner) = &self.alpha.banner {
+                            ui.add_space(12.0);
+                            ui.label(RichText::new(banner).size(13.0).color(t.warning)).on_hover_text(
+                                "Experimental intelligence. A diagnostic check scored about 72%, with known wrong and refused answers. \
+                                 Always open the cited source. Not for consequential decisions.");
+                        }
+                    });
+                });
+        }
         egui::CentralPanel::default().frame(egui::Frame::new().fill(t.canvas).inner_margin(16)).show(ui, |ui| {
             egui::ScrollArea::vertical().id_salt("conversation").stick_to_bottom(true).auto_shrink([false, false]).show(ui, |ui| {
                 let width = ui.available_width().min(crate::shell::READING_WIDTH);
@@ -1327,7 +2077,14 @@ impl DocketApp {
                         for (i, message) in msgs.iter().enumerate() {
                             ui.push_id(("message", i), |ui| match message {
                                 Message::User(q) => self.question_view(ui, i, q, t),
-                                Message::Answer { result, wall_s } => { let t = self.shell.theme.tokens(); components::card(t).inner_margin(22).corner_radius(8).shadow(egui::Shadow::NONE).show(ui, |ui| { ui.set_width(ui.available_width()); self.answer_card(ui, i, result, *wall_s) }); },
+                                Message::Answer { result, wall_s } => {
+                                    let t = self.shell.theme.tokens();
+                                    components::card(t).inner_margin(22).corner_radius(8).shadow(egui::Shadow::NONE).show(ui, |ui| { ui.set_width(ui.available_width()); self.answer_card(ui, i, result, *wall_s) });
+                                    if let Some(said) = self.voice_spoken.get(&i).filter(|s| !s.is_empty()) {
+                                        ui.add_space(6.0);
+                                        shell::caption(ui, format!("Spoken: {}", said.join(" ")), t);
+                                    }
+                                },
                                 Message::Cancelled => { shell::response_heading(ui, "Stopped", t); shell::caption(ui, model::STOPPED_TITLE, t); shell::caption(ui, model::STOPPED_NOTE, t); }
                                 Message::Discarded => { shell::response_heading(ui, "Response discarded after Stop", t); shell::caption(ui, "The answer completed before cancellation was confirmed. Its text was discarded. Docket cannot confirm that the language model stopped generating.", t); }
                                 Message::Error(error) => { shell::response_heading(ui, "Answer unavailable", t); ui.add(egui::Label::new(RichText::new(error).color(t.danger)).wrap()); shell::caption(ui, "Your next draft is kept. Review the local service or edit your question, then try again.", t); }
@@ -1365,6 +2122,7 @@ impl DocketApp {
                 | Command::Library
                 | Command::Import
                 | Command::Setup
+                | Command::Tasks
                 | Command::FocusQuestion
         ) {
             self.close_inspector();
@@ -1372,7 +2130,7 @@ impl DocketApp {
         self.shell.apply(command, ctx);
         match command {
             Command::FocusQuestion => self.focus_input = true,
-            Command::Stop if self.asking.is_some() && self.active_tasks => self.stop(),
+            Command::Stop if self.asking.is_some() && self.active_tasks => self.stop_everything(),
             _ => {}
         }
     }
@@ -1426,6 +2184,7 @@ impl DocketApp {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
         self.pump();
+        self.run_script(&ctx);
         let now = self.now_ms();
         self.view = self.status.view(now, self.asking.is_some());
         let can_stop =
@@ -1438,6 +2197,10 @@ impl DocketApp {
             && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
         {
             self.close_inspector();
+        }
+        // Escape with nothing else to close silences a reply that is being spoken.
+        if !self.shell.modal_open() && self.alpha.owns_voice() && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+            self.alpha.voice_command("x");
         }
         if let Some(capture) = &mut self.shot {
             let now = self.epoch.elapsed().as_secs_f64();
@@ -1492,6 +2255,7 @@ impl DocketApp {
                 self.force_evidence_state_for_screenshots();
             }
         }
+        self.tasks_tick(&ctx);
         let t = self.shell.theme.tokens();
         let compact = Shell::compact(ctx.content_rect().width());
         if !compact {
@@ -1570,6 +2334,7 @@ impl DocketApp {
                 "Documents"
             }
             Destination::Library => "Sources",
+            Destination::Tasks => "Current and past",
         }
         .into();
         self.import_accept_drops(&ctx);
@@ -1625,6 +2390,15 @@ impl DocketApp {
                     }))
                     .show(ui, |ui| self.library(ui));
             }
+            Destination::Tasks => {
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::new().fill(t.canvas).inner_margin(if compact {
+                        16
+                    } else {
+                        shell::GUTTER
+                    }))
+                    .show(ui, |ui| self.tasks_view(ui));
+            }
         }
         if let Some(command) = self.shell.dialogs(&ctx, can_stop) {
             self.shell_command(command, &ctx);
@@ -1633,6 +2407,12 @@ impl DocketApp {
 }
 impl eframe::App for DocketApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        if !self.conv_requested && self.alpha.is_alpha() {
+            self.conv_requested = true;
+            self.backend.conversations(None);
+            *self.mics.borrow_mut() = self.alpha.microphones();
+        }
+        self.take_voice_exchanges();
         self.render(ui);
     }
 }
@@ -1678,10 +2458,32 @@ mod tests {
             inspector: None,
             input: "Keep my draft".into(),
             messages: vec![Message::User("Keep my conversation".into())],
+            voice_spoken: BTreeMap::new(),
+            convs: Default::default(),
+            kernel_poll: None,
+            conv_requested: false,
+            voice_note: Default::default(),
+            voice_report: Default::default(),
+            conv_search: Default::default(),
+            mics: Default::default(),
+            conv_delete: Default::default(),
+            conv_rename: Default::default(),
             asking: None,
             activity_phase: None,
+            task_view: None,
+            mail: None,
+            mail_note: None,
+            web: None,
+            workspace: None,
+            actions: None,
+            actions_read: None,
+            actions_open: false,
+            actions_note: None,
+            deciding: Default::default(),
+            tasks: Default::default(),
             thinking_orb: ThinkingOrb::default(),
             last_latency: None,
+            alpha: Alpha::from_env(),
             active_tasks: false,
             stop_error: None,
             open_cite: None,
@@ -1695,6 +2497,7 @@ mod tests {
             docs: documents::DocumentsState::default(),
             documents_available: false,
             auto_import: AutoImport::default(),
+            script: Default::default(),
         }
     }
     pub(super) fn draw(
@@ -1875,3 +2678,9 @@ mod keyboard_tests;
 
 #[cfg(test)]
 mod orb_tests;
+
+#[cfg(test)]
+mod voice_tests;
+
+#[cfg(test)]
+mod tasks_tests;

@@ -3,6 +3,7 @@
 use crate::config::Config;
 use crate::health::{self, HealthCache};
 use crate::imports::{self, Imports};
+use crate::kernel::{Kernel, KernelConfig};
 use crate::tasks::{CancelOutcome, Grant, GrantLookup, Pull, Registry, SubmitError, Tasks};
 use crate::worker::{CallError, CallOpts, WorkerHandle};
 use axum::body::Bytes;
@@ -41,6 +42,10 @@ const IMPORT_FEATURE: &str = "import.v1";
 const DOCUMENTS_FEATURE: &str = "documents.v1";
 /// The worker also pages, searches and fetches by id (`query`, `ids`, `library_total`).
 const DOCUMENTS_SEARCH_FEATURE: &str = "documents.search.v1";
+/// Worker feature (and client capability) for `POST /v1/documents/remove`.
+const REMOVE_FEATURE: &str = "documents.remove.v1";
+/// Removal waits this long for the question being answered to finish, and the worker this long to remove and compact.
+const REMOVE_WAIT: Duration = Duration::from_secs(120);
 /// A valid evidence request is two ids of at most 200 chars plus two digits.
 const MAX_EVIDENCE_BODY: usize = 8 * 1024;
 const MAX_EVIDENCE_ID_CHARS: usize = 200;
@@ -60,6 +65,8 @@ pub struct AppState {
     cfg: Arc<Config>,
     health: HealthCache,
     imports: Imports,
+    /// The experimental agent kernel; `None` unless `DOCKET_KERNEL=on`.
+    kernel: Option<Arc<Kernel>>,
 }
 
 impl AppState {
@@ -82,7 +89,15 @@ impl AppState {
             cfg: Arc::new(cfg.clone()),
             health: HealthCache::default(),
             imports: Imports::new(cfg, boot),
+            kernel: None,
         }
+    }
+
+    /// Serve `/v1/kernel/...` as well. Existing routes are unchanged.
+    pub fn with_kernel(mut self, cfg: KernelConfig) -> std::io::Result<Self> {
+        let timeouts = (self.call_timeout, self.cfg.ask_timeout);
+        self.kernel = Some(Kernel::new(cfg, self.tasks.clone(), self.worker.clone(), timeouts.0, timeouts.1)?);
+        Ok(self)
     }
 
     /// Start the background health refresh (see `health`).
@@ -125,13 +140,18 @@ pub fn router(state: AppState) -> Router {
             .route("/v1/tasks/{id}/events", get(task_events))
             .route("/v1/tasks/{id}/cancel", post(cancel_task))
             .route("/v1/evidence/get", post(evidence_get))
+            .route("/v1/documents/remove", post(remove_document))
             .route("/v1/imports", post(create_import))
             .route("/v1/imports/{id}", get(get_import))
             .route("/v1/imports/{id}/cancel", post(cancel_import));
     }
+    let kernel = state.kernel.clone().map(crate::kernel::router);
+    let mut r = r.with_state(state.clone());
+    if let Some(k) = kernel {
+        r = r.merge(k);
+    }
     r.layer(DefaultBodyLimit::max(MAX_BODY))
-        .layer(middleware::from_fn_with_state(state.clone(), request_id))
-        .with_state(state)
+        .layer(middleware::from_fn_with_state(state, request_id))
 }
 
 /// Assign a request id, expose it as `x-request-id`, and log one structured
@@ -215,6 +235,9 @@ async fn status(State(st): State<AppState>) -> Json<StatusResponse> {
     let v2 =
         !st.cfg.health_interval.is_zero() && meta.features.iter().any(|f| f == health::FEATURE);
     let mut capabilities = Vec::new();
+    if st.kernel.is_some() {
+        capabilities.push("kernel.v1".to_string());
+    }
     if st.tasks_enabled {
         capabilities.push("tasks.v1".to_string());
     }
@@ -230,6 +253,9 @@ async fn status(State(st): State<AppState>) -> Json<StatusResponse> {
             && meta.features.iter().any(|f| f == DOCUMENTS_SEARCH_FEATURE)
         {
             capabilities.push(DOCUMENTS_FEATURE.to_string());
+        }
+        if meta.features.iter().any(|f| f == REMOVE_FEATURE) {
+            capabilities.push(REMOVE_FEATURE.to_string());
         }
     }
     Json(StatusResponse {
@@ -428,6 +454,9 @@ async fn ask(
         id: id.0.clone(),
     };
 
+    // Lets the gateway, which fronts this route, reopen a citation of this answer by its task.
+    let task_header = [("x-docket-task", id.0.clone())];
+
     if !wants_sse {
         let mut result: Option<AskResult> = None;
         let mut error: Option<(String, String)> = None;
@@ -442,7 +471,7 @@ async fn ask(
         }
         drop(guard);
         return match (result, error) {
-            (Some(r), _) => Json(r).into_response(),
+            (Some(r), _) => (task_header, Json(r)).into_response(),
             (None, Some((code, message))) => {
                 warn!(target: "docketd::http", request_id = %rid.0, code = %code, "call failed");
                 api_error(status_of(&code), &code, &message, &rid.0)
@@ -490,7 +519,7 @@ async fn ask(
             }
         }
     });
-    Sse::new(ReceiverStream::new(erx)).into_response()
+    (task_header, Sse::new(ReceiverStream::new(erx))).into_response()
 }
 
 async fn create_task(
@@ -869,6 +898,86 @@ fn documents_params(query: Option<&str>) -> Result<Value, &'static str> {
         }
     }
     Ok(Value::Object(out))
+}
+
+/// `POST /v1/documents/remove {"document_id": "..."}`: remove one document from the library. It holds the answer slot,
+/// so no question runs while the document is half removed, and afterwards forgets every finished task, so no stored answer
+/// or citation grant from before the removal can be read again. The user's own files are never deleted.
+async fn remove_document(
+    State(st): State<AppState>,
+    Extension(rid): Extension<RequestId>,
+    body: Result<Bytes, BytesRejection>,
+) -> Response {
+    let id = body
+        .ok()
+        .and_then(|b| serde_json::from_slice::<serde_json::Map<String, Value>>(&b).ok())
+        .filter(|m| m.len() == 1)
+        .and_then(|m| m.get("document_id")?.as_str().map(String::from))
+        .filter(|i| docket_proto::documents::valid_scope_documents(std::slice::from_ref(i)));
+    let Some(id) = id else {
+        return api_error(
+            StatusCode::BAD_REQUEST,
+            "bad_request",
+            "invalid removal request",
+            &rid.0,
+        );
+    };
+    if !st.worker.meta().features.iter().any(|f| f == REMOVE_FEATURE) {
+        return api_error(
+            StatusCode::NOT_FOUND,
+            "unsupported",
+            "this worker cannot remove documents",
+            &rid.0,
+        );
+    }
+    let slot = tokio::time::timeout(REMOVE_WAIT, st.ask_slot.clone().acquire_owned()).await;
+    let Ok(Ok(_slot)) = slot else {
+        return busy(&rid.0);
+    };
+    let sent = st
+        .worker
+        .call(
+            "documents.remove",
+            serde_json::json!({ "document_id": id }),
+            CallOpts::soft(REMOVE_WAIT),
+        )
+        .await;
+    // Whatever happened, the document may already be unservable: drop what was derived before.
+    st.registry().forget_finished();
+    let value = match sent {
+        Ok(v) => v,
+        Err(e) => {
+            let (status, error) = call_error(e, &rid.0);
+            return (status, Json(ApiError { error })).into_response();
+        }
+    };
+    match value.get("outcome").and_then(Value::as_str) {
+        Some("removed") => {
+            if let Some(k) = &st.kernel {
+                let versions = value["version_ids"].as_array().into_iter().flatten();
+                k.revoke(&versions.filter_map(|v| v.as_str().map(String::from)).collect::<Vec<_>>());
+            }
+            Json(value).into_response()
+        }
+        Some("not_found") => api_error(
+            StatusCode::NOT_FOUND,
+            "not_found",
+            "that document is not in the library",
+            &rid.0,
+        ),
+        Some("busy") => api_error(
+            StatusCode::CONFLICT,
+            "library_busy",
+            "the library is being updated; try again when that has finished",
+            &rid.0,
+        ),
+        _ => api_error(
+            StatusCode::BAD_GATEWAY,
+            "internal",
+            "unexpected removal result",
+            &rid.0,
+        ),
+    }
 }
 
 async fn documents(

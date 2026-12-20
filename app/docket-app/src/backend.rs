@@ -1,5 +1,6 @@
 //! Talks to `docketd` from background threads so the UI never blocks.
 
+use crate::kernel_client;
 use crate::model::{task_step, TaskStep};
 use crate::status_view::FetchError;
 use docket_proto::api::{
@@ -31,6 +32,15 @@ pub enum Event {
     Status(Result<StatusResponse, FetchError>),
     Sources(Result<Vec<SourceInfo>, String>),
     Phase(Phase),
+    /// A kernel request was sent (its words), or the kernel reported a lifecycle event about it.
+    KernelStep(String, serde_json::Value),
+    /// Mail provider status, or why the last mail action failed.
+    Mail(Result<kernel_client::MailView, String>),
+    Web(Result<kernel_client::WebView, String>),
+    Workspace(Result<kernel_client::WorkspaceView, String>),
+    Actions(Result<(Option<Vec<kernel_client::ActionView>>, Option<String>), String>),
+    /// The task list; `commanded` marks the reply to a button press.
+    Work { result: Result<(Vec<kernel_client::WorkTask>, Option<String>), String>, commanded: bool },
     /// A piece of the streamed answer: shown as unverified until `Answer`.
     Delta(String),
     Answer(Box<AskResult>, f64),
@@ -39,6 +49,8 @@ pub enum Event {
     /// The daemon accepted an import (its id) or refused it (a plain message).
     ImportStarted(Result<String, String>),
     Documents(Result<docket_proto::documents::DocumentsResponse, String>),
+    /// A document removal finished: a sentence to show, or why it did not happen.
+    DocumentRemoved(Result<String, String>),
     /// Latest status of the selected documents (`ids=`), independent of the page shown.
     SelectedDocuments(Result<docket_proto::documents::DocumentsResponse, String>),
     ImportStatus(Result<docket_proto::import::ImportStatus, String>),
@@ -51,6 +63,8 @@ pub enum Event {
         task_id: String,
         message: String,
     },
+    /// The gateway's answer to a conversation command (list, new, switch, rename, delete).
+    Conversations(Result<serde_json::Value, String>),
 }
 
 pub struct Backend {
@@ -395,13 +409,113 @@ impl Backend {
         });
     }
 
+    /// Remove one document from the library (never the user's own file). The reply arrives as `Event::DocumentRemoved`.
+    pub fn remove_document(&self, document_id: String) {
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            let body = serde_json::json!({ "document_id": document_id }).to_string();
+            let res = client::post_json(&socket, "/v1/documents/remove", &body, None, Duration::from_secs(300))
+                .map_err(|_| "Could not reach the library service; the document may not have been removed.".to_string())
+                .and_then(|r| {
+                    let code = r.status;
+                    let text = r.text().unwrap_or_default();
+                    if code != 200 {
+                        return Err(http_error(&text, code));
+                    }
+                    let v: serde_json::Value = serde_json::from_str(&text).map_err(|_| http_error(&text, code))?;
+                    let name = v["name"].as_str().unwrap_or("The document");
+                    Ok(if v["original_kept"].as_bool() == Some(false) {
+                        format!("Removed {name} from Docket, including Docket's imported copy. The file you imported it from was not touched.")
+                    } else {
+                        format!("Removed {name} from Docket. Your file on disk was not touched.")
+                    })
+                });
+            send(&tx, &ctx, Event::DocumentRemoved(res));
+        });
+    }
+
+    /// A conversation command for the KIVON gateway (`None` lists). The answer arrives as `Event::Conversations`.
+    pub fn conversations(&self, body: Option<serde_json::Value>) {
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            if kernel_client::enabled() {
+                let res = kernel_client::conversations(&socket, body, SHORT);
+                send(&tx, &ctx, Event::Conversations(res));
+                return;
+            }
+            let r = match body {
+                Some(b) => client::post_json(&socket, "/v1/kivon/conversations", &b.to_string(), None, SHORT),
+                None => client::get(&socket, "/v1/kivon/conversations", SHORT),
+            };
+            let res = r.map_err(|_| "Could not reach the assistant.".to_string()).and_then(|r| {
+                let code = r.status;
+                let text = r.text().unwrap_or_default();
+                serde_json::from_str::<serde_json::Value>(&text).map_err(|_| http_error(&text, code))
+            });
+            send(&tx, &ctx, Event::Conversations(res));
+        });
+    }
+
+    /// Mail status after an optional action, optionally after a pause (used while waiting for the browser).
+    pub fn web(&self) {
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || send(&tx, &ctx, Event::Web(kernel_client::web(&socket, SHORT))));
+    }
+
+    /// The workspace after an optional revoke or close.
+    pub fn workspace(&self, action: Option<(&'static str, serde_json::Value)>) {
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || send(&tx, &ctx, Event::Workspace(kernel_client::workspace(&socket, action, SHORT))));
+    }
+
+    /// Approval can take as long as the action does, so it is given longer than a status read.
+    pub fn actions(&self, decision: Option<(String, &'static str, String)>) {
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            let d = decision.as_ref().map(|(id, what, digest)| (id.as_str(), *what, digest.as_str()));
+            let limit = if d.is_some() { Duration::from_secs(90) } else { SHORT };
+            send(&tx, &ctx, Event::Actions(kernel_client::actions(&socket, d, limit)));
+        });
+    }
+
+    /// The task list after an optional cancel, pause, resume or answer.
+    pub fn work(&self, command: Option<(String, String)>) {
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            let c = command.as_ref().map(|(id, verb)| (id.as_str(), verb.as_str()));
+            let result = kernel_client::work(&socket, c, SHORT);
+            send(&tx, &ctx, Event::Work { result, commanded: c.is_some() });
+        });
+    }
+
+    pub fn mail(&self, action: Option<(&'static str, serde_json::Value)>, after: Duration) {
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            std::thread::sleep(after);
+            let got = kernel_client::mail(&socket, action, SHORT).and_then(|(view, open)| {
+                match open {
+                    Some(url) if kernel_client::openable(&url) => {
+                        std::process::Command::new("xdg-open").arg(&url).spawn().map_err(|_| "The system browser could not be opened.".to_string())?;
+                    }
+                    Some(_) => return Err("The sign-in address was not Google's, so it was not opened.".to_string()),
+                    None => {}
+                }
+                Ok(view)
+            });
+            send(&tx, &ctx, Event::Mail(got));
+        });
+    }
+
     /// Ask to stop a running task. The outcome arrives as the task's own
     /// events (`Cancelled`); only a failure to send is reported here.
     pub fn cancel(&self, task_id: String) {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
         std::thread::spawn(move || {
-            let path = format!("/v1/tasks/{task_id}/cancel");
-            let res = client::request(&socket, "POST", &path, &[], None, Some(SHORT))
+            let res = match task_id.strip_prefix(kernel_client::TASK_PREFIX) {
+                Some(request) => client::post_json(&socket, "/v1/kernel/cancel", &kernel_client::cancel_body(request), None, SHORT),
+                None => client::request(&socket, "POST", &format!("/v1/tasks/{task_id}/cancel"), &[], None, Some(SHORT)),
+            };
+            let res = res
                 .map_err(|e| e.to_string())
                 .and_then(|r| {
                     let code = r.status;
@@ -433,15 +547,70 @@ impl Backend {
         source_id: Option<String>,
         documents: Vec<String>,
         use_tasks: bool,
+        history: Vec<docket_proto::api::Turn>,
     ) {
-        if use_tasks {
-            self.ask_task(question, source_id, documents);
+        if kernel_client::enabled() {
+            self.ask_kernel(question, source_id, documents);
+        } else if use_tasks {
+            self.ask_task(question, source_id, documents, history);
         } else {
-            self.ask_legacy(question, source_id, documents);
+            self.ask_legacy(question, source_id, documents, history);
         }
     }
 
-    fn ask_task(&self, question: String, source_id: Option<String>, documents: Vec<String>) {
+    /// Experimental path through the agent kernel (`DOCKET_KERNEL_CLIENT=1`).
+    fn ask_kernel(&self, question: String, source_id: Option<String>, documents: Vec<String>) {
+        let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            let t0 = Instant::now();
+            let request = kernel_client::request_id();
+            let body = kernel_client::turn_body(&question, kernel_client::shown().as_deref(), &request, source_id, documents);
+            send(&tx, &ctx, Event::TaskStarted(format!("{}{request}", kernel_client::TASK_PREFIX)));
+            send(&tx, &ctx, Event::KernelStep("request".into(), serde_json::json!({"question": question})));
+            let fail = |m: String| {
+                send(&tx, &ctx, Event::KernelStep("error".into(), serde_json::Value::Null));
+                send(&tx, &ctx, Event::AskFailed(m));
+            };
+            let resp = match client::request(&socket, "POST", "/v1/kernel/turns", &[("Content-Type", "application/json")], Some(body.as_bytes()), Some(ASK_READ)) {
+                Ok(r) => r,
+                Err(e) => return fail(format!("cannot reach the service: {e}")),
+            };
+            if resp.status != 200 {
+                let code = resp.status;
+                return fail(http_error(&resp.text().unwrap_or_default(), code));
+            }
+            // The kernel's own lifecycle: phases as they happen, then the recorded result.
+            for ev in sse_events(resp.body) {
+                let Ok(ev) = ev else { return fail("connection to the service was lost".into()) };
+                send(&tx, &ctx, Event::KernelStep(ev.event.clone(), serde_json::from_str(&ev.data).unwrap_or_default()));
+                if ev.event == "phase" {
+                    let data: serde_json::Value = serde_json::from_str(&ev.data).unwrap_or_default();
+                    if let Some(p) = data["phase"].as_str().and_then(Phase::parse) {
+                        send(&tx, &ctx, Event::Phase(p));
+                    }
+                } else if ev.event == "result" || ev.event == "error" {
+                    match kernel_client::outcome(&ev.data) {
+                        kernel_client::Outcome::Answer(result, task) => {
+                            if let Some(id) = task {
+                                send(&tx, &ctx, Event::TaskStarted(id));
+                            }
+                            send(&tx, &ctx, Event::Answer(result, t0.elapsed().as_secs_f64()));
+                        }
+                        kernel_client::Outcome::Cancelled => {
+                            send(&tx, &ctx, Event::Cancelled);
+                        }
+                        kernel_client::Outcome::Failed(m) => {
+                            fail(m);
+                        }
+                    }
+                    return;
+                }
+            }
+            fail("connection to the service was lost".into())
+        });
+    }
+
+    fn ask_task(&self, question: String, source_id: Option<String>, documents: Vec<String>, history: Vec<docket_proto::api::Turn>) {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
         std::thread::spawn(move || {
             let t0 = Instant::now();
@@ -451,7 +620,7 @@ impl Backend {
                 scope: scope_for(source_id, documents),
                 stream: true,
                 deadline_ms: None,
-                history: Vec::new(),
+                history,
             };
             let body = serde_json::to_string(&req).unwrap_or_default();
             let fail = |m: String| {
@@ -512,7 +681,7 @@ impl Backend {
         });
     }
 
-    fn ask_legacy(&self, question: String, source_id: Option<String>, documents: Vec<String>) {
+    fn ask_legacy(&self, question: String, source_id: Option<String>, documents: Vec<String>, history: Vec<docket_proto::api::Turn>) {
         let (socket, tx, ctx) = (self.socket.clone(), self.tx.clone(), self.ctx.clone());
         std::thread::spawn(move || {
             let t0 = Instant::now();
@@ -520,7 +689,7 @@ impl Backend {
                 question,
                 scope: scope_for(source_id, documents),
                 stream: true,
-                history: Vec::new(),
+                history,
             };
             let body = serde_json::to_string(&req).unwrap_or_default();
             let resp = match client::post_json(

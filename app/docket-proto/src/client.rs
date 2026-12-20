@@ -108,10 +108,11 @@ pub fn request(
         head.push_str(&format!("Content-Length: {}\r\n", b.len()));
     }
     head.push_str("\r\n");
-    stream.write_all(head.as_bytes())?;
-    if let Some(b) = body {
-        stream.write_all(b)?;
-    }
+    // Head and body go in one write. A route that answers without reading its body may close as soon as it has the head,
+    // and a separate body write then fails with a broken pipe although the request was served.
+    let mut message = head.into_bytes();
+    message.extend_from_slice(body.unwrap_or_default());
+    stream.write_all(&message)?;
     stream.flush()?;
 
     let mut reader = BufReader::new(stream);

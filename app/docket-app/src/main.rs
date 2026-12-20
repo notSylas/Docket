@@ -37,9 +37,11 @@ macro_rules! hook_var_os {
     }};
 }
 
+mod alpha;
 mod backend;
 mod components;
 mod evidence;
+mod kernel_client;
 mod model;
 mod shell;
 mod status_view;
@@ -59,6 +61,7 @@ fn initial_size() -> [f32; 2] {
 }
 
 fn main() -> eframe::Result {
+    kernel_client::adopt_approval_channel();
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_inner_size(initial_size())

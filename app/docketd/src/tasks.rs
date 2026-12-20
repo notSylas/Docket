@@ -362,6 +362,22 @@ impl Registry {
         g.order = keep;
     }
 
+    /// Forget every finished task: its events, answer and evidence grants. Used when a document is removed, so nothing
+    /// derived from it can be replayed or reopened through this daemon.
+    pub fn forget_finished(&self) {
+        let mut g = self.lock();
+        let done: Vec<String> = g
+            .tasks
+            .iter()
+            .filter(|(_, e)| e.state.is_terminal())
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in &done {
+            g.tasks.remove(id);
+        }
+        g.order.retain(|id| !done.contains(id));
+    }
+
     /// `queued` to `running`. False if the task is not queued any more.
     pub fn start(&self, id: &str) -> bool {
         let mut g = self.lock();

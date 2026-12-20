@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+# EXPERIMENTAL: Docket's read-only agent kernel inside docketd, shared by desktop, voice and terminal. No KIVON gateway,
+# web or writes. Scratch data only.
+#   app/kernel.sh up    [--data DIR] [--sample]                              one command: daemon and desktop; start voice from
+#                                                                            the app ("Voice: off" -> "Start listening")
+#   app/kernel.sh start [--data DIR] [--sample] [--cap N] [--gen-log FILE]   start docketd with the kernel
+#   app/kernel.sh chat  [--data DIR]                                         talk to it (Ctrl-C cancels a question)
+#   app/kernel.sh ask   [--data DIR] "question" ...                          one conversation, scripted
+#   app/kernel.sh app   [--data DIR]                                         the desktop app on the kernel path
+#   app/kernel.sh voice [--data DIR] [--mic ID] [--tts E --voice V] [--rate N] [--no-wake] [--barge-in]   voice companion
+#   app/kernel.sh status | stop | gens  [--data DIR]
+#   --mail (with up or start): add the SIMULATED mailbox and an isolated local page view; no real account exists
+#   --gmail-client FILE [--gmail-account ADDRESS]: allow Gmail, read only, from this OAuth desktop client file. Nothing
+#     connects until you choose Connect in the app. Without the flag Gmail is off.
+#   --web [--site studio|clinic] [--show-browser]: the controlled browser, in a sandbox with no network, over a synthetic
+#     portal. --show-browser makes its window visible. Without --web the browser tools do not exist.
+#   --cognition: one semantic resolver reads each request (M6.5). Without it the earlier planner is used.
+#   --actions: changes to the simulated mailbox and, with --web, the test portal. Each needs approval in the desktop.
+#   --workspace: a NEW synthetic scratch workspace in DIR/workspace and two sandboxed test applications (implies
+#     --cognition). Without --actions it can only be read. Experimental; never your own folders.
+set -uo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/.." && pwd)"
+SETTINGS="$repo/research/final-semantic-checkpoint-2026-12-17/experimental-settings.json"
+PY="$repo/research/external-tech-eval/.venv/bin/python"
+REAL_LIB="${XDG_DATA_HOME:-$HOME/.local/share}/docket"
+die() { echo "kernel: $*" >&2; exit 1; }
+cmd="${1:-help}"; shift || true
+data="${KERNEL_DATA:-$HOME/docket-kernel-scratch}"; sample=0; cap=""; genlog=""; mail=0; rest=(); gmail=""; gaccount=""
+web=0; site=studio; show=0; acts=0; cog=0; wsp=0; mic="";  tts=""; vname=""; rate=""; wake=on; barge=0
+while [ $# -gt 0 ]; do case "$1" in
+  --data) data="$2"; shift 2 ;; --mic) mic="$2"; shift 2 ;; --tts) tts="$2"; shift 2 ;; --voice) vname="$2"; shift 2 ;;
+  --rate) rate="$2"; shift 2 ;; --no-wake) wake=off; shift ;; --barge-in) barge=1; shift ;; --proactivity) shift 2 ;;
+  --sample) sample=1; shift ;; --mail) mail=1; shift ;; --web) web=1; shift ;; --site) site="$2"; shift 2 ;; --show-browser) show=1; shift ;; --actions) acts=1; shift ;; --cognition) cog=1; shift ;; --workspace) wsp=1; cog=1; shift ;; --cap) cap="$2"; shift 2 ;; --gmail-client) gmail="$(realpath -m "$2")"; shift 2 ;; --gmail-account) gaccount="$2"; shift 2 ;; --gen-log) genlog="$2"; shift 2 ;;
+  *) rest+=("$1"); shift ;; esac; done
+data="$(realpath -m "$data")"; st="$data/.kernel"; sock="$st/d.sock"
+case "$data/" in "$(realpath -m "$REAL_LIB")"/*) die "refusing: $data is the real Docket library." ;; esac
+[ "$data" = "$(realpath -m "$HOME")" ] && die "refusing: pick a dedicated scratch directory, not your home."
+if [ -e "$data" ] && [ -n "$(ls -A "$data" 2>/dev/null)" ] && [ ! -f "$data/.docket-kernel-scratch" ]; then
+  die "refusing: $data is not empty and is not a kernel scratch directory."; fi
+alive() { [ -f "$st/docketd.pid" ] && kill -0 "$(cat "$st/docketd.pid")" 2>/dev/null; }
+client() { "$PY" "$here/kernel/chat.py" --socket "$sock" "$@"; }
+# The app starts and stops the voice companion itself, through this script; typed and spoken turns share the kernel's
+# current conversation.
+run_app() {
+  mkdir -p "$data/.alpha"      # the app keeps the voice preferences here
+  # With actions on, the service starts the window, so that it holds the approval channel. Wait here until it is closed.
+  if curl -fsS --unix-socket "$sock" http://localhost/v1/kernel/approver 2>/dev/null | grep -q '"available":true'; then
+    curl -fsS --unix-socket "$sock" -X POST http://localhost/v1/kernel/approver >/dev/null || die "could not open the approval window"
+    while curl -fsS --unix-socket "$sock" http://localhost/v1/kernel/approver 2>/dev/null | grep -q '"open":true'; do sleep 1; done
+    return
+  fi
+  local bin="$here/target/release/docket-app"; bin="${DOCKET_APP_BIN:-$bin}"
+  DOCKET_SOCKET="$sock" DOCKET_KERNEL_CLIENT=1 DOCKET_ALPHA_BANNER="Experimental agent kernel (test data only)" DOCKET_DEFAULT_VOICE="supertonic F1" \
+    DOCKET_VOICE_LOG="$st/voice.jsonl" DOCKET_VOICE_CONTROL="$st/voice.cmd" DOCKET_VOICE_LAUNCH="$here/kernel.sh" DOCKET_ALPHA_DATA="$data" "$bin"
+}
+case "$cmd" in
+help|-h|--help) sed -n 2,20p "$0"; exit 0 ;;
+status) alive && { echo "docketd with kernel: running (pid $(cat "$st/docketd.pid"))"; client --status; } || echo "stopped"; exit 0 ;;
+gens) wc -l < "$(cat "$st/genlog" 2>/dev/null)" 2>/dev/null || echo 0; exit 0 ;;
+stop)
+  alive || { echo "not running"; exit 0; }
+  kill "$(cat "$st/docketd.pid")"; for _ in $(seq 150); do alive || break; sleep 0.1; done
+  alive && die "docketd did not exit (pid $(cat "$st/docketd.pid"))"; echo "stopped"; exit 0 ;;
+chat) alive || die "not running; start it first"; client; exit $? ;;
+ask) alive || die "not running; start it first"; client "${rest[@]}"; exit $? ;;
+app) alive || die "not running; start it first"; run_app; exit $? ;;
+up) alive && { run_app; exit $?; }
+  args=(start --data "$data"); [ "$sample" = 1 ] && args+=(--sample); [ "$mail" = 1 ] && args+=(--mail); [ -n "$cap" ] && args+=(--cap "$cap"); [ -n "$genlog" ] && args+=(--gen-log "$genlog")
+  [ -n "$gmail" ] && args+=(--gmail-client "$gmail"); [ -n "$gaccount" ] && args+=(--gmail-account "$gaccount")
+  [ "$web" = 1 ] && args+=(--web --site "$site"); [ "$show" = 1 ] && args+=(--show-browser)
+  [ "$acts" = 1 ] && args+=(--actions)
+  [ "$cog" = 1 ] && args+=(--cognition)
+  [ "$wsp" = 1 ] && args+=(--workspace)
+  "$here/kernel.sh" "${args[@]}" || exit 1
+  trap '"$here/kernel.sh" stop --data "$data" >/dev/null' EXIT; trap 'exit 0' INT TERM
+  run_app; exit $? ;;
+diag) [ -s "$st/voice.jsonl" ] || die "no voice log yet"; exec python3 "$repo/voice-rd/tools/voice_diag.py" "$st/voice.jsonl" ;;
+voices) exec "$here/alpha.sh" voices "${rest[@]}" --data "$data" ;;
+voice) alive || die "not running; start it first"
+  vr="$repo/voice-rd"; bin="$vr/runtime/target/release/docket-voice-rd"; [ -x "$bin" ] || die "voice runtime not built"
+  cfg() { "$vr/.venv-kivon/bin/python" -c "import tomllib,sys;c=tomllib.load(open('$vr/kivon/kivon.toml','rb'));v=c[sys.argv[1]][sys.argv[2]];print(','.join(v) if isinstance(v,list) else v)" "$1" "$2"; }
+  : > "$st/voice.jsonl"; : > "$st/voice.cmd"
+  bargeopts=(); [ "$barge" = 1 ] && { bargeopts=(--barge-in --aec speex); echo "kernel: barge-in is experimental; use headphones if it cuts itself off." >&2; }
+  cd "$vr/runtime" && . ./env.sh
+  exec "$bin" talk --answerer kernel --socket "$sock" --log "$st/voice.jsonl" --control "$st/voice.cmd" --partials on --hands-free \
+     --assistant "$(cfg identity name)" --tts "${tts:-supertonic}" --voice "${vname:-F1}" --wake "$wake" --wake-names "$(cfg identity wake_names)" \
+     --sleep-after "$(cfg conversation sleep_after_s)" ${rate:+--rate "$rate"} ${mic:+--mic "$mic"} "${bargeopts[@]}" ;;
+start) ;;
+*) die "unknown command '$cmd'" ;;
+esac
+
+mkdir -p "$data" "$st"; chmod 700 "$st"; touch "$data/.docket-kernel-scratch"
+alive && die "already running for $data"
+[ -x "$PY" ] || die "worker python missing: $PY"
+curl -fsS -m 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 || die "Ollama is not answering on 127.0.0.1:11434"
+echo "building (offline, release)..." >&2
+(cd "$here" && cargo build --release --offline -q -p docketd -p docket-app) || die "cargo build failed"
+for v in $(env | grep -o '^DOCKET_[A-Z0-9_]*'); do unset "$v"; done
+eval "$("$PY" - "$SETTINGS" <<'PYE'
+import json,sys,shlex
+for k,v in json.load(open(sys.argv[1])).items():
+    if v is None or k in ('data_dir','embed_tokenizer'): continue
+    v=str(v).lower() if isinstance(v,bool) else (json.dumps(v) if isinstance(v,(list,dict)) else str(v))
+    print(f"export DOCKET_{k.upper()}={shlex.quote(v)}")
+PYE
+)"
+export DOCKET_DATA_DIR="$data" DOCKET_SOCKET="$sock" DOCKET_NO_HISTORY=1 DOCKET_EMBED_TOKENIZER=heuristic
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OLLAMA_HOST="http://${KERNEL_MODEL_ADDR:-127.0.0.1:11434}"
+# Evaluation only: a loopback gate that records and counts what reaches the model, and another local model to plan with.
+[ -n "${KERNEL_MODEL_ADDR:-}" ] && export DOCKET_KERNEL_MODEL_ADDR="$KERNEL_MODEL_ADDR"
+[ -n "${KERNEL_MODEL:-}" ] && export DOCKET_KERNEL_MODEL="$KERNEL_MODEL"
+# One generation counter for the document worker and the kernel's planner; --cap stops both.
+genlog="$(realpath -m "${genlog:-$st/generations.jsonl}")"; echo "$genlog" > "$st/genlog"
+export PYTHONPATH="$repo/backend/src:$here/alpha" ALPHA_GEN_LOG="$genlog"
+[ -n "$cap" ] && export ALPHA_GEN_CAP="$cap"
+export DOCKET_WORKER_CMD="$PY $here/alpha/worker.py" DOCKET_IMPORT_CMD="$PY -m docket import-run"
+export DOCKET_KERNEL=on DOCKET_KERNEL_DIR="$st/records" DOCKET_KERNEL_INTERPRET=on
+if [ -n "$gmail" ]; then
+  [ -f "$gmail" ] || die "Gmail client file not found: $gmail"
+  case "$gmail" in "$repo"/*|"$data"/*) die "keep the Gmail client file outside the repository and the data folder" ;; esac
+  export DOCKET_GMAIL_CLIENT="$gmail"; [ -n "$gaccount" ] && export DOCKET_GMAIL_ACCOUNT="$gaccount"
+fi
+if [ "$mail" = 1 ]; then
+  export DOCKET_KERNEL_MAILBOX="${KERNEL_MAILBOX:-$here/kernel/mailbox.json}"
+  browser="${KERNEL_BROWSER:-/usr/bin/google-chrome}"; [ -x "$browser" ] && export DOCKET_KERNEL_BROWSER="$browser"
+fi
+if [ "$acts" = 1 ]; then
+  export DOCKET_KERNEL_ACTIONS=on
+  if [ -n "${KERNEL_APPROVAL_TEST:-}" ]; then
+    export DOCKET_KERNEL_APPROVAL=http-test
+    echo "kernel: TEST MODE - any local process can approve actions. Fixtures only." >&2
+  else
+    # Only the window the service itself starts can approve; it inherits this environment.
+    export DOCKET_KERNEL_APPROVER="${DOCKET_APP_BIN:-$here/target/release/docket-app}"
+    export DOCKET_KERNEL_CLIENT=1 DOCKET_ALPHA_BANNER="Experimental agent kernel (test data only)" DOCKET_DEFAULT_VOICE="supertonic F1"
+    export DOCKET_VOICE_LOG="$st/voice.jsonl" DOCKET_VOICE_CONTROL="$st/voice.cmd" DOCKET_VOICE_LAUNCH="$here/kernel.sh" DOCKET_ALPHA_DATA="$data"
+  fi
+  [ -n "${KERNEL_APPROVAL_TTL_S:-}" ] && export DOCKET_KERNEL_APPROVAL_TTL_S="$KERNEL_APPROVAL_TTL_S"
+fi
+[ "$cog" = 1 ] && export DOCKET_KERNEL_COGNITION=on
+[ "$wsp" = 1 ] && export DOCKET_KERNEL_WORKSPACE="$data/workspace" DOCKET_KERNEL_TESTAPPS="$here/testapps"
+if [ "$web" = 1 ]; then
+  [ -x "$here/browser/.venv/bin/python" ] || die "browser environment missing: see app/browser/README.md"
+  export DOCKET_KERNEL_WEB="$here/browser/sandbox.sh" DOCKET_KERNEL_WEB_SITE="$site"
+  [ "$show" = 1 ] && export DOCKET_KERNEL_WEB_HEADED=1
+  [ "${KERNEL_WEB_SHOTS:-0}" = 1 ] && export DOCKET_KERNEL_WEB_SHOTS=1
+fi
+rm -f "$sock"
+setsid "$here/target/release/docketd" > "$st/docketd.log" 2>&1 & echo $! > "$st/docketd.pid"
+for _ in $(seq 150); do [ -S "$sock" ] && break; alive || { tail -5 "$st/docketd.log" >&2; die "docketd exited"; }; sleep 0.2; done
+[ -S "$sock" ] || die "docketd did not create its socket"
+if [ "$sample" = 1 ]; then
+  folders=("$here/alpha/sample-docs"); [ "$mail" = 1 ] && folders+=("$here/kernel/project-docs")
+  [ "$web" = 1 ] && folders+=("$here/browser/docs")
+  client --import "${folders[@]}" || die "sample import failed (see $st/docketd.log)"
+fi
+echo "kernel: running. library $data. next: app/kernel.sh chat --data $data" >&2

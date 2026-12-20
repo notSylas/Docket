@@ -5,6 +5,7 @@ pub mod api;
 pub mod config;
 pub mod health;
 pub mod imports;
+pub mod kernel;
 pub mod socket;
 pub mod tasks;
 pub mod worker;
@@ -19,10 +20,24 @@ pub async fn serve(
     cfg: config::Config,
     shutdown: impl Future<Output = ()> + Send + 'static,
 ) -> std::io::Result<()> {
+    let kernel = kernel::KernelConfig::from_env().map_err(std::io::Error::other)?;
+    serve_with(cfg, kernel, shutdown).await
+}
+
+/// `serve` with the experimental kernel chosen by the caller instead of the environment.
+pub async fn serve_with(
+    cfg: config::Config,
+    kernel: Option<kernel::KernelConfig>,
+    shutdown: impl Future<Output = ()> + Send + 'static,
+) -> std::io::Result<()> {
     let listener = socket::bind(&cfg.socket, cfg.socket_is_default)?;
     let (stop_tx, stop_rx) = watch::channel(false);
     let (handle, sup) = worker::WorkerHandle::spawn(&cfg, stop_rx.clone());
-    let state = api::AppState::new(&cfg, handle);
+    let mut state = api::AppState::new(&cfg, handle);
+    if let Some(k) = kernel {
+        state = state.with_kernel(k)?;
+        info!(target: "docketd", "experimental agent kernel enabled");
+    }
     let health = state.spawn_health(&cfg, stop_rx.clone());
     let registry = state.registry();
     let imports = state.imports();

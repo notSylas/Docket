@@ -6,6 +6,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+libc = "0.2.191"
 docket-proto = { version = "0.1.0", path = "../docket-proto" }
 eframe = { version = "0.37.0", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }
 serde = { version = "1.0.229", features = ["derive"] }

@@ -49,6 +49,12 @@ pub(super) struct DocumentsState {
     pub sel_in_flight: bool,
     pub sel_refresh_due: bool,
     pub sel_error: Option<String>,
+    /// The service can remove documents.
+    pub can_remove: bool,
+    /// The document whose removal is waiting for confirmation, and whether it has been sent.
+    pub confirm_remove: Option<String>,
+    pub removing: bool,
+    pub remove_note: Option<Result<String, String>>,
 }
 
 impl DocumentsState {
@@ -469,6 +475,15 @@ impl DocketApp {
             }
         });
         ui.add_space(components::space::SM);
+        if let Some(note) = &self.docs.remove_note {
+            match note {
+                Ok(text) => shell::caption(ui, text.clone(), t),
+                Err(text) => {
+                    ui.label(RichText::new(format!("Not removed: {text}")).color(t.danger).size(13.0));
+                }
+            }
+            ui.add_space(components::space::XS);
+        }
 
         if let Some(e) = self.docs.error.clone() {
             shadcn_egui::components::alert::Alert::new()
@@ -570,6 +585,9 @@ impl DocketApp {
                             ui.label(RichText::new(e).color(t.danger).size(13.0));
                             shell::caption(ui, "Import the file again to retry.", t);
                         }
+                        if self.docs.can_remove {
+                            self.remove_controls(ui, t, d);
+                        }
                     });
                     ui.add_space(components::space::XS);
                 }
@@ -596,6 +614,69 @@ impl DocketApp {
                     }
                 });
             });
+    }
+}
+
+impl DocketApp {
+    fn remove_controls(&mut self, ui: &mut egui::Ui, t: Tokens, d: &DocumentInfo) {
+        if self.docs.confirm_remove.as_deref() != Some(d.document_id.as_str()) {
+            let ask = ui.add_enabled_ui(!self.docs.removing, |ui| {
+                components::button_sm(ui, "Remove from Docket…", components::Variant::Ghost)
+            });
+            if ask.inner.clicked() {
+                self.docs.confirm_remove = Some(d.document_id.clone());
+                self.docs.remove_note = None;
+            }
+            return;
+        }
+        ui.label(RichText::new(format!(
+            "Remove {} from Docket? It can no longer be searched or quoted, and answers that used it are deleted from your conversations. Your own file is not deleted.",
+            d.name
+        )).color(t.warning));
+        ui.horizontal(|ui| {
+            if self.docs.removing {
+                components::spinner(ui);
+                ui.label("Removing…");
+                return;
+            }
+            if components::button_sm(ui, "Remove", components::Variant::Outline).clicked() {
+                self.confirm_removal();
+            }
+            if components::button_sm(ui, "Keep it", components::Variant::Ghost).clicked() {
+                self.docs.confirm_remove = None;
+            }
+        });
+    }
+
+    /// Stop showing anything that might quote the document before the service is even asked.
+    pub(super) fn confirm_removal(&mut self) {
+        let Some(id) = self.docs.confirm_remove.clone() else { return };
+        if self.asking.is_some() {
+            self.docs.remove_note = Some(Err("a question is being answered; stop it or wait, then try again".into()));
+            return;
+        }
+        self.docs.removing = true;
+        self.docs.remove(&id);
+        self.backend.remove_document(id);
+    }
+
+    pub(super) fn document_removed(&mut self, result: Result<String, String>) {
+        self.docs.removing = false;
+        self.docs.confirm_remove = None;
+        self.docs.remove_note = Some(result);
+        // Removed or not (it may have failed part way): drop what is on screen and reload what the assistant still stores.
+        self.messages.clear();
+        self.voice_spoken.clear();
+        self.answer_tasks.clear();
+        self.submitted_scopes.clear();
+        self.inspector = None;
+        self.open_cite = None;
+        self.convs.current = None;
+        self.alpha.skip_voice_log();
+        self.backend.conversations(None);
+        self.backend.refresh_sources();
+        self.docs.refresh_due = true;
+        self.docs.sel_refresh_due = true;
     }
 }
 
@@ -666,6 +747,24 @@ mod tests {
             a.docs.toggle(id);
             a.docs.sel_status.entry((*id).to_string()).or_insert(None);
         }
+    }
+
+    #[test]
+    fn removing_a_document_clears_what_was_on_screen_and_waits_for_a_running_question() {
+        let ctx = egui::Context::default();
+        let mut a = ready_app(&ctx);
+        assert!(!a.messages.is_empty());
+        a.voice_spoken.insert(0, vec!["a figure".into()]);
+        // Nothing is removed until it has been confirmed.
+        a.confirm_removal();
+        assert!(!a.docs.removing);
+        a.docs.confirm_remove = Some("d1".into());
+        a.confirm_removal();
+        assert!(a.docs.removing);
+        a.document_removed(Ok("lease-a.txt was removed from Docket.".into()));
+        assert!(a.messages.is_empty() && a.voice_spoken.is_empty() && a.inspector.is_none());
+        assert!(!a.docs.removing && a.docs.confirm_remove.is_none());
+        assert!(a.docs.refresh_due && a.docs.remove_note.as_ref().is_some_and(|r| r.is_ok()));
     }
 
     #[test]

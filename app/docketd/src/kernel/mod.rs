@@ -1,0 +1,1548 @@
+//! The read-only agent kernel (experimental, off unless `DOCKET_KERNEL=on`).
+//!
+//! One path for every request: authoritative turn -> context from recorded actions -> typed proposal -> validation,
+//! provenance and policy -> the tool -> a result whose status comes from the runtime. The model proposes; only this module
+//! dispatches tools or changes state. No lock is held across a model call, a tool or a response.
+
+mod actions;
+mod adapter;
+mod apps;
+mod approval;
+mod approver;
+mod browser;
+mod capabilities;
+mod clarify;
+mod cognition;
+mod compose;
+pub mod execute;
+pub mod gmail;
+mod hub;
+mod interpret;
+mod provider;
+mod mail;
+mod model;
+mod provenance;
+mod semantics;
+mod store;
+mod tools;
+pub mod web;
+mod fsafe;
+pub mod workspace;
+mod workspace_turn;
+mod gate;
+mod supervisor;
+mod taskchat;
+mod work;
+mod workflows;
+
+use crate::tasks::{Pull, Tasks};
+use crate::worker::{CallOpts, CancelToken, WorkerHandle};
+use axum::extract::{Path, RawQuery, State};
+use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use docket_proto::api::{AskRequest, AskResult, Scope};
+use docket_proto::documents::{DocumentStatus, DocumentsResponse};
+use docket_proto::task::{CancelSource, TaskEventBody};
+pub use model::Model;
+use model::ModelError;
+use provenance::{Arg, Origin, Value as Figure};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::collections::{BTreeMap, HashMap};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+pub use store::{Action, Conversation, Evidence, Status, Turn};
+
+const MAX_UTTERANCE_CHARS: usize = 8_000;
+/// Recorded actions offered to the planner.
+const CONTEXT_ACTIONS: usize = 8;
+const CONTEXT_CHARS: usize = 300;
+/// General conversation offered back, so a reply can continue it.
+const CHAT_TURNS: usize = 4;
+const CHAT_CHARS: usize = 900;
+/// How many checked answers one recall quotes.
+const RECALL: usize = 4;
+
+#[derive(Debug, Clone)]
+pub struct KernelConfig {
+    pub dir: PathBuf,
+    pub model: Model,
+    /// A simulated mailbox file. Without it and without `gmail` no mail tool exists.
+    pub mailbox: Option<PathBuf>,
+    /// Gmail, read only. Present only when a client file was configured; nothing connects until the user asks.
+    pub gmail: Option<gmail::GmailConfig>,
+    /// Let the model word verified observations. The figures are always shown as computed.
+    pub interpret: bool,
+    /// One semantic resolver instead of the planner and the wording rules in front of it.
+    pub cognition: bool,
+    /// A headless browser program for the isolated view of that mailbox.
+    pub browser: Option<PathBuf>,
+    /// The controlled browser over the synthetic portal. Absent unless a launcher is configured.
+    pub web: Option<web::WebConfig>,
+    /// State-changing actions against the test applications. Off unless asked for.
+    pub actions: Option<execute::ActionConfig>,
+    /// A synthetic scratch workspace and its test applications. Off unless a folder is named.
+    pub workspace: Option<workspace::WorkspaceConfig>,
+}
+
+impl KernelConfig {
+    /// `None` unless `DOCKET_KERNEL=on`. `DOCKET_KERNEL_DIR` (else `$DOCKET_DATA_DIR/kernel`), `DOCKET_KERNEL_MODEL_ADDR`
+    /// (loopback only), `DOCKET_KERNEL_MODEL`, and the shared generation counter `ALPHA_GEN_LOG` / `ALPHA_GEN_CAP`.
+    pub fn from_env() -> Result<Option<Self>, String> {
+        let var = |n: &str| std::env::var(n).ok().filter(|v| !v.trim().is_empty());
+        if var("DOCKET_KERNEL").as_deref() != Some("on") {
+            return Ok(None);
+        }
+        let dir = var("DOCKET_KERNEL_DIR").map(PathBuf::from)
+            .or_else(|| var("DOCKET_DATA_DIR").map(|d| PathBuf::from(d).join("kernel")))
+            .ok_or("DOCKET_KERNEL=on needs DOCKET_KERNEL_DIR or DOCKET_DATA_DIR")?;
+        let addr: std::net::SocketAddr = var("DOCKET_KERNEL_MODEL_ADDR").as_deref().unwrap_or("127.0.0.1:11434")
+            .parse().map_err(|_| "DOCKET_KERNEL_MODEL_ADDR must be an ip:port")?;
+        if !addr.ip().is_loopback() {
+            return Err("DOCKET_KERNEL_MODEL_ADDR must be a loopback address".into());
+        }
+        let gen_cap = match var("ALPHA_GEN_CAP") {
+            Some(v) => Some(v.trim().parse().map_err(|_| "ALPHA_GEN_CAP must be a number")?),
+            None => None,
+        };
+        let gmail = match var("DOCKET_GMAIL_CLIENT") {
+            Some(path) => {
+                let mut cfg = gmail::GmailConfig::from_client_file(std::path::Path::new(&path))?;
+                cfg.expected_account = var("DOCKET_GMAIL_ACCOUNT");
+                Some(cfg)
+            }
+            None => None,
+        };
+        let actions = (var("DOCKET_KERNEL_ACTIONS").as_deref() == Some("on")).then(|| execute::ActionConfig {
+            ttl_ms: var("DOCKET_KERNEL_APPROVAL_TTL_S").and_then(|v| v.trim().parse::<u64>().ok()).map_or(approval::TTL_MS, |s| s.clamp(5, 900) * 1000),
+            approver: var("DOCKET_KERNEL_APPROVER").map(PathBuf::from), http_approval: var("DOCKET_KERNEL_APPROVAL").as_deref() == Some("http-test"),
+            timeout: var("DOCKET_KERNEL_ACTION_TIMEOUT_MS").and_then(|v| v.trim().parse::<u64>().ok()).map(Duration::from_millis) });
+        let workspace = var("DOCKET_KERNEL_WORKSPACE").map(|root| workspace::WorkspaceConfig { root: PathBuf::from(root), apps: var("DOCKET_KERNEL_TESTAPPS").map(PathBuf::from) });
+        Ok(Some(Self { workspace, actions, gmail, interpret: var("DOCKET_KERNEL_INTERPRET").as_deref() == Some("on"), cognition: var("DOCKET_KERNEL_COGNITION").as_deref() == Some("on"), dir, model: Model { addr, name: var("DOCKET_KERNEL_MODEL").unwrap_or_else(|| "qwen3:14b".into()),
+            gen_log: var("ALPHA_GEN_LOG").map(PathBuf::from), gen_cap, timeout: Duration::from_secs(120) },
+            mailbox: var("DOCKET_KERNEL_MAILBOX").map(PathBuf::from), browser: var("DOCKET_KERNEL_BROWSER").map(PathBuf::from),
+            web: var("DOCKET_KERNEL_WEB").map(|launcher| web::WebConfig { launcher: PathBuf::from(launcher), site: var("DOCKET_KERNEL_WEB_SITE").unwrap_or_else(|| "studio".into()),
+                headed: var("DOCKET_KERNEL_WEB_HEADED").as_deref() == Some("1"), shots: var("DOCKET_KERNEL_WEB_SHOTS").as_deref() == Some("1") }) }))
+    }
+}
+
+/// A turn that is still being worked on.
+struct Active {
+    turn: String,
+    request: String,
+    /// Fires on an explicit cancel.
+    stop: CancelToken,
+    /// Fires on cancel and on supersession: a model call for an answer nobody will see is not worth finishing.
+    model: CancelToken,
+    superseded: AtomicBool,
+    task: Mutex<Option<String>>,
+}
+
+pub struct Kernel {
+    model: Model,
+    mail: hub::MailHub,
+    interpret: bool,
+    cognition: bool,
+    browser: Option<PathBuf>,
+    web: Option<Arc<web::Web>>,
+    actions: Option<Arc<execute::Actions>>,
+    workspace: Option<Arc<workspace::Workspace>>,
+    approver: Option<Arc<approver::Approver>>,
+    view_dir: PathBuf,
+    store: store::Store,
+    tasks: Tasks,
+    worker: WorkerHandle,
+    call_timeout: Duration,
+    ask_timeout: Duration,
+    active: Mutex<HashMap<String, Vec<Arc<Active>>>>,
+    /// Document names last listed, for when the engine is too busy to list them again.
+    titles: Mutex<Vec<String>>,
+    boot: u64,
+    counter: AtomicU64,
+    work: work::Tasks,
+    /// Tasks being worked on now, with what cancels each.
+    running: Mutex<HashMap<String, Arc<Active>>>,
+    wake: Arc<tokio::sync::Notify>,
+    gate: Arc<gate::Gate>,
+    /// The browser's current page was opened by a task, so it is not "this page" to the conversation.
+    page_by_task: AtomicBool,
+    myself: std::sync::OnceLock<std::sync::Weak<Kernel>>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TurnRequest {
+    pub utterance: String,
+    pub conversation_id: Option<String>,
+    pub session_id: Option<String>,
+    pub request_id: Option<String>,
+    pub channel: Option<String>,
+    /// Restrictions chosen in the client. The model can never widen them.
+    pub source_id: Option<String>,
+    #[serde(default)]
+    pub documents: Vec<String>,
+    /// For a spoken request: what the recogniser delivered.
+    pub heard: Option<Heard>,
+    /// Ask for the lifecycle as server-sent events, ending with the result.
+    #[serde(default)]
+    pub stream: bool,
+}
+
+#[derive(Debug, Clone, Deserialize, serde::Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Heard {
+    pub raw: String,
+    /// The least certain word, 0 to 1, when the recogniser gives it.
+    #[serde(default)]
+    pub confidence: Option<f64>,
+    /// A second recogniser's reading, when one was taken.
+    #[serde(default)]
+    pub second: Option<String>,
+}
+
+type Progress = tokio::sync::mpsc::UnboundedSender<Value>;
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CancelRequest {
+    pub scope: CancelScope,
+    pub conversation_id: Option<String>,
+    pub request_id: Option<String>,
+    pub turn_id: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CancelScope {
+    /// Stop speaking: the client's job; recorded only.
+    Speech,
+    /// Drop the answer being prepared; work already dispatched finishes.
+    Response,
+    /// Stop the named turn's work.
+    Task,
+    All,
+}
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn clip(s: &str, n: usize) -> String {
+    s.chars().take(n).collect()
+}
+
+/// What the current turn may draw on: only published answers whose sources are still there.
+struct Context {
+    turns: Vec<Turn>,
+}
+
+impl Context {
+    fn actions(&self) -> impl Iterator<Item = (&Turn, &Action)> {
+        self.turns.iter().filter(|t| matches!(t.status, Status::Answered | Status::Abstained))
+            .filter_map(|t| t.action.as_ref().map(|a| (t, a)))
+    }
+
+    /// (action id, everything said and returned), oldest first, for tracing model-written text.
+    fn texts(&self) -> Vec<(String, String)> {
+        let mut out: Vec<(String, String)> = self.turns.iter().map(|t| {
+            let id = t.action.as_ref().map_or_else(|| t.id.clone(), |a| a.id.clone());
+            let args = t.action.as_ref().map(|a| a.args.values().map(|v| v.value.as_str()).collect::<Vec<_>>().join(" ")).unwrap_or_default();
+            (id, format!("{} {args} {}", t.original, t.answer))
+        }).collect();
+        if let Some(p) = self.pending() {
+            out.push((p.id.clone(), p.original.clone()));
+        }
+        out
+    }
+
+    /// The latest turn in which the user named this document, or whose answer cited it. A library listing names every
+    /// document and so refers to none of them.
+    fn referenced(&self, name: &str) -> Option<String> {
+        self.turns.iter().rev()
+            .find(|t| provenance::names_document(&t.original, name) || t.action.as_ref().is_some_and(|a| a.evidence.iter().any(|e| e.name == name)))
+            .map(|t| t.action.as_ref().map_or_else(|| t.id.clone(), |a| a.id.clone()))
+    }
+
+    fn pending(&self) -> Option<&Turn> {
+        self.turns.last().filter(|t| t.status == Status::NeedsClarification)
+    }
+
+    /// The newest typed question that has not been answered, withdrawn, replaced or left to expire.
+    fn open_choice(&self) -> Option<(String, clarify::Clarification)> {
+        let at = self.turns.iter().rposition(|t| t.clarification.is_some())?;
+        let asked = &self.turns[at];
+        let c = asked.clarification.clone()?;
+        let settled = self.turns[at + 1..].iter().any(|t| t.settles.as_deref() == Some(asked.id.as_str()) || t.action.as_ref().is_some_and(|a| a.tool.starts_with(&format!("{}.", c.capability))));
+        (!settled && c.expires_ms >= store::now_ms()).then(|| (asked.id.clone(), c))
+    }
+
+    fn state(&self) -> Value {
+        let mut actions: Vec<Value> = self.actions().map(|(t, a)| json!({
+            "id": a.id, "tool": a.tool,
+            "arguments": a.args.iter().map(|(k, v)| (k.clone(), json!(v.value))).collect::<serde_json::Map<_, _>>(),
+            "result": if a.brief.is_empty() { clip(&t.answer, CONTEXT_CHARS) } else { clip(&a.brief, CONTEXT_CHARS) },
+        })).collect();
+        if actions.len() > CONTEXT_ACTIONS {
+            actions.drain(..actions.len() - CONTEXT_ACTIONS);
+        }
+        let chat: Vec<&Turn> = self.turns.iter().filter(|t| t.grounding == "model").collect();
+        let chat: Vec<Value> = chat[chat.len().saturating_sub(CHAT_TURNS)..].iter()
+            .map(|t| json!({"user": clip(&t.original, CONTEXT_CHARS), "you": clip(&t.answer, CHAT_CHARS)})).collect();
+        let mut state = json!({"recent_actions_oldest_first": actions, "recent_conversation_oldest_first": chat,
+                               "last_reply": self.turns.last().map(|t| match t.action.as_ref().filter(|a| !a.brief.is_empty()) {
+                                   Some(a) => clip(&a.brief, CONTEXT_CHARS),
+                                   None => clip(&t.answer, CONTEXT_CHARS),
+                               }).unwrap_or_default()});
+        if let Some(p) = self.pending() {
+            state["you_asked_and_await_an_answer"] = json!({"question": clip(&p.answer, CONTEXT_CHARS), "about_request": clip(&p.original, CONTEXT_CHARS)});
+        }
+        state
+    }
+
+    /// Published answers that rest on documents or on a calculation, oldest first.
+    fn checked(&self) -> Vec<(&Turn, &Action)> {
+        self.turns.iter().filter(|t| t.status == Status::Answered && matches!(t.grounding.as_str(), "documents" | "computed" | "email" | "web"))
+            .filter_map(|t| t.action.as_ref().map(|a| (t, a))).collect()
+    }
+}
+
+const RECALL_LEAD: &str = "From the checked results in this conversation:\n";
+
+fn strip_recall_lead(answer: &str) -> &str {
+    answer.strip_prefix(RECALL_LEAD).unwrap_or(answer)
+}
+
+/// What a recorded action was about: the words that asked for it and its arguments.
+fn about_text(t: &Turn, a: &Action) -> String {
+    format!("{} {}", t.original, a.args.values().map(|v| v.value.as_str()).collect::<Vec<_>>().join(" "))
+}
+
+/// A percentage rounded to two places for reading; the recorded value stays exact.
+fn percent(exact: &str) -> String {
+    match exact.parse::<f64>() {
+        Ok(v) => {
+            let short = format!("{v:.2}");
+            let short = short.trim_end_matches('0').trim_end_matches('.').to_string();
+            if short.parse::<f64>().is_ok_and(|s| (s - v).abs() < 1e-9) { format!("{short}%") } else { format!("about {short}%") }
+        }
+        Err(_) => format!("{exact}%"),
+    }
+}
+
+/// Bare arithmetic in digits and a few spoken operators, or nothing.
+fn plain_arithmetic(text: &str) -> Option<String> {
+    let mut t = text.to_lowercase();
+    for lead in ["what is ", "what's ", "calculate ", "work out "] {
+        if let Some(rest) = t.strip_prefix(lead) {
+            t = rest.to_string();
+        }
+    }
+    for (word, op) in [("multiplied by", "*"), ("divided by", "/"), ("plus", "+"), ("minus", "-"), ("times", "*")] {
+        t = t.replace(word, op);
+    }
+    let t = t.trim().trim_end_matches(['?', '.', '=']).trim().to_string();
+    let digits = t.bytes().any(|b| b.is_ascii_digit());
+    let operator = t.trim_start_matches('-').contains(['+', '-', '*', '/']);
+    (digits && operator && t.chars().all(|c| c.is_ascii_digit() || " +-*/().,".contains(c))).then_some(t)
+}
+
+fn plain_inventory(text: &str) -> bool {
+    let t = text.to_lowercase().replace(" currently", "").replace(" in my library", "");
+    matches!(t.trim_end_matches(['?', '.', '!']).trim(),
+        "list my documents" | "list documents" | "show my documents" | "show me my documents" | "what documents do i have" | "which documents do i have")
+}
+
+fn said_stop(text: &str) -> bool {
+    matches!(text.to_lowercase().trim_end_matches(['.', '!']).trim(), "stop" | "stop speaking" | "stop talking")
+}
+
+fn plain_stop(text: &str) -> bool {
+    matches!(text.to_lowercase().trim_end_matches(['.', '!']).trim(), "stop" | "stop speaking" | "stop talking" | "cancel" | "cancel that" | "never mind" | "nevermind")
+}
+
+impl Kernel {
+    /// Permission for one operation now: the workspace's grant for its own tools, the action grants for the rest.
+    fn may(&self, tool: &str, account: &str, resource: &str, session: &str) -> bool {
+        if tools::workspace_tool(tool) {
+            let operation = if tool.starts_with("workspace.") { "write" } else { "read" };
+            return self.workspace.as_ref().is_some_and(|w| w.allowed(operation, account, session));
+        }
+        self.actions.as_ref().is_some_and(|a| a.journal.allowed(tool, account, resource))
+    }
+
+    pub fn new(cfg: KernelConfig, tasks: Tasks, worker: WorkerHandle, call_timeout: Duration, ask_timeout: Duration) -> std::io::Result<Arc<Self>> {
+        let web = cfg.web.clone().map(|w| Arc::new(web::Web::new(w, cfg.dir.join("web"), cfg.actions.is_some().then(|| cfg.dir.join("portal-state")))));
+        let actions = match &cfg.actions {
+            Some(a) => Some(Arc::new(execute::Actions::open(a, &cfg.dir, cfg.mailbox.as_deref(), cfg.web.is_some())?)),
+            None => None,
+        };
+        let boot = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(0);
+        let view_dir = cfg.dir.join("view");
+        let workspace = match &cfg.workspace {
+            Some(w) => Some(Arc::new(workspace::Workspace::open(w, &cfg.dir)?)),
+            None => None,
+        };
+        let work = work::Tasks::open(cfg.dir.join("work"))?;
+        let store = store::Store::open(cfg.dir)?;
+        let approver = cfg.actions.as_ref().and_then(|a| a.approver.clone()).map(|c| Arc::new(approver::Approver::new(c)));
+        // Sign-ins do not outlive the service, so neither does anything read through one.
+        store.erase_account(None);
+        let kernel = Arc::new(Self { work, running: Mutex::new(HashMap::new()), wake: Arc::new(tokio::sync::Notify::new()), gate: Arc::new(gate::Gate::default()), page_by_task: AtomicBool::new(false), myself: std::sync::OnceLock::new(), model: cfg.model, mail: hub::MailHub::new(cfg.mailbox, cfg.gmail), interpret: cfg.interpret, cognition: cfg.cognition, browser: cfg.browser, web, actions, workspace, approver, view_dir, store, tasks, worker, call_timeout, ask_timeout,
+                           active: Mutex::new(HashMap::new()), titles: Mutex::new(vec![]), boot, counter: AtomicU64::new(1) });
+        let _ = kernel.myself.set(Arc::downgrade(&kernel));
+        kernel.supervise();
+        Ok(kernel)
+    }
+
+    fn id(&self, kind: &str) -> String {
+        format!("{kind}-{:x}-{}", self.boot, self.counter.fetch_add(1, Ordering::Relaxed))
+    }
+
+    /// The daemon removed documents: nothing answered from them may be shown or used again.
+    pub fn revoke(&self, version_ids: &[String]) {
+        let n = self.store.revoke_versions(version_ids);
+        self.revoke_tasks(version_ids);
+        self.store.journal("revoked", json!({"answers": n}));
+    }
+
+    // ---- turns ------------------------------------------------------------------------------------------------------
+    pub async fn turn(self: Arc<Self>, req: TurnRequest) -> Result<Value, &'static str> {
+        self.turn_with(req, None).await
+    }
+
+    async fn turn_with(self: Arc<Self>, req: TurnRequest, progress: Option<Progress>) -> Result<Value, &'static str> {
+        let started = Instant::now();
+        if req.utterance.trim().is_empty() || req.utterance.chars().count() > MAX_UTTERANCE_CHARS {
+            return Err("utterance must be 1 to 8000 characters");
+        }
+        let session = req.session_id.clone().unwrap_or_else(|| "local".into());
+        let request = req.request_id.clone().unwrap_or_else(|| self.id("r"));
+        if ![&session, &request].into_iter().all(|s| store::valid_id(s)) {
+            return Err("ids may hold letters, digits, - and _");
+        }
+        // A client that names no conversation continues the session's current one.
+        let conv = req.conversation_id.clone().or_else(|| self.store.current(&session)).unwrap_or_else(|| self.id("c"));
+        if !store::valid_id(&conv) {
+            return Err("ids may hold letters, digits, - and _");
+        }
+        if self.store.damaged(&conv) {
+            return Err("that conversation's record is damaged; start a new one");
+        }
+        match self.store.load(&conv) {
+            Some(c) if c.session != session => return Err("that conversation belongs to another session"),
+            Some(c) => {
+                if let Some(t) = c.turns.iter().find(|t| t.request_id == request) {
+                    return Ok(json!({"conversation_id": conv, "turn": t, "duplicate": true}));
+                }
+                if c.turns.len() >= store::MAX_TURNS {
+                    return Err("that conversation is full; start a new one");
+                }
+            }
+            None if self.store.count() >= store::MAX_CONVERSATIONS => return Err("too many stored conversations; delete some first"),
+            None => {}
+        }
+
+        let active = Arc::new(Active { turn: self.id("tr"), request: request.clone(), stop: CancelToken::new(), model: CancelToken::new(),
+                                       superseded: AtomicBool::new(false), task: Mutex::new(None) });
+        {
+            let mut map = lock(&self.active);
+            let live = map.entry(conv.clone()).or_default();
+            for older in live.iter() {
+                self.supersede(older);
+            }
+            live.push(active.clone());
+        }
+        let mut turn = Turn {
+            id: active.turn.clone(), request_id: request, original: req.utterance.clone(),
+            normalized: req.utterance.split_whitespace().collect::<Vec<_>>().join(" "),
+            channel: req.channel.clone().unwrap_or_else(|| "typed".into()), status: Status::Running, proposal: None, relation: String::new(),
+            refers_to: vec![], path: "deterministic".into(), action: None, answer: String::new(), grounding: "none".into(), citations: vec![],
+            notes: vec![], unpublished: false, revoked: false, at_ms: store::now_ms(), source_account: None,
+            heard: req.heard.as_ref().and_then(|h| serde_json::to_value(h).ok()),
+            clarification: None, settles: None,
+        };
+        let saved = self.store.update(&conv, &session, |c| c.turns.push(turn.clone()));
+        if saved.is_ok() && self.store.current(&session).is_none() {
+            let _ = self.store.set_current(&session, &conv);
+        }
+        self.store.journal("turn_accepted", json!({"conversation": conv, "turn": turn.id, "channel": turn.channel}));
+        let mut run = Run { k: &self, active: &active, conv: conv.clone(), session: session.clone(), events: vec!["turn_accepted".into()], calls: 0, progress, background: false, chosen: None, reading: Default::default() };
+        let disconnects = self.mail.disconnects();
+        run.send("turn_accepted", json!({"conversation_id": conv, "turn_id": turn.id}));
+        if saved.is_ok() {
+            run.turn(&req, &mut turn).await;
+        } else {
+            run.end(&mut turn, Status::Failed, "I couldn't record the request, so I did nothing.");
+        }
+
+        if active.superseded.load(Ordering::SeqCst) {
+            turn.status = Status::Superseded;
+            turn.answer.clear();
+            turn.citations.clear();
+            turn.unpublished = true;
+        }
+        // An explicit cancel is what the user asked for, whether or not a newer request also replaced this one.
+        if active.stop.is_cancelled() {
+            turn.status = Status::Cancelled;
+            turn.answer = "That was cancelled, so there is no answer.".into();
+            turn.citations.clear();
+            turn.unpublished = true;
+        }
+        let events = std::mem::take(&mut run.events);
+        let calls = run.calls;
+        {
+            let mut map = lock(&self.active);
+            if let Some(live) = map.get_mut(&conv) {
+                live.retain(|a| a.turn != active.turn);
+                if live.is_empty() {
+                    map.remove(&conv);
+                }
+            }
+        }
+        if turn.status == Status::Superseded || turn.status == Status::Cancelled {
+            if let Some(a) = &mut turn.action {
+                a.status = turn.status;
+            }
+        }
+        // A proposal nobody was shown is not left waiting for approval.
+        if let (Some(a), true) = (&self.actions, matches!(turn.status, Status::Superseded | Status::Cancelled)) {
+            for r in a.journal.list(Some(&conv)).into_iter().filter(|r| r.turn == turn.id) {
+                a.cancel(&r.id);
+            }
+        }
+        if self.store.amend(&conv, |c| {
+            // Looked at under the store's lock: a disconnect either shows here or erases this turn after it is written.
+            if self.mail.disconnects() != disconnects && turn.source_account.as_deref().is_some_and(|a| a.contains('@')) {
+                store::erase(&mut turn);
+                turn.notes.clear();
+                turn.status = Status::Failed;
+                turn.answer = "The mail account was disconnected, so I haven't used it.".into();
+            }
+            if let Some(t) = c.turns.iter_mut().find(|t| t.id == turn.id) {
+                *t = turn.clone();
+            }
+        }).is_err() {
+            return Err("the result could not be recorded");
+        }
+        self.store.journal("turn_finished", json!({"conversation": conv, "turn": turn.id, "status": turn.status, "model_calls": calls}));
+        let notices = if turn.grounding == "tasks" { vec![] } else { self.notices(&conv) };
+        Ok(json!({"notices": notices, "conversation_id": conv, "turn": turn, "events": events, "model_calls": calls, "elapsed_ms": started.elapsed().as_millis() as u64}))
+    }
+
+    /// The newer request replaces this one: its answer is never published, and its execution is cancelled, running or
+    /// queued, so that the replacement does not wait behind work nobody wants.
+    fn supersede(&self, a: &Active) {
+        a.superseded.store(true, Ordering::SeqCst);
+        a.model.cancel(CancelSource::User);
+        self.cancel_task(a);
+    }
+
+    fn stop(&self, a: &Active) {
+        a.stop.cancel(CancelSource::User);
+        a.model.cancel(CancelSource::User);
+        self.cancel_task(a);
+    }
+
+    fn cancel_task(&self, a: &Active) {
+        if let Some(task) = lock(&a.task).clone() {
+            self.tasks.registry.request_cancel(&task, CancelSource::User);
+            self.store.journal("cancel_requested", json!({"turn": a.turn, "task": task}));
+        }
+    }
+
+    pub fn cancel(&self, req: &CancelRequest) -> usize {
+        let map = lock(&self.active);
+        let chosen: Vec<Arc<Active>> = map.iter()
+            .filter(|(c, _)| req.conversation_id.as_ref().is_none_or(|want| want == *c))
+            .flat_map(|(_, v)| v.iter())
+            .filter(|a| req.scope == CancelScope::All
+                || req.request_id.as_ref().is_some_and(|r| *r == a.request)
+                || req.turn_id.as_ref().is_some_and(|t| *t == a.turn)
+                || (req.request_id.is_none() && req.turn_id.is_none() && req.conversation_id.is_some()))
+            .cloned().collect();
+        drop(map);
+        for a in &chosen {
+            match req.scope {
+                CancelScope::Speech => {}
+                CancelScope::Response => self.supersede(a),
+                CancelScope::Task | CancelScope::All => self.stop(a),
+            }
+            self.store.journal("cancel", json!({"turn": a.turn, "scope": format!("{:?}", req.scope).to_lowercase()}));
+        }
+        // Stopping work also stops a change that has not reached its commit point. A proposal waits for its own answer.
+        if let (Some(actions), true) = (&self.actions, matches!(req.scope, CancelScope::Task | CancelScope::All)) {
+            for r in actions.journal.list(req.conversation_id.as_deref()).into_iter().filter(|r| matches!(r.state, actions::State::Executing)) {
+                actions.cancel(&r.id);
+            }
+        }
+        chosen.len()
+    }
+
+    /// Say once, in the conversation that asked, that a task stopped or needs something. No result is included.
+    fn notices(&self, conv: &str) -> Vec<String> {
+        let mut out = vec![];
+        for t in self.work.all().into_iter().filter(|t| t.origin == conv && !t.announced) {
+            let what = match t.state {
+                work::State::Completed => "has finished",
+                work::State::Failed => "could not finish",
+                work::State::WaitingApproval => "is waiting for your approval",
+                work::State::WaitingClarification => "has a question for you",
+                work::State::Interrupted => "was interrupted",
+                work::State::OutcomeUnknown => "ended with an unknown outcome",
+                _ => continue,
+            };
+            out.push(format!("Task {} {what}.", t.number));
+            self.work.update(&t.id, |t| t.announced = true);
+        }
+        out
+    }
+
+    pub(super) fn arc_self(&self) -> Option<Arc<Kernel>> {
+        self.myself.get().and_then(std::sync::Weak::upgrade)
+    }
+
+    // ---- context ----------------------------------------------------------------------------------------------------
+    /// Whether the cited evidence is still authorised and unchanged, asked of the worker that owns it.
+    async fn still_valid(&self, e: &Evidence) -> Option<bool> {
+        if e.version_id.starts_with("mail:") {
+            return self.mail.unchanged(e).await;
+        }
+        if !self.worker.meta().features.iter().any(|f| f == "evidence.v1") {
+            return None;
+        }
+        if e.version_id.starts_with("web:") {
+            return Some(true);
+        }
+        let params = json!({"chunk_id": e.chunk_id, "allowed_version_ids": [e.version_id], "before": 0, "after": 0});
+        let out = self.worker.call("evidence.get", params, CallOpts::soft(self.call_timeout.min(Duration::from_secs(3)))).await.ok()?;
+        Some(out["outcome"] == "ok")
+    }
+
+    /// The conversation as it may be used now. Answers whose sources are gone are erased; answers that cannot be checked
+    /// right now are left out of this turn.
+    async fn context(&self, conv: &str, session: &str, before: Option<&str>) -> Context {
+        let Some(c) = self.store.load(conv) else { return Context { turns: vec![] } };
+        let mut seen: HashMap<String, Option<bool>> = HashMap::new();
+        let mut gone = vec![];
+        let mut unsure = vec![];
+        let with_evidence: Vec<&Action> = c.turns.iter().filter_map(|t| t.action.as_ref()).filter(|a| !a.evidence.is_empty()).collect();
+        for a in with_evidence.iter().rev().take(CONTEXT_ACTIONS) {
+            for e in &a.evidence {
+                let v = match seen.get(&e.version_id) {
+                    Some(v) => *v,
+                    None => {
+                        // The worker may be restarting after a cancellation. Wait briefly rather than drop the context.
+                        let mut v = self.still_valid(e).await;
+                        for _ in 0..10 {
+                            if v.is_some() {
+                                break;
+                            }
+                            tokio::time::sleep(Duration::from_millis(300)).await;
+                            v = self.still_valid(e).await;
+                        }
+                        seen.insert(e.version_id.clone(), v);
+                        v
+                    }
+                };
+                match v {
+                    Some(false) => gone.push(a.id.clone()),
+                    None => unsure.push(a.id.clone()),
+                    Some(true) => {}
+                }
+            }
+        }
+        let c = if gone.is_empty() {
+            c
+        } else {
+            self.store.update(conv, session, |c| {
+                store::revoke_in(c, gone.clone());
+                c.clone()
+            }).unwrap_or(c)
+        };
+        let turns = c.turns.into_iter()
+            .take_while(|t| Some(t.id.as_str()) != before)
+            .filter(|t| !t.unpublished && !t.revoked && t.status != Status::Running)
+            .filter(|t| t.action.as_ref().is_none_or(|a| !unsure.contains(&a.id) && !a.derived_from.iter().any(|d| unsure.contains(d))))
+            .collect();
+        Context { turns }
+    }
+
+    /// Document names for the planner. It never holds a turn up: a busy engine means the last list is used.
+    async fn titles(&self) -> Vec<String> {
+        // The wait is bounded here: a call queued behind a long question has not started its own timeout yet.
+        let call = self.worker.call("documents.list", json!({"limit": 30}), CallOpts::soft(self.call_timeout));
+        let got = tokio::time::timeout(Duration::from_millis(300), call).await;
+        if let Some(d) = got.ok().and_then(Result::ok).and_then(|v| serde_json::from_value::<DocumentsResponse>(v).ok()) {
+            *lock(&self.titles) = d.documents.into_iter().filter(|d| d.status == DocumentStatus::Ready).map(|d| d.name).collect();
+        }
+        lock(&self.titles).clone()
+    }
+
+    /// Names and ids of the documents that can be asked about now.
+    async fn inventory(&self) -> Result<Vec<(String, String)>, ()> {
+        let mut got = self.worker.call("documents.list", json!({"limit": 500}), CallOpts::timeout(self.call_timeout)).await;
+        for _ in 0..10 {
+            if got.is_ok() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            got = self.worker.call("documents.list", json!({"limit": 500}), CallOpts::timeout(self.call_timeout)).await;
+        }
+        let v = got.map_err(|_| ())?;
+        let d: DocumentsResponse = serde_json::from_value(v).map_err(|_| ())?;
+        Ok(d.documents.into_iter().filter(|d| d.status == DocumentStatus::Ready).map(|d| (d.document_id, d.name)).collect())
+    }
+}
+
+/// The working state of one turn.
+struct Run<'a> {
+    k: &'a Kernel,
+    active: &'a Active,
+    conv: String,
+    session: String,
+    events: Vec<String>,
+    calls: u32,
+    progress: Option<Progress>,
+    /// A task's step, which gives way to requests a person is waiting on.
+    background: bool,
+    /// The one argument a clarification supplied: what was missing, and the candidate chosen.
+    chosen: Option<(String, String)>,
+    /// What is being carried out, kept so that a question about it can resume it.
+    reading: cognition::Reading,
+}
+
+impl Run<'_> {
+    /// A lifecycle event for the waiting client. Only what has actually happened is sent.
+    fn send(&self, what: &str, mut fields: Value) {
+        if let (Some(tx), Some(map)) = (&self.progress, fields.as_object_mut()) {
+            map.insert("event".into(), json!(what));
+            let _ = tx.send(fields);
+        }
+    }
+
+    fn event(&mut self, turn: &Turn, what: &str, extra: Value) {
+        self.send(what, extra.clone());
+        self.events.push(what.into());
+        let mut fields = json!({"conversation": self.conv, "turn": turn.id});
+        if let (Some(to), Some(from)) = (fields.as_object_mut(), extra.as_object()) {
+            to.extend(from.clone());
+        }
+        self.k.store.journal(what, fields);
+    }
+
+    /// A status decided by the runtime, with a sentence written here.
+    fn end(&mut self, turn: &mut Turn, status: Status, text: &str) {
+        turn.status = status;
+        turn.answer = text.into();
+    }
+
+    fn stopped(&self) -> bool {
+        self.active.stop.is_cancelled() || self.active.superseded.load(Ordering::SeqCst)
+    }
+
+    async fn model(&mut self, messages: Value, schema: Option<Value>, max_tokens: u32, turn: &mut Turn) -> Option<String> {
+        let got = match self.generation().await {
+            Some(_one) => self.k.model.chat(messages, schema, max_tokens, &self.active.model).await,
+            None => Err(ModelError::Cancelled),
+        };
+        if !matches!(got, Err(ModelError::Budget)) {
+            self.calls += 1;
+        }
+        match got {
+            Ok(text) => Some(text),
+            Err(e) => {
+                let (status, text) = match e {
+                    ModelError::Budget => (Status::BudgetExhausted, "The local model's generation allowance is used up, so I haven't done anything."),
+                    ModelError::Cancelled => (Status::Cancelled, "That was cancelled, so there is no answer."),
+                    ModelError::Timeout => (Status::Failed, "The local model did not answer in time, so I did nothing."),
+                    ModelError::Failed => (Status::Failed, "The local model is not available, so I did nothing."),
+                };
+                self.end(turn, status, text);
+                None
+            }
+        }
+    }
+
+    /// The one generation slot, waited for. `None` when cancelled while waiting.
+    async fn generation(&self) -> Option<gate::Permit> {
+        self.k.gate.acquire(self.background, &self.active.model).await
+    }
+
+    fn arc(&self) -> Option<Arc<Kernel>> {
+        self.k.arc_self()
+    }
+
+    /// Ask which of several verified candidates is meant, keeping what was asked for so that the answer fills only that.
+    fn ask_choice(&mut self, turn: &mut Turn, capability: &str, missing: &str, question: &str, candidates: Vec<clarify::Choice>) {
+        if !self.reading.goal.is_empty() {
+            turn.clarification = Some(clarify::Clarification { original: turn.original.clone(), reading: self.reading.clone(), capability: capability.into(),
+                missing: missing.into(), candidates, expires_ms: store::now_ms() + clarify::TTL_MS });
+        }
+        self.end(turn, Status::NeedsClarification, question);
+    }
+
+    async fn turn(&mut self, req: &TurnRequest, turn: &mut Turn) {
+        let said = turn.normalized.clone();
+        if plain_stop(&said) {
+            let others: Vec<Arc<Active>> = lock(&self.k.active).get(&self.conv).into_iter().flatten()
+                .filter(|a| a.turn != turn.id).cloned().collect();
+            others.iter().for_each(|a| self.k.stop(a));
+            let mut said = "Stopped.".to_string();
+            if let Some((id, _)) = self.k.context(&self.conv, &self.session, Some(&turn.id)).await.open_choice() {
+                turn.settles = Some(id);
+            }
+            if let Some(actions) = self.k.actions.clone() {
+                // "Stop" ends what is running; "cancel that" also withdraws what is waiting for approval.
+                let withdraw = !said_stop(&turn.normalized);
+                for r in actions.journal.list(Some(&self.conv)) {
+                    if r.state == actions::State::Executing || (withdraw && r.state == actions::State::AwaitingApproval) {
+                        if let Some(after) = actions.cancel(&r.id) {
+                            said.push(' ');
+                            said.push_str(&after.report());
+                        }
+                    }
+                }
+            }
+            return self.end(turn, Status::Answered, &said);
+        }
+        self.send("resolving", json!({}));
+        let context = self.k.context(&self.conv, &self.session, Some(&turn.id)).await;
+        if let Some(h) = &req.heard {
+            if semantics::doubtful(&said, h.confidence, h.second.as_deref(), !context.turns.is_empty()) {
+                turn.notes.push("the recogniser was unsure of a very short utterance".into());
+                let heard = said.trim_end_matches(['.', '!', '?', ',']);
+                return self.end(turn, Status::NeedsClarification, &format!("I think I heard \u{201c}{heard}\u{201d}. Did you mean that, or something else?"));
+            }
+        }
+        if semantics::repeat_request(&said) {
+            return self.repeat(turn, &context).await;
+        }
+        if plain_inventory(&said) {
+            return self.list(turn).await;
+        }
+        if let Some(expression) = plain_arithmetic(&said) {
+            return self.calculate(turn, &context, &expression);
+        }
+
+        if self.task_command(turn).await {
+            return;
+        }
+
+        // One resolver reads every other request. The paths below it are the previous configuration, kept for rollback.
+        if self.k.cognition {
+            return self.cognition_turn(req, turn, &context).await;
+        }
+
+        // Requests about changes first: they propose, describe or refuse, and never dispatch.
+        if self.action_turn(turn, &context).await {
+            return;
+        }
+        // Plain browser requests next: "send the feedback form" is the test portal, not a message to anybody.
+        if self.web_turn(req, turn, &context).await {
+            return;
+        }
+        // With actions on, sending or marking can at least be proposed; deleting, forwarding and the rest do not exist.
+        let proposable = self.k.actions.is_some() && ["send", "mark"].iter().any(|v| said.to_lowercase().split_whitespace().take(3).any(|w| w == *v));
+        if semantics::external_write(&said) && !proposable {
+            turn.notes.push("a change outside the assistant was asked for; no tool can make one".into());
+            let why = if self.k.actions.is_some() { "I have no operation that does that, so nothing has been sent, changed or deleted." } else { "I can only read in this version, so nothing has been sent, changed or deleted." };
+            return self.end(turn, Status::Denied, why);
+        }
+        if let Some(objective) = semantics::analytic_objective(&said) {
+            return self.observe(turn, &context, objective, None).await;
+        }
+
+        turn.path = "model".into();
+        let mail = self.k.mail.configured();
+        let web = self.k.web.is_some();
+        let writes = self.k.actions.is_some();
+        let listed: Vec<Value> = tools::REGISTRY.iter().filter(|t| tools::enabled(t.id, mail, web, writes)).map(|t| json!({"name": t.id, "arguments": t.input.iter().map(|(n, r)| format!("{n}{}", if *r { "" } else { " (optional)" })).collect::<Vec<_>>()})).collect();
+        let mut state = context.state();
+        state["library_documents"] = json!(self.k.titles().await);
+        if writes {
+            state["changes"] = json!("mail.send, mail.save_draft, portal.update and portal.submit_form only prepare a change that the user approves on screen. Use one only when the user asks for that change. Never say a change was made.");
+        }
+        // The page is offered to the planner only while the conversation is in the browser.
+        if context.turns.iter().rev().find_map(|t| t.action.as_ref()).is_some_and(|a| a.tool.starts_with("browser.")) {
+            if let Some(o) = self.k.web.as_ref().and_then(|w| w.last()) {
+                state["browser_page_untrusted"] = json!({"title": o.title, "links": o.elements.iter().filter(|e| e.context != "navigation").map(|e| e.name.as_str()).take(20).collect::<Vec<_>>()});
+            }
+        }
+        let system = adapter::system_prompt(&Value::Array(listed), &state, mail, web, turn.channel == "voice");
+        let messages = adapter::messages(system, &turn.original);
+        let Some(text) = self.model(messages, Some(tools::proposal_schema(mail, web, writes)), adapter::MAX_TOKENS, turn).await else { return };
+        let proposal = adapter::parse(&text);
+        turn.proposal = Some(proposal.recorded.clone());
+        turn.relation = proposal.relation.clone();
+        let action = proposal.action.clone();
+        let known = tools::spec(&action).is_some_and(|t| tools::enabled(t.id, mail, web, writes)) || matches!(action.as_str(), "reply" | "ask_user" | "recall");
+        self.event(turn, "proposal", json!({"tool": if known { action.as_str() } else { "unknown" }}));
+        if self.stopped() {
+            return;
+        }
+        let uses = proposal.uses.clone();
+        if action.starts_with("documents.") && self.web_instead(turn, &context).await {
+            return;
+        }
+        // A follow-up about the sender of the email in hand is answered from the thread, not from the library.
+        let unasked = action == "mail.compare" && !["compar", "differ", "match", "against", "agree", "contradict", "versus"].iter().any(|w| turn.original.to_lowercase().contains(w));
+        let lower = turn.original.to_lowercase();
+        let of_thread = lower.contains("thread") && ["outstanding", "already done", "have i done", "still to do", "left to do"].iter().any(|w| lower.contains(w));
+        if mail && (semantics::about_mail(&turn.original) || of_thread) && (action == "documents.ask" || unasked) && self.named_in(&turn.original).await.is_none() {
+            turn.notes.push("a question about the email was answered from its thread".into());
+            let said = turn.original.to_lowercase();
+            let show = [("chang", "changes"), ("expect", "expectation"), ("deadline", "deadlines"), ("previous", "history"), ("earlier", "history")]
+                .iter().find(|(w, _)| said.contains(w)).map_or("latest", |(_, show)| show);
+            let args = capabilities::MailArgs::from(&BTreeMap::from([("show".to_string(), show.to_string())]));
+            return self.mail_tool(req, turn, &context, "mail.read", args).await;
+        }
+        // A bare "when is the deadline?" straight after one thread is about that thread, wherever the model sent it.
+        if mail && action != "mail.read" && semantics::bare_deadline(&turn.original) && capabilities::one_thread_in_hand(&context) {
+            turn.notes.push("the deadline asked about is the one in the email in hand".into());
+            let args = capabilities::MailArgs::from(&BTreeMap::from([("show".to_string(), "deadlines".to_string())]));
+            return self.mail_tool(req, turn, &context, "mail.read", args).await;
+        }
+        // Overviews are recognised from the user's words before the model is asked; an overview proposed for a
+        // question after one fact would answer something else.
+        if action == "documents.observe" && semantics::asks_for_a_fact(&turn.original) {
+            turn.notes.push("a specific question was looked up instead of summarising a file".into());
+            let mut args = BTreeMap::from([("question".to_string(), turn.normalized.clone())]);
+            if let Some(name) = self.named_in(&turn.original).await {
+                args.insert("document".into(), name);
+            }
+            return self.ask(req, turn, &context, args).await;
+        }
+        // What the model may not answer by itself: a request about mail, or one the library holds evidence about.
+        // Naming a result that does not exist is the same as naming none.
+        let pointed = context.checked().iter().any(|(_, a)| a.id == uses);
+        if matches!(action.as_str(), "reply" | "ask_user") && !pointed && !semantics::general_question(&turn.original) {
+            if mail && action == "reply" && semantics::about_mail(&turn.original) && semantics::definite(&turn.original) {
+                turn.notes.push("a question about your mail was looked up instead of answered from general knowledge".into());
+                let args = capabilities::MailArgs::from(&BTreeMap::new());
+                return self.mail_tool(req, turn, &context, "mail.search", args).await;
+            }
+            let named = self.named_in(&turn.original).await;
+            if named.is_some() || self.library_covers(&turn.original).await {
+                turn.notes.push("your documents hold something on this, so they were read instead of answering from general knowledge".into());
+                let mut args = BTreeMap::from([("question".to_string(), turn.normalized.clone())]);
+                if let Some(name) = named {
+                    args.insert("document".into(), name);
+                }
+                return self.ask(req, turn, &context, args).await;
+            }
+        }
+        if !known {
+            return self.refuse(turn, "unknown tool");
+        }
+        // "Explain something else instead, briefly" is a new request, not a shorter version of the last answer.
+        if semantics::asks_simpler(&turn.original) && !turn.original.to_lowercase().contains(" instead") && matches!(action.as_str(), "reply" | "recall") {
+            let last = context.turns.last().map(|t| t.id.clone());
+            let previous = context.checked().last().filter(|(t, _)| Some(&t.id) == last.as_ref()).map(|(_, a)| a.id.clone());
+            if let Some(id) = previous {
+                return self.recall(turn, &context, &id).await;
+            }
+        }
+        match action.as_str() {
+            "reply" => self.reply(turn, &context, &proposal.text, &uses).await,
+            "recall" => self.recall(turn, &context, &uses).await,
+            "ask_user" => match proposal.arguments["question"].as_str().filter(|q| !q.trim().is_empty()) {
+                Some(q) => self.end(turn, Status::NeedsClarification, &clip(q.trim(), CONTEXT_CHARS)),
+                None => self.refuse(turn, "a question with no text"),
+            },
+            tool => {
+                let args = match tools::validate(tool, &proposal.arguments) {
+                    Ok(a) => a,
+                    Err(why) => return self.refuse(turn, &why),
+                };
+                let spec = tools::spec(tool).map(|s| s.effect);
+                if self.k.actions.is_some() && spec.is_some_and(|e| !tools::permitted(e) && e != tools::Effect::Unknown) {
+                    return self.action_tool(turn, &context, tool, &args).await;
+                }
+                if !spec.is_some_and(tools::permitted) {
+                    turn.notes.push("that kind of action is not available".into());
+                    return self.end(turn, Status::Denied, "I can only read in this version, so I haven't done that.");
+                }
+                match tool {
+                    "documents.ask" => self.ask(req, turn, &context, args).await,
+                    "documents.list" => self.list(turn).await,
+                    "documents.observe" => self.observe(turn, &context, &args["objective"], args.get("document").map(String::as_str)).await,
+                    "calculator" => self.calculate(turn, &context, &args["expression"]),
+                    browser if browser.starts_with("browser.") => self.web_tool(req, turn, &context, browser, &args).await,
+                    mail => {
+                        self.mail_tool(req, turn, &context, mail, capabilities::MailArgs::from(&args)).await;
+                        self.redraft(turn, &context);
+                    }
+                }
+            }
+        }
+    }
+
+    /// The one library document whose whole name (two words or more) the request says.
+    async fn named_in(&self, said: &str) -> Option<String> {
+        let docs = self.k.inventory().await.ok()?;
+        let mut named = docs.into_iter().filter(|(_, n)| provenance::name_words(n).len() > 1 && provenance::names_document(said, n));
+        match (named.next(), named.next()) {
+            (Some((_, name)), None) => Some(name),
+            _ => None,
+        }
+    }
+
+    fn refuse(&mut self, turn: &mut Turn, why: &str) {
+        turn.notes.push(why.into());
+        self.event(turn, "proposal_refused", json!({}));
+        self.end(turn, Status::Failed, "I couldn't work out a valid step for that, so I did nothing. Could you say it another way?");
+    }
+
+    /// Publish the model's reply only if it carries no document fact. A reply about a checked result is replaced by that
+    /// result, quoted as recorded and re-validated, because model wording of a verified fact is not itself verified.
+    async fn reply(&mut self, turn: &mut Turn, context: &Context, text: &str, uses: &str) {
+        if text.is_empty() {
+            return self.refuse(turn, "a reply with no text");
+        }
+        let checked = context.checked();
+        let leaning = semantics::leans(&turn.original, context.pending().is_some());
+        // The model may point at a result; that counts only if the request leans on the conversation or shares its subject.
+        let about = checked.iter().find(|(_, a)| a.id == uses)
+            .filter(|(t, a)| leaning || semantics::related(&turn.original, &about_text(t, a)));
+        if let Some((_, a)) = about {
+            let id = a.id.clone();
+            return self.recall(turn, context, &id).await;
+        }
+        // A reply worded with an account's mail in the context goes when that account does.
+        turn.source_account = context.turns.iter().rev().find_map(|t| t.source_account.clone());
+        let verified: Vec<Figure> = context.actions().flat_map(|(_, a)| a.values.clone()).collect();
+        let mine = context.turns.iter().map(|t| t.original.as_str()).chain([turn.original.as_str()]).collect::<Vec<_>>().join(" ");
+        let in_play = checked.iter().any(|(_, a)| !a.evidence.is_empty());
+        let bad = semantics::unchecked_figures(text, &mine, &verified, in_play);
+        let copied = checked.iter().rev().find(|(t, a)| !a.evidence.is_empty() && semantics::shares_phrase(text, &t.answer));
+        let holder = checked.iter().rev().find(|(_, a)| a.values.iter().any(|v| bad.contains(&v.number))).or(copied);
+        if let Some((_, a)) = holder {
+            let id = a.id.clone();
+            turn.notes.push("the reply restated a checked result, so the checked result itself is given".into());
+            return self.recall(turn, context, &id).await;
+        }
+        if !bad.is_empty() {
+            turn.notes.push("the reply stated an amount that was never checked".into());
+            return self.end(turn, Status::NeedsClarification, "That involves amounts I haven't checked. Should I look them up in your documents?");
+        }
+        if execute::claims_change(text) || (execute::claims_pending(text) && self.nothing_waiting()) {
+            turn.notes.push("a reply claiming a change was replaced by the record".into());
+            let said = self.honest();
+            return self.end(turn, Status::Answered, &said);
+        }
+        turn.grounding = "model".into();
+        self.end(turn, Status::Answered, &semantics::without_closer(text));
+    }
+
+    /// Give checked results again, exactly as recorded. `context` has already dropped anything whose source is gone.
+    async fn recall(&mut self, turn: &mut Turn, context: &Context, uses: &str) {
+        let checked = context.checked();
+        let chosen: Vec<&(&Turn, &Action)> = match checked.iter().find(|(_, a)| a.id == uses) {
+            Some(one) => vec![one],
+            None if uses == "all" => checked.iter().skip(checked.len().saturating_sub(RECALL)).collect(),
+            None => checked.last().into_iter().collect(),
+        };
+        if chosen.is_empty() {
+            return self.end(turn, Status::NeedsClarification, "I don't have a checked result in this conversation to go back to. What would you like me to look up?");
+        }
+        let ids: Vec<String> = chosen.iter().map(|(_, a)| a.id.clone()).collect();
+        turn.refers_to = ids.clone();
+        let args = BTreeMap::from([("results".to_string(), Arg::new(ids.join(" "), Origin::Config))]);
+        if !self.dispatch(turn, "recall", args) {
+            return;
+        }
+        let mut body = chosen.iter().map(|(t, _)| strip_recall_lead(&t.answer)).collect::<Vec<_>>().join("\n\n");
+        // "More simply" keeps every line and rewrites those that survive the check; "shorter" is a summary and says so.
+        let mut lead = RECALL_LEAD;
+        if semantics::asks_summary(&turn.original) {
+            let lines: Vec<String> = body.lines().filter(|l| !l.trim().is_empty()).map(String::from).collect();
+            if let Some(short) = self.worded(turn, &lines).await {
+                (body, lead) = (short, "A short summary by the model. It leaves things out; the full answer is above.\n");
+            }
+        } else if semantics::asks_simpler(&turn.original) {
+            (body, lead) = self.plainer(turn, &body).await;
+        }
+        if let Some(a) = &mut turn.action {
+            a.values = chosen.iter().flat_map(|(_, x)| x.values.clone()).collect();
+            a.evidence = chosen.iter().flat_map(|(_, x)| x.evidence.clone()).collect();
+            a.derived_from = ids;
+        }
+        turn.citations = chosen.iter().flat_map(|(t, _)| t.citations.clone()).collect();
+        turn.grounding = chosen.last().map(|(t, _)| t.grounding.clone()).unwrap_or_default();
+        if chosen.iter().any(|(t, _)| t.grounding == "documents") {
+            turn.grounding = "documents".into();
+        }
+        let entities: Vec<String> = chosen.iter().rev().flat_map(|(_, x)| x.entities.clone()).collect();
+        turn.source_account = chosen.iter().find_map(|(t, _)| t.source_account.clone());
+        let held: Vec<String> = turn.action.as_ref().map(|a| a.evidence.iter().map(|e| e.chunk_id.clone()).collect()).unwrap_or_default();
+        let newer = self.k.mail.newer(&entities, &held).await;
+        if let Some(a) = &mut turn.action {
+            a.brief = chosen.iter().map(|(_, x)| x.brief.as_str()).filter(|b| !b.is_empty()).collect::<Vec<_>>().join("; ");
+            a.entities = entities;
+        }
+        let stale = if newer { "\nThere are newer messages in that thread since this was answered." } else { "" };
+        self.finish(turn, Status::Answered, &format!("{lead}{body}{stale}"));
+    }
+
+    /// The last published answer again, without asking any model.
+    async fn repeat(&mut self, turn: &mut Turn, context: &Context) {
+        let Some(last) = context.turns.last() else {
+            return self.end(turn, Status::NeedsClarification, "I haven't said anything in this conversation yet.");
+        };
+        if matches!(last.grounding.as_str(), "documents" | "computed" | "email" | "web") && last.action.is_some() {
+            let id = last.action.as_ref().map(|a| a.id.clone()).unwrap_or_default();
+            return self.recall(turn, context, &id).await;
+        }
+        turn.source_account = last.source_account.clone();
+        turn.grounding = last.grounding.clone();
+        self.end(turn, Status::Answered, &last.answer);
+    }
+
+    /// Record the intent to run a tool before running it. False when nothing more may be dispatched.
+    fn dispatch(&mut self, turn: &mut Turn, tool: &str, args: BTreeMap<String, Arg>) -> bool {
+        if self.stopped() {
+            return false;
+        }
+        if tool.starts_with("browser.") {
+            self.k.page_by_task.store(self.background, Ordering::SeqCst);
+        }
+        let version = tools::spec(tool).map_or(0, |s| s.version);
+        turn.action = Some(Action { id: self.k.id("a"), tool: tool.into(), version, args, status: Status::Running, task_id: None,
+                                    values: vec![], evidence: vec![], derived_from: vec![], cancellation: None, entities: vec![], brief: String::new() });
+        let record = turn.clone();
+        if self.k.store.amend(&self.conv, |c| {
+            if let Some(t) = c.turns.iter_mut().find(|t| t.id == record.id) {
+                *t = record.clone();
+            }
+        }).is_err() {
+            self.end(turn, Status::Failed, "I couldn't record the action, so I did not run it.");
+            return false;
+        }
+        self.event(turn, "action_started", json!({"tool": tool}));
+        true
+    }
+
+    fn finish(&mut self, turn: &mut Turn, status: Status, text: &str) {
+        if let Some(a) = &mut turn.action {
+            a.status = status;
+            let tool = a.tool.clone();
+            self.event(turn, "action_finished", json!({"tool": tool, "status": status}));
+        }
+        self.end(turn, status, text);
+    }
+
+    async fn list(&mut self, turn: &mut Turn) {
+        if !self.dispatch(turn, "documents.list", BTreeMap::new()) {
+            return;
+        }
+        let Ok(docs) = self.k.inventory().await else {
+            return self.finish(turn, Status::Failed, "I couldn't read the library just now.");
+        };
+        let mut names: Vec<String> = docs.into_iter().map(|d| d.1).collect();
+        names.sort();
+        let text = match names.len() {
+            0 => "There are no documents in the library yet.".to_string(),
+            n => format!("There {} {n} document{}.\n{}", if n == 1 { "is" } else { "are" }, if n == 1 { "" } else { "s" },
+                         names.iter().map(|d| format!("- {d}")).collect::<Vec<_>>().join("\n")),
+        };
+        if let Some(a) = &mut turn.action {
+            a.values = vec![Figure { number: names.len().to_string(), unit: None }];
+        }
+        turn.grounding = "library".into();
+        self.finish(turn, Status::Answered, &text);
+    }
+
+    fn calculate(&mut self, turn: &mut Turn, context: &Context, expression: &str) {
+        let request = provenance::figures(&turn.original);
+        let operands = provenance::figures(expression);
+        let mut parts = vec![];
+        let mut derived = vec![];
+        let mut currencies = vec![];
+        let mut unknown = vec![];
+        let compact: String = expression.chars().filter(|c| !c.is_whitespace() && *c != ',').collect();
+        for v in &operands {
+            let found = context.actions().collect::<Vec<_>>().into_iter().rev()
+                .find_map(|(_, a)| a.values.iter().find(|x| x.number == v.number).map(|x| (a.id.clone(), x.unit.clone())));
+            let origin = if request.iter().any(|x| x.number == v.number) {
+                Origin::UserRequest
+            } else if let Some((id, unit)) = found {
+                derived.push(id.clone());
+                currencies.extend(unit.filter(|u| u != "percent"));
+                Origin::ToolResult { action: id }
+            } else if let Some(t) = context.turns.iter().rev().find(|t| provenance::figures(&t.original).iter().any(|x| x.number == v.number)) {
+                Origin::ContextReference { action: t.action.as_ref().map_or_else(|| t.id.clone(), |a| a.id.clone()) }
+            } else if v.number == "100" || (v.number == (operands.len() - 1).to_string() && compact.ends_with(&format!("/{}", v.number))) {
+                Origin::Config
+            } else {
+                unknown.push(v.number.clone());
+                Origin::Unresolved
+            };
+            parts.push((v.number.clone(), origin));
+        }
+        currencies.sort();
+        currencies.dedup();
+        if !unknown.is_empty() {
+            turn.notes.push("figures with no source".into());
+            return self.end(turn, Status::NeedsClarification, &format!(
+                "I don't have {} from anything you've said or any document answer, so I haven't calculated with it. Which figures do you mean?", unknown.join(" and ")));
+        }
+        // Figures from earlier turns are only for a request that leans on them or is about the same thing.
+        if !semantics::leans(&turn.original, context.pending().is_some()) && !semantics::asks_to_compute(&turn.original) && !derived.is_empty()
+            && !context.actions().any(|(t, a)| derived.contains(&a.id) && semantics::related(&turn.original, &about_text(t, a))) {
+            turn.notes.push("an unrelated calculation on earlier figures was not run".into());
+            return self.end(turn, Status::NeedsClarification, "I'm not sure that asks for a calculation on the earlier figures. What would you like to know?");
+        }
+        if currencies.len() > 1 {
+            return self.end(turn, Status::NeedsClarification, &format!("Those figures are in different currencies ({}), so I haven't combined them.", currencies.join(" and ")));
+        }
+        let origin = if parts.iter().all(|(_, o)| *o == Origin::UserRequest) { Origin::UserRequest } else { Origin::ModelProposed };
+        turn.refers_to = derived.clone();
+        let args = BTreeMap::from([("expression".to_string(), Arg { value: expression.to_string(), origin, parts })]);
+        if !self.dispatch(turn, "calculator", args) {
+            return;
+        }
+        match tools::evaluate(expression) {
+            Ok(v) => {
+                let unit = currencies.first().filter(|_| !compact.contains(['*', '/'])).cloned();
+                let ratio = compact.ends_with("*100") && compact.contains('/');
+                let shown = if ratio { percent(&v.show()) } else { format!("{}{}", v.show(), unit.as_deref().map(|u| format!(" {u}")).unwrap_or_default()) };
+                let text = format!("{expression} = {shown}");
+                if let Some(a) = &mut turn.action {
+                    a.values = vec![Figure { number: v.show(), unit }];
+                    a.derived_from = derived;
+                }
+                turn.grounding = "computed".into();
+                self.finish(turn, Status::Answered, &text);
+            }
+            Err(why) => self.finish(turn, Status::Failed, &format!("I couldn't calculate that: {why}.")),
+        }
+    }
+
+    async fn ask(&mut self, req: &TurnRequest, turn: &mut Turn, context: &Context, args: BTreeMap<String, String>) {
+        let mut question = args["question"].clone();
+        let asked_before = context.pending().map(|p| p.original.clone()).unwrap_or_default();
+        let user = format!("{} {asked_before}", turn.original);
+        let earlier = context.texts();
+        let parts = provenance::trace(&question, &user, &earlier);
+        let invented: Vec<String> = parts.iter().filter(|(_, o)| *o == Origin::Unresolved).map(|(a, _)| a.clone()).collect();
+        // A self-contained request means what it says: nothing from earlier turns may change its subject or period.
+        let imported = parts.iter().any(|(_, o)| matches!(o, Origin::ContextReference { .. }));
+        let displaced = !semantics::leans(&turn.original, context.pending().is_some()) && (imported || !semantics::keeps_subject(&turn.original, &question));
+        let origin = if !invented.is_empty() || displaced {
+            turn.notes.push(if displaced { "your question stood on its own, so earlier context was not added to it".into() }
+                            else { format!("the rewritten question added {}, which nobody said; your own words were used", invented.join(", ")) });
+            question = turn.normalized.clone();
+            Origin::UserRequest
+        } else if question == turn.normalized {
+            Origin::UserRequest
+        } else {
+            turn.refers_to = parts.iter().filter_map(|(_, o)| match o { Origin::ContextReference { action } => Some(action.clone()), _ => None }).collect();
+            turn.refers_to.dedup();
+            Origin::ModelProposed
+        };
+        let parts = if invented.is_empty() && !displaced { parts } else { vec![] };
+        let mut recorded = BTreeMap::from([("question".to_string(), Arg { value: question.clone(), origin, parts })]);
+
+        // Scope: the client's choice stands. Otherwise a document is narrowed to only when its name is real and traced.
+        let mut scope = Scope { source_id: req.source_id.clone(), folder: None, documents: (!req.documents.is_empty()).then(|| req.documents.clone()) };
+        if scope.source_id.is_some() || scope.documents.is_some() {
+            recorded.insert("scope".into(), Arg::new("selected in the client", Origin::Config));
+        } else if let Some(named) = args.get("document") {
+            let Ok(docs) = self.k.inventory().await else {
+                return self.end(turn, Status::Failed, "I couldn't read the library just now, so I haven't run that.");
+            };
+            let wanted = provenance::name_words(named);
+            let same: Vec<&(String, String)> = docs.iter().filter(|(_, n)| n.eq_ignore_ascii_case(named) || provenance::name_words(n) == wanted).collect();
+            let similar = docs.iter().any(|(_, n)| provenance::name_words(n).iter().any(|w| wanted.contains(w)));
+            match same.first().filter(|_| same.len() == 1) {
+                Some((id, name)) => {
+                    let origin = if provenance::names_document(&user, name) {
+                        Some(Origin::UserRequest)
+                    } else {
+                        context.referenced(name).map(|action| Origin::ContextReference { action })
+                    };
+                    match origin {
+                        Some(o) => {
+                            scope.documents = Some(vec![id.clone()]);
+                            recorded.insert("document".into(), Arg::new(name.clone(), o));
+                        }
+                        None => turn.notes.push("a document nobody named was not used to narrow the search".into()),
+                    }
+                }
+                // Nothing like it in the library, and the user asked for it by that name: say so rather than answer from elsewhere.
+                None if !similar && provenance::names_document(&user, named) => {
+                    return self.end(turn, Status::NeedsClarification, &format!("I don't have a document called {named}. Which one do you mean?"));
+                }
+                None => turn.notes.push(format!("no single document is called {named}, so the whole library was searched")),
+            }
+        }
+        if !self.dispatch(turn, "documents.ask", recorded) {
+            return;
+        }
+        let Some(_one) = self.generation().await else {
+            return self.finish(turn, Status::Cancelled, "That was cancelled, so there is no answer.");
+        };
+        let scope = (scope.source_id.is_some() || scope.documents.is_some()).then_some(scope);
+        // No history: the worker answers this question and does not reinterpret the conversation.
+        let ask = AskRequest { question, scope, stream: false, history: vec![] };
+        let deadline = tools::spec("documents.ask").map(|s| Duration::from_secs(s.timeout_s).min(self.k.ask_timeout));
+        let Ok((task, _)) = self.k.tasks.submit(ask, deadline.map(|d| d.as_millis() as u64), true) else {
+            return self.finish(turn, Status::Busy, "The document engine is busy with other questions, so I haven't run this one.");
+        };
+        *lock(&self.active.task) = Some(task.0.clone());
+        if let Some(a) = &mut turn.action {
+            a.task_id = Some(task.0.clone());
+        }
+        // A cancel that arrived while the task was being created.
+        if self.active.stop.is_cancelled() {
+            self.k.tasks.registry.request_cancel(&task.0, CancelSource::User);
+        }
+        let Some(mut sub) = self.k.tasks.registry.subscribe(&task.0, 0) else {
+            return self.finish(turn, Status::Failed, "The question was lost before it was answered.");
+        };
+        let mut result: Option<AskResult> = None;
+        let mut error: Option<String> = None;
+        let mut cancelled = false;
+        let mut worker_exit = None;
+        loop {
+            match sub.next().await {
+                Pull::Event(ev) => match ev.body {
+                    TaskEventBody::Result { result: r } => result = Some(*r),
+                    TaskEventBody::Error { message, .. } => error = Some(message),
+                    TaskEventBody::State { state: docket_proto::task::TaskState::Cancelled } => cancelled = true,
+                    TaskEventBody::WorkerTerminated { how } => worker_exit = Some(how),
+                    TaskEventBody::Phase { phase } => self.send("phase", json!({"phase": phase})),
+                    _ => {}
+                },
+                Pull::Gap => sub.resync(),
+                Pull::End => break,
+            }
+        }
+        match result {
+            Some(r) => {
+                let status = if r.abstained { Status::Abstained } else { Status::Answered };
+                if let Some(a) = &mut turn.action {
+                    if !r.abstained && !r.citations.is_empty() {
+                        a.values = provenance::figures(&r.answer);
+                        a.evidence = r.citations.iter().filter_map(|c| c.evidence_version_id.as_ref().map(|v| Evidence {
+                            chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), name: c.source_display_name.clone() })).collect();
+                    }
+                }
+                let mut answer = r.answer.clone();
+                let mut status = status;
+                turn.citations = r.citations;
+                turn.grounding = "documents".into();
+                let found = turn.citations.clone();
+                if let Some((text, sources, evidence)) = self.cross_check(turn, context, &answer, r.abstained, &found).await {
+                    (answer, status) = (text, Status::Answered);
+                    turn.citations.extend(sources);
+                    if let Some(a) = &mut turn.action {
+                        a.status = status;
+                        a.evidence.extend(evidence);
+                        a.values = provenance::figures(&answer);
+                    }
+                }
+                self.finish(turn, status, &answer);
+            }
+            None if cancelled => {
+                if let Some(a) = &mut turn.action {
+                    a.cancellation = Some(json!({"worker": worker_exit, "inference": "unverified"}));
+                }
+                self.finish(turn, Status::Cancelled, "That was cancelled, so there is no answer.")
+            }
+            None => {
+                let why = error.unwrap_or_else(|| "it did not answer".into());
+                self.finish(turn, Status::Failed, &format!("I couldn't get an answer from your documents: {why}."));
+            }
+        }
+    }
+}
+
+// ---- HTTP -------------------------------------------------------------------------------------------------------------
+fn error(status: StatusCode, message: &str) -> Response {
+    (status, Json(json!({"error": {"code": "kernel", "message": message}}))).into_response()
+}
+
+/// Cancels a turn whose client went away before it finished.
+struct CancelOnDrop(Arc<Kernel>, Option<String>);
+
+impl Drop for CancelOnDrop {
+    fn drop(&mut self) {
+        if let Some(request_id) = self.1.take() {
+            self.0.cancel(&CancelRequest { scope: CancelScope::Task, conversation_id: None, request_id: Some(request_id), turn_id: None });
+        }
+    }
+}
+
+async fn post_turn(State(k): State<Arc<Kernel>>, Json(mut req): Json<TurnRequest>) -> Response {
+    let request = req.request_id.get_or_insert_with(|| k.id("r")).clone();
+    let mut guard = CancelOnDrop(k.clone(), Some(request));
+    if req.stream {
+        // The turn runs on its own; the stream relays what it reports. Dropping the stream cancels it.
+        let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+        let done = tokio::spawn({
+            let (k, tx) = (k.clone(), tx.clone());
+            async move {
+                let out = match k.turn_with(req, Some(tx.clone())).await {
+                    Ok(mut v) => {
+                        v["event"] = json!("result");
+                        v
+                    }
+                    Err(m) => json!({"event": "error", "error": {"message": m}}),
+                };
+                let _ = tx.send(out);
+            }
+        });
+        drop((tx, done));
+        let stream = futures_util::stream::unfold((rx, guard), |(mut rx, mut guard)| async move {
+            let v: Value = rx.recv().await?;
+            let name = v["event"].as_str().unwrap_or("event").to_string();
+            if name == "result" || name == "error" {
+                guard.1 = None;
+            }
+            Some((Ok::<_, std::convert::Infallible>(SseEvent::default().event(name).data(v.to_string())), (rx, guard)))
+        });
+        return Sse::new(stream).keep_alive(KeepAlive::default()).into_response();
+    }
+    let done = tokio::spawn(k.turn(req)).await;
+    guard.1 = None;
+    match done {
+        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Err(m)) => error(StatusCode::BAD_REQUEST, m),
+        Err(_) => error(StatusCode::INTERNAL_SERVER_ERROR, "the turn failed"),
+    }
+}
+
+/// The session's conversations, newest first, with which one is current and what they take on disk.
+fn overview(k: &Kernel, session: &str) -> Value {
+    json!({"conversations": k.store.list(session), "current": k.store.current(session), "stored_bytes": k.store.bytes()})
+}
+
+/// `?session_id=…`, "local" when absent.
+fn session_of(q: Option<String>) -> Option<String> {
+    let s = q.as_deref().and_then(|q| q.split('&').find_map(|p| p.strip_prefix("session_id="))).unwrap_or("local").to_string();
+    store::valid_id(&s).then_some(s)
+}
+
+async fn list_conversations(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery) -> Response {
+    let Some(session) = session_of(q) else { return error(StatusCode::BAD_REQUEST, "not a session id") };
+    Json(overview(&k, &session)).into_response()
+}
+
+/// A new, empty conversation, made current.
+async fn new_conversation(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery) -> Response {
+    let Some(session) = session_of(q) else { return error(StatusCode::BAD_REQUEST, "not a session id") };
+    // An unused empty one is taken again rather than piling up.
+    let id = match k.store.list(&session).into_iter().find(|c| c.turns == 0 && !c.damaged) {
+        Some(c) => c.id,
+        None if k.store.count() >= store::MAX_CONVERSATIONS => return error(StatusCode::CONFLICT, "too many stored conversations; delete some first"),
+        None => k.id("c"),
+    };
+    if k.store.update(&id, &session, |_| ()).and_then(|_| k.store.set_current(&session, &id)).is_err() {
+        return error(StatusCode::INTERNAL_SERVER_ERROR, "the conversation could not be created");
+    }
+    let mut v = overview(&k, &session);
+    v["current"] = json!(id);
+    Json(v).into_response()
+}
+
+async fn select_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String>, RawQuery(q): RawQuery) -> Response {
+    let Some(session) = session_of(q) else { return error(StatusCode::BAD_REQUEST, "not a session id") };
+    if !store::valid_id(&id) || k.store.load(&id).is_none_or(|c| c.session != session) {
+        return error(StatusCode::NOT_FOUND, "no such conversation");
+    }
+    if k.store.set_current(&session, &id).is_err() {
+        return error(StatusCode::INTERNAL_SERVER_ERROR, "the conversation could not be selected");
+    }
+    Json(overview(&k, &session)).into_response()
+}
+
+async fn post_cancel(State(k): State<Arc<Kernel>>, Json(req): Json<CancelRequest>) -> Response {
+    Json(json!({"matched": k.cancel(&req)})).into_response()
+}
+
+async fn get_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String>) -> Response {
+    if !store::valid_id(&id) {
+        return error(StatusCode::BAD_REQUEST, "not a conversation id");
+    }
+    if k.store.damaged(&id) {
+        return error(StatusCode::CONFLICT, "that conversation's record is damaged");
+    }
+    let Some(c) = k.store.load(&id) else { return error(StatusCode::NOT_FOUND, "no such conversation") };
+    // Re-check sources first, so a removed one is never shown again; what cannot be checked now is withheld.
+    let shown = k.context(&id, &c.session, None).await;
+    let mut now = k.store.load(&id).unwrap_or(c);
+    for t in &mut now.turns {
+        let checked = shown.turns.iter().any(|s| s.id == t.id);
+        if !checked && t.action.as_ref().is_some_and(|a| !a.evidence.is_empty()) {
+            t.answer = "This answer is not shown: its source could not be confirmed.".into();
+            t.citations.clear();
+        }
+    }
+    Json(now).into_response()
+}
+
+async fn delete_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String>) -> Response {
+    if !store::valid_id(&id) {
+        return error(StatusCode::NOT_FOUND, "no such conversation");
+    }
+    // Anything still running for it is stopped first; a late result cannot recreate it.
+    k.cancel(&CancelRequest { scope: CancelScope::Task, conversation_id: Some(id.clone()), request_id: None, turn_id: None });
+    if !k.store.delete(&id) {
+        return error(StatusCode::NOT_FOUND, "no such conversation");
+    }
+    if let Some(a) = &k.actions {
+        a.journal.forget(&id);
+    }
+    k.store.journal("conversation_deleted", json!({"conversation": id}));
+    Json(json!({"deleted": true})).into_response()
+}
+
+/// The browser as it stands, for the desktop. Opening and closing go through ordinary turns, not through here.
+async fn get_web(State(k): State<Arc<Kernel>>) -> Response {
+    let Some(web) = &k.web else { return Json(json!({"enabled": false})).into_response() };
+    let open = web.is_open().await;
+    Json(json!({"enabled": true, "open": open, "page": web.last()})).into_response()
+}
+
+async fn get_tools(State(k): State<Arc<Kernel>>) -> Response {
+    let mail = k.mail.configured();
+    // Workspace tools are the resolver's only; the earlier planner is never offered them.
+    let workspace = |id: &str| k.workspace.is_some() && tools::workspace_tool(id) && (k.actions.is_some() || tools::spec(id).is_some_and(|t| tools::permitted(t.effect)));
+    Json(json!({"tools": tools::REGISTRY.iter().filter(|t| tools::enabled(t.id, mail, k.web.is_some(), k.actions.is_some()) || workspace(t.id)).collect::<Vec<_>>(), "proposal_schema": tools::proposal_schema(mail, k.web.is_some(), k.actions.is_some())})).into_response()
+}
+
+pub fn router(kernel: Arc<Kernel>) -> Router {
+    Router::new()
+        .route("/v1/kernel/turns", post(post_turn))
+        .route("/v1/kernel/cancel", post(post_cancel))
+        .route("/v1/kernel/conversations", get(list_conversations).post(new_conversation))
+        .route("/v1/kernel/conversations/{id}/select", post(select_conversation))
+        .route("/v1/kernel/conversations/{id}", get(get_conversation).delete(delete_conversation))
+        .route("/v1/kernel/web", get(get_web))
+        .route("/v1/kernel/workspace", get(workspace_turn::status))
+        .route("/v1/kernel/workspace/revoke", post(workspace_turn::revoke))
+        .route("/v1/kernel/workspace/close", post(workspace_turn::close_app))
+        .route("/v1/kernel/tools", get(get_tools))
+        .route("/v1/kernel/work", get(supervisor::list).post(supervisor::create))
+        .route("/v1/kernel/work/{id}", get(supervisor::one))
+        .route("/v1/kernel/work/{id}/{verb}", post(supervisor::act))
+        .route("/v1/kernel/approver", get(approver::status).post(approver::open))
+        .route("/v1/kernel/actions", get(execute::list))
+        .route("/v1/kernel/actions/{id}/approve", post(execute::approve))
+        .route("/v1/kernel/actions/{id}/reject", post(execute::reject))
+        .route("/v1/kernel/actions/{id}/cancel", post(execute::cancel))
+        .route("/v1/kernel/actions/{id}/reconcile", post(execute::check))
+        .route("/v1/kernel/grants", get(execute::grants))
+        .route("/v1/kernel/grants/revoke", post(execute::revoke))
+        .route("/v1/kernel/mail", get(hub::status))
+        .route("/v1/kernel/mail/select", post(hub::select))
+        .route("/v1/kernel/mail/connect", post(hub::connect))
+        .route("/v1/kernel/mail/disconnect", post(hub::disconnect))
+        .with_state(kernel)
+}

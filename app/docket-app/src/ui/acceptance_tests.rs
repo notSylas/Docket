@@ -167,3 +167,25 @@ fn palette_enter_and_arrow_navigation_work_with_search_focus() {
     assert!(a.asking.is_none());
     assert_eq!(a.input, draft);
 }
+
+#[test]
+fn the_workspace_panel_draws_the_grant_files_and_applications_without_a_window() {
+    let ctx = egui::Context::default();
+    let mut a = app(&ctx);
+    a.workspace = Some(crate::kernel_client::WorkspaceView::read(&serde_json::json!({"enabled": true, "revoked": false, "operations": ["read", "write"],
+        "files": [{"path": "reports/fixture-report.md", "size": 3, "dir": false}], "apps": [{"name": "Text viewer", "types": ["md"]}],
+        "open": [{"id": "act-1", "app": "viewer", "path": "reports/fixture-report.md", "state": "running"}]})));
+    a.script.open_workspace = true;
+    let mut painted = String::new();
+    for _ in 0..3 {
+        let mut out = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let t = a.shell.theme.tokens();
+            a.workspace_menu(ui, t);
+        });
+        painted = format!("{:?}", out.shapes);
+        out.textures_delta.clear();
+    }
+    for expected in ["Allowed: read, write", "Revoke", "reports/fixture-report.md", "Text viewer", "Close"] {
+        assert!(painted.contains(expected), "{expected}");
+    }
+}
