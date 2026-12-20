@@ -7,7 +7,7 @@
 use super::actions::{Record, State};
 use super::capabilities::MailArgs;
 use super::mail::{self, Found, Mailbox};
-use super::{clip, execute, semantics, workspace, workspace_turn, Context, Run, Status, Turn, TurnRequest};
+use super::{clip, execute, semantics, workspace_turn, Context, Run, Status, Turn, TurnRequest};
 use super::clarify::{self, Choice, Reply};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -22,7 +22,7 @@ Goals that change something (each only prepares it for approval):
 - submit_form: submit the portal's feedback form.
 Goals that change nothing:
 - draft_reply: write or rewrite a reply to an email. text: the message itself, as the user would send it (\u{201c}tell them I am late\u{201d} becomes \u{201c}I am running late.\u{201d}).
-- describe_pending: what is waiting for approval, or what it would change.
+- describe_pending: what Docket is still doing or has waiting for the user (unfinished tasks, how far they are, approvals), or what a waiting change would do.
 - change_status: whether a change or a message actually happened.
 - cancel_pending: withdraw what is waiting (\u{201c}scrap that\u{201d}, \u{201c}leave it\u{201d}).
 - statement: the user only reports how things are, asking for nothing (\u{201c}The Cedar project is finished.\u{201d}), or says not to change something yet. It is update_project only if they ask for the record to change or say how it should be from now on.
@@ -33,6 +33,7 @@ Goals that change nothing:
 - ask_documents: a question answered by the user's own documents. text: the question, standing alone. observe_documents: what is notable in their files. list_documents.
 - calculate: arithmetic; value: the expression in digits.
 - recall: give an earlier checked result again, shorter or simpler; value: its id from results. Only for an id listed there: to shorten or rephrase your own earlier reply, use chat.
+- rephrase: your previous reply again but shorter, simpler, longer, in one sentence, or with one of its points expanded. Nothing new is looked up.
 - chat: greetings, general knowledge, explanations, opinions, and follow-ups on your own replies. text: the whole reply. Never state facts about the user's files or mail there, and never say something was sent or changed.
 - clarify: only when two different things or two different actions really fit. text: one question.
 
@@ -58,13 +59,15 @@ Longer jobs, only when the user asks for work across several sources, a report t
 - task_report: gather the workspace files on a topic into a written report. item: the topic.
 - task_update: look into a project first and then prepare a change to its record. item, property, value.";
 
-pub const GOALS: [&str; 46] = ["task_check", "task_followup", "task_report", "task_update", "update_project", "send_reply", "save_draft", "submit_form", "draft_reply", "describe_pending", "change_status", "cancel_pending",
+pub const GOALS: [&str; 48] = ["task_check", "task_followup", "task_report", "task_update", "update_project", "send_reply", "save_draft", "submit_form", "draft_reply", "describe_pending", "change_status", "cancel_pending",
     "statement", "unsupported", "open_browser", "close_browser", "go_back", "open_page", "read_project", "read_mail", "search_mail", "mail_attention",
-    "compare_mail", "ask_documents", "observe_documents", "list_documents", "calculate", "recall", "chat", "clarify", "page_look", "switch_tab",
+    "compare_mail", "ask_documents", "observe_documents", "list_documents", "calculate", "recall", "rephrase", "chat", "clarify", "page_look", "look_at_view", "switch_tab",
     "list_files", "find_files", "read_file", "file_info", "compare_files", "ask_file", "create_file", "rename_file", "copy_file", "edit_file",
     "list_apps", "open_in_app", "app_status", "close_app"];
 /// Marks a clarification choice that is a library document rather than a workspace file.
 const LIBRARY: &str = "library:";
+/// Marks a clarification choice that is an email thread.
+const MAILED: &str = "mail:";
 const PROPERTIES: [&str; 10] = ["", "status", "lead", "sign_off", "latest", "expectation", "deadlines", "changes", "history", "attachment"];
 
 pub const MAX_TOKENS: u32 = 700;
@@ -79,13 +82,28 @@ fn says_document(said: &str) -> bool {
     said.to_lowercase().split(|c: char| !c.is_alphanumeric()).any(|w| matches!(w, "document" | "documents" | "doc" | "docs" | "file"))
 }
 
+fn opens(said: &str) -> bool {
+    let w = said.to_lowercase();
+    ["open", "show me", "pull up", "bring up", "display"].iter().any(|v| w.trim_start_matches("please ").starts_with(v))
+}
+
+/// The words of a name that tell it apart: not "notes", "report" or an extension.
+fn distinctive(name: &str) -> Vec<String> {
+    const COMMON: [&str; 26] = ["open", "show", "pull", "bring", "display", "please", "the", "and", "for", "note", "notes", "report", "file", "files", "document",
+        "draft", "summary", "status", "plan", "list", "data", "text", "copy", "that", "with", "about"];
+    name.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| w.len() > 3 && !COMMON.contains(w)).map(String::from).collect()
+}
+
+const VIEW_PROMPT: &str = "\n- look_at_view: a question about what the open application looks like or shows on screen (a chart, a picture, an error box, a form's missing fields, where a control is, what changed on screen).";
+
 /// One flat object. The keys sort into the order they are generated in, so the plain statement of intent comes first.
-pub fn schema(mail: bool, web: bool, actions: bool, workspace: bool) -> Value {
+pub fn schema(mail: bool, web: bool, actions: bool, workspace: bool, vision: bool) -> Value {
     let goals: Vec<&str> = GOALS.iter().copied().filter(|g| {
         (mail || !matches!(*g, "send_reply" | "save_draft" | "draft_reply" | "read_mail" | "search_mail" | "mail_attention" | "compare_mail"))
             && (web || !matches!(*g, "update_project" | "submit_form" | "open_browser" | "close_browser" | "go_back" | "open_page" | "read_project" | "page_look" | "switch_tab"))
             && (actions || !matches!(*g, "update_project" | "send_reply" | "save_draft" | "submit_form" | "describe_pending" | "change_status" | "cancel_pending") && !workspace_turn::is_change(g))
             && (workspace || !workspace_turn::is_goal(g))
+            && (vision || *g != "look_at_view")
             && (mail || *g != "task_followup")
             && ((web && actions) || *g != "task_update")
     }).collect();
@@ -254,8 +272,14 @@ impl Run<'_> {
         let (mail, web, writes) = (self.k.mail.configured(), self.k.web.is_some(), self.k.actions.is_some());
         let situation = self.situation(turn, context).await;
         let files = self.k.workspace.as_ref().is_some_and(|w| w.may_read(&self.session));
-        let messages = messages(&situation, &turn.original, turn.channel == "voice", files);
-        let Some(raw) = self.model(messages, Some(schema(mail, web, writes, files)), MAX_TOKENS, turn).await else { return };
+        let vision = self.k.web.as_ref().is_some_and(|w| w.vision().is_some());
+        let mut messages = messages(&situation, &turn.original, turn.channel == "voice", files);
+        if vision {
+            if let Some(system) = messages[0]["content"].as_str().map(|s| s.replacen("\nCONTEXT: ", &format!("{VIEW_PROMPT}\nCONTEXT: "), 1)) {
+                messages[0]["content"] = json!(system);
+            }
+        }
+        let Some(raw) = self.model(messages, Some(schema(mail, web, writes, files, vision)), MAX_TOKENS, turn).await else { return };
         let mut r = parse(&raw);
         // Answering "which one?" about a send does not turn it into a draft.
         if r.goal == "draft_reply" && !turn.original.to_lowercase().contains("draft")
@@ -360,24 +384,38 @@ impl Run<'_> {
             turn.notes.push(format!("you chose the document {name}"));
             r.goal = "ask_documents".into();
         }
-        // "Open the Harbour note" when a document and a workspace file could both be meant is asked about, not guessed.
-        if matches!(r.goal.as_str(), "read_file" | "file_info" | "ask_file") && self.chose("file").is_none() && !says_document(&turn.original)
-            && !turn.original.to_lowercase().contains("file")
+        // "Open the Harbour note" when more than one source holds something of that name is asked about, not guessed.
+        // Naming the source ("the document", "the file", "the email") settles it.
+        if (matches!(r.goal.as_str(), "read_file" | "file_info" | "ask_file") || r.goal == "ask_documents" && opens(&turn.original))
+            && self.chose("file").is_none() && !says_document(&turn.original) && !turn.original.to_lowercase().contains("mail")
         {
-            if let (Some(doc), Some(w)) = (self.named_in(&turn.original).await, self.k.workspace.clone().filter(|w| w.may_read(&self.session))) {
-                let files = w.files();
-                let theirs = match workspace::match_file(r.item.trim(), &turn.original, &files, &self.k.recent_files(context)) {
-                    workspace::Match::One(p) => vec![p],
-                    workspace::Match::Several(v) => v.into_iter().take(4).collect(),
-                    workspace::Match::None => vec![],
-                };
-                if !theirs.is_empty() {
-                    let mut candidates: Vec<clarify::Choice> = theirs.iter().map(|p| clarify::Choice { id: p.clone(), label: p.rsplit('/').next().unwrap_or(p).to_string(), also: String::new() }).collect();
+            if let Some(doc) = self.named_in(&turn.original).await {
+                let wanted = distinctive(&turn.original);
+                let mut candidates: Vec<clarify::Choice> = vec![];
+                if let Some(w) = self.k.workspace.clone().filter(|w| w.may_read(&self.session)) {
+                    // Names only; no file is opened to settle a name.
+                    for p in w.files().into_iter().filter(|p| distinctive(p.rsplit('/').next().unwrap_or(p)).iter().any(|x| wanted.contains(x))).take(4) {
+                        candidates.push(clarify::Choice { label: format!("workspace file {p}"), id: p, also: String::new() });
+                    }
+                }
+                if self.k.mail.active().is_ok_and(|(p, ..)| p.kind() == "simulated") {
+                    if let Ok((mb, _)) = self.snapshot(turn, context, "mail.search", None).await {
+                        for t in mb.threads(None).iter().filter(|t| !t.newsletter() && distinctive(t.subject()).iter().any(|x| wanted.contains(x))).take(2) {
+                            candidates.push(clarify::Choice { label: format!("email \u{201c}{}\u{201d}", t.subject()), id: format!("{MAILED}{}", t.key()), also: String::new() });
+                        }
+                    }
+                }
+                if !candidates.is_empty() {
+                    let others = candidates.iter().map(|c| c.label.clone()).collect::<Vec<_>>().join(", or the ");
                     candidates.push(clarify::Choice { id: format!("{LIBRARY}{doc}"), label: format!("document {doc}"), also: "library".into() });
-                    let question = format!("Do you mean the document {doc} in your library, or the workspace file {}?", theirs.join(" or "));
+                    let question = format!("Do you mean the document {doc} in your library, or the {others}?");
                     return self.ask_choice(turn, "workspace", "file", &question, candidates);
                 }
             }
+        }
+        if let Some(key) = self.chose("file").and_then(|c| c.strip_prefix(MAILED).map(String::from)) {
+            self.chosen = Some(("thread".into(), key));
+            r.goal = "read_mail".into();
         }
         if workspace_turn::is_goal(&r.goal) {
             // A question about a library document stays one, unless a workspace file is what was named.
@@ -392,6 +430,14 @@ impl Run<'_> {
             }
         }
         let item = named(&r.item).map(String::from);
+        // A status question read as a portal look-up, with no project and no page: say what is running as well as asking.
+        if r.goal == "read_project" && item.is_none() {
+            let open = match self.k.web.clone() { Some(w) => w.is_open().await, None => false };
+            if !open {
+                let line = self.unfinished();
+                return self.end(turn, Status::NeedsClarification, &format!("Which project do you mean? {line}"));
+            }
+        }
         match r.goal.as_str() {
             "task_check" | "task_followup" | "task_report" | "task_update" => self.start_task(turn, &r),
             "chat" => {
@@ -413,7 +459,8 @@ impl Run<'_> {
             "describe_pending" => self.describe_pending(turn),
             "change_status" => self.change_status(turn),
             "cancel_pending" => self.cancel_pending(turn),
-            "recall" => self.recall(turn, context, &r.value).await,
+            "recall" if !context.checked().is_empty() => self.recall(turn, context, &r.value).await,
+            "recall" | "rephrase" => self.rephrase(turn, context).await,
             "list_documents" => self.list(turn).await,
             "calculate" => self.calculate(turn, context, &r.value),
             "ask_documents" => {
@@ -457,6 +504,7 @@ impl Run<'_> {
                 self.propose_update(turn, field, &r.value, project.as_deref(), true).await
             }
             "submit_form" => self.propose_form(turn),
+            "look_at_view" => self.look(turn, &turn.original.clone()).await,
             browser => self.browser_goal(req, turn, context, browser, item, &r).await,
         }
     }
@@ -467,6 +515,36 @@ impl Run<'_> {
             return None;
         }
         context.actions().filter_map(|(_, a)| a.entities.iter().find_map(|e| e.strip_prefix("portal:").filter(|s| *s != "feedback").map(String::from))).last()
+    }
+
+    /// The last reply, said another way. A checked result goes through `recall`; a general reply is rewritten from its
+    /// own words; anything else (mail, files, task records, actions) is given again exactly as it was.
+    async fn rephrase(&mut self, turn: &mut Turn, context: &Context) {
+        let Some(last) = context.turns.iter().rev().find(|t| t.status == Status::Answered && !t.answer.is_empty() && !t.revoked && !t.unpublished) else {
+            return self.end(turn, Status::NeedsClarification, "I haven't said anything yet that I could put another way.");
+        };
+        if let Some(id) = context.checked().iter().rev().find(|(t, _)| t.id == last.id).map(|(_, a)| a.id.clone()) {
+            return self.recall(turn, context, &id).await;
+        }
+        turn.refers_to = vec![last.id.clone()];
+        if last.action.is_some() || last.grounding != "model" {
+            turn.source_account = last.source_account.clone();
+            turn.grounding = last.grounding.clone();
+            let same = format!("I keep that one in its exact words:\n{}", last.answer);
+            return self.end(turn, Status::Answered, &same);
+        }
+        let messages = json!([{"role": "system", "content": "Rewrite the reply below as the user asks. Keep its facts, numbers, names, dates, doubts and whether anything was done. Add nothing new unless asked to expand. Answer with the rewritten reply only."},
+            {"role": "user", "content": format!("Reply:\n{}\n\nAsked: {}", last.answer, turn.original)}]);
+        let previous = last.answer.clone();
+        let Some(new) = self.model(messages, None, MAX_TOKENS, turn).await else { return };
+        let allowed = super::provenance::figures(&format!("{previous} {}", turn.original));
+        let invented = super::provenance::figures(&new).iter().any(|f| !allowed.iter().any(|a| a.number == f.number));
+        if new.trim().is_empty() || invented {
+            turn.notes.push("the rewording added a figure, so the earlier reply is given as it was".into());
+            turn.grounding = "model".into();
+            return self.end(turn, Status::Answered, &previous);
+        }
+        self.reply(turn, context, new.trim(), "none").await
     }
 
     async fn mail_goal(&mut self, req: &TurnRequest, turn: &mut Turn, context: &Context, r: &Reading, item: Option<String>) {

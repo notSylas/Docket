@@ -180,7 +180,7 @@ fn meant_for_us(core: &Core, heard: &str) -> bool {
 fn is_dismissal(heard: &str, names: &[String]) -> bool {
     let words: String = heard.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
     let said: Vec<&str> = words.split_whitespace().filter(|w| !matches!(*w, "hey" | "okay" | "ok" | "no" | "please") && !names.iter().any(|n| n == w)).collect();
-    matches!(said.join(" ").as_str(), "stop" | "stop talking" | "stop speaking" | "stop reading" | "stop it" | "never mind" | "nevermind" | "stop never mind" | "cancel" | "cancel that"
+    matches!(said.join(" ").as_str(), "stop" | "stop talking" | "stop speaking" | "stop reading" | "stopped speaking" | "stopped talking" | "stop it" | "never mind" | "nevermind" | "stop never mind" | "cancel" | "cancel that"
         | "be quiet" | "quiet" | "enough" | "that s enough" | "forget it")
 }
 

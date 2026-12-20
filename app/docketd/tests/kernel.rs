@@ -110,7 +110,7 @@ impl World {
     /// With the controlled browser: a real browser, in its sandbox, over the named synthetic portal.
     async fn start_web(site: &str, mail: bool) -> World {
         let launcher = concat!(env!("CARGO_MANIFEST_DIR"), "/../browser/sandbox.sh").into();
-        Self::start_whole(None, mail, None, None, false, None, Some(docketd::kernel::web::WebConfig { launcher, site: site.into(), headed: false, shots: false })).await
+        Self::start_whole(None, mail, None, None, false, None, Some(docketd::kernel::web::WebConfig { launcher, site: site.into(), headed: false, shots: false, vision: None })).await
     }
 
     async fn start_all(cap: Option<usize>, mail: bool, browser: Option<std::path::PathBuf>, gmail: Option<docketd::kernel::gmail::GmailConfig>, interpret: bool) -> World {
@@ -1490,7 +1490,7 @@ async fn a_failed_step_or_a_wrong_proposal_does_not_move_the_conversation_out_of
 impl World {
     /// Simulated mail with actions on; with `site`, also the editable portal through the real browser.
     async fn start_actions(site: Option<&str>, ttl_ms: u64) -> World {
-        let web = site.map(|site| docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../browser/sandbox.sh").into(), site: site.into(), headed: false, shots: false });
+        let web = site.map(|site| docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../browser/sandbox.sh").into(), site: site.into(), headed: false, shots: false, vision: None });
         Self::start_whole(None, true, None, None, false, Some(docketd::kernel::execute::ActionConfig { ttl_ms, approver: None, http_approval: true, timeout: None }), web).await
     }
 
@@ -1990,7 +1990,7 @@ async fn a_hung_portal_is_abandoned_at_the_deadline_and_then_settled_from_the_re
     if !std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../browser/.venv/bin/python")).exists() {
         return;
     }
-    let web = docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../browser/sandbox.sh").into(), site: "studio".into(), headed: false, shots: false };
+    let web = docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../browser/sandbox.sh").into(), site: "studio".into(), headed: false, shots: false, vision: None };
     let cfg = docketd::kernel::execute::ActionConfig { ttl_ms: 60_000, approver: None, http_approval: true, timeout: Some(Duration::from_secs(4)) };
     let w = World::start_whole(None, true, None, None, false, Some(cfg), Some(web)).await;
     w.say("c1", "Set the status of Atlas to on hold").await;

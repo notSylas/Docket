@@ -149,6 +149,54 @@ pub struct WebView {
     pub elements: usize,
     pub blocked: Vec<String>,
     pub version: u64,
+    /// The last picture the assistant took of the test application, if it took one.
+    pub look: Option<Look>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Look {
+    pub id: String,
+    pub size: [usize; 2],
+    pub rgba: Vec<u8>,
+    /// Where the last answer pointed, in picture pixels.
+    pub marked: Vec<[f32; 4]>,
+    pub lines: Vec<String>,
+    pub version: u64,
+    pub url: String,
+}
+
+impl Look {
+    pub fn read(v: &Value) -> Option<Self> {
+        use base64::Engine as _;
+        let v = &v["view"];
+        let bytes = base64::engine::general_purpose::STANDARD.decode(v["picture"].as_str()?).ok()?;
+        let (size, rgba) = decode_png(&bytes)?;
+        let list = |x: &Value| x.as_array().cloned().unwrap_or_default();
+        let marked = list(&v["highlighted"]).iter().map(|b| [0, 1, 2, 3].map(|i| b[i].as_f64().unwrap_or(0.0) as f32)).collect();
+        Some(Look { id: v["id"].as_str()?.to_string(), size, rgba, marked, version: v["version"].as_u64().unwrap_or(0), url: v["url"].as_str().unwrap_or("").to_string(),
+            lines: list(&v["ocr"]).iter().filter_map(|l| l["text"].as_str().map(String::from)).collect() })
+    }
+}
+
+/// An 8-bit RGB or RGBA picture, which is what the browser writes. Anything else or anything large is not shown.
+fn decode_png(bytes: &[u8]) -> Option<([usize; 2], Vec<u8>)> {
+    let mut reader = png::Decoder::new(std::io::Cursor::new(bytes)).read_info().ok()?;
+    let (w, h) = (reader.info().width as usize, reader.info().height as usize);
+    if w == 0 || h == 0 || w > 2048 || h > 2048 {
+        return None;
+    }
+    let mut buffer = vec![0; reader.output_buffer_size()?];
+    let frame = reader.next_frame(&mut buffer).ok()?;
+    buffer.truncate(frame.buffer_size());
+    if frame.bit_depth != png::BitDepth::Eight {
+        return None;
+    }
+    let rgba = match frame.color_type {
+        png::ColorType::Rgba => buffer,
+        png::ColorType::Rgb => buffer.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect(),
+        _ => return None,
+    };
+    (rgba.len() == w * h * 4).then_some(([w, h], rgba))
 }
 
 impl WebView {
@@ -159,7 +207,7 @@ impl WebView {
         WebView { enabled: v["enabled"] == true, open: v["open"] == true, title: text(&p["title"]), url: text(&p["url"]),
             fields: list(&p["fields"]).iter().map(|f| (text(&f[0]), text(&f[1]))).collect(), text: text(&p["text"]),
             tabs: list(&p["tabs"]).iter().map(|t| format!("{}{}", text(&t["title"]), if t["current"] == true { " (current)" } else { "" })).collect(),
-            elements: list(&p["elements"]).len(), blocked: list(&p["blocked"]).iter().map(text).collect(), version: p["version"].as_u64().unwrap_or(0) }
+            elements: list(&p["elements"]).len(), blocked: list(&p["blocked"]).iter().map(text).collect(), version: p["version"].as_u64().unwrap_or(0), look: None }
     }
 
     pub fn label(&self) -> &'static str {
@@ -168,8 +216,15 @@ impl WebView {
 }
 
 pub fn web(socket: &std::path::Path, limit: std::time::Duration) -> Result<WebView, String> {
-    let r = docket_proto::client::request(socket, "GET", "/v1/kernel/web", &[], None, Some(limit)).map_err(|_| "Could not reach the assistant.".to_string())?;
-    serde_json::from_str(&r.text().unwrap_or_default()).map(|v: Value| WebView::read(&v)).map_err(|_| "unexpected response from the service".to_string())
+    let get = |path: &str| -> Result<Value, String> {
+        let r = docket_proto::client::request(socket, "GET", path, &[], None, Some(limit)).map_err(|_| "Could not reach the assistant.".to_string())?;
+        serde_json::from_str(&r.text().unwrap_or_default()).map_err(|_| "unexpected response from the service".to_string())
+    };
+    let mut view = WebView::read(&get("/v1/kernel/web")?);
+    if view.open {
+        view.look = get("/v1/kernel/view").ok().and_then(|v| Look::read(&v));
+    }
+    Ok(view)
 }
 
 /// The synthetic workspace as the service reports it. Absent when it is not enabled.

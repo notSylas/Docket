@@ -135,6 +135,30 @@ class Browser(unittest.TestCase):
         self.assertIn("Ember", found["text"])
         self.assertNotIn("Beacon", found["text"])
 
+    def test_a_point_on_the_picture_is_pressed_only_for_the_current_view_and_the_named_control(self):
+        self.go("/visual/board")
+        seen = self.a("capture")["result"]
+        region = next(r for r in seen["regions"] if r["name"] == "Filter")
+        x, y = region["box"][0] + 5, region["box"][1] + 5
+        v = seen["version"]
+        self.assertEqual(self.a("click_at", x=x, y=y, version=v - 1, name="Filter")["code"], "stale_ref")
+        self.assertEqual(self.a("click_at", x=x, y=y, version=v, name="Intake")["code"], "not_permitted")
+        self.assertEqual(self.a("click_at", x=5000, y=y, version=v, name="Filter")["code"], "bad_request")
+        self.assertEqual(self.a("click_at", x=1, y=700, version=v, name="Filter")["code"], "not_permitted")
+        done = self.a("click_at", x=x, y=y, version=v, name="Filter")
+        self.assertTrue(done["ok"], done)
+        self.assertTrue(done["result"]["url"].endswith("?open=Filter"), done["result"]["url"])
+        self.assertEqual(self.a("click_at", x=x, y=y, version=v, name="Filter")["code"], "stale_ref")
+
+    def test_a_covered_control_is_not_pressed_through_the_dialog(self):
+        self.go("/visual/error")
+        seen = self.a("capture")["result"]
+        covered = next(e for e in seen["elements"] if e["name"] == "Retry export")
+        box = seen["boxes"][covered["ref"]]
+        self.assertTrue(box["covered"], box)
+        x, y = box["box"][0] + 3, box["box"][1] + 3
+        self.assertEqual(self.a("click_at", x=x, y=y, version=seen["version"], name="Retry export")["code"], "not_permitted")
+
     def test_broken_and_slow_pages_are_reported_and_cancel_stops_loading(self):
         self.go("/")
         self.assertEqual(self.a("navigate", path="/broken")["code"], "navigation_failed")

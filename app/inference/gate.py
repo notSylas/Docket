@@ -52,9 +52,15 @@ def messages_of(body):
     return system + [{"role": "user", "content": body.get("prompt", "")}]
 
 
+def with_images(messages):
+    """Ollama puts pictures beside a message's text; the OpenAI form puts them inside its content."""
+    return [{"role": x["role"], "content": [{"type": "text", "text": x.get("content", "")}] +
+             [{"type": "image_url", "image_url": {"url": "data:image/png;base64," + i}} for i in x["images"]]} if x.get("images") else x for x in messages]
+
+
 def to_openai(body, m):
     o = body.get("options") or {}
-    req = {"model": m["upstream_model"] or body.get("model"), "messages": messages_of(body), "stream": False,
+    req = {"model": m["upstream_model"] or body.get("model"), "messages": with_images(messages_of(body)), "stream": False,
            "temperature": o.get("temperature", 0), "seed": o.get("seed", 7), "max_tokens": o.get("num_predict", 512),
            "reasoning_effort": m["reasoning"], "chat_template_kwargs": {"enable_thinking": m["reasoning"] != "off"}}
     fmt = body.get("format")

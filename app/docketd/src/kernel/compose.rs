@@ -228,7 +228,10 @@ pub fn preview(t: &Thread, body: &str) -> Composed {
     // What the message being answered asks by; an older date in the thread may already have been dealt with.
     let theirs = t.latest_in().and_then(|last| points(t).into_iter().filter(|p| p.superseded_by.is_none() && p.request && p.message.id == last.id)
         .flat_map(|p| p.dates).map(|d| d.0).min());
-    if let Some(d) = theirs.or_else(|| deadline(t).map(|d| d.0)) {
+    // Then any date still in force that their latest message states, before anything older in the thread.
+    let latest = t.latest_in().and_then(|last| points(t).into_iter().filter(|p| p.superseded_by.is_none() && p.message.id == last.id)
+        .flat_map(|p| p.dates).map(|d| d.0).min());
+    if let Some(d) = theirs.or(latest).or_else(|| deadline(t).map(|d| d.0)) {
         text.push_str(&format!("\n\n(For reference, the date in force in this thread is {}.)", shown_day(d)));
     }
     one(t, text)

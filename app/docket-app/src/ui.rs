@@ -139,6 +139,7 @@ pub struct DocketApp {
     mail_note: Option<String>,
     /// Kernel path only: the controlled browser, as last reported. Absent when it is not enabled.
     web: Option<crate::kernel_client::WebView>,
+    look_texture: Option<(String, egui::TextureHandle)>,
     /// Kernel path only: the synthetic workspace, when the service has one.
     workspace: Option<crate::kernel_client::WorkspaceView>,
     /// Kernel path only: state-changing actions, when the service has them switched on.
@@ -401,6 +402,7 @@ impl DocketApp {
             mail: None,
             mail_note: None,
             web: None,
+            look_texture: None,
             workspace: None,
             actions: None,
             actions_read: None,
@@ -1170,6 +1172,14 @@ impl DocketApp {
     /// tasks and can be stopped like anything else.
     fn web_menu(&mut self, ui: &mut egui::Ui, t: Tokens) {
         let Some(view) = self.web.clone() else { return };
+        // The picture is uploaded once for each new look.
+        let texture = view.look.as_ref().map(|look| {
+            if self.look_texture.as_ref().is_none_or(|(id, _)| *id != look.id) {
+                let image = egui::ColorImage::from_rgba_unmultiplied(look.size, &look.rgba);
+                self.look_texture = Some((look.id.clone(), ui.ctx().load_texture("look", image, egui::TextureOptions::LINEAR)));
+            }
+            self.look_texture.as_ref().map(|(_, t)| t.clone())
+        }).flatten();
         let mut ask: Option<&str> = None;
         let can = self.can_ask();
         let menu = ui.menu_button(view.label(), |ui| {
@@ -1192,6 +1202,23 @@ impl DocketApp {
                 ui.label(RichText::new(&view.title).size(13.0).strong());
                 shell::caption(ui, view.url.clone(), t);
                 shell::caption(ui, format!("Page reading {} · {} controls · tabs: {}", view.version, view.elements, view.tabs.join(", ")), t);
+                if let (Some(look), Some(texture)) = (&view.look, &texture) {
+                    let width = ui.available_width().min(420.0);
+                    let scale = width / look.size[0] as f32;
+                    let shown = egui::vec2(width, look.size[1] as f32 * scale);
+                    let picture = ui.add(egui::Image::new((texture.id(), shown)));
+                    for [x, y, w, h] in &look.marked {
+                        let at = egui::Rect::from_min_size(picture.rect.min + egui::vec2(*x, *y) * scale, egui::vec2(*w, *h) * scale);
+                        ui.painter().rect_stroke(at, 2.0, egui::Stroke::new(2.0, egui::Color32::from_rgb(0x16, 0xA3, 0x4A)), egui::StrokeKind::Outside);
+                    }
+                    let stale = if look.version == view.version { "" } else { " · the page has changed since" };
+                    shell::caption(ui, format!("Picture of the test application, reading {}{stale}. {} lines of text read from it.", look.version, look.lines.len()), t);
+                    ui.collapsing("Text read from the picture", |ui| {
+                        for line in &look.lines {
+                            ui.label(line);
+                        }
+                    });
+                }
                 for (label, value) in &view.fields {
                     ui.label(format!("{label}: {value}"));
                 }
@@ -2474,6 +2501,7 @@ mod tests {
             mail: None,
             mail_note: None,
             web: None,
+            look_texture: None,
             workspace: None,
             actions: None,
             actions_read: None,

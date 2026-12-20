@@ -266,7 +266,7 @@ pub fn is_request(s: &str) -> bool {
 }
 
 pub fn is_change(s: &str) -> bool {
-    has(s, &["instead", "no longer", "moved", "changed", "change of plan", "rather than", "cancelled", "new date", "now need"])
+    has(s, &["instead", "no longer", "moved", "moves to", "changed", "change of plan", "rather than", "cancelled", "new date", "now need"])
 }
 
 fn civil(date: &str) -> Option<(i64, u32, u32)> {
@@ -385,7 +385,7 @@ pub fn points<'a>(t: &Thread<'a>) -> Vec<Point<'a>> {
         let spoken: Vec<String> = said.iter().filter(|s| is_change(s) || !dates(s, &m.date).is_empty()).flat_map(|s| topics(s))
             .filter(|w| !subject.contains(w)).collect();
         let lower = m.body.to_lowercase();
-        let moved_on = has(&lower, &["moved", "change of plan"]);
+        let moved_on = has(&lower, &["moved", "moves to", "change of plan"]);
         for earlier in out.iter_mut().filter(|p| p.message.from == m.from && p.superseded_by.is_none()) {
             let named_old = earlier.dates.iter().any(|d| ["instead of ", "rather than "].iter()
                 .any(|p| lower.contains(&format!("{p}{}", d.1.to_lowercase()))));

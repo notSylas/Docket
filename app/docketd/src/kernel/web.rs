@@ -31,6 +31,8 @@ pub struct WebConfig {
     pub headed: bool,
     /// Keep a picture of each page read, in the session directory, as evidence for an acceptance run.
     pub shots: bool,
+    /// Looking at pictures of the application. Off unless asked for.
+    pub vision: Option<super::visual::VisionConfig>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -130,6 +132,8 @@ pub struct Web {
     session: tokio::sync::Mutex<Option<Session>>,
     /// The last thing seen, for the desktop and the planner. Gone when the session is.
     last: Mutex<Option<Observation>>,
+    /// The last captured picture and what was read from it. Gone when the session is.
+    view: Mutex<Option<super::visual::View>>,
     /// What the user last had typed into a form, for a submission they then approve.
     typed: Mutex<Option<String>>,
     /// Where the editable portal keeps its records, so that they outlive a browser session. Only with actions on.
@@ -138,7 +142,7 @@ pub struct Web {
 
 impl Web {
     pub fn new(cfg: WebConfig, dir: PathBuf, state: Option<PathBuf>) -> Self {
-        Web { cfg, dir, session: tokio::sync::Mutex::new(None), last: Mutex::new(None), typed: Mutex::new(None), state }
+        Web { cfg, dir, session: tokio::sync::Mutex::new(None), last: Mutex::new(None), view: Mutex::new(None), typed: Mutex::new(None), state }
     }
 
     pub fn typed(&self) -> Option<String> {
@@ -149,7 +153,26 @@ impl Web {
         self.last.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
 
+    pub fn vision(&self) -> Option<&super::visual::VisionConfig> {
+        self.cfg.vision.as_ref()
+    }
+
+    pub fn view(&self) -> Option<super::visual::View> {
+        self.view.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    pub(super) fn keep_view(&self, v: Option<super::visual::View>) {
+        *self.view.lock().unwrap_or_else(PoisonError::into_inner) = v;
+    }
+
+    pub fn session_dir(&self, session: &str) -> PathBuf {
+        self.dir.join(session)
+    }
+
     fn keep(&self, o: Option<Observation>) {
+        if o.is_none() {
+            self.keep_view(None);
+        }
         *self.last.lock().unwrap_or_else(PoisonError::into_inner) = o;
     }
 
@@ -528,7 +551,7 @@ impl Run<'_> {
     }
 
     /// Record a browser action that is about to happen. One action per turn; later steps are journalled under it.
-    fn web_record(&mut self, turn: &mut Turn, tool: &str, target: &str) -> bool {
+    pub(super) fn web_record(&mut self, turn: &mut Turn, tool: &str, target: &str) -> bool {
         if turn.action.is_some() {
             if self.stopped() {
                 return false;
@@ -574,7 +597,7 @@ impl Run<'_> {
     }
 
     /// Publish what was seen: the words, and where exactly they came from.
-    fn web_publish(&mut self, turn: &mut Turn, o: &Observation, text: &str, excerpt: &str, brief: String) {
+    pub(super) fn web_publish(&mut self, turn: &mut Turn, o: &Observation, text: &str, excerpt: &str, brief: String) {
         let version = format!("web:{}:{}", o.session, o.version);
         let chunk = format!("web:{}:{}", o.page, o.version);
         turn.citations = vec![Citation { label: "[page]".into(), source_display_name: format!("Web page: {} — {}", o.title, o.url), chunk_id: chunk.clone(),
@@ -594,7 +617,7 @@ impl Run<'_> {
         format!("browser page “{}” at {}", o.headings.first().unwrap_or(&o.title), o.url)
     }
 
-    fn show(&mut self, turn: &mut Turn, o: &Observation, lead: &str) {
+    pub(super) fn show(&mut self, turn: &mut Turn, o: &Observation, lead: &str) {
         let text = format!("{lead}{}", describe(o));
         let excerpt = if o.fields.is_empty() { clip(&o.text, 400) } else { o.fields.iter().map(|(l, v)| format!("{l}: {v}")).collect::<Vec<_>>().join("\n") };
         self.web_publish(turn, o, &text, &excerpt, Self::brief(o));
@@ -660,7 +683,7 @@ impl Run<'_> {
     }
 
     /// Operate an element the user's words picked out, then check what actually resulted.
-    async fn web_click(&mut self, turn: &mut Turn, element: &Element, permit: &str) -> Option<Observation> {
+    pub(super) async fn web_click(&mut self, turn: &mut Turn, element: &Element, permit: &str) -> Option<Observation> {
         if !matches!(element.effect.as_str(), "navigate" | "view") && !(element.effect == "submit" && permit == "submit") {
             turn.notes.push(format!("browser: {} effect", element.effect));
             let why = match element.effect.as_str() {

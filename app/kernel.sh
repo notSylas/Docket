@@ -14,6 +14,8 @@
 #     connects until you choose Connect in the app. Without the flag Gmail is off.
 #   --web [--site studio|clinic] [--show-browser]: the controlled browser, in a sandbox with no network, over a synthetic
 #     portal. --show-browser makes its window visible. Without --web the browser tools do not exist.
+#   --vision ocr|image (with --web; off by default): let it look at pictures of the test application it opened, never your
+#     screen. ocr: the model reads text taken off the picture. image: the model is given the picture and must support it.
 #   --cognition: one semantic resolver reads each request (M6.5). Without it the earlier planner is used.
 #   --actions: changes to the simulated mailbox and, with --web, the test portal. Each needs approval in the desktop.
 #   --workspace: a NEW synthetic scratch workspace in DIR/workspace and two sandboxed test applications (implies
@@ -26,11 +28,11 @@ REAL_LIB="${XDG_DATA_HOME:-$HOME/.local/share}/docket"
 die() { echo "kernel: $*" >&2; exit 1; }
 cmd="${1:-help}"; shift || true
 data="${KERNEL_DATA:-$HOME/docket-kernel-scratch}"; sample=0; cap=""; genlog=""; mail=0; rest=(); gmail=""; gaccount=""
-web=0; site=studio; show=0; acts=0; cog=0; wsp=0; mic="";  tts=""; vname=""; rate=""; wake=on; barge=0
+web=0; site=studio; show=0; acts=0; cog=0; wsp=0; mic="";  tts=""; vname=""; rate=""; wake=on; barge=0; vision=""
 while [ $# -gt 0 ]; do case "$1" in
   --data) data="$2"; shift 2 ;; --mic) mic="$2"; shift 2 ;; --tts) tts="$2"; shift 2 ;; --voice) vname="$2"; shift 2 ;;
   --rate) rate="$2"; shift 2 ;; --no-wake) wake=off; shift ;; --barge-in) barge=1; shift ;; --proactivity) shift 2 ;;
-  --sample) sample=1; shift ;; --mail) mail=1; shift ;; --web) web=1; shift ;; --site) site="$2"; shift 2 ;; --show-browser) show=1; shift ;; --actions) acts=1; shift ;; --cognition) cog=1; shift ;; --workspace) wsp=1; cog=1; shift ;; --cap) cap="$2"; shift 2 ;; --gmail-client) gmail="$(realpath -m "$2")"; shift 2 ;; --gmail-account) gaccount="$2"; shift 2 ;; --gen-log) genlog="$2"; shift 2 ;;
+  --sample) sample=1; shift ;; --mail) mail=1; shift ;; --web) web=1; shift ;; --site) site="$2"; shift 2 ;; --show-browser) show=1; shift ;; --vision) vision="$2"; shift 2 ;; --actions) acts=1; shift ;; --cognition) cog=1; shift ;; --workspace) wsp=1; cog=1; shift ;; --cap) cap="$2"; shift 2 ;; --gmail-client) gmail="$(realpath -m "$2")"; shift 2 ;; --gmail-account) gaccount="$2"; shift 2 ;; --gen-log) genlog="$2"; shift 2 ;;
   *) rest+=("$1"); shift ;; esac; done
 data="$(realpath -m "$data")"; st="$data/.kernel"; sock="$st/d.sock"
 case "$data/" in "$(realpath -m "$REAL_LIB")"/*) die "refusing: $data is the real Docket library." ;; esac
@@ -68,6 +70,7 @@ up) alive && { run_app; exit $?; }
   args=(start --data "$data"); [ "$sample" = 1 ] && args+=(--sample); [ "$mail" = 1 ] && args+=(--mail); [ -n "$cap" ] && args+=(--cap "$cap"); [ -n "$genlog" ] && args+=(--gen-log "$genlog")
   [ -n "$gmail" ] && args+=(--gmail-client "$gmail"); [ -n "$gaccount" ] && args+=(--gmail-account "$gaccount")
   [ "$web" = 1 ] && args+=(--web --site "$site"); [ "$show" = 1 ] && args+=(--show-browser)
+  [ -n "$vision" ] && args+=(--vision "$vision")
   [ "$acts" = 1 ] && args+=(--actions)
   [ "$cog" = 1 ] && args+=(--cognition)
   [ "$wsp" = 1 ] && args+=(--workspace)
@@ -143,6 +146,11 @@ if [ "$web" = 1 ]; then
   [ -x "$here/browser/.venv/bin/python" ] || die "browser environment missing: see app/browser/README.md"
   export DOCKET_KERNEL_WEB="$here/browser/sandbox.sh" DOCKET_KERNEL_WEB_SITE="$site"
   [ "$show" = 1 ] && export DOCKET_KERNEL_WEB_HEADED=1
+  case "$vision" in
+    "") ;;
+    ocr|image) export DOCKET_KERNEL_VISION="$vision" DOCKET_KERNEL_OCR="$here/visual/ocr.sh" ;;
+    *) die "--vision must be ocr or image" ;;
+  esac
   [ "${KERNEL_WEB_SHOTS:-0}" = 1 ] && export DOCKET_KERNEL_WEB_SHOTS=1
 fi
 rm -f "$sock"

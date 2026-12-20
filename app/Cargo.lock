@@ -453,9 +453,11 @@ dependencies = [
 name = "docket-app"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "docket-proto",
  "eframe",
  "libc",
+ "png",
  "serde",
  "serde_json",
  "shadcn-egui",

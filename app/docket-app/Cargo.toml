@@ -6,6 +6,8 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+base64 = "0.22"
+png = "0.18"
 libc = "0.2.191"
 docket-proto = { version = "0.1.0", path = "../docket-proto" }
 eframe = { version = "0.37.0", default-features = false, features = ["glow", "default_fonts", "x11", "wayland"] }

@@ -27,6 +27,7 @@ mod semantics;
 mod store;
 mod tools;
 pub mod web;
+pub mod visual;
 mod fsafe;
 pub mod workspace;
 mod workspace_turn;
@@ -128,7 +129,13 @@ impl KernelConfig {
             gen_log: var("ALPHA_GEN_LOG").map(PathBuf::from), gen_cap, timeout: Duration::from_secs(120) },
             mailbox: var("DOCKET_KERNEL_MAILBOX").map(PathBuf::from), browser: var("DOCKET_KERNEL_BROWSER").map(PathBuf::from),
             web: var("DOCKET_KERNEL_WEB").map(|launcher| web::WebConfig { launcher: PathBuf::from(launcher), site: var("DOCKET_KERNEL_WEB_SITE").unwrap_or_else(|| "studio".into()),
-                headed: var("DOCKET_KERNEL_WEB_HEADED").as_deref() == Some("1"), shots: var("DOCKET_KERNEL_WEB_SHOTS").as_deref() == Some("1") }) }))
+                headed: var("DOCKET_KERNEL_WEB_HEADED").as_deref() == Some("1"), shots: var("DOCKET_KERNEL_WEB_SHOTS").as_deref() == Some("1"),
+                vision: match var("DOCKET_KERNEL_VISION").as_deref() {
+                    Some("image") => Some(visual::VisionConfig { mode: visual::Mode::Image, ocr: var("DOCKET_KERNEL_OCR").map(PathBuf::from) }),
+                    // Reading text off the picture needs the reader; without it there is nothing to read with.
+                    Some("ocr") => var("DOCKET_KERNEL_OCR").map(|o| visual::VisionConfig { mode: visual::Mode::Ocr, ocr: Some(PathBuf::from(o)) }),
+                    _ => None,
+                } }) }))
     }
 }
 
@@ -789,6 +796,11 @@ impl Run<'_> {
 
     async fn turn(&mut self, req: &TurnRequest, turn: &mut Turn) {
         let said = turn.normalized.clone();
+        // "Stop speaking" is often recognised as "stopped speaking". As a whole spoken utterance it means the same.
+        let said = match said.to_lowercase().trim_end_matches(['.', '!']).trim() {
+            "stopped speaking" | "stopped talking" if turn.channel == "voice" => "stop speaking".to_string(),
+            _ => said,
+        };
         if plain_stop(&said) {
             let others: Vec<Arc<Active>> = lock(&self.k.active).get(&self.conv).into_iter().flatten()
                 .filter(|a| a.turn != turn.id).cloned().collect();
@@ -799,7 +811,7 @@ impl Run<'_> {
             }
             if let Some(actions) = self.k.actions.clone() {
                 // "Stop" ends what is running; "cancel that" also withdraws what is waiting for approval.
-                let withdraw = !said_stop(&turn.normalized);
+                let withdraw = !said_stop(&said);
                 for r in actions.journal.list(Some(&self.conv)) {
                     if r.state == actions::State::Executing || (withdraw && r.state == actions::State::AwaitingApproval) {
                         if let Some(after) = actions.cancel(&r.id) {
@@ -831,6 +843,9 @@ impl Run<'_> {
         }
 
         if self.task_command(turn).await {
+            return;
+        }
+        if self.view_turn(req, turn, &context).await {
             return;
         }
 
@@ -1511,6 +1526,12 @@ async fn get_web(State(k): State<Arc<Kernel>>) -> Response {
     Json(json!({"enabled": true, "open": open, "page": web.last()})).into_response()
 }
 
+async fn get_view(State(k): State<Arc<Kernel>>) -> Response {
+    let Some(web) = &k.web else { return Json(json!({"enabled": false})).into_response() };
+    let view = web.view().map(|v| visual::published(&v, &web.session_dir(&v.browser_session)));
+    Json(json!({"enabled": web.vision().is_some(), "view": view})).into_response()
+}
+
 async fn get_tools(State(k): State<Arc<Kernel>>) -> Response {
     let mail = k.mail.configured();
     // Workspace tools are the resolver's only; the earlier planner is never offered them.
@@ -1526,6 +1547,7 @@ pub fn router(kernel: Arc<Kernel>) -> Router {
         .route("/v1/kernel/conversations/{id}/select", post(select_conversation))
         .route("/v1/kernel/conversations/{id}", get(get_conversation).delete(delete_conversation))
         .route("/v1/kernel/web", get(get_web))
+        .route("/v1/kernel/view", get(get_view))
         .route("/v1/kernel/workspace", get(workspace_turn::status))
         .route("/v1/kernel/workspace/revoke", post(workspace_turn::revoke))
         .route("/v1/kernel/workspace/close", post(workspace_turn::close_app))

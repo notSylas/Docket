@@ -885,16 +885,14 @@ impl Run<'_> {
         if a.tool != "mail.reply_preview" || turn.status != Status::Answered {
             return;
         }
-        let pending = self.actions_here().into_iter().any(|r| r.state == State::AwaitingApproval && r.tool == "mail.send"
+        let pending = self.actions_here().into_iter().find(|r| r.state == State::AwaitingApproval && matches!(r.tool.as_str(), "mail.send" | "mail.save_draft")
             && a.args.get("thread").is_some_and(|t| t.value == r.resource));
-        if !pending {
-            return;
-        }
+        let Some(tool) = pending.map(|r| if r.tool == "mail.send" { "mail.send" } else { "mail.save_draft" }) else { return };
         let drafted = turn.clone();
         let mut with_new = Context { turns: context.turns.clone() };
         with_new.turns.push(drafted.clone());
         let (answer, action) = (turn.answer.clone(), turn.action.take());
-        self.propose_mail(turn, &with_new, "mail.send", None);
+        self.propose_mail(turn, &with_new, tool, None);
         let replaced = turn.answer.clone();
         // The draft stays the recorded result, so that "change it again" still works.
         turn.action = action;

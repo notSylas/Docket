@@ -204,6 +204,12 @@ impl Run<'_> {
         }
     }
 
+    /// One line on what is still unfinished here, from the task records.
+    pub(super) fn unfinished(&self) -> String {
+        let open: Vec<String> = self.my_tasks().iter().filter(|t| t.open()).map(|t| format!("task {} ({}): {}", t.number, t.title, t.state.say())).collect();
+        if open.is_empty() { "I have no unfinished task.".to_string() } else { format!("Still unfinished: {}.", open.join("; ")) }
+    }
+
     /// What the resolver read as a question about, or a withdrawal of, pending work may be about a task. The task and its
     /// state come from the supervisor and the words said; nothing comes from the model's reading but the kind of request.
     /// Returns false when tasks have nothing to do with it.

@@ -8,18 +8,22 @@ really happened without believing the assistant.
 import html
 import json
 import os
+import sys
 import re
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, quote, urlsplit
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # the adapter runs isolated
+import visual_pages  # noqa: E402
 
 HOST, PORT = "127.0.0.1", 8750  # loopback of the adapter's own network namespace
 ORIGIN = f"http://{HOST}:{PORT}"
 
 # What the adapter may treat as harmless. Anything not listed here has unknown effects and is refused.
+VISUAL_LINKS = (("chart", "Visits chart"), ("board", "Control board"), ("error", "Export"), ("form", "Site request"), ("hostile", "Bulletin"))
 VIEW_PATHS = [r"/", r"/projects", r"/projects/[a-z0-9-]+", r"/projects/[a-z0-9-]+/(team|activity)", r"/reports", r"/help",
-              r"/feedback", r"/slow", r"/broken", r"/dynamic", r"/hostile"]
+              r"/feedback", r"/slow", r"/broken", r"/dynamic", r"/hostile", r"/visual/(chart|board|error|form|hostile)"]
 FORMS = {("get", "/projects"): "view", ("post", "/feedback"): "submit"}
 BUTTONS = {"toggle-notes": "view", "swap": "view", "popup-ok": "view", "popup-out": "view"}
 
@@ -210,7 +214,11 @@ class Site:
     def get(self, path, query):
         if path == "/":
             late = sum(p[2] in ("At risk", "Awaiting parts") for p in self.data["projects"])
-            return self.page("Dashboard", f'<p>{len(self.data["projects"])} projects, {late} needing attention.</p><p><a href="/projects">Browse all projects</a></p>')
+            views = ""
+            # The drawn test views are offered only where their contents have been set up.
+            if STATE[0] and os.path.exists(os.path.join(os.path.dirname(STATE[0]), "visual.json")):
+                views = "<p>" + " ".join(f'<a href="/visual/{n}">{label}</a>' for n, label in VISUAL_LINKS) + "</p>"
+            return self.page("Dashboard", f'<p>{len(self.data["projects"])} projects, {late} needing attention.</p><p><a href="/projects">Browse all projects</a></p>{views}')
         if path == "/projects":
             return self.listing(query)
         edit = re.fullmatch(r"/projects/([a-z0-9-]+)/edit", path)
@@ -219,6 +227,10 @@ class Site:
         m = re.fullmatch(r"/projects/([a-z0-9-]+)(?:/(team|activity))?", path)
         if m:
             return self.project(m[1], m[2])
+        seen = re.fullmatch(r"/visual/([a-z]+)", path)
+        if seen:
+            made = visual_pages.body(seen[1], query, visual_pages.load(os.path.dirname(STATE[0]) if STATE[0] else None))
+            return self.page(*made) if made else None
         if path == "/reports":
             return self.page("Reports", "<p>Quarterly report: not yet published.</p>")
         if path == "/help":

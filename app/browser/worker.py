@@ -6,6 +6,8 @@ anything the page says about itself). It runs inside sandbox.sh.
 """
 
 import argparse
+import hashlib
+import glob
 import asyncio
 import json
 import os
@@ -15,7 +17,8 @@ import time
 from urllib.parse import urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import portal  # noqa: E402
+import portal
+import visual_pages  # noqa: E402
 from playwright.async_api import Error as PlaywrightError, async_playwright  # noqa: E402
 
 MAX_TEXT, MAX_ELEMENTS, MAX_FIELDS, NAME = 2400, 60, 30, 80
@@ -65,6 +68,7 @@ class Adapter:
         self.pages, self.refs, self.version, self.current, self.next_page = {}, {}, 0, None, 0
         self.blocked, self.notices, self.statuses = [], [], {}
         self.browser = self.context = self.play = None
+        self.seen = None
 
     # ---- lifecycle ------------------------------------------------------------------------------------------------
 
@@ -329,6 +333,79 @@ class Adapter:
         await self.pages[page].bring_to_front()
         return await self.observe()
 
+    # ---- seeing ---------------------------------------------------------------------------------------------------
+
+    async def _picture(self):
+        return await self.page().screenshot(animations="disabled", caret="hide")
+
+    async def _state(self, page):
+        return json.dumps(await page.evaluate("c => { const d = eval(c)(); return [d.info, d.text] }", COLLECT))
+
+    async def capture(self):
+        """An observation and a picture of the same state: refused if the page changes between the two."""
+        for _ in range(3):
+            seen = await self.observe()
+            page = self.page()
+            before = await self._state(page)
+            png = await self._picture()
+            boxes = {}
+            for ref, (handle, _, _, _) in self.refs.items():
+                box = await handle.bounding_box()
+                if not box:
+                    continue
+                more = await handle.evaluate("""e => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+                    return {covered: !(t && (t === e || e.contains(t))), required: !!e.required, filled: !!e.value} }""")
+                boxes[ref] = {"box": [round(box[k]) for k in ("x", "y", "width", "height")], **more}
+            pictures = await page.evaluate("""() => [...document.querySelectorAll('canvas,img,svg')].map(e => { const r = e.getBoundingClientRect();
+                return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] }).filter(b => b[2] > 20 && b[3] > 20)""")
+            if await self._state(page) == before and await self._picture() == png:
+                break
+        else:
+            raise Refused("observation_failed", "the page kept changing while it was being looked at")
+        for old in glob.glob(os.path.join(self.args.session, "view-*.png")):
+            os.remove(old)
+        name = f"view-{self.version}.png"
+        with open(os.path.join(self.args.session, name), "wb") as f:
+            f.write(png)
+        self.seen = {"version": self.version, "sha256": hashlib.sha256(png).hexdigest()}
+        return {**seen, "image": name, "sha256": self.seen["sha256"], "width": page.viewport_size["width"], "height": page.viewport_size["height"],
+                "boxes": boxes, "pictures": pictures, "regions": await self._regions(page)}
+
+    async def _regions(self, page):
+        """The controls a fixture draws as pixels, from the adapter's own description of it, placed on the screen."""
+        if urlsplit(page.url).path != "/visual/board":
+            return []
+        at = await page.evaluate("() => { const r = document.querySelector('canvas').getBoundingClientRect(); return [r.x, r.y] }")
+        data = visual_pages.load(self.args.state)
+        return [{**r, "box": [round(at[0] + r["box"][0]), round(at[1] + r["box"][1]), r["box"][2], r["box"][3]]} for r in visual_pages.board_regions(data)]
+
+    async def click_at(self, x, y, version, name, permit=""):
+        """A click on a point of the picture just taken. It resolves to one known control with that name, or nothing happens."""
+        page = self.page()
+        if not self.seen or version != self.seen["version"] or version != self.version:
+            raise Refused("stale_ref", "that picture belongs to an earlier view of the page")
+        if not (isinstance(x, int) and isinstance(y, int) and 0 <= x < page.viewport_size["width"] and 0 <= y < page.viewport_size["height"]):
+            raise Refused("bad_request", "that point is outside the application")
+        if hashlib.sha256(await self._picture()).hexdigest() != self.seen["sha256"]:
+            raise Refused("stale_ref", "the application no longer looks as it did")
+        wanted = " ".join(str(name).lower().split())
+        for ref, (handle, _, _, _) in self.refs.items():
+            if await handle.evaluate("(e, p) => { const t = document.elementFromPoint(p[0], p[1]); return !!t && (t === e || e.contains(t)) }", [x, y]):
+                held = await handle.evaluate("e => (e.getAttribute('aria-label') || e.innerText || e.value || (e.labels && e.labels[0] && e.labels[0].innerText) || '')")
+                if " ".join(held.lower().split()) != wanted:
+                    raise Refused("not_found", "the control at that point has a different name")
+                return await self.click(ref, permit)
+        for region in await self._regions(page):
+            left, top, width, height = region["box"]
+            on_canvas = await page.evaluate("p => (document.elementFromPoint(p[0], p[1]) || {}).tagName === 'CANVAS'", [x, y])
+            if on_canvas and left <= x < left + width and top <= y < top + height and region["name"].lower() == wanted and region["effect"] == "view":
+                self.statuses.pop(self.current, None)
+                await page.mouse.click(x, y)
+                await page.wait_for_timeout(150)
+                await self.settle(page)
+                return await self.observe()
+        raise Refused("not_permitted", "there is no registered control with that name at that point")
+
     async def screenshot(self, name):
         if not re.fullmatch(r"[a-z0-9_-]{1,40}", name):
             raise Refused("bad_request", "bad name")
@@ -351,7 +428,7 @@ class Adapter:
 
 
 OPS = {"open": ("path",), "navigate": ("path",), "observe": (), "click": ("ref", "permit"), "fill": ("ref", "value"), "back": (),
-       "select_tab": ("page",), "close": (), "screenshot": ("name",), "stats": ()}
+       "select_tab": ("page",), "close": (), "screenshot": ("name",), "capture": (), "click_at": ("x", "y", "version", "name", "permit"), "stats": ()}
 
 
 async def main():
@@ -391,12 +468,12 @@ async def main():
                     await asyncio.wait_for(cdp.send("Page.stopLoading"), 1)
                 except (PlaywrightError, asyncio.TimeoutError):
                     pass
-            say({"id": rid, "ok": False, "code": "cancelled", "message": "cancelled", "dispatched": op == "click"})
+            say({"id": rid, "ok": False, "code": "cancelled", "message": "cancelled", "dispatched": op in ("click", "click_at")})
         except Refused as e:
             say({"id": rid, "ok": False, "code": e.code, "message": e.message, "dispatched": e.dispatched, "blocked": adapter.blocked[-6:]})
         except Exception as e:  # anything else: the browser or page is gone
             code = "crashed" if adapter.browser and not adapter.browser.is_connected() else "failed"
-            say({"id": rid, "ok": False, "code": code, "message": type(e).__name__, "dispatched": op == "click"})
+            say({"id": rid, "ok": False, "code": code, "message": type(e).__name__, "dispatched": op in ("click", "click_at")})
         finally:
             running.pop(rid, None)
 

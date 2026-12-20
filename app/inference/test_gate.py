@@ -79,6 +79,16 @@ class Gate(unittest.TestCase):
         self.assertEqual(sum(r.get("event") == "attempt" for r in rows), 2)
         self.assertEqual(sum(bool(r.get("cancelled")) for r in rows), 1)
 
+    def test_a_picture_goes_inside_the_message_content(self):
+        sys.argv = ["gate.py", "0", os.devnull, os.devnull]
+        source = (HERE / "gate.py").read_text()
+        ns = {}
+        exec(source[source.index("def with_images"):source.index("def to_openai")], ns)
+        got = ns["with_images"]([{"role": "system", "content": "s"}, {"role": "user", "content": "what is it", "images": ["QUJD"]}])
+        self.assertEqual(got[0], {"role": "system", "content": "s"})
+        self.assertEqual([p["type"] for p in got[1]["content"]], ["text", "image_url"])
+        self.assertEqual(got[1]["content"][1]["image_url"]["url"], "data:image/png;base64,QUJD")
+
 
 if __name__ == "__main__":
     unittest.main()
