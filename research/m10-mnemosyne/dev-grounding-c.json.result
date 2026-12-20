@@ -1,0 +1,52 @@
+{
+ "cases": "dev-grounding-b.json",
+ "category": "grounding",
+ "passed": 3,
+ "of": 3,
+ "used": {
+  "grounding": 8,
+  "memory_dev": 0,
+  "retrieval": 0,
+  "proactive": 0,
+  "frozen": 0,
+  "contingency": 0
+ },
+ "rows": [
+  {
+   "id": "g1",
+   "said": "open the gauge record in the record viewer",
+   "goal": null,
+   "status": "answered",
+   "answer": "I opened data/gauge-record.md in the record viewer, on its own display.\nIt shows:\n> River Gauge 7\n> Status: Operating\n> Lead: Imani Okoro\nI can press: Show history, Check record, Show notes.",
+   "then": [],
+   "s": 0.43,
+   "generations": 0,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "g2",
+   "said": "Going by that, what should someone be careful about?",
+   "goal": "ask_file",
+   "status": "answered",
+   "answer": "From data/gauge-record.md (version af7961c5e93e), as the model reads it:\nBased on the file, someone should be careful about the **access ladder**, which is noted as being **corroded near the top**.",
+   "then": [],
+   "s": 3.3,
+   "generations": 2,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "g3",
+   "said": "close the record viewer",
+   "goal": null,
+   "status": "answered",
+   "answer": "I closed the record viewer.",
+   "then": [],
+   "s": 0.01,
+   "generations": 0,
+   "failed": [],
+   "passed": true
+  }
+ ]
+}

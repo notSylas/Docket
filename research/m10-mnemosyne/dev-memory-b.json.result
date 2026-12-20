@@ -1,0 +1,28 @@
+{
+ "cases": "dev-memory-b.json",
+ "category": "memory_dev",
+ "passed": 1,
+ "of": 1,
+ "used": {
+  "grounding": 8,
+  "memory_dev": 10,
+  "retrieval": 0,
+  "proactive": 0,
+  "frozen": 0,
+  "contingency": 0
+ },
+ "rows": [
+  {
+   "id": "m2",
+   "said": "don't let me forget that the Merlin contract renews in March",
+   "goal": "remind",
+   "status": "needs_clarification",
+   "answer": "Save this to memory? \u201cThe Merlin contract renews in March\u201d Kind: semantic. Source: you told me. Say \u201csave it\u201d or \u201cdiscard\u201d.",
+   "then": [],
+   "s": 1.23,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  }
+ ]
+}

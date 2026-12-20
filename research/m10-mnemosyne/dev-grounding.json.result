@@ -1,0 +1,103 @@
+{
+ "cases": "dev-grounding.json",
+ "category": "grounding",
+ "passed": 6,
+ "of": 7,
+ "used": {
+  "grounding": 4,
+  "memory_dev": 0,
+  "retrieval": 0,
+  "proactive": 0,
+  "frozen": 0,
+  "contingency": 0
+ },
+ "rows": [
+  {
+   "id": "g1",
+   "said": "open the gauge record in the record viewer",
+   "goal": null,
+   "status": "answered",
+   "answer": "I opened data/gauge-record.md in the record viewer, on its own display.\nIt shows:\n> River Gauge 7\n> Status: Operating\n> Lead: Imani Okoro\nI can press: Show history, Check record, Show notes.",
+   "then": [],
+   "s": 0.5,
+   "generations": 0,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "g2",
+   "said": "Going by that, what should someone be careful about?",
+   "goal": "ask_file",
+   "status": "needs_clarification",
+   "answer": "I can't tell which workspace file you mean, so I did nothing. Name it, or ask me to list the files.",
+   "then": [],
+   "s": 3.33,
+   "generations": 1,
+   "failed": [
+    "status needs_clarification",
+    "does not say ladder"
+   ],
+   "passed": false
+  },
+  {
+   "id": "g3",
+   "said": "close the record viewer",
+   "goal": null,
+   "status": "answered",
+   "answer": "I closed the record viewer.",
+   "then": [],
+   "s": 0.01,
+   "generations": 0,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "g4",
+   "said": "Right, back to the gauge record please.",
+   "goal": null,
+   "status": "answered",
+   "answer": "I opened data/gauge-record.md in the record viewer, on its own display.\nIt shows:\n> River Gauge 7\n> Status: Operating\n> Lead: Imani Okoro\nI can press: Show history, Check record, Show notes.",
+   "then": [],
+   "s": 0.44,
+   "generations": 0,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "g5",
+   "said": "who is in charge of it?",
+   "goal": "read_project",
+   "status": "answered",
+   "answer": "From the picture (my reading, not checked): The application identifies Imani Okoro as the Lead of River Gauge 7. No other information about who is in charge is visible on the screen.",
+   "then": [],
+   "s": 3.86,
+   "generations": 2,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "g6",
+   "said": "close the record viewer",
+   "goal": null,
+   "status": "answered",
+   "answer": "I closed the record viewer.",
+   "then": [],
+   "s": 0.0,
+   "generations": 0,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "g7",
+   "said": "So what are the risks there?",
+   "goal": "ask_file",
+   "status": "needs_clarification",
+   "answer": "I can't tell which workspace file you mean, so I did nothing. Name it, or ask me to list the files.",
+   "then": [],
+   "s": 1.71,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  }
+ ]
+}

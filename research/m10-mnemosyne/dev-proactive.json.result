@@ -1,0 +1,94 @@
+{
+ "cases": "dev-proactive.json",
+ "category": "proactive",
+ "passed": 1,
+ "of": 5,
+ "used": {
+  "grounding": 8,
+  "memory_dev": 10,
+  "retrieval": 7,
+  "proactive": 5,
+  "frozen": 0,
+  "contingency": 0
+ },
+ "rows": [
+  {
+   "id": "p1",
+   "said": "ping me tomorrow at 4pm to water the plants",
+   "goal": "remind",
+   "status": "needs_clarification",
+   "answer": "Remind you \u201cWater the plants\u201d, on 21 December 2026 at 16:00. It runs only while Docket is running; a time missed then is reported once, late. Say \u201cschedule it\u201d or \u201cdiscard\u201d.",
+   "then": [
+    "All right, I haven't changed what I remember."
+   ],
+   "s": 1.61,
+   "generations": 1,
+   "failed": [
+    "proposal lacks plants",
+    "proposal lacks 16:00"
+   ],
+   "passed": false
+  },
+  {
+   "id": "p2",
+   "said": "I'd like a heads-up every week to back up the photos",
+   "goal": "remind",
+   "status": "needs_clarification",
+   "answer": "Remind you \u201cBack up the photos\u201d, every week from 21 December 2026 at 09:00, 12 times at most. It runs only while Docket is running; a time missed then is reported once, late. Say \u201cschedule it\u201d or \u201cdiscard\u201d.",
+   "then": [
+    "All right, I haven't changed what I remember."
+   ],
+   "s": 0.73,
+   "generations": 1,
+   "failed": [
+    "proposal lacks photos",
+    "proposal lacks week"
+   ],
+   "passed": false
+  },
+  {
+   "id": "p3",
+   "said": "can you let me know whenever something changes on the Delta project?",
+   "goal": "remind",
+   "status": "needs_clarification",
+   "answer": "Save this to memory? \u201cNotify me whenever something changes on the Delta project\u201d Kind: semantic. Source: you told me. Say \u201csave it\u201d or \u201cdiscard\u201d.",
+   "then": [
+    "All right, I haven't changed what I remember."
+   ],
+   "s": 1.29,
+   "generations": 1,
+   "failed": [
+    "proposal lacks Delta"
+   ],
+   "passed": false
+  },
+  {
+   "id": "p4",
+   "said": "make sure I don't miss the Harrier submission",
+   "goal": "remind",
+   "status": "needs_clarification",
+   "answer": "Remind you \u201cHarrier submission deadline: 9 March\u201d, on 8 March 2027 at 09:00. It runs only while Docket is running; a time missed then is reported once, late. Say \u201cschedule it\u201d or \u201cdiscard\u201d.",
+   "then": [
+    "All right, I haven't changed what I remember."
+   ],
+   "s": 1.18,
+   "generations": 1,
+   "failed": [
+    "proposal lacks Harrier"
+   ],
+   "passed": false
+  },
+  {
+   "id": "p5",
+   "said": "what have you got lined up for me?",
+   "goal": "describe_pending",
+   "status": "answered",
+   "answer": "Nothing is waiting for your approval. I haven't proposed any change in this conversation.",
+   "then": [],
+   "s": 0.94,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  }
+ ]
+}

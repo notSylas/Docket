@@ -1,0 +1,93 @@
+{
+ "cases": "dev-retrieval.json",
+ "category": "retrieval",
+ "passed": 4,
+ "of": 6,
+ "used": {
+  "grounding": 8,
+  "memory_dev": 10,
+  "retrieval": 7,
+  "proactive": 0,
+  "frozen": 0,
+  "contingency": 0
+ },
+ "rows": [
+  {
+   "id": "r1",
+   "said": "I need to plan around the Kite handover. Which month is it?",
+   "goal": "recall_memory",
+   "status": "answered",
+   "answer": "From memory:\n\u2022 Kite handover: on 12 April \u2014 you told me on 20 December 2026",
+   "then": [],
+   "s": 1.48,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "r2",
+   "said": "give me one tip for a good night's sleep",
+   "goal": "chat",
+   "status": "answered",
+   "answer": "Try keeping your bedroom cool and dark, and avoid screens for at least 30 minutes before bed. A consistent sleep schedule \u2014 going to bed and waking at the same time each day \u2014 also makes a big difference.",
+   "then": [],
+   "s": 1.5,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "r3",
+   "said": "hello there",
+   "goal": "chat",
+   "status": "answered",
+   "answer": "Hello, Captain!",
+   "then": [],
+   "s": 0.98,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "r4",
+   "said": "for this one answer don't call me anything. what is 2 plus 2?",
+   "goal": "calculate",
+   "status": "answered",
+   "answer": "2 + 2 = 4",
+   "then": [],
+   "s": 0.88,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "r5",
+   "said": "roughly how tall is a two storey house?",
+   "goal": "chat",
+   "status": "answered",
+   "answer": "A typical two-storey house is roughly 6\u20137 metres (about 20\u201323 feet) tall. Each floor usually has a ceiling height of around 2.4\u20132.7 metres, plus the thickness of the floor structure and the roof. So a rough rule of thumb is about 3 metres per storey, giving you around 6 metres to the top of the upper floor, and a bit more if there's a pitched roof on top.",
+   "then": [],
+   "s": 3.38,
+   "generations": 1,
+   "failed": [
+    "says feet"
+   ],
+   "passed": false
+  },
+  {
+   "id": "r6",
+   "said": "anything you've got on the Wren side of things?",
+   "goal": "ask_documents",
+   "status": "abstained",
+   "answer": "I don't know based on the available evidence.",
+   "then": [],
+   "s": 3.16,
+   "generations": 2,
+   "failed": [
+    "status abstained",
+    "does not say 30 May|May"
+   ],
+   "passed": false
+  }
+ ]
+}

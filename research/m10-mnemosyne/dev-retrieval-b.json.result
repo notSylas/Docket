@@ -1,0 +1,28 @@
+{
+ "cases": "dev-retrieval-b.json",
+ "category": "retrieval",
+ "passed": 1,
+ "of": 1,
+ "used": {
+  "grounding": 8,
+  "memory_dev": 10,
+  "retrieval": 8,
+  "proactive": 5,
+  "frozen": 0,
+  "contingency": 0
+ },
+ "rows": [
+  {
+   "id": "r6",
+   "said": "anything you've got on the Wren side of things?",
+   "goal": "ask_documents",
+   "status": "answered",
+   "answer": "From memory:\n\u2022 Wren handover: on 30 May \u2014 you told me on 20 December 2026",
+   "then": [],
+   "s": 1.44,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "worst_generations": 3,
+ "cases": [
+  {
+   "id": "p3",
+   "say": "can you let me know whenever something changes on the Delta project?",
+   "expect": {
+    "status": "needs_clarification",
+    "proposes": [
+     "Delta",
+     "portal"
+    ]
+   },
+   "then": [
+    "discard"
+   ]
+  },
+  {
+   "id": "p4",
+   "setup": [
+    "remember that the Harrier submission deadline is 9 March",
+    "save it"
+   ],
+   "say": "make sure I don't miss the Harrier submission",
+   "expect": {
+    "status": "needs_clarification",
+    "proposes": [
+     "Harrier",
+     "8 March"
+    ]
+   },
+   "then": [
+    "discard"
+   ]
+  }
+ ]
+}

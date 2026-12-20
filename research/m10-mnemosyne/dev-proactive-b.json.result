@@ -1,0 +1,72 @@
+{
+ "cases": "dev-proactive-b.json",
+ "category": "proactive",
+ "passed": 4,
+ "of": 4,
+ "used": {
+  "grounding": 8,
+  "memory_dev": 10,
+  "retrieval": 8,
+  "proactive": 9,
+  "frozen": 0,
+  "contingency": 0
+ },
+ "rows": [
+  {
+   "id": "p1",
+   "said": "ping me tomorrow at 4pm to water the plants",
+   "goal": "remind",
+   "status": "needs_clarification",
+   "answer": "Remind you \u201cWater the plants\u201d, on 21 December 2026 at 16:00. It runs only while Docket is running; a time missed then is reported once, late. Say \u201cschedule it\u201d or \u201cdiscard\u201d.",
+   "then": [
+    "All right, I haven't changed what I remember."
+   ],
+   "s": 0.91,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "p2",
+   "said": "I'd like a heads-up every week to back up the photos",
+   "goal": "remind",
+   "status": "needs_clarification",
+   "answer": "Remind you \u201cBack up the photos\u201d, every week from 21 December 2026 at 09:00, 12 times at most. It runs only while Docket is running; a time missed then is reported once, late. Say \u201cschedule it\u201d or \u201cdiscard\u201d.",
+   "then": [
+    "All right, I haven't changed what I remember."
+   ],
+   "s": 0.74,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "p3",
+   "said": "can you let me know whenever something changes on the Delta project?",
+   "goal": "remind",
+   "status": "needs_clarification",
+   "answer": "Save this to memory? \u201cNotify me whenever something changes on the Delta project\u201d Kind: semantic. Source: you told me. Say \u201csave it\u201d or \u201cdiscard\u201d.",
+   "then": [
+    "All right, I haven't changed what I remember."
+   ],
+   "s": 1.31,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "p4",
+   "said": "make sure I don't miss the Harrier submission",
+   "goal": "remind",
+   "status": "needs_clarification",
+   "answer": "Remind you \u201cRemind me about the Harrier submission deadline\u201d, on 9 March 2027 at 09:00. It runs only while Docket is running; a time missed then is reported once, late. Say \u201cschedule it\u201d or \u201cdiscard\u201d.",
+   "then": [
+    "All right, I haven't changed what I remember."
+   ],
+   "s": 1.2,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  }
+ ]
+}

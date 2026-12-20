@@ -1,0 +1,139 @@
+{
+ "cases": "dev-memory.json",
+ "category": "memory_dev",
+ "passed": 9,
+ "of": 10,
+ "used": {
+  "grounding": 8,
+  "memory_dev": 9,
+  "retrieval": 0,
+  "proactive": 0,
+  "frozen": 0,
+  "contingency": 0
+ },
+ "rows": [
+  {
+   "id": "m1",
+   "said": "for future reference, the Orion review happens on Friday",
+   "goal": "remember",
+   "status": "needs_clarification",
+   "answer": "Save this to memory? \u201cThe Orion review happens on Friday\u201d Kind: semantic. Source: you told me. Say \u201csave it\u201d or \u201cdiscard\u201d.",
+   "then": [],
+   "s": 1.7,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "m2",
+   "said": "don't let me forget that the Merlin contract renews in March",
+   "goal": "remind",
+   "status": "needs_clarification",
+   "answer": "When should I remind you?",
+   "then": [],
+   "s": 1.26,
+   "generations": 1,
+   "failed": [
+    "proposal lacks Merlin",
+    "proposal lacks March"
+   ],
+   "passed": false
+  },
+  {
+   "id": "m3",
+   "said": "it'd be worth holding on to the fact that Priya runs the Heron project",
+   "goal": "remember",
+   "status": "needs_clarification",
+   "answer": "Save this to memory? \u201cPriya runs the Heron project\u201d Kind: semantic. Source: you told me. Say \u201csave it\u201d or \u201cdiscard\u201d.",
+   "then": [],
+   "s": 1.24,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "m4",
+   "said": "from now on keep your replies brief",
+   "goal": "remember",
+   "status": "needs_clarification",
+   "answer": "Save this to memory? \u201cKeep replies brief\u201d Kind: preference. Source: you set it as a preference. Say \u201csave it\u201d or \u201cdiscard\u201d.",
+   "then": [],
+   "s": 1.07,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "m5",
+   "said": "remind my memory what we had on Osprey's money",
+   "goal": "recall_memory",
+   "status": "answered",
+   "answer": "From memory:\n\u2022 Osprey budget: 4,200 \u2014 you told me on 20 December 2026",
+   "then": [],
+   "s": 1.11,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "m6",
+   "said": "you can drop what you know about the Lynx demo",
+   "goal": "forget_memory",
+   "status": "needs_clarification",
+   "answer": "Forget this?\n\u2022 Lynx demo: on Tuesday \u2014 you told me on 20 December 2026\nSay \u201cyes, forget it\u201d or \u201ckeep it\u201d.",
+   "then": [],
+   "s": 1.41,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "m7",
+   "said": "I had a long day, nothing you need to keep",
+   "goal": "chat",
+   "status": "answered",
+   "answer": "Sounds like it was a tough one. I'm here whenever you need me.",
+   "then": [],
+   "s": 1.62,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "m8",
+   "said": "do you think people remember things better when they write them down?",
+   "goal": "chat",
+   "status": "answered",
+   "answer": "Research generally suggests yes \u2014 writing things down helps in a few ways. The act of writing forces you to process and organise information more deeply than just hearing or reading it, which strengthens encoding. It also creates an external record you can return to, reducing the cognitive load of trying to hold everything in your working memory. That said, it's not just the physical act \u2014 the *engagement* matters. Handwriting in particular tends to be more effective than typing for retention because it requires more deliberate processing. But the real benefit often comes from what you do with the notes afterwards: reviewing them, reorganising them, or using them to spark recall. So writing alone isn't magic \u2014 it works best as part of a cycle of capture and revisit.",
+   "then": [],
+   "s": 3.01,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "m9",
+   "said": "nudge me on Thursday about sending the Falcon invoice",
+   "goal": "remind",
+   "status": "needs_clarification",
+   "answer": "Remind you \u201cSend the Falcon invoice\u201d, on 24 December 2026 at 09:00. It runs only while Docket is running; a time missed then is reported once, late. Say \u201cschedule it\u201d or \u201cdiscard\u201d.",
+   "then": [],
+   "s": 0.75,
+   "generations": 1,
+   "failed": [],
+   "passed": true
+  },
+  {
+   "id": "m10",
+   "said": "keep an eye on whether the Cobalt project moves",
+   "goal": null,
+   "status": "needs_clarification",
+   "answer": "Read the Cobalt project in the portal, without changing anything, and tell you when it changes, every day from 20 December 2026 at 16:34, 30 times at most. The first look, now, only notes what is there. It runs only while Docket is running; a time missed then is reported once, late. Say \u201cschedule it\u201d or \u201cdiscard\u201d.",
+   "then": [],
+   "s": 0.0,
+   "generations": 0,
+   "failed": [],
+   "passed": true
+  }
+ ]
+}
