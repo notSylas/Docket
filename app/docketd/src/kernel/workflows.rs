@@ -36,6 +36,8 @@ pub fn template(name: &str, params: &BTreeMap<String, String>) -> Option<(String
         "discrepancy_check" => (format!("Discrepancy check: {}", alias::plain(item?)), vec![("resolve", "Find the project"), ("files", "Read the workspace reports"),
             ("documents", "Read your documents"), ("mail", "Read the mail about it"), ("portal", "Read the portal page"), ("compare", "Compare what they say"),
             ("propose", "Prepare the report file"), ("verify", "Check the written file")]),
+        "screen_check" => (format!("Screen comparison: {}", alias::plain(item?)), vec![("screen", "Read the open application"), ("files", "Read the matching workspace file"),
+            ("compare", "Compare what they say"), ("propose", "Prepare the summary file"), ("verify", "Check the written file")]),
         "email_followup" => (format!("Email follow-up: {}", item.unwrap_or("what needs attention")), vec![("threads", "Find the email"), ("requests", "List what is being asked"),
             ("documents", "Check your documents"), ("draft", "Draft the reply"), ("propose", "Prepare it for approval"), ("verify", "Check the mailbox")]),
         "workspace_report" => (format!("Workspace report: {}", alias::plain(item?)), vec![("files", "Find and read the files"), ("compare", "Compare what they say"),
@@ -194,6 +196,7 @@ fn place(s: &Source) -> String {
     match s.kind.as_str() {
         "email" => format!("email \u{201c}{}\u{201d} ({})", s.name, s.written.get(..10).unwrap_or(&s.written)),
         "portal" => format!("portal page {}", s.name),
+        "screen" => format!("application on screen ({})", s.name),
         "document" => format!("document {}", s.name),
         _ => format!("file {}", s.name),
     }
@@ -258,7 +261,7 @@ fn file_about(path: &str, name: &str, others: &[String]) -> bool {
 }
 
 fn sources_of(task: &Task) -> Vec<Source> {
-    ["files", "documents", "mail", "portal"].iter().filter_map(|k| task.outputs.get(*k)).filter_map(|v| serde_json::from_value::<Vec<Source>>(v["sources"].clone()).ok()).flatten().collect()
+    ["screen", "files", "documents", "mail", "portal"].iter().filter_map(|k| task.outputs.get(*k)).filter_map(|v| serde_json::from_value::<Vec<Source>>(v["sources"].clone()).ok()).flatten().collect()
 }
 
 fn choice(id: &str, label: &str, also: &str) -> Choice {
@@ -353,6 +356,9 @@ impl Run<'_> {
         found.dedup();
         found.truncate(5);
         if found.is_empty() {
+            if task.template == "screen_check" {
+                return Next::Fail(format!("No workspace file is about {name}, the project on screen, so I haven't compared it with anything else."));
+            }
             return if task.template == "workspace_report" { Next::Fail(format!("No workspace file mentions {name}.")) } else { done(format!("No workspace file is about {name}."), json!({"sources": [], "aliases": aliases})) };
         }
         let mut sources = vec![];
@@ -445,6 +451,28 @@ impl Run<'_> {
         done(format!("Read the thread{}: {}.", if threads.len() == 1 { "" } else { "s" }, subjects.join(", ")), json!({"sources": sources}))
     }
 
+    /// The application as it stands now. Its structured fields are what is compared; drawn values are not read here.
+    async fn step_screen(&mut self, turn: &mut Turn) -> Next {
+        let Some(web) = self.k.web.clone() else { return Next::Fail("No application is open.".into()) };
+        if !web.is_open().await {
+            return Next::Fail("No application is open, so there is nothing on screen to compare.".into());
+        }
+        let cancel = self.active.model.clone();
+        let seen = match web.observed("observe", json!({}), &cancel).await {
+            Ok(o) => o,
+            Err(e) => return Next::Fail(format!("I couldn't read the application: {}.", e.say())),
+        };
+        if seen.fields.is_empty() {
+            return Next::Fail("The page on screen shows no labelled values I can compare.".into());
+        }
+        if !self.read_step(turn, "browser.observe", "screen") {
+            return Next::Fail("Stopped.".into());
+        }
+        let name = seen.headings.first().cloned().unwrap_or_else(|| seen.title.clone());
+        let text = seen.fields.iter().map(|(l, v)| format!("{l}: {v}")).collect::<Vec<_>>().join("\n");
+        done(format!("On screen: {name}."), json!({"sources": [Source { kind: "screen".into(), name, written: String::new(), thread: String::new(), text }]}))
+    }
+
     async fn step_portal(&mut self, turn: &mut Turn, task: &Task) -> Next {
         let Some(slug) = task.outputs.get("resolve").and_then(|v| v["slug"].as_str()) else { return Next::Skip("There is no portal page for it.".into()) };
         let cancel = self.active.model.clone();
@@ -480,6 +508,7 @@ impl Run<'_> {
             }
         }
         let title = if task.template == "workspace_report" { format!("Workspace report: {}", Self::project_name(task)) } else { format!("{}: discrepancy check", Self::project_name(task)) };
+        let unmatched = if task.template == "screen_check" { one_sided(&sources, &facts) } else { String::new() };
         let missing: Vec<&str> = if task.template == "discrepancy_check" {
             [("file", "a workspace file"), ("document", "your documents"), ("email", "mail"), ("portal", "the portal")].iter()
                 .filter(|(kind, _)| !sources.iter().any(|s| s.kind == *kind)).map(|(_, say)| *say).collect()
@@ -487,6 +516,7 @@ impl Run<'_> {
             vec![]
         };
         let (text, summary) = report(&title, &sources, &facts, &missing, &alias::usable(&Self::known_as(task).0));
+        let (text, summary) = (format!("{text}{unmatched}"), format!("{summary}{unmatched}"));
         self.k.work.update(&task.id, |t| { t.outputs.insert("result".into(), json!(text)); });
         done(format!("{summary}{note}"), json!({"report": text, "summary": summary, "facts": facts}))
     }
@@ -696,6 +726,7 @@ impl Run<'_> {
 pub async fn step(run: &mut Run<'_>, turn: &mut Turn, context: &Context, task: &Task, name: &str) -> Next {
     match (task.template.as_str(), name) {
         (_, "resolve") => run.step_resolve(turn, task).await,
+        (_, "screen") => run.step_screen(turn).await,
         (_, "files") => run.step_files(turn, task),
         (_, "documents") => run.step_documents(turn, context, task).await,
         (_, "portal") => run.step_portal(turn, task).await,
@@ -760,4 +791,23 @@ mod tests {
         assert!(file_about("reports/Atlas-Annex-notes.md", "Atlas Annex", &others));
         assert_eq!(today().len(), 10);
     }
+}
+
+/// Values only one side states: missing is not the same as different, and is said separately.
+fn one_sided(sources: &[Source], facts: &[Fact]) -> String {
+    let side = |screen: bool| -> Vec<&str> {
+        ABOUT.iter().filter(|(about, _)| {
+            let by = |want: bool| facts.iter().any(|f| f.about == *about && (sources[f.source].kind == "screen") == want);
+            by(screen) && !by(!screen)
+        }).map(|(_, label)| *label).collect()
+    };
+    let mut out = String::new();
+    let (screen, file) = (side(true), side(false));
+    if !screen.is_empty() {
+        out.push_str(&format!("\nOnly the screen states: {}.", screen.join(", ")));
+    }
+    if !file.is_empty() {
+        out.push_str(&format!("\nOnly the file states: {}.", file.join(", ")));
+    }
+    out
 }

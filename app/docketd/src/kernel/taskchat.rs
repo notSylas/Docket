@@ -122,6 +122,7 @@ fn meant<'a>(said: &str, tasks: &'a [Task]) -> Vec<&'a Task> {
         "discrepancy_check" => ["analysis", "comparison", "discrepancy", "check"].iter().any(|k| w.contains(k)),
         "email_followup" => ["email", "follow", "reply", "mail"].iter().any(|k| w.contains(k)),
         "workspace_report" => w.contains(&"report") || w.contains(&"summary"),
+        "screen_check" => ["comparison", "compare", "visual", "screen"].iter().any(|k| w.contains(k)),
         _ => w.contains(&"update"),
     };
     let score = |x: &Task| {

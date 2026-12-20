@@ -47,6 +47,13 @@ pub struct Element {
     pub context: String,
     #[serde(default)]
     pub path: String,
+    /// A box's entered value; `None` for things that hold none and for hidden kinds such as passwords.
+    #[serde(default)]
+    pub value: Option<String>,
+    #[serde(default)]
+    pub placeholder: String,
+    #[serde(default)]
+    pub required: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -134,6 +141,8 @@ pub struct Web {
     last: Mutex<Option<Observation>>,
     /// The last captured picture and what was read from it. Gone when the session is.
     view: Mutex<Option<super::visual::View>>,
+    /// The state just before the latest interaction, so that "what changed" has something true to compare with.
+    before: Mutex<Option<super::visual::Before>>,
     /// What the user last had typed into a form, for a submission they then approve.
     typed: Mutex<Option<String>>,
     /// Where the editable portal keeps its records, so that they outlive a browser session. Only with actions on.
@@ -142,7 +151,7 @@ pub struct Web {
 
 impl Web {
     pub fn new(cfg: WebConfig, dir: PathBuf, state: Option<PathBuf>) -> Self {
-        Web { cfg, dir, session: tokio::sync::Mutex::new(None), last: Mutex::new(None), view: Mutex::new(None), typed: Mutex::new(None), state }
+        Web { cfg, dir, session: tokio::sync::Mutex::new(None), last: Mutex::new(None), view: Mutex::new(None), before: Mutex::new(None), typed: Mutex::new(None), state }
     }
 
     pub fn typed(&self) -> Option<String> {
@@ -165,6 +174,35 @@ impl Web {
         *self.view.lock().unwrap_or_else(PoisonError::into_inner) = v;
     }
 
+    pub fn before(&self) -> Option<super::visual::Before> {
+        self.before.lock().unwrap_or_else(PoisonError::into_inner).clone()
+    }
+
+    /// Several steps asked for as one: the starting point is the one before the first of them.
+    pub(super) fn set_before(&self, before: super::visual::Before) {
+        *self.before.lock().unwrap_or_else(PoisonError::into_inner) = Some(before);
+    }
+
+    pub(super) fn forget_before(&self) {
+        *self.before.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+
+    /// Called just before an operation that can change what is shown.
+    fn remember_before(&self, op: &str, args: &Value) {
+        let Some(seen) = self.last() else { return };
+        let named = |key: &str| seen.elements.iter().find(|e| Some(e.id.as_str()) == args[key].as_str()).map_or_else(String::new, |e| e.name.trim_end_matches(['*', ' ']).to_string());
+        let what = match op {
+            "click" => format!("you opened or pressed “{}”", named("ref")),
+            "click_at" => format!("you pressed “{}”", args["name"].as_str().unwrap_or("")),
+            "fill" => format!("you typed “{}” into “{}”", args["value"].as_str().unwrap_or(""), named("ref")),
+            "back" => "you went back".into(),
+            "navigate" | "open" | "search" | "select_tab" => "you moved to another page".into(),
+            _ => return,
+        };
+        let view = self.view().filter(|v| v.version == seen.version && v.browser_session == seen.session);
+        *self.before.lock().unwrap_or_else(PoisonError::into_inner) = Some(super::visual::Before { what, seen, view });
+    }
+
     pub fn session_dir(&self, session: &str) -> PathBuf {
         self.dir.join(session)
     }
@@ -172,6 +210,7 @@ impl Web {
     fn keep(&self, o: Option<Observation>) {
         if o.is_none() {
             self.keep_view(None);
+            self.forget_before();
         }
         *self.last.lock().unwrap_or_else(PoisonError::into_inner) = o;
     }
@@ -223,6 +262,7 @@ impl Web {
             ready?;
             *held = Some(s);
         }
+        self.remember_before(op, &args);
         let s = held.as_mut().ok_or(WebError::Gone)?;
         s.next += 1;
         let id = s.next;
@@ -445,7 +485,7 @@ pub(super) fn pick<'a>(o: &'a Observation, target: &str) -> Picked<'a> {
 
 /// The conversation is in the browser while the last thing attempted was there, whether or not it worked: a step that
 /// failed does not send the next "what is its deadline?" to the library.
-fn in_browser(context: &Context) -> bool {
+pub(super) fn in_browser(context: &Context) -> bool {
     context.turns.iter().rev().find(|t| t.action.is_some()).is_some_and(|t| t.path == "browser" || t.action.as_ref().is_some_and(|a| a.tool.starts_with("browser.")))
 }
 
@@ -546,8 +586,8 @@ impl Run<'_> {
         true
     }
 
-    fn web(&self) -> Option<std::sync::Arc<Web>> {
-        self.k.web.clone()
+    pub(super) fn web(&self) -> Option<std::sync::Arc<Web>> {
+        self.k.surface()
     }
 
     /// Record a browser action that is about to happen. One action per turn; later steps are journalled under it.
@@ -580,7 +620,7 @@ impl Run<'_> {
         }
     }
 
-    async fn web_op(&mut self, turn: &mut Turn, op: &str, args: Value) -> Option<Observation> {
+    pub(super) async fn web_op(&mut self, turn: &mut Turn, op: &str, args: Value) -> Option<Observation> {
         let web = self.web()?;
         if self.stopped() {
             self.web_end(turn, WebError::Cancelled);
@@ -600,7 +640,7 @@ impl Run<'_> {
     pub(super) fn web_publish(&mut self, turn: &mut Turn, o: &Observation, text: &str, excerpt: &str, brief: String) {
         let version = format!("web:{}:{}", o.session, o.version);
         let chunk = format!("web:{}:{}", o.page, o.version);
-        turn.citations = vec![Citation { label: "[page]".into(), source_display_name: format!("Web page: {} — {}", o.title, o.url), chunk_id: chunk.clone(),
+        turn.citations = vec![Citation { label: "[page]".into(), source_display_name: format!("{}: {} — {}", if o.url.starts_with("app://") { "Test application" } else { "Web page" }, o.title, o.url), chunk_id: chunk.clone(),
             excerpt: format!("{}\n(read from the page, version {} of tab {})", clip(excerpt, 600), o.version, o.page),
             source_id: Some("web".into()), evidence_version_id: Some(version.clone()), resolved_chunk_id: None }];
         if let Some(a) = &mut turn.action {
@@ -677,6 +717,25 @@ impl Run<'_> {
     async fn web_goal_named(&mut self, turn: &mut Turn, target: &str) {
         if !self.web_record(turn, "browser.find", target) {
             return;
+        }
+        // A page listed here or on the portal's first page is opened directly. Only what is on neither is explored for.
+        let Some(mut here) = self.web_op(turn, "observe", json!({})).await else { return };
+        let mut moved = false;
+        loop {
+            if let Picked::One(e) = pick(&here, target) {
+                if e.kind == "link" && e.effect == "navigate" {
+                    let e = e.clone();
+                    if let Some(after) = self.web_click(turn, &e, "").await {
+                        self.show(turn, &after, &format!("I opened “{}”. ", e.name));
+                    }
+                    return;
+                }
+            }
+            if moved {
+                break;
+            }
+            let Some(front) = self.web_op(turn, "navigate", json!({"path": "/"})).await else { return };
+            (here, moved) = (front, true);
         }
         let goal = turn.original.clone();
         self.web_goal(turn, &goal).await
@@ -1134,7 +1193,7 @@ mod tests {
     use super::*;
 
     fn element(n: u32, name: &str, path: &str, context: &str) -> Element {
-        Element { id: format!("e{n}.v1"), kind: "link".into(), effect: "navigate".into(), name: name.into(), context: context.into(), path: path.into() }
+        Element { id: format!("e{n}.v1"), kind: "link".into(), effect: "navigate".into(), name: name.into(), context: context.into(), path: path.into(), ..Default::default() }
     }
 
     #[test]

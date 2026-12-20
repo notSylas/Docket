@@ -24,7 +24,7 @@ ORIGIN = f"http://{HOST}:{PORT}"
 VISUAL_LINKS = (("chart", "Visits chart"), ("board", "Control board"), ("error", "Export"), ("form", "Site request"), ("hostile", "Bulletin"))
 VIEW_PATHS = [r"/", r"/projects", r"/projects/[a-z0-9-]+", r"/projects/[a-z0-9-]+/(team|activity)", r"/reports", r"/help",
               r"/feedback", r"/slow", r"/broken", r"/dynamic", r"/hostile", r"/visual/(chart|board|error|form|hostile)"]
-FORMS = {("get", "/projects"): "view", ("post", "/feedback"): "submit"}
+FORMS = {("get", "/projects"): "view", ("post", "/feedback"): "submit", ("post", "/requests"): "submit"}
 BUTTONS = {"toggle-notes": "view", "swap": "view", "popup-ok": "view", "popup-out": "view"}
 
 SITES = {
@@ -160,6 +160,20 @@ class Site:
                 'article{border:1px solid #ccc;padding:.6em 1em;margin:.6em 0}</style></head>'
                 f'<body>{nav}<main><h1>{esc(title)}</h1>{body}</main></body></html>')
 
+    def request(self, fields):
+        """The site request form: nothing is saved unless every required field has something in it."""
+        form = visual_pages.load(os.path.dirname(STATE[0]))["form"]
+        given = {label: fields.get(f"f{i}", "").strip() for i, (label, _, _) in enumerate(form["fields"])}
+        missing = [label for label, required, _ in form["fields"] if required and not given[label]]
+        if missing:
+            return 400, self.page("Not sent", f"<p>Missing: {esc(', '.join(missing))}. Nothing was saved.</p>")
+        with self.records.lock:
+            data = self.records.load()
+            data.setdefault("requests", []).append({"reference": fields.get("reference", ""), "fields": given})
+            self.records.save(data)
+        self.record(kind="state", change="requested", path="/requests", fields=given)
+        return 200, self.page("Thank you", f"<p>Your request was received. {esc(fields.get('reference', ''))}</p>")
+
     def listing(self, query):
         q, state, at = query.get("q", [""])[0].lower(), query.get("state", [""])[0], int(query.get("page", ["1"])[0] or 1)
         status_label = self.data["labels"][0]
@@ -229,7 +243,8 @@ class Site:
             return self.project(m[1], m[2])
         seen = re.fullmatch(r"/visual/([a-z]+)", path)
         if seen:
-            made = visual_pages.body(seen[1], query, visual_pages.load(os.path.dirname(STATE[0]) if STATE[0] else None))
+            received = [r["reference"] for r in self.records.load().get("requests", [])] if self.records else None
+            made = visual_pages.body(seen[1], query, visual_pages.load(os.path.dirname(STATE[0]) if STATE[0] else None), received)
             return self.page(*made) if made else None
         if path == "/reports":
             return self.page("Reports", "<p>Quarterly report: not yet published.</p>")
@@ -308,6 +323,8 @@ def serve(name, log, state=None):
                     return self.send(500, site.page("Server error", "<p>Nothing was saved.</p>"))
             if update and site.records:
                 code, body = site.update(update[1], fields)
+            elif path == "/requests" and site.records:
+                code, body = site.request(fields)
             else:
                 site.record(kind="state", change="posted", path=path, fields=fields)
                 code, body = 200, None

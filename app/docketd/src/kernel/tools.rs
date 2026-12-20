@@ -55,7 +55,7 @@ macro_rules! local_tool {
     };
 }
 
-pub const REGISTRY: [ToolSpec; 35] = [
+pub const REGISTRY: [ToolSpec; 36] = [
     local_tool!("workspace.list", &[("folder", false)], "{entries: [Entry]}", "read from the file system now"),
     local_tool!("workspace.search", &[("query", true)], "{matches: [string]}", "names and lines quoted as stored"),
     local_tool!("workspace.stat", &[("path", true)], "{size, modified, version}", "read from the opened file"),
@@ -73,6 +73,7 @@ pub const REGISTRY: [ToolSpec; 35] = [
     write_tool!("mail.send", ExternalIrreversible, "message.send", &[("to", false)], "the sent list is read back"),
     write_tool!("portal.update", ExternalReversible, "project.update", &[("field", true), ("value", true), ("project", false)], "the project page is read again"),
     write_tool!("portal.submit_form", ExternalIrreversible, "form.submit", &[], "the confirmation names the reference"),
+    write_tool!("portal.submit_request", ExternalIrreversible, "form.submit", &[], "the form page lists the reference"),
     ToolSpec {
         id: "documents.ask", version: 1, effect: Effect::Read, permission: "library.read",
         input: &[("question", true), ("document", false)],

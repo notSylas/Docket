@@ -19,7 +19,7 @@ Answer with one JSON object: gist, goal, item, property, replaces, text, value. 
 Goals that change something (each only prepares it for approval):
 - update_project: the user wants a project record to become different. property: status (finished, on hold, at risk), lead (who leads, runs or coordinates it) or sign_off. value: the new value. An indirect wish counts, such as \u{201c}Sam runs it from now on\u{201d} or \u{201c}we can tick it off\u{201d}.
 - send_reply: send the reply that was drafted (or one dictated now, then put it in text). Asking for a person to be told or let know something is send_reply; it is only prepared, never sent without approval. save_draft: keep the drafted reply as a draft.
-- submit_form: submit the portal's feedback form.
+- submit_form: submit the form that is open in the portal.
 Goals that change nothing:
 - draft_reply: write or rewrite a reply to an email. text: the message itself, as the user would send it (\u{201c}tell them I am late\u{201d} becomes \u{201c}I am running late.\u{201d}).
 - describe_pending: what Docket is still doing or has waiting for the user (unfinished tasks, how far they are, approvals), or what a waiting change would do.
@@ -94,7 +94,7 @@ fn distinctive(name: &str) -> Vec<String> {
     name.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| w.len() > 3 && !COMMON.contains(w)).map(String::from).collect()
 }
 
-const VIEW_PROMPT: &str = "\n- look_at_view: a question about what the open application looks like or shows on screen (a chart, a picture, an error box, a form's missing fields, where a control is, what changed on screen).";
+const VIEW_PROMPT: &str = "\n- look_at_view: a question about what the open application looks like or shows on screen (a chart, a picture, an error box, a form's missing fields, where a control is, what changed on screen). A question about something the open application displays is look_at_view even if a document could also answer it, unless the user names documents, files or mail.";
 
 /// One flat object. The keys sort into the order they are generated in, so the plain statement of intent comes first.
 pub fn schema(mail: bool, web: bool, actions: bool, workspace: bool, vision: bool) -> Value {
@@ -281,6 +281,20 @@ impl Run<'_> {
         }
         let Some(raw) = self.model(messages, Some(schema(mail, web, writes, files, vision)), MAX_TOKENS, turn).await else { return };
         let mut r = parse(&raw);
+        // A question asked while the isolated application is in front is about it, not a portal lookup that would also
+        // put the browser in front of it, unless the person names the portal, the browser or one of their documents.
+        if matches!(r.goal.as_str(), "read_project" | "open_page" | "submit_form") && self.k.desk_front.load(std::sync::atomic::Ordering::SeqCst)
+            && execute::is_question(&turn.original) && !says_document(&turn.original)
+            && !["portal", "browser", "website"].iter().any(|w| turn.original.to_lowercase().contains(w))
+        {
+            r.goal = "look_at_view".into();
+        }
+        // While an application is being looked at, a question that is about the screen stays with the screen.
+        if vision && matches!(r.goal.as_str(), "ask_documents" | "observe_documents" | "chat" | "calculate") && super::web::in_browser(context) && execute::is_question(&turn.original)
+            && self.named_in(&turn.original).await.is_none() && self.screen_question(turn).await
+        {
+            return;
+        }
         // Answering "which one?" about a send does not turn it into a draft.
         if r.goal == "draft_reply" && !turn.original.to_lowercase().contains("draft")
             && context.pending().and_then(|p| p.proposal.as_ref()).is_some_and(|v| v["goal"] == "send_reply")
@@ -644,6 +658,10 @@ impl Run<'_> {
             _ => None,
         };
         turn.path = "browser".into();
+        // Asking for something only the browser does brings the browser to the front again.
+        if matches!(goal, "open_browser" | "close_browser" | "read_project" | "open_page" | "switch_tab") {
+            self.k.desk_front.store(false, std::sync::atomic::Ordering::SeqCst);
+        }
         if let Some(tool) = simple {
             return self.web_tool(req, turn, context, tool, &BTreeMap::new()).await;
         }

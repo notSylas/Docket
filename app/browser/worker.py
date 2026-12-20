@@ -37,6 +37,9 @@ COLLECT = """() => {
  const info=els.map(e=>{const f=e.form,tag=e.tagName.toLowerCase();
    const submits=f&&((tag==='button'&&e.type!=='button')||(tag==='input'&&(e.type==='submit'||e.type==='image')));
    return {tag,type:e.type||'',id:e.id||'',name:name(e),context:context(e),
+     // What is in a box, what it merely suggests, and whether it must be filled are three different things.
+     entered:(tag==='input'||tag==='textarea'||tag==='select')&&!['password','file','submit','button'].includes(e.type)?clip(e.value,200):null,
+     placeholder:clip(e.getAttribute('placeholder'),80),required:!!e.required,
      href:tag==='a'?e.href:'',download:tag==='a'&&e.hasAttribute('download'),target:e.getAttribute('target')||'',
      form:submits?[(f.getAttribute('method')||'get').toLowerCase(),new URL(f.getAttribute('action')||location.href,location.href).pathname]:null}});
  const fields=[];
@@ -212,6 +215,8 @@ class Adapter:
             self.refs[ref] = (handle, self.signature(info), kind, effect)
             elements.append({"ref": ref, "kind": kind, "effect": effect, "name": info["name"][:NAME], "context": info["context"],
                              "path": urlsplit(info["href"]).path if info["href"] and allowed(info["href"]) else ""})
+            if kind in ("textbox", "combobox"):
+                elements[-1].update(value=info["entered"], placeholder=info["placeholder"], required=info["required"])
         text = re.sub(r"\n{2,}", "\n", data["text"]).strip()
         if self.args.shots:
             await page.screenshot(path=os.path.join(self.args.session, f"page-{self.version:03d}.png"))

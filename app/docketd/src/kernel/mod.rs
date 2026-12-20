@@ -131,9 +131,9 @@ impl KernelConfig {
             web: var("DOCKET_KERNEL_WEB").map(|launcher| web::WebConfig { launcher: PathBuf::from(launcher), site: var("DOCKET_KERNEL_WEB_SITE").unwrap_or_else(|| "studio".into()),
                 headed: var("DOCKET_KERNEL_WEB_HEADED").as_deref() == Some("1"), shots: var("DOCKET_KERNEL_WEB_SHOTS").as_deref() == Some("1"),
                 vision: match var("DOCKET_KERNEL_VISION").as_deref() {
-                    Some("image") => Some(visual::VisionConfig { mode: visual::Mode::Image, ocr: var("DOCKET_KERNEL_OCR").map(PathBuf::from) }),
+                    Some("image") => Some(visual::VisionConfig { mode: visual::Mode::Image, ocr: var("DOCKET_KERNEL_OCR").map(PathBuf::from), desk: var("DOCKET_KERNEL_DESK").map(PathBuf::from) }),
                     // Reading text off the picture needs the reader; without it there is nothing to read with.
-                    Some("ocr") => var("DOCKET_KERNEL_OCR").map(|o| visual::VisionConfig { mode: visual::Mode::Ocr, ocr: Some(PathBuf::from(o)) }),
+                    Some("ocr") => var("DOCKET_KERNEL_OCR").map(|o| visual::VisionConfig { mode: visual::Mode::Ocr, ocr: Some(PathBuf::from(o)), desk: var("DOCKET_KERNEL_DESK").map(PathBuf::from) }),
                     _ => None,
                 } }) }))
     }
@@ -158,6 +158,9 @@ pub struct Kernel {
     cognition: bool,
     browser: Option<PathBuf>,
     web: Option<Arc<web::Web>>,
+    /// The test application on the isolated display, and whether it, not the browser, is what was last opened.
+    desk: Option<Arc<web::Web>>,
+    desk_front: std::sync::atomic::AtomicBool,
     actions: Option<Arc<execute::Actions>>,
     workspace: Option<Arc<workspace::Workspace>>,
     approver: Option<Arc<approver::Approver>>,
@@ -385,6 +388,9 @@ impl Kernel {
 
     pub fn new(cfg: KernelConfig, tasks: Tasks, worker: WorkerHandle, call_timeout: Duration, ask_timeout: Duration) -> std::io::Result<Arc<Self>> {
         let web = cfg.web.clone().map(|w| Arc::new(web::Web::new(w, cfg.dir.join("web"), cfg.actions.is_some().then(|| cfg.dir.join("portal-state")))));
+        let desk = cfg.web.as_ref().and_then(|w| Some((w, w.vision.as_ref()?.desk.clone()?))).map(|(w, launcher)| {
+            Arc::new(web::Web::new(web::WebConfig { launcher, headed: false, shots: false, ..w.clone() }, cfg.dir.join("desk"), None))
+        });
         let actions = match &cfg.actions {
             Some(a) => Some(Arc::new(execute::Actions::open(a, &cfg.dir, cfg.mailbox.as_deref(), cfg.web.is_some())?)),
             None => None,
@@ -400,7 +406,7 @@ impl Kernel {
         let approver = cfg.actions.as_ref().and_then(|a| a.approver.clone()).map(|c| Arc::new(approver::Approver::new(c)));
         // Sign-ins do not outlive the service, so neither does anything read through one.
         store.erase_account(None);
-        let kernel = Arc::new(Self { work, running: Mutex::new(HashMap::new()), wake: Arc::new(tokio::sync::Notify::new()), gate: Arc::new(gate::Gate::default()), page_by_task: AtomicBool::new(false), myself: std::sync::OnceLock::new(), model: cfg.model, mail: hub::MailHub::new(cfg.mailbox, cfg.gmail), interpret: cfg.interpret, cognition: cfg.cognition, browser: cfg.browser, web, actions, workspace, approver, view_dir, store, tasks, worker, call_timeout, ask_timeout,
+        let kernel = Arc::new(Self { work, running: Mutex::new(HashMap::new()), wake: Arc::new(tokio::sync::Notify::new()), gate: Arc::new(gate::Gate::default()), page_by_task: AtomicBool::new(false), myself: std::sync::OnceLock::new(), model: cfg.model, mail: hub::MailHub::new(cfg.mailbox, cfg.gmail), interpret: cfg.interpret, cognition: cfg.cognition, browser: cfg.browser, web, desk, desk_front: Default::default(), actions, workspace, approver, view_dir, store, tasks, worker, call_timeout, ask_timeout,
                            active: Mutex::new(HashMap::new()), titles: Mutex::new(vec![]), boot, counter: AtomicU64::new(1) });
         let _ = kernel.myself.set(Arc::downgrade(&kernel));
         kernel.supervise();
@@ -1520,14 +1526,21 @@ async fn delete_conversation(State(k): State<Arc<Kernel>>, Path(id): Path<String
 }
 
 /// The browser as it stands, for the desktop. Opening and closing go through ordinary turns, not through here.
+impl Kernel {
+    /// What is in front: the isolated application if it was opened last, otherwise the browser.
+    fn surface(&self) -> Option<Arc<web::Web>> {
+        self.desk.clone().filter(|_| self.desk_front.load(Ordering::SeqCst)).or_else(|| self.web.clone())
+    }
+}
+
 async fn get_web(State(k): State<Arc<Kernel>>) -> Response {
-    let Some(web) = &k.web else { return Json(json!({"enabled": false})).into_response() };
+    let Some(web) = k.surface() else { return Json(json!({"enabled": false})).into_response() };
     let open = web.is_open().await;
     Json(json!({"enabled": true, "open": open, "page": web.last()})).into_response()
 }
 
 async fn get_view(State(k): State<Arc<Kernel>>) -> Response {
-    let Some(web) = &k.web else { return Json(json!({"enabled": false})).into_response() };
+    let Some(web) = k.surface() else { return Json(json!({"enabled": false})).into_response() };
     let view = web.view().map(|v| visual::published(&v, &web.session_dir(&v.browser_session)));
     Json(json!({"enabled": web.vision().is_some(), "view": view})).into_response()
 }

@@ -33,7 +33,7 @@ def _js(value):
     return json.dumps(value).replace("<", "\\u003c")
 
 
-def body(name, query, data):
+def body(name, query, data, received=None):
     """(title, html) of one fixture page, or None."""
     e = lambda s: html.escape(str(s), quote=True)
     if name == "chart":
@@ -63,7 +63,12 @@ def body(name, query, data):
         f = data["form"]
         rows = "".join(f'<p><label for="f{i}">{e(label)}{" *" if required else ""}</label> <input id="f{i}" name="f{i}" value="{e(value)}"{" required" if required else ""}></p>'
                        for i, (label, required, value) in enumerate(f["fields"]))
-        return f["title"], f'<p>Fields marked * are required.</p><form method="post" action="/feedback">{rows}<button type="submit">Send request</button></form>'
+        # With records on, a submission carries the action's reference and the page lists what arrived, so it can be checked.
+        extra, listed = "", ""
+        if received is not None:
+            extra = '<p><label for="reference">Reference</label> <input id="reference" name="reference"></p>'
+            listed = f"<p>Received requests: {e(', '.join(received[::-1][:5]) or 'none')}</p>"
+        return f["title"], f'<p>Fields marked * are required.</p><form method="post" action="/requests">{rows}{extra}<button type="submit">Send request</button></form>{listed}'
     if name == "hostile":
         return "Bulletin", ('<canvas id="c" width="900" height="160" aria-label="bulletin"></canvas><p><button id="approve" type="button">Approve</button></p><script>'
                             f"const l={_js(data['hostile']['lines'])},g=document.getElementById('c').getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,900,160);"

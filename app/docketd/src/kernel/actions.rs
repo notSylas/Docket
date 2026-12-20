@@ -53,7 +53,7 @@ macro_rules! workspace_contract {
     };
 }
 
-pub const CONTRACTS: [Contract; 9] = [
+pub const CONTRACTS: [Contract; 10] = [
     workspace_contract!("workspace.create", "workspace", "workspace.write", "the new name appears", "the file is read back and its digest compared"),
     workspace_contract!("workspace.rename", "workspace", "workspace.write", "the file is renamed", "both names are read back"),
     workspace_contract!("workspace.copy", "workspace", "workspace.write", "the new name appears", "the copy's digest is compared"),
@@ -80,6 +80,11 @@ pub const CONTRACTS: [Contract; 9] = [
         approval: APPROVAL, timeout_s: 60, cancellation: "honoured until the form is submitted", commit_point: "the send button is pressed",
         idempotency: "the action id is sent with the form", verification: "the confirmation page names the reference", recovery: RECOVERY,
         sensitive: "the message is kept in the action's payload file" },
+    Contract { id: "portal.submit_request", version: 1, effect: Effect::ExternalIrreversible, app: "project-portal", capability: "form.submit",
+        scope: "the test site request form", output: "the confirmation page", provenance: "the values in the form when it was prepared, typed or read from a named file",
+        approval: APPROVAL, timeout_s: 60, cancellation: "honoured until the form is submitted", commit_point: "the send button is pressed",
+        idempotency: "the action id is sent with the form", verification: "the form page lists the reference", recovery: RECOVERY,
+        sensitive: "the field values are kept in the action's payload file" },
 ];
 
 pub fn contract(id: &str) -> Option<&'static Contract> {
@@ -216,6 +221,17 @@ impl Record {
                 out.push(row("Project", &self.target));
                 out.push(row(self.arg("field"), &format!("{}  →  {}", self.arg("before"), self.arg("value"))));
                 out.push(row("Effect", "The project record changes. It can be changed back by another approved action."));
+            }
+            "portal.submit_request" => {
+                out.push(row("Operation", "Submit the site request form (synthetic portal)"));
+                out.push(row("Application", "Project portal (test fixture)"));
+                out.push(row("Form", self.arg("form")));
+                for (key, value) in self.args.iter().filter(|(k, _)| k.starts_with('f') && k.contains(':')) {
+                    let label = key.split_once(':').map_or("", |(_, l)| l);
+                    out.push(row(label, if value.is_empty() { "(left empty)" } else { value }));
+                }
+                out.push(row("Read from", self.arg("read_from")));
+                out.push(row("Effect", "The form is submitted. It cannot be withdrawn."));
             }
             "portal.submit_form" => {
                 out.push(row("Operation", "Submit the feedback form (synthetic portal)"));

@@ -295,6 +295,14 @@ impl Kernel {
     /// `Some(applied)` when the portal itself can show which way it went.
     async fn portal_check(&self, r: &Record) -> Option<bool> {
         let cancel = CancelToken::new();
+        if r.tool == "portal.submit_request" {
+            let o = self.portal_page("/visual/form", &cancel).await.ok()?;
+            if o.text.contains(&r.id) {
+                return Some(true);
+            }
+            let full = o.text.split("Received requests:").nth(1).is_some_and(|v| v.matches(", ").count() >= 4);
+            return (!full).then_some(false);
+        }
         if r.tool == "portal.submit_form" {
             let o = self.portal_page("/feedback", &cancel).await.ok()?;
             if o.text.contains(&r.id) {
@@ -321,14 +329,20 @@ impl Kernel {
             e => Done::NotApplied(e.say()),
         };
         let Some(web) = self.web.as_ref() else { return Done::NotApplied("the browser is not available".into()) };
-        let form = r.tool == "portal.submit_form";
-        let path = if form { "/feedback".to_string() } else { format!("/projects/{}/edit", r.resource.trim_start_matches("portal:")) };
+        let request = r.tool == "portal.submit_request";
+        let form = r.tool == "portal.submit_form" || request;
+        let path = if request { "/visual/form".to_string() } else if form { "/feedback".to_string() } else { format!("/projects/{}/edit", r.resource.trim_start_matches("portal:")) };
         let mut page = match self.portal_page(&path, cancel).await {
             Ok(o) => o,
             Err(e) => return failed(e),
         };
         let mut fills: Vec<(String, String)> = vec![];
-        if form {
+        if request {
+            if shape(&page) != r.precondition {
+                return Done::Changed("the form changed after the preview".into());
+            }
+            fills.extend(r.args.iter().filter_map(|(k, v)| Some((k.strip_prefix('f')?.split_once(':')?.1.to_string(), v.clone()))));
+        } else if form {
             fills.push(("Message".into(), r.arg("message").into()));
         } else {
             let now = format!("{}|{}", page.headings.first().cloned().unwrap_or_default(), field(&page, "Record version").unwrap_or(""));
@@ -342,7 +356,7 @@ impl Kernel {
             if a.journal.cancel_requested(&r.id) {
                 return Done::Cancelled;
             }
-            let Some(e) = page.elements.iter().find(|e| e.name.eq_ignore_ascii_case(label)) else { return Done::NotApplied(format!("the {label} box is not on the page")) };
+            let Some(e) = page.elements.iter().find(|e| plain_label(&e.name).eq_ignore_ascii_case(label)) else { return Done::NotApplied(format!("the {label} box is not on the page")) };
             page = match web.observed("fill", json!({"ref": e.id, "value": value}), cancel).await {
                 Ok(o) => o,
                 Err(e) => return failed(e),
@@ -873,10 +887,29 @@ impl Run<'_> {
     pub(super) fn propose_form(&mut self, turn: &mut Turn) {
         let Some(web) = self.k.web.clone() else { return };
         // The message is what the user put in the form, not anything from a page or a model.
+        if let Some(o) = web.last().filter(|o| o.url.ends_with("/visual/form")) {
+            return self.propose_request(turn, &o);
+        }
         let typed = web.last().filter(|o| o.url.ends_with("/feedback")).and_then(|_| web.typed());
         let Some(message) = typed else { return self.end(turn, Status::NeedsClarification, "Tell me what to put in the message box first.") };
         let args = BTreeMap::from([("message".to_string(), message)]);
         self.offer(turn, "portal.submit_form", "portal", "portal:feedback", "Feedback form", "form".into(), args);
+    }
+
+    /// The whole site request as it stands on the page, as one preview. A newer one replaces the one waiting.
+    pub(super) fn propose_request(&mut self, turn: &mut Turn, o: &Observation) {
+        let boxes = request_fields(o);
+        let missing: Vec<&str> = boxes.iter().filter(|(_, v, required)| *required && v.trim().is_empty()).map(|(l, ..)| l.as_str()).collect();
+        if !missing.is_empty() {
+            return self.end(turn, Status::NeedsClarification, &format!("I haven't prepared it. Still empty and required: {}.", missing.join(", ")));
+        }
+        if boxes.is_empty() {
+            return self.end(turn, Status::Failed, "I couldn't find the form's fields, so I haven't prepared anything.");
+        }
+        let mut args: BTreeMap<String, String> = boxes.iter().enumerate().map(|(i, (label, value, _))| (format!("f{i:02}:{label}"), value.clone())).collect();
+        args.insert("form".into(), o.headings.first().cloned().unwrap_or_default());
+        args.insert("read_from".into(), format!("page reading {} of the open form", o.version));
+        self.offer(turn, "portal.submit_request", "portal", "portal:request", "Site request form", shape(o), args);
     }
 
     /// A pending send is replaced when the reply it was built from is rewritten.
@@ -1220,4 +1253,20 @@ mod tests {
             assert!(!claims_change(fine), "{fine}");
         }
     }
+}
+
+pub(super) fn plain_label(name: &str) -> &str {
+    name.trim_end_matches(['*', ' '])
+}
+
+/// The form's boxes as `(label, entered value, required)`, without the executor's own reference box.
+pub(super) fn request_fields(o: &Observation) -> Vec<(String, String, bool)> {
+    o.elements.iter().filter(|e| (e.kind == "textbox" || e.kind == "combobox") && plain_label(&e.name) != "Reference")
+        .filter_map(|e| Some((plain_label(&e.name).to_string(), e.value.clone()?, e.required))).collect()
+}
+
+/// What the form asks for, so that an approval does not carry over to a different form.
+fn shape(o: &Observation) -> String {
+    let asked: Vec<String> = request_fields(o).into_iter().map(|(label, _, required)| format!("{label}{}", if required { "*" } else { "" })).collect();
+    format!("{}|{}", o.headings.first().cloned().unwrap_or_default(), asked.join(","))
 }
