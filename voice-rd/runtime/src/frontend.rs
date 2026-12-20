@@ -1,0 +1,198 @@
+//! Mic chunks -> 16 kHz -> optional echo cancellation -> 32 ms frames with a speech probability.
+use std::collections::VecDeque;
+use std::time::{Duration, Instant};
+
+use crate::aec::{Aec, FRAME};
+use crate::audio::To16k;
+use crate::vad::{Edge, Endpointer, Silero, WINDOW};
+
+pub struct Frame {
+    pub pcm: Vec<f32>,
+    pub prob: f32,
+    pub captured: Instant,
+    /// The same 32 ms with our own playback cancelled out, for the interrupt spotter only. Empty when not produced.
+    pub spot: Vec<f32>,
+}
+
+pub struct FrontEnd {
+    mic_rate: u32,
+    mic_rs: To16k,
+    ref_rs: To16k,
+    mic: Vec<f32>,
+    far: VecDeque<f32>,
+    out: Vec<f32>,
+    aec: Aec,
+    delay_ms: i32,
+    vad: Silero,
+    /// A second canceller whose output is used only to hear "stop" or the wake name over a reply; recognition of ordinary
+    /// requests keeps the untouched signal.
+    spotter: Option<Aec>,
+    spot_out: Vec<f32>,
+}
+
+impl FrontEnd {
+    pub fn new(mic_rate: u32, ref_rate: u32, aec: Aec, delay_ms: i32, vad: Silero) -> Self {
+        FrontEnd { mic_rate, mic_rs: To16k::new(mic_rate), ref_rs: To16k::new(ref_rate), mic: vec![], far: VecDeque::new(), out: vec![], aec,
+                   delay_ms, vad, spotter: None, spot_out: vec![] }
+    }
+
+    pub fn spot_with(&mut self, aec: Aec) {
+        self.spotter = Some(aec);
+    }
+
+    pub fn reset_vad(&mut self) {
+        self.vad.reset();
+    }
+
+    pub fn into_vad(self) -> Silero {
+        self.vad
+    }
+
+    pub fn reference(&mut self, played: &[f32]) {
+        let mut x = Vec::new();
+        self.ref_rs.push(played, &mut x);
+        self.far.extend(x);
+        // Bound the lag between what was played and what the canceller sees.
+        let extra = self.far.len().saturating_sub(16000 * 3 / 10);
+        self.far.drain(..extra);
+    }
+
+    pub fn push(&mut self, chunk: &[f32], captured: Instant) -> anyhow::Result<Vec<Frame>> {
+        self.mic_rs.push(chunk, &mut self.mic);
+        while self.mic.len() >= FRAME {
+            let near: Vec<f32> = self.mic.drain(..FRAME).collect();
+            let mut far = [0.0f32; FRAME];
+            for v in far.iter_mut() {
+                *v = self.far.pop_front().unwrap_or(0.0);
+            }
+            if let Some(s) = self.spotter.as_mut() {
+                let echoless = s.process(&near, &far, self.delay_ms);
+                self.spot_out.extend(echoless);
+            }
+            let cleaned = self.aec.process(&near, &far, self.delay_ms);
+            self.out.extend(cleaned);
+        }
+        let mut frames = Vec::new();
+        let at = captured + Duration::from_secs_f64(chunk.len() as f64 / self.mic_rate as f64);
+        while self.out.len() >= WINDOW {
+            let pcm: Vec<f32> = self.out.drain(..WINDOW).collect();
+            let prob = self.vad.prob(&pcm)?;
+            let spot = if self.spot_out.len() >= WINDOW { self.spot_out.drain(..WINDOW).collect() } else { vec![] };
+            frames.push(Frame { pcm, prob, captured: at, spot });
+        }
+        Ok(frames)
+    }
+}
+
+const PREROLL: usize = 10; // 320 ms kept from before the detected onset
+const MAX_UTTERANCE: usize = 16000 * 30;
+
+/// Collects one utterance. With `keep_all` (push-to-talk) everything is kept from the start.
+/// What the microphone delivered while listening.
+#[derive(Default, Clone, Copy)]
+pub struct Levels {
+    pub peak: f32,
+    pub loudest_dbfs: f64, // loudest 32 ms frame
+    pub best_prob: f32,
+    pub clipped: u32,
+    pub frames: u32,
+}
+
+impl Levels {
+    pub fn add(&mut self, f: &Frame) {
+        let db = crate::dsp::dbfs(&f.pcm);
+        self.loudest_dbfs = if self.frames == 0 { db } else { self.loudest_dbfs.max(db) };
+        self.frames += 1;
+        self.best_prob = self.best_prob.max(f.prob);
+        for v in &f.pcm {
+            self.peak = self.peak.max(v.abs());
+            self.clipped += (v.abs() >= 0.999) as u32;
+        }
+    }
+    pub fn json(&self) -> serde_json::Value {
+        serde_json::json!({"loudest_dbfs": (self.loudest_dbfs * 10.0).round() / 10.0, "peak": self.peak, "best_speech_score": self.best_prob,
+                           "clipped_samples": self.clipped, "listened_s": self.frames as f64 * WINDOW as f64 / 16000.0})
+    }
+    pub fn explain(&self) -> String {
+        let why = if self.frames == 0 { "no audio arrived from the microphone" }
+            else if self.peak < 1e-4 { "the microphone delivered silence: muted, or the wrong device" }
+            else if self.loudest_dbfs < -48.0 { "the input is very quiet: move closer or choose another microphone" }
+            else { "sound arrived but it did not look like speech" };
+        format!("{why} (loudest {:.0} dBFS, speech score {:.2})", self.loudest_dbfs, self.best_prob)
+    }
+}
+
+pub struct Listener {
+    pub levels: Levels,
+    pub end: Endpointer,
+    keep_all: bool,
+    preroll: VecDeque<Vec<f32>>,
+    buf: Vec<f32>,
+    last_voiced: Option<Instant>,
+}
+
+pub enum Heard {
+    Nothing,
+    Started,
+    Utterance(Vec<f32>, Instant),
+}
+
+impl Listener {
+    pub fn new(end: Endpointer, keep_all: bool) -> Self {
+        Listener { levels: Levels::default(), end, keep_all, preroll: VecDeque::new(), buf: vec![], last_voiced: None }
+    }
+
+    pub fn push(&mut self, f: Frame) -> Heard {
+        self.levels.add(&f);
+        if f.prob >= self.end.cfg.end_prob {
+            self.last_voiced = Some(f.captured);
+        }
+        let edge = self.end.push(f.prob);
+        if self.keep_all || self.end.speaking || edge == Some(Edge::End) {
+            self.buf.extend(&f.pcm);
+        } else {
+            self.preroll.push_back(f.pcm);
+            if self.preroll.len() > PREROLL {
+                self.preroll.pop_front();
+            }
+        }
+        match edge {
+            Some(Edge::Start) => {
+                if !self.keep_all {
+                    self.buf = self.preroll.drain(..).flatten().chain(std::mem::take(&mut self.buf)).collect();
+                }
+                Heard::Started
+            }
+            Some(Edge::End) => self.take().map(|(a, t)| Heard::Utterance(a, t)).unwrap_or(Heard::Nothing),
+            None if self.buf.len() >= MAX_UTTERANCE => self.take().map(|(a, t)| Heard::Utterance(a, t)).unwrap_or(Heard::Nothing),
+            None => Heard::Nothing,
+        }
+    }
+
+    /// The most recent audio of the utterance being spoken (at most `max` samples) and how many samples it holds in all.
+    pub fn snapshot(&self, max: usize) -> (Vec<f32>, usize) {
+        let n = self.buf.len();
+        (self.buf[n.saturating_sub(max)..].to_vec(), n)
+    }
+
+    /// Starts with audio already heard (the words that interrupted a reply), as an utterance in progress.
+    pub fn continue_from(&mut self, audio: Vec<f32>, now: Instant) {
+        self.buf = audio;
+        self.end.speaking = true;
+        self.last_voiced = Some(now);
+    }
+
+    /// Drops all but the last `keep` samples of the utterance being collected: what came before was only our own voice.
+    pub fn forget_before(&mut self, keep: usize) {
+        let drop = self.buf.len().saturating_sub(keep);
+        self.buf.drain(..drop);
+    }
+
+    /// Hand over what was collected (push-to-talk release). None if no speech was detected in it.
+    pub fn take(&mut self) -> Option<(Vec<f32>, Instant)> {
+        let audio = std::mem::take(&mut self.buf);
+        let at = self.last_voiced.take()?;
+        self.end.speaking = false;
+        (!audio.is_empty()).then_some((audio, at))
+    }
+}

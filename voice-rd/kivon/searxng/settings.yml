@@ -1,0 +1,11 @@
+# KIVON's local search service. Loopback only; no paid or keyed engines are configured.
+use_default_settings: true
+general:
+  instance_name: kivon-local
+server:
+  limiter: false
+  public_instance: false
+  image_proxy: false
+search:
+  safe_search: 1
+  formats: [html, json]

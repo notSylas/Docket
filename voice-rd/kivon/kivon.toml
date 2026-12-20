@@ -1,0 +1,26 @@
+# Assistant identity and experimental settings. "KIVON" is a provisional internal name, not a cleared trademark.
+[identity]
+name = "Kivon"
+wake_phrase = "Hey Kivon"
+# Other spellings of the same sound, given to the keyword spotter.
+# Ways the local recognizer may write the name.
+wake_names = ["kivon", "kivan", "keyvon", "keevan", "keeven", "kiven"]
+personality = "calm, intelligent, professional and conversational"
+voice_engine = "pocket"
+voice = "george"
+
+[conversation]
+# "model": the local model proposes what you want and code checks it (bench/intent). "keywords": the previous router.
+understanding = "model"
+sleep_after_s = 30
+
+[network]
+# private | connected | hybrid. Private is the default: nothing leaves the machine.
+mode = "private"
+searxng_url = "http://127.0.0.1:8888"
+# Used when a weather question names no place. Empty: ask.
+default_location = ""
+
+[model]
+ollama_url = "http://127.0.0.1:11434"
+name = "qwen3:14b"

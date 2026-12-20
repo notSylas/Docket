@@ -1,0 +1,16 @@
+models/
+.venv/
+bin/
+build/
+results/*.raw
+*.pyc
+__pycache__/
+.hf-cache/
+*token*
+.env
+recordings/
+sessions/
+samples/
+data/
+target/
+.venv*/

@@ -1,0 +1,284 @@
+{
+ "origin": "founder's RC02 session on the scratch sample library, 2026-12-18; synthetic sample documents only",
+ "library": [
+  "Harbor-Menu-Prices.csv",
+  "Harbor-Sales-2026.xlsx",
+  "Staff-Handbook.pdf",
+  "Supplier-Agreement.docx"
+ ],
+ "turns": [
+  {
+   "said": "How are you doing today?",
+   "route": "chat",
+   "asked": "How are you doing today?",
+   "answer": "I'm doing well, thank you.",
+   "abstained": false,
+   "citations": []
+  },
+  {
+   "said": "What are you capable of doing?",
+   "route": "chat",
+   "asked": "What are you capable of doing?",
+   "answer": "I can help with tasks like answering questions, providing information, and assisting with daily activities. I aim to be helpful and efficient.",
+   "abstained": false,
+   "citations": []
+  },
+  {
+   "said": "Can you explain to me that with real world example?",
+   "route": "chat",
+   "asked": "Can you explain to me that with real world example?",
+   "answer": "Sure. If you ask me for the weather, I can check and tell you the forecast for your location. If you need help with directions, I can guide you step by step.",
+   "abstained": false,
+   "citations": []
+  },
+  {
+   "said": "So, explain artificial intelligence to me in simpler words.",
+   "route": "chat",
+   "asked": "So, explain artificial intelligence to me in simpler words.",
+   "answer": "Artificial intelligence is like teaching a computer to think and learn, so it can do things like recognize speech, play games, or even drive a car. It uses data and patterns to make decisions. Think of it as a smart helper that gets better over time.",
+   "abstained": false,
+   "citations": []
+  },
+  {
+   "said": "What documents do I currently have in my library?",
+   "route": "inventory",
+   "asked": "What documents do I currently have in my library?",
+   "answer": "There are 4 documents.\n- Harbor-Menu-Prices.csv\n- Harbor-Sales-2026.xlsx\n- Staff-Handbook.pdf\n- Supplier-Agreement.docx",
+   "abstained": false,
+   "citations": []
+  },
+  {
+   "said": "okay give me a brief overview of the supplier agreement",
+   "route": "documents",
+   "asked": "okay give me a brief overview of the supplier agreement",
+   "answer": "The supplier agreement between Harbor Lane Bakery and Millstone Flour Co. was made on 3 February 2026. Millstone Flour Co. agrees to deliver 500 kg of flour every Tuesday, with invoices payable within 21 days of delivery. Either party may terminate the agreement by providing 45 days of written notice. [Supplier-Agreement.docx #chk_348dbbd3]",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[Supplier-Agreement.docx #chk_348dbbd3]",
+     "chunk_id": "chk_348dbbd37f10742de8074aec22edc572b54d8fe0c6e0a1bf164af42ab0dda721",
+     "source_display_name": "Supplier-Agreement.docx",
+     "excerpt": "## Harbor Lane Bakery: Supplier Agreement This agreement is made on 3 February 2026 between Harbor Lane Bakery and Millstone Flour Co. Millstone Flour Co. will deliver 500 kg of flour every Tuesday. Invoices are payable within 21 days of delivery. Either party may end this agreement with 45 days of written notice."
+    }
+   ]
+  },
+  {
+   "said": "What are the responsibilities of both parties?",
+   "route": "documents",
+   "asked": "Who does okay give brief overview in Supplier-Agreement.docx apply to?",
+   "answer": "The context does not contain evidence of \"okay give brief overview\" being part of the Supplier-Agreement.docx. The agreement itself applies to Harbor Lane Bakery and Millstone Flour Co. [Supplier-Agreement.docx #chk_348dbbd3]\n\nNote: where the answer says something is not specified or provided, that describes the passages retrieved for this question; it does not establish that the document lacks the information.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[Supplier-Agreement.docx #chk_348dbbd3]",
+     "chunk_id": "chk_348dbbd37f10742de8074aec22edc572b54d8fe0c6e0a1bf164af42ab0dda721",
+     "source_display_name": "Supplier-Agreement.docx",
+     "excerpt": "## Harbor Lane Bakery: Supplier Agreement This agreement is made on 3 February 2026 between Harbor Lane Bakery and Millstone Flour Co. Millstone Flour Co. will deliver 500 kg of flour every Tuesday. Invoices are payable within 21 days of delivery. Either party may end this agreement with 45 days of written notice."
+    }
+   ]
+  },
+  {
+   "said": "What are the payment terms?",
+   "route": "documents",
+   "asked": "What are the payment terms?",
+   "answer": "I don't know based on the available evidence.",
+   "abstained": true,
+   "citations": []
+  },
+  {
+   "said": "What else should I be aware of before signing this agreement?",
+   "route": "context",
+   "asked": "In the Supplier Agreement we've covered okay give brief overview. The passages I pulled up also mention things you could ask about, such as what is the notice period in the Supplier Agreement, what are the payment terms in the Supplier Agreement, and which deadlines or time limits does the Supplier Agreement set. This is only from those passages, not the whole document. Which would you like?",
+   "answer": "In the Supplier Agreement we've covered okay give brief overview. The passages I pulled up also mention things you could ask about, such as what is the notice period in the Supplier Agreement, what are the payment terms in the Supplier Agreement, and which deadlines or time limits does the Supplier Agreement set. This is only from those passages, not the whole document. Which would you like?",
+   "abstained": false,
+   "citations": []
+  },
+  {
+   "said": "Okay, what was our revenue in March?",
+   "route": "documents",
+   "asked": "What is the notice period in Supplier-Agreement.docx?",
+   "answer": "The notice period specified in the Supplier-Agreement.docx is 45 days of written notice. [Supplier-Agreement.docx #chk_348dbbd3]",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[Supplier-Agreement.docx #chk_348dbbd3]",
+     "chunk_id": "chk_348dbbd37f10742de8074aec22edc572b54d8fe0c6e0a1bf164af42ab0dda721",
+     "source_display_name": "Supplier-Agreement.docx",
+     "excerpt": "## Harbor Lane Bakery: Supplier Agreement This agreement is made on 3 February 2026 between Harbor Lane Bakery and Millstone Flour Co. Millstone Flour Co. will deliver 500 kg of flour every Tuesday. Invoices are payable within 21 days of delivery. Either party may end this agreement with 45 days of written notice."
+    }
+   ]
+  },
+  {
+   "said": "But I asked you about the revenue, right? Why did you tell me the notice period?",
+   "route": "documents",
+   "asked": "But I asked you about the revenue, right? Why did you tell me the notice period?",
+   "answer": "The revenue for March is **10450 USD**. [Harbor-Sales-2026.xlsx #chk_76727ade]",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[Harbor-Sales-2026.xlsx #chk_76727ade]",
+     "chunk_id": "chk_76727ade54a9a3712946ab308032e2586b6c9ee15933873840a763fd5c22a19d",
+     "source_display_name": "Harbor-Sales-2026.xlsx",
+     "excerpt": "Sheet: Sales | Row: 4\nMonth: March\nRevenue (USD): 10450\nCosts (USD): 6500"
+    }
+   ]
+  },
+  {
+   "said": "Okay, and April, what about it?",
+   "route": "documents",
+   "asked": "Okay, and April, what about it?",
+   "answer": "The revenue for April is **11200 USD**. [Harbor-Sales-2026.xlsx #chk_bb603cb6]",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[Harbor-Sales-2026.xlsx #chk_bb603cb6]",
+     "chunk_id": "chk_bb603cb6b5e28504e48be651846b73df7e45be70b371f4512707516fff49fc80",
+     "source_display_name": "Harbor-Sales-2026.xlsx",
+     "excerpt": "Sheet: Sales | Row: 5\nMonth: April\nRevenue (USD): 11200\nCosts (USD): 6800"
+    }
+   ]
+  },
+  {
+   "said": "Okay, what is the difference between these two months?",
+   "route": "documents",
+   "asked": "What is the difference in revenue between March and April?",
+   "answer": "- Revenue (USD) where Month is March: 10450 [Harbor-Sales-2026.xlsx #chk_76727ade]\n- Revenue (USD) where Month is April: 11200 [Harbor-Sales-2026.xlsx #chk_bb603cb6]\nDifference (first minus second): -750 USD [Harbor-Sales-2026.xlsx #chk_76727ade] [Harbor-Sales-2026.xlsx #chk_bb603cb6]\nComputed by Docket from the table in Harbor-Sales-2026.xlsx, sheet Sales.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[Harbor-Sales-2026.xlsx #chk_76727ade]",
+     "chunk_id": "chk_76727ade54a9a3712946ab308032e2586b6c9ee15933873840a763fd5c22a19d",
+     "source_display_name": "Harbor-Sales-2026.xlsx",
+     "excerpt": "Sheet: Sales | Row: 4\nMonth: March\nRevenue (USD): 10450\nCosts (USD): 6500"
+    },
+    {
+     "label": "[Harbor-Sales-2026.xlsx #chk_bb603cb6]",
+     "chunk_id": "chk_bb603cb6b5e28504e48be651846b73df7e45be70b371f4512707516fff49fc80",
+     "source_display_name": "Harbor-Sales-2026.xlsx",
+     "excerpt": "Sheet: Sales | Row: 5\nMonth: April\nRevenue (USD): 11200\nCosts (USD): 6800"
+    }
+   ]
+  },
+  {
+   "said": "What is the percentage in increase?",
+   "route": "documents",
+   "asked": "What is the difference in revenue between March and April?",
+   "answer": "- Revenue (USD) where Month is March: 10450 [Harbor-Sales-2026.xlsx #chk_76727ade]\n- Revenue (USD) where Month is April: 11200 [Harbor-Sales-2026.xlsx #chk_bb603cb6]\nDifference (first minus second): -750 USD [Harbor-Sales-2026.xlsx #chk_76727ade] [Harbor-Sales-2026.xlsx #chk_bb603cb6]\nPercentage change from March to April: +7.2% (10450 to 11200), computed from the two cited values.\nComputed by Docket from the table in Harbor-Sales-2026.xlsx, sheet Sales.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[Harbor-Sales-2026.xlsx #chk_76727ade]",
+     "chunk_id": "chk_76727ade54a9a3712946ab308032e2586b6c9ee15933873840a763fd5c22a19d",
+     "source_display_name": "Harbor-Sales-2026.xlsx",
+     "excerpt": "Sheet: Sales | Row: 4\nMonth: March\nRevenue (USD): 10450\nCosts (USD): 6500"
+    },
+    {
+     "label": "[Harbor-Sales-2026.xlsx #chk_bb603cb6]",
+     "chunk_id": "chk_bb603cb6b5e28504e48be651846b73df7e45be70b371f4512707516fff49fc80",
+     "source_display_name": "Harbor-Sales-2026.xlsx",
+     "excerpt": "Sheet: Sales | Row: 5\nMonth: April\nRevenue (USD): 11200\nCosts (USD): 6800"
+    }
+   ]
+  },
+  {
+   "said": "How much money was left after deducting costs in each month ?",
+   "route": "documents",
+   "asked": "How much money was left after deducting costs in each month ?",
+   "answer": "- For January: Revenue (USD) 9200 [Harbor-Sales-2026.xlsx #chk_42520a15], Costs (USD) 6100 [Harbor-Sales-2026.xlsx #chk_42520a15]. Money left: 9200 - 6100 = **3100 USD**. \n- For February: Revenue (USD) 8800 [Harbor-Sales-2026.xlsx #chk_3dc0155c], Costs (USD) 5900 [Harbor-Sales-2026.xlsx #chk_3dc0155c]. Money left: 8800 - 5900 = **2900 USD**. \n- For March: Revenue (USD) 10450 [Harbor-Sales-2026.xlsx #chk_76727ade], Costs (USD) 6500 [Harbor-Sales-2026.xlsx #chk_76727ade]. Money left: 10450 - 6500 = **3950 USD**. \n- For April: Revenue (USD) 11200 [Harbor-Sales-2026.xlsx #chk_bb603cb6], Costs (USD) 6800 [Harbor-Sales-2026.xlsx #chk_bb603cb6]. Money left: 11200 - 6800 = **4400 USD**.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[Harbor-Sales-2026.xlsx #chk_76727ade]",
+     "chunk_id": "chk_76727ade54a9a3712946ab308032e2586b6c9ee15933873840a763fd5c22a19d",
+     "source_display_name": "Harbor-Sales-2026.xlsx",
+     "excerpt": "Sheet: Sales | Row: 4\nMonth: March\nRevenue (USD): 10450\nCosts (USD): 6500"
+    },
+    {
+     "label": "[Harbor-Sales-2026.xlsx #chk_bb603cb6]",
+     "chunk_id": "chk_bb603cb6b5e28504e48be651846b73df7e45be70b371f4512707516fff49fc80",
+     "source_display_name": "Harbor-Sales-2026.xlsx",
+     "excerpt": "Sheet: Sales | Row: 5\nMonth: April\nRevenue (USD): 11200\nCosts (USD): 6800"
+    },
+    {
+     "label": "[Harbor-Sales-2026.xlsx #chk_42520a15]",
+     "chunk_id": "chk_42520a15662c1a49424b63e04cd514b638f654b11d680e94c771df44493eafb8",
+     "source_display_name": "Harbor-Sales-2026.xlsx",
+     "excerpt": "Sheet: Sales | Row: 2\nMonth: January\nRevenue (USD): 9200\nCosts (USD): 6100"
+    },
+    {
+     "label": "[Harbor-Sales-2026.xlsx #chk_3dc0155c]",
+     "chunk_id": "chk_3dc0155c8850770b29c4a1565856dc9787fa4dec7310b5f1251fa4aab1ebd1a1",
+     "source_display_name": "Harbor-Sales-2026.xlsx",
+     "excerpt": "Sheet: Sales | Row: 3\nMonth: February\nRevenue (USD): 8800\nCosts (USD): 5900"
+    }
+   ]
+  },
+  {
+   "said": "So, based on what we have discussed until now, what else should we investigate on?",
+   "route": "context",
+   "asked": "From what we've looked at in the Harbor Sales spreadsheet, I could show how costs changed from March to April, as a percentage, revenue for March and April, and revenue less the recorded costs. The last is only revenue minus the costs recorded; I wouldn't call it profit without more context. Which would you like?",
+   "answer": "From what we've looked at in the Harbor Sales spreadsheet, I could show how costs changed from March to April, as a percentage, revenue for March and April, and revenue less the recorded costs. The last is only revenue minus the costs recorded; I wouldn't call it profit without more context. Which would you like?",
+   "abstained": false,
+   "citations": []
+  },
+  {
+   "said": "So, do you see anything interesting in these figures?",
+   "route": "context",
+   "asked": "From what we've looked at in the Harbor Sales spreadsheet, I could show how costs changed from March to April, as a percentage, revenue for March and April, and revenue less the recorded costs. The last is only revenue minus the costs recorded; I wouldn't call it profit without more context. Which would you like?",
+   "answer": "From what we've looked at in the Harbor Sales spreadsheet, I could show how costs changed from March to April, as a percentage, revenue for March and April, and revenue less the recorded costs. The last is only revenue minus the costs recorded; I wouldn't call it profit without more context. Which would you like?",
+   "abstained": false,
+   "citations": []
+  },
+  {
+   "said": "Which of my documents should I look at next and why?",
+   "route": "inventory",
+   "asked": "Which of my documents should I look at next and why?",
+   "answer": "There are 4 documents.\n- Harbor-Menu-Prices.csv\n- Harbor-Sales-2026.xlsx\n- Staff-Handbook.pdf\n- Supplier-Agreement.docx",
+   "abstained": false,
+   "citations": []
+  },
+  {
+   "said": "Give me a detailed explanation of how artificial intelligence evolved from its early days to modern language models.",
+   "route": "chat",
+   "asked": "Give me a detailed explanation of how artificial intelligence evolved from its early days to modern language models.",
+   "answer": "Artificial intelligence began in the 1950s with simple rule-based systems and early attempts at problem-solving. Over time, with more data and better computing power, AI evolved to include machine learning, where systems learn from data rather than being explicitly programmed. Modern language models, like myself, use deep learning and vast amounts of text data to understand and generate human-like language.",
+   "abstained": false,
+   "citations": []
+  },
+  {
+   "said": "timber.",
+   "route": "chat",
+   "asked": "timber.",
+   "answer": "Timber refers to wood that is used for construction, furniture, or other purposes. It comes from trees that are cut down and processed. Different types of timber have different strengths and uses.",
+   "abstained": false,
+   "citations": []
+  },
+  {
+   "said": "I asked you to keep it simple, not timber.",
+   "route": "chat",
+   "asked": "I asked you to keep it simple, not timber.",
+   "answer": "I'm sorry, I misunderstood. I'll keep my responses simpler.",
+   "abstained": false,
+   "citations": []
+  },
+  {
+   "said": "So, what is the answer? I asked you earlier about artificial intelligence and give me the updated simpler answer.",
+   "route": "chat",
+   "asked": "So, what is the answer? I asked you earlier about artificial intelligence and give me the updated simpler answer.",
+   "answer": "Artificial intelligence is like teaching a computer to think and learn. It helps computers do things like recognize speech or play games. It gets better over time by learning from data.",
+   "abstained": false,
+   "citations": []
+  },
+  {
+   "said": "actually explain neural networks instead",
+   "route": "documents",
+   "asked": "What is revenue minus costs in March and April?",
+   "answer": "The table calculation in Harbor-Sales-2026.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions 'april', which the operation ignores). No figure is given.",
+   "abstained": true,
+   "citations": []
+  }
+ ],
+ "assumed_model_decisions": {
+  "22": "chat"
+ }
+}

@@ -1,0 +1,129 @@
+//! Echo cancellers over the system libraries. Frames are 10 ms of 16 kHz mono.
+use std::ffi::c_void;
+use std::os::raw::c_int;
+
+pub const FRAME: usize = 160;
+
+extern "C" {
+    fn wa_new() -> *mut c_void;
+    fn wa_process(h: *mut c_void, mic: *const i16, far: *const i16, out: *mut i16, delay_ms: c_int) -> c_int;
+    fn wa_free(h: *mut c_void);
+    fn speex_echo_state_init(frame: c_int, filter_len: c_int) -> *mut c_void;
+    fn speex_echo_cancellation(st: *mut c_void, rec: *const i16, play: *const i16, out: *mut i16);
+    fn speex_echo_ctl(st: *mut c_void, request: c_int, ptr: *mut c_void) -> c_int;
+    fn speex_echo_state_destroy(st: *mut c_void);
+    fn speex_preprocess_state_init(frame: c_int, rate: c_int) -> *mut c_void;
+    fn speex_preprocess_run(st: *mut c_void, x: *mut i16) -> c_int;
+    fn speex_preprocess_ctl(st: *mut c_void, request: c_int, ptr: *mut c_void) -> c_int;
+    fn speex_preprocess_state_destroy(st: *mut c_void);
+}
+
+const SPEEX_ECHO_SET_SAMPLING_RATE: c_int = 24;
+const SPEEX_PREPROCESS_SET_ECHO_STATE: c_int = 24;
+
+pub enum Aec {
+    None,
+    Speex { echo: *mut c_void, pre: *mut c_void },
+    WebRtc(*mut c_void),
+}
+// Each instance is owned and driven by exactly one thread.
+unsafe impl Send for Aec {}
+
+fn to_i16(x: &[f32]) -> [i16; FRAME] {
+    let mut o = [0i16; FRAME];
+    for (d, s) in o.iter_mut().zip(x) {
+        *d = (s.clamp(-1.0, 1.0) * 32767.0) as i16;
+    }
+    o
+}
+
+impl Aec {
+    pub fn new(kind: &str) -> anyhow::Result<Self> {
+        Ok(match kind {
+            "none" => Aec::None,
+            "speex" => unsafe {
+                // 250 ms tail covers device buffering plus the room.
+                let echo = speex_echo_state_init(FRAME as c_int, 4000);
+                let pre = speex_preprocess_state_init(FRAME as c_int, 16000);
+                anyhow::ensure!(!echo.is_null() && !pre.is_null(), "speexdsp init failed");
+                let mut rate: c_int = 16000;
+                speex_echo_ctl(echo, SPEEX_ECHO_SET_SAMPLING_RATE, &mut rate as *mut _ as *mut c_void);
+                speex_preprocess_ctl(pre, SPEEX_PREPROCESS_SET_ECHO_STATE, echo);
+                Aec::Speex { echo, pre }
+            },
+            "webrtc" => {
+                let h = unsafe { wa_new() };
+                anyhow::ensure!(!h.is_null(), "webrtc audio processing init failed");
+                Aec::WebRtc(h)
+            }
+            other => anyhow::bail!("unknown echo canceller {other} (none|speex|webrtc)"),
+        })
+    }
+
+    /// `mic` and `far` must each hold FRAME samples.
+    pub fn process(&mut self, mic: &[f32], far: &[f32], delay_ms: i32) -> Vec<f32> {
+        let (m, f) = (to_i16(mic), to_i16(far));
+        let mut out = [0i16; FRAME];
+        match self {
+            Aec::None => return mic.to_vec(),
+            Aec::Speex { echo, pre } => unsafe {
+                speex_echo_cancellation(*echo, m.as_ptr(), f.as_ptr(), out.as_mut_ptr());
+                speex_preprocess_run(*pre, out.as_mut_ptr());
+            },
+            Aec::WebRtc(h) => unsafe {
+                if wa_process(*h, m.as_ptr(), f.as_ptr(), out.as_mut_ptr(), delay_ms) != 0 {
+                    return mic.to_vec();
+                }
+            },
+        }
+        out.iter().map(|&s| s as f32 / 32768.0).collect()
+    }
+}
+
+impl Drop for Aec {
+    fn drop(&mut self) {
+        unsafe {
+            match self {
+                Aec::None => {}
+                Aec::Speex { echo, pre } => {
+                    speex_preprocess_state_destroy(*pre);
+                    speex_echo_state_destroy(*echo);
+                }
+                Aec::WebRtc(h) => wa_free(*h),
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Synthetic echo (delayed, attenuated noise) must be reduced once the filter has adapted.
+    #[test]
+    fn both_cancellers_reduce_a_synthetic_echo() {
+        let mut seed = 1u32;
+        let far: Vec<f32> = (0..16000 * 8)
+            .map(|_| {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                (seed >> 16) as f32 / 65536.0 - 0.5
+            })
+            .collect();
+        let delay = 640; // 40 ms
+        let mic: Vec<f32> = (0..far.len()).map(|i| if i >= delay { 0.3 * far[i - delay] } else { 0.0 }).collect();
+        for kind in ["speex", "webrtc"] {
+            let mut aec = Aec::new(kind).unwrap();
+            let (mut before, mut after) = (0.0f64, 0.0f64);
+            for (i, (m, f)) in mic.chunks_exact(FRAME).zip(far.chunks_exact(FRAME)).enumerate() {
+                let o = aec.process(m, f, 40);
+                if i > 500 {
+                    before += m.iter().map(|x| (*x as f64).powi(2)).sum::<f64>();
+                    after += o.iter().map(|x| (*x as f64).powi(2)).sum::<f64>();
+                }
+            }
+            let erle = 10.0 * (before / after.max(1e-12)).log10();
+            println!("{kind} synthetic ERLE {erle:.1} dB");
+            assert!(erle > 10.0, "{kind} ERLE {erle}");
+        }
+    }
+}

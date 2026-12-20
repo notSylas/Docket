@@ -1,0 +1,18 @@
+[
+ {"id":"conv1","cat":"conversation","text":"Sure, I can help with that. Which invoice would you like me to look at first?"},
+ {"id":"conv2","cat":"conversation","text":"I found two matching documents. The first one is from last month, and the second is a draft."},
+ {"id":"tech1","cat":"technical","text":"The GSTIN on the PDF did not match the PAN, so the OCR result was flagged for review."},
+ {"id":"tech2","cat":"technical","text":"The API returned JSON from the Qwen3 model, and the SQL query ran against the CSV import in 250 ms."},
+ {"id":"cur1","cat":"currency","text":"The total payable is Rs. 12,34,567.50, which includes GST of Rs. 1,88,000."},
+ {"id":"cur2","cat":"currency","text":"The contract value is ₹2.5 crore, against a budget of Rs 3 crore."},
+ {"id":"cur3","cat":"currency","text":"Revenue was $1,234,567 in FY2025-26, up from $987,654."},
+ {"id":"date1","cat":"date","text":"The invoice is dated 3rd March 2026 and payment is due on 2026-04-15."},
+ {"id":"date2","cat":"date","text":"The agreement runs from April 1, 2025 to March 31, 2027."},
+ {"id":"pct1","cat":"percent","text":"Operating margin fell from 18.4% to 12.5%, a drop of 5.9 percentage points."},
+ {"id":"cite1","cat":"citation","text":"According to the board minutes, section 4.2, page 17, the loan was approved on 12 June 2025."},
+ {"id":"unc1","cat":"uncertainty","text":"I cannot verify that figure from the documents you gave me, so I will not state it as a fact."},
+ {"id":"unc2","cat":"uncertainty","text":"The report does not say whether the 15% discount applies to the second invoice. It is not stated."},
+ {"id":"neg1","cat":"negation","text":"The payment of Rs. 45,000 was not approved, and no refund has been issued."},
+ {"id":"long1","cat":"long","text":"The quarterly report shows total revenue of Rs. 48,50,00,000 for the quarter ended 31 December 2025, compared with Rs. 41,20,00,000 in the same quarter last year. Employee costs were 22.5% of revenue, while other operating expenses were 31.8%. The auditor noted two items for follow-up: a delayed receivable from one customer, and a pending tax assessment. Neither item is quantified in the document, so I cannot say what the financial impact would be. The management discussion refers to section 7.3 on page 41 for further detail."},
+ {"id":"long2","cat":"long","text":"To summarise, three documents mention the vendor. The purchase order is for 1,200 units at Rs. 85 each. The invoice is for 1,150 units. The delivery note records 1,150 units received on 14 February 2026. The difference of 50 units is not explained in any of the three documents, and I would not assume a reason for it."}
+]

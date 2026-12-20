@@ -1,0 +1,155 @@
+//! Voice as a client of the docketd agent kernel. The kernel owns the conversation: what was said before, what a
+//! request means, which tool runs and what is cancelled. This sends what was heard and speaks what comes back. No
+//! gateway, no history, no offers, no rewriting here.
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
+
+use docket_proto::api::{AskResult, Phase};
+use docket_proto::client::sse_events;
+use serde_json::{json, Value};
+
+use crate::engines::{Answerer, Outcome, Progress};
+use crate::http;
+use crate::session::Cancel;
+
+pub struct KernelAnswerer {
+    socket: PathBuf,
+    /// Chosen at start-up, never from speech.
+    source: Option<String>,
+    /// What the recogniser delivered for the request about to be sent; absent for typed text.
+    heard: Mutex<Option<Value>>,
+    next: AtomicU64,
+}
+
+impl KernelAnswerer {
+    pub fn connect(socket: &Path, source: Option<&str>) -> anyhow::Result<Self> {
+        let mut r = http::unix_request(socket, "GET", "/v1/kernel/tools", "application/json", b"", None)?;
+        let mut text = String::new();
+        r.read_to_string(&mut text)?;
+        anyhow::ensure!(r.status == 200, "the daemon has no agent kernel (start it with DOCKET_KERNEL=on): {}", r.status);
+        Ok(Self { socket: socket.to_path_buf(), source: source.map(str::to_string), heard: Mutex::new(None), next: AtomicU64::new(1) })
+    }
+
+    fn request_id(&self) -> String {
+        let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+        format!("voice-{t:x}-{}", self.next.fetch_add(1, Ordering::Relaxed))
+    }
+
+    /// Said explicitly rather than inferred by the daemon from a closed connection, which it may notice late.
+    fn cancel_turn(&self, request: &str) {
+        let body = json!({"scope": "task", "request_id": request}).to_string();
+        let _ = http::unix_request(&self.socket, "POST", "/v1/kernel/cancel", "application/json", body.as_bytes(), None);
+    }
+}
+
+/// The speakable result of a finished turn; `None` when nothing is to be said (replaced or cancelled).
+pub fn result_of(turn: &Value) -> Option<AskResult> {
+    let status = turn["status"].as_str().unwrap_or("");
+    if matches!(status, "superseded" | "cancelled" | "running") {
+        return None;
+    }
+    serde_json::from_value(json!({"answer": turn["answer"].as_str().unwrap_or(""), "abstained": status == "abstained",
+                                  "citations": if turn["citations"].is_array() { turn["citations"].clone() } else { json!([]) }})).ok()
+}
+
+impl Answerer for KernelAnswerer {
+    fn vocabulary(&self) -> Vec<String> {
+        let get = || -> anyhow::Result<Vec<String>> {
+            let mut r = http::unix_request(&self.socket, "GET", "/v1/documents?limit=500", "application/json", b"", None)?;
+            let mut text = String::new();
+            r.read_to_string(&mut text)?;
+            Ok(serde_json::from_str::<Value>(&text)?["documents"].as_array().into_iter().flatten()
+                .filter_map(|d| d["name"].as_str().map(str::to_string)).collect())
+        };
+        get().unwrap_or_default()
+    }
+
+    fn owns_conversation(&self) -> bool {
+        true
+    }
+
+    fn heard(&self, heard: Value) {
+        *self.heard.lock().unwrap() = Some(heard);
+    }
+
+    fn answer(&self, _history: &[(String, String)], question: &str, cancel: &Cancel, on: &mut dyn FnMut(Progress)) -> anyhow::Result<Outcome> {
+        let request = self.request_id();
+        let heard = self.heard.lock().unwrap().take();
+        let mut body = json!({"utterance": question, "request_id": request, "stream": true,
+                              "channel": if heard.is_some() { "voice" } else { "typed" }});
+        if let Some(h) = heard {
+            body["heard"] = h;
+        }
+        if let Some(s) = &self.source {
+            body["source_id"] = json!(s);
+        }
+        if cancel.is_cancelled() {
+            return Ok(Outcome::default());
+        }
+        let mut result: Option<Value> = None;
+        let read = (|| -> anyhow::Result<()> {
+            let mut r = http::unix_request(&self.socket, "POST", "/v1/kernel/turns", "text/event-stream", body.to_string().as_bytes(), Some(cancel))?;
+            if r.status != 200 {
+                let mut text = String::new();
+                let _ = (&mut r).take(2000).read_to_string(&mut text);
+                anyhow::bail!("the kernel refused the request: {} {text}", r.status);
+            }
+            for ev in sse_events(r) {
+                let ev = ev?;
+                if cancel.is_cancelled() {
+                    break;
+                }
+                let data: Value = serde_json::from_str(&ev.data).unwrap_or(Value::Null);
+                match ev.event.as_str() {
+                    "phase" => {
+                        if let Some(p) = data["phase"].as_str().and_then(Phase::parse) {
+                            on(Progress::Phase(p));
+                        }
+                    }
+                    "result" => {
+                        result = Some(data);
+                        break;
+                    }
+                    "error" => anyhow::bail!("kernel: {}", data["error"]["message"].as_str().unwrap_or("failed")),
+                    _ => {}
+                }
+            }
+            Ok(())
+        })();
+        if cancel.is_cancelled() {
+            self.cancel_turn(&request);
+            return Ok(Outcome { meta: json!({"request_id": request, "cancelled": true}), verified: None });
+        }
+        read?;
+        let v = result.ok_or_else(|| anyhow::anyhow!("the kernel's stream ended without a result"))?;
+        let turn = &v["turn"];
+        let meta = json!({"request_id": request, "conversation_id": v["conversation_id"], "turn_id": turn["id"], "status": turn["status"],
+                          "grounding": turn["grounding"], "model_calls": v["model_calls"], "kernel_ms": v["elapsed_ms"]});
+        // A task that finished or needs something is mentioned after the answer, never over speech.
+        let verified = result_of(turn).map(|mut r| {
+            for n in v["notices"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+                r.answer.push(' ');
+                r.answer.push_str(n);
+            }
+            Box::new(r)
+        });
+        Ok(Outcome { meta, verified })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn replaced_and_cancelled_turns_say_nothing_and_clarifications_are_spoken() {
+        for quiet in ["superseded", "cancelled"] {
+            assert!(result_of(&json!({"status": quiet, "answer": "old"})).is_none());
+        }
+        let r = result_of(&json!({"status": "needs_clarification", "answer": "Which month?"})).unwrap();
+        assert_eq!((r.answer.as_str(), r.abstained), ("Which month?", false));
+        assert!(result_of(&json!({"status": "abstained", "answer": "I don't know."})).unwrap().abstained);
+    }
+}

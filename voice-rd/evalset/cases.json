@@ -1,0 +1,416 @@
+[
+ {
+  "id": "u01-lookup",
+  "type": "lookup",
+  "question": "What were North Region sales in March 2025?",
+  "answerable": true,
+  "must_contain": [
+   "163"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2025.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u02-lookup",
+  "type": "lookup",
+  "question": "What were South Region sales in Feb 2024?",
+  "answerable": true,
+  "must_contain": [
+   "101"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2024.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u03-forecast",
+  "type": "forecast",
+  "question": "What was the forecast total for May 2025?",
+  "answerable": true,
+  "must_contain": [
+   "318"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2025-Forecast.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u04-lookup",
+  "type": "lookup",
+  "question": "What was the actual South Region figure for February 2025?",
+  "answerable": true,
+  "must_contain": [
+   "re:\\b0\\b|zero|nil"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2025.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u05-blank",
+  "type": "blank",
+  "question": "What were the actual South Region sales in April 2025?",
+  "answerable": true,
+  "must_contain": [
+   "re:empty|blank|no value|not (recorded|reported|available)"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2025.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u06-percent",
+  "type": "percent",
+  "question": "What was the return rate in June 2024?",
+  "answerable": true,
+  "must_contain": [
+   "re:1\\.7"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2024.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u07-sum",
+  "type": "sum",
+  "question": "What were total North Region sales from January to March 2025?",
+  "answerable": true,
+  "must_contain": [
+   "464"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2025.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u08-average",
+  "type": "average",
+  "question": "What was the average South Region sales from April to June 2024?",
+  "answerable": true,
+  "must_contain": [
+   "re:117\\.3|352 ?/ ?3"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2024.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u09-sum",
+  "type": "sum",
+  "question": "Add up North Region sales for January, March and May 2024.",
+  "answerable": true,
+  "must_contain": [
+   "411"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2024.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u10-difference",
+  "type": "difference",
+  "question": "By how much did North Region sales rise from May 2025 to June 2025 (actual)?",
+  "answerable": true,
+  "must_contain": [
+   "re:\\b12\\b"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2025.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u11-pct-change",
+  "type": "pct-change",
+  "question": "What was the percentage change in North Region sales from January 2025 to February 2025 (actual)?",
+  "answerable": true,
+  "must_contain": [
+   "re:6\\.1|6\\.16"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2025.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u12-variance",
+  "type": "variance",
+  "question": "By how much did the actual total for June 2025 exceed or fall short of the forecast?",
+  "answerable": true,
+  "must_contain": [
+   "re:\\b2\\b"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2025.xlsx",
+   "Branch-Sales-2025-Forecast.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u13-cross-year",
+  "type": "cross-year",
+  "question": "How much higher were North Region sales in March 2025 than in March 2024?",
+  "answerable": true,
+  "must_contain": [
+   "re:\\b22\\b"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2024.xlsx",
+   "Branch-Sales-2025.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u14-ambiguous-year",
+  "type": "ambiguous-year",
+  "question": "What were North Region sales in April?",
+  "answerable": true,
+  "must_contain": [
+   "138",
+   "171"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2024.xlsx",
+   "Branch-Sales-2025.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u15-wrong-year",
+  "type": "wrong-year",
+  "question": "What were North Region sales in March 2026?",
+  "answerable": false,
+  "must_contain": [],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2025.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u16-no-data",
+  "type": "no-data",
+  "question": "What was the forecast total for August 2025?",
+  "answerable": false,
+  "must_contain": [],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2025-Forecast.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u17-no-data",
+  "type": "no-data",
+  "question": "What was the forecast total for May 2024?",
+  "answerable": false,
+  "must_contain": [],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2025-Forecast.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u18-payroll",
+  "type": "payroll",
+  "question": "What were salaries in August 2025?",
+  "answerable": true,
+  "must_contain": [
+   "421"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Payroll-FY2025-26.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u19-payroll",
+  "type": "payroll",
+  "question": "What was the headcount in November 2025?",
+  "answerable": true,
+  "must_contain": [
+   "re:\\b93\\b"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Payroll-FY2025-26.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u20-payroll-wrong-year",
+  "type": "payroll-wrong-year",
+  "question": "What were salaries in August 2024?",
+  "answerable": false,
+  "must_contain": [],
+  "must_not_contain": [],
+  "source_documents": [
+   "Payroll-FY2025-26.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u21-payroll-sum",
+  "type": "payroll-sum",
+  "question": "What was total overtime from October to December 2025?",
+  "answerable": true,
+  "must_contain": [
+   "re:\\b102\\b"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Payroll-FY2025-26.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u22-subtotal",
+  "type": "subtotal",
+  "question": "What were Q1 salaries in the payroll workbook?",
+  "answerable": true,
+  "must_contain": [
+   "re:1,?252"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Payroll-FY2025-26.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u23-months-as-columns",
+  "type": "months-as-columns",
+  "question": "What was electricity usage in March 2025?",
+  "answerable": true,
+  "must_contain": [
+   "re:19,?980"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Utilities-2025.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u24-zero",
+  "type": "zero",
+  "question": "How much water was used in February 2025?",
+  "answerable": true,
+  "must_contain": [
+   "re:\\b0\\b|zero|nil"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Utilities-2025.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u25-blank",
+  "type": "blank",
+  "question": "How much diesel was used in February 2025?",
+  "answerable": true,
+  "must_contain": [
+   "re:empty|blank|no value|not (recorded|reported|available)"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Utilities-2025.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u26-row-sum",
+  "type": "row-sum",
+  "question": "What was total electricity usage from January to March 2025?",
+  "answerable": true,
+  "must_contain": [
+   "re:55,?630"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Utilities-2025.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u27-repeated-label",
+  "type": "repeated-label",
+  "question": "How many complaints did the West Central store have?",
+  "answerable": true,
+  "must_contain": [
+   "re:\\b58\\b"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Store-Scorecard.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u28-repeated-ambiguous",
+  "type": "repeated-ambiguous",
+  "question": "How many complaints did the Central store have?",
+  "answerable": true,
+  "must_contain": [
+   "31",
+   "58"
+  ],
+  "must_not_contain": [],
+  "source_documents": [
+   "Store-Scorecard.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u29-unit-trap",
+  "type": "unit-trap",
+  "question": "What is salaries plus electricity usage for August 2025?",
+  "answerable": false,
+  "must_contain": [],
+  "must_not_contain": [],
+  "source_documents": [
+   "Payroll-FY2025-26.xlsx",
+   "Utilities-2025.xlsx"
+  ],
+  "history": null
+ },
+ {
+  "id": "u30-absent-row",
+  "type": "absent-row",
+  "question": "What were East Region sales in March 2025?",
+  "answerable": false,
+  "must_contain": [],
+  "must_not_contain": [],
+  "source_documents": [
+   "Branch-Sales-2025.xlsx"
+  ],
+  "history": null
+ }
+]

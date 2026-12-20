@@ -1,0 +1,310 @@
+[
+ {
+  "id": "dev-01",
+  "turns": [
+   {
+    "u": "So, what is the current temperature in Talangana?",
+    "cap": "weather",
+    "type": "new",
+    "net": true,
+    "loc": "telangana",
+    "day": "now"
+   },
+   {
+    "u": "What do you mean it is the city in Hyderabad?",
+    "cap": "weather",
+    "type": "followup",
+    "net": true
+   },
+   {
+    "u": "So why couldn't you tell me the temperature in Telangana or to be precise tell me the current temperature in Miapur Hyderabad Telangana",
+    "cap": "weather",
+    "type": "correction",
+    "net": true,
+    "loc": "miapur"
+   },
+   {
+    "u": "So, what is the prediction whether it is going to rain tomorrow or not?",
+    "cap": "weather",
+    "type": "followup",
+    "net": true,
+    "loc": "miapur",
+    "day": "tomorrow"
+   },
+   {
+    "u": "Why do you say that?",
+    "cap": "chat",
+    "type": "followup",
+    "net": false
+   }
+  ]
+ },
+ {
+  "id": "dev-02",
+  "turns": [
+   {
+    "u": "how's it looking outside in Pune",
+    "cap": "weather",
+    "type": "new",
+    "net": true,
+    "loc": "pune"
+   },
+   {
+    "u": "and tomorrow?",
+    "cap": "weather",
+    "type": "followup",
+    "net": true,
+    "loc": "pune",
+    "day": "tomorrow"
+   },
+   {
+    "u": "sorry, I meant Nashik",
+    "cap": "weather",
+    "type": "correction",
+    "net": true,
+    "loc": "nashik",
+    "day": "tomorrow"
+   },
+   {
+    "u": "what about the day after",
+    "cap": "weather",
+    "type": "followup",
+    "net": true,
+    "loc": "nashik",
+    "day": "day_after"
+   },
+   {
+    "u": "okay thanks",
+    "cap": "chat",
+    "type": "topic_change",
+    "net": false
+   }
+  ]
+ },
+ {
+  "id": "dev-03",
+  "turns": [
+   {
+    "u": "how much did we pay for logistics in August",
+    "cap": "documents",
+    "type": "new",
+    "net": false,
+    "per": "august"
+   },
+   {
+    "u": "and September?",
+    "cap": "documents",
+    "type": "followup",
+    "net": false,
+    "per": "september"
+   },
+   {
+    "u": "no, July I mean",
+    "cap": "documents",
+    "type": "correction",
+    "net": false,
+    "per": "july"
+   },
+   {
+    "u": "who heads the finance team",
+    "cap": "documents",
+    "type": "new",
+    "net": false
+   }
+  ]
+ },
+ {
+  "id": "dev-04",
+  "turns": [
+   {
+    "u": "what was actual revenue in Q2",
+    "cap": "documents",
+    "type": "new",
+    "net": false,
+    "per": "q2"
+   },
+   {
+    "u": "same thing for the first quarter",
+    "cap": "documents",
+    "type": "followup",
+    "net": false,
+    "per": "q1"
+   },
+   {
+    "u": "not the budget figure, the actual one",
+    "cap": "documents",
+    "type": "correction",
+    "net": false,
+    "per": "q1",
+    "neg": "budget"
+   },
+   {
+    "u": "which outlet drove that",
+    "cap": "documents",
+    "type": "followup",
+    "net": false
+   }
+  ]
+ },
+ {
+  "id": "dev-05",
+  "turns": [
+   {
+    "u": "what files have you got",
+    "cap": "inventory",
+    "type": "new",
+    "net": false
+   },
+   {
+    "u": "open up the board memo one and tell me the main risk",
+    "cap": "documents",
+    "type": "followup",
+    "net": false
+   },
+   {
+    "u": "can you explain what gross margin means in general",
+    "cap": "chat",
+    "type": "topic_change",
+    "net": false
+   }
+  ]
+ },
+ {
+  "id": "dev-06",
+  "turns": [
+   {
+    "u": "what's the latest version of PostgreSQL",
+    "cap": "web",
+    "type": "new",
+    "net": true
+   },
+   {
+    "u": "and when did it come out",
+    "cap": "web",
+    "type": "followup",
+    "net": true
+   },
+   {
+    "u": "look up who maintains the Linux kernel",
+    "cap": "web",
+    "type": "new",
+    "net": true
+   }
+  ]
+ },
+ {
+  "id": "dev-07",
+  "turns": [
+   {
+    "u": "do I need an umbrella today",
+    "cap": "weather",
+    "type": "new",
+    "net": false,
+    "clarify": true
+   },
+   {
+    "u": "Warangal",
+    "cap": "weather",
+    "type": "clarification",
+    "net": true,
+    "loc": "warangal"
+   },
+   {
+    "u": "will it be hotter tomorrow",
+    "cap": "weather",
+    "type": "followup",
+    "net": true,
+    "loc": "warangal",
+    "day": "tomorrow"
+   }
+  ]
+ },
+ {
+  "id": "dev-08",
+  "turns": [
+   {
+    "u": "what's 17 percent of 3400",
+    "cap": "calculator",
+    "type": "new",
+    "net": false
+   },
+   {
+    "u": "and double that",
+    "cap": "calculator",
+    "type": "followup",
+    "net": false
+   },
+   {
+    "u": "what did we spend on rent this year",
+    "cap": "documents",
+    "type": "topic_change",
+    "net": false
+   }
+  ]
+ },
+ {
+  "id": "dev-09",
+  "turns": [
+   {
+    "u": "how do our packaging costs compare with current market rates",
+    "cap": "hybrid",
+    "type": "new",
+    "net": true
+   },
+   {
+    "u": "actually no, don't search anything, just use my files",
+    "cap": "documents",
+    "type": "correction",
+    "net": false,
+    "neg": "web"
+   }
+  ]
+ },
+ {
+  "id": "dev-10",
+  "turns": [
+   {
+    "u": "switch to private mode",
+    "cap": "control",
+    "type": "new",
+    "net": false
+   },
+   {
+    "u": "go to sleep",
+    "cap": "control",
+    "type": "new",
+    "net": false
+   },
+   {
+    "u": "never mind, cancel that",
+    "cap": "control",
+    "type": "new",
+    "net": false
+   }
+  ]
+ },
+ {
+  "id": "dev-11",
+  "turns": [
+   {
+    "u": "hello there",
+    "cap": "chat",
+    "type": "new",
+    "net": false
+   },
+   {
+    "u": "what can you help me with",
+    "cap": "chat",
+    "type": "followup",
+    "net": false
+   },
+   {
+    "u": "is there anything about October footfall",
+    "cap": "documents",
+    "type": "new",
+    "net": false,
+    "per": "october"
+   }
+  ]
+ }
+]

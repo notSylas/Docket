@@ -1,0 +1,1122 @@
+//! Docket Live voice R&D runtime. Isolated: it talks to a plain local model, not to Docket.
+mod aec;
+mod aecsim;
+mod audio;
+mod chunker;
+mod docket;
+mod dsp;
+mod engines;
+mod frontend;
+mod harness;
+mod http;
+mod kernel;
+mod measure;
+mod mic;
+mod os_aec;
+mod pipeline;
+mod proc;
+mod session;
+mod speech_plan;
+mod vad;
+mod wake;
+
+use std::io::{BufRead, Write};
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use crossbeam_channel::{select, unbounded, Receiver, Sender};
+use serde_json::json;
+
+use crate::frontend::{Frame, FrontEnd, Heard, Listener};
+use crate::pipeline::{run_turn, Confirm, Core, Input};
+use crate::session::{Events, Turn};
+use crate::vad::{EndpointCfg, Endpointer, Silero};
+
+const HELP: &str = "docket-voice-rd <command> [options]
+  talk     push-to-talk conversation: Enter = start/stop talking (also interrupts), x = interrupt,
+           t <text> = typed question, w <wav> = send a recording, q = quit
+             --hands-free            listen continuously (mic is ignored while speaking); m = mute
+             --wake on|off           hands-free: stay in standby until the wake phrase (default off)
+             --wake-names A,B,C      how the assistant's name may be transcribed (default kivon,kivan,keyvon,keevan,keeven,kiven)
+             --sleep-after SECONDS   return to standby after this long without talk (default 30)
+             --turn-model on|off     hands-free: wait for a sentence that sounds unfinished (default on)
+             --keep-audio DIR        save each utterance (off by default: these are recordings of you)
+             --barge-in              hands-free: allow talking over the reply (needs --aec; experimental)\n             --voice-stop on|off     without --barge-in: the wake name or \"stop\" still cuts a reply off (default on)
+             --aec none|speex|webrtc
+  bench    timed turns with injected recordings:  --turns N | --minutes M, --interrupt-every K, --report F, WAV...
+  aec-sim  simulated echo over files (no audio device): --far WAV --near WAV [--aec speex,webrtc --delay-ms 40 --echo-gain 0.4 --near-start 3 --out DIR]
+  echo     play WAV on the loudspeaker, capture the microphone, compare cancellers:  --wav F [--keep DIR]
+  batch    JSON cases on stdin (keys id + text or wav) -> JSON results; --audio-out DIR
+  cancel-test  interrupt the real daemon at each stage: --daemon-pid N --wav F --question Q --compute-question Q --follow-up Q
+  say      speak text through the normal playback path (for checking audio quality)
+  devices  list microphones and speakers
+  mic      live input level and speech detector:  --seconds N (default 10)  --keep DIR
+ answering (default: docket):  --answerer docket|kernel|ollama  --socket PATH (or DOCKET_SOCKET; never guessed)
+         scope, chosen here and never by voice:  --source NAME|ID  --folder PATH  --documents ID,ID
+         --proactivity off|low|balanced|high   how much KIVON may volunteer; offers only, never actions (default low)
+         --control FILE             commands from another program, one per line: m = mute/unmute, x = stop speaking
+         --stt-prompt on            give the recognizer the assistant's name as a prompt (off by default: it invents text on weak speech)
+         --input-wav FILE [--echo-gain G --echo-delay-ms N --tail S] (simulated room, no device)  --partials on|off          provisional text while you speak (needs the second recognizer; never acted on)
+         --confirm risky|always     show a risky transcript and wait for your approval (default risky)
+         --os-echo-cancel           temporary PulseAudio/PipeWire WebRTC echo canceller, removed on exit
+ audio:  --mic NAME           microphone, any part of its name (see devices)
+         --speaker NAME       loudspeaker, likewise
+ common: --assistant NAME  --tts supertonic|pocket|pocket-rust|pocket-7m|kokoro|kitten-mini|chatterbox-nano|chatterbox-turbo  --voice george  --rate 0.8..1.4 (kokoro, supertonic)  --llm qwen3:14b
+         --stt auto|ggml-*.bin|parakeet (its text is sent)   --stt-check parakeet|ggml-*.bin|off (second opinion)
+         --gain 0..1  --input SUBSTR  --output SUBSTR  --log events.jsonl  --verbose";
+
+struct Args {
+    cmd: String,
+    opts: std::collections::HashMap<String, String>,
+    rest: Vec<String>,
+}
+
+fn parse() -> Args {
+    let mut it = std::env::args().skip(1);
+    let cmd = it.next().unwrap_or_default();
+    let (mut opts, mut rest) = (std::collections::HashMap::new(), Vec::new());
+    while let Some(a) = it.next() {
+        match a.strip_prefix("--") {
+            Some(k @ ("hands-free" | "barge-in" | "verbose" | "os-echo-cancel")) => {
+                opts.insert(k.to_string(), String::new());
+            }
+            Some(k) => {
+                opts.insert(k.to_string(), it.next().unwrap_or_default());
+            }
+            None => rest.push(a),
+        }
+    }
+    Args { cmd, opts, rest }
+}
+
+impl Args {
+    fn get<'a>(&'a self, k: &str, d: &'a str) -> &'a str {
+        self.opts.get(k).map(String::as_str).unwrap_or(d)
+    }
+    fn has(&self, k: &str) -> bool {
+        self.opts.contains_key(k)
+    }
+    fn num(&self, k: &str, d: f64) -> anyhow::Result<f64> {
+        Ok(self.opts.get(k).map(|v| v.parse()).transpose().map_err(|_| anyhow::anyhow!("--{k} needs a number"))?.unwrap_or(d))
+    }
+}
+
+/// The chosen voice, or the streaming default when it cannot start: a missing optional engine must not silence the assistant.
+fn start_tts(root: &std::path::Path, args: &Args) -> anyhow::Result<engines::HttpTts> {
+    let kind = args.get("tts", "pocket");
+    let voice = args.get("voice", engines::default_voice(kind));
+    let rate = args.num("rate", 1.0)?.clamp(0.8, 1.4) as f32;
+    if rate != 1.0 && !engines::supports_rate(kind) {
+        eprintln!("docket-voice-rd: {kind} has no speaking-rate setting; speaking at its normal rate");
+    }
+    engines::HttpTts::start(root, kind, voice, rate).or_else(|e| {
+        if kind == "pocket" {
+            return Err(e);
+        }
+        eprintln!("docket-voice-rd: {kind} did not start ({e}); using Pocket George instead");
+        engines::HttpTts::start(root, "pocket", "george", 1.0)
+    })
+}
+
+fn wake_names(args: &Args) -> Vec<String> {
+    args.get("wake-names", "kivon,kivan,keyvon,keevan,keeven,kiven").split(',').map(str::to_string).collect()
+}
+
+fn root() -> PathBuf {
+    std::env::var_os("VOICE_RD_ROOT").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."))
+}
+
+fn load_vad(root: &std::path::Path) -> anyhow::Result<Silero> {
+    let lib = std::env::var("ORT_DYLIB_PATH").unwrap_or_else(|_| {
+        root.join(".venv/lib/python3.12/site-packages/onnxruntime/capi/libonnxruntime.so.1.32.0").display().to_string()
+    });
+    Silero::load(&lib, &root.join("models/silero_vad.onnx").display().to_string())
+}
+
+struct Active {
+    turn: Arc<Turn>,
+    handle: std::thread::JoinHandle<()>,
+}
+
+/// Speech that starts while a reply is being prepared or spoken cancels it only once there is this much voiced audio; a
+/// shorter sound is transcribed first, so that "mm-hmm" or a cough does not throw the answer away.
+const OVERLAP_VOICED_FRAMES: u32 = 20; // 32 ms each
+
+/// A listener's noise, not a request. "yes" and "sure" are a reply when the assistant has just offered something.
+fn is_acknowledgment(heard: &str, offering: bool) -> bool {
+    let words: String = heard.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
+    let said = words.split_whitespace().collect::<Vec<_>>().join(" ");
+    if offering && matches!(said.as_str(), "yes" | "yeah" | "yep" | "sure" | "okay" | "ok") {
+        return false;
+    }
+    // "Mm-hmm" is written many ways ("MMHM", "mhmm"); none of them is a word.
+    // Every word built from m, h, u and e, with an m or h in it: "mhum", "mm hm", "hmmm", "memh".
+    if said.split(' ').all(|w| w.chars().all(|c| matches!(c, 'm' | 'h' | 'u' | 'e' | 'a')) && w.matches(['m', 'h']).count() >= 2)
+        || matches!(said.as_str(), "mm" | "hm") {
+        return true;
+    }
+    matches!(said.as_str(), "" | "okay" | "ok" | "uh huh" | "uh" | "um" | "ah" | "oh" | "thank you" | "thanks"
+        | "yeah" | "yes" | "yep" | "right" | "sure" | "i see" | "got it" | "alright" | "all right" | "cool" | "great" | "nice")
+}
+
+/// No sentence ends on an article or a conjunction.
+fn ends_open(text: &str) -> bool {
+    let last = text.trim_end_matches(|c: char| !c.is_alphanumeric()).rsplit(|c: char| !c.is_alphanumeric()).next().unwrap_or("").to_lowercase();
+    matches!(last.as_str(), "the" | "a" | "an" | "and" | "or" | "but" | "my" | "our" | "if" | "because")
+}
+
+fn own_voice(core: &Core, heard: &str) -> bool {
+    pipeline::is_own_voice(heard, core.voiced.lock().unwrap().iter())
+}
+
+/// Words heard over a reply that are worth cancelling it for: something was said, and it was not us.
+fn meant_for_us(core: &Core, heard: &str) -> bool {
+    !heard.trim().is_empty() && !pipeline::is_known_hallucination(heard) && !own_voice(core, heard)
+}
+
+/// "Stop" said over a reply means stop: silence is the answer, nothing is asked and nothing is said.
+fn is_dismissal(heard: &str, names: &[String]) -> bool {
+    let words: String = heard.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
+    let said: Vec<&str> = words.split_whitespace().filter(|w| !matches!(*w, "hey" | "okay" | "ok" | "no" | "please") && !names.iter().any(|n| n == w)).collect();
+    matches!(said.join(" ").as_str(), "stop" | "stop talking" | "stop speaking" | "stop reading" | "stop it" | "never mind" | "nevermind" | "stop never mind" | "cancel" | "cancel that"
+        | "be quiet" | "quiet" | "enough" | "that s enough" | "forget it")
+}
+
+/// ~224 ms of quiet after a short sound, checked once, only while a reply is being worked out.
+const EARLY_STOP_QUIET_FRAMES: u32 = 7;
+/// Two seconds at 16 kHz: a bare "stop" with its lead-in, not a sentence that happens to begin with it.
+const EARLY_STOP_MAX_SAMPLES: usize = 16000 * 2;
+
+/// What is said when a turn fails. The detail stays in the event log.
+fn friendly_error(e: &str) -> &'static str {
+    let e = e.to_lowercase();
+    if e.contains("nothing is indexed") {
+        "I don't have any indexed documents yet. Import a document in Docket, and I'll help you with it."
+    } else if e.contains("connect") || e.contains("no such file") || e.contains("refused") {
+        "I can't reach Docket right now. Check that it is running."
+    } else {
+        "Something went wrong with that request. Please try again."
+    }
+}
+
+/// A sentence the turn model is nearly sure is cut off waits for the rest; one it is unsure about does not wait long.
+/// Complete sentences (probability above one half) are never held at all.
+fn hold_for(complete: f64) -> Duration {
+    Duration::from_millis(match complete {
+        p if p < 0.05 => 5000,
+        p if p < 0.3 => 3800,
+        _ => 2700,
+    })
+}
+
+fn start_turn(core: &Arc<Core>, input: Input) -> Active {
+    let turn = core.events.new_turn();
+    let (c, t) = (core.clone(), turn.clone());
+    let handle = std::thread::spawn(move || {
+        if let Err(e) = run_turn(&c, &t, input, true) {
+            if !t.cancel.is_cancelled() {
+                c.player.flush();
+                c.events.emit(t.id, "error", json!(e.to_string()));
+                eprintln!("\nturn failed: {e}");
+                // Never leave the user in silence, and never read an internal error aloud.
+                let spoken = friendly_error(&e.to_string());
+                let _ = pipeline::say_now(&c, &t, spoken);
+            }
+        }
+    });
+    Active { turn, handle }
+}
+
+/// Stop the reply now: no more events or audio from it are accepted, queued audio is dropped, requests are closed.
+fn interrupt(core: &Core, active: &mut Option<Active>) {
+    let Some(a) = active.take() else { return };
+    if a.handle.is_finished() {
+        let _ = a.handle.join();
+        return;
+    }
+    let at = Instant::now();
+    core.events.cancel_turn(&a.turn);
+    core.player.flush();
+    let _ = a.handle.join();
+    let stopped = at.elapsed().as_secs_f64() * 1e3;
+    core.events.emit(a.turn.id, "interrupted", json!({"workers_stopped_ms": stopped,
+        "silence_ms": core.player.flush_latency().map(|d| d.as_secs_f64() * 1e3)}));
+    println!("\n[interrupted]");
+}
+
+/// Record what the microphone delivered for this utterance.
+fn heard(core: &Core, keep: &Option<String>, n: u32, audio: &[f32], levels: &frontend::Levels) {
+    core.events.emit(0, "utterance_audio", levels.json());
+    if levels.loudest_dbfs < -48.0 {
+        println!("(your voice is very quiet: {:.0} dBFS; recognition may suffer)", levels.loudest_dbfs);
+    }
+    if let Some(d) = keep {
+        let _ = std::fs::write(format!("{d}/utterance_{n:03}.wav"), dsp::wav_bytes(audio, 16000));
+    }
+}
+
+fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<String>,
+        reset_vad: &AtomicBool) -> anyhow::Result<()> {
+    let hands_free = args.has("hands-free");
+    let barge = hands_free && args.has("barge-in");
+    anyhow::ensure!(!barge || args.get("aec", "none") != "none", "--barge-in needs --aec speex or webrtc");
+    let fresh = |cfg| Listener::new(Endpointer::new(cfg), false);
+    let mut ear: Option<Listener> = hands_free.then(|| fresh(EndpointCfg::LISTEN));
+    let mut active: Option<Active> = None;
+    // Set while speech overlaps a reply and it is not yet known whether it is an interruption: voiced frames so far.
+    let mut overlap: Option<u32> = None;
+    // The utterance being collected began over a reply (whether or not the reply has been cancelled since).
+    let mut over_reply = false;
+    let mut quiet_since = Instant::now();
+    let keep = args.opts.get("keep-audio").cloned();
+    if let Some(d) = &keep {
+        std::fs::create_dir_all(d)?;
+    }
+    let (mut muted, mut heard_count) = (false, 0u32);
+    // Provisional text while the person is still speaking (see `preview`). Never submitted, never acted on.
+    let partials = hands_free && args.get("partials", "off") == "on" && core.checker.is_some();
+    let stream = if partials && args.get("stream-stt", "auto") != "off" {
+        engines::StreamServer::start(&core.root).unwrap_or_else(|e| { eprintln!("streaming previews unavailable ({e}); re-decoding instead"); None })
+    } else {
+        None
+    };
+    let preview = Preview { stream: stream.map(Arc::new), ..Default::default() };
+    // Hands-free: the turn model can hold a sentence that sounds unfinished until the speaker goes on.
+    let turns = (hands_free && args.get("turn-model", "on") != "off").then(|| engines::TurnModel::start(&core.root)).transpose()?;
+    let mut held: Option<(Vec<f32>, Instant)> = None;
+    // How long a held sentence waits for the speaker to go on: longer the surer the turn model is that it was cut off.
+    let mut held_wait = Duration::from_millis(2700);
+    let (mut shown, mut win_db, mut win_p, mut status) = (Instant::now(), -90.0f64, 0.0f32, "");
+    // Standby: each utterance goes to the local CPU recognizer only and is dropped unless it starts with the wake phrase.
+    let wake = (hands_free && args.get("wake", "off") == "on")
+        .then(|| wake_names(args));
+    anyhow::ensure!(wake.is_none() || core.checker.is_some(), "--wake on needs the second recognizer (--stt-check)");
+    let sleep_after = Duration::from_secs_f64(args.num("sleep-after", 30.0)?);
+    let (mut awake, mut last_talk) = (wake.is_none(), Instant::now());
+    if wake.is_some() {
+        println!("STANDBY: say the wake phrase.");
+    }
+    println!("Ready. {}", if hands_free { "Just speak. m = mute, x = interrupt, q = quit." } else { "Press Enter to talk, Enter again to send, q = quit." });
+    // Without talk-over the microphone is not listened to while we speak, except by this: it hears only the wake name or
+    // "stop", so that a reply can always be cut off by voice.
+    let spot_names = wake_names(args);
+    let mut heard_over: std::collections::VecDeque<f32> = Default::default();
+    let (mut heard_new, spotting) = (0usize, hands_free && !barge && args.get("voice-stop", "on") != "off" && core.checker.is_some());
+    if spotting {
+        println!("While I am speaking, say my name or \"stop\" to cut me off.");
+    }
+    if barge {
+        println!("Barge-in is experimental: it has not been validated with a person talking over real loudspeakers.");
+    }
+    loop {
+        if active.as_ref().is_some_and(|a| a.handle.is_finished()) {
+            let _ = active.take().unwrap().handle.join();
+        }
+        if wake.is_some() {
+            if active.is_some() || ear.as_ref().is_some_and(|l| l.end.speaking) || held.is_some() {
+                last_talk = Instant::now();
+            }
+            let asked = core.sleep.load(Ordering::SeqCst) && active.is_none();
+            if awake && (asked || (active.is_none() && last_talk.elapsed() > sleep_after)) {
+                awake = false;
+                core.sleep.store(false, Ordering::SeqCst);
+                *core.awaiting.lock().unwrap() = None;
+                core.events.emit(0, "standby", json!({"asked": asked}));
+                println!("\nSTANDBY: say the wake phrase.");
+            }
+        }
+        select! {
+            recv(cmds) -> c => {
+                let Ok(c) = c else { break };
+                let waiting = core.awaiting.lock().unwrap().take();
+                if let Some(p) = waiting {
+                    let c = c.trim();
+                    let chosen = match c {
+                        "" | "1" => Some((p.proposed.clone(), "confirmed")),
+                        "2" => p.alternative.clone().map(|a| (a, "second reading")),
+                        _ => c.strip_prefix("e ").map(|t| (t.to_string(), "edited")),
+                    };
+                    match (chosen, c) {
+                        (Some((question, how)), _) => {
+                            core.events.emit(0, "transcript_decision", json!({"original": p.original, "sent": question, "how": how}));
+                            interrupt(&core, &mut active);
+                            active = Some(start_turn(&core, Input::Text(question)));
+                            continue;
+                        }
+                        (None, "x") => {
+                            interrupt(&core, &mut active);
+                            core.events.emit(0, "transcript_decision", json!({"original": p.original, "how": "discarded"}));
+                            println!("Discarded.");
+                            continue;
+                        }
+                        // Other keys keep the question waiting and do what they normally do.
+                        _ => *core.awaiting.lock().unwrap() = Some(p),
+                    }
+                }
+                if c.starts_with("t ") || c.starts_with("w ") {
+                    (awake, last_talk) = (true, Instant::now());
+                }
+                match c.trim() {
+                    "q" => break,
+                    "x" => { held = None; interrupt(&core, &mut active); ear = hands_free.then(|| fresh(EndpointCfg::LISTEN)); }
+                    "m" => {
+                        // Muting drops whatever was half-heard; nothing recorded while muted is ever used.
+                        muted = !muted;
+                        held = None;
+                        ear = (hands_free && !muted).then(|| fresh(EndpointCfg::LISTEN));
+                        core.events.emit(0, "microphone", json!({"muted": muted}));
+                        println!("\n{}", if muted { "MICROPHONE MUTED (m to unmute)" } else { "Microphone on" });
+                    }
+                    "" if !hands_free && muted => println!("MICROPHONE MUTED (m to unmute)"),
+                    "" if !hands_free => {
+                        if let Some(mut l) = ear.take() {
+                            let levels = l.levels;
+                            println!();
+                            match l.take() {
+                                Some((a, t)) => {
+                                    heard_count += 1;
+                                    heard(&core, &keep, heard_count, &a, &levels);
+                                    active = Some(start_turn(&core, Input::Audio(a, t)));
+                                }
+                                None => {
+                                    core.events.emit(0, "no_speech", levels.json());
+                                    println!("No speech detected: {}", levels.explain());
+                                }
+                            }
+                        } else {
+                            interrupt(&core, &mut active);
+                            println!("Listening... (Enter to send)");
+                            reset_vad.store(true, Ordering::Relaxed);
+                            ear = Some(Listener::new(Endpointer::new(EndpointCfg::LISTEN), true));
+                        }
+                    }
+                    s if s.starts_with("w ") => {
+                        // A recording, handled exactly like speech (confirmation included).
+                        match dsp::read_wav(&s[2..], 16000).and_then(|a| Ok(measure::trim(&a))) {
+                            Ok(a) => { interrupt(&core, &mut active); active = Some(start_turn(&core, Input::Audio(a, Instant::now()))); }
+                            Err(e) => println!("cannot use {}: {e}", &s[2..]),
+                        }
+                    }
+                    s if s.starts_with("t ") => {
+                        interrupt(&core, &mut active);
+                        ear = hands_free.then(|| fresh(EndpointCfg::LISTEN));
+                        active = Some(start_turn(&core, Input::Text(s[2..].to_string())));
+                    }
+                    _ => println!("Enter = talk, x = interrupt, t <text> = typed question, q = quit"),
+                }
+            }
+            recv(frames) -> f => {
+                let Ok(f) = f else { anyhow::bail!("microphone stream stopped") };
+                if muted {
+                    continue;
+                }
+                // Audio is actually coming out of the loudspeaker (not merely "a reply is running").
+                let speaking = core.player.queued() > 0;
+                if speaking {
+                    quiet_since = Instant::now();
+                }
+                // The spotter's window is kept filled all the time, so a word that began just before playback did is whole.
+                if spotting && !speaking {
+                    heard_over.extend((if f.spot.is_empty() { &f.pcm } else { &f.spot }).iter().copied());
+                    while heard_over.len() > 16000 * 2 {
+                        heard_over.pop_front();
+                    }
+                }
+                if hands_free {
+                    // Without barge-in the microphone is deaf only while we are audible and for 300 ms after.
+                    // While the assistant is only thinking (retrieving, computing) nothing is playing, so the user can
+                    // still interrupt or correct the request: speech then cancels it (a firm 256 ms onset, not a cough).
+                    if !barge && (speaking || quiet_since.elapsed() < Duration::from_millis(300)) {
+                        if spotting {
+                            let audio = if f.spot.is_empty() { &f.pcm } else { &f.spot };
+                            heard_over.extend(audio.iter().copied());
+                            heard_new += audio.len();
+                            while heard_over.len() > 16000 * 2 {
+                                heard_over.pop_front();
+                            }
+                            // Every 0.4 s, and only when something is loud enough to be a voice.
+                            if heard_new >= 16000 * 2 / 5 {
+                                heard_new = 0;
+                                let window: Vec<f32> = heard_over.iter().copied().collect();
+                                if dsp::dbfs(&window) > -48.0 {
+                                    let text = core.checker.as_ref().and_then(|c| c.transcribe(&window, &Default::default()).ok()).map(|t| t.text).unwrap_or_default();
+                                    if let Some(kind) = wake::interruption(&text, &spot_names, core.voiced.lock().unwrap().iter()) {
+                                        core.events.emit(0, "voice_interrupt", json!({"heard": text, "by": format!("{kind:?}")}));
+                                        interrupt(&core, &mut active);
+                                        heard_over.clear();
+                                        // After "stop", stay deaf a moment so that the rest of the word is not taken as a request;
+                                        // after the name, listen at once.
+                                        quiet_since = match kind {
+                                            wake::Interrupt::Name => Instant::now() - Duration::from_millis(300),
+                                            wake::Interrupt::Stop => Instant::now() + Duration::from_millis(400),
+                                        };
+                                        (awake, last_talk, held) = (true, Instant::now(), None);
+                                        let mut next = fresh(EndpointCfg::LISTEN);
+                                        if kind == wake::Interrupt::Name {
+                                            next.continue_from(window, f.captured);
+                                            core.named_interrupt.store(true, Ordering::SeqCst);
+                                        }
+                                        ear = Some(next);
+                                        continue;
+                                    }
+                                }
+                            }
+                        }
+                        ear = Some(fresh(EndpointCfg::LISTEN));
+                        core.hearing.store(false, Ordering::SeqCst);
+                        overlap = None;
+                        core.player.duck(false);
+                        continue;
+                    }
+                    if let Some(l) = ear.as_mut() {
+                        if !l.end.speaking {
+                            l.end.cfg = if active.is_some() { EndpointCfg::BARGE_IN } else { EndpointCfg::LISTEN };
+                        }
+                    }
+                }
+                let Some(l) = ear.as_mut() else {
+                    status = "";
+                    continue;
+                };
+                win_db = win_db.max(dsp::dbfs(&f.pcm));
+                win_p = win_p.max(f.prob);
+                let now = match (awake, l.end.speaking) {
+                    (false, _) => "STANDBY",
+                    (true, true) => "HEARING YOU",
+                    _ => "LISTENING",
+                };
+                if (now != status || shown.elapsed() > Duration::from_millis(150)) && active.is_none() {
+                    print!("{}", mic::meter(win_db, win_p, now));
+                    let _ = std::io::stdout().flush();
+                    (status, shown, win_db, win_p) = (now, Instant::now(), -90.0, 0.0);
+                }
+                // Held long enough and nothing more was said: send it as it is.
+                if held.as_ref().is_some_and(|(_, at)| at.elapsed() > held_wait) && !l.end.speaking {
+                    let (a, t) = held.take().unwrap();
+                    println!();
+                    interrupt(&core, &mut active);
+                    core.unfinished.store(true, Ordering::SeqCst);
+                    active = Some(start_turn(&core, Input::Audio(a, t)));
+                }
+                if partials && awake && l.end.speaking {
+                    preview.maybe(&core, l.snapshot(Preview::WINDOW));
+                }
+                if let Some(voiced) = overlap.as_mut() {
+                    *voiced += (f.prob > 0.5) as u32;
+                    if *voiced >= OVERLAP_VOICED_FRAMES {
+                        let so_far = l.snapshot(Preview::WINDOW).0;
+                        let said = core.checker.as_ref().map(|c| c.transcribe(&so_far, &Default::default()).map(|t| t.text).unwrap_or_default());
+                        // Without a second recogniser there are no words to compare, so sustained sound has to be enough.
+                        if said.as_deref().is_some_and(|s| !meant_for_us(&core, s)) {
+                            overlap = Some(0); // listen on: the person may start over our own voice
+                            // Keep only the last second and a half, so our words do not end up in front of theirs.
+                            l.forget_before(16000 * 3 / 2);
+                            preview.reset();
+                        } else {
+                            overlap = None;
+                            core.events.emit(0, "barge_in", json!({"why": "sustained speech"}));
+                            interrupt(&core, &mut active);
+                        }
+                    } else if !l.end.speaking {
+                        overlap = None; // too short to be an utterance at all
+                        core.player.duck(false);
+                    }
+                }
+                let outcome = l.push(f);
+                core.hearing.store(l.end.speaking, Ordering::SeqCst);
+                // Words already taken as a request must not be spotted again as an interruption of its own reply.
+                if matches!(outcome, Heard::Utterance(..)) {
+                    (heard_new, _) = (0, heard_over.clear());
+                }
+                match outcome {
+                    Heard::Started => {
+                        preview.reset();
+                        if awake {
+                            core.events.emit(0, "speech_started", json!({}));
+                        }
+                        // The tail of the echo arrives a little after playback has drained.
+                        let busy = active.as_ref().is_some_and(|a| !a.handle.is_finished()) || core.player.queued() > 0
+                            || (barge && quiet_since.elapsed() < Duration::from_millis(500));
+                        over_reply = hands_free && busy;
+                        if over_reply {
+                            overlap = Some(0);
+                            core.player.duck(true);
+                        }
+                    }
+                    Heard::Utterance(a, t) => {
+                        preview.reset();
+                        let levels = l.levels;
+                        if !awake {
+                            let names = wake.as_ref().expect("standby needs a wake phrase");
+                            let spotter = core.checker.as_ref().expect("checked at start");
+                            let heard = spotter.transcribe(&a, &Default::default()).map(|t| wake::wake(&t.text, names));
+                            let Some(follows) = heard.unwrap_or_else(|e| { eprintln!("wake phrase: {e}"); None }) else {
+                                ear = Some(fresh(EndpointCfg::LISTEN));
+                                continue;
+                            };
+                            (awake, last_talk) = (true, Instant::now());
+                            core.sleep.store(false, Ordering::SeqCst);
+                            core.events.emit(0, "wake", json!({"request_follows": follows}));
+                            println!("\nAWAKE");
+                            if !follows {
+                                ear = Some(fresh(EndpointCfg::LISTEN));
+                                interrupt(&core, &mut active);
+                                active = Some(start_turn(&core, Input::Phrase("I'm listening.")));
+                                continue;
+                            }
+                        }
+                        let said = std::mem::take(&mut over_reply)
+                            .then(|| core.checker.as_ref().and_then(|c| c.transcribe(&a, &Default::default()).ok()).map(|t| t.text))
+                            .flatten();
+                        if overlap.take().is_some() {
+                            // A short sound over a reply: decide from its words whether it was meant for us.
+                            let offering = core.offer.lock().unwrap().is_some();
+                            let own = said.as_deref().is_some_and(|s| own_voice(&core, s));
+                            if own || said.as_deref().is_some_and(|s| is_acknowledgment(s, offering) || pipeline::is_known_hallucination(s)) {
+                                core.player.duck(false);
+                                core.events.emit(0, "overlap_ignored", json!({"text": said, "why": if own { "own voice" } else { "not a request" }}));
+                                ear = Some(fresh(EndpointCfg::LISTEN));
+                                continue;
+                            }
+                            core.events.emit(0, "barge_in", json!({"why": "a request", "heard": said}));
+                            interrupt(&core, &mut active);
+                        }
+                        // "Stop" over a reply: the reply stops and nothing further is said.
+                        if said.as_deref().is_some_and(|s| is_dismissal(s, &core.wake_names)) {
+                            core.events.emit(0, "stopped", json!({"text": said}));
+                            held = None;
+                            ear = Some(fresh(EndpointCfg::LISTEN));
+                            continue;
+                        }
+                        heard_count += 1;
+                        println!();
+                        heard(&core, &keep, heard_count, &a, &levels);
+                        ear = hands_free.then(|| fresh(EndpointCfg::LISTEN));
+                        let a = match held.take() {
+                            Some((mut before, _)) => {
+                                before.extend(a);
+                                before
+                            }
+                            None => a,
+                        };
+                        let waiting_reply = core.awaiting.lock().unwrap().is_some();
+                        let mut complete = turns.as_ref().filter(|_| !waiting_reply).map(|m| m.complete(&a)).transpose().unwrap_or_else(|e| {
+                            eprintln!("turn model: {e}");
+                            None
+                        });
+                        // The turn model listens to intonation and can miss "... the notice period in the". When the provisional
+                        // text ended on a word no sentence ends with, the words of the whole utterance settle it.
+                        if complete.is_some_and(|p| p > 0.5) && preview.ends_open() {
+                            if let Some(Ok(t)) = core.checker.as_ref().map(|c| c.transcribe(&a, &Default::default())) {
+                                if ends_open(&t.text) {
+                                    complete = Some(0.2);
+                                }
+                            }
+                        }
+                        if complete.is_some_and(|p| p <= 0.5) && a.len() < 16000 * 25 {
+                            held_wait = hold_for(complete.unwrap_or(0.5));
+                            core.events.emit(0, "utterance_held", json!({"complete": complete, "wait_ms": held_wait.as_millis() as u64}));
+                            print!(" ... go on");
+                            let _ = std::io::stdout().flush();
+                            held = Some((a, t));
+                            continue;
+                        }
+                        interrupt(&core, &mut active);
+                        active = Some(start_turn(&core, Input::Audio(a, t)));
+                    }
+                    Heard::Nothing => {
+                        // A bare "stop" while the reply is still being worked out is acted on without waiting out the
+                        // ~700 ms that ends an ordinary utterance. Anything longer takes the usual route.
+                        let thinking = over_reply && core.player.queued() == 0 && active.as_ref().is_some_and(|a| !a.handle.is_finished());
+                        if !thinking || l.end.quiet_frames() != EARLY_STOP_QUIET_FRAMES {
+                            continue;
+                        }
+                        let (so_far, samples) = l.snapshot(Preview::WINDOW);
+                        let Some(checker) = core.checker.as_ref().filter(|_| samples <= EARLY_STOP_MAX_SAMPLES) else { continue };
+                        let started = Instant::now();
+                        let said = checker.transcribe(&so_far, &Default::default()).map(|t| t.text).unwrap_or_default();
+                        if !is_dismissal(&said, &core.wake_names) || own_voice(&core, &said) {
+                            continue;
+                        }
+                        (overlap, over_reply, held) = (None, false, None);
+                        preview.reset();
+                        core.hearing.store(false, Ordering::SeqCst);
+                        core.events.emit(0, "stopped", json!({"text": said, "why": "early", "recognise_ms": started.elapsed().as_secs_f64() * 1e3}));
+                        interrupt(&core, &mut active);
+                        ear = Some(fresh(EndpointCfg::LISTEN));
+                    }
+                }
+            }
+        }
+    }
+    interrupt(&core, &mut active);
+    Ok(())
+}
+
+/// Provisional transcription while someone speaks, never submitted and never acted on. With the streaming recogniser only the
+/// newly captured audio is sent, every ~0.3 s. Without it, the last 20 s are decoded again by the CPU recogniser every ~0.8 s.
+/// Either way one request at a time, so nothing queues up, and a preview that arrives after its utterance ended is dropped.
+#[derive(Default)]
+struct Preview {
+    stream: Option<Arc<engines::StreamServer>>,
+    /// The latest provisional text of the current utterance.
+    last: Arc<Mutex<String>>,
+    /// Samples of the current utterance already given to the streaming recogniser.
+    fed: std::cell::Cell<usize>,
+    busy: Arc<AtomicBool>,
+    epoch: Arc<std::sync::atomic::AtomicU64>,
+    seen: std::cell::Cell<usize>,
+}
+
+impl Preview {
+    /// 20 s of 16 kHz audio at most. Replayed on recordings (tools/partial_replay.py), an 8 s window lost the start of a 15 s
+    /// utterance (19 of 47 words) and re-worded the shown text on 7 of 17 updates; 16 s kept every word and was stable on all
+    /// updates, at about 130 ms per decode (median) on the CPU.
+    const WINDOW: usize = 16000 * 20;
+    const STEP: usize = 16000 * 4 / 5;
+    const STREAM_STEP: usize = 16000 * 3 / 10;
+
+    fn reset(&self) {
+        self.epoch.fetch_add(1, Ordering::SeqCst);
+        self.seen.set(0);
+        self.fed.set(0);
+        self.last.lock().unwrap().clear();
+    }
+
+    fn ends_open(&self) -> bool {
+        ends_open(&self.last.lock().unwrap())
+    }
+
+    /// The part of `window` (the end of an utterance `total` samples long) that has not been fed yet. Audio older than the
+    /// window cannot be recovered, so a stall longer than 20 s loses words from the preview only.
+    fn unfed(window: &[f32], total: usize, fed: usize) -> &[f32] {
+        &window[window.len() - total.saturating_sub(fed).min(window.len())..]
+    }
+
+    fn maybe(&self, core: &Arc<Core>, (pcm, total): (Vec<f32>, usize)) {
+        let step = if self.stream.is_some() { Self::STREAM_STEP } else { Self::STEP };
+        if total < self.seen.get() + step || self.busy.load(Ordering::SeqCst) {
+            return;
+        }
+        let pcm = match &self.stream {
+            Some(_) => Self::unfed(&pcm, total, self.fed.get()).to_vec(),
+            None => pcm,
+        };
+        self.fed.set(total);
+        self.seen.set(total);
+        self.busy.store(true, Ordering::SeqCst);
+        let (core, busy, epoch) = (core.clone(), self.busy.clone(), self.epoch.clone());
+        let mine = epoch.load(Ordering::SeqCst);
+        let stream = self.stream.clone();
+        let last = self.last.clone();
+        std::thread::spawn(move || {
+            let started = Instant::now();
+            let text = match &stream {
+                Some(s) => s.feed(mine, &pcm).ok(),
+                None => core.checker.as_ref().and_then(|c| c.transcribe(&pcm, &Default::default()).ok()).map(|t| t.text),
+            };
+            busy.store(false, Ordering::SeqCst);
+            if let Some(text) = text.filter(|t| !t.trim().is_empty() && epoch.load(Ordering::SeqCst) == mine && !pipeline::is_known_hallucination(t)) {
+                if core.player.queued() > 0 && own_voice(&core, &text) {
+                    return; // what we are saying must not be shown as what the person is saying
+                }
+                *last.lock().unwrap() = text.trim().to_string();
+                core.events.emit(0, "partial", json!({"text": text.trim(), "audio_s": total as f64 / 16000.0, "decode_ms": started.elapsed().as_millis() as u64,
+                                                      "provisional": true}));
+            }
+        });
+    }
+}
+
+/// Commands written to a file by another program (the desktop app: "m" mute, "x" stop speaking), one per line, read as they arrive.
+/// Only lines appended after start-up are used. The file holds no audio and no text of anyone's questions.
+fn watch_control_file(path: String, tx: Sender<String>) {
+    std::thread::spawn(move || {
+        let mut at = std::fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+        loop {
+            std::thread::sleep(Duration::from_millis(120));
+            let Ok(text) = std::fs::read_to_string(&path) else { continue };
+            if (text.len() as u64) < at {
+                at = 0;
+            }
+            let fresh = &text[at as usize..];
+            if let Some(end) = fresh.rfind('\n') {
+                for line in fresh[..end].lines().map(str::trim).filter(|l| matches!(*l, "m" | "x")) {
+                    if tx.send(line.to_string()).is_err() {
+                        return;
+                    }
+                }
+                at += end as u64 + 1;
+            }
+        }
+    });
+}
+
+fn stdin_and_signals(control: Option<String>) -> anyhow::Result<Receiver<String>> {
+    let (tx, rx): (Sender<String>, Receiver<String>) = unbounded();
+    if let Some(path) = control {
+        watch_control_file(path, tx.clone());
+    }
+    let t2 = tx.clone();
+    ctrlc::set_handler(move || {
+        let _ = t2.send("q".into());
+    })?;
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+            if tx.send(line).is_err() {
+                return;
+            }
+        }
+        let _ = tx.send("q".into());
+    });
+    Ok(rx)
+}
+
+fn main() -> anyhow::Result<()> {
+    let args = parse();
+    let root = root().canonicalize()?;
+    let gain = args.num("gain", 0.8)?.clamp(0.0, 1.0) as f32;
+    // The echo canceller is selected through PULSE_SOURCE/PULSE_SINK, which only the "pulse" devices honour.
+    let chosen_pulse = args.has("os-echo-cancel") || args.opts.contains_key("mic") || args.opts.contains_key("speaker");
+    let via = |key: &str| args.opts.get(key).map(String::as_str).or_else(|| chosen_pulse.then_some("pulse"));
+    let (input, output) = (via("input"), via("output"));
+    match args.cmd.as_str() {
+        "wake-match" => {
+            let names = wake_names(&args);
+            for line in std::io::stdin().lock().lines() {
+                println!("{}", wake::wake(&line?, &names).is_some() as u8);
+            }
+            return Ok(());
+        }
+        "devices" => {
+            for (title, kind) in [("Microphones (--mic)", "sources"), ("Loudspeakers (--speaker)", "sinks")] {
+                println!("{title}:");
+                for (_, desc) in mic::pulse_devices(kind)? {
+                    println!("  {desc}");
+                }
+            }
+            if args.has("verbose") {
+                audio::list_devices()?;
+            }
+            return Ok(());
+        }
+        "mic" => {
+            let _os_aec = args.has("os-echo-cancel").then(os_aec::OsEchoCancel::load).transpose()?;
+            if let Some(m) = args.opts.get("mic") {
+                println!("Microphone: {}", mic::select("sources", "PULSE_SOURCE", m)?);
+            }
+            let aec = args.get("aec", "none").to_string();
+            let mut vad = Some(load_vad(&root)?);
+            let r = mic::diagnose(|rate| FrontEnd::new(rate, rate, aec::Aec::new(&aec).expect("echo canceller"), 60, vad.take().expect("once")),
+                                  input, args.num("seconds", 10.0)?, args.opts.get("keep").map(String::as_str))?;
+            println!("{}", serde_json::to_string_pretty(&r)?);
+            return Ok(());
+        }
+        "aec-sim" => {
+            // Simulated echo test over files only; no audio device is opened.
+            let far = args.opts.get("far").ok_or_else(|| anyhow::anyhow!("--far WAV (the assistant's speech) is required"))?;
+            let near = args.opts.get("near").ok_or_else(|| anyhow::anyhow!("--near WAV (the simulated user) is required"))?;
+            let mut all = Vec::new();
+            for kind in args.get("aec", "speex,webrtc").split(',') {
+                all.push(aecsim::run(far, near, kind, args.num("delay-ms", 40.0)? as usize, args.num("echo-gain", 0.4)? as f32,
+                                     args.num("near-start", 3.0)? as f32, args.opts.get("out").map(String::as_str))?);
+            }
+            println!("{}", serde_json::to_string_pretty(&all)?);
+            return Ok(());
+        }
+        "echo" => {
+            let wav = args.opts.get("wav").ok_or_else(|| anyhow::anyhow!("--wav is required"))?;
+            let r = measure::echo(load_vad(&root)?, wav, gain, input, output, args.opts.get("keep").map(String::as_str))?;
+            println!("{}", serde_json::to_string_pretty(&r)?);
+            return Ok(());
+        }
+        "talk" | "bench" | "batch" | "cancel-test" | "say" => {}
+        _ => {
+            println!("{HELP}");
+            return Ok(());
+        }
+    }
+
+    // Must come first: it redirects this process's audio before any device is opened.
+    let _os_aec = args.has("os-echo-cancel").then(os_aec::OsEchoCancel::load).transpose()?;
+    if let Some(m) = args.opts.get("mic") {
+        eprintln!("Microphone: {}", mic::select("sources", "PULSE_SOURCE", m)?);
+    }
+    if let Some(m) = args.opts.get("speaker") {
+        eprintln!("Loudspeaker: {}", mic::select("sinks", "PULSE_SINK", m)?);
+    }
+    let socket = args.opts.get("socket").cloned().or_else(|| std::env::var("DOCKET_SOCKET").ok()).map(PathBuf::from);
+    let brain: Box<dyn engines::Answerer> = match args.get("answerer", "docket") {
+        "docket" => {
+            let socket = socket.clone().ok_or_else(|| anyhow::anyhow!("pass --socket or set DOCKET_SOCKET (the real daemon is never assumed)"))?;
+            let choice = docket::ScopeChoice { source: args.opts.get("source").map(String::as_str),
+                folder: args.opts.get("folder").map(String::as_str), documents: args.opts.get("documents").map(String::as_str) };
+            docket::set_record_socket(&socket);
+            let d = docket::DocketAnswerer::connect(&socket, choice)?;
+            eprintln!("Answering through docketd; scope: {}", d.describe_scope());
+            Box::new(d)
+        }
+        "kernel" => {
+            let socket = socket.clone().ok_or_else(|| anyhow::anyhow!("pass --socket or set DOCKET_SOCKET (the real daemon is never assumed)"))?;
+            let k = kernel::KernelAnswerer::connect(&socket, args.opts.get("source").map(String::as_str))?;
+            eprintln!("Answering through the docketd agent kernel.");
+            Box::new(k)
+        }
+        "ollama" => Box::new(engines::Ollama { model: args.get("llm", "qwen3:14b").into() }),
+        other => anyhow::bail!("unknown answerer {other}"),
+    };
+    let confirm = match args.get("confirm", "risky") {
+        _ if args.cmd != "talk" => Confirm::Never,
+        "risky" => Confirm::Risky,
+        "always" => Confirm::Always,
+        other => anyhow::bail!("--confirm is risky or always, not {other}"),
+    };
+    let vad = load_vad(&root)?;
+    let events = Events::new(args.opts.get("log").map(String::as_str), args.has("verbose"))?;
+    let stats = Arc::new(audio::DeviceStats::default());
+    // `--input-wav` replaces the microphone and loudspeaker with a simulated room (audio::virtual_room): no device is opened.
+    let sim = args.opts.get("input-wav").cloned();
+    anyhow::ensure!(sim.is_none() || args.cmd == "talk", "--input-wav is for talk");
+    let (_out, player, far_rx, far_tx) = match sim {
+        Some(_) => {
+            let (tx, rx) = crossbeam_channel::bounded(256);
+            (None, Arc::new(audio::Player::new(48000)), rx, Some(tx))
+        }
+        None => {
+            let (out, player, rx) = audio::playback(output, gain, stats.clone())?;
+            (Some(out), player, rx, None)
+        }
+    };
+    eprintln!("Starting speech engines...");
+    let core = Arc::new(Core {
+        root: root.clone(),
+        events: events.clone(),
+        player: player.clone(),
+        stats: stats.clone(),
+        // The assistant's name is given to whisper as its initial prompt so that it is spelled the same way each time.
+        stt: Box::new(engines::WhisperServer::named(&root, args.get("stt", "auto"))?
+            .with_prompt((args.get("wake", "off") == "on" && args.get("stt-prompt", "off") == "on").then(|| format!("Hey {}.", args.get("assistant", "Docket"))))),
+        checker: match args.get("stt-check", "parakeet") {
+            "off" => None,
+            name => Some(Box::new(engines::WhisperServer::named(&root, name)?)),
+        },
+        tts: Box::new(start_tts(&root, &args)?),
+        brain,
+        confirm,
+        awaiting: Mutex::new(None),
+        unfinished: AtomicBool::new(false),
+        confirm_rounds: std::sync::atomic::AtomicU32::new(0),
+        sleep: AtomicBool::new(false),
+        last_sources: Mutex::new(Vec::new()),
+        proactivity: match args.get("proactivity", "low") { p @ ("off" | "low" | "balanced" | "high") => p.to_string(), other => anyhow::bail!("--proactivity is off, low, balanced or high, not {other}") },
+        offer: Mutex::new(None),
+        offered: Mutex::new(Vec::new()),
+        last_result: Mutex::new(None),
+        voiced: Default::default(),
+        assistant: args.get("assistant", "Docket").to_string(),
+        wake_names: if args.get("wake", "off") == "on" { wake_names(&args) } else { vec![] },
+        spot_names: wake_names(&args),
+        hearing: AtomicBool::new(false),
+        named_interrupt: Default::default(),
+        wait_playback: args.cmd != "batch",
+        capture: (args.cmd == "batch").then(|| Mutex::new(Vec::new())),
+        norm: engines::Normalizer::start(&root)?,
+        history: Mutex::new(Vec::new()),
+    });
+    events.emit(0, "session_start", json!({"stt": core.stt.name(), "tts": core.tts.name(), "output_rate": player.rate,
+                                           "root": core.root.display().to_string()}));
+
+    if args.cmd == "say" {
+        // Exactly the path a reply takes (synthesis, resampling, playback queue), for comparing with the engine's own WAV.
+        pipeline::say_now(&core, &core.events.new_turn(), &args.rest.join(" "))?;
+        std::thread::sleep(Duration::from_millis(300));
+        return Ok(());
+    }
+    if args.cmd == "batch" {
+        return harness::batch(&core, args.opts.get("audio-out").map(String::as_str));
+    }
+    if args.cmd == "cancel-test" {
+        let need = |k: &str| args.opts.get(k).map(String::as_str).ok_or_else(|| anyhow::anyhow!("--{k} is required"));
+        let report = harness::cancel_test(&core, harness::CancelCfg {
+            socket: socket.as_deref().ok_or_else(|| anyhow::anyhow!("--socket is required"))?,
+            daemon_pid: need("daemon-pid")?.parse()?,
+            wav: need("wav")?,
+            question: need("question")?,
+            compute_question: need("compute-question")?,
+            follow_up: need("follow-up")?,
+            repeats: args.num("repeats", 1.0)? as usize,
+        })?;
+        std::fs::write(need("report")?, serde_json::to_string_pretty(&report)?)?;
+        return Ok(());
+    }
+    if args.cmd == "bench" {
+        let cfg = measure::BenchCfg {
+            wavs: args.rest.clone(),
+            turns: args.num("turns", 10.0)? as usize,
+            minutes: args.num("minutes", 0.0)?,
+            interrupt_every: args.num("interrupt-every", 0.0)? as usize,
+        };
+        let report = measure::bench(&core, vad, cfg)?;
+        let text = serde_json::to_string_pretty(&report)?;
+        if let Some(p) = args.opts.get("report") {
+            std::fs::write(p, &text)?;
+        }
+        let mut head = report.clone();
+        head.as_object_mut().unwrap().remove("turn_rows");
+        println!("{}", serde_json::to_string_pretty(&head)?);
+        return Ok(());
+    }
+
+    let aec = aec::Aec::new(args.get("aec", "none"))?;
+    let spot_aec = (args.get("aec", "none") == "none" && !args.has("barge-in")).then(|| aec::Aec::new("speex")).transpose()?;
+    let (_in, mic_rx, mic_rate, script_end) = match &sim {
+        Some(path) => {
+            let speech = dsp::read_wav(path, 16000)?;
+            let (mtx, mrx) = crossbeam_channel::bounded(256);
+            let (qtx, qrx) = unbounded::<String>();
+            let (echo, delay, tail) = (args.num("echo-gain", 0.0)? as f32, args.num("echo-delay-ms", 80.0)? as u32, args.num("tail", 20.0)?);
+            let (p, st, far) = (player.clone(), stats.clone(), far_tx.expect("made with the simulated room"));
+            let marks = events.clone();
+            std::thread::spawn(move || {
+                // The recording's own timeline starts here; measurements are taken against this line.
+                marks.emit(0, "room_start", json!({}));
+                audio::virtual_room(speech, p, far, mtx, st, echo, delay, Duration::from_secs_f64(tail));
+                let _ = qtx.send("q".into());
+            });
+            (None, mrx, 16000, Some(qrx))
+        }
+        None => {
+            let (stream, rx, rate) = audio::capture(input, stats.clone())?;
+            (Some(stream), rx, rate, None)
+        }
+    };
+    let (ftx, frames) = unbounded::<Frame>();
+    let (rate, st) = (player.rate, stats.clone());
+    let reset_vad = Arc::new(AtomicBool::new(false));
+    let reset_in = reset_vad.clone();
+    let ev_lost = events.clone();
+    std::thread::spawn(move || {
+        let mut fe = FrontEnd::new(mic_rate, rate, aec, 60, vad);
+        if let Some(s) = spot_aec {
+            fe.spot_with(s);
+        }
+        // A microphone that vanishes (unplugged, suspended by the sound server) stops delivering audio without closing the channel.
+        // After 2 s of nothing the state is reported as lost instead of staying "listening"; delivery resuming reports it restored.
+        let mut lost_since: Option<Instant> = None;
+        loop {
+            let c = match mic_rx.recv_timeout(Duration::from_secs(2)) {
+                Ok(c) => c,
+                Err(crossbeam_channel::RecvTimeoutError::Timeout) => {
+                    if lost_since.is_none() {
+                        lost_since = Some(Instant::now());
+                        ev_lost.emit(0, "audio_lost", json!({"device": "microphone", "message": "No audio from the microphone for 2 seconds. It may have been unplugged or taken by another program. KIVON is not listening."}));
+                    }
+                    continue;
+                }
+                Err(_) => {
+                    ev_lost.emit(0, "audio_lost", json!({"device": "microphone", "message": "The microphone stream ended. Restart the voice companion."}));
+                    return;
+                }
+            };
+            if let Some(t) = lost_since.take() {
+                ev_lost.emit(0, "audio_restored", json!({"device": "microphone", "lost_s": t.elapsed().as_secs_f64().round()}));
+            }
+            if reset_in.swap(false, Ordering::Relaxed) {
+                fe.reset_vad();
+            }
+            for r in far_rx.try_iter() {
+                fe.reference(&r);
+            }
+            match fe.push(&c.samples, c.captured) {
+                Ok(fs) => {
+                    for f in fs {
+                        if ftx.send(f).is_err() {
+                            return;
+                        }
+                    }
+                }
+                Err(e) => {
+                    eprintln!("audio front end stopped: {e}; dropped chunks: {}", st.capture_dropped.load(Ordering::Relaxed));
+                    return;
+                }
+            }
+        }
+    });
+    let cmds = match script_end {
+        Some(end) => end, // the recording decides when the session is over
+        None => stdin_and_signals(args.opts.get("control").cloned())?,
+    };
+    talk(&args, core.clone(), frames, cmds, &reset_vad)?;
+    events.emit(0, "session_end", json!({
+        "capture_dropped": stats.capture_dropped.load(Ordering::Relaxed),
+        "capture_xruns": stats.capture_xruns.load(Ordering::Relaxed),
+        "playback_xruns": stats.playback_xruns.load(Ordering::Relaxed),
+        "starvations": stats.starvations.load(Ordering::Relaxed),
+        "stale_events_rejected": events.stale_rejected.load(Ordering::SeqCst),
+    }));
+    Ok(())
+}
+
+#[cfg(test)]
+mod preview_tests {
+    use super::Preview;
+
+    #[test]
+    fn only_new_audio_is_fed_and_nothing_twice() {
+        let utterance: Vec<f32> = (0..100).map(|i| i as f32).collect();
+        assert_eq!(Preview::unfed(&utterance[..40], 40, 0), &utterance[..40]);      // opening words included
+        assert_eq!(Preview::unfed(&utterance[..70], 70, 40), &utterance[40..70]);
+        assert_eq!(Preview::unfed(&utterance[..70], 70, 70), &utterance[..0]);
+        assert_eq!(Preview::unfed(&utterance[60..100], 100, 0), &utterance[60..]); // a window shorter than the backlog
+    }
+}
+
+#[cfg(test)]
+mod overlap_tests {
+    use super::{ends_open, is_acknowledgment, is_dismissal, pipeline};
+
+    #[test]
+    fn stop_means_stop_and_a_request_is_not_a_dismissal() {
+        let names = ["kivon".to_string()];
+        for stop in ["Stop.", "Never mind.", "Stop, never mind.", "Hey Kivon, stop.", "Okay, that's enough"] {
+            assert!(is_dismissal(stop, &names), "{stop}");
+        }
+        for request in ["Stop the March comparison and show April", "What did we cancel?", "Mm-hmm"] {
+            assert!(!is_dismissal(request, &names), "{request}");
+        }
+    }
+
+    #[test]
+    fn our_own_voice_coming_back_is_not_a_request() {
+        let said = ["You have four documents: the Harbor Menu Prices spreadsheet, the Harbor Sales spreadsheet.".to_string(), "The revenue made in March was ten thousand four hundred fifty dollars.".to_string(), "One moment.".to_string(), "You have four documents: the Staff Handbook and the Supplier Agreement.".to_string()];
+        for echo in ["One moment.", "moment", "you have four documents, the staff", "Handbook and the supplier agreement", "The revenue made at large was $10.", "The harbor menu price is spread free."] {
+            assert!(pipeline::is_own_voice(echo, &said), "{echo}");
+        }
+        for person in ["stop", "what is the notice period in the supplier agreement", "one moment, what about April", "what was the revenue in April", "how much was March"] {
+            assert!(!pipeline::is_own_voice(person, &said), "{person}");
+        }
+    }
+
+    #[test]
+    fn a_sentence_ending_on_an_article_is_unfinished() {
+        for open in ["what is the notice period in the", "compare March and", "Tell me about a"] {
+            assert!(ends_open(open), "{open}");
+        }
+        for done in ["what documents do I have?", "who is this for", "what is it made of", "Stop."] {
+            assert!(!ends_open(done), "{done}");
+        }
+    }
+
+    #[test]
+    fn listener_noises_do_not_cancel_but_requests_do() {
+        for noise in ["Mm-hmm.", "MMHUM.", "Memh", "Memham.", "Okay.", "Yeah", "I see.", "", "Uh huh"] {
+            assert!(is_acknowledgment(noise, false), "{noise}");
+        }
+        for request in ["Stop.", "Never mind", "No, April", "Wait", "What about costs?", "Thank you, that's enough"] {
+            assert!(!is_acknowledgment(request, false), "{request}");
+        }
+        assert!(!is_acknowledgment("Yes.", true) && is_acknowledgment("Mm-hmm", true));
+    }
+}
