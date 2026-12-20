@@ -1,0 +1,100 @@
+{
+ "summary": {
+  "passed": 12,
+  "of": 12,
+  "used": {
+   "dev_fixes": 8,
+   "dev_journeys": 11,
+   "voice_perf": 0,
+   "frozen": 0,
+   "smoke": 0,
+   "contingency": 0
+  }
+ },
+ "rows": [
+  {
+   "case": "state",
+   "said": "Hey Kivon, remember that the Atlas testing deadline is January fifteenth.",
+   "heard": "Hey Kivan, remember that the Atlas testing deadline is January 15th.",
+   "ok": true,
+   "answer": "Save this to memory? \u201cAtlas testing deadline: January 15th\u201d Kind: prospective. Source: you told me. Say \u201csave it\u201d or \u201cdiscard\u201d."
+  },
+  {
+   "case": "agree",
+   "said": "Hey Kivon, save it.",
+   "heard": "Hey Kivan save it.",
+   "ok": true,
+   "answer": "Saved: \u201cAtlas testing deadline: January 15th\u201d."
+  },
+  {
+   "case": "recall",
+   "said": "Hey Kivon, what do you remember about Atlas?",
+   "heard": "Hey Kivan, what do you remember about Atlas?",
+   "ok": true,
+   "answer": "From memory:\n\u2022 Atlas testing deadline: January 15th \u2014 you told me on 20 December 2026"
+  },
+  {
+   "case": "when",
+   "said": "Hey Kivon, when did I tell you that?",
+   "heard": "Hey Kivan, when did I tell you that?",
+   "ok": true,
+   "answer": "\u201cAtlas testing deadline: January 15th\u201d: you told me on 20 December 2026 at 17:57. It was saved because you agreed to it."
+  },
+  {
+   "case": "why",
+   "said": "Hey Kivon, why did you remember this?",
+   "heard": "Hey Kivan, why did you remember this?",
+   "ok": true,
+   "answer": "\u201cAtlas testing deadline: January 15th\u201d: you told me on 20 December 2026 at 17:57. It was saved because you agreed to it."
+  },
+  {
+   "case": "remind",
+   "said": "Hey Kivon, remind me about the testing deadline.",
+   "heard": "Hey Kivan, remind me about the testing deadline.",
+   "ok": true,
+   "answer": "Remind you \u201cAtlas testing deadline: January 15th\u201d, on 14 January 2027 at 09:00. It runs only while Docket is running; a time missed then is reported once, late. Say \u201cschedule it\u201d or \u201cdiscard\u201d."
+  },
+  {
+   "case": "schedule",
+   "said": "Hey Kivon, schedule it.",
+   "heard": "Hey Kivan schedule it.",
+   "ok": true,
+   "answer": "Scheduled. Reminder: Atlas testing deadline: January 15th \u2014 14 January 2027 at 09:00."
+  },
+  {
+   "case": "active",
+   "said": "Hey Kivon, what reminders are active?",
+   "heard": "Hey Kivan, what reminders are active?",
+   "ok": true,
+   "answer": "\u2022 Reminder: Atlas testing deadline: January 15th \u2014 14 January 2027 at 09:00"
+  },
+  {
+   "case": "cancel",
+   "said": "Hey Kivon, cancel that reminder.",
+   "heard": "Hey Kivan, cancel that reminder.",
+   "ok": true,
+   "answer": "Cancelled: Atlas testing deadline: January 15th."
+  },
+  {
+   "case": "outdated",
+   "said": "Hey Kivon, that's outdated, update it.",
+   "heard": "Hey Kivon, that's outdated, updated.",
+   "ok": true,
+   "answer": "What is it now? Say it as a sentence, for example \u201cthe deadline is now 20 January\u201d."
+  },
+  {
+   "case": "forget",
+   "said": "Hey Kivon, forget that deadline.",
+   "heard": "Hey Kivon, forget that deadline.",
+   "ok": true,
+   "answer": "Forget this?\n\u2022 Atlas testing deadline: January 15th \u2014 you told me on 20 December 2026\nSaved entries are deleted, with earlier versions. Here, listed lines quoting them are removed and other replies that used them are removed whole; reminders and notifications about them are deleted. Documents, task results and records of actions are not touched. Say \u201cyes, forget it\u201d or \u201ckeep it\u201d."
+  },
+  {
+   "case": "confirm",
+   "said": "Hey Kivon, yes, forget it.",
+   "heard": "Hey Kivan yes forget it.",
+   "ok": true,
+   "answer": "Forgotten: 1 saved entry."
+  }
+ ]
+}

@@ -1,0 +1,37 @@
+{
+ "summary": {
+  "passed": 3,
+  "of": 3,
+  "used": {
+   "dev_fixes": 8,
+   "dev_journeys": 11,
+   "voice_perf": 0,
+   "frozen": 0,
+   "smoke": 0,
+   "contingency": 0
+  }
+ },
+ "rows": [
+  {
+   "case": "data-import",
+   "said": "Hey Kivon, what does the data import step do?",
+   "heard": "Hey Kivan, what does the data import step do?",
+   "ok": true,
+   "answer": "The local model's generation allowance is used up, so I haven't done anything."
+  },
+  {
+   "case": "data-import-2",
+   "said": "Hey Kivon, open the data import report.",
+   "heard": "Hey Kivan, open the data import report.",
+   "ok": true,
+   "answer": "The local model's generation allowance is used up, so I haven't done anything."
+  },
+  {
+   "case": "stop-speaking",
+   "said": "Hey Kivon, stop speaking.",
+   "heard": "Hey Kivan stopped speaking.",
+   "ok": true,
+   "answer": "Stopped."
+  }
+ ]
+}

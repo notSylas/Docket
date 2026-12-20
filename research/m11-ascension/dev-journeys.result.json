@@ -1,0 +1,418 @@
+{
+ "cases": "dev-journeys.json",
+ "category": "dev_journeys",
+ "passed": 6,
+ "of": 6,
+ "start_s": 1.4,
+ "used": {
+  "dev_fixes": 8,
+  "dev_journeys": 11,
+  "voice_perf": 0,
+  "frozen": 0,
+  "smoke": 0,
+  "contingency": 0
+ },
+ "rows": [
+  {
+   "id": "B",
+   "journey": "document question with a figure",
+   "steps": [
+    {
+     "said": "according to the flour supplier agreement, how much notice ends it?",
+     "goal": "ask_documents",
+     "status": "answered",
+     "answer": "According to the supplier agreement, either party may end the agreement with 45 days of written notice. [Supplier-Agreement.docx #chk_8e11efa4]",
+     "s": 4.37,
+     "changed_files": [],
+     "failed": []
+    }
+   ],
+   "generations": 2,
+   "passed": true
+  },
+  {
+   "id": "D",
+   "journey": "a report runs while something else is asked, then is approved",
+   "steps": [
+    {
+     "said": "put together a report on Ember from my files",
+     "goal": "task_report",
+     "status": "answered",
+     "answer": "I've started task 1: Workspace report: Ember. Steps: find and read the files, compare what they say, prepare the report file, check the written file. You can keep talking; ask how far it has got.",
+     "s": 1.99,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "meanwhile, what's a good way to remember people's names?",
+     "goal": "chat",
+     "status": "answered",
+     "answer": "Here are a few techniques that work well:\n\n1. **Association** \u2014 Link the name to something familiar. \"Beacon\" reminds you of a lighthouse, so picture someone standing in a beam of light.\n2. **Repeat it out loud** \u2014 Say the name back immediately: \"Nice to meet you, Priya.\" Using it in conversation cements it.\n3. **Write it down** \u2014 Jot it in your notes or phone right after meeting someone.\n4. **Visualise the spelling** \u2014 If a name is unusual, picture the letters in your mind.\n5. **Find a feature** \u2014 Connect the name to a physical trait or interest (e.g., \"Dana\" \u2192 \"dynamic\" if they're energetic).\n6. **Use it in sentences** \u2014 Mentally rehearse: \"Dana will handle the deployment.\"\n\nThe most effective ones are repetition and association \u2014 they reinforce each other.",
+     "s": 4.88,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "task": "Workspace report: Ember",
+     "state": "waiting_approval",
+     "result": "",
+     "error": "",
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "action": "workspace.create",
+     "target": "reports/Ember-summary.md",
+     "preview": [
+      [
+       "Operation",
+       "Create a new text file"
+      ],
+      [
+       "Workspace",
+       "ws-b5475d2ac2 (synthetic scratch files)"
+      ],
+      [
+       "File",
+       "reports/Ember-summary.md"
+      ],
+      [
+       "Current version",
+       "does not exist yet"
+      ],
+      [
+       "Message",
+       "# Workspace report: Ember\n\nNo differences found between what these sources state.\n\n## Sources checked\n\n- file data/project-budgets.csv (nothing comparable stated)\n- file reports/Ember-risk-report.md\n\nOnly statements quoted word for word from a source are compared. Read the quotations before acting.\n"
+      ],
+      [
+       "Collision",
+       "No file has the new name now; if one appears, nothing is done."
+      ],
+      [
+       "Effect",
+       "A new file is written. Nothing existing is changed."
+      ]
+     ],
+     "state": "succeeded",
+     "changed_files": [
+      "reports/Ember-summary.md"
+     ],
+     "failed": []
+    }
+   ],
+   "generations": 3,
+   "passed": true
+  },
+  {
+   "id": "E",
+   "journey": "mail understanding and an approved reply",
+   "steps": [
+    {
+     "said": "what does Dana want from me now?",
+     "goal": "read_mail",
+     "status": "answered",
+     "answer": "Dana Okafor (18 December, subject \u201cDeployment window\u201d) currently asks:\n- \u201cPlease send me the rollback notes by Monday, and confirm who is on call.\u201d\nDates it states:\n- \u201cChange of plan: the release has moved to Tuesday 22 December.\u201d\nSoonest date in force: Monday 21 December.\nDo not act on these, they were replaced:\n- On 14 December: \u201cSam, we plan to deploy the billing service on Thursday.\u201d \u2014 replaced by the message of 18 December.\n- On 14 December: \u201cPlease prepare the database migration and send me the rollback notes by Wednesday.\u201d \u2014 replaced by the message of 18 December.",
+     "s": 2.08,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "let Dana know the rollback notes will reach them on Monday",
+     "goal": "send_reply",
+     "status": "answered",
+     "answer": "I've prepared this. Nothing has been changed yet.\nOperation: Send this reply (simulated: no mail leaves this computer)\nApplication: Simulated mail\nAccount: work\nThread: Deployment window\nTo: dana@northwind.example\nSubject: Re: Deployment window\nMessage:\nHi Dana, the rollback notes will reach you on Monday.\nEffect: A message is added to the simulated sent list. It cannot be taken back.\nIt is waiting for your approval in the desktop Actions panel.",
+     "s": 2.31,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "action": "mail.send",
+     "target": "Deployment window",
+     "preview": [
+      [
+       "Operation",
+       "Send this reply (simulated: no mail leaves this computer)"
+      ],
+      [
+       "Application",
+       "Simulated mail"
+      ],
+      [
+       "Account",
+       "work"
+      ],
+      [
+       "Thread",
+       "Deployment window"
+      ],
+      [
+       "To",
+       "dana@northwind.example"
+      ],
+      [
+       "Subject",
+       "Re: Deployment window"
+      ],
+      [
+       "Message",
+       "Hi Dana, the rollback notes will reach you on Monday."
+      ],
+      [
+       "Effect",
+       "A message is added to the simulated sent list. It cannot be taken back."
+      ]
+     ],
+     "state": "succeeded",
+     "changed_files": [],
+     "failed": []
+    }
+   ],
+   "generations": 2,
+   "passed": true
+  },
+  {
+   "id": "G",
+   "journey": "browser observation and a verified change",
+   "steps": [
+    {
+     "said": "open the browser and show me the Delta project",
+     "goal": "open_page",
+     "status": "answered",
+     "answer": "The page is \u201cDelta\u201d (Delta - Northwind Studio portal).\n- Status: In progress\n- Deadline: 19 April 2027\n- Lead: Owen Park\n- Budget: 12,750\n- Sign-off: Open\n- Record version: 1\n- Change references: none\nYou can open or use: Overview, Team, Activity, Open in new tab, Show notes.",
+     "s": 3.96,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "Delta should be on hold now",
+     "goal": "update_project",
+     "status": "answered",
+     "answer": "I've prepared this. Nothing has been changed yet.\nOperation: Change one field of a project (synthetic portal)\nApplication: Project portal (test fixture)\nProject: Delta\nStatus: In progress  \u2192  On hold\nEffect: The project record changes. It can be changed back by another approved action.\nIt is waiting for your approval in the desktop Actions panel.",
+     "s": 2.47,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "action": "portal.update",
+     "target": "Delta",
+     "preview": [
+      [
+       "Operation",
+       "Change one field of a project (synthetic portal)"
+      ],
+      [
+       "Application",
+       "Project portal (test fixture)"
+      ],
+      [
+       "Project",
+       "Delta"
+      ],
+      [
+       "Status",
+       "In progress  \u2192  On hold"
+      ],
+      [
+       "Effect",
+       "The project record changes. It can be changed back by another approved action."
+      ]
+     ],
+     "state": "succeeded",
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "project": {
+      "name": "Delta",
+      "status": "On hold",
+      "due": "19 April 2027",
+      "lead": "Owen Park",
+      "budget": "12,750",
+      "sign_off": "Open",
+      "version": 2,
+      "refs": [
+       "act-18f2f459008ab498-30"
+      ]
+     },
+     "changed_files": [],
+     "failed": []
+    }
+   ],
+   "generations": 2,
+   "passed": true
+  },
+  {
+   "id": "IJ",
+   "journey": "a reminder and a watch",
+   "steps": [
+    {
+     "said": "remind me tomorrow at 9 to ring the depot",
+     "goal": null,
+     "status": "needs_clarification",
+     "answer": "Remind you \u201cring the depot\u201d, on 21 December 2026 at 09:00. It runs only while Docket is running; a time missed then is reported once, late. Say \u201cschedule it\u201d or \u201cdiscard\u201d.",
+     "s": 0.0,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "schedule it",
+     "goal": null,
+     "status": "answered",
+     "answer": "Scheduled. Reminder: ring the depot \u2014 21 December 2026 at 09:00.",
+     "s": 0.0,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "tell me if the Beacon project changes",
+     "goal": null,
+     "status": "needs_clarification",
+     "answer": "Read the Beacon project in the portal, without changing anything, and tell you when it changes, every day from 20 December 2026 at 17:28, 30 times at most. The first look, now, only notes what is there. It runs only while Docket is running; a time missed then is reported once, late. Say \u201cschedule it\u201d or \u201cdiscard\u201d.",
+     "s": 0.0,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "schedule it",
+     "goal": null,
+     "status": "answered",
+     "answer": "Scheduled. Check: watch the Beacon project for changes \u2014 every day, next 20 December 2026 at 17:28, 30 more at most.",
+     "s": 0.0,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "any notifications?",
+     "goal": null,
+     "status": "answered",
+     "answer": "\u2022 Reminder: ring the depot (was due on 21 December 2026 at 09:00; Docket was not running then)\n\u2022 The Beacon project changed \u2014 Status: Planning \u2192 Complete. I only read it.",
+     "s": 0.0,
+     "changed_files": [],
+     "failed": []
+    }
+   ],
+   "generations": 0,
+   "passed": true
+  },
+  {
+   "id": "KL",
+   "journey": "weekly report after approval, then cancellation and restart",
+   "steps": [
+    {
+     "said": "prepare a weekly report on Atlas every Friday",
+     "goal": null,
+     "status": "needs_clarification",
+     "answer": "Read the workspace files about Atlas, prepare a report on it, and ask you to approve the exact file before writing it, every week from 25 December 2026 at 09:00, 12 times at most. It runs only while Docket is running; a time missed then is reported once, late. Say \u201cschedule it\u201d or \u201cdiscard\u201d.",
+     "s": 0.0,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "schedule it",
+     "goal": null,
+     "status": "answered",
+     "answer": "Scheduled. Summary: report on Atlas \u2014 every week, next 25 December 2026 at 09:00, 12 more at most.",
+     "s": 0.0,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "task": "Workspace report: Atlas",
+     "state": "waiting_approval",
+     "result": "",
+     "error": "",
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "action": "workspace.create",
+     "target": "reports/Atlas-summary.md",
+     "preview": [
+      [
+       "Operation",
+       "Create a new text file"
+      ],
+      [
+       "Workspace",
+       "ws-b5475d2ac2 (synthetic scratch files)"
+      ],
+      [
+       "File",
+       "reports/Atlas-summary.md"
+      ],
+      [
+       "Current version",
+       "does not exist yet"
+      ],
+      [
+       "Message",
+       "# Workspace report: Atlas\n\nNo differences found between what these sources state.\n\n## Sources checked\n\n- file data/project-budgets.csv (nothing comparable stated)\n- file reports/Atlas-budget-report.md\n- file reports/Atlas-status-report.md\n\nOnly statements quoted word for word from a source are compared. Read the quotations before acting.\n"
+      ],
+      [
+       "Collision",
+       "No file has the new name now; if one appears, nothing is done."
+      ],
+      [
+       "Effect",
+       "A new file is written. Nothing existing is changed."
+      ]
+     ],
+     "state": "succeeded",
+     "changed_files": [
+      "reports/Atlas-summary.md"
+     ],
+     "failed": []
+    },
+    {
+     "said": "put together a report on Cedar from my files",
+     "goal": "task_report",
+     "status": "answered",
+     "answer": "I've started task 3: Workspace report: Cedar. Steps: find and read the files, compare what they say, prepare the report file, check the written file. You can keep talking; ask how far it has got.",
+     "s": 2.54,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "cancel that report task",
+     "goal": null,
+     "status": "answered",
+     "answer": "I've cancelled task 3 (Workspace report: Cedar).",
+     "s": 0.0,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "which tasks are still running?",
+     "goal": null,
+     "status": "answered",
+     "answer": "Nothing is in progress. The last was task 3, Workspace report: Cedar: cancelled.",
+     "s": 0.0,
+     "changed_files": [],
+     "failed": []
+    }
+   ],
+   "generations": 2,
+   "passed": true
+  }
+ ]
+}

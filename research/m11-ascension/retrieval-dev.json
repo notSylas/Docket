@@ -1,0 +1,10 @@
+{"facts": ["the Atlas database migration is on 4 March", "the Orion marketing budget is 12000 euros", "the Cedar project lead is Priya Nair",
+  "Beacon user testing starts in the second week of April", "the office alarm code changes every Friday", "we decided to drop the Ember mobile app until autumn",
+  "Harbor's supplier contract ends on 30 June", "the weekly planning meeting is Monday at ten", "my daughter is allergic to peanuts",
+  "the Quarry invoices are approved by Tomas"],
+ "asks": [["when are we moving the database over?", 0], ["how much can we spend advertising Orion?", 1], ["who runs Cedar?", 2], ["when do people start trying out Beacon?", 3],
+  ["how often does the door code rotate?", 4], ["what did we settle about the phone app?", 5], ["until when are we tied to the Harbor vendor?", 6], ["when do we sit down to plan the week?", 7],
+  ["is there any food my kid must avoid?", 8], ["who signs off the Quarry bills?", 9],
+  ["how tall is Mount Everest?", null], ["write me a short poem about autumn leaves", null], ["what is the capital of Peru?", null], ["when does the Zephyr migration happen?", null],
+  ["how do I sort a list in Python?", null], ["what's a good recipe for dinner?", null], ["explain what a database index is", null], ["who won the football yesterday?", null],
+  ["what is the Kestrel budget?", null], ["thanks, that's all for now", null]]}

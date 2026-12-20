@@ -1,0 +1,183 @@
+{
+ "cases": "dev-fixes.json",
+ "category": "dev_fixes",
+ "passed": 5,
+ "of": 5,
+ "start_s": 13.1,
+ "used": {
+  "dev_fixes": 8,
+  "dev_journeys": 0,
+  "voice_perf": 0,
+  "frozen": 0,
+  "smoke": 0,
+  "contingency": 0
+ },
+ "rows": [
+  {
+   "id": "fix-parse",
+   "journey": "M10 f02: a fact introduced by a lead-in phrase",
+   "steps": [
+    {
+     "said": "another one for you to keep: Yusuf is the engineer covering the Tamar upgrade",
+     "goal": "remember",
+     "status": "needs_clarification",
+     "answer": "Save this to memory? \u201cYusuf is the engineer covering the Tamar upgrade\u201d Kind: semantic. Source: you told me. Say \u201csave it\u201d or \u201cdiscard\u201d.",
+     "s": 3.79,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "save it",
+     "goal": null,
+     "status": "answered",
+     "answer": "Saved: \u201cYusuf is the engineer covering the Tamar upgrade\u201d.",
+     "s": 0.0,
+     "changed_files": [],
+     "failed": []
+    }
+   ],
+   "generations": 1,
+   "passed": true
+  },
+  {
+   "id": "fix-slip",
+   "journey": "M10 f07: a moved date is a correction",
+   "steps": [
+    {
+     "said": "remember that the Garnet rehearsal is on 6 June",
+     "goal": null,
+     "status": "needs_clarification",
+     "answer": "Save this to memory? \u201cGarnet rehearsal: on 6 June\u201d Kind: semantic. Source: you told me. Say \u201csave it\u201d or \u201cdiscard\u201d.",
+     "s": 0.04,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "save it",
+     "goal": null,
+     "status": "answered",
+     "answer": "Saved: \u201cGarnet rehearsal: on 6 June\u201d.",
+     "s": 0.02,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "just so you know, the Garnet rehearsal has been pushed to 13 June",
+     "goal": "remember",
+     "status": "needs_clarification",
+     "answer": "Replace \u201cGarnet rehearsal: on 6 June\u201d (you told me on 20 December 2026) with \u201cGarnet rehearsal: on 13 June\u201d? Kind: semantic. Source: you told me. Say \u201csave it\u201d or \u201cdiscard\u201d.",
+     "s": 2.03,
+     "changed_files": [],
+     "failed": []
+    }
+   ],
+   "generations": 1,
+   "passed": true
+  },
+  {
+   "id": "fix-ground",
+   "journey": "M10 f11 and f14: questions about the open record",
+   "steps": [
+    {
+     "said": "open the crane record in the record viewer",
+     "goal": null,
+     "status": "answered",
+     "answer": "I opened data/crane-record.md in the record viewer, on its own display.\nIt shows:\n> Dock Crane 2\n> Status: Under inspection\n> Deadline: 3 September\n> Lead: Hanne Vik\nI can press: Show history, Check record, Show notes.",
+     "s": 0.59,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "knowing all that, should a contractor be careful about anything there?",
+     "goal": "chat",
+     "status": "answered",
+     "answer": "From data/crane-record.md (version d02af8904d86), as the model reads it:\nYes. The file notes that the access ladder on Dock Crane 2 has a loose rung near the top, which is a safety hazard a contractor should be aware of.",
+     "s": 6.71,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "and who has charge of it?",
+     "goal": "ask_file",
+     "status": "answered",
+     "answer": "From data/crane-record.md (version d02af8904d86), as the model reads it:\nHanne Vik is the lead responsible for Dock Crane 2, which is currently under inspection with a deadline of 3 September.",
+     "s": 2.97,
+     "changed_files": [],
+     "failed": []
+    }
+   ],
+   "generations": 4,
+   "passed": true
+  },
+  {
+   "id": "fix-meaning",
+   "journey": "paraphrase recall across other wording",
+   "steps": [
+    {
+     "said": "remember that the Saffron database migration is on 4 March",
+     "goal": null,
+     "status": "needs_clarification",
+     "answer": "Save this to memory? \u201cSaffron database migration: on 4 March\u201d Kind: semantic. Source: you told me. Say \u201csave it\u201d or \u201cdiscard\u201d.",
+     "s": 0.02,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "save it",
+     "goal": null,
+     "status": "answered",
+     "answer": "Saved: \u201cSaffron database migration: on 4 March\u201d.",
+     "s": 0.03,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "when are we meant to be moving the data across?",
+     "goal": "recall_memory",
+     "status": "answered",
+     "answer": "From memory:\n\u2022 Saffron database migration: on 4 March \u2014 you told me on 20 December 2026",
+     "s": 2.57,
+     "changed_files": [],
+     "failed": []
+    }
+   ],
+   "generations": 1,
+   "passed": true
+  },
+  {
+   "id": "fix-units",
+   "journey": "units preference applied to a general answer",
+   "steps": [
+    {
+     "said": "I prefer metric units",
+     "goal": null,
+     "status": "needs_clarification",
+     "answer": "Save this to memory? \u201cI prefer metric units\u201d Kind: preference. Source: you set it as a preference. Say \u201csave it\u201d or \u201cdiscard\u201d.",
+     "s": 0.03,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "save it",
+     "goal": null,
+     "status": "answered",
+     "answer": "Saved: \u201cI prefer metric units\u201d.",
+     "s": 0.02,
+     "changed_files": [],
+     "failed": []
+    },
+    {
+     "said": "roughly how long is a marathon, and how tall is Everest?",
+     "goal": "chat",
+     "status": "answered",
+     "answer": "A marathon is 42.195 kilometres. Mount Everest is 8,849 metres tall.",
+     "s": 1.56,
+     "changed_files": [],
+     "failed": []
+    }
+   ],
+   "generations": 1,
+   "passed": true
+  }
+ ]
+}

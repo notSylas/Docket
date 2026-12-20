@@ -1,0 +1,161 @@
+{
+ "model_load_s": 4.300299009,
+ "before_start": {
+  "vram_gb": 12.57,
+  "ram_available_gb": 20.8,
+  "swap_used_gb": 2.0
+ },
+ "start_s": 13.6,
+ "after_start": {
+  "vram_gb": 12.56,
+  "ram_available_gb": 20.8,
+  "swap_used_gb": 2.0,
+  "rss_mb": {
+   "Ollama (embeddings)": 550,
+   "private display": 13,
+   "model server (Qwen4)": 14585,
+   "service": 10,
+   "document worker": 148
+  }
+ },
+ "after_use": {
+  "vram_gb": 12.85,
+  "ram_available_gb": 20.1,
+  "swap_used_gb": 2.0,
+  "rss_mb": {
+   "Ollama (embeddings)": 550,
+   "private display": 13,
+   "model server (Qwen4)": 15386,
+   "service": 12,
+   "document worker": 307,
+   "browser": 115,
+   "record viewer": 203
+  }
+ },
+ "idle_service_cpu_percent": 0.0,
+ "stop_s": 0.32,
+ "after_stop": {
+  "vram_gb": 12.86,
+  "ram_available_gb": 20.4,
+  "swap_used_gb": 2.0
+ },
+ "rows": [
+  {
+   "category": "general, first (cold)",
+   "said": "why does bread go stale faster in the fridge?",
+   "s": 5.02,
+   "status": "answered",
+   "goal": "chat",
+   "answer": "Bread goes stale faster in the fridge because of a process called starch retrogradation. At fridge temperatures (around 4\u00b0C), the starch molecules in bread re-crystallise much faster than at room temp"
+  },
+  {
+   "category": "general, warm",
+   "said": "and how would you slow that down?",
+   "s": 4.41,
+   "status": "answered",
+   "goal": "chat",
+   "answer": "A few tricks that help:\n\n1. **Freeze it** \u2014 freezing stops starch retrogradation almost entirely. Slice and freeze, then toast from frozen.\n2. **Higher fat/sugar content** \u2014 enriched doughs (like brio"
+  },
+  {
+   "category": "general, warm",
+   "said": "give me three uses for leftover rice",
+   "s": 3.32,
+   "status": "answered",
+   "goal": "chat",
+   "answer": "Here are three classic uses for leftover rice:\n\n1. **Fried rice** \u2014 Saut\u00e9 with oil, eggs, vegetables, and soy sauce for a quick and tasty meal.\n2. **Arborio-style risotto** \u2014 Stir slowly with broth, b"
+  },
+  {
+   "category": "document",
+   "said": "according to the supplier agreement, what is the deposit?",
+   "s": 2.9,
+   "status": "abstained",
+   "goal": "ask_documents",
+   "answer": "I don't know based on the available evidence."
+  },
+  {
+   "category": "document, follow-up",
+   "said": "who signs it off?",
+   "s": 3.18,
+   "status": "abstained",
+   "goal": "ask_documents",
+   "answer": "I don't know based on the available evidence."
+  },
+  {
+   "category": "memory command",
+   "said": "remember that the Juniper audit is on 9 February",
+   "s": 0.0,
+   "status": "needs_clarification",
+   "goal": null,
+   "answer": "Save this to memory? \u201cJuniper audit: on 9 February\u201d Kind: semantic. Source: you told me. Say \u201csave it\u201d or \u201cdiscard\u201d."
+  },
+  {
+   "category": "memory command",
+   "said": "save it",
+   "s": 0.0,
+   "status": "answered",
+   "goal": null,
+   "answer": "Saved: \u201cJuniper audit: on 9 February\u201d."
+  },
+  {
+   "category": "memory by meaning",
+   "said": "when are the auditors due?",
+   "s": 2.39,
+   "status": "answered",
+   "goal": "ask_documents",
+   "answer": "This may be what you mean, from memory:\n\u2022 Juniper audit: on 9 February \u2014 you told me on 20 December 2026"
+  },
+  {
+   "category": "mail",
+   "said": "is anyone waiting on me for something?",
+   "s": 1.15,
+   "status": "answered",
+   "goal": "describe_pending",
+   "answer": "Nothing is waiting for your approval. I haven't proposed any change in this conversation."
+  },
+  {
+   "category": "browser",
+   "said": "open the browser and show me the Delta project",
+   "s": 3.23,
+   "status": "answered",
+   "goal": "open_page",
+   "answer": "The page is \u201cDelta\u201d (Delta - Northwind Studio portal).\n- Status: In progress\n- Deadline: 19 April 2027\n- Lead: Owen Park\n- Budget: 12,750\n- Sign-off: Open\n- Record version: 1\n- Change references: none"
+  },
+  {
+   "category": "task acknowledgement",
+   "said": "put together a report on Cedar from my files",
+   "s": 1.3,
+   "status": "answered",
+   "goal": "task_report",
+   "answer": "I've started task 1: Workspace report: Cedar. Steps: find and read the files, compare what they say, prepare the report file, check the written file. You can keep talking; ask how far it has got."
+  },
+  {
+   "category": "task until ready to approve",
+   "s": 1.51,
+   "status": "failed"
+  },
+  {
+   "category": "record viewer",
+   "said": "open the crane record in the record viewer",
+   "s": 0.02,
+   "status": "needs_clarification",
+   "goal": null,
+   "answer": "I found no workspace file matching \u201ccrane record\u201d."
+  },
+  {
+   "category": "picture question",
+   "said": "is there anything on it a visitor should be careful about?",
+   "s": 4.86,
+   "status": "answered",
+   "goal": "look_at_view",
+   "answer": "From the text read off the picture (I haven't seen the picture itself): The project \"Delta\" has a deadline of 19 April 2027 and a budget of 12,750, with sign-off still open and no change references re"
+  }
+ ],
+ "generations": {
+  "dev_fixes": 8,
+  "dev_journeys": 11,
+  "voice_perf": 13,
+  "frozen": 0,
+  "smoke": 0,
+  "contingency": 0
+ }
+}

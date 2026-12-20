@@ -1,0 +1,6 @@
+near=0.35 recall=10/10 unrelated_matched=5/10 extra_candidates=0
+near=0.40 recall=10/10 unrelated_matched=4/10 extra_candidates=0
+near=0.45 recall=10/10 unrelated_matched=3/10 extra_candidates=0
+near=0.50 recall=10/10 unrelated_matched=2/10 extra_candidates=0
+near=0.55 recall=9/10 unrelated_matched=2/10 extra_candidates=0
+near=0.60 recall=8/10 unrelated_matched=1/10 extra_candidates=0

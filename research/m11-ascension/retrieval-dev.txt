@@ -1,0 +1,26 @@
+0.745 best=0 want=0  when are we moving the database over?
+0.810 best=1 want=1  how much can we spend advertising Orion?
+0.705 best=2 want=2  who runs Cedar?
+0.773 best=3 want=3  when do people start trying out Beacon?
+0.653 best=4 want=4  how often does the door code rotate?
+0.633 best=5 want=5  what did we settle about the phone app?
+0.765 best=6 want=6  until when are we tied to the Harbor vendor?
+0.700 best=7 want=7  when do we sit down to plan the week?
+0.510 best=8 want=8  is there any food my kid must avoid?
+0.742 best=9 want=9  who signs off the Quarry bills?
+0.259 best=0 want=None  how tall is Mount Everest?
+0.321 best=5 want=None  write me a short poem about autumn leaves
+0.301 best=0 want=None  what is the capital of Peru?
+0.620 best=0 want=None  when does the Zephyr migration happen?
+0.277 best=4 want=None  how do I sort a list in Python?
+0.291 best=7 want=None  what's a good recipe for dinner?
+0.397 best=0 want=None  explain what a database index is
+0.324 best=4 want=None  who won the football yesterday?
+0.477 best=1 want=None  what is the Kestrel budget?
+0.418 best=5 want=None  thanks, that's all for now
+near=0.35 recall=10/10 unrelated_matched=4/10 extra_candidates=0
+near=0.40 recall=10/10 unrelated_matched=3/10 extra_candidates=0
+near=0.45 recall=10/10 unrelated_matched=2/10 extra_candidates=0
+near=0.50 recall=10/10 unrelated_matched=1/10 extra_candidates=0
+near=0.55 recall=9/10 unrelated_matched=1/10 extra_candidates=0
+near=0.60 recall=9/10 unrelated_matched=1/10 extra_candidates=0
