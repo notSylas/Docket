@@ -46,6 +46,7 @@ from docket.services.agent.run_context import (
 from docket.core.config import Settings
 from docket.core.config import settings as default_settings
 from docket.infra.inference.gateway import (
+    GenerationRefusedError,
     InferenceError,
     InferenceGateway,
     StreamingInferenceGateway,
@@ -895,6 +896,10 @@ class QueryService:
                 has_tables=lambda v: bool((record(v) or {}).get("tables")),
                 spreadsheet_recovery=bool(getattr(self._settings, "spreadsheet_recovery_enabled", False)),
                 source_hints=bool(getattr(self._settings, "table_recovery", False)),
+                quantity_evidence=(
+                    (lambda versions: unified.names_stored_entity(question, [record(v) or {} for v in versions]))
+                    if getattr(self._settings, "table_period_binding", False) else None
+                ),
             )
             if (getattr(self._settings, "semantic_recovery_enabled", False)
                     and plan.route == unified.ROUTE_MULTI
@@ -1141,7 +1146,14 @@ class QueryService:
         every non-spreadsheet version in scope, provided a retrieved prose passage holds most of the question's
         subject words. Otherwise None and the limitation stands."""
         found = record.get("contract") or {}
-        if found.get("class") != "unresolved_intent" or found.get("engaged") is not False:
+        # Failure categories: only "not applicable to structured execution" (the planner found no table operation that fits)
+        # may fall back to prose, and only under period binding. An ambiguous entity, an invalid or mismatched plan, a missing
+        # operand, an authorization failure, a refused generation or an infrastructure fault never do.
+        not_applicable = (
+            getattr(getattr(self, "_settings", None), "table_period_binding", False)
+            and (record.get("refusal") or {}).get("category") == "not_applicable"
+        )
+        if found.get("class") != "unresolved_intent" or (found.get("engaged") is not False and not not_applicable):
             return None
         wanted = stems(question)
         if len(wanted) < 2:
@@ -1277,6 +1289,8 @@ class QueryService:
                 supported = support_text(question, outcome, table_engine, allowed, passages)
                 if supported is not None:
                     outcome = supported.outcome
+        except InferenceError:
+            raise  # a refused generation or a model outage is reported as such, never hidden by the ordinary path
         except Exception:  # noqa: BLE001 -- this path must never fail a question
             logger.warning("table query failed", exc_info=True)
             return None, None
@@ -2375,6 +2389,8 @@ class QueryService:
             )
         except ComputeFallback as exc:
             return system, record_for(status="fallback", raw_plan=raw, fallback_reason=str(exc))
+        except GenerationRefusedError:
+            raise
         except Exception as exc:  # noqa: BLE001 -- a failed plan must never fail the query
             logger.warning("compute plan call failed (%s); using the normal path", exc)
             return system, record_for(
@@ -2498,6 +2514,8 @@ class QueryService:
                     on_delta(piece)
                 except Exception:  # noqa: BLE001 - display callbacks never alter the answer
                     pass
+        except GenerationRefusedError:
+            raise
         except InferenceError:
             if pieces:
                 raise
@@ -2759,6 +2777,8 @@ class QueryService:
                 strays, cited_row = problem(candidate)
                 if not strays and cited_row:
                     return candidate
+        except GenerationRefusedError:
+            raise
         except InferenceError:
             logger.warning("table row repair generation failed", exc_info=True)
         return finish(table_rows.quoted_answer(named))

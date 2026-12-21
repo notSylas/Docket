@@ -890,11 +890,17 @@ impl Run<'_> {
     }
 
     async fn model(&mut self, messages: Value, schema: Option<Value>, max_tokens: u32, turn: &mut Turn) -> Option<String> {
+        // `calls` counts requests that were sent to the model. A turn cancelled while it waited for the slot sent
+        // none, and a request the budget refused was never made; the generation ledger remains the authority.
+        let mut sent = false;
         let got = match self.generation().await {
-            Some(_one) => self.k.model.chat(messages, schema, max_tokens, &self.active.model).await,
+            Some(_one) => {
+                sent = true;
+                self.k.model.chat(messages, schema, max_tokens, &self.active.model).await
+            }
             None => Err(ModelError::Cancelled),
         };
-        if !matches!(got, Err(ModelError::Budget)) {
+        if sent && !matches!(got, Err(ModelError::Budget)) {
             self.calls += 1;
         }
         match got {

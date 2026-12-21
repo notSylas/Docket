@@ -32,3 +32,20 @@ Listing or matching a profile changes nothing. The report names the profile the 
 
 ## Where the rules live
 `docket/core/effective_config.py`. Every dependency finding cites the line that makes the setting inert, and `tests/unit/test_effective_config.py` fails if a rule names a setting that no longer exists, if the Rust source reads a kernel variable the report does not describe, or if a comment says "default off" beside a default of true.
+
+## INT-01 behaviour notes (2026-12-21)
+
+No new setting was added. Which existing flag controls what:
+
+| Change | Active when |
+|---|---|
+| Month, year and month-list binding (`periods.bind_period`, `list_bound`), whole-file year from a complete period column (`coverage_year`) | `temporal_normalization_enabled` for the binding; `table_period_binding` for the year used in rival and ordering checks |
+| `percent_change` base follows "from X to Y" / "between X and Y"; mixed year and month refused; percentage points refused | `table_period_binding` and `table_combine` (the existing combine gate) |
+| Operation intent (a total is not an average, a highest is not a sum, a count is not a maximum) | always: it only refuses |
+| Double-count refusal when a printed total and the rows it totals are both summed | always: it only refuses |
+| "How much ..." routed to tables when a stored table holds an entity the question names | `table_period_binding` |
+| Prose fallback when the planner finds no table operation (`category = not_applicable`) | `table_period_binding` |
+| A refused generation or a model outage is terminal in the table and answer paths (no second route) | always |
+
+The `default` profile has `temporal_normalization_enabled` and `table_period_binding` off, so its table behaviour changes only
+through the always-on refusals and the terminal handling of refused generations. The `kernel-alpha` profile has both on.

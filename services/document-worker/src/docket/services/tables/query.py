@@ -24,6 +24,7 @@ from decimal import Decimal
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
+from docket.infra.inference.gateway import InferenceError
 from docket.infra.retrieval.resolver import ResolvedEvidence
 from docket.services.tables.plan_schema import plan_json_schema
 from docket.prompts.query import TABLE_COMBINE_NOTE, TABLE_PERIOD_COMBINE_NOTE, TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
@@ -553,6 +554,9 @@ class TableQuery(_AlternativesMixin):
             plan = parse_plan({**item, "table": chosen[2]["id"]})
             if plan.operation not in ("lookup", "sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "count", "difference"):
                 raise Refusal("unsupported", "each part of a combined calculation must resolve to one figure")
+            from docket.services.tables.question import check_operation_intent
+
+            check_operation_intent(plan, question)
             plan, normalized = normalize_plan(plan, question, chosen[2])
             if self._recovery:
                 plan = rebind_row_filters(plan, chosen[2])
@@ -580,12 +584,17 @@ class TableQuery(_AlternativesMixin):
             for f in plan_filters(plan):
                 if self._period_binding and f.op == "in" and periods.month_list_incomplete(f.texts, question):
                     raise Refusal("plan_mismatch", "the months listed are not exactly the months asked for")
+                if self._temporal_normalization and f.op == "in" and periods.list_bound(f.texts, question):
+                    continue
                 for text in f.texts:
                     if self._temporal_normalization:
-                        from docket.services.tables.temporal import equivalent
+                        from docket.services.tables.question import _file_years, _temporal_grounded
 
-                        if equivalent(text, question):
+                        if _temporal_grounded(text, question, _file_years(table_record, table)):
                             continue
+                        status, why = periods.bind_period(text, question, _file_years(table_record, table))
+                        if status in ("contradictory", "ambiguous"):
+                            raise Refusal("plan_mismatch", why, ungrounded=[f.column, text, f.op])
                     if self._period_binding and periods.row_label_grounded(text, question, tuple(f.texts)):
                         continue
                     if not _grounded(text, asked, asked_words, amounts, table, self._heading_min_run,
@@ -638,12 +647,14 @@ class TableQuery(_AlternativesMixin):
                     or len({(c[1]["identity"]["content_hash"], c[2].get("sheet")) for c in chosen_parts}) != len(chosen_parts)
                     or any(len(m) != 1 or not periods.is_month(m[0]) for m in months) or len({fold(m[0]) for m in months}) != 1):
                 raise Refusal("unsupported", "a sum across parts needs the same single month from different tables")
-        if kind == "percent_change":  # the base is the earlier period, decided from the files, not from the plan's order
+        if kind == "percent_change":  # the base is the period the question names first; else the earlier one, from the files
             keys = [periods.period_key(r, t, [x for f in plan_filters(p) if f.op == "eq" for x in f.texts])
                     for p, (_, r, t) in zip(parts, chosen_parts)]
             if len(parts) != 2 or None in keys or keys[0] == keys[1]:
                 raise Refusal("unsupported", "which figure comes first in time is not established")
-            if keys[0] > keys[1]:
+            if (keys[0][1] == 0) != (keys[1][1] == 0):
+                raise Refusal("unsupported", "the two figures are not of the same kind of period (a year and a month)")
+            if periods.baseline_index(question, keys) == 1:
                 results.reverse()
         if self._semantic_recovery and kind == "report" and re.search(r"\b(?:sum of|combined total|add together)\b", question, re.I):
             # A report cannot silently replace an explicitly requested calculation. Surface
@@ -818,6 +829,8 @@ class TableQuery(_AlternativesMixin):
                 record["contract"]["final"] = True
                 return TableOutcome("limitation", record, contract.render(cls, refusal, document), document=document)
             return TableOutcome("fallback", record)
+        except InferenceError:
+            raise  # a refused generation or a model outage is terminal: no other route may paper over it
         except Exception as exc:  # noqa: BLE001 -- this path must never fail a question
             logger.warning("table query failed; using the ordinary path", exc_info=True)
             refusal = Refusal("invalid_plan", "the table calculation failed unexpectedly")

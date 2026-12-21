@@ -178,7 +178,7 @@ def parse_plan(raw: str | dict) -> Plan:
     if not isinstance(data, dict):
         raise Refusal("invalid_plan", "the plan is not a JSON object")
     if data.get("operation") == "none":
-        raise Refusal("unsupported", "no supported table operation answers this question")
+        raise Refusal("unsupported", "no supported table operation answers this question", category="not_applicable")
     try:
         return _ADAPTER.validate_python(data)
     except ValidationError as exc:

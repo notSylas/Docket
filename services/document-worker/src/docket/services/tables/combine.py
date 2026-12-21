@@ -63,6 +63,8 @@ class Combined:
 
 def words_support(kind: str, question: str) -> bool:
     """The question's own words ask for this combination (a planner cannot add arithmetic the user did not ask for)."""
+    if kind == "percent_change" and re.search(r"\bpercentage[- ]points?\b|\bpp\b", fold(question)):
+        return False  # a change in percentage points is a difference of two percentages, not a percent change
     return kind == "report" or bool(_WORDS[kind].search(fold(question)))
 
 

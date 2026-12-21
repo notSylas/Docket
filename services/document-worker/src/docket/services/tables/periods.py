@@ -92,8 +92,8 @@ def _fiscal_start(record: dict) -> int | None:
     return starts.pop() if len(starts) == 1 else None
 
 
-def period_years(record: dict, table: dict, values: list[str]) -> set[str]:
-    """The calendar years of the period rows a plan selects; empty when the file does not establish them."""
+def _stated_years(record: dict, table: dict, values: list[str]) -> set[str]:
+    """The calendar years of the period rows a plan selects, from a printed fiscal or calendar span; empty when not stated."""
     named = f"{record['identity']['file_name']} {table.get('sheet') or ''}".casefold().replace("_", " ")
     label = _FISCAL.search(named)
     start = _fiscal_start(record)
@@ -120,6 +120,71 @@ def period_years(record: dict, table: dict, values: list[str]) -> set[str]:
         else:
             months += _months(value)
     return {str(int(label[1]) + (month < start)) for month in months}
+
+
+def period_years(record: dict, table: dict, values: list[str]) -> set[str]:
+    """The calendar years of the period rows a plan selects; empty when the file does not establish them.
+
+    Beyond a printed span, a year the file is named for counts when the table's own period column is complete and holds
+    no other year (`coverage_year`). That covers a whole-file operation with no period filter."""
+    return _stated_years(record, table, values) or coverage_year(record, table)
+
+
+_QUARTER_CELL = re.compile(r"q([1-4])$")
+_ISO_CELL = re.compile(r"((?:19|20)\d{2})-(\d{2})(?:-\d{2})?$")
+_AGGREGATE_LABEL = re.compile(r"(?:grand\s+|sub\s*)?totals?|sum|all\b.*|overall|combined", re.I)
+
+
+def _period_cell(text: str) -> tuple[str, int, int | None] | None:
+    """("m"|"q", number, year or None) when the cell is exactly a month, a quarter or an ISO month."""
+    value = text.casefold().strip().rstrip(".")
+    if value in _NUMBER:
+        return ("m", _NUMBER[value], None)
+    if (q := _QUARTER_CELL.match(value)):
+        return ("q", int(q[1]), None)
+    if (iso := _ISO_CELL.match(value)) and 1 <= int(iso[2]) <= 12:
+        return ("m", int(iso[2]), int(iso[1]))
+    return None
+
+
+def period_column(table: dict) -> tuple[str, set[int], set[int]] | None:
+    """The one column whose every non-blank cell is a month, quarter or ISO month: `(kind, numbers present, years named)`."""
+    found = []
+    for column in table.get("columns", []):
+        cells = [cell_text(c).strip() for row in table["rows"] for c in row["cells"] if c["column_id"] == column["id"]]
+        cells = [c for c in cells if c]
+        parsed = [_period_cell(c) for c in cells]
+        if cells and all(parsed) and len({p[0] for p in parsed}) == 1:
+            found.append((parsed[0][0], {p[1] for p in parsed}, {p[2] for p in parsed if p[2]}))
+    return found[0] if len(found) == 1 else None
+
+
+def coverage_year(record: dict, table: dict) -> set[str]:
+    """The calendar year a file named for exactly one year covers, only when the table proves it: a period column that is
+    complete (twelve months or four quarters), names no other year, and no fiscal wording anywhere in the file. A year in a
+    file name alone proves nothing about the rows; a fiscal or partial table gets no year from its name."""
+    named = f"{record['identity']['file_name']} {table.get('sheet') or ''}".casefold().replace("_", " ")
+    years = set(_CALENDAR.findall(named))
+    if len(years) != 1 or _FISCAL.search(named) or re.search(r"(?<![a-z])(?:fiscal|fy\s*'?\d)", named):
+        return set()
+    column = period_column(table)
+    if column is None:
+        return set()
+    kind, present, named_years = column
+    if not (present == set(range(1, 13)) if kind == "m" else present == {1, 2, 3, 4}) or (named_years and named_years != years):
+        return set()
+    text = " ".join(cell_text(c).casefold() for t in record["tables"] for r in t["rows"] for c in r["cells"])
+    return set() if re.search(r"(?<![a-z])(?:fiscal|fy\s*'?\d)", text) else years
+
+
+def aggregate_rows(table: dict) -> set[str]:
+    """Ids of rows whose label is a printed total ("Total", "All wards"): summing them with the rows they total double counts."""
+    out = set()
+    for row in table["rows"]:
+        label = cell_text(row["cells"][0]).strip() if row["cells"] else ""
+        if label and _AGGREGATE_LABEL.fullmatch(label):
+            out.add(row["id"])
+    return out
 
 
 _NOT_A_YEAR = re.compile(r"(?:over|under|above|below|than|exceed\w*|least|most|around|about)\s+$")
@@ -228,11 +293,145 @@ def scenarios_asked(question: str) -> set[str]:
 
 
 def period_key(record: dict, table: dict, values: list[str]) -> tuple[int, int] | None:
-    """(calendar year, month) of the one month or quarter row selected, for ordering two figures in time."""
+    """(calendar year, month) of the one month or quarter row selected, for ordering two figures in time. A bare year, or a
+    whole file whose year the table proves, is (year, 0)."""
+    if len(values) == 1 and re.fullmatch(r"(?:19|20)\d{2}", values[0].strip()):
+        return (int(values[0]), 0)
     years = period_years(record, table, values)
-    if len(values) != 1 or len(years) != 1:
+    if len(years) != 1:
+        return None
+    if not values:
+        return (int(next(iter(years))), 0)
+    if len(values) != 1:
         return None
     quarter = re.match(r"q([1-4])\b", values[0].casefold().strip())
     start = _fiscal_start(record)
-    months = [(start - 1 + 3 * (int(quarter[1]) - 1)) % 12 + 1] if quarter else _months(values[0])
-    return (int(years.pop()), months[0]) if len(months) == 1 else None
+    months = [(start - 1 + 3 * (int(quarter[1]) - 1)) % 12 + 1] if quarter and start else _months(values[0])
+    return (int(next(iter(years))), months[0]) if len(months) == 1 else None
+
+
+# ---- temporal binding: a plan's period value against the period the question asks for -----------------------------------
+#
+# One normalized form, (year, month) with either part possibly unknown, built only from what the text itself prints.
+# Statuses: "exact" (the question names that month and year), "contextual" (the question names the month and one year
+# elsewhere, or the file establishes the year), "ambiguous" (the month is named but no single year is established),
+# "contradictory" (the question names a different period), "missing" (the question names no period at all).
+
+_YEAR = r"((?:19|20)\d{2})"
+_YEAR_NC = r"(?:19|20)\d{2}"
+_VALUE_MONTH_YEAR = re.compile(rf"({_MONTH})\.?,?\s+{_YEAR}$")
+_VALUE_YEAR_MONTH = re.compile(rf"{_YEAR}\s+({_MONTH})\.?$")
+_VALUE_ISO = re.compile(rf"{_YEAR}-(\d{{2}})(?:-\d{{2}})?$")
+
+
+def resolve_period(text: str) -> tuple[int | None, int | None] | None:
+    """(year, month) of a period value printed as "2025-08", "August 2025" or "Aug 2025"; None for anything else
+    (fiscal labels, relative dates and day-first numerals are never resolved here)."""
+    value = text.casefold().strip()
+    if (m := _VALUE_ISO.match(value)):
+        return (int(m[1]), int(m[2])) if 1 <= int(m[2]) <= 12 else None
+    if (m := _VALUE_MONTH_YEAR.match(value)):
+        return (int(m[2]), _NUMBER[m[1]])
+    if (m := _VALUE_YEAR_MONTH.match(value)):
+        return (int(m[1]), _NUMBER[m[2]])
+    return None
+
+
+def _question_months(question: str) -> tuple[set[tuple[int, int]], set[int], set[int]]:
+    """Month-and-year pairs the question names, months named without a year, and the four-digit years named."""
+    asked = question.casefold()
+    pairs: set[tuple[int, int]] = {(int(a), int(b)) for a, b in re.findall(rf"(?<![\d-]){_YEAR}-(\d{{2}})(?![\d-])", asked) if 1 <= int(b) <= 12}
+    for month, year in re.findall(rf"(?<![a-z])({_MONTH})\.?,?\s+(?:of\s+)?{_YEAR}", asked):
+        pairs.add((int(year), _NUMBER[month]))
+    for year, month in re.findall(rf"(?<!\d){_YEAR}\s+({_MONTH})(?![a-z])", asked):
+        pairs.add((int(year), _NUMBER[month]))
+    bare = {_NUMBER[m] for m in re.findall(rf"(?<![a-z])({_MONTH})(?![a-z])(?!\.?,?\s+(?:of\s+)?{_YEAR_NC})", asked) if m != "may" or re.search(r"\bin may\b|\bof may\b|\bmay\s+(?:19|20)", asked)}
+    return pairs, bare, {int(y) for y in asked_years(question)}
+
+
+def bind_period(value: str, question: str, file_years: frozenset[str] = frozenset()) -> tuple[str, str]:
+    """How the plan's period `value` relates to the period the question asks for: (status, reason). Only a value that
+    resolves to a month is judged; anything else is `("not_a_period", "")` and the ordinary grounding rules apply."""
+    resolved = resolve_period(value)
+    if resolved is None or resolved[1] is None:
+        return ("not_a_period", "")
+    year, month = resolved
+    pairs, bare, years = _question_months(question)
+    label = f"{year}-{month:02d}"
+    if (year, month) in pairs:
+        return ("exact", "")
+    if pairs or bare:
+        named = {m for _, m in pairs} | bare
+        if month not in named:
+            return ("contradictory", f"the plan reads {label}, which is not the month the question asks for")
+        same_month = {y for y, m in pairs if m == month}
+        if same_month and year not in same_month:
+            return ("contradictory", f"the plan reads {label}, but the question asks for {', '.join(sorted(str(y) for y in same_month))}")
+        if month in bare:  # the month has no year of its own: one year must be established elsewhere
+            known = years | {int(y) for y in file_years}
+            if known == {year} or (len(known) == 1 and year in known):
+                return ("contextual", "")
+            if len(known) > 1 and year in known:
+                return ("ambiguous", f"the question names the month without one year ({label} is one of several possible)")
+            if not known:
+                return ("ambiguous", "the question names the month but no year; say which year")
+            return ("contradictory", f"the plan reads {label}, but the question's year is {', '.join(sorted(str(y) for y in known))}")
+    if years:
+        return ("contradictory" if year not in years else "ambiguous", f"the question names the year, not the month {label}")
+    return ("missing", "the question names no period")
+
+
+def _groups(question: str) -> list[set[tuple[int, int]]]:
+    """Sets of (year, month) the question can name as one period: a month, a year, a quarter, a half year, a stated range."""
+    asked = question.casefold()
+    pairs, _, _ = _question_months(question)
+    # Here a year is any four-digit year the question prints ("total over 2025"): the plan's list must still be exactly
+    # that period, so reading an amount as a year can only make a list unbound, never admit a wrong one.
+    years = {int(y) for y in re.findall(r"(?<![\d/-])((?:19|20)\d{2})(?![\d/-])", asked)}
+    groups: list[set[tuple[int, int]]] = [{p} for p in pairs]
+    for year in years:
+        groups.append({(year, m) for m in range(1, 13)})
+        for q in range(4):
+            if re.search(rf"\bq{q + 1}\b", asked):
+                groups.append({(year, 3 * q + k) for k in range(1, 4)})
+        if re.search(r"\b(?:first half|h1)\b", asked):
+            groups.append({(year, m) for m in range(1, 7)})
+        if re.search(r"\b(?:second half|h2)\b", asked):
+            groups.append({(year, m) for m in range(7, 13)})
+        for run in _ranges(asked):
+            groups.append({(year, m) for m in run} if len(years) == 1 else set())
+    if len(pairs) > 1:
+        groups.append(set(pairs))
+    return [g for g in groups if g]
+
+
+def list_bound(values: list[str], question: str) -> bool:
+    """A list of period values (`in`) that is exactly one period the question names, such as every month of a named year.
+    A partial list, a wrong year or an extra month is not bound."""
+    resolved = [resolve_period(v) for v in values]
+    if len(values) < 2 or not all(r and r[0] and r[1] for r in resolved):
+        return False
+    listed = {r for r in resolved if r}
+    return len(listed) == len(values) and any(listed == g for g in _groups(question))
+
+
+_DIRECTION_CUE = re.compile(r"\bfrom\b.+\bto\b|\bbetween\b.+\band\b")  # the first period named is the base
+
+
+def _label_position(question: str, key: tuple[int, int]) -> int:
+    asked = question.casefold()
+    year, month = key
+    if month == 0:
+        return asked.find(str(year))
+    names = [n for n, m in _NUMBER.items() if m == month]
+    spots = [i for n in names for i in [asked.find(f"{n} {year}"), asked.find(f"{n}. {year}"), asked.find(f"{year}-{month:02d}")] if i >= 0]
+    return min(spots) if spots else -1
+
+
+def baseline_index(question: str, keys: list[tuple[int, int]]) -> int:
+    """Which of two parts (by index) is the base of a change. The user's own order when the question states a direction
+    ("from 2024 to 2023", "between ... and ..."), else the earlier period."""
+    positions = [_label_position(question, k) for k in keys]
+    if _DIRECTION_CUE.search(question.casefold()) and min(positions) >= 0 and positions[0] != positions[1]:
+        return 0 if positions[0] < positions[1] else 1
+    return 0 if keys[0] <= keys[1] else 1

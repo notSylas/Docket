@@ -73,6 +73,35 @@ def table_intent(question: str) -> bool:
     return bool(_OPERATION_RE.search(question) or _ID_RE.search(question))
 
 
+_QUANTITY_RE = re.compile(r"\bhow much\b", re.IGNORECASE)
+_MAX_EVIDENCE_CELLS = 20000
+
+
+def quantity_intent(question: str) -> bool:
+    """An amount is asked for in words that name no operation ("how much energy ..."). It is only a signal: the route also
+    needs the stored tables to hold something the question names (`names_stored_entity`)."""
+    return bool(_QUANTITY_RE.search(question))
+
+
+def names_stored_entity(question: str, records: Iterable[dict]) -> bool:
+    """True when a text cell of one of these stored tables (a site, region, ward, item) is printed in the question as a whole
+    phrase. Library reads only, no model; a question about a contract or policy names none and stays on the text route."""
+    from docket.services.tables.units import cell_text, fold
+
+    asked, seen = fold(question), 0
+    for record in records:
+        for table in (record or {}).get("tables", []):
+            for row in table.get("rows", []):
+                for cell in row.get("cells", []):
+                    seen += 1
+                    if seen > _MAX_EVIDENCE_CELLS:
+                        return False
+                    text = fold(cell_text(cell))
+                    if len(text) >= 4 and re.search(r"[a-z]", text) and re.search(rf"(?<![a-z0-9]){re.escape(text)}(?![a-z0-9])", asked):
+                        return True
+    return False
+
+
 def table_words(question: str) -> bool:
     return bool(_TABLE_WORD_RE.search(question))
 
@@ -219,6 +248,7 @@ def decide(
     has_tables: Callable[[str], bool],
     spreadsheet_recovery: bool = False,
     source_hints: bool = False,
+    quantity_evidence: Callable[[list[str]], bool] | None = None,
 ) -> RoutePlan:
     """The route for one question. Deterministic; conservative: whatever is not clearly one route is `text`.
 
@@ -281,9 +311,15 @@ def decide(
             more = source_name_hints(question, {v: eligible[v] for v in held}, eligible)
             hints = tuple(dict.fromkeys([*hints, *more]))[:_MAX_SOURCE_HINTS]
             recovered = recovered or bool(more)
+        # "How much energy did <a stored site> generate ...": an amount asked for without an operation word, routed to the
+        # tables only when a stored table holds an entity the question names (never on the words alone).
+        quantity = (
+            quantity_evidence is not None and quantity_intent(question)
+            and quantity_evidence([v for v in in_scope if v in tabular or (v in others and has_structure(v) and has_tables(v))])
+        )
         if (tabular or pdf_tables) and (
             table_intent(question) or (pdf_tables and table_words(question)) or (one_document and tabular)
-            or recovered
+            or recovered or quantity
         ):
             return RoutePlan(
                 ROUTE_TABLE, "table operation over in-scope tabular evidence", scope_ids=scope,

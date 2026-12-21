@@ -1,0 +1,501 @@
+{
+ "a018": {
+  "id": "a018",
+  "question": "How much energy did Dunmore Flats generate in June 2025?",
+  "mode": "real",
+  "answer": "Where Site is Dunmore Flats and Period is 2025-06:\n- Energy_MWh: 3714 mwh [Kestrel_Solar_Output.csv #chk_2d64a1e0] [Kestrel_Solar_Output.csv #chk_de73dd27] [Kestrel_Solar_Output.csv #chk_01681abd]\nComputed by Docket from the table in Kestrel_Solar_Output.csv. Column headings: [Kestrel_Solar_Output.csv #chk_021f3821] [Kestrel_Solar_Output.csv #chk_5e1d9f3b] [Kestrel_Solar_Output.csv #chk_f3fbd51b]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_2d64a1e0"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_de73dd27"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_01681abd"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_5e1d9f3b"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_021f3821"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_f3fbd51b"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_5475b8a8b7621c1b94591493",
+   "operation": "lookup",
+   "filters": [
+    {
+     "column": "Site",
+     "op": "eq",
+     "value": "Dunmore Flats",
+     "values": null,
+     "row_ids": null
+    },
+    {
+     "column": "Period",
+     "op": "eq",
+     "value": "2025-06",
+     "values": null,
+     "row_ids": null
+    }
+   ],
+   "columns": [
+    "Energy_MWh"
+   ]
+  },
+  "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Site\", \"op\": \"eq\", \"value\": \"Dunmore Flats\"}, {\"column\": \"Period\", \"op\": \"eq\", \"value\": \"2025-06\"}], \"columns\": [\"Energy_MWh\"]}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": "lookup",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "3714",
+    {
+     "record": 19,
+     "column": 3
+    }
+   ]
+  ],
+  "unified": "table",
+  "offered": [
+   "Kestrel_Solar_Output.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Site\", \"op\": \"eq\", \"value\": \"Dunmore Flats\"}, {\"column\": \"Period\", \"op\": \"eq\", \"value\": \"2025-06\"}], \"columns\": [\"Energy_MWh\"]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 2.8,
+  "tag": "a018"
+ },
+ "a059": {
+  "id": "a059",
+  "question": "By what percentage did Meridian's total revenue change from 2023 to 2024?",
+  "mode": "real",
+  "answer": "Two separate table calculations were compared by Docket (percentage change, earlier to later).\nPart 1:\nSum of Revenue (USD) over 16 rows: 9,908,350 USD [Meridian_Sales_2023.csv #chk_6d5ecf4a] [Meridian_Sales_2023.csv #chk_b6191571] [Meridian_Sales_2023.csv #chk_67dea0aa] [Meridian_Sales_2023.csv #chk_3fcbff76] [Meridian_Sales_2023.csv #chk_2b764bd1] [Meridian_Sales_2023.csv #chk_0e8d8ad6] [Meridian_Sales_2023.csv #chk_02264653] [Meridian_Sales_2023.csv #chk_6bc7c9da] [Meridian_Sales_2023.csv #chk_e1dcb1c8] [Meridian_Sales_2023.csv #chk_43bd7bf1] [Meridian_Sales_2023.csv #chk_0234649b] [Meridian_Sales_2023.csv #chk_bf49c24d] [Meridian_Sales_2023.csv #chk_5cb4514a] [Meridian_Sales_2023.csv #chk_20f52b5d] [Meridian_Sales_2023.csv #chk_9e8e340c] [Meridian_Sales_2023.csv #chk_b03be4d4]\nComputed by Docket from the table in Meridian_Sales_2023.csv. Column headings: [Meridian_Sales_2023.csv #chk_ad114600]\nPart 2:\nSum of Revenue (USD) over 16 rows: 10,496,500 USD [Meridian_Sales_2024.csv #chk_b0eacc12] [Meridian_Sales_2024.csv #chk_46c943e9] [Meridian_Sales_2024.csv #chk_3caa849d] [Meridian_Sales_2024.csv #chk_848205c4] [Meridian_Sales_2024.csv #chk_578c28cf] [Meridian_Sales_2024.csv #chk_5246ce02] [Meridian_Sales_2024.csv #chk_f6cd411a] [Meridian_Sales_2024.csv #chk_c922f11a] [Meridian_Sales_2024.csv #chk_fa4544ed] [Meridian_Sales_2024.csv #chk_a0d42b66] [Meridian_Sales_2024.csv #chk_f2307078] [Meridian_Sales_2024.csv #chk_bc4a1d20] [Meridian_Sales_2024.csv #chk_7cd0f87f] [Meridian_Sales_2024.csv #chk_206954a3] [Meridian_Sales_2024.csv #chk_0f3c7eac] [Meridian_Sales_2024.csv #chk_c4b48ced]\nComputed by Docket from the table in Meridian_Sales_2024.csv. Column headings: [Meridian_Sales_2024.csv #chk_2e7adcc0]\nCombined result (percent change): 5.94% ((later - earlier) / earlier x 100 = (10,496,500 - 9,908,350) / 9,908,350 x 100; first = Meridian_Sales_2023.csv; second = Meridian_Sales_2024.csv). [Meridian_Sales_2023.csv #chk_6d5ecf4a] [Meridian_Sales_2023.csv #chk_b6191571] [Meridian_Sales_2023.csv #chk_67dea0aa] [Meridian_Sales_2023.csv #chk_3fcbff76] [Meridian_Sales_2023.csv #chk_2b764bd1] [Meridian_Sales_2023.csv #chk_0e8d8ad6] [Meridian_Sales_2023.csv #chk_02264653] [Meridian_Sales_2023.csv #chk_6bc7c9da] [Meridian_Sales_2023.csv #chk_e1dcb1c8] [Meridian_Sales_2023.csv #chk_43bd7bf1] [Meridian_Sales_2023.csv #chk_0234649b] [Meridian_Sales_2023.csv #chk_bf49c24d] [Meridian_Sales_2023.csv #chk_5cb4514a] [Meridian_Sales_2023.csv #chk_20f52b5d] [Meridian_Sales_2023.csv #chk_9e8e340c] [Meridian_Sales_2023.csv #chk_b03be4d4] [Meridian_Sales_2024.csv #chk_b0eacc12] [Meridian_Sales_2024.csv #chk_46c943e9] [Meridian_Sales_2024.csv #chk_3caa849d] [Meridian_Sales_2024.csv #chk_848205c4] [Meridian_Sales_2024.csv #chk_578c28cf] [Meridian_Sales_2024.csv #chk_5246ce02] [Meridian_Sales_2024.csv #chk_f6cd411a] [Meridian_Sales_2024.csv #chk_c922f11a] [Meridian_Sales_2024.csv #chk_fa4544ed] [Meridian_Sales_2024.csv #chk_a0d42b66] [Meridian_Sales_2024.csv #chk_f2307078] [Meridian_Sales_2024.csv #chk_bc4a1d20] [Meridian_Sales_2024.csv #chk_7cd0f87f] [Meridian_Sales_2024.csv #chk_206954a3] [Meridian_Sales_2024.csv #chk_0f3c7eac] [Meridian_Sales_2024.csv #chk_c4b48ced]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_6d5ecf4a"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_b6191571"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_67dea0aa"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_3fcbff76"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_2b764bd1"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_0e8d8ad6"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_02264653"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_6bc7c9da"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_e1dcb1c8"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_43bd7bf1"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_0234649b"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_bf49c24d"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_5cb4514a"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_20f52b5d"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_9e8e340c"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_b03be4d4"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_ad114600"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_b0eacc12"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_46c943e9"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_3caa849d"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_848205c4"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_578c28cf"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_5246ce02"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_f6cd411a"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_c922f11a"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_fa4544ed"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_a0d42b66"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_f2307078"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_bc4a1d20"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_7cd0f87f"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_206954a3"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_0f3c7eac"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_c4b48ced"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_2e7adcc0"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": "{\"operation\": \"combine\", \"combine\": \"percent_change\", \"parts\": [{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Revenue (USD)\", \"filters\": []}, {\"operation\": \"sum\", \"table\": \"T2\", \"column\": \"Revenue (USD)\", \"filters\": []}]}",
+  "value": "5.935902546841805144146098997",
+  "shown": "5.94%",
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [],
+  "unified": "table",
+  "offered": [
+   "Meridian_Sales_2023.csv",
+   "Meridian_Sales_2024.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"combine\", \"combine\": \"percent_change\", \"parts\": [{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Revenue (USD)\", \"filters\": []}, {\"operation\": \"sum\", \"table\": \"T2\", \"column\": \"Revenue (USD)\", \"filters\": []}]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 1.6,
+  "tag": "a059"
+ },
+ "a038": {
+  "id": "a038",
+  "question": "What was Salt Pan's total energy generation over 2025 in MWh?",
+  "mode": "real",
+  "answer": "Sum of Energy_MWh over 12 rows where Site is Salt Pan and Period is one of 2025-01, 2025-02, 2025-03, 2025-04, 2025-05, 2025-06, 2025-07, 2025-08, 2025-09, 2025-10, 2025-11, 2025-12: 33,579 mwh [Kestrel_Solar_Output.csv #chk_75fb78db] [Kestrel_Solar_Output.csv #chk_462dcb0d] [Kestrel_Solar_Output.csv #chk_a128f794] [Kestrel_Solar_Output.csv #chk_33a5dda8] [Kestrel_Solar_Output.csv #chk_dc042cdf] [Kestrel_Solar_Output.csv #chk_316eef1b] [Kestrel_Solar_Output.csv #chk_3273792f] [Kestrel_Solar_Output.csv #chk_483c7ced] [Kestrel_Solar_Output.csv #chk_3a80527b] [Kestrel_Solar_Output.csv #chk_8ee31eaf] [Kestrel_Solar_Output.csv #chk_54c3532d] [Kestrel_Solar_Output.csv #chk_38066f1f] [Kestrel_Solar_Output.csv #chk_4dcc88fa] [Kestrel_Solar_Output.csv #chk_3d70079e] [Kestrel_Solar_Output.csv #chk_efd79536] [Kestrel_Solar_Output.csv #chk_62d1f3a7] [Kestrel_Solar_Output.csv #chk_a8e28302] [Kestrel_Solar_Output.csv #chk_e24a9a76] [Kestrel_Solar_Output.csv #chk_1c723674] [Kestrel_Solar_Output.csv #chk_58be6a84]\nValues used:\n- Site Salt Pan: 2937 [Kestrel_Solar_Output.csv #chk_75fb78db] [Kestrel_Solar_Output.csv #chk_462dcb0d] [Kestrel_Solar_Output.csv #chk_a128f794]\n- Site Salt Pan: 1992 [Kestrel_Solar_Output.csv #chk_33a5dda8] [Kestrel_Solar_Output.csv #chk_dc042cdf] [Kestrel_Solar_Output.csv #chk_316eef1b]\n- Site Salt Pan: 1131 [Kestrel_Solar_Output.csv #chk_3273792f] [Kestrel_Solar_Output.csv #chk_483c7ced] [Kestrel_Solar_Output.csv #chk_3a80527b]\n- Site Salt Pan: 1209 [Kestrel_Solar_Output.csv #chk_8ee31eaf] [Kestrel_Solar_Output.csv #chk_54c3532d] [Kestrel_Solar_Output.csv #chk_38066f1f]\n- Site Salt Pan: 2400 [Kestrel_Solar_Output.csv #chk_4dcc88fa] [Kestrel_Solar_Output.csv #chk_3d70079e] [Kestrel_Solar_Output.csv #chk_efd79536]\n- Site Salt Pan: 3543 [Kestrel_Solar_Output.csv #chk_62d1f3a7] [Kestrel_Solar_Output.csv #chk_a8e28302] [Kestrel_Solar_Output.csv #chk_e24a9a76]\n- Site Salt Pan: 4095 [Kestrel_Solar_Output.csv #chk_1c723674] [Kestrel_Solar_Output.csv #chk_58be6a84]\n- Site Salt Pan: 2226\n- Site Salt Pan: 4152\n- Site Salt Pan: 1011\n- Site Salt Pan: 3960\n- Site Salt Pan: 4923\nOnly the first passages are cited here; every value used is in the calculation record.\nComputed by Docket from the table in Kestrel_Solar_Output.csv. Column headings: [Kestrel_Solar_Output.csv #chk_021f3821] [Kestrel_Solar_Output.csv #chk_5e1d9f3b] [Kestrel_Solar_Output.csv #chk_f3fbd51b]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_75fb78db"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_462dcb0d"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_a128f794"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_33a5dda8"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_dc042cdf"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_316eef1b"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_3273792f"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_483c7ced"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_3a80527b"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_8ee31eaf"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_54c3532d"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_38066f1f"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_4dcc88fa"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_3d70079e"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_efd79536"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_62d1f3a7"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_a8e28302"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_e24a9a76"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_1c723674"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_58be6a84"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_5e1d9f3b"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_021f3821"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_f3fbd51b"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_5475b8a8b7621c1b94591493",
+   "operation": "sum",
+   "column": "Energy_MWh",
+   "filters": [
+    {
+     "column": "Site",
+     "op": "eq",
+     "value": "Salt Pan",
+     "values": null,
+     "row_ids": null
+    },
+    {
+     "column": "Period",
+     "op": "in",
+     "value": null,
+     "values": [
+      "2025-01",
+      "2025-02",
+      "2025-03",
+      "2025-04",
+      "2025-05",
+      "2025-06",
+      "2025-07",
+      "2025-08",
+      "2025-09",
+      "2025-10",
+      "2025-11",
+      "2025-12"
+     ],
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Energy_MWh\", \"filters\": [{\"column\": \"Site\", \"op\": \"eq\", \"value\": \"Salt Pan\"}, {\"column\": \"Period\", \"op\": \"in\", \"values\": [\"2025-01\", \"2025-02\", \"2025-03\", \"2025-04\", \"2025-05\", \"2025-06\", \"2025-07\", \"2025-08\", \"2025-09\", \"2025-10\", \"2025-11\", \"2025-12\"]}]}",
+  "value": null,
+  "shown": null,
+  "unit": "mwh",
+  "operation": "sum",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "2937",
+    {
+     "record": 26,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "1992",
+    {
+     "record": 27,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "1131",
+    {
+     "record": 28,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "1209",
+    {
+     "record": 29,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "2400",
+    {
+     "record": 30,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "3543",
+    {
+     "record": 31,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "4095",
+    {
+     "record": 32,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "2226",
+    {
+     "record": 33,
+     "column": 3
+    }
+   ]
+  ],
+  "unified": "table",
+  "offered": [
+   "Kestrel_Solar_Output.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Energy_MWh\", \"filters\": [{\"column\": \"Site\", \"op\": \"eq\", \"value\": \"Salt Pan\"}, {\"column\": \"Period\", \"op\": \"in\", \"values\": [\"2025-01\", \"2025-02\", \"2025-03\", \"2025-04\", \"2025-05\", \"2025-06\", \"2025-07\", \"2025-08\", \"2025-09\", \"2025-10\", \"2025-11\", \"2025-12\"]}]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 6.1,
+  "tag": "a038"
+ }
+}

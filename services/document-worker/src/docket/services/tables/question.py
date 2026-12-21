@@ -616,7 +616,56 @@ def numeric_constraints(
         mismatch(f"the question mentions {token!r}, which the operation does not use")
 
 
-def check_plan(
+_AVERAGE_INTENT = re.compile(r"\b(?:average|averaged|averages|mean|on average)\b")
+_TOTAL_INTENT = re.compile(r"\b(?:total|totals|sum|combined|altogether|in total|overall|aggregate|together)\b")
+_COUNT_OF_THINGS = re.compile(r"\b(?:total|overall|combined)\s+(?:number|count)\b|\bhow many\b")
+_HIGH_INTENT = re.compile(r"\b(?:highest|largest|greatest|biggest|maximum|peak)\b")
+_LOW_INTENT = re.compile(r"\b(?:lowest|smallest|minimum|fewest)\b")
+_READS = {"lookup", "filter", "difference", "compare"}  # reading a stored figure, or relating two, never contradicts a word
+_INTENT_ALLOWED = {
+    "average": _READS | {"average"},
+    "total": _READS | {"sum"},
+    "count": _READS | {"count", "sum"},
+    "high": _READS | {"max"},
+    "low": _READS | {"min"},
+}
+
+
+def operation_intent(question: str) -> str | None:
+    """The one aggregate the question's own words ask for: "average", "total", "count", "high" or "low". None when it asks
+    for none or for more than one (a "highest total" or an "average and total" is left to the other checks)."""
+    asked = fold(question)
+    found = [name for name, rule in (("average", _AVERAGE_INTENT), ("total", _TOTAL_INTENT), ("high", _HIGH_INTENT),
+                                      ("low", _LOW_INTENT)) if rule.search(asked)]
+    if _COUNT_OF_THINGS.search(asked) and found in ([], ["total"]):
+        return "count"
+    return found[0] if len(found) == 1 else None
+
+
+def check_operation_intent(plan: Plan, question: str) -> None:
+    """Refuse a plan whose aggregate is not the one the question asks for, even though it is structurally valid and its
+    arithmetic is right: "total admissions" answered with an average. A stored figure read by `lookup` or `filter` is always
+    allowed (a published total), as is a difference or comparison of two figures."""
+    intent = operation_intent(question)
+    if intent is None:
+        return
+    operation = plan.operation.removeprefix("row_")
+    stored = {"average": r"\b(?:avg|average|mean)", "total": r"\b(?:total|sum)"}.get(intent)
+    if stored and any(re.search(stored, fold(c).replace("_", " ")) for c in plan_columns(plan)):
+        return  # the column itself is the stored measure the question names ("avg_stay_days"): its max or min is still that measure
+    if operation not in _INTENT_ALLOWED[intent]:
+        raise Refusal("plan_mismatch", f"the question asks for the {intent if intent in ('average', 'total', 'count') else 'highest' if intent == 'high' else 'lowest'} "
+                      f"figure, not {'an' if operation == 'average' else 'a'} {operation}", operation_intent=intent)
+
+
+def check_plan(plan: Plan, question: str, record: dict, table: dict, **options) -> None:
+    """Before execution: `Refusal("plan_mismatch" | "unsupported")`. The more specific checks run first; the operation the
+    question asks for is checked last, so a refusal that names the exact problem is never replaced by a general one."""
+    _check_plan(plan, question, record, table, **options)
+    check_operation_intent(plan, question)
+
+
+def _check_plan(
     plan: Plan, question: str, record: dict, table: dict, *, wide_superlatives: bool = False,
     context: tuple[str, ...] = (), heading_min_run: int | None = None, source_grounding: bool = False,
     derived_columns: frozenset[str] = frozenset(), relaxed: bool = False, bindings: list | None = None,
@@ -675,12 +724,18 @@ def check_plan(
                 pass  # a value taken from the table as one of several alternatives (see TableQuery._category_alternatives)
             elif period_binding and periods.row_label_grounded(text, question, tuple(item.texts)):
                 pass
-            elif temporal_normalization and _temporal_grounded(text, question):
+            elif temporal_normalization and (periods.list_bound(item.texts, question) if item.op == "in" else False):
+                pass  # every month of the named year (or quarter, half year, range), listed in full
+            elif temporal_normalization and _temporal_grounded(text, question, _file_years(record, table)):
                 pass
             elif not _grounded(text, asked, asked_words, amounts, table, heading_min_run,
                                _column_values(table, item.column) if source_grounding else None, relaxed):
                 bound = bind_value(text, item, question, table, tuple(plan_columns(plan))) if relaxed else None
                 if bound is None:
+                    if temporal_normalization:
+                        status, why = periods.bind_period(text, question, _file_years(record, table))
+                        if status in ("contradictory", "ambiguous"):
+                            mismatch(why, ungrounded=[item.column, text, item.op], period_status=status)
                     mismatch(f"the filter value {text!r} is not in the question", ungrounded=[item.column, text, item.op])
                 if bindings is not None:
                     bindings.append(bound.to_record())
@@ -731,9 +786,22 @@ def check_plan(
         mismatch("the question asks for a difference between two values")
 
 
-def _temporal_grounded(value: str, question: str) -> bool:
+def _file_years(record: dict, table: dict) -> frozenset[str]:
+    """The one calendar year the file establishes for its own rows, if any (a complete period column, no other year)."""
+    return frozenset(periods.coverage_year(record, table))
+
+
+def _temporal_grounded(value: str, question: str, file_years: frozenset[str] = frozenset()) -> bool:
+    """The plan's period value is the period the question asks for: the same month and year in another format, or a month
+    whose year the question or the file establishes. A different month, a different year, or a month with several possible
+    years is not grounded."""
     from docket.services.tables.temporal import equivalent
 
+    status, _ = periods.bind_period(value, question, file_years)
+    if status in ("exact", "contextual"):
+        return True
+    if status in ("contradictory", "ambiguous"):
+        return False
     return equivalent(value, question)
 
 
@@ -742,6 +810,11 @@ def check_result(result: OperationResult, question: str, record: dict, table: di
     """After execution: nothing the question names was left out, and any
     currency it names is the result's."""
     check_entity_result(question, table, result.row_ids)
+    if result.operation.removeprefix("row_") in ("sum", "average") and len(result.row_ids) > 1:
+        totals = periods.aggregate_rows(table)
+        chosen = set(result.row_ids)
+        if chosen & totals and chosen - totals:
+            raise Refusal("plan_mismatch", "the rows include a printed total as well as the rows it totals; adding them would count them twice")
     asked = fold(question)
     stated = {code for word, code in _CURRENCY_WORDS.items()
               if (word in asked if not word.isalpha() else _contains(asked, word))}

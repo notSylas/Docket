@@ -247,11 +247,12 @@ def test_dependents_without_their_parent_are_reported(monkeypatch):
 
 # --- generation ledger -------------------------------------------------------------------------------------------------------
 def test_the_default_ledger_is_the_canonical_one_and_the_historical_one_is_separate():
-    sys.path.insert(0, str(ALPHA))
-    try:
-        import ledger
-    finally:
-        sys.path.remove(str(ALPHA))
+    import importlib.util
+
+    # By path, under its own name: the shared worker environment preloads the earlier checkout's `ledger` module at start-up.
+    spec = importlib.util.spec_from_file_location("docket_alpha_ledger", ALPHA / "ledger.py")
+    ledger = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ledger)
     assert ledger.DEFAULT_LOG.name == "docket-generations.jsonl" and ledger.DEFAULT_LOG.parent.name == "ledgers"
     assert ledger.HISTORICAL_LOG != ledger.DEFAULT_LOG and ledger.HISTORICAL_LOG.name == "inference-ledger.jsonl"
 

@@ -109,6 +109,13 @@ class InferenceUnavailableError(InferenceError):
     """
 
 
+class GenerationRefusedError(InferenceError):
+    """A generation request was refused before it reached the model (the generation budget is spent).
+
+    Not an infrastructure fault and not retryable: no fallback path may answer by asking again, because a refused call
+    is not a call that was made. Callers that catch `InferenceError` to fall back must let this one through."""
+
+
 class ModelNotFoundError(InferenceError):
     """The requested model is not available on the inference backend.
 
@@ -216,10 +223,25 @@ def embed_texts(
     return vectors
 
 
+_REFUSAL_MARKERS = ("generation cap reached",)
+
+
+def _generation_refused(exc: BaseException) -> bool:
+    """True when the exception, or what it wraps, is the generation guard's refusal."""
+    seen = 0
+    while exc is not None and seen < 6:
+        if any(marker in str(exc) for marker in _REFUSAL_MARKERS):
+            return True
+        exc, seen = (exc.__cause__ or exc.__context__), seen + 1
+    return False
+
+
 def _translate_error(exc: Exception, model: str) -> InferenceError:
     """Map an exception raised by the `ollama` package to an `InferenceError`."""
     # ollama-python raises the builtin ConnectionError when the underlying
     # httpx request can't connect at all (e.g. Ollama isn't running).
+    if _generation_refused(exc):
+        return GenerationRefusedError(f"The generation budget is spent; the request was not sent (model={model!r}).")
     if isinstance(exc, ConnectionError):
         return InferenceUnavailableError(
             f"Could not reach Ollama (model={model!r}): {exc}"
