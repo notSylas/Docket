@@ -72,7 +72,7 @@ SERVER_ERROR = -32000
 
 PROTOCOL_VERSION = 1
 # Additive capabilities advertised by `ping`; the protocol version is unchanged.
-FEATURES = ["health.v1", "sources.counts.v1", "ask.meta.v1", "evidence.v1", "documents.v1", "documents.search.v1", "scope.documents.v1", "documents.remove.v1", "documents.analyze.v1"]
+FEATURES = ["health.v1", "sources.counts.v1", "ask.meta.v1", "evidence.v1", "documents.v1", "documents.search.v1", "scope.documents.v1", "documents.remove.v1", "documents.analyze.v1", "config.v1"]
 EXCERPT_CHARS = 400
 
 def excerpt_text(text: object) -> str:
@@ -477,7 +477,13 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
         except Exception:  # noqa: BLE001 -- never let content reach messages or logs
             raise RpcError(SERVER_ERROR, "analysis failed", "DocumentsAnalyzeFailed") from None
 
+    def config_effective(_params: dict, _notify: Notify) -> dict:
+        from docket.core.effective_config import build_report
+
+        return build_report(context.settings)
+
     return {
+        "config.effective": config_effective,
         "documents.analyze": documents_analyze,
         "documents.list": documents_list,
         "documents.remove": documents_remove,

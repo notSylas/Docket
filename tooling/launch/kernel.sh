@@ -9,6 +9,7 @@
 #   tooling/launch/kernel.sh app   [--data DIR]                                         the desktop app on the kernel path
 #   tooling/launch/kernel.sh voice [--data DIR] [--mic ID] [--tts E --voice V] [--rate N] [--no-wake] [--barge-in]   voice companion
 #   tooling/launch/kernel.sh status | stop | gens  [--data DIR]
+#   tooling/launch/kernel.sh config [--data DIR] [--all]                                what the running service is configured to do (read only; secrets replaced)
 #   --encrypt: seal conversations, memory, reminders, tasks and action records with a key kept in the desktop keyring.
 #   --mail (with up or start): add the SIMULATED mailbox and an isolated local page view; no real account exists
 #   --gmail-client FILE [--gmail-account ADDRESS]: allow Gmail, read only, from this OAuth desktop client file. Nothing
@@ -68,13 +69,16 @@ run_app() {
     DOCKET_VOICE_LOG="$st/voice.jsonl" DOCKET_VOICE_CONTROL="$st/voice.cmd" DOCKET_VOICE_LAUNCH="$here/kernel.sh" DOCKET_ALPHA_DATA="$data" "$bin"
 }
 case "$cmd" in
-help|-h|--help) sed -n 2,23p "$0"; exit 0 ;;
+help|-h|--help) sed -n 2,24p "$0"; exit 0 ;;
 status) alive && { echo "docketd with kernel: running (pid $(cat "$st/docketd.pid"))"; client --status; } || echo "stopped"; exit 0 ;;
 gens) wc -l < "$(cat "$st/genlog" 2>/dev/null)" 2>/dev/null || echo 0; exit 0 ;;
 stop)
   alive || { echo "not running"; exit 0; }
   kill "$(cat "$st/docketd.pid")"; for _ in $(seq 150); do alive || break; sleep 0.1; done
   alive && die "docketd did not exit (pid $(cat "$st/docketd.pid"))"; echo "stopped"; exit 0 ;;
+config) alive || die "not running; start it first"
+  curl -fsS --unix-socket "$sock" http://localhost/v1/config \
+    | PYTHONPATH="$repo/services/document-worker/src" "$PY" -c 'import sys,json;from docket.core.effective_config import render;print(render(json.load(sys.stdin), show_all="--all" in sys.argv))' "${rest[@]}"; exit $? ;;
 chat) alive || die "not running; start it first"; client; exit $? ;;
 ask) alive || die "not running; start it first"; client "${rest[@]}"; exit $? ;;
 app) alive || die "not running; start it first"; run_app; exit $? ;;

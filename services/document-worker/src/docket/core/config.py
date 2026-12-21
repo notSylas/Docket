@@ -94,9 +94,9 @@ class Settings(BaseSettings):
     # headings on later pages (env DOCKET_PDF_TABLE_REPAIR=0 disables). Applies
     # when a PDF is read; documents already indexed are never re-read for it.
     pdf_table_repair: bool = True
-    # Experimental structured evidence (env DOCKET_STRUCTURED_EVIDENCE=true):
+    # Structured evidence (default on; env DOCKET_STRUCTURED_EVIDENCE=false turns it off):
     # also keep the section, clause and table structure of files read from now
-    # on, as separate files in the evidence store. Off by default; chunks,
+    # on, as separate files in the evidence store. On by default (DOCKET_STRUCTURED_EVIDENCE=false turns it off); chunks,
     # citations and the database are the same either way.
     structured_evidence: bool = True
     # Copy the PDF table rows a question names to the end of the context, say so
@@ -104,11 +104,11 @@ class Settings(BaseSettings):
     # (env DOCKET_TABLE_ROW_GROUNDING=0 disables). Query time only: stored
     # documents are not changed.
     table_row_grounding: bool = True
-    # Experimental, off: a bare calendar year in a question names a table row only when the question also refers
+    # Safety setting, default on (DOCKET_TABLE_ROW_YEARS_NEED_TABLE=false turns it off): a bare calendar year in a question names a table row only when the question also refers
     # to a table. Off, any year found in a PDF table cell names that row (so a prose question that merely dates
     # its fact can be answered with "could not give a reliable answer from this table").
     table_row_years_need_table: bool = True
-    # Experimental, off (env DOCKET_PDF_TABLE_CAPTION_CONTEXT=true): the printed caption of the only table in a
+    # Default on (env DOCKET_PDF_TABLE_CAPTION_CONTEXT=false turns it off): the printed caption of the only table in a
     # section ("TABLE I-A. Selected Indicators ...") is stored as the unit's index context, so the words of the
     # caption match and embed with the table's rows. Chunk text, citations and table cells are unchanged. Applies
     # when a PDF is read; documents already indexed are never re-read for it. At question time the same flag also
@@ -180,7 +180,7 @@ class Settings(BaseSettings):
     # per call; other `generate` callers are unaffected.
     answer_temperature: float = 0.6
     answer_think: bool = True
-    # EXPERIMENTAL QUALIFICATION POLICY, DEFAULT OFF (env DOCKET_ADAPTIVE_THINKING_ENABLED=true). Fast-path answers
+    # QUALIFICATION POLICY, DEFAULT ON (env DOCKET_ADAPTIVE_THINKING_ENABLED=false turns it off). Fast-path answers
     # to questions that meet the frozen eligibility rules (`docket.services.query.adaptive`) are generated with
     # thinking off; every other question keeps `answer_think`. Also appends one no-quoting sentence to the system
     # prompt and warns (never rewrites) about quoted text absent from the cited passages. Off = unchanged.
@@ -308,11 +308,11 @@ class Settings(BaseSettings):
     compute_num_predict: int = 384
     compute_max_steps: int = 4
 
-    # Experimental deterministic table operations (env
-    # DOCKET_TABLE_QUERY_ENABLED=true): for a question about a table with
+    # Deterministic table operations (default on; env
+    # DOCKET_TABLE_QUERY_ENABLED=false turns it off, but with `unified_engine_enabled` on the unified plan decides the route): for a question about a table with
     # structured evidence (see `structured_evidence`), a model proposes one
     # typed operation, code checks and runs it, and the answer is built from the
-    # result. Off (default) = the question path is unchanged.
+    # result. Off = the question path has no table route (unless the unified plan or `semantic_recovery_enabled` sends one).
     table_query_enabled: bool = True
     table_query_model: str | None = None  # None = the generation model
     table_query_num_predict: int = 384
@@ -348,14 +348,14 @@ class Settings(BaseSettings):
     claim_verification_model: str | None = None  # None = the generation model
     claim_verification_budget_s: float = 30.0
 
-    # EXPERIMENTAL, DEFAULT OFF (env DOCKET_UNIFIED_ENGINE_ENABLED=true). E5 unified answering engine: per question,
+    # DEFAULT ON (env DOCKET_UNIFIED_ENGINE_ENABLED=false turns it off). E5 unified answering engine: per question,
     # deterministic heuristics (no model call) pick one existing route (ordinary retrieval, identity-first, structured
     # clause evidence, deterministic table operations, or multi-document comparison), required evidence is checked
     # with at most one targeted retrieval retry, and the decision is recorded in `QueryResult.unified`. It does not
     # change `claim_verification_shadow` or `claim_verification_semantic`, and does not widen scope. Off = unchanged.
     unified_engine_enabled: bool = True
 
-    # EXPERIMENTAL, DEFAULT OFF (env DOCKET_EXPLICIT_SOURCE_RESOLUTION=true). A question that explicitly names its
+    # DEFAULT ON (env DOCKET_EXPLICIT_SOURCE_RESOLUTION=false turns it off). A question that explicitly names its
     # source is held to it: (1) a document named by the words of its file name ("the NCCoE consortium CRADA template")
     # resolves through E1 when the capitalised-name resolver finds nothing (unique full match only; a tie is
     # ambiguous, never picked); (2) a table named by its printed identifier ("Table I-A") is resolved within the
@@ -364,7 +364,7 @@ class Settings(BaseSettings):
     # documents are ambiguous and add nothing. An unresolved name is never treated as proof that nothing exists.
     explicit_source_resolution: bool = True
 
-    # EXPERIMENTAL, DEFAULT OFF (env DOCKET_SPREADSHEET_RECOVERY_ENABLED=true; table routing only has an effect
+    # DEFAULT ON (env DOCKET_SPREADSHEET_RECOVERY_ENABLED=false turns it off; table routing only has an effect
     # together with `unified_engine_enabled` and `table_query_enabled`). Spreadsheet recovery: (1) a question that names
     # tabular data by kind or by file-name words ("the population CSV", "the earthquake catalogue") goes to the table
     # path, with the tables of the files whose name words it uses offered even when retrieval found none of their

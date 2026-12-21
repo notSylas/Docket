@@ -1,0 +1,34 @@
+# Configuration: what is set, and why
+
+```bash
+./docket config            # the running service's effective configuration (read only)
+./docket config --all      # every setting, not only those that differ
+tooling/launch/kernel.sh config --data DIR
+docket config [--json]     # the same report for the environment of the shell you run it in (no service needed)
+GET /v1/config             # what the daemon's worker reports (the JSON behind the above)
+```
+
+The report shows: the precedence rules; the matching **profile**; the **active execution path** for a question; model identifiers and the provider address; every setting with its value, its code default and whether it came from the environment or a code argument; the 28 `DOCKET_KERNEL*` variables with the exact word that enables each; the safety settings; the generation ledger; and **findings**: settings that cannot take effect in the combination chosen, with the source line that makes it so. Secrets (key commands, OAuth client files, accounts, tokens, credentials in URLs) are replaced by `<redacted>`. It changes nothing.
+
+## Precedence (highest first)
+1. Arguments passed in code.
+2. `DOCKET_<NAME>` in the process environment. No `.env` or settings file is read.
+3. Defaults in `services/document-worker/src/docket/core/config.py`.
+
+`tooling/launch/kernel.sh` first removes every inherited `DOCKET_*` variable, then exports `config/kernel-settings.json`, then its own fixed values. A value exported in your shell does not reach the service it starts.
+
+The Rust kernel reads its `DOCKET_KERNEL*` variables once at start. **Only the exact word enables a feature**: `on` for `DOCKET_KERNEL`, `_ACTIONS`, `_INTERPRET`, `_COGNITION`; `1` for `_WEB_HEADED`, `_WEB_SHOTS`; `http-test` for `_APPROVAL`. `true`, `yes` or `1` are silently off, and the report says so.
+
+## Profiles
+| Profile | What it is |
+|---|---|
+| `default` | the code defaults |
+| `kernel-alpha` | `config/kernel-settings.json`: the settings every launcher exports (period binding, table combine, typed planner schema, semantic recovery, temporal and physical units on) |
+
+Listing or matching a profile changes nothing. The report names the profile the current settings equal, or the closest one and its differences. Evaluation results should record this name.
+
+## Generation ledger
+`research/ledgers/docket-generations.jsonl` is the canonical default. `research/inference-ledger.jsonl` (168 lines) is history and is never written. A cap (`ALPHA_GEN_CAP`) applies to one named file, so name one per experiment.
+
+## Where the rules live
+`docket/core/effective_config.py`. Every dependency finding cites the line that makes the setting inert, and `tests/unit/test_effective_config.py` fails if a rule names a setting that no longer exists, if the Rust source reads a kernel variable the report does not describe, or if a comment says "default off" beside a default of true.

@@ -44,7 +44,7 @@ None of it is in the repository, and nothing here moves it.
 | Encryption key (`--encrypt`) | desktop keyring |
 | OAuth client file and tokens | outside the repository and the data folder, by rule |
 | Model-server logs and request ledger | `$XDG_RUNTIME_DIR/docket-qwen4` |
-| Model calls made with no ledger named | `research/inference-ledger.jsonl` (ignored by Git) |
+| Model calls made with no ledger named | `research/ledgers/docket-generations.jsonl` (tracked; the earlier `research/inference-ledger.jsonl` is history and is never written) |
 
 ## Commands
 

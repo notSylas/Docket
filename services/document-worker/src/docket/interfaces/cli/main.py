@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sys
 import time
 from pathlib import Path
@@ -366,6 +367,20 @@ def connectors_remove(
         typer.echo(f"Error: {exc}", err=True)
         raise typer.Exit(1) from None
     typer.echo("Disconnected." + (" Stored mail purged." if purge else " Stored mail kept; use --purge to delete it."))
+
+
+@app.command("config")
+def config_command(
+    as_json: bool = typer.Option(False, "--json", help="Print the report as JSON."),
+    show_all: bool = typer.Option(False, "--all", help="List every setting, not only those that differ from the default."),
+) -> None:
+    """Show the effective configuration: values, where they came from, the active path, models and findings.
+
+    Read-only; secrets are replaced. Run it with the same environment as the service to see what the service sees."""
+    from docket.core.effective_config import build_report, render
+
+    report = build_report()
+    typer.echo(json.dumps(report, indent=2, default=str) if as_json else render(report, show_all=show_all))
 
 
 @app.command("doctor")

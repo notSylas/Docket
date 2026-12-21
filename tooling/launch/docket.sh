@@ -4,6 +4,7 @@
 #   ./docket start [options]   start the service and the desktop; closing the window stops everything
 #   ./docket stop  [options]   stop what `start` started
 #   ./docket status|diagnose   what is running and whether the pieces are there
+#   ./docket config [--all]    the running service's effective configuration, its sources and findings (read only)
 #   ./docket chat|voice        a terminal conversation, or the voice companion, against the running service
 #   ./docket audio             list microphones and speakers (read only; records nothing)
 #   ./docket version
@@ -68,7 +69,7 @@ diagnose() {
   return "$missing"
 }
 case "$cmd" in
-help|-h|--help) sed -n 2,20p "$0"; exit 0 ;;
+help|-h|--help) sed -n 2,21p "$0"; exit 0 ;;
 version) echo "$VERSION ($(git -C "$repo" rev-parse --short HEAD 2>/dev/null || echo unknown))"; exit 0 ;;
 diagnose) diagnose; exit $? ;;
 audio)
@@ -81,6 +82,7 @@ status)
   [ -f "$run_qwen/llama.pid" ] && kill -0 "$(cat "$run_qwen/llama.pid")" 2>/dev/null && echo "Qwen4 server: running (pid $(cat "$run_qwen/llama.pid"))"
   exit 0 ;;
 stop) stop; exit $? ;;
+config) exec "$here/kernel.sh" config --data "$data" "${rest[@]}" ;;
 chat) exec "$here/kernel.sh" chat --data "$data" ;;
 voice) exec "$here/kernel.sh" voice --data "$data" "${rest[@]}" ;;
 start) ;;

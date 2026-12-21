@@ -10,7 +10,8 @@ It does not and cannot see other programs: a shell's curl, another user's proces
 import fcntl, json, os, pathlib, sys, time, urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-DEFAULT_LOG = ROOT / "research" / "inference-ledger.jsonl"   # used when a run names none: counted, never silent
+DEFAULT_LOG = ROOT / "research" / "ledgers" / "docket-generations.jsonl"   # used when a run names none: counted, never silent
+HISTORICAL_LOG = ROOT / "research" / "inference-ledger.jsonl"   # earlier accounting (Local_Agent era); kept as it was, never written by new runs
 PATHS = ("/api/generate", "/api/chat", "/v1/chat/completions", "/v1/completions")
 
 

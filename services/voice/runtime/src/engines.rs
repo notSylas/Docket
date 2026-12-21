@@ -415,7 +415,7 @@ fn reserve(model: &str) -> anyhow::Result<()> {
     let cap: Option<usize> = std::env::var("ALPHA_GEN_CAP").ok().and_then(|c| c.parse().ok());
     let Some(log) = std::env::var_os("ALPHA_GEN_LOG") else {
         anyhow::ensure!(cap.is_none(), "a generation cap is set without a ledger");
-        let log = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../research/inference-ledger.jsonl");
+        let log = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../research/ledgers/docket-generations.jsonl");
         return append(std::fs::OpenOptions::new().create(true).read(true).append(true).open(log)?, None, model);
     };
     return append(std::fs::OpenOptions::new().create(true).read(true).append(true).open(log)?, cap, model);

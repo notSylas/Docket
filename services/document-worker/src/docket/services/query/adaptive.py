@@ -1,6 +1,6 @@
 """EXPERIMENTAL QUALIFICATION POLICY: when may answer generation run with thinking OFF?
 
-Active only with `Settings.adaptive_thinking_enabled` (env DOCKET_ADAPTIVE_THINKING_ENABLED, default OFF). The
+Active only with `Settings.adaptive_thinking_enabled` (env DOCKET_ADAPTIVE_THINKING_ENABLED, default ON). The
 rules were frozen before any thinking-off generation (local-archive/accuracy-diagnosis-2026-12-04/closeout/
 ELIGIBILITY_RULES.md). Pre-generation signals only: the question text, the route plan, the number of resolved
 documents, the number of retrieved passages from that document, and whether conversation history exists. No model

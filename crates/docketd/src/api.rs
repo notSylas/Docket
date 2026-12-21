@@ -132,6 +132,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/status", get(status))
         .route("/v1/sources", get(sources))
         .route("/v1/documents", get(documents))
+        .route("/v1/config", get(config_effective))
         .route("/v1/ask", post(ask));
     // `DOCKET_TASKS=off` leaves these routes (and the capability) out entirely.
     if state.tasks_enabled {
@@ -1017,6 +1018,26 @@ async fn documents(
                 &rid.0,
             ),
         },
+        Err(e) => {
+            let (status, body) = call_error(e, &rid.0);
+            (status, Json(ApiError { error: body })).into_response()
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// GET /v1/config: the worker's effective configuration (values, sources, active path, findings). Read-only; the worker
+// replaces secrets before it answers.
+// ---------------------------------------------------------------------------
+
+const CONFIG_FEATURE: &str = "config.v1";
+
+async fn config_effective(State(st): State<AppState>, Extension(rid): Extension<RequestId>) -> Response {
+    if !st.worker.meta().features.iter().any(|f| f == CONFIG_FEATURE) {
+        return api_error(StatusCode::NOT_FOUND, "unsupported", "this worker does not report its configuration", &rid.0);
+    }
+    match st.worker.call("config.effective", serde_json::json!({}), CallOpts::timeout(st.call_timeout)).await {
+        Ok(v) => Json(v).into_response(),
         Err(e) => {
             let (status, body) = call_error(e, &rid.0);
             (status, Json(ApiError { error: body })).into_response()

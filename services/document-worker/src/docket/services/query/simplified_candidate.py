@@ -390,7 +390,7 @@ class QueryService:
         from docket.services.query.execution import run
         return run(self, question, mode, history, scope)
 
-    # -- unified engine (settings.unified_engine_enabled, default off) ----------------------------------------------
+    # -- unified engine (settings.unified_engine_enabled, default on) -----------------------------------------------
     # Composes the existing routes; adds no retrieval of its own. See `docket.services.query.unified`.
 
     def _citation_grants(

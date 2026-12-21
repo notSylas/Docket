@@ -835,7 +835,7 @@ class QueryService:
             logger.warning("claim verification could not be attached", exc_info=True)
             return final
 
-    # -- unified engine (settings.unified_engine_enabled, default off) ----------------------------------------------
+    # -- unified engine (settings.unified_engine_enabled, default on) -----------------------------------------------
     # Composes the existing routes; adds no retrieval of its own. See `docket.services.query.unified`.
 
     def _unified_plan(
