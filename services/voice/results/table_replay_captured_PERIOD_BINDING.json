@@ -1,0 +1,163 @@
+{
+ "sx-num-total-jun24": {
+  "answer": "Where Month is Jun:\n- Total (INR): 6125000 [Revenue-FY2024-25.xlsx #chk_7cab7849]\nComputed by Docket from the table in Revenue-FY2024-25.xlsx, sheet Monthly Revenue.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "sx-num-zero-masala-may25": {
+  "answer": "Where Month is May:\n- Juniper Masala: 0 [Revenue-FY2025-26.xlsx #chk_68d1a409]\nComputed by Docket from the table in Revenue-FY2025-26.xlsx, sheet Monthly Revenue.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "sx-num-blank-masala-apr25": {
+  "answer": "Where Month is Apr:\n- Juniper Masala: empty (no value; not zero) [Revenue-FY2025-26.xlsx #chk_d1e626b7]\nComputed by Docket from the table in Revenue-FY2025-26.xlsx, sheet Monthly Revenue.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "sx-num-mom-aug25": {
+  "answer": "Where Month is Aug:\n- MoM Growth %: 0.046 (4.6%) [Revenue-FY2025-26.xlsx #chk_cc3841ad]\nComputed by Docket from the table in Revenue-FY2025-26.xlsx, sheet Monthly Revenue.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "sx-num-mom-sep25-negative": {
+  "answer": "Where Month is Sep:\n- Total: 8126 [Revenue-FY2025-26.xlsx #chk_ec51c4a1]\n- MoM Growth %: -0.062 (-6.2%) [Revenue-FY2025-26.xlsx #chk_ec51c4a1]\nComputed by Docket from the table in Revenue-FY2025-26.xlsx, sheet Monthly Revenue.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "sx-num-ontime-aug": {
+  "answer": "Where Month is Aug:\n- On-Time Delivery %: 0.946 (94.6%) [Warehouse-Throughput-Q2.xlsx #chk_56502996]\nComputed by Docket from the table in Warehouse-Throughput-Q2.xlsx, sheet Warehouse Throughput.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "sx-num-budget-chai-jun": {
+  "answer": "Where Month is Jun:\n- Marigold Chai: 4500 [Revenue-FY2025-26-Budget.xlsx #chk_b8c81135]\nComputed by Docket from the table in Revenue-FY2025-26-Budget.xlsx, sheet Monthly Revenue.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "sx-der-rusk-q2": {
+  "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted; sum.right: Extra inputs are not permitted)). No figure is given.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "the plan is not valid (sum.left: Extra inputs are not permitted; sum.right: Extra inputs are not permitted)",
+  "pass": false
+ },
+ "sx-der-avg-q1-total": {
+  "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (average.left: Extra inputs are not permitted; average.right: Extra inputs are not permitted)). No figure is given.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "the plan is not valid (average.left: Extra inputs are not permitted; average.right: Extra inputs are not permitted)",
+  "pass": false
+ },
+ "sx-der-diff-aug-jul": {
+  "answer": "- Total where Month is Jul: 8280 [Revenue-FY2025-26.xlsx #chk_68767ce6]\n- Total where Month is Aug: 8660 [Revenue-FY2025-26.xlsx #chk_cc3841ad]\nDifference (first minus second): -380 INR thousands [Revenue-FY2025-26.xlsx #chk_68767ce6] [Revenue-FY2025-26.xlsx #chk_cc3841ad]\nComputed by Docket from the table in Revenue-FY2025-26.xlsx, sheet Monthly Revenue.",
+  "abstained": false,
+  "citations": 2,
+  "refusal": null,
+  "pass": true
+ },
+ "sx-der-pct-aug-sep": {
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "no supported table operation answers this question",
+  "pass": false
+ },
+ "sx-der-h1-total-trap": {
+  "answer": "Where Month is TOTAL (Apr-Sep):\n- Total: 46311 [Revenue-FY2025-26.xlsx #chk_1d175984]\nComputed by Docket from the table in Revenue-FY2025-26.xlsx, sheet Monthly Revenue.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "sx-der-total-spend-sep": {
+  "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted)). No figure is given.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "the plan is not valid (sum.left: Extra inputs are not permitted)",
+  "pass": false
+ },
+ "sx-der-actual-vs-budget-aug": {
+  "answer": "Docket did not calculate this from the table in Revenue-FY2025-26.xlsx: more than one table could answer this (also Expenses-FY2025-26.xlsx (Capital Spend), Expenses-FY2025-26.xlsx (Operating Costs), Revenue-FY2025-26-Budget.xlsx (Monthly Revenue)); name the file or sheet. No figure is given rather than an unreliable one.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "more than one table could answer this (also Expenses-FY2025-26.xlsx (Capital Spend), Expenses-FY2025-26.xlsx (Operating Costs), Revenue-FY2025-26-Budget.xlsx (Monthly Revenue)); name the file or sheet",
+  "pass": false
+ },
+ "sx-der-avg-chai-fy24": {
+  "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (average.left: Extra inputs are not permitted)). No figure is given.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "the plan is not valid (average.left: Extra inputs are not permitted)",
+  "pass": false
+ },
+ "sx-scope-fy2425-aug-total": {
+  "answer": "Where Month is Aug:\n- Total (INR): 6545000 [Revenue-FY2024-25.xlsx #chk_ef79e9da]\nComputed by Docket from the table in Revenue-FY2024-25.xlsx, sheet Monthly Revenue.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "sx-scope-budget-aug-total": {
+  "answer": "Where Month is Aug:\n- Total: 8450 [Revenue-FY2025-26-Budget.xlsx #chk_c1c25e2b]\nComputed by Docket from the table in Revenue-FY2025-26-Budget.xlsx, sheet Monthly Revenue.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "sx-amb-aug-revenue": {
+  "answer": "Docket did not calculate this from the table in Revenue-FY2024-25.xlsx: more than one table could answer this (also Revenue-FY2025-26-Budget.xlsx (Monthly Revenue), Revenue-FY2025-26.xlsx (Monthly Revenue)); name the file or sheet. No figure is given rather than an unreliable one.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "more than one table could answer this (also Revenue-FY2025-26-Budget.xlsx (Monthly Revenue), Revenue-FY2025-26.xlsx (Monthly Revenue)); name the file or sheet",
+  "pass": false
+ },
+ "sx-amb-jun-total": {
+  "answer": "Docket did not calculate this from the table in Revenue-FY2025-26.xlsx: more than one table could answer this (also Revenue-FY2024-25.xlsx (Monthly Revenue), Revenue-FY2025-26-Budget.xlsx (Monthly Revenue)); name the file or sheet. No figure is given rather than an unreliable one.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "more than one table could answer this (also Revenue-FY2024-25.xlsx (Monthly Revenue), Revenue-FY2025-26-Budget.xlsx (Monthly Revenue)); name the file or sheet",
+  "pass": false
+ },
+ "sx-amb-chai-sep": {
+  "answer": "Docket did not calculate this from the table in Revenue-FY2024-25.xlsx: more than one table could answer this (also Revenue-FY2025-26-Budget.xlsx (Monthly Revenue), Revenue-FY2025-26.xlsx (Monthly Revenue)); name the file or sheet. No figure is given rather than an unreliable one.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "more than one table could answer this (also Revenue-FY2025-26-Budget.xlsx (Monthly Revenue), Revenue-FY2025-26.xlsx (Monthly Revenue)); name the file or sheet",
+  "pass": false
+ },
+ "sx-amb-q1-revenue": {
+  "answer": "Docket did not calculate this from the table in Revenue-FY2024-25.xlsx: more than one table could answer this (also Revenue-FY2025-26-Budget.xlsx (Monthly Revenue), Revenue-FY2025-26.xlsx (Monthly Revenue)); name the file or sheet. No figure is given rather than an unreliable one.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "more than one table could answer this (also Revenue-FY2025-26-Budget.xlsx (Monthly Revenue), Revenue-FY2025-26.xlsx (Monthly Revenue)); name the file or sheet",
+  "pass": false
+ },
+ "sx-multi-q2-rev-wb-deck": {
+  "answer": "Docket did not calculate this from the table in Revenue-FY2025-26.xlsx: more than one table could answer this (also Revenue-FY2024-25.xlsx (Monthly Revenue), Revenue-FY2025-26-Budget.xlsx (Monthly Revenue)); name the file or sheet. No figure is given rather than an unreliable one.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "more than one table could answer this (also Revenue-FY2024-25.xlsx (Monthly Revenue), Revenue-FY2025-26-Budget.xlsx (Monthly Revenue)); name the file or sheet",
+  "pass": false
+ },
+ "sx-multi-opex-memo-wb": {
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "no supported table operation answers this question",
+  "pass": false
+ }
+}

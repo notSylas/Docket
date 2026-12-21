@@ -1,0 +1,52 @@
+[
+ {
+  "text": "Hey Kivon, open the browser.",
+  "start_ms": 500.0,
+  "end_ms": 2328.125
+ },
+ {
+  "text": "Open Projects.",
+  "start_ms": 16000,
+  "end_ms": 17132.8125
+ },
+ {
+  "text": "Open Project Atlas.",
+  "start_ms": 32000,
+  "end_ms": 33446.875
+ },
+ {
+  "text": "Tell me what this page says.",
+  "start_ms": 54000,
+  "end_ms": 55459.625
+ },
+ {
+  "text": "What is its deadline?",
+  "start_ms": 74000,
+  "end_ms": 75155.125
+ },
+ {
+  "text": "Go back.",
+  "start_ms": 88000,
+  "end_ms": 88715.75
+ },
+ {
+  "text": "Who is in charge of Beacon?",
+  "start_ms": 104000,
+  "end_ms": 105510.625
+ },
+ {
+  "text": "Tell me what this page says.",
+  "start_ms": 118000,
+  "end_ms": 119459.625
+ },
+ {
+  "text": "Stop.",
+  "start_ms": 122500.0,
+  "end_ms": 123098.375
+ },
+ {
+  "text": "Close the browser.",
+  "start_ms": 134000,
+  "end_ms": 135051.8125
+ }
+]

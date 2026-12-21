@@ -1,0 +1,112 @@
+{
+ "cycles": 60,
+ "start": {
+  "fds": 16,
+  "rss_kib": 10028,
+  "threads": 33,
+  "records_bytes": 1057
+ },
+ "cancel_cycle": {
+  "seconds": 6.8,
+  "release_ms_median": 3,
+  "release_ms_p95": 6,
+  "release_ms_max": 9,
+  "failed_tasks": [],
+  "states": {
+   "cancelled": 60
+  },
+  "approvals_left_waiting": 0,
+  "usage": [
+   {
+    "fds": 16,
+    "rss_kib": 13632,
+    "threads": 34,
+    "records_bytes": 161909
+   },
+   {
+    "fds": 18,
+    "rss_kib": 16120,
+    "threads": 34,
+    "records_bytes": 318795
+   }
+  ]
+ },
+ "report_written_by_cancelled_tasks": false,
+ "queue": {
+  "asked": 13,
+  "open": 8,
+  "states": {
+   "waiting_approval": 8,
+   "cancelled": 60
+  },
+  "last_answer": "There are already 8 unfinished tasks. Cancel or finish one first.",
+  "resources": {
+   "generation_gate": {
+    "busy": false,
+    "deepest_queue": 1,
+    "granted": 111,
+    "longest_wait_ms": 0,
+    "waiting_background": 0,
+    "waiting_interactive": 0
+   },
+   "limits": {
+    "open": 8,
+    "reserve_mib": 3000,
+    "running": 2
+   },
+   "memory_available_mib": 21946,
+   "tasks_open": 8,
+   "tasks_running": 0
+  }
+ },
+ "reads": {
+  "count": 500,
+  "ok": 500,
+  "seconds": 0.51
+ },
+ "restart": {
+  "before": [
+   "waiting_approval",
+   "waiting_approval",
+   "waiting_approval",
+   "waiting_approval",
+   "waiting_approval",
+   "waiting_approval",
+   "waiting_approval",
+   "waiting_approval"
+  ],
+  "after": [
+   "interrupted",
+   "interrupted",
+   "interrupted",
+   "interrupted",
+   "interrupted",
+   "interrupted",
+   "interrupted",
+   "interrupted"
+  ],
+  "approvals_left_waiting": 0
+ },
+ "window_ms": 14803,
+ "expiry": {
+  "cancelled_first": 8,
+  "was": "waiting_approval",
+  "now": "failed",
+  "error": "The approval window ran out, so nothing was changed.",
+  "written": false
+ },
+ "end": {
+  "fds": 16,
+  "rss_kib": 16384,
+  "threads": 33,
+  "records_bytes": 474870
+ },
+ "open_at_end": 0,
+ "processes_left_after_stop": [],
+ "generations_counted": {
+  "regression": 7,
+  "development": 16,
+  "final": 0,
+  "contingency": 0
+ }
+}

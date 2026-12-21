@@ -1,0 +1,16 @@
+Task was destroyed but it is pending!
+task: <Task pending name='Task-102' coro=<<async_generator_athrow without __name__>()>>
+Task was destroyed but it is pending!
+task: <Task pending name='Task-100' coro=<Kokoro.create_stream.<locals>.process_batches() done, defined at /home/pc/Desktop/Rajdeep_Dev/Local_Agent/voice-rd/.venv/lib/python3.12/site-packages/kokoro_onnx/__init__.py:375> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at /usr/lib/python3.12/asyncio/futures.py:387, Task.task_wakeup()]>>
+Task was destroyed but it is pending!
+task: <Task pending name='Task-155' coro=<<async_generator_athrow without __name__>()>>
+Task was destroyed but it is pending!
+task: <Task pending name='Task-153' coro=<Kokoro.create_stream.<locals>.process_batches() done, defined at /home/pc/Desktop/Rajdeep_Dev/Local_Agent/voice-rd/.venv/lib/python3.12/site-packages/kokoro_onnx/__init__.py:375> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at /usr/lib/python3.12/asyncio/futures.py:387, Task.task_wakeup()]>>
+Task was destroyed but it is pending!
+task: <Task pending name='Task-208' coro=<<async_generator_athrow without __name__>()>>
+Task was destroyed but it is pending!
+task: <Task pending name='Task-261' coro=<<async_generator_athrow without __name__>()>>
+Task was destroyed but it is pending!
+task: <Task pending name='Task-259' coro=<Kokoro.create_stream.<locals>.process_batches() done, defined at /home/pc/Desktop/Rajdeep_Dev/Local_Agent/voice-rd/.venv/lib/python3.12/site-packages/kokoro_onnx/__init__.py:375> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at /usr/lib/python3.12/asyncio/futures.py:387, Task.task_wakeup()]>>
+Task was destroyed but it is pending!
+task: <Task pending name='Task-206' coro=<Kokoro.create_stream.<locals>.process_batches() running at /home/pc/Desktop/Rajdeep_Dev/Local_Agent/voice-rd/.venv/lib/python3.12/site-packages/kokoro_onnx/__init__.py:381> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at /usr/lib/python3.12/asyncio/futures.py:387, Task.task_wakeup()]>>

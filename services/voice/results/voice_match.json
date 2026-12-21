@@ -1,0 +1,17 @@
+{
+ "rated-api": {
+  "median_f0_hz": 119.4,
+  "pace_vs_rated": 1.0,
+  "spectrum_distance_db": 0.72
+ },
+ "python-server": {
+  "median_f0_hz": 120.6,
+  "pace_vs_rated": 1.021,
+  "spectrum_distance_db": 0.92
+ },
+ "rust-3.3.0": {
+  "median_f0_hz": 120.6,
+  "pace_vs_rated": 1.003,
+  "spectrum_distance_db": 0.95
+ }
+}

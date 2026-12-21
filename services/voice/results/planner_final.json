@@ -1,0 +1,152 @@
+[
+ {
+  "id": "sx-num-chai-jul25",
+  "type": "numeric",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The actual Marigold Chai revenue in July 2025 was 4725. [Revenue-FY2025-26.xlsx #chk_68767ce6]",
+  "error": null,
+  "s": 17.5
+ },
+ {
+  "id": "sx-num-units-fy2526",
+  "type": "numeric",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The actual FY2025-26 revenue figures are reported in INR thousands. [Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+  "error": null,
+  "s": 7.3
+ },
+ {
+  "id": "sx-num-logistics-aug",
+  "type": "numeric",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The logistics costs in August 2025 were 1540 (INR thousands). \n[Expenses-FY2025-26.xlsx #chk_c21bab39]",
+  "error": null,
+  "s": 9.6
+ },
+ {
+  "id": "sx-tbl-max-return",
+  "type": "table_lookup",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The month with the highest return rate in the warehouse throughput sheet was September, with a return rate of 2.2% [Warehouse-Throughput-Q2.xlsx #chk_bc6d7b6b]. This is supported by additional context noting that the return rate peaked in September after the monsoon packaging issue [Ops-Review-Q2-FY",
+  "error": null,
+  "s": 10.1
+ },
+ {
+  "id": "sx-tbl-capex-vehicles-aug",
+  "type": "table_lookup",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The amount spent on vehicles in August 2025 capital spend was 850 (INR thousands). [Expenses-FY2025-26.xlsx #chk_9b81233c]",
+  "error": null,
+  "s": 9.1
+ },
+ {
+  "id": "sx-tbl-return-jul",
+  "type": "table_lookup",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The return rate in July was 1.8% [Warehouse-Throughput-Q2.xlsx #chk_e5f7ef79].",
+  "error": null,
+  "s": 8.1
+ },
+ {
+  "id": "sx-scope-memo-q3-target",
+  "type": "numeric",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The Q3 FY2025-26 revenue target stated in the document is INR 28.0 million. [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+  "error": null,
+  "s": 7.0
+ },
+ {
+  "id": "sx-scope-deck-q3-target",
+  "type": "numeric",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The Q3 revenue target given in the Ops-Review-Q2-FY2025-26.pptx deck is INR 28.5 million. [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]",
+  "error": null,
+  "s": 5.8
+ },
+ {
+  "id": "sx-multi-q3-target",
+  "type": "multi_doc",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The board memo states the Q3 FY2025-26 revenue target as **INR 28.0 million** [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972], while the operations deck specifies a higher target of **INR 28.5 million** [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f].",
+  "error": null,
+  "s": 9.8
+ },
+ {
+  "id": "sx-multi-sep-ontime",
+  "type": "multi_doc",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "According to the warehouse workbook (Warehouse-Throughput-Q2.xlsx), September on-time delivery was **92.4%** [Warehouse-Throughput-Q2.xlsx #chk_bc6d7b6b]. According to the ops review deck (Ops-Review-Q2-FY2025-26.pptx), September on-time delivery was **92.9%** [Ops-Review-Q2-FY2025-26.pptx #chk_6eba",
+  "error": null,
+  "s": 12.1
+ },
+ {
+  "id": "sx-multi-chai-share",
+  "type": "multi_doc",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The board memo states that Marigold Chai contributed 55.9% of Q2 revenue [Board-Memo-Q2-FY2025-26.docx #chk_f03e04ae]. According to the workbook, its Q2 revenue was INR 14,018 [Revenue-FY2025-26.xlsx #chk_ea21c85f].",
+  "error": null,
+  "s": 16.3
+ },
+ {
+  "id": "sx-fu-sep-after-aug",
+  "type": "follow_up",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "Actual total revenue in September 2025 was INR 8,126 thousand [Revenue-FY2025-26.xlsx #chk_ec51c4a1].",
+  "error": null,
+  "s": 25.8
+ },
+ {
+  "id": "sx-fu-return-rate",
+  "type": "follow_up",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The return rate in July was 1.8% [Warehouse-Throughput-Q2.xlsx #chk_e5f7ef79].",
+  "error": null,
+  "s": 6.8
+ },
+ {
+  "id": "sx-fu-memo-same",
+  "type": "follow_up",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The board memo specifies the Q3 FY2025-26 revenue target as INR 28.0 million, not 28.5 million as previously stated. This figure is explicitly mentioned in the \"Outlook\" section of the board memo [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972].",
+  "error": null,
+  "s": 9.5
+ },
+ {
+  "id": "sx-fu-rusk-jul",
+  "type": "follow_up",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "Saffron Rusk revenue in July 2025 was INR 2,640 thousand. \n[Revenue-FY2025-26.xlsx #chk_68767ce6]",
+  "error": null,
+  "s": 15.3
+ }
+]

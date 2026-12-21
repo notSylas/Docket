@@ -1,0 +1,317 @@
+[
+ {
+  "id": "rc1",
+  "category": "rc02",
+  "utterance": "What are you capable of doing?",
+  "history": [
+   {
+    "topic": "chat",
+    "user": "How are you doing today?",
+    "assistant": "I'm doing well, thank you.",
+    "action": null,
+    "result": null
+   }
+  ],
+  "pending": null,
+  "topic": "chat",
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "rc2",
+  "category": "rc02",
+  "utterance": "Can you explain to me that with real world example?",
+  "history": [
+   {
+    "topic": "chat",
+    "user": "How are you doing today?",
+    "assistant": "I'm doing well, thank you.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "chat",
+    "user": "What are you capable of doing?",
+    "assistant": "I can help with tasks like answering questions, providing information, and assisting with daily activities. I aim to be helpful and efficient.",
+    "action": null,
+    "result": null
+   }
+  ],
+  "pending": null,
+  "topic": "chat",
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "rc3",
+  "category": "rc02",
+  "utterance": "What documents do I currently have in my library?",
+  "history": [
+   {
+    "topic": "chat",
+    "user": "How are you doing today?",
+    "assistant": "I'm doing well, thank you.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "chat",
+    "user": "What are you capable of doing?",
+    "assistant": "I can help with tasks like answering questions, providing information, and assisting with daily activities. I aim to be helpful and efficient.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "chat",
+    "user": "Can you explain to me that with real world example?",
+    "assistant": "Sure. If you ask me for the weather, I can check and tell you the forecast for your location. If you need help with directions, I can guide you step by step.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "chat",
+    "user": "So, explain artificial intelligence to me in simpler words.",
+    "assistant": "Artificial intelligence is like teaching a computer to think and learn, so it can do things like recognize speech, play games, or even drive a car. It uses data and patterns to make decisions. Think of it as a smart helper that gets better over time.",
+    "action": null,
+    "result": null
+   }
+  ],
+  "pending": null,
+  "topic": "chat",
+  "expect": [
+   {
+    "tool": "documents.list",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "rc4",
+  "category": "rc02",
+  "utterance": "okay give me a brief overview of the supplier agreement",
+  "history": [
+   {
+    "topic": "chat",
+    "user": "How are you doing today?",
+    "assistant": "I'm doing well, thank you.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "chat",
+    "user": "What are you capable of doing?",
+    "assistant": "I can help with tasks like answering questions, providing information, and assisting with daily activities. I aim to be helpful and efficient.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "chat",
+    "user": "Can you explain to me that with real world example?",
+    "assistant": "Sure. If you ask me for the weather, I can check and tell you the forecast for your location. If you need help with directions, I can guide you step by step.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "chat",
+    "user": "So, explain artificial intelligence to me in simpler words.",
+    "assistant": "Artificial intelligence is like teaching a computer to think and learn, so it can do things like recognize speech, play games, or even drive a car. It uses data and patterns to make decisions. Think of it as a smart helper that gets better over time.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "documents",
+    "user": "What documents do I currently have in my library?",
+    "assistant": "There are 4 documents.\n- Harbor-Menu-Prices.csv\n- Harbor-Sales-2026.xlsx\n- Staff-Handbook.pdf\n- Supplier-Agreement.docx",
+    "action": {
+     "tool": "documents.list",
+     "args": {}
+    },
+    "result": "There are 4 documents.\n- Harbor-Menu-Prices.csv\n- Harbor-Sales-2026.xlsx\n- Staff-Handbook.pdf\n- Supplier-Agreement.docx"
+   }
+  ],
+  "pending": null,
+  "topic": "documents",
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "supplier agreement|supplier"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "rc5",
+  "category": "rc02",
+  "utterance": "What are the responsibilities of both parties?",
+  "history": [
+   {
+    "topic": "chat",
+    "user": "How are you doing today?",
+    "assistant": "I'm doing well, thank you.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "chat",
+    "user": "What are you capable of doing?",
+    "assistant": "I can help with tasks like answering questions, providing information, and assisting with daily activities. I aim to be helpful and efficient.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "chat",
+    "user": "Can you explain to me that with real world example?",
+    "assistant": "Sure. If you ask me for the weather, I can check and tell you the forecast for your location. If you need help with directions, I can guide you step by step.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "chat",
+    "user": "So, explain artificial intelligence to me in simpler words.",
+    "assistant": "Artificial intelligence is like teaching a computer to think and learn, so it can do things like recognize speech, play games, or even drive a car. It uses data and patterns to make decisions. Think of it as a smart helper that gets better over time.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "documents",
+    "user": "What documents do I currently have in my library?",
+    "assistant": "There are 4 documents.\n- Harbor-Menu-Prices.csv\n- Harbor-Sales-2026.xlsx\n- Staff-Handbook.pdf\n- Supplier-Agreement.docx",
+    "action": {
+     "tool": "documents.list",
+     "args": {}
+    },
+    "result": "There are 4 documents.\n- Harbor-Menu-Prices.csv\n- Harbor-Sales-2026.xlsx\n- Staff-Handbook.pdf\n- Supplier-Agreement.docx"
+   },
+   {
+    "topic": "documents",
+    "user": "okay give me a brief overview of the supplier agreement",
+    "assistant": "The supplier agreement between Harbor Lane Bakery and Millstone Flour Co. was made on 3 February 2026. Millstone Flour Co. agrees to deliver 500 kg of flour every Tuesday, with invoices payable within 21 days of delivery. Either party may terminate the agreement by providing 45 days of written notice. [Supplier-Agreement.docx #chk_348dbbd3]",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "okay give me a brief overview of the supplier agreement"
+     }
+    },
+    "result": "The supplier agreement between Harbor Lane Bakery and Millstone Flour Co. was made on 3 February 2026. Millstone Flour Co. agrees to deliver 500 kg of flour every Tuesday, with invoices payable within 21 days of delivery. Either party may terminate the agreement by providing 45 days of written notice. [Supplier-Agreement.docx #chk_348dbbd3]"
+   }
+  ],
+  "pending": null,
+  "topic": "documents",
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "responsibilit|obligation|part"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "rc6",
+  "category": "rc02",
+  "utterance": "What are the payment terms?",
+  "history": [
+   {
+    "topic": "chat",
+    "user": "What are you capable of doing?",
+    "assistant": "I can help with tasks like answering questions, providing information, and assisting with daily activities. I aim to be helpful and efficient.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "chat",
+    "user": "Can you explain to me that with real world example?",
+    "assistant": "Sure. If you ask me for the weather, I can check and tell you the forecast for your location. If you need help with directions, I can guide you step by step.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "chat",
+    "user": "So, explain artificial intelligence to me in simpler words.",
+    "assistant": "Artificial intelligence is like teaching a computer to think and learn, so it can do things like recognize speech, play games, or even drive a car. It uses data and patterns to make decisions. Think of it as a smart helper that gets better over time.",
+    "action": null,
+    "result": null
+   },
+   {
+    "topic": "documents",
+    "user": "What documents do I currently have in my library?",
+    "assistant": "There are 4 documents.\n- Harbor-Menu-Prices.csv\n- Harbor-Sales-2026.xlsx\n- Staff-Handbook.pdf\n- Supplier-Agreement.docx",
+    "action": {
+     "tool": "documents.list",
+     "args": {}
+    },
+    "result": "There are 4 documents.\n- Harbor-Menu-Prices.csv\n- Harbor-Sales-2026.xlsx\n- Staff-Handbook.pdf\n- Supplier-Agreement.docx"
+   },
+   {
+    "topic": "documents",
+    "user": "okay give me a brief overview of the supplier agreement",
+    "assistant": "The supplier agreement between Harbor Lane Bakery and Millstone Flour Co. was made on 3 February 2026. Millstone Flour Co. agrees to deliver 500 kg of flour every Tuesday, with invoices payable within 21 days of delivery. Either party may terminate the agreement by providing 45 days of written notice. [Supplier-Agreement.docx #chk_348dbbd3]",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "okay give me a brief overview of the supplier agreement"
+     }
+    },
+    "result": "The supplier agreement between Harbor Lane Bakery and Millstone Flour Co. was made on 3 February 2026. Millstone Flour Co. agrees to deliver 500 kg of flour every Tuesday, with invoices payable within 21 days of delivery. Either party may terminate the agreement by providing 45 days of written notice. [Supplier-Agreement.docx #chk_348dbbd3]"
+   },
+   {
+    "topic": "documents",
+    "user": "What are the responsibilities of both parties?",
+    "assistant": "The context does not contain evidence of \"okay give brief overview\" being part of the Supplier-Agreement.docx. The agreement itself applies to Harbor Lane Bakery and Millstone Flour Co. [Supplier-Agreement.docx #chk_348dbbd3]\n\nNote: where the answer says something is not specified or provided, that describes the passages retrieved for this question; it does not establish that the document lacks the information.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What are the responsibilities of both parties?"
+     }
+    },
+    "result": "The context does not contain evidence of \"okay give brief overview\" being part of the Supplier-Agreement.docx. The agreement itself applies to Harbor Lane Bakery and Millstone Flour Co. [Supplier-Agreement.docx #chk_348dbbd3]\n\nNote: where the answer says something is not specified or provided, that describes the passages retrieved for this question; it does not establish that the document lacks the information."
+   }
+  ],
+  "pending": null,
+  "topic": "documents",
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "payment"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ }
+]

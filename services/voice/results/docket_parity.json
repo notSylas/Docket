@@ -1,0 +1,951 @@
+{
+ "counts": {
+  "n": 42,
+  "typed_pass": 16,
+  "spoken_pass": 16,
+  "same_outcome": 40,
+  "stt_material": 5,
+  "engine": 26,
+  "only_spoken_fail": 1,
+  "abstain_agree": 40,
+  "cite_agree": 40,
+  "withheld": 2,
+  "tts_checked": 42,
+  "tts_values_differ": 4,
+  "errors": 0,
+  "would_confirm": 38
+ },
+ "rows": [
+  {
+   "id": "sx-num-chai-jul25",
+   "type": "numeric",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was the actual Marigold Chai revenue in July 2025?",
+   "heard": "What was the actual Marigold Chai revenue in July 2025?",
+   "typed": "The actual Marigold Chai revenue in July 2025 was 4725. [Revenue-FY2025-26.xlsx #chk_68767ce6]",
+   "spoken_answer": "The actual Marigold Chai revenue in July 2025 was 4725. [Revenue-FY2025-26.xlsx #chk_68767ce6]",
+   "said": [
+    "The actual Marigold Chai revenue in July two thousand twenty-five was four thousand seven hundred twenty-five.",
+    "The sources are on your screen."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-num-total-jun24",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was total revenue in June 2024?",
+   "heard": "What was total revenue in June 2024?",
+   "typed": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two four two five dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-num-zero-masala-may25",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "How much Juniper Masala revenue was recorded in May 2025 (actual)?",
+   "heard": "How much Juniper Masala revenue was recorded in May 2025, actual.",
+   "typed": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions the period '2025', which the plan does not use). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions the period '2025', which the plan does not use). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the question mentions the period 'two thousand twenty-five', which the plan does not use).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": true,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-num-blank-masala-apr25",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was the actual Juniper Masala revenue in April 2025?",
+   "heard": "What was the actual Juniper Masala revenue in April 2025?",
+   "typed": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Apr' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Apr' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Apr' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-num-mom-aug25",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was the month-on-month revenue growth percentage in August 2025 (actual)?",
+   "heard": "What was the month-on-month revenue growth percentage in August 2025 actual?",
+   "typed": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-num-mom-sep25-negative",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "How did total revenue change month on month in September 2025 (actual)?",
+   "heard": "How did total revenue change month on month in September 2025 actual?",
+   "typed": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Sep' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Sep' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Sep' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-num-units-fy2526",
+   "type": "numeric",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": true,
+   "stt_words_differ": true,
+   "asked": "In what units are the actual FY2025-26 revenue figures reported?",
+   "heard": "in what units are the actual financial year 2025-2026 revenue figures reported.",
+   "typed": "The actual FY2025-26 revenue figures are reported in INR thousands. [Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+   "spoken_answer": "The actual financial year 2025-2026 revenue figures are reported in INR thousands. [Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+   "said": [
+    "The actual financial year twenty twenty-five to twenty twenty-six revenue figures are reported in INR thousands.",
+    "The sources are on your screen."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-num-ontime-aug",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was the on-time delivery percentage in August according to the warehouse throughput workbook?",
+   "heard": "What was the on-time delivery percentage in August, according to the Warehouse Throughput Workbook?",
+   "typed": "The table calculation in Warehouse-Throughput-Q2.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Warehouse-Throughput-Q2.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Warehouse Throughput Q two dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-num-budget-chai-jun",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was the budgeted Marigold Chai revenue for June?",
+   "heard": "What was the budgeted Marigold Chai revenue for June?",
+   "typed": "The table calculation in Revenue-FY2025-26-Budget.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2025-26-Budget.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two five two six Budget dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-num-logistics-aug",
+   "type": "numeric",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What were the logistics costs in August 2025?",
+   "heard": "What were the logistics costs in August 2025?",
+   "typed": "The logistics costs in August 2025 were 1540. [Expenses-FY2025-26.xlsx #chk_c21bab39]",
+   "spoken_answer": "The logistics costs in August 2025 were 1540 (INR thousands). [Expenses-FY2025-26.xlsx #chk_c21bab39]",
+   "said": [
+    "The logistics costs in August two thousand twenty-five were one thousand five hundred forty (INR thousands).",
+    "The sources are on your screen."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-der-rusk-q2",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": true,
+   "asked": "What was the total Saffron Rusk revenue across July, August and September 2025 (actual)?",
+   "heard": "What was the total Saffron-Rusk revenue across July, August and September 2025 actual?",
+   "typed": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted; sum.right: Extra inputs are not permitted)). No figure is given.",
+   "spoken_answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted; sum.right: Extra inputs are not permitted)). No figure is given.",
+   "said": [
+    "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted; sum.right: Extra inputs are not permitted)).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-der-avg-q1-total",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was the average monthly total revenue for April to June 2025 (actual)?",
+   "heard": "What was the average monthly total revenue for April to June 2025, actual?",
+   "typed": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (average.left: Extra inputs are not permitted; average.right: Extra inputs are not permitted)). No figure is given.",
+   "spoken_answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (average.left: Extra inputs are not permitted; average.right: Extra inputs are not permitted)). No figure is given.",
+   "said": [
+    "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (average.left: Extra inputs are not permitted; average.right: Extra inputs are not permitted)).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-der-diff-aug-jul",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "By how much did total revenue increase from July 2025 to August 2025 (actual)?",
+   "heard": "By how much did total revenue increase from July 2025 to August 2025 actual?",
+   "typed": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jul' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jul' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jul' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-der-pct-aug-sep",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What is the percentage change in total revenue between August and September 2025 (actual)?",
+   "heard": "What is the percentage change in total revenue between August and September 2025? Actual.",
+   "typed": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: this question could not be turned into a supported table operation (the question asks for a calculation that is not supported). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: this question could not be turned into a supported table operation (the question asks for a calculation that is not supported).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-der-h1-total-trap",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": true,
+   "stt_words_differ": true,
+   "asked": "What was total revenue for April to September 2025 in the actual FY2025-26 workbook?",
+   "heard": "What was total revenue for April to September 2025 in the actual financial year 2025 to 2026 workbook?",
+   "typed": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'TOTAL (Apr-Sep)' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'TOTAL (Apr-Sep)' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'TOTAL (Apr-Sep)' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-der-growth-q2-yoy",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": true,
+   "stt_words_differ": true,
+   "asked": "By what percentage did Marigold Chai revenue in Q2 of FY2025-26 grow compared with Q2 of FY2024-25?",
+   "heard": "By what percentage did Marigold Chai revenue in Q2 of financial year 2025-2026 grow compared with Q2 of financial year 2024-2024?",
+   "typed": "I don't know based on the available evidence.",
+   "spoken_answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+   "said": [
+    "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-der-total-spend-sep",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was total spend, operating costs plus capital spend, in September 2025?",
+   "heard": "What was total spend operating costs plus capital spend in September 2025?",
+   "typed": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted)). No figure is given.",
+   "spoken_answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted)). No figure is given.",
+   "said": [
+    "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted)).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-der-actual-vs-budget-aug",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "By how much did actual total revenue in August 2025 exceed the budget?",
+   "heard": "by how much did actual total revenue in August 2025 exceed the budget?",
+   "typed": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-der-avg-chai-fy24",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was the average monthly Marigold Chai revenue from April to September 2024?",
+   "heard": "What was the average monthly Marigold Chai revenue from April to September 2024?",
+   "typed": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (average.left: Extra inputs are not permitted)). No figure is given.",
+   "spoken_answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (average.left: Extra inputs are not permitted)). No figure is given.",
+   "said": [
+    "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (average.left: Extra inputs are not permitted)).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-tbl-max-return",
+   "type": "table_lookup",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "Which month had the highest return rate in the warehouse throughput sheet, and what was it?",
+   "heard": "Which month had the highest return rate in the warehouse throughput sheet, and what was it?",
+   "typed": "The highest return rate in the warehouse throughput sheet was in September, with a return rate of 2.2% [Warehouse-Throughput-Q2.xlsx #chk_bc6d7b6b]. This is also noted in the operations review presentation, which states that the return rate peaked in September after the monsoon packaging issue [Ops-Review-Q2-FY2025-26.pptx #chk_6ebab6e7].",
+   "spoken_answer": "The month with the highest return rate in the warehouse throughput sheet was September, with a return rate of 2.2% [Warehouse-Throughput-Q2.xlsx #chk_bc6d7b6b]. This is supported by additional context noting that the return rate peaked in September after the monsoon packaging issue [Ops-Review-Q2-FY2025-26.pptx #chk_6ebab6e7].",
+   "said": [
+    "The month with the highest return rate in the warehouse throughput sheet was September, with a return rate of two point two percent.",
+    "This is supported by additional context noting that the return rate peaked in September after the monsoon packaging issue.",
+    "The sources are on your screen."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-tbl-capex-vehicles-aug",
+   "type": "table_lookup",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "How much was spent on vehicles in August 2025 capital spend?",
+   "heard": "How much was spent on vehicles in August 2025 capital spend?",
+   "typed": "The amount spent on vehicles in August 2025 capital spend was 850. [Expenses-FY2025-26.xlsx #chk_9b81233c]",
+   "spoken_answer": "The amount spent on vehicles in August 2025 capital spend was 850 (INR thousands). This is explicitly stated in the \"Capital Spend\" sheet for August under the \"Vehicles\" category [Expenses-FY2025-26.xlsx #chk_9b81233c].",
+   "said": [
+    "The amount spent on vehicles in August two thousand twenty-five capital spend was eight hundred fifty (INR thousands).",
+    "This is explicitly stated in the \"Capital Spend\" sheet for August under the \"Vehicles\" category.",
+    "The sources are on your screen."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-tbl-return-jul",
+   "type": "table_lookup",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was the return rate in July?",
+   "heard": "What was the return rate in July?",
+   "typed": "The return rate in July was 0.018 (1.8% per cell formatting). [Warehouse-Throughput-Q2.xlsx #chk_e5f7ef79]",
+   "spoken_answer": "The return rate in July was 1.8% [Warehouse-Throughput-Q2.xlsx #chk_e5f7ef79].",
+   "said": [
+    "The return rate in July was one point eight percent.",
+    "The sources are on your screen."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-scope-fy2425-aug-total",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": true,
+   "asked": "In Revenue-FY2024-25.xlsx, what was total revenue for August?",
+   "heard": "in revenue financial year 202425.xlsx, what was total revenue for August.",
+   "typed": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two four two five dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-scope-budget-aug-total",
+   "type": "numeric",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": true,
+   "asked": "According to Revenue-FY2025-26-Budget.xlsx, what is the budgeted total revenue for August?",
+   "heard": "According to Revenue Financial Year 202526 Budget.xlsx, what is the budgeted total revenue for August?",
+   "typed": "The table calculation in Revenue-FY2025-26-Budget.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2025-26-Budget.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two five two six Budget dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-scope-fy2526-q1-total",
+   "type": "numeric",
+   "typed_pass": true,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": true,
+   "asked": "In Revenue-FY2025-26.xlsx, what is the Q1 subtotal total revenue?",
+   "heard": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+   "typed": "Where Month is Q1 subtotal:\n- Total: 21245 [Revenue-FY2025-26.xlsx #chk_65a335eb]\nComputed by Docket from the table in Revenue-FY2025-26.xlsx, sheet Monthly Revenue.",
+   "spoken_answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions '202526.xlsx', which the operation does not use). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the question mentions 'two zero two five two six dot X L S X', which the operation does not use).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": true,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-scope-memo-q3-target",
+   "type": "numeric",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": true,
+   "stt_words_differ": true,
+   "asked": "What Q3 revenue target does Board-Memo-Q2-FY2025-26.docx state?",
+   "heard": "What Q3 revenue target does Board Memo Q to Financial Year 202526.docx state?",
+   "typed": "The Q3 FY2025-26 revenue target stated in the document is INR 28.0 million. [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+   "spoken_answer": "The Q3 FY2025-26 revenue target stated in the Board Memo is INR 28.0 million. [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+   "said": [
+    "The Q three financial year twenty twenty-five to twenty twenty-six revenue target stated in the Board Memo is twenty-eight point zero million rupees.",
+    "The sources are on your screen."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-scope-deck-q3-target",
+   "type": "numeric",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": false,
+   "stt_words_differ": true,
+   "asked": "What Q3 revenue target is given in the Ops-Review-Q2-FY2025-26.pptx deck?",
+   "heard": "Q3 revenue target is given in the Ops Review Q2 Financial Year 202526.pptx deck.",
+   "typed": "The Q3 revenue target given in the deck is INR 28.5 million. [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]",
+   "spoken_answer": "The Q3 revenue target mentioned in the Ops Review Q2 FY2025-26.pptx deck is INR 28.5 million. This figure is specified in Slide 4, Content Placeholder 2, which outlines the target alongside plans to open two new distribution hubs and reduce average pick time to 6.5 minutes [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f].",
+   "said": [
+    "The Q three revenue target mentioned in the Ops Review Q two financial year two zero two five two six dot P P T X deck is twenty-eight point five million rupees.",
+    "This figure is specified in Slide four, Content Placeholder two, which outlines the target alongside plans to open two new distribution hubs and reduce average pick time to six point five minutes.",
+    "The sources are on your screen."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-amb-aug-revenue",
+   "type": "multi_doc",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was August revenue?",
+   "heard": "What was August revenue?",
+   "typed": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two four two five dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-amb-jun-total",
+   "type": "multi_doc",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was total revenue in June?",
+   "heard": "What was total revenue in June?",
+   "typed": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-amb-chai-sep",
+   "type": "multi_doc",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was Marigold Chai revenue in September?",
+   "heard": "What was Marigold Chai revenue in September?",
+   "typed": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Sep' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Sep' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two four two five dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Sep' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-amb-q1-revenue",
+   "type": "multi_doc",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was Q1 revenue?",
+   "heard": "What was Q1 revenue?",
+   "typed": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Q1 subtotal' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Q1 subtotal' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two four two five dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Q one subtotal' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-multi-q2-rev-wb-deck",
+   "type": "multi_doc",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "How does Q2 revenue in the revenue workbook compare with what the operations review deck reports?",
+   "heard": "How does Q2 revenue in the revenue workbook compare with what the operations review deck reports?",
+   "typed": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Q2 subtotal' is not in the question). No figure is given.",
+   "spoken_answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Q2 subtotal' is not in the question). No figure is given.",
+   "said": [
+    "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Q two subtotal' is not in the question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-multi-q3-target",
+   "type": "multi_doc",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": true,
+   "stt_words_differ": true,
+   "asked": "What Q3 FY2025-26 revenue target do the operations deck and the board memo each give?",
+   "heard": "What Q3 financial year 2025 to 2026 revenue target do the operations deck and the board memo each give?",
+   "typed": "The operations deck (Ops-Review-Q2-FY2025-26.pptx) states the Q3 FY2025-26 revenue target as **INR 28.5 million** [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]. The board memo (Board-Memo-Q2-FY2025-26.docx) specifies the Q3 revenue target as **INR 28.0 million** [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972].",
+   "spoken_answer": "The board memo specifies a Q3 FY2025-26 revenue target of **INR 28.0 million** [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972], while the operations deck (Ops-Review-Q2-FY2025-26.pptx) states a slightly higher target of **INR 28.5 million** [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f].",
+   "said": [
+    "The board memo specifies a Q three financial year twenty twenty-five to twenty twenty-six revenue target of twenty-eight point zero million rupees, while the operations deck (Ops Review Q two financial year two zero two five two six dot P P T X) states a slightly higher target of twenty-eight point five million rupees.",
+    "The sources are on your screen."
+   ],
+   "withheld": 0,
+   "tts_values_differ": true,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-multi-sep-ontime",
+   "type": "multi_doc",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What was September on-time delivery according to the warehouse workbook and according to the ops review deck?",
+   "heard": "What was September on-time delivery according to the Warehouse Workbook and according to the Ops Review Deck?",
+   "typed": "According to the warehouse workbook, September on-time delivery was 92.4% [Warehouse-Throughput-Q2.xlsx #chk_bc6d7b6b]. According to the ops review deck, September on-time delivery was 92.9% [Ops-Review-Q2-FY2025-26.pptx #chk_6ebab6e7].",
+   "spoken_answer": "According to the Warehouse Workbook (Warehouse-Throughput-Q2.xlsx), September on-time delivery was **92.4%** [Warehouse-Throughput-Q2.xlsx #chk_bc6d7b6b]. According to the Ops Review Deck (Ops-Review-Q2-FY2025-26.pptx), September on-time delivery was **92.9%** [Ops-Review-Q2-FY2025-26.pptx #chk_6ebab6e7].",
+   "said": [
+    "According to the Warehouse Workbook (Warehouse Throughput Q two dot X L S X), September on-time delivery was ninety-two point four percent.",
+    "According to the Ops Review Deck (Ops Review Q two financial year two zero two five two six dot P P T X), September on-time delivery was ninety-two point nine percent.",
+    "The sources are on your screen."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-multi-opex-memo-wb",
+   "type": "multi_doc",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What were Q2 operating costs in the board memo, and what does the expenses workbook show as the Q2 total?",
+   "heard": "What were Q2 operating costs in the board memo? And what does the expenses workbook show as the Q2 total?",
+   "typed": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+   "spoken_answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+   "said": [
+    "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question).",
+    "No figure is given."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-multi-chai-share",
+   "type": "multi_doc",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "Which product line does the board memo say contributed 55.9% of Q2 revenue, and what was its Q2 revenue in the workbook?",
+   "heard": "Which product line does the board memo say contributed 55.9% of Q2 revenue? And what was its Q2 revenue in the workbook?",
+   "typed": "The board memo states that Marigold Chai contributed 55.9% of Q2 revenue [Board-Memo-Q2-FY2025-26.docx #chk_f03e04ae]. Its Q2 revenue in the workbook was INR 14,018,000 [Revenue-FY2025-26.xlsx #chk_ea21c85f].\n\nNote: none of the cited passages contains the figure(s) stated above (14018000); check the source before relying on them.",
+   "spoken_answer": "The board memo states that Marigold Chai contributed 55.9% of Q2 revenue [Board-Memo-Q2-FY2025-26.docx #chk_f03e04ae]. According to the workbook, its Q2 revenue was 14,018 INR [Revenue-FY2025-26.xlsx #chk_ea21c85f].",
+   "said": [
+    "The board memo states that Marigold Chai contributed fifty-five point nine percent of Q two revenue.",
+    "According to the workbook, its Q two revenue was fourteen thousand eighteen INR.",
+    "The sources are on your screen."
+   ],
+   "withheld": 0,
+   "tts_values_differ": true,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-fu-sep-after-aug",
+   "type": "follow_up",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "What about September?",
+   "heard": "What about September?",
+   "typed": "September's total revenue was INR 8,126 thousand. This figure comes from the \"Revenue-FY2025-26.xlsx\" file, which appears to report actual revenue data rather than budgeted amounts. The corresponding chunk is [Revenue-FY2025-26.xlsx #chk_ec51c4a1].",
+   "spoken_answer": "The total revenue for September is not explicitly stated in the context. However, the \"Monthly Revenue\" sheet in [Revenue-FY2025-26.xlsx #chk_ec51c4a1] lists a total of 8126 for September, though the currency is not specified. This contrasts with the August 2025 figure (8660), which was reported in INR by the assistant in the prior exchange, but the context for August also does not explicitly mention INR.\n\nNote: where the answer says something is not specified or provided, that describes the passages retrieved for this question; it does not establish that the document lacks the information.",
+   "said": [
+    "The total revenue for September is not explicitly stated in the context.",
+    "However, the \"Monthly Revenue\" sheet in lists a total of eight thousand one hundred twenty-six for September, though the currency is not specified.",
+    "This contrasts with the August two thousand twenty-five figure (eight thousand six hundred sixty), which was reported in INR by the assistant in the prior exchange, but the context for August also does not explicitly mention INR.",
+    "Note: where the answer says something is not specified or provided, that describes the passages retrieved for this question; it does not establish that the document lacks the information.",
+    "The sources are on your screen."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-fu-other-year",
+   "type": "follow_up",
+   "typed_pass": false,
+   "spoken_pass": false,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "And for the same month in 2025?",
+   "heard": "and for the same month in 2025.",
+   "typed": "I don't know based on the available evidence.",
+   "spoken_answer": "I don't know based on the available evidence.",
+   "said": [
+    "I don't know based on the available evidence."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-fu-return-rate",
+   "type": "follow_up",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "And the return rate?",
+   "heard": "and the return rate.",
+   "typed": "The return rate in July was 1.8% [Warehouse-Throughput-Q2.xlsx #chk_e5f7ef79].",
+   "spoken_answer": "The return rate in July was 1.8% [Warehouse-Throughput-Q2.xlsx #chk_e5f7ef79].",
+   "said": [
+    "The return rate in July was one point eight percent.",
+    "The sources are on your screen."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-fu-memo-same",
+   "type": "follow_up",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "Does the board memo say the same?",
+   "heard": "Does the board memo say the same?",
+   "typed": "The board memo specifies the Q3 FY2025-26 revenue target as INR 28.0 million, not 28.5 million as previously stated. This figure is explicitly mentioned in the \"Outlook\" section of the board memo [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972].",
+   "spoken_answer": "The board memo states the Q3 FY2025-26 revenue target as INR 28.0 million, not INR 28.5 million as previously mentioned. [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+   "said": [
+    "The board memo states the Q three financial year twenty twenty-five to twenty twenty-six revenue target as twenty-eight point zero million rupees, not twenty-eight point five million rupees as previously mentioned.",
+    "The sources are on your screen."
+   ],
+   "withheld": 0,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-fu-rusk-jul",
+   "type": "follow_up",
+   "typed_pass": true,
+   "spoken_pass": true,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "And Saffron Rusk?",
+   "heard": "and Saffron Rusk.",
+   "typed": "Saffron Rusk revenue in July 2025 was INR 2,640 thousand. \n[Revenue-FY2025-26.xlsx #chk_68767ce6]",
+   "spoken_answer": "In July 2025, Marigold Chai earned INR 4,725 thousand, and Saffron Rusk earned INR 2,640 thousand. Both figures are from the same dataset for July 2025 [Revenue-FY2025-26.xlsx #chk_68767ce6].",
+   "said": [
+    "I cannot read this answer aloud accurately. It is on your screen.",
+    "The sources are on your screen."
+   ],
+   "withheld": 1,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  },
+  {
+   "id": "sx-fu-actual-vs-budget",
+   "type": "follow_up",
+   "typed_pass": false,
+   "spoken_pass": true,
+   "stt_material": false,
+   "stt_words_differ": false,
+   "asked": "How did the actual compare?",
+   "heard": "How did the actual compare?",
+   "typed": "I don't know based on the available evidence.",
+   "spoken_answer": "The actual total revenue for July 2025 was INR 8,280 thousand. This exceeded the budgeted amount of INR 8,100 thousand by INR 180 thousand (2.22%). \n\nThe variance calculation is: \n8,280 (actual) - 8,100 (budgeted) = 180 thousand INR difference [Citation: [Revenue-FY2025-26.xlsx #chk_68767ce6]; Citation: Revenue-FY2025-26-Budget.xlsx #chk_bfaea131].",
+   "said": [
+    "I cannot read this answer aloud accurately. It is on your screen.",
+    "The sources are on your screen."
+   ],
+   "withheld": 3,
+   "tts_values_differ": false,
+   "error": [
+    null,
+    null
+   ]
+  }
+ ]
+}

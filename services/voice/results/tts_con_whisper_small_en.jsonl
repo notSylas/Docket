@@ -1,0 +1,1 @@
+{"model": "ggml-small.en.bin", "load_s": 0.31, "n": 33, "final_p50_s": 0.746, "final_p95_s": 1.218, "rt_p50": 0.115, "peak_rss_mb": 827}

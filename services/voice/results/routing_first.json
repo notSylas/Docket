@@ -1,0 +1,332 @@
+{
+ "cases": 44,
+ "correct": 42,
+ "decided_by_model": 6,
+ "private_requests_sent_to_network_routes": 0,
+ "wrong": [
+  {
+   "q": "How are you doing today?",
+   "want": "chat",
+   "got": "web",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Any news about the Indian budget today?",
+   "want": "web",
+   "got": "documents",
+   "by": "rule",
+   "s": 0.0
+  }
+ ],
+ "rows": [
+  {
+   "q": "Good morning Kivon",
+   "want": "chat",
+   "got": "chat",
+   "by": "rule",
+   "s": 0.002
+  },
+  {
+   "q": "How are you doing today?",
+   "want": "chat",
+   "got": "web",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Thanks, that was helpful",
+   "want": "chat",
+   "got": "chat",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Tell me a joke",
+   "want": "chat",
+   "got": "chat",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Who are you?",
+   "want": "chat",
+   "got": "chat",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Explain how a binary search works",
+   "want": "chat",
+   "got": "chat",
+   "by": "model",
+   "s": 0.234
+  },
+  {
+   "q": "Help me phrase a polite reminder email",
+   "want": "chat",
+   "got": "chat",
+   "by": "model",
+   "s": 0.169
+  },
+  {
+   "q": "What does amortisation mean?",
+   "want": "chat",
+   "got": "chat",
+   "by": "model",
+   "s": 0.224
+  },
+  {
+   "q": "What was my Q2 revenue?",
+   "want": "documents",
+   "got": "documents",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "How much did we spend on packaging in August?",
+   "want": "documents",
+   "got": "documents",
+   "by": "model",
+   "s": 0.17
+  },
+  {
+   "q": "Which outlet had the highest sales in September?",
+   "want": "documents",
+   "got": "documents",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "What does the board memo say about the Pune warehouse?",
+   "want": "documents",
+   "got": "documents",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Who is the finance lead?",
+   "want": "documents",
+   "got": "documents",
+   "by": "model",
+   "s": 0.17
+  },
+  {
+   "q": "What is the EBITDA margin target?",
+   "want": "documents",
+   "got": "documents",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Summarise the ops review",
+   "want": "documents",
+   "got": "documents",
+   "by": "model",
+   "s": 0.169
+  },
+  {
+   "q": "What is the notice period in our compensation policy?",
+   "want": "documents",
+   "got": "documents",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "What was the latest revenue figure in my report?",
+   "want": "documents",
+   "got": "documents",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "What is today's date on the invoice?",
+   "want": "documents",
+   "got": "documents",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "When is the vendor agreement up for renewal?",
+   "want": "documents",
+   "got": "documents",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "List all available documents",
+   "want": "inventory",
+   "got": "inventory",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Which files do you have?",
+   "want": "inventory",
+   "got": "inventory",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "How many documents are indexed?",
+   "want": "inventory",
+   "got": "inventory",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Show me my sources",
+   "want": "inventory",
+   "got": "inventory",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "What is the current weather in Hyderabad?",
+   "want": "weather",
+   "got": "weather",
+   "by": "rule",
+   "s": 0.183
+  },
+  {
+   "q": "Will it rain in Mumbai today?",
+   "want": "weather",
+   "got": "weather",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "How hot is it in Jaipur right now?",
+   "want": "weather",
+   "got": "weather",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "What's the forecast for Chennai?",
+   "want": "weather",
+   "got": "weather",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "What are the latest open-source AI models?",
+   "want": "web",
+   "got": "web",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Search the web for the newest Rust release",
+   "want": "web",
+   "got": "web",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Any news about the Indian budget today?",
+   "want": "web",
+   "got": "documents",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Who is the current prime minister of Japan?",
+   "want": "web",
+   "got": "web",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Look up PostgreSQL release notes online",
+   "want": "web",
+   "got": "web",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "What is the price of the newest Raspberry Pi?",
+   "want": "web",
+   "got": "web",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Who won the match yesterday?",
+   "want": "web",
+   "got": "web",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "What is 18 percent of 45000?",
+   "want": "calc",
+   "got": "calc",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Calculate 1250 plus 875",
+   "want": "calc",
+   "got": "calc",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "What is 96 divided by 8?",
+   "want": "calc",
+   "got": "calc",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Compare the figures in my documents with current public information",
+   "want": "hybrid",
+   "got": "hybrid",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "How does our revenue compare with the industry this year?",
+   "want": "hybrid",
+   "got": "hybrid",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Compare our packaging costs against current market prices",
+   "want": "hybrid",
+   "got": "hybrid",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Go to sleep",
+   "want": "control",
+   "got": "control",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Switch to private mode",
+   "want": "control",
+   "got": "control",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Which mode are you in?",
+   "want": "control",
+   "got": "control",
+   "by": "rule",
+   "s": 0.0
+  },
+  {
+   "q": "Stop listening",
+   "want": "control",
+   "got": "control",
+   "by": "rule",
+   "s": 0.0
+  }
+ ]
+}

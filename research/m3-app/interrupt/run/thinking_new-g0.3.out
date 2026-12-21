@@ -1,0 +1,22 @@
+Answering through the docketd agent kernel.
+Starting speech engines...
+STANDBY: say the wake phrase.
+Ready. Just speak. m = mute, x = interrupt, q = quit.
+While I am speaking, say my name or "stop" to cut me off.
+[------------------------------]  -90 dBFS speech 0.04 STANDBY       [#######################-------]  -16 dBFS speech 1.00 STANDBY       [#####################---------]  -20 dBFS speech 1.00 STANDBY       [#################-------------]  -30 dBFS speech 1.00 STANDBY       [##########--------------------]  -46 dBFS speech 0.95 STANDBY       [###---------------------------]  -62 dBFS speech 0.01 STANDBY       [####--------------------------]  -59 dBFS speech 0.01 STANDBY       [#######################-------]  -16 dBFS speech 1.00 STANDBY       [######################--------]  -19 dBFS speech 1.00 STANDBY       [####################----------]  -22 dBFS speech 1.00 STANDBY       [####################----------]  -23 dBFS speech 1.00 STANDBY       [####################----------]  -22 dBFS speech 1.00 STANDBY       [###################-----------]  -25 dBFS speech 1.00 STANDBY       [###################-----------]  -24 dBFS speech 1.00 STANDBY       [##################------------]  -27 dBFS speech 1.00 STANDBY       [###################-----------]  -24 dBFS speech 1.00 STANDBY       [##################------------]  -26 dBFS speech 0.99 STANDBY       [####################----------]  -23 dBFS speech 1.00 STANDBY       [##################------------]  -26 dBFS speech 1.00 STANDBY       [##################------------]  -27 dBFS speech 0.97 STANDBY       [##################------------]  -26 dBFS speech 0.95 STANDBY       [###################-----------]  -26 dBFS speech 1.00 STANDBY       [#############-----------------]  -39 dBFS speech 0.98 STANDBY       [------------------------------]  -90 dBFS speech 0.16 STANDBY       [------------------------------]  -90 dBFS speech 0.03 STANDBY       [------------------------------]  -90 dBFS speech 0.01 STANDBY       
+AWAKE
+
+
+You said: Hey Kivan, slowly, what does the handbook say about the morning routine?
+   read as: slowly, what does the handbook say about the morning routine?
+
+
+[interrupted]
+[######################--------]  -17 dBFS speech 1.00 HEARING YOU   [####################----------]  -23 dBFS speech 1.00 HEARING YOU   [#####################---------]  -21 dBFS speech 1.00 HEARING YOU   [###################-----------]  -24 dBFS speech 1.00 HEARING YOU   [##########--------------------]  -46 dBFS speech 0.98 HEARING YOU   [------------------------------]  -90 dBFS speech 0.13 HEARING YOU   [------------------------------]  -90 dBFS speech 0.02 HEARING YOU   [------------------------------]  -90 dBFS speech 0.01 HEARING YOU   
+
+You said: Kivon, what is the deposit?
+   read as: what is the deposit?
+
+Kivon: The bakery opens at six thirty. The first delivery of flour arrives before seven, and the morning team checks it against the order sheet. Ovens are cleaned at the end of every shift. Unsold bread is given to the community kitchen on the same street. The rota for the following week is pinned by the back door every Thursday afternoon.
+
+[------------------------------]  -90 dBFS speech 0.04 LISTENING     [------------------------------]  -90 dBFS speech 0.04 LISTENING     [------------------------------]  -90 dBFS speech 0.03 LISTENING     [------------------------------]  -90 dBFS speech 0.02 LISTENING     

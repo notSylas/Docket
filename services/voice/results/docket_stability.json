@@ -1,0 +1,2813 @@
+{
+  "audio": {
+    "device_output_latency_ms": 37.27,
+    "playback_device_xruns": 0,
+    "starvations": 0,
+    "starved_ms": 0.0,
+    "stream_errors": 0
+  },
+  "errors": 0,
+  "latency_ms_from_end_of_speech_and_cancel": {
+    "announcement_first_chunk": {
+      "max": 1482.7,
+      "median": 1402.2,
+      "n": 36,
+      "p95": 1477.0
+    },
+    "answer_queued_behind_ms": {
+      "max": 2120.0,
+      "median": 1821.0,
+      "n": 36,
+      "p95": 2053.5
+    },
+    "cancel_to_silence_ms": {
+      "max": 45.1,
+      "median": 42.2,
+      "n": 8,
+      "p95": 44.8
+    },
+    "cancel_to_workers_stopped_ms": {
+      "max": 1.1,
+      "median": 1.1,
+      "n": 8,
+      "p95": 1.1
+    },
+    "endpoint_ms": {
+      "max": 768.6,
+      "median": 704.5,
+      "n": 36,
+      "p95": 768.4
+    },
+    "first_audible": {
+      "max": 2294.3,
+      "median": 1942.8,
+      "n": 36,
+      "p95": 2232.3
+    },
+    "first_phase": {
+      "max": 1460.3,
+      "median": 1378.8,
+      "n": 36,
+      "p95": 1453.1
+    },
+    "first_sentence": {
+      "max": null,
+      "median": null,
+      "n": 0,
+      "p95": null
+    },
+    "llm_first_token": {
+      "max": null,
+      "median": null,
+      "n": 0,
+      "p95": null
+    },
+    "llm_tok_per_s": {
+      "max": null,
+      "median": null,
+      "n": 0,
+      "p95": null
+    },
+    "result": {
+      "max": 16844.4,
+      "median": 10264.9,
+      "n": 36,
+      "p95": 14973.5
+    },
+    "transcript": {
+      "max": 1459.8,
+      "median": 1378.3,
+      "n": 36,
+      "p95": 1452.7
+    },
+    "tts_first_chunk": {
+      "max": 17072.9,
+      "median": 10463.2,
+      "n": 36,
+      "p95": 15161.0
+    }
+  },
+  "minutes": 20.1,
+  "not_endpointed": 0,
+  "resources": {
+    "ollama": {
+      "mean_cpu_cores": 1.94,
+      "rss_mb_first": 940.0,
+      "rss_mb_last": 2580.0,
+      "rss_mb_peak": 2931.0
+    },
+    "pocket-tts": {
+      "mean_cpu_cores": 0.23,
+      "rss_mb_first": 467.0,
+      "rss_mb_last": 779.0,
+      "rss_mb_peak": 791.0
+    },
+    "python3": {
+      "mean_cpu_cores": 0.0,
+      "rss_mb_first": 14.0,
+      "rss_mb_last": 14.0,
+      "rss_mb_peak": 14.0
+    },
+    "runtime": {
+      "mean_cpu_cores": 0.03,
+      "rss_mb_first": 45.0,
+      "rss_mb_last": 53.0,
+      "rss_mb_peak": 57.0
+    },
+    "vram_mb": {
+      "first": 11312.0,
+      "peak": 14945.0
+    },
+    "whisper-server": {
+      "mean_cpu_cores": 0.18,
+      "rss_mb_first": 590.0,
+      "rss_mb_last": 771.0,
+      "rss_mb_peak": 771.0
+    }
+  },
+  "stale_events_rejected": 0,
+  "stt": "whisper.cpp ggml-small.en.bin",
+  "tts": "pocket (marius)",
+  "turn_rows": [
+    {
+      "cancel": null,
+      "endpoint_ms": 736.322302,
+      "i": 1,
+      "turn": {
+        "announcement_first_chunk": 1433.9,
+        "answer_queued_behind_ms": 1891.0,
+        "answerer": {
+          "deltas_ignored": 55,
+          "request": {
+            "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000002",
+          "result": {
+            "abstained": false,
+            "answer": "The Q3 FY2025-26 revenue target stated in the Board Memo is INR 28.0 million. [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 3.562,
+                "doc_identity": 0.002,
+                "generation": 8.311,
+                "overhead": 0.003,
+                "prompt_assembly": 2.299,
+                "resolve_evidence": 0.005,
+                "rewrite": 0.0,
+                "scope_resolve": 0.009,
+                "search": 0.55
+              },
+              "total_s": 15.437
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1971.0,
+        "first_phase": 1405.3,
+        "heard": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "interrupted": false,
+        "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "result": 16844.4,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The Q three financial year twenty twenty-five to twenty twenty-six revenue target stated in the Board Memo is twenty-eight point zero million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 736.4,
+        "transcript": 1404.7,
+        "tts_first_chunk": 17072.9,
+        "utterance_s": 7.936
+      },
+      "wav": "data/parity/questions/sx-scope-memo-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.2848610000001,
+      "i": 2,
+      "turn": {
+        "announcement_first_chunk": 1472.2,
+        "answer_queued_behind_ms": 2120.0,
+        "answerer": {
+          "deltas_ignored": 105,
+          "request": {
+            "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000003",
+          "result": {
+            "abstained": false,
+            "answer": "The board memo states the Q3 FY2025-26 revenue target as **INR 28.0 million** [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972], while the operations deck specifies a slightly higher target of **INR 28.5 million** [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f].",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              },
+              {
+                "chunk_id": "chk_65e63c1f92382ab829e46669d8bdc3a9fe0be6e31aca18ef8fd9880e5704ef33",
+                "evidence_version_id": "ev_cc69951e1b8243b9b1ec863c2b522998",
+                "excerpt": "Slide: 4 | Shape: Content Placeholder 2\nQ3 revenue target: INR 28.5 million\nOpen two new distribution hubs, in Pune and Nagpur\nReduce average pick time to 6.5 minutes",
+                "label": "[Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]",
+                "source_display_name": "Ops-Review-Q2-FY2025-26.pptx",
+                "source_id": "src_27cf36a8cd3942fa9c53ad11e73b53c9"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 1.101,
+                "doc_identity": 0.001,
+                "generation": 8.595,
+                "overhead": 0.002,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.002,
+                "search": 0.018
+              },
+              "total_s": 9.727
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1920.5,
+        "first_phase": 1444.4,
+        "heard": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "interrupted": false,
+        "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "result": 11172.9,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The board memo states the Q three financial year twenty twenty-five to twenty twenty-six revenue target as twenty-eight point zero million rupees, while the operations deck specifies a slightly higher target of twenty-eight point five million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 768.4,
+        "transcript": 1443.9,
+        "tts_first_chunk": 11399.9,
+        "utterance_s": 8.192
+      },
+      "wav": "data/parity/questions/sx-multi-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.357754,
+      "i": 3,
+      "turn": {
+        "announcement_first_chunk": 1311.3,
+        "answer_queued_behind_ms": 1912.0,
+        "answerer": {
+          "deltas_ignored": 46,
+          "request": {
+            "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000004",
+          "result": {
+            "abstained": false,
+            "answer": "The actual financial year 2025 to 2026 revenue figures are reported in INR thousands. [Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+            "citations": [
+              {
+                "chunk_id": "chk_b07db5b7a0c9c46ca06ba4d7f95cc50cb681bc9e3e10fb54cfc59185fc032346",
+                "evidence_version_id": "ev_554cc005522e4d1cb3859f6fcbcb88ce",
+                "excerpt": "Sheet: Notes | Row: 2\nNote: Units\nDetail: INR thousands (actuals)",
+                "label": "[Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+                "source_display_name": "Revenue-FY2025-26.xlsx",
+                "source_id": "src_c7fe120999804f8993cf565346973c0c"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 1.769,
+                "doc_identity": 0.001,
+                "generation": 6.132,
+                "overhead": 0.003,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.017
+              },
+              "total_s": 7.928
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1919.8,
+        "first_phase": 1286.4,
+        "heard": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "interrupted": false,
+        "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "result": 9216.0,
+        "risks": [
+          "number",
+          "date or period",
+          "unit or percentage"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The actual financial year twenty twenty-five to two thousand twenty-six revenue figures are reported in INR thousands.",
+          "The sources are on your screen."
+        ],
+        "submit": 672.5,
+        "transcript": 1285.9,
+        "tts_first_chunk": 9412.1,
+        "utterance_s": 6.112
+      },
+      "wav": "data/parity/questions/sx-num-units-fy2526.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.344158,
+      "i": 4,
+      "turn": {
+        "announcement_first_chunk": 1358.2,
+        "answer_queued_behind_ms": 248.0,
+        "answerer": {
+          "deltas_ignored": 0,
+          "request": {
+            "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000005",
+          "result": {
+            "abstained": true,
+            "abstention_reason": "INSUFFICIENT_SUPPORT",
+            "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions '202526.xlsx', which the operation does not use). No figure is given.",
+            "citations": [],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.0,
+                "compute": 1.665,
+                "doc_identity": 0.001,
+                "generation": 0.0,
+                "overhead": 0.0,
+                "prompt_assembly": 0.0,
+                "resolve_evidence": 0.0,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.0
+              },
+              "total_s": 1.668
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1751.6,
+        "first_phase": 1332.8,
+        "heard": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "interrupted": false,
+        "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "result": 3001.2,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the question mentions 'two zero two five two six dot X L S X', which the operation does not use).",
+          "No figure is given."
+        ],
+        "submit": 672.5,
+        "transcript": 1332.3,
+        "tts_first_chunk": 3037.4,
+        "utterance_s": 8.096
+      },
+      "wav": "data/parity/questions/sx-scope-fy2526-q1-total.wav"
+    },
+    {
+      "cancel": {
+        "silence_ms": 41.936733,
+        "stopped_ms": 1.109415
+      },
+      "endpoint_ms": 768.3542,
+      "i": 5,
+      "turn": {
+        "announcement_first_chunk": 1379.3,
+        "first_audible": 1864.0,
+        "first_phase": 1351.4,
+        "heard": "What is the capital of Karnataka?",
+        "interrupted": true,
+        "question": "What is the capital of Karnataka?",
+        "risks": [],
+        "sentences": 0,
+        "sentences_withheld": 0,
+        "spoken": [],
+        "submit": 768.5,
+        "transcript": 1351.0,
+        "utterance_s": 2.944
+      },
+      "wav": "samples/questions/capital_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.3684529999999,
+      "i": 6,
+      "turn": {
+        "announcement_first_chunk": 1444.2,
+        "answer_queued_behind_ms": 2061.0,
+        "answerer": {
+          "deltas_ignored": 55,
+          "request": {
+            "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000007",
+          "result": {
+            "abstained": false,
+            "answer": "The Q3 FY2025-26 revenue target stated in the Board Memo is INR 28.0 million. [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 0.855,
+                "doc_identity": 0.002,
+                "generation": 9.246,
+                "overhead": 0.003,
+                "prompt_assembly": 2.15,
+                "resolve_evidence": 0.003,
+                "rewrite": 0.0,
+                "scope_resolve": 0.009,
+                "search": 0.017
+              },
+              "total_s": 12.994
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 2048.7,
+        "first_phase": 1417.5,
+        "heard": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "interrupted": false,
+        "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "result": 14413.8,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The Q three financial year twenty twenty-five to twenty twenty-six revenue target stated in the Board Memo is twenty-eight point zero million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 736.5,
+        "transcript": 1417.0,
+        "tts_first_chunk": 14610.7,
+        "utterance_s": 7.936
+      },
+      "wav": "data/parity/questions/sx-scope-memo-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.610899,
+      "i": 7,
+      "turn": {
+        "announcement_first_chunk": 1479.2,
+        "answer_queued_behind_ms": 1992.0,
+        "answerer": {
+          "deltas_ignored": 105,
+          "request": {
+            "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000008",
+          "result": {
+            "abstained": false,
+            "answer": "The board memo states the Q3 FY2025-26 revenue target as **INR 28.0 million** [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972], while the operations deck specifies a slightly higher target of **INR 28.5 million** [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f].",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              },
+              {
+                "chunk_id": "chk_65e63c1f92382ab829e46669d8bdc3a9fe0be6e31aca18ef8fd9880e5704ef33",
+                "evidence_version_id": "ev_cc69951e1b8243b9b1ec863c2b522998",
+                "excerpt": "Slide: 4 | Shape: Content Placeholder 2\nQ3 revenue target: INR 28.5 million\nOpen two new distribution hubs, in Pune and Nagpur\nReduce average pick time to 6.5 minutes",
+                "label": "[Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]",
+                "source_display_name": "Ops-Review-Q2-FY2025-26.pptx",
+                "source_id": "src_27cf36a8cd3942fa9c53ad11e73b53c9"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 1.103,
+                "doc_identity": 0.002,
+                "generation": 10.552,
+                "overhead": 0.003,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.002,
+                "search": 0.018
+              },
+              "total_s": 11.685
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 2002.8,
+        "first_phase": 1457.1,
+        "heard": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "interrupted": false,
+        "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "result": 13144.3,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The board memo states the Q three financial year twenty twenty-five to twenty twenty-six revenue target as twenty-eight point zero million rupees, while the operations deck specifies a slightly higher target of twenty-eight point five million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 768.7,
+        "transcript": 1456.7,
+        "tts_first_chunk": 13332.0,
+        "utterance_s": 8.192
+      },
+      "wav": "data/parity/questions/sx-multi-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.348217,
+      "i": 8,
+      "turn": {
+        "announcement_first_chunk": 1321.2,
+        "answer_queued_behind_ms": 1763.0,
+        "answerer": {
+          "deltas_ignored": 46,
+          "request": {
+            "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000009",
+          "result": {
+            "abstained": false,
+            "answer": "The actual financial year 2025 to 2026 revenue figures are reported in INR thousands. [Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+            "citations": [
+              {
+                "chunk_id": "chk_b07db5b7a0c9c46ca06ba4d7f95cc50cb681bc9e3e10fb54cfc59185fc032346",
+                "evidence_version_id": "ev_554cc005522e4d1cb3859f6fcbcb88ce",
+                "excerpt": "Sheet: Notes | Row: 2\nNote: Units\nDetail: INR thousands (actuals)",
+                "label": "[Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+                "source_display_name": "Revenue-FY2025-26.xlsx",
+                "source_id": "src_c7fe120999804f8993cf565346973c0c"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 1.787,
+                "doc_identity": 0.001,
+                "generation": 5.364,
+                "overhead": 0.003,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.028
+              },
+              "total_s": 7.191
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1895.4,
+        "first_phase": 1295.6,
+        "heard": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "interrupted": false,
+        "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "result": 8488.1,
+        "risks": [
+          "number",
+          "date or period",
+          "unit or percentage"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The actual financial year twenty twenty-five to two thousand twenty-six revenue figures are reported in INR thousands.",
+          "The sources are on your screen."
+        ],
+        "submit": 672.5,
+        "transcript": 1295.1,
+        "tts_first_chunk": 8680.2,
+        "utterance_s": 6.112
+      },
+      "wav": "data/parity/questions/sx-num-units-fy2526.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.357795,
+      "i": 9,
+      "turn": {
+        "announcement_first_chunk": 1359.1,
+        "answer_queued_behind_ms": 248.0,
+        "answerer": {
+          "deltas_ignored": 0,
+          "request": {
+            "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-00000a",
+          "result": {
+            "abstained": true,
+            "abstention_reason": "INSUFFICIENT_SUPPORT",
+            "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions '202526.xlsx', which the operation does not use). No figure is given.",
+            "citations": [],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.0,
+                "compute": 1.661,
+                "doc_identity": 0.001,
+                "generation": 0.0,
+                "overhead": 0.0,
+                "prompt_assembly": 0.0,
+                "resolve_evidence": 0.0,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.0
+              },
+              "total_s": 1.664
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1881.5,
+        "first_phase": 1334.0,
+        "heard": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "interrupted": false,
+        "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "result": 2998.0,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the question mentions 'two zero two five two six dot X L S X', which the operation does not use).",
+          "No figure is given."
+        ],
+        "submit": 672.5,
+        "transcript": 1333.5,
+        "tts_first_chunk": 3032.1,
+        "utterance_s": 8.096
+      },
+      "wav": "data/parity/questions/sx-scope-fy2526-q1-total.wav"
+    },
+    {
+      "cancel": {
+        "silence_ms": 41.247915000000006,
+        "stopped_ms": 1.1060480000000001
+      },
+      "endpoint_ms": 768.586086,
+      "i": 10,
+      "turn": {
+        "announcement_first_chunk": 1382.2,
+        "first_audible": 1905.7,
+        "first_phase": 1356.4,
+        "heard": "What is the capital of Karnataka?",
+        "interrupted": true,
+        "question": "What is the capital of Karnataka?",
+        "risks": [],
+        "sentences": 0,
+        "sentences_withheld": 0,
+        "spoken": [],
+        "submit": 768.7,
+        "transcript": 1355.9,
+        "utterance_s": 2.944
+      },
+      "wav": "samples/questions/capital_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.345202,
+      "i": 11,
+      "turn": {
+        "announcement_first_chunk": 1433.7,
+        "answer_queued_behind_ms": 1880.0,
+        "answerer": {
+          "deltas_ignored": 55,
+          "request": {
+            "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-00000c",
+          "result": {
+            "abstained": false,
+            "answer": "The Q3 FY2025-26 revenue target stated in the Board Memo is INR 28.0 million. [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 0.853,
+                "doc_identity": 0.002,
+                "generation": 7.38,
+                "overhead": 0.003,
+                "prompt_assembly": 2.252,
+                "resolve_evidence": 0.003,
+                "rewrite": 0.0,
+                "scope_resolve": 0.008,
+                "search": 0.019
+              },
+              "total_s": 11.221
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 2221.9,
+        "first_phase": 1407.2,
+        "heard": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "interrupted": false,
+        "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "result": 12630.7,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The Q three financial year twenty twenty-five to twenty twenty-six revenue target stated in the Board Memo is twenty-eight point zero million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 736.5,
+        "transcript": 1406.7,
+        "tts_first_chunk": 12848.7,
+        "utterance_s": 7.936
+      },
+      "wav": "data/parity/questions/sx-scope-memo-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.194607,
+      "i": 12,
+      "turn": {
+        "announcement_first_chunk": 1464.0,
+        "answer_queued_behind_ms": 1901.0,
+        "answerer": {
+          "deltas_ignored": 104,
+          "request": {
+            "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-00000d",
+          "result": {
+            "abstained": false,
+            "answer": "The board memo states the Q3 FY2025-26 revenue target as **INR 28.0 million** [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972], while the operations deck specifies a higher target of **INR 28.5 million** [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f].",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              },
+              {
+                "chunk_id": "chk_65e63c1f92382ab829e46669d8bdc3a9fe0be6e31aca18ef8fd9880e5704ef33",
+                "evidence_version_id": "ev_cc69951e1b8243b9b1ec863c2b522998",
+                "excerpt": "Slide: 4 | Shape: Content Placeholder 2\nQ3 revenue target: INR 28.5 million\nOpen two new distribution hubs, in Pune and Nagpur\nReduce average pick time to 6.5 minutes",
+                "label": "[Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]",
+                "source_display_name": "Ops-Review-Q2-FY2025-26.pptx",
+                "source_id": "src_27cf36a8cd3942fa9c53ad11e73b53c9"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 1.102,
+                "doc_identity": 0.002,
+                "generation": 10.945,
+                "overhead": 0.003,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.002,
+                "search": 0.017
+              },
+              "total_s": 12.076
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1974.5,
+        "first_phase": 1438.0,
+        "heard": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "interrupted": false,
+        "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "result": 13516.0,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The board memo states the Q three financial year twenty twenty-five to twenty twenty-six revenue target as twenty-eight point zero million rupees, while the operations deck specifies a higher target of twenty-eight point five million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 768.3,
+        "transcript": 1437.6,
+        "tts_first_chunk": 13720.1,
+        "utterance_s": 8.192
+      },
+      "wav": "data/parity/questions/sx-multi-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.32834,
+      "i": 13,
+      "turn": {
+        "announcement_first_chunk": 1338.9,
+        "answer_queued_behind_ms": 1741.0,
+        "answerer": {
+          "deltas_ignored": 46,
+          "request": {
+            "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-00000e",
+          "result": {
+            "abstained": false,
+            "answer": "The actual financial year 2025 to 2026 revenue figures are reported in INR thousands. [Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+            "citations": [
+              {
+                "chunk_id": "chk_b07db5b7a0c9c46ca06ba4d7f95cc50cb681bc9e3e10fb54cfc59185fc032346",
+                "evidence_version_id": "ev_554cc005522e4d1cb3859f6fcbcb88ce",
+                "excerpt": "Sheet: Notes | Row: 2\nNote: Units\nDetail: INR thousands (actuals)",
+                "label": "[Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+                "source_display_name": "Revenue-FY2025-26.xlsx",
+                "source_id": "src_c7fe120999804f8993cf565346973c0c"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 1.787,
+                "doc_identity": 0.002,
+                "generation": 5.052,
+                "overhead": 0.003,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.002,
+                "search": 0.029
+              },
+              "total_s": 6.88
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 2039.1,
+        "first_phase": 1310.3,
+        "heard": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "interrupted": false,
+        "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "result": 8192.2,
+        "risks": [
+          "number",
+          "date or period",
+          "unit or percentage"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The actual financial year twenty twenty-five to two thousand twenty-six revenue figures are reported in INR thousands.",
+          "The sources are on your screen."
+        ],
+        "submit": 672.4,
+        "transcript": 1309.9,
+        "tts_first_chunk": 8380.3,
+        "utterance_s": 6.112
+      },
+      "wav": "data/parity/questions/sx-num-units-fy2526.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.4338260000001,
+      "i": 14,
+      "turn": {
+        "announcement_first_chunk": 1381.4,
+        "answer_queued_behind_ms": 259.0,
+        "answerer": {
+          "deltas_ignored": 0,
+          "request": {
+            "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-00000f",
+          "result": {
+            "abstained": true,
+            "abstention_reason": "INSUFFICIENT_SUPPORT",
+            "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions '202526.xlsx', which the operation does not use). No figure is given.",
+            "citations": [],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.0,
+                "compute": 1.653,
+                "doc_identity": 0.001,
+                "generation": 0.0,
+                "overhead": 0.0,
+                "prompt_assembly": 0.0,
+                "resolve_evidence": 0.0,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.0
+              },
+              "total_s": 1.656
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1937.6,
+        "first_phase": 1353.1,
+        "heard": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "interrupted": false,
+        "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "result": 3009.7,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the question mentions 'two zero two five two six dot X L S X', which the operation does not use).",
+          "No figure is given."
+        ],
+        "submit": 672.6,
+        "transcript": 1352.7,
+        "tts_first_chunk": 3047.5,
+        "utterance_s": 8.096
+      },
+      "wav": "data/parity/questions/sx-scope-fy2526-q1-total.wav"
+    },
+    {
+      "cancel": {
+        "silence_ms": 44.116079,
+        "stopped_ms": 1.0834650000000001
+      },
+      "endpoint_ms": 768.33274,
+      "i": 15,
+      "turn": {
+        "announcement_first_chunk": 1370.7,
+        "first_audible": 2053.9,
+        "first_phase": 1345.0,
+        "heard": "What is the capital of Karnataka?",
+        "interrupted": true,
+        "question": "What is the capital of Karnataka?",
+        "risks": [],
+        "sentences": 0,
+        "sentences_withheld": 0,
+        "spoken": [],
+        "submit": 768.4,
+        "transcript": 1344.6,
+        "utterance_s": 2.944
+      },
+      "wav": "samples/questions/capital_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.351592,
+      "i": 16,
+      "turn": {
+        "announcement_first_chunk": 1433.5,
+        "answer_queued_behind_ms": 1971.0,
+        "answerer": {
+          "deltas_ignored": 54,
+          "request": {
+            "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000011",
+          "result": {
+            "abstained": false,
+            "answer": "The Q3 FY2025-26 revenue target stated in the Board Memo is INR 28.0 million [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972].",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 0.851,
+                "doc_identity": 0.002,
+                "generation": 9.124,
+                "overhead": 0.002,
+                "prompt_assembly": 2.204,
+                "resolve_evidence": 0.003,
+                "rewrite": 0.0,
+                "scope_resolve": 0.009,
+                "search": 0.019
+              },
+              "total_s": 12.897
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1912.6,
+        "first_phase": 1407.5,
+        "heard": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "interrupted": false,
+        "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "result": 14306.2,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The Q three financial year twenty twenty-five to twenty twenty-six revenue target stated in the Board Memo is twenty-eight point zero million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 736.5,
+        "transcript": 1407.1,
+        "tts_first_chunk": 14519.6,
+        "utterance_s": 7.936
+      },
+      "wav": "data/parity/questions/sx-scope-memo-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.355102,
+      "i": 17,
+      "turn": {
+        "announcement_first_chunk": 1465.6,
+        "answer_queued_behind_ms": 1800.0,
+        "answerer": {
+          "deltas_ignored": 104,
+          "request": {
+            "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000012",
+          "result": {
+            "abstained": false,
+            "answer": "The board memo states the Q3 FY2025-26 revenue target as **INR 28.0 million** [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]. The operations deck specifies a slightly higher target of **INR 28.5 million** [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f].",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              },
+              {
+                "chunk_id": "chk_65e63c1f92382ab829e46669d8bdc3a9fe0be6e31aca18ef8fd9880e5704ef33",
+                "evidence_version_id": "ev_cc69951e1b8243b9b1ec863c2b522998",
+                "excerpt": "Slide: 4 | Shape: Content Placeholder 2\nQ3 revenue target: INR 28.5 million\nOpen two new distribution hubs, in Pune and Nagpur\nReduce average pick time to 6.5 minutes",
+                "label": "[Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]",
+                "source_display_name": "Ops-Review-Q2-FY2025-26.pptx",
+                "source_id": "src_27cf36a8cd3942fa9c53ad11e73b53c9"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.003,
+                "compute": 1.119,
+                "doc_identity": 0.001,
+                "generation": 8.437,
+                "overhead": 0.003,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.017
+              },
+              "total_s": 9.585
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 2093.5,
+        "first_phase": 1441.5,
+        "heard": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "interrupted": false,
+        "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "result": 11029.6,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The board memo states the Q three financial year twenty twenty-five to twenty twenty-six revenue target as twenty-eight point zero million rupees.",
+          "The operations deck specifies a slightly higher target of twenty-eight point five million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 768.5,
+        "transcript": 1441.1,
+        "tts_first_chunk": 11240.5,
+        "utterance_s": 8.192
+      },
+      "wav": "data/parity/questions/sx-multi-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.352975,
+      "i": 18,
+      "turn": {
+        "announcement_first_chunk": 1318.6,
+        "answer_queued_behind_ms": 1821.0,
+        "answerer": {
+          "deltas_ignored": 46,
+          "request": {
+            "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000013",
+          "result": {
+            "abstained": false,
+            "answer": "The actual financial year 2025 to 2026 revenue figures are reported in INR thousands. [Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+            "citations": [
+              {
+                "chunk_id": "chk_b07db5b7a0c9c46ca06ba4d7f95cc50cb681bc9e3e10fb54cfc59185fc032346",
+                "evidence_version_id": "ev_554cc005522e4d1cb3859f6fcbcb88ce",
+                "excerpt": "Sheet: Notes | Row: 2\nNote: Units\nDetail: INR thousands (actuals)",
+                "label": "[Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+                "source_display_name": "Revenue-FY2025-26.xlsx",
+                "source_id": "src_c7fe120999804f8993cf565346973c0c"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 1.769,
+                "doc_identity": 0.001,
+                "generation": 6.222,
+                "overhead": 0.003,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.024
+              },
+              "total_s": 8.025
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 2009.9,
+        "first_phase": 1294.1,
+        "heard": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "interrupted": false,
+        "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "result": 9320.1,
+        "risks": [
+          "number",
+          "date or period",
+          "unit or percentage"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The actual financial year twenty twenty-five to two thousand twenty-six revenue figures are reported in INR thousands.",
+          "The sources are on your screen."
+        ],
+        "submit": 672.5,
+        "transcript": 1293.7,
+        "tts_first_chunk": 9523.7,
+        "utterance_s": 6.112
+      },
+      "wav": "data/parity/questions/sx-num-units-fy2526.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.3497160000001,
+      "i": 19,
+      "turn": {
+        "announcement_first_chunk": 1378.9,
+        "answer_queued_behind_ms": 29.0,
+        "answerer": {
+          "deltas_ignored": 0,
+          "request": {
+            "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000014",
+          "result": {
+            "abstained": true,
+            "abstention_reason": "INSUFFICIENT_SUPPORT",
+            "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions '202526.xlsx', which the operation does not use). No figure is given.",
+            "citations": [],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.0,
+                "compute": 1.639,
+                "doc_identity": 0.001,
+                "generation": 0.0,
+                "overhead": 0.0,
+                "prompt_assembly": 0.0,
+                "resolve_evidence": 0.0,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.0
+              },
+              "total_s": 1.642
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1704.5,
+        "first_phase": 1355.4,
+        "heard": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "interrupted": false,
+        "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "result": 2998.1,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the question mentions 'two zero two five two six dot X L S X', which the operation does not use).",
+          "No figure is given."
+        ],
+        "submit": 672.5,
+        "transcript": 1354.9,
+        "tts_first_chunk": 3033.6,
+        "utterance_s": 8.096
+      },
+      "wav": "data/parity/questions/sx-scope-fy2526-q1-total.wav"
+    },
+    {
+      "cancel": {
+        "silence_ms": 40.728389,
+        "stopped_ms": 1.088274
+      },
+      "endpoint_ms": 768.3538880000001,
+      "i": 20,
+      "turn": {
+        "announcement_first_chunk": 1375.2,
+        "first_audible": 1900.3,
+        "first_phase": 1350.2,
+        "heard": "What is the capital of Karnataka?",
+        "interrupted": true,
+        "question": "What is the capital of Karnataka?",
+        "risks": [],
+        "sentences": 0,
+        "sentences_withheld": 0,
+        "spoken": [],
+        "submit": 768.5,
+        "transcript": 1349.8,
+        "utterance_s": 2.944
+      },
+      "wav": "samples/questions/capital_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.344721,
+      "i": 21,
+      "turn": {
+        "announcement_first_chunk": 1428.3,
+        "answer_queued_behind_ms": 1821.0,
+        "answerer": {
+          "deltas_ignored": 55,
+          "request": {
+            "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000016",
+          "result": {
+            "abstained": false,
+            "answer": "The Q3 FY2025-26 revenue target stated in the Board Memo is INR 28.0 million. [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 0.851,
+                "doc_identity": 0.002,
+                "generation": 10.437,
+                "overhead": 0.003,
+                "prompt_assembly": 2.212,
+                "resolve_evidence": 0.002,
+                "rewrite": 0.0,
+                "scope_resolve": 0.009,
+                "search": 0.017
+              },
+              "total_s": 14.224
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1941.8,
+        "first_phase": 1401.3,
+        "heard": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "interrupted": false,
+        "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "result": 15627.6,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The Q three financial year twenty twenty-five to twenty twenty-six revenue target stated in the Board Memo is twenty-eight point zero million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 736.5,
+        "transcript": 1400.9,
+        "tts_first_chunk": 15827.1,
+        "utterance_s": 7.936
+      },
+      "wav": "data/parity/questions/sx-scope-memo-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.347785,
+      "i": 22,
+      "turn": {
+        "announcement_first_chunk": 1476.1,
+        "answer_queued_behind_ms": 1901.0,
+        "answerer": {
+          "deltas_ignored": 123,
+          "request": {
+            "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000017",
+          "result": {
+            "abstained": false,
+            "answer": "The board memo specifies a Q3 FY2025-26 revenue target of **INR 28.0 million** [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]. The operations deck (Ops-Review-Q2-FY2025-26.pptx) states a slightly higher target of **INR 28.5 million** [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f].",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              },
+              {
+                "chunk_id": "chk_65e63c1f92382ab829e46669d8bdc3a9fe0be6e31aca18ef8fd9880e5704ef33",
+                "evidence_version_id": "ev_cc69951e1b8243b9b1ec863c2b522998",
+                "excerpt": "Slide: 4 | Shape: Content Placeholder 2\nQ3 revenue target: INR 28.5 million\nOpen two new distribution hubs, in Pune and Nagpur\nReduce average pick time to 6.5 minutes",
+                "label": "[Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]",
+                "source_display_name": "Ops-Review-Q2-FY2025-26.pptx",
+                "source_id": "src_27cf36a8cd3942fa9c53ad11e73b53c9"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 1.103,
+                "doc_identity": 0.002,
+                "generation": 9.345,
+                "overhead": 0.003,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.002,
+                "search": 0.018
+              },
+              "total_s": 10.478
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1943.8,
+        "first_phase": 1451.8,
+        "heard": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "interrupted": false,
+        "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "result": 11932.2,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The board memo specifies a Q three financial year twenty twenty-five to twenty twenty-six revenue target of twenty-eight point zero million rupees.",
+          "The operations deck (Ops Review Q two financial year two zero two five two six dot P P T X) states a slightly higher target of twenty-eight point five million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 768.5,
+        "transcript": 1451.3,
+        "tts_first_chunk": 12136.5,
+        "utterance_s": 8.192
+      },
+      "wav": "data/parity/questions/sx-multi-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.348655,
+      "i": 23,
+      "turn": {
+        "announcement_first_chunk": 1334.3,
+        "answer_queued_behind_ms": 1880.0,
+        "answerer": {
+          "deltas_ignored": 46,
+          "request": {
+            "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000018",
+          "result": {
+            "abstained": false,
+            "answer": "The actual financial year 2025 to 2026 revenue figures are reported in INR thousands. [Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+            "citations": [
+              {
+                "chunk_id": "chk_b07db5b7a0c9c46ca06ba4d7f95cc50cb681bc9e3e10fb54cfc59185fc032346",
+                "evidence_version_id": "ev_554cc005522e4d1cb3859f6fcbcb88ce",
+                "excerpt": "Sheet: Notes | Row: 2\nNote: Units\nDetail: INR thousands (actuals)",
+                "label": "[Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+                "source_display_name": "Revenue-FY2025-26.xlsx",
+                "source_id": "src_c7fe120999804f8993cf565346973c0c"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.001,
+                "compute": 1.794,
+                "doc_identity": 0.001,
+                "generation": 4.468,
+                "overhead": 0.003,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.021
+              },
+              "total_s": 6.292
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 2099.3,
+        "first_phase": 1308.2,
+        "heard": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "interrupted": false,
+        "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "result": 7602.3,
+        "risks": [
+          "number",
+          "date or period",
+          "unit or percentage"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The actual financial year twenty twenty-five to two thousand twenty-six revenue figures are reported in INR thousands.",
+          "The sources are on your screen."
+        ],
+        "submit": 672.5,
+        "transcript": 1307.7,
+        "tts_first_chunk": 7812.5,
+        "utterance_s": 6.112
+      },
+      "wav": "data/parity/questions/sx-num-units-fy2526.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.567693,
+      "i": 24,
+      "turn": {
+        "announcement_first_chunk": 1386.3,
+        "answer_queued_behind_ms": 408.0,
+        "answerer": {
+          "deltas_ignored": 0,
+          "request": {
+            "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000019",
+          "result": {
+            "abstained": true,
+            "abstention_reason": "INSUFFICIENT_SUPPORT",
+            "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions '202526.xlsx', which the operation does not use). No figure is given.",
+            "citations": [],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.0,
+                "compute": 1.659,
+                "doc_identity": 0.001,
+                "generation": 0.0,
+                "overhead": 0.0,
+                "prompt_assembly": 0.0,
+                "resolve_evidence": 0.0,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.0
+              },
+              "total_s": 1.662
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1966.5,
+        "first_phase": 1362.3,
+        "heard": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "interrupted": false,
+        "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "result": 3024.8,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the question mentions 'two zero two five two six dot X L S X', which the operation does not use).",
+          "No figure is given."
+        ],
+        "submit": 672.7,
+        "transcript": 1361.8,
+        "tts_first_chunk": 3063.2,
+        "utterance_s": 8.096
+      },
+      "wav": "data/parity/questions/sx-scope-fy2526-q1-total.wav"
+    },
+    {
+      "cancel": {
+        "silence_ms": 41.353182000000004,
+        "stopped_ms": 1.0872499999999998
+      },
+      "endpoint_ms": 768.33163,
+      "i": 25,
+      "turn": {
+        "announcement_first_chunk": 1385.4,
+        "first_audible": 1943.0,
+        "first_phase": 1359.9,
+        "heard": "What is the capital of Karnataka?",
+        "interrupted": true,
+        "question": "What is the capital of Karnataka?",
+        "risks": [],
+        "sentences": 0,
+        "sentences_withheld": 0,
+        "spoken": [],
+        "submit": 768.5,
+        "transcript": 1359.3,
+        "utterance_s": 2.944
+      },
+      "wav": "samples/questions/capital_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.6323689999999,
+      "i": 26,
+      "turn": {
+        "announcement_first_chunk": 1418.0,
+        "answer_queued_behind_ms": 1811.0,
+        "answerer": {
+          "deltas_ignored": 55,
+          "request": {
+            "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-00001b",
+          "result": {
+            "abstained": false,
+            "answer": "The Q3 FY2025-26 revenue target stated in the Board Memo is INR 28.0 million. [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 0.848,
+                "doc_identity": 0.002,
+                "generation": 8.044,
+                "overhead": 0.002,
+                "prompt_assembly": 2.234,
+                "resolve_evidence": 0.003,
+                "rewrite": 0.0,
+                "scope_resolve": 0.009,
+                "search": 0.018
+              },
+              "total_s": 11.852
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1899.4,
+        "first_phase": 1395.3,
+        "heard": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "interrupted": false,
+        "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "result": 13249.0,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The Q three financial year twenty twenty-five to twenty twenty-six revenue target stated in the Board Memo is twenty-eight point zero million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 736.8,
+        "transcript": 1394.8,
+        "tts_first_chunk": 13453.9,
+        "utterance_s": 7.936
+      },
+      "wav": "data/parity/questions/sx-scope-memo-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.164175,
+      "i": 27,
+      "turn": {
+        "announcement_first_chunk": 1482.7,
+        "answer_queued_behind_ms": 1949.0,
+        "answerer": {
+          "deltas_ignored": 143,
+          "request": {
+            "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-00001c",
+          "result": {
+            "abstained": false,
+            "answer": "The operations deck (Ops-Review-Q2-FY2025-26.pptx) states the Q3 FY2025-26 revenue target as **INR 28.5 million** [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f], while the board memo (Board-Memo-Q2-FY2025-26.docx) specifies the same quarter's target as **INR 28.0 million** [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972].",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              },
+              {
+                "chunk_id": "chk_65e63c1f92382ab829e46669d8bdc3a9fe0be6e31aca18ef8fd9880e5704ef33",
+                "evidence_version_id": "ev_cc69951e1b8243b9b1ec863c2b522998",
+                "excerpt": "Slide: 4 | Shape: Content Placeholder 2\nQ3 revenue target: INR 28.5 million\nOpen two new distribution hubs, in Pune and Nagpur\nReduce average pick time to 6.5 minutes",
+                "label": "[Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]",
+                "source_display_name": "Ops-Review-Q2-FY2025-26.pptx",
+                "source_id": "src_27cf36a8cd3942fa9c53ad11e73b53c9"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 1.105,
+                "doc_identity": 0.001,
+                "generation": 10.365,
+                "overhead": 0.002,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.018
+              },
+              "total_s": 11.499
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 2043.4,
+        "first_phase": 1460.3,
+        "heard": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "interrupted": false,
+        "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "result": 12961.1,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The operations deck (Ops Review Q two financial year two zero two five two six dot P P T X) states the Q three financial year twenty twenty-five to twenty twenty-six revenue target as twenty-eight point five million rupees, while the board memo (Board Memo Q two financial year two zero two five two six dot D O C X) specifies the same quarter's target as twenty-eight point zero million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 768.2,
+        "transcript": 1459.8,
+        "tts_first_chunk": 13200.8,
+        "utterance_s": 8.192
+      },
+      "wav": "data/parity/questions/sx-multi-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.350495,
+      "i": 28,
+      "turn": {
+        "announcement_first_chunk": 1338.2,
+        "answer_queued_behind_ms": 1741.0,
+        "answerer": {
+          "deltas_ignored": 45,
+          "request": {
+            "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-00001d",
+          "result": {
+            "abstained": false,
+            "answer": "The actual financial year 2025 to 2026 revenue figures are reported in INR thousands [Revenue-FY2025-26.xlsx #chk_b07db5b7].",
+            "citations": [
+              {
+                "chunk_id": "chk_b07db5b7a0c9c46ca06ba4d7f95cc50cb681bc9e3e10fb54cfc59185fc032346",
+                "evidence_version_id": "ev_554cc005522e4d1cb3859f6fcbcb88ce",
+                "excerpt": "Sheet: Notes | Row: 2\nNote: Units\nDetail: INR thousands (actuals)",
+                "label": "[Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+                "source_display_name": "Revenue-FY2025-26.xlsx",
+                "source_id": "src_c7fe120999804f8993cf565346973c0c"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.001,
+                "compute": 1.758,
+                "doc_identity": 0.001,
+                "generation": 5.013,
+                "overhead": 0.002,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.024
+              },
+              "total_s": 6.804
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1875.3,
+        "first_phase": 1306.4,
+        "heard": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "interrupted": false,
+        "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "result": 8111.6,
+        "risks": [
+          "number",
+          "date or period",
+          "unit or percentage"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The actual financial year twenty twenty-five to two thousand twenty-six revenue figures are reported in INR thousands.",
+          "The sources are on your screen."
+        ],
+        "submit": 672.5,
+        "transcript": 1305.7,
+        "tts_first_chunk": 8296.0,
+        "utterance_s": 6.112
+      },
+      "wav": "data/parity/questions/sx-num-units-fy2526.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.459802,
+      "i": 29,
+      "turn": {
+        "announcement_first_chunk": 1385.7,
+        "answer_queued_behind_ms": 557.0,
+        "answerer": {
+          "deltas_ignored": 0,
+          "request": {
+            "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-00001e",
+          "result": {
+            "abstained": true,
+            "abstention_reason": "INSUFFICIENT_SUPPORT",
+            "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions '202526.xlsx', which the operation does not use). No figure is given.",
+            "citations": [],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.0,
+                "compute": 1.675,
+                "doc_identity": 0.001,
+                "generation": 0.0,
+                "overhead": 0.001,
+                "prompt_assembly": 0.0,
+                "resolve_evidence": 0.0,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.0
+              },
+              "total_s": 1.679
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 2085.2,
+        "first_phase": 1358.1,
+        "heard": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "interrupted": false,
+        "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "result": 3037.2,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the question mentions 'two zero two five two six dot X L S X', which the operation does not use).",
+          "No figure is given."
+        ],
+        "submit": 672.6,
+        "transcript": 1357.6,
+        "tts_first_chunk": 3075.3,
+        "utterance_s": 8.096
+      },
+      "wav": "data/parity/questions/sx-scope-fy2526-q1-total.wav"
+    },
+    {
+      "cancel": {
+        "silence_ms": 43.828925999999996,
+        "stopped_ms": 1.0553050000000002
+      },
+      "endpoint_ms": 768.597839,
+      "i": 30,
+      "turn": {
+        "announcement_first_chunk": 1400.4,
+        "first_audible": 1985.1,
+        "first_phase": 1362.7,
+        "heard": "What is the capital of Karnataka?",
+        "interrupted": true,
+        "question": "What is the capital of Karnataka?",
+        "risks": [],
+        "sentences": 0,
+        "sentences_withheld": 0,
+        "spoken": [],
+        "submit": 768.8,
+        "transcript": 1362.3,
+        "utterance_s": 2.944
+      },
+      "wav": "samples/questions/capital_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.3488120000001,
+      "i": 31,
+      "turn": {
+        "announcement_first_chunk": 1423.9,
+        "answer_queued_behind_ms": 1752.0,
+        "answerer": {
+          "deltas_ignored": 55,
+          "request": {
+            "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000020",
+          "result": {
+            "abstained": false,
+            "answer": "The Q3 FY2025-26 revenue target stated in the Board Memo is INR 28.0 million. [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 0.847,
+                "doc_identity": 0.002,
+                "generation": 7.361,
+                "overhead": 0.002,
+                "prompt_assembly": 2.216,
+                "resolve_evidence": 0.002,
+                "rewrite": 0.0,
+                "scope_resolve": 0.009,
+                "search": 0.018
+              },
+              "total_s": 11.14
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1880.7,
+        "first_phase": 1399.6,
+        "heard": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "interrupted": false,
+        "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "result": 12541.6,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The Q three financial year twenty twenty-five to twenty twenty-six revenue target stated in the Board Memo is twenty-eight point zero million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 736.5,
+        "transcript": 1399.0,
+        "tts_first_chunk": 12733.0,
+        "utterance_s": 7.936
+      },
+      "wav": "data/parity/questions/sx-scope-memo-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.3688579999999,
+      "i": 32,
+      "turn": {
+        "announcement_first_chunk": 1465.7,
+        "answer_queued_behind_ms": 1891.0,
+        "answerer": {
+          "deltas_ignored": 140,
+          "request": {
+            "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000021",
+          "result": {
+            "abstained": false,
+            "answer": "The operations deck (Ops-Review-Q2-FY2025-26.pptx) states the Q3 FY2025-26 revenue target as **INR 28.5 million** [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f], while the board memo (Board-Memo-Q2-FY2025-26.docx) specifies the target as **INR 28.0 million** [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972].",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              },
+              {
+                "chunk_id": "chk_65e63c1f92382ab829e46669d8bdc3a9fe0be6e31aca18ef8fd9880e5704ef33",
+                "evidence_version_id": "ev_cc69951e1b8243b9b1ec863c2b522998",
+                "excerpt": "Slide: 4 | Shape: Content Placeholder 2\nQ3 revenue target: INR 28.5 million\nOpen two new distribution hubs, in Pune and Nagpur\nReduce average pick time to 6.5 minutes",
+                "label": "[Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]",
+                "source_display_name": "Ops-Review-Q2-FY2025-26.pptx",
+                "source_id": "src_27cf36a8cd3942fa9c53ad11e73b53c9"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 1.094,
+                "doc_identity": 0.001,
+                "generation": 10.761,
+                "overhead": 0.002,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.019
+              },
+              "total_s": 11.884
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 2294.3,
+        "first_phase": 1441.4,
+        "heard": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "interrupted": false,
+        "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "result": 13327.3,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The operations deck (Ops Review Q two financial year two zero two five two six dot P P T X) states the Q three financial year twenty twenty-five to twenty twenty-six revenue target as twenty-eight point five million rupees, while the board memo (Board Memo Q two financial year two zero two five two six dot D O C X) specifies the target as twenty-eight point zero million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 768.5,
+        "transcript": 1440.9,
+        "tts_first_chunk": 13545.8,
+        "utterance_s": 8.192
+      },
+      "wav": "data/parity/questions/sx-multi-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.365378,
+      "i": 33,
+      "turn": {
+        "announcement_first_chunk": 1325.9,
+        "answer_queued_behind_ms": 1811.0,
+        "answerer": {
+          "deltas_ignored": 45,
+          "request": {
+            "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000022",
+          "result": {
+            "abstained": false,
+            "answer": "The actual financial year 2025 to 2026 revenue figures are reported in INR thousands [Revenue-FY2025-26.xlsx #chk_b07db5b7].",
+            "citations": [
+              {
+                "chunk_id": "chk_b07db5b7a0c9c46ca06ba4d7f95cc50cb681bc9e3e10fb54cfc59185fc032346",
+                "evidence_version_id": "ev_554cc005522e4d1cb3859f6fcbcb88ce",
+                "excerpt": "Sheet: Notes | Row: 2\nNote: Units\nDetail: INR thousands (actuals)",
+                "label": "[Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+                "source_display_name": "Revenue-FY2025-26.xlsx",
+                "source_id": "src_c7fe120999804f8993cf565346973c0c"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.001,
+                "compute": 1.783,
+                "doc_identity": 0.001,
+                "generation": 5.07,
+                "overhead": 0.002,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.023
+              },
+              "total_s": 6.886
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1868.4,
+        "first_phase": 1302.5,
+        "heard": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "interrupted": false,
+        "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "result": 8190.2,
+        "risks": [
+          "number",
+          "date or period",
+          "unit or percentage"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The actual financial year twenty twenty-five to two thousand twenty-six revenue figures are reported in INR thousands.",
+          "The sources are on your screen."
+        ],
+        "submit": 672.5,
+        "transcript": 1302.0,
+        "tts_first_chunk": 8390.2,
+        "utterance_s": 6.112
+      },
+      "wav": "data/parity/questions/sx-num-units-fy2526.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.3467459999999,
+      "i": 34,
+      "turn": {
+        "announcement_first_chunk": 1362.4,
+        "answer_queued_behind_ms": 419.0,
+        "answerer": {
+          "deltas_ignored": 0,
+          "request": {
+            "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000023",
+          "result": {
+            "abstained": true,
+            "abstention_reason": "INSUFFICIENT_SUPPORT",
+            "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions '202526.xlsx', which the operation does not use). No figure is given.",
+            "citations": [],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.0,
+                "compute": 1.651,
+                "doc_identity": 0.001,
+                "generation": 0.0,
+                "overhead": 0.0,
+                "prompt_assembly": 0.0,
+                "resolve_evidence": 0.0,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.0
+              },
+              "total_s": 1.655
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1887.5,
+        "first_phase": 1336.6,
+        "heard": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "interrupted": false,
+        "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "result": 2991.6,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the question mentions 'two zero two five two six dot X L S X', which the operation does not use).",
+          "No figure is given."
+        ],
+        "submit": 672.5,
+        "transcript": 1336.2,
+        "tts_first_chunk": 3029.0,
+        "utterance_s": 8.096
+      },
+      "wav": "data/parity/questions/sx-scope-fy2526-q1-total.wav"
+    },
+    {
+      "cancel": {
+        "silence_ms": 42.438217,
+        "stopped_ms": 1.08671
+      },
+      "endpoint_ms": 768.195364,
+      "i": 35,
+      "turn": {
+        "announcement_first_chunk": 1367.6,
+        "first_audible": 1911.3,
+        "first_phase": 1344.2,
+        "heard": "What is the capital of Karnataka?",
+        "interrupted": true,
+        "question": "What is the capital of Karnataka?",
+        "risks": [],
+        "sentences": 0,
+        "sentences_withheld": 0,
+        "spoken": [],
+        "submit": 768.3,
+        "transcript": 1343.8,
+        "utterance_s": 2.944
+      },
+      "wav": "samples/questions/capital_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.3418819999999,
+      "i": 36,
+      "turn": {
+        "announcement_first_chunk": 1433.9,
+        "answer_queued_behind_ms": 2051.0,
+        "answerer": {
+          "deltas_ignored": 55,
+          "request": {
+            "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000025",
+          "result": {
+            "abstained": false,
+            "answer": "The Q3 FY2025-26 revenue target stated in the Board Memo is INR 28.0 million. [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 0.852,
+                "doc_identity": 0.002,
+                "generation": 7.002,
+                "overhead": 0.003,
+                "prompt_assembly": 2.222,
+                "resolve_evidence": 0.003,
+                "rewrite": 0.0,
+                "scope_resolve": 0.008,
+                "search": 0.019
+              },
+              "total_s": 10.853
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 2263.6,
+        "first_phase": 1409.0,
+        "heard": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "interrupted": false,
+        "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "result": 12264.2,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The Q three financial year twenty twenty-five to twenty twenty-six revenue target stated in the Board Memo is twenty-eight point zero million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 736.5,
+        "transcript": 1408.6,
+        "tts_first_chunk": 12479.5,
+        "utterance_s": 7.936
+      },
+      "wav": "data/parity/questions/sx-scope-memo-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.43624,
+      "i": 37,
+      "turn": {
+        "announcement_first_chunk": 1476.3,
+        "answer_queued_behind_ms": 2019.0,
+        "answerer": {
+          "deltas_ignored": 142,
+          "request": {
+            "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000026",
+          "result": {
+            "abstained": false,
+            "answer": "The operations deck (Ops-Review-Q2-FY2025-26.pptx) states the Q3 FY2025-26 revenue target as **INR 28.5 million** [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]. The board memo (Board-Memo-Q2-FY2025-26.docx) specifies the Q3 revenue target as **INR 28.0 million** [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972].",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              },
+              {
+                "chunk_id": "chk_65e63c1f92382ab829e46669d8bdc3a9fe0be6e31aca18ef8fd9880e5704ef33",
+                "evidence_version_id": "ev_cc69951e1b8243b9b1ec863c2b522998",
+                "excerpt": "Slide: 4 | Shape: Content Placeholder 2\nQ3 revenue target: INR 28.5 million\nOpen two new distribution hubs, in Pune and Nagpur\nReduce average pick time to 6.5 minutes",
+                "label": "[Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]",
+                "source_display_name": "Ops-Review-Q2-FY2025-26.pptx",
+                "source_id": "src_27cf36a8cd3942fa9c53ad11e73b53c9"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 1.125,
+                "doc_identity": 0.001,
+                "generation": 9.552,
+                "overhead": 0.003,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.002,
+                "search": 0.018
+              },
+              "total_s": 10.708
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1742.3,
+        "first_phase": 1445.8,
+        "heard": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "interrupted": false,
+        "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "result": 12156.5,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The operations deck (Ops Review Q two financial year two zero two five two six dot P P T X) states the Q three financial year twenty twenty-five to twenty twenty-six revenue target as twenty-eight point five million rupees.",
+          "The board memo (Board Memo Q two financial year two zero two five two six dot D O C X) specifies the Q three revenue target as twenty-eight point zero million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 768.6,
+        "transcript": 1445.4,
+        "tts_first_chunk": 12401.8,
+        "utterance_s": 8.192
+      },
+      "wav": "data/parity/questions/sx-multi-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.3568690000001,
+      "i": 38,
+      "turn": {
+        "announcement_first_chunk": 1349.2,
+        "answer_queued_behind_ms": 1912.0,
+        "answerer": {
+          "deltas_ignored": 46,
+          "request": {
+            "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000027",
+          "result": {
+            "abstained": false,
+            "answer": "The actual financial year 2025 to 2026 revenue figures are reported in INR thousands. [Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+            "citations": [
+              {
+                "chunk_id": "chk_b07db5b7a0c9c46ca06ba4d7f95cc50cb681bc9e3e10fb54cfc59185fc032346",
+                "evidence_version_id": "ev_554cc005522e4d1cb3859f6fcbcb88ce",
+                "excerpt": "Sheet: Notes | Row: 2\nNote: Units\nDetail: INR thousands (actuals)",
+                "label": "[Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+                "source_display_name": "Revenue-FY2025-26.xlsx",
+                "source_id": "src_c7fe120999804f8993cf565346973c0c"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 1.754,
+                "doc_identity": 0.001,
+                "generation": 6.392,
+                "overhead": 0.002,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.017
+              },
+              "total_s": 8.173
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1837.9,
+        "first_phase": 1325.1,
+        "heard": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "interrupted": false,
+        "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "result": 9500.1,
+        "risks": [
+          "number",
+          "date or period",
+          "unit or percentage"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The actual financial year twenty twenty-five to two thousand twenty-six revenue figures are reported in INR thousands.",
+          "The sources are on your screen."
+        ],
+        "submit": 672.5,
+        "transcript": 1324.7,
+        "tts_first_chunk": 9685.9,
+        "utterance_s": 6.112
+      },
+      "wav": "data/parity/questions/sx-num-units-fy2526.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.3551319999999,
+      "i": 39,
+      "turn": {
+        "announcement_first_chunk": 1335.5,
+        "answer_queued_behind_ms": 477.0,
+        "answerer": {
+          "deltas_ignored": 0,
+          "request": {
+            "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-000028",
+          "result": {
+            "abstained": true,
+            "abstention_reason": "INSUFFICIENT_SUPPORT",
+            "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions '202526.xlsx', which the operation does not use). No figure is given.",
+            "citations": [],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.0,
+                "compute": 1.675,
+                "doc_identity": 0.001,
+                "generation": 0.0,
+                "overhead": 0.0,
+                "prompt_assembly": 0.0,
+                "resolve_evidence": 0.0,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.0
+              },
+              "total_s": 1.678
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1961.8,
+        "first_phase": 1313.1,
+        "heard": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "interrupted": false,
+        "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "result": 2991.1,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the question mentions 'two zero two five two six dot X L S X', which the operation does not use).",
+          "No figure is given."
+        ],
+        "submit": 672.5,
+        "transcript": 1312.6,
+        "tts_first_chunk": 3028.8,
+        "utterance_s": 8.096
+      },
+      "wav": "data/parity/questions/sx-scope-fy2526-q1-total.wav"
+    },
+    {
+      "cancel": {
+        "silence_ms": 45.101195,
+        "stopped_ms": 1.088309
+      },
+      "endpoint_ms": 768.7379880000001,
+      "i": 40,
+      "turn": {
+        "announcement_first_chunk": 1364.3,
+        "first_audible": 1916.6,
+        "first_phase": 1336.4,
+        "heard": "What is the capital of Karnataka?",
+        "interrupted": true,
+        "question": "What is the capital of Karnataka?",
+        "risks": [],
+        "sentences": 0,
+        "sentences_withheld": 0,
+        "spoken": [],
+        "submit": 768.9,
+        "transcript": 1336.0,
+        "utterance_s": 2.944
+      },
+      "wav": "samples/questions/capital_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.367808,
+      "i": 41,
+      "turn": {
+        "announcement_first_chunk": 1442.7,
+        "answer_queued_behind_ms": 1832.0,
+        "answerer": {
+          "deltas_ignored": 55,
+          "request": {
+            "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-00002a",
+          "result": {
+            "abstained": false,
+            "answer": "The Q3 FY2025-26 revenue target stated in the Board Memo is INR 28.0 million. [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 0.857,
+                "doc_identity": 0.002,
+                "generation": 9.546,
+                "overhead": 0.003,
+                "prompt_assembly": 2.195,
+                "resolve_evidence": 0.003,
+                "rewrite": 0.0,
+                "scope_resolve": 0.009,
+                "search": 0.017
+              },
+              "total_s": 13.335
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 2120.0,
+        "first_phase": 1417.8,
+        "heard": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "interrupted": false,
+        "question": "What Q3 revenue target does Board Memo queue to Financial Year 202526.docx state?",
+        "result": 14755.5,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The Q three financial year twenty twenty-five to twenty twenty-six revenue target stated in the Board Memo is twenty-eight point zero million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 736.5,
+        "transcript": 1417.3,
+        "tts_first_chunk": 14938.9,
+        "utterance_s": 7.936
+      },
+      "wav": "data/parity/questions/sx-scope-memo-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.35293,
+      "i": 42,
+      "turn": {
+        "announcement_first_chunk": 1451.2,
+        "answer_queued_behind_ms": 1832.0,
+        "answerer": {
+          "deltas_ignored": 105,
+          "request": {
+            "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-00002b",
+          "result": {
+            "abstained": false,
+            "answer": "The board memo specifies a Q3 FY2025-26 revenue target of **INR 28.0 million** [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972], while the operations deck states a slightly higher target of **INR 28.5 million** [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f].",
+            "citations": [
+              {
+                "chunk_id": "chk_fbe2f9722978b83b2ecbb22681c56a980c0e6911f4bd0352e26dc034ba1d88f3",
+                "evidence_version_id": "ev_280cb6d89b5b4b98afee3b773e1f2e92",
+                "excerpt": "### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.",
+                "label": "[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+                "source_display_name": "Board-Memo-Q2-FY2025-26.docx",
+                "source_id": "src_b56ed0dbdcf84070a8a776fd29b213fc"
+              },
+              {
+                "chunk_id": "chk_65e63c1f92382ab829e46669d8bdc3a9fe0be6e31aca18ef8fd9880e5704ef33",
+                "evidence_version_id": "ev_cc69951e1b8243b9b1ec863c2b522998",
+                "excerpt": "Slide: 4 | Shape: Content Placeholder 2\nQ3 revenue target: INR 28.5 million\nOpen two new distribution hubs, in Pune and Nagpur\nReduce average pick time to 6.5 minutes",
+                "label": "[Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]",
+                "source_display_name": "Ops-Review-Q2-FY2025-26.pptx",
+                "source_id": "src_27cf36a8cd3942fa9c53ad11e73b53c9"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.002,
+                "compute": 1.113,
+                "doc_identity": 0.002,
+                "generation": 8.852,
+                "overhead": 0.003,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.002,
+                "search": 0.019
+              },
+              "total_s": 9.996
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 2003.1,
+        "first_phase": 1426.8,
+        "heard": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "interrupted": false,
+        "question": "What Q3 financial year 2025-2026 revenue target do the operations deck and the board memo each give?",
+        "result": 11425.0,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The board memo specifies a Q three financial year twenty twenty-five to twenty twenty-six revenue target of twenty-eight point zero million rupees, while the operations deck states a slightly higher target of twenty-eight point five million rupees.",
+          "The sources are on your screen."
+        ],
+        "submit": 768.5,
+        "transcript": 1426.4,
+        "tts_first_chunk": 11613.9,
+        "utterance_s": 8.192
+      },
+      "wav": "data/parity/questions/sx-multi-q3-target.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.4383419999999,
+      "i": 43,
+      "turn": {
+        "announcement_first_chunk": 1327.3,
+        "answer_queued_behind_ms": 1811.0,
+        "answerer": {
+          "deltas_ignored": 46,
+          "request": {
+            "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-00002c",
+          "result": {
+            "abstained": false,
+            "answer": "The actual financial year 2025 to 2026 revenue figures are reported in INR thousands. [Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+            "citations": [
+              {
+                "chunk_id": "chk_b07db5b7a0c9c46ca06ba4d7f95cc50cb681bc9e3e10fb54cfc59185fc032346",
+                "evidence_version_id": "ev_554cc005522e4d1cb3859f6fcbcb88ce",
+                "excerpt": "Sheet: Notes | Row: 2\nNote: Units\nDetail: INR thousands (actuals)",
+                "label": "[Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+                "source_display_name": "Revenue-FY2025-26.xlsx",
+                "source_id": "src_c7fe120999804f8993cf565346973c0c"
+              }
+            ],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.001,
+                "compute": 1.787,
+                "doc_identity": 0.001,
+                "generation": 5.451,
+                "overhead": 0.002,
+                "prompt_assembly": 0.002,
+                "resolve_evidence": 0.001,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.037
+              },
+              "total_s": 7.284
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1938.0,
+        "first_phase": 1303.0,
+        "heard": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "interrupted": false,
+        "question": "In what units are the actual financial year 2025 to 2026 revenue figures reported?",
+        "result": 8588.8,
+        "risks": [
+          "number",
+          "date or period",
+          "unit or percentage"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The actual financial year twenty twenty-five to two thousand twenty-six revenue figures are reported in INR thousands.",
+          "The sources are on your screen."
+        ],
+        "submit": 672.6,
+        "transcript": 1302.5,
+        "tts_first_chunk": 8793.9,
+        "utterance_s": 6.112
+      },
+      "wav": "data/parity/questions/sx-num-units-fy2526.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.602496,
+      "i": 44,
+      "turn": {
+        "announcement_first_chunk": 1371.8,
+        "answer_queued_behind_ms": 189.0,
+        "answerer": {
+          "deltas_ignored": 0,
+          "request": {
+            "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+            "stream": true
+          },
+          "request_id": "6b22a2fd-00002d",
+          "result": {
+            "abstained": true,
+            "abstention_reason": "INSUFFICIENT_SUPPORT",
+            "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions '202526.xlsx', which the operation does not use). No figure is given.",
+            "citations": [],
+            "timings": {
+              "by_phase": {
+                "citation_validation": 0.0,
+                "compute": 1.645,
+                "doc_identity": 0.001,
+                "generation": 0.0,
+                "overhead": 0.0,
+                "prompt_assembly": 0.0,
+                "resolve_evidence": 0.0,
+                "rewrite": 0.0,
+                "scope_resolve": 0.001,
+                "search": 0.0
+              },
+              "total_s": 1.649
+            }
+          },
+          "retries_while_busy": 0
+        },
+        "first_audible": 1826.6,
+        "first_phase": 1346.9,
+        "heard": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "interrupted": false,
+        "question": "In revenue financial year 202526.xlsx, what is the Q1 subtotal total revenue?",
+        "result": 2995.7,
+        "risks": [
+          "number",
+          "date or period",
+          "document name"
+        ],
+        "sentences": 2,
+        "sentences_withheld": 0,
+        "spoken": [
+          "The table calculation in Revenue financial year two zero two five two six dot X L S X could not be completed: the operation proposed for this question did not match the question or the table (the question mentions 'two zero two five two six dot X L S X', which the operation does not use).",
+          "No figure is given."
+        ],
+        "submit": 672.8,
+        "transcript": 1346.5,
+        "tts_first_chunk": 3031.5,
+        "utterance_s": 8.096
+      },
+      "wav": "data/parity/questions/sx-scope-fy2526-q1-total.wav"
+    }
+  ],
+  "turns": 44
+}

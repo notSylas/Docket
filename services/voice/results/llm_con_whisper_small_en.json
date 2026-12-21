@@ -1,0 +1,15 @@
+{
+ "tag": "whisper_small_en",
+ "window_s": 29.255204677581787,
+ "llm_runs": 5,
+ "llm_tok_s_median": 50.89454802333209,
+ "llm_tok_s_all": [
+  51.1,
+  50.93,
+  50.79,
+  50.83,
+  50.89
+ ],
+ "vram_max_mb": 11136.524288,
+ "vram_min_mb": 11091.23072
+}

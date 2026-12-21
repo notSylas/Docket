@@ -1,0 +1,54 @@
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:39:34: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:40:29: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:41:29: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:42:29: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:43:29: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:44:27: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:45:27: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:46:27: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:47:27: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:48:29: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:49:29: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:49:29: too many errors
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:49:29: failed to parse file
+script: wait 4
+script: new
+script: wait 2
+script: ask Find the latest deployment email.
+script: idle
+script: ask Prepare a reply asking for updated test results.
+script: idle
+script: ask Send it
+script: idle
+script: ask What exactly are you going to send?
+script: idle
+script: actions
+script: wait 3
+script: shot /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/m6-actions/desktop/01-mail-preview.ppm
+script: approve
+script: wait 4
+script: shot /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/m6-actions/desktop/02-mail-verified.ppm
+script: actions
+script: wait 1
+script: ask Open the browser.
+script: idle
+script: ask Open Projects
+script: idle
+script: ask Open Atlas
+script: idle
+script: ask Mark it as completed.
+script: idle
+script: wait 3
+script: shot /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/m6-actions/desktop/03-portal-preview.ppm
+script: approve
+script: wait 6
+script: shot /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/m6-actions/desktop/04-portal-verified.ppm
+script: ask Put it on hold.
+script: idle
+script: wait 3
+script: reject
+script: wait 3
+script: shot /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/m6-actions/desktop/05-rejected.ppm
+script: ask Close the browser.
+script: idle
+script: quit

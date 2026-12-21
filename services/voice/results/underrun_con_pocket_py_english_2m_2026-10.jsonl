@@ -1,0 +1,5 @@
+{"id": "conv2", "audio_s": 4.56, "chunks": 25, "first_chunk_s": 0.01, "underruns_pb0.0": 0, "stall_s_pb0.0": 0.0, "underruns_pb0.3": 0, "stall_s_pb0.3": 0.0, "underruns_pb1.0": 0, "stall_s_pb1.0": 0.0}
+{"id": "cur1", "audio_s": 9.68, "chunks": 54, "first_chunk_s": 0.009, "underruns_pb0.0": 0, "stall_s_pb0.0": 0.0, "underruns_pb0.3": 0, "stall_s_pb0.3": 0.0, "underruns_pb1.0": 0, "stall_s_pb1.0": 0.0}
+{"id": "unc2", "audio_s": 6.16, "chunks": 34, "first_chunk_s": 0.008, "underruns_pb0.0": 0, "stall_s_pb0.0": 0.0, "underruns_pb0.3": 0, "stall_s_pb0.3": 0.0, "underruns_pb1.0": 0, "stall_s_pb1.0": 0.0}
+{"id": "long1", "audio_s": 32.32, "chunks": 176, "first_chunk_s": 0.011, "underruns_pb0.0": 0, "stall_s_pb0.0": 0.0, "underruns_pb0.3": 0, "stall_s_pb0.3": 0.0, "underruns_pb1.0": 0, "stall_s_pb1.0": 0.0}
+{"id": "long2", "audio_s": 21.6, "chunks": 118, "first_chunk_s": 0.01, "underruns_pb0.0": 0, "stall_s_pb0.0": 0.0, "underruns_pb0.3": 0, "stall_s_pb0.3": 0.0, "underruns_pb1.0": 0, "stall_s_pb1.0": 0.0}

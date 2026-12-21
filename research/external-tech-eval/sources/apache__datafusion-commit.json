@@ -1,0 +1,8 @@
+{
+  "repository": "apache/datafusion",
+  "reviewed_commit": "8fd838f14227e469b02a422554437a4b840bf209",
+  "git_tree": "debdc277e3cf9da7b3dd211425ecc974f64ecdd5",
+  "date": "2026-12-17T12:41:35Z",
+  "requested_source_ref": "8fd838f14227e469b02a422554437a4b840bf209",
+  "ref_verified": true
+}

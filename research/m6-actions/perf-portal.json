@@ -1,0 +1,1 @@
+{"runs": 8, "states": ["succeeded", "succeeded", "succeeded", "succeeded", "succeeded", "succeeded", "succeeded", "succeeded"], "propose_s": [0.53, 0.53, 0.53, 0.53, 0.53, 0.53, 0.53, 0.53], "approve_to_verified_s": [1.65, 1.66, 1.67, 1.67, 1.67, 1.67, 1.65, 1.65], "median_propose": 0.53, "median_approve": 1.66}

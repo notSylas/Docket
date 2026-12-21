@@ -1,0 +1,120 @@
+{
+ "spoken": {
+  "01_greeting": "Good evening. I'm here whenever you want to start.",
+  "02_factual": "The notice period in the supplier agreement is thirty days.",
+  "03_clarification": "Do you mean the March figure, or the whole first quarter?",
+  "04_comparison": "April's revenue was seven hundred fifty dollars higher than March's, a rise of seven point two percent.",
+  "05_technical": "The model runs on the graphics card and uses about nine point three gigabytes of memory while it is loaded.",
+  "06_apology": "Sorry, I misunderstood that. Tell me once more which month you meant.",
+  "07_contract": "According to the supplier agreement, either party may end it with thirty days' written notice. Payment is due within fifteen days of the invoice.",
+  "08_observation": "One thing worth checking: costs rose faster than revenue between March and April.",
+  "09_long": "The handbook sets out three things. Leave has to be requested two weeks ahead. Expenses need a receipt and are paid with the next salary. Remote work is allowed for two days a week, but not during the first month.",
+  "10_closing": "All right. The meeting is at three thirty P M, and the total is twelve lakh thirty-four thousand five hundred sixty-seven rupees. Speak soon."
+ },
+ "voices": {
+  "pocket-george": {
+   "load_s": 3.1,
+   "first_audio_ms_p50": 83,
+   "first_audio_ms_max": 104,
+   "real_time_factor_p50": 0.179,
+   "next_reply_after_cancel_ms": 70,
+   "rss_mb": 898,
+   "peak_clipped_samples": 0,
+   "loudness_dbfs": -21.4,
+   "roundtrip_wer_turboq5": 0.011,
+   "flagged_turboq5": {},
+   "roundtrip_wer_parakeet": 0.0165,
+   "flagged_parakeet": {}
+  },
+  "kokoro-af_heart": {
+   "load_s": 0.7,
+   "first_audio_ms_p50": 437,
+   "first_audio_ms_max": 1103,
+   "real_time_factor_p50": 0.082,
+   "next_reply_after_cancel_ms": 1201,
+   "rss_mb": 964,
+   "peak_clipped_samples": 0,
+   "loudness_dbfs": -22.2,
+   "roundtrip_wer_turboq5": 0.011,
+   "flagged_turboq5": {},
+   "roundtrip_wer_parakeet": 0.0165,
+   "flagged_parakeet": {}
+  },
+  "kitten-mini-Eleanor": {
+   "load_s": 3.5,
+   "first_audio_ms_p50": 753,
+   "first_audio_ms_max": 1066,
+   "real_time_factor_p50": 0.161,
+   "next_reply_after_cancel_ms": 1368,
+   "rss_mb": 884,
+   "peak_clipped_samples": 0,
+   "loudness_dbfs": -15.5,
+   "roundtrip_wer_turboq5": 0.0165,
+   "flagged_turboq5": {},
+   "roundtrip_wer_parakeet": 0.0165,
+   "flagged_parakeet": {}
+  },
+  "supertonic-F1": {
+   "load_s": 0.8,
+   "first_audio_ms_p50": 360,
+   "first_audio_ms_max": 536,
+   "real_time_factor_p50": 0.089,
+   "next_reply_after_cancel_ms": 740,
+   "rss_mb": 527,
+   "cpu_seconds_per_audio_second": 0.86,
+   "peak_clipped_samples": 0,
+   "loudness_dbfs": -26.4,
+   "roundtrip_wer_turboq5": 0.011,
+   "flagged_turboq5": {},
+   "roundtrip_wer_parakeet": 0.0165,
+   "flagged_parakeet": {}
+  },
+  "supertonic-M1": {
+   "load_s": 0.8,
+   "first_audio_ms_p50": 336,
+   "first_audio_ms_max": 499,
+   "real_time_factor_p50": 0.087,
+   "next_reply_after_cancel_ms": 720,
+   "rss_mb": 528,
+   "cpu_seconds_per_audio_second": 0.83,
+   "peak_clipped_samples": 0,
+   "loudness_dbfs": -26.9,
+   "roundtrip_wer_turboq5": 0.011,
+   "flagged_turboq5": {},
+   "roundtrip_wer_parakeet": 0.0165,
+   "flagged_parakeet": {}
+  },
+  "chatterbox-nano": {
+   "load_s": 7.1,
+   "first_audio_ms_p50": 1484,
+   "first_audio_ms_max": 2547,
+   "real_time_factor_p50": 0.505,
+   "next_reply_after_cancel_ms": 3054,
+   "rss_mb": 2786,
+   "cpu_seconds_per_audio_second": 3.91,
+   "peak_clipped_samples": 0,
+   "loudness_dbfs": -27.0,
+   "roundtrip_wer_turboq5": 0.033,
+   "flagged_turboq5": {
+    "06_apology": "Sorry, I misunderstood that. Tell me once more which Monty meant."
+   },
+   "roundtrip_wer_parakeet": 0.022,
+   "flagged_parakeet": {}
+  },
+  "chatterbox-turbo": {
+   "load_s": 9.2,
+   "first_audio_ms_p50": 3621,
+   "first_audio_ms_max": 6475,
+   "real_time_factor_p50": 1.161,
+   "next_reply_after_cancel_ms": 7132,
+   "rss_mb": 3692,
+   "cpu_seconds_per_audio_second": 9.23,
+   "peak_clipped_samples": 0,
+   "loudness_dbfs": -27.6,
+   "roundtrip_wer_turboq5": 0.011,
+   "flagged_turboq5": {},
+   "roundtrip_wer_parakeet": 0.022,
+   "flagged_parakeet": {}
+  }
+ }
+}

@@ -1,0 +1,499 @@
+import os
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+#: Memory a PDF parse worker can need on a long document, and what to leave for
+#: the rest of the import.
+PARSE_WORKER_BYTES = 9 * 2**29  # 4.5 GiB
+PARSE_RESERVE_BYTES = 2 * 2**30
+
+
+def available_memory_bytes(
+    meminfo: Path = Path("/proc/meminfo"), cgroup: Path = Path("/sys/fs/cgroup")
+) -> int | None:
+    """Memory this process can still use: the system's available memory, or less
+    under a cgroup limit. `None` when neither can be read (not Linux)."""
+    found: list[int] = []
+    try:
+        for line in Path(meminfo).read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                found.append(int(line.split()[1]) * 1024)
+    except (OSError, ValueError, IndexError):
+        pass
+    try:
+        limit = (Path(cgroup) / "memory.max").read_text().strip()
+        if limit != "max":
+            used = int((Path(cgroup) / "memory.current").read_text())
+            stat = dict(
+                line.split() for line in (Path(cgroup) / "memory.stat").read_text().splitlines()
+            )
+            # File cache that can be dropped is not really in use.
+            found.append(int(limit) - used + int(stat.get("inactive_file", 0)))
+    except (OSError, ValueError):
+        pass
+    return max(0, min(found)) if found else None
+
+
+def default_parse_workers() -> int:
+    """Up to 4 parse workers by processor count, fewer when memory is short: four
+    workers on long PDFs were killed for lack of memory under a 10 GiB limit."""
+    by_cpu = max(1, min(4, (os.cpu_count() or 4) // 4))
+    free = available_memory_bytes()
+    if free is None:
+        return by_cpu
+    return max(1, min(by_cpu, (free - PARSE_RESERVE_BYTES) // PARSE_WORKER_BYTES))
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="DOCKET_")
+
+    data_dir: Path = Path.home() / ".local" / "share" / "docket"
+    # Explicit local opt-in. No capture, export, logging or training happens automatically.
+    feedback_enabled: bool = False
+
+    gen_model: str = "qwen3:14b"
+    embed_model: str = "qwen3-embedding:0.6b"
+    # Vision-language model used to describe page images for the visual
+    # retrieval index (checkpoint 2) -- pulled locally and confirmed via
+    # `ollama list`. Only ever called when `visual_index_enabled` is True.
+    vision_model: str = "qwen2.5vl:7b"
+
+    # Off by default: this checkpoint builds the page-image capture +
+    # description + embedding infrastructure, but its retrieval value is
+    # unmeasured. Nothing should call the VLM or write to the pages LanceDB
+    # table until this is explicitly turned on (checkpoint 3 or a later
+    # explicit decision).
+    visual_index_enabled: bool = False
+
+    # Page PNGs are ~300 KB/page (34x the raw PDF bytes in the scale
+    # measurements) and are only consumed by the visual index and formula
+    # transcription. They are generated and stored only when one of those is
+    # on, or when this is set explicitly (DOCKET_STORE_PAGE_IMAGES=true).
+    store_page_images: bool = False
+
+    # Reference mode (DOCKET_REFERENCE_MODE=true): do not copy every original
+    # into the evidence store. Record path, content hash, size and mtime and keep
+    # the extracted text/chunks. A moved, deleted or edited file keeps its indexed
+    # text but is reported as unavailable/changed, never shown as the indexed
+    # version. Off = every original is copied (the default, unchanged behaviour).
+    reference_mode: bool = False
+
+    # Parse worker pool (heavy Docling parser only). 1 = sequential, in-process.
+    # DOCKET_PARSE_WORKERS / DOCKET_PARSE_TIMEOUT_S / DOCKET_MAX_FILE_BYTES /
+    # DOCKET_PARSE_MAX_PAGES (0 = no page cap).
+    parse_workers: int = Field(default_factory=default_parse_workers)
+    parse_timeout_s: float = 600.0
+    max_file_bytes: int = 512 * 1024 * 1024
+    parse_max_pages: int = 0
+    # Experimental: convert PDFs that already have a text layer with Docling's
+    # OCR disabled (DOCKET_PDF_SKIP_OCR_WITH_TEXT_LAYER=true). Off by default.
+    pdf_skip_ocr_with_text_layer: bool = False
+    # Repair PDF tables the parser returns with misordered cells or without their
+    # headings on later pages (env DOCKET_PDF_TABLE_REPAIR=0 disables). Applies
+    # when a PDF is read; documents already indexed are never re-read for it.
+    pdf_table_repair: bool = True
+    # Experimental structured evidence (env DOCKET_STRUCTURED_EVIDENCE=true):
+    # also keep the section, clause and table structure of files read from now
+    # on, as separate files in the evidence store. Off by default; chunks,
+    # citations and the database are the same either way.
+    structured_evidence: bool = True
+    # Copy the PDF table rows a question names to the end of the context, say so
+    # when such a row was read badly, and check the answer's numbers against it
+    # (env DOCKET_TABLE_ROW_GROUNDING=0 disables). Query time only: stored
+    # documents are not changed.
+    table_row_grounding: bool = True
+    # Experimental, off: a bare calendar year in a question names a table row only when the question also refers
+    # to a table. Off, any year found in a PDF table cell names that row (so a prose question that merely dates
+    # its fact can be answered with "could not give a reliable answer from this table").
+    table_row_years_need_table: bool = True
+    # Experimental, off (env DOCKET_PDF_TABLE_CAPTION_CONTEXT=true): the printed caption of the only table in a
+    # section ("TABLE I-A. Selected Indicators ...") is stored as the unit's index context, so the words of the
+    # caption match and embed with the table's rows. Chunk text, citations and table cells are unchanged. Applies
+    # when a PDF is read; documents already indexed are never re-read for it. At question time the same flag also
+    # brings in the table-row chunks of the unit whose caption-only chunk was retrieved, when the question names that
+    # table (at most 3 per caption, same version, ids unchanged).
+    pdf_table_caption_context: bool = True
+    # A retrieved statement/table heading-only chunk brings in the next table body chunk(s) of its unit (<=2 per heading, <=4 total).
+    table_heading_body_expansion: bool = False
+    # Reuse the parsed units/chunks/vectors of an identical READY file
+    # instead of parsing it again (DOCKET_REUSE_DUPLICATE_CONTENT=false disables).
+    reuse_duplicate_content: bool = True
+
+    # Tiered indexing queue (docket.services.ingestion.queue). Files modified
+    # within `tier_recent_days` are claimed before older ones (after
+    # user-touched folders); a failing file is retried with exponential backoff
+    # from `tier_backoff_s` and dead-lettered after `tier_max_attempts`.
+    tier_recent_days: float = 14.0
+    tier_max_attempts: int = 3
+    tier_backoff_s: float = 30.0
+
+    # Discovery ignore rules (hidden folders, virtualenvs, site-packages,
+    # node_modules, Office lock files, `.docketignore`). Escape hatch:
+    # DOCKET_INGEST_IGNORE_ENABLED=false walks everything, as before.
+    ingest_ignore_enabled: bool = True
+    # Legacy Office files (.doc/.xls/.ppt/.rtf) are converted with headless
+    # LibreOffice (DOCKET_LEGACY_OFFICE_ENABLED=false turns it off,
+    # DOCKET_SOFFICE_PATH overrides auto-detection). Without LibreOffice the
+    # files are reported as skipped, never failed.
+    legacy_office_enabled: bool = True
+    soffice_path: str | None = None
+    legacy_convert_timeout_s: float = 120.0
+    # Snapshot size is a hard limit; count overflow is explicit partial intake.
+    mail_max_bytes: int = 64 * 1024 * 1024
+    mail_max_messages: int = 1000
+
+    # Off by default, same posture as `visual_index_enabled`: this checkpoint
+    # builds the formula-region crop + VLM transcription + storage
+    # infrastructure (`docket.infra.parsing.formula_crop`,
+    # `FormulaTranscriber.transcribe`), but produces only
+    # unverified transcriptions (`EvidenceVersion.formula_transcriptions_json`)
+    # -- never promoted into searchable/citable evidence. Nothing should call
+    # the VLM for formula regions until this is explicitly turned on, and
+    # turning it on is never itself sufficient to make transcriptions
+    # citable (see docs/architecture/accuracy-evaluation.md's "Formula evidence and
+    # experiments" section -- that requires a separate, later, manually
+    # verified decision).
+    formula_transcription_enabled: bool = False
+
+    # Ollama's default context window is 4096 tokens when a model file sets
+    # none (confirmed via `ollama ps` on qwen3:14b) -- an 8-chunk retrieval
+    # prompt is commonly ~2.6-3.2k tokens on its own, before any conversation
+    # history or thinking-mode output, so the default risks silent
+    # truncation. num_predict is set generously so thinking mode can't
+    # exhaust the answer budget before producing a final answer.
+    num_ctx: int = 8192
+    num_predict: int = 4096
+
+    # Sampling on the answering path (`QueryService` fast path and citation
+    # repair), set explicitly so it does not depend on a model's Modelfile.
+    # Both defaults were chosen by measurement on the public gold set (qwen3:14b):
+    # - Thinking stays ON. Turning it off made a correct, retrieved answer
+    #   (RETRY_WAIT transitions) fail 3/3 and a gate-name answer terse and
+    #   imprecise, at 0.3-3 s per answer against 8-18 s with thinking. Set
+    #   `DOCKET_ANSWER_THINK=false` to trade that accuracy for latency.
+    # - Temperature is 0.6, Qwen3's recommended value for thinking mode.
+    #   Greedy decoding (0) is discouraged for it and measured worse here
+    #   (strict 29/33 vs 31/33, 2 judged failures vs 0).
+    # Thinking tokens count against `num_predict`, so keep it generous. Passed
+    # per call; other `generate` callers are unaffected.
+    answer_temperature: float = 0.6
+    answer_think: bool = True
+    # EXPERIMENTAL QUALIFICATION POLICY, DEFAULT OFF (env DOCKET_ADAPTIVE_THINKING_ENABLED=true). Fast-path answers
+    # to questions that meet the frozen eligibility rules (`docket.services.query.adaptive`) are generated with
+    # thinking off; every other question keeps `answer_think`. Also appends one no-quoting sentence to the system
+    # prompt and warns (never rewrites) about quoted text absent from the cited passages. Off = unchanged.
+    adaptive_thinking_enabled: bool = True
+    # Follow-up query rewrite (Upgrade doc 05 section 5): with history on the
+    # fast path, one local-model call turns the latest question into a
+    # standalone search query; retrieval then fuses the original and the
+    # rewrite. `rewrite_model=None` means the generation model. With thinking
+    # on, thinking tokens count against `rewrite_num_predict`.
+    # Defaults chosen by measurement (qwen3:14b, follow-up questions + probes):
+    # thinking off at temperature 0 gave the same rewrites and the same
+    # top-8 recall as temperature 0.6 (0.1-0.6 s per call, longer on a cold
+    # model); thinking on cost 3-20 s, returned an EMPTY response at
+    # num_predict=128 (thinking tokens consume it), and recalled no more.
+    rewrite_enabled: bool = True
+    rewrite_model: str | None = None
+    rewrite_temperature: float = 0.0
+    rewrite_think: bool = False
+    rewrite_num_predict: int = 128
+    # Query signals (Upgrade doc 05 section 6), each ablatable. Scope: a question
+    # that EXPLICITLY names exactly one indexed file searches inside that file
+    # only. Ambiguity: a question with no stated period whose evidence spans
+    # same-sheet workbooks of different fiscal years is answered per fiscal year
+    # and ends by asking which one was meant. Off = previous behaviour exactly.
+    query_scope_enabled: bool = True
+    query_ambiguity_enabled: bool = True
+    # Tokens kept free for the answer when fitting the prompt into `num_ctx`
+    # (`QueryService` drops lowest-ranked chunks past `num_ctx - reserve`).
+    answer_token_reserve: int = 1024
+
+    # Texts per embedding request (`docket.infra.inference.gateway.embed_texts`).
+    embed_batch_size: int = 32
+
+    chunk_size_words: int = 200
+    chunk_overlap_words: int = 40
+
+    # Upper bound on tokens per chunk, enforced by every chunker
+    # (`docket.infra.parsing.tokens`). Sized for `embed_model`'s context.
+    chunk_max_tokens: int = 512
+    # Sheet/period context (fiscal-year labels, units from Notes sheets/title
+    # rows, month names) stored in each spreadsheet row's `locator_json["context"]`
+    # and rendered into the INDEXED text only (doc 05 step 3). Read at chunking
+    # time: already-ingested workbooks keep their old locators until their rows
+    # are re-chunked (an unchanged file hash makes ingestion skip them), and only
+    # then does `docket reindex` pick the context up. Set false to ablate.
+    xlsx_period_context_enabled: bool = True
+    # Hugging Face tokenizer used to count those tokens; keep it matched to
+    # `embed_model` (Ollama `qwen3-embedding:0.6b` is Qwen/Qwen3-Embedding-0.6B).
+    # "heuristic" skips the download and uses a character-count estimate.
+    embed_tokenizer: str = "Qwen/Qwen3-Embedding-0.6B"
+
+    # Single source of truth for the fused-retrieval result count. Read as
+    # each call site's own `top_k` parameter default (`retrieval.hybrid.
+    # hybrid_search`, `query.service.QueryService`, `agent.graph.
+    # build_investigation_agent`, `agent.tools.make_search_knowledge_tool`,
+    # `eval.runner.EvalRunner`/`run_eval`) so a future tuning change can't
+    # silently apply to only some of them.
+    default_top_k: int = 12
+
+    # Per-leg candidate pool for hybrid retrieval (env DOCKET_RETRIEVAL_POOL_K).
+    # `None`: each leg requests `top_k`. Default 30 (send 12). When set, each
+    # leg requests this many and the fused list is still cut to `top_k`
+    # (experiment E4: pool 30 / send 12 raises all-spans recall).
+    retrieval_pool_k: int | None = 30
+
+    # Qwen3-Embedding recommended query format, applied to QUERY embeddings
+    # only (documents unchanged, no reindex). Env DOCKET_EMBED_QUERY_INSTRUCT.
+    embed_query_instruct: bool = False
+
+    # Identifier follow-up retrieval (env DOCKET_ID_FOLLOWUP=0 disables): ids
+    # (BL-102, Clause 4.2, Section 3) named in the question or referenced by top
+    # chunks, without their own retrieved chunk, get one exact lexical lookup;
+    # up to `id_followup_per_id` extra chunks each, `id_followup_max` in total.
+    id_followup: bool = True
+    id_followup_per_id: int = 2
+    id_followup_max: int = 6
+
+    # Document layer (Step 2). All default off. `documents_build` fills the
+    # `documents`/`document_fields` tables during ingestion (also implied by any
+    # query flag below). `doc_routing` ("on") restricts chunk search to the
+    # top documents when the question names one confidently; `field_lookup`
+    # ("on") answers named-contract field questions deterministically from
+    # extracted fields; `family_latest` ("on") prefers the latest version of a
+    # document family and notes the earlier one. Env: DOCKET_DOC_ROUTING etc.
+    documents_build: bool = False
+    doc_routing: str = "off"
+    doc_routing_top_n: int = 8
+    field_lookup: str = "off"
+    family_latest: str = "off"
+    # KAG-lite (env DOCKET_KAG_SCOPING=on): entity graph built at ingest; when a
+    # question names exactly one (or <= 3) documents, clause-focused search runs
+    # inside them and is RRF-fused with the global pool (never exclusive).
+    kag_scoping: str = "off"
+    # EXPERIMENTAL, DEFAULT OFF. M-B1 (env DOCKET_DOC_IDENTITY_ROUTING=on): soft document-identity routing
+    # (file name / title / date / party signals over the document layer). Additive scoped
+    # retrieval leg fused with the global pool; never exclusive; explicit file scope always
+    # wins. Independent of `doc_routing` and `kag_scoping` (KAG-lite stays off unless set separately);
+    # no clause retrieval. (M-B2: a question that names an unavailable file next to an available one is now
+    # refused with SOURCE_UNAVAILABLE for ANY flag value, see services/query/service.py `_named_source_gap`.)
+    # Not for production use until independently validated (see evals/suites/experiments/mb1b_report.md).
+    # "first" (EXPERIMENTAL) is identity-first retrieval, separate from "on": when the question names documents the
+    # caller may search (title plus party), search only inside them with the names removed from the search query and
+    # send each one's party passage; refuse a named document that is absent or ambiguous; for library-wide questions
+    # that ask who the parties are, add retrieved documents' party passages. Needs no document layer or re-chunking.
+    # See services/documents/identity_first.py.
+    doc_identity_routing: str = "off"
+
+    # Re-bracket citation labels the model copied without brackets (env
+    # DOCKET_BARE_CITATION_REPAIR=0 disables). Exact-label only; see
+    # citations.repair_bare_citations.
+    bare_citation_repair: bool = True
+    # Citations are compiled by the application (unknown tags removed, unattributed sentences matched to the
+    # supplied evidence) instead of asking the model for the whole answer again.
+    deterministic_citations: bool = True
+
+    # Deterministic compute stage in the fast path (Upgrade doc 05 section 8
+    # candidate move; env DOCKET_COMPUTE_STAGE_ENABLED). When on and the
+    # question looks arithmetic/aggregate over retrieved spreadsheet chunks, one
+    # short JSON-planning model call names cells and an allow-listed operation,
+    # the existing `calculate` tool executes it, and the answering call gets the
+    # result as a pinned note. Any failure falls back to the normal path. Off
+    # (default) = behaviour is unchanged. The planner never supplies numbers.
+    compute_stage_enabled: bool = False
+    compute_model: str | None = None  # None = the generation model
+    compute_num_predict: int = 384
+    compute_max_steps: int = 4
+
+    # Experimental deterministic table operations (env
+    # DOCKET_TABLE_QUERY_ENABLED=true): for a question about a table with
+    # structured evidence (see `structured_evidence`), a model proposes one
+    # typed operation, code checks and runs it, and the answer is built from the
+    # result. Off (default) = the question path is unchanged.
+    table_query_enabled: bool = True
+    table_query_model: str | None = None  # None = the generation model
+    table_query_num_predict: int = 384
+    table_query_max_tables: int = 6
+    # EXPERIMENTAL, DEFAULT OFF (env DOCKET_TABLE_PERIOD_BINDING=true): month and fiscal-year binding and the
+    # actual/budget guard of the table checks (`services/tables/periods.py`).
+    table_period_binding: bool = False
+
+    # EXPERIMENTAL, DEFAULT OFF (env DOCKET_CANDIDATE_ENGINE_ENABLED=true; DIR-01). On the flagged table path the
+    # operation is not generated by a model: feasible typed programs are built from the authorized table records and the
+    # best one is chosen by a deterministic semantic-compatibility ranking, then run by the same table engine. No model
+    # call; an unresolved or ambiguous request is stated as a limitation, never answered from another entity.
+    candidate_engine_enabled: bool = False
+    candidate_engine_limit: int = 32
+    # Ablation preset of the candidate engine (A0 = DIR-01 as first built, A1 representation, A2 + construction/operation
+    # fixes and the engine's opt-in integrity tolerance, A2P/A3 see `candidates.py`). Only read when the engine is enabled.
+    candidate_engine_variant: str = "A0"
+
+    # Experimental claim-level verification, SHADOW MODE ONLY (env
+    # DOCKET_CLAIM_VERIFICATION_SHADOW=true): after the final answer exists, its
+    # claims are checked against the passages it cited and the verdicts are
+    # recorded on `QueryResult.claim_verification`. The answer, its citations and
+    # its abstention are never changed. The checks are deterministic (about a
+    # millisecond); the optional semantic check (DOCKET_CLAIM_VERIFICATION_SEMANTIC)
+    # asks the local model one question per claim and adds seconds to `ask`.
+    # Both off (default) = the question path is unchanged.
+    claim_verification_shadow: bool = False
+    claim_verification_semantic: bool = False
+    claim_verification_model: str | None = None  # None = the generation model
+    claim_verification_budget_s: float = 30.0
+
+    # EXPERIMENTAL, DEFAULT OFF (env DOCKET_UNIFIED_ENGINE_ENABLED=true). E5 unified answering engine: per question,
+    # deterministic heuristics (no model call) pick one existing route (ordinary retrieval, identity-first, structured
+    # clause evidence, deterministic table operations, or multi-document comparison), required evidence is checked
+    # with at most one targeted retrieval retry, and the decision is recorded in `QueryResult.unified`. It does not
+    # change `claim_verification_shadow` or `claim_verification_semantic`, and does not widen scope. Off = unchanged.
+    unified_engine_enabled: bool = True
+
+    # EXPERIMENTAL, DEFAULT OFF (env DOCKET_EXPLICIT_SOURCE_RESOLUTION=true). A question that explicitly names its
+    # source is held to it: (1) a document named by the words of its file name ("the NCCoE consortium CRADA template")
+    # resolves through E1 when the capitalised-name resolver finds nothing (unique full match only; a tie is
+    # ambiguous, never picked); (2) a table named by its printed identifier ("Table I-A") is resolved within the
+    # allowed scope to the evidence unit whose caption or heading carries it, and that unit's caption, table-row and
+    # footnote chunks are searched even when the caption is not in the global top-k. Identical identifiers in different
+    # documents are ambiguous and add nothing. An unresolved name is never treated as proof that nothing exists.
+    explicit_source_resolution: bool = True
+
+    # EXPERIMENTAL, DEFAULT OFF (env DOCKET_SPREADSHEET_RECOVERY_ENABLED=true; table routing only has an effect
+    # together with `unified_engine_enabled` and `table_query_enabled`). Spreadsheet recovery: (1) a question that names
+    # tabular data by kind or by file-name words ("the population CSV", "the earthquake catalogue") goes to the table
+    # path, with the tables of the files whose name words it uses offered even when retrieval found none of their
+    # rows; (2) min/max answers also name the row by its description column (a place, a name) when the table has
+    # exactly one; (3) a superlative that names a measure ("deepest", "longest") counts as a highest/lowest request in
+    # the plan check. Nothing else changes: every table refusal stays. Off = unchanged.
+    spreadsheet_recovery_enabled: bool = True
+    # H1 (doc 46); experimental, all off: section rows without a merge, read from layout evidence (bold, indent, a subtotal row)
+    spreadsheet_section_evidence: bool = False
+    # unit statements with their source text and location on every operand, lookups included; conflicts stay explicit
+    table_unit_provenance: bool = False
+    # the planner is shown a repeated row label with the number of times and the source rows it occurs on
+    planner_repeated_labels: bool = False
+    # a one-word, unique block-heading overlap may ground a "Block / Label" filter value (default: three words)
+    heading_single_word_grounding: bool = False
+    # H2-A: the planner's JSON schema is compiled from the execution models (one branch per operation). Off by default.
+    planner_typed_schema: bool = False
+    # H2-A: two source-supported grounding rules in the plan check (shared type words; an average measure the question names).
+    planner_source_grounding: bool = False
+    # H2-A: read a snake_case unit suffix ("_pct", "_g") when the same table states its other units that way.
+    table_unit_suffixes: bool = False
+    # DQC-2: when the one plan the planner proposed is refused only because a filter value the question does not name was
+    # taken from the table, or because the same plan is valid on several authorized documents, report each supported reading
+    # (or each document's own figure) separately instead of refusing; also completes shortened filter values, accepts a
+    # unique source completion of a named value, and refuses to call a heading row's blank figure "empty".
+    table_alternatives: bool = False
+    # DQC-2: read headings the file's own cells state when a title line (CSV), a metadata line, suffixed years ("2026F") or a
+    # column-number row (workbooks) sits above them. Applies at ingestion: files already ingested need re-ingestion.
+    heading_recovery: bool = False
+    # Text crossed out on a PDF page (a hairline through its middle, or a StrikeOut annotation) keeps its characters and
+    # gains "[crossed out on the page]" after it, so a struck figure is not read as current. Applies at ingestion.
+    pdf_format_marks: bool = False
+    # DQC-2: when the passages come from more than one document, the answer prompt asks that differing values be reported
+    # per document instead of choosing one (the text path's counterpart of `table_alternatives`).
+    answer_source_conflict_note: bool = False
+    # Recovery of the integrated table path (default off). Deterministic repairs of correct plans the checks refused for
+    # a wrong reason (a day of the month printed in the table's own caption, a year heading with a status letter such as
+    # "2026F", a code such as "GS-13" for a stored "13"), a line bound to its section by the source's own indentation, a
+    # difference expressed as a percentage of one named operand, and wider candidate tables (every table of the files the
+    # question names by distinctive words, at least one per retrieved document).
+    table_recovery: bool = False
+    # Recovery: the planner may propose several single-table parts (two or three figures from different tables or
+    # documents) combined by code with unit checks. Every part is validated and executed as an ordinary plan.
+    table_combine: bool = False
+    # The planner's table view names each column's role (row names / figures) so row names are not used as columns.
+    table_source_bound: bool = False
+
+    # EXPERIMENTAL, DEFAULT OFF (env DOCKET_COVERAGE_GUARD_ENABLED=true; only has an effect together with
+    # `unified_engine_enabled`). E6.2 required-evidence coverage guard: when a question asks for known facts (term,
+    # governing law, ...) of identifiable documents, each (document x fact) is checked against the retrieved passages
+    # deterministically (no model call); gaps get ONE scoped retrieval retry, and what stays unsupported is stated as a
+    # limitation to the model and in a code-built note. Questions it cannot decompose are left exactly as without it.
+    coverage_guard_enabled: bool = False
+
+    # 4, not 3: the minimum a well-behaved investigation needs is 3 agent
+    # turns (search_knowledge -> read_evidence -> cited final answer). 3
+    # left no headroom at all for `docket.services.agent.graph.build_agent`'s
+    # `force_tool_use` retry (added so the model can't skip straight to an
+    # uncited answer -- see that module's docstring for the real-eval bug
+    # this closes), which costs one extra turn whenever the model tries to
+    # answer before actually calling read_evidence. Confirmed against a real
+    # regression: `test_agent_mode_end_to_end_answers_with_real_tool_trace_
+    # citations` started failing at 3 (truncated mid-tool-call, empty
+    # answer) once that retry was added, and passes again at 4. Only
+    # matters when a retry actually happens -- the common case (tools called
+    # correctly from turn 1) is unaffected either way.
+    #
+    # Raised to 8 / 14 for the deterministic spreadsheet tools (doc 05 section
+    # 8): the chain search_knowledge -> read_evidence -> read_range (several
+    # ranges for a multi-workbook question) -> calculate (possibly several) ->
+    # cited answer needs 6+ model turns and ~8 tool calls on its own, and a
+    # `force_tool_use` retry (one extra turn) or one rejected tool call must
+    # still fit. Each iteration is an `agent` + `gateway` node pair, so 8
+    # iterations stay well inside the recursion_limit of 50 set in
+    # `QueryService._ask_agent`.
+    max_agent_iterations: int = 8
+    max_agent_tool_calls: int = 14
+
+    # Upgrade doc 03 section 6: how long a TOMBSTONED source's retention
+    # countdown runs before it's eligible to advance to HARD_DELETE_PENDING
+    # (`SourceManager.sweep_expired_retentions`). A single global default,
+    # not per-source/per-connector-type -- decided as simple to start with;
+    # can be split later once a real connector exists to justify the extra
+    # config surface.
+    tombstone_retention_days: int = 30
+
+    # Upgrade doc 03 section 8: how long a zero-referenced blob sits in
+    # `trash/` before `ContentAddressedStore.sweep_trash` permanently
+    # deletes it. Deliberately independent of, and shorter than,
+    # `tombstone_retention_days` -- this window is a last-resort safety
+    # margin against a buggy purge job, not a chance for a deleted source to
+    # reappear. Conflating the two would leave a blob double-counted against
+    # the storage budget (part 01 section 7) for up to 30 days for no real
+    # benefit.
+    blob_trash_grace_days: int = 7
+
+    @property
+    def page_images_needed(self) -> bool:
+        return bool(
+            self.store_page_images
+            or self.visual_index_enabled
+            or self.formula_transcription_enabled
+        )
+
+    @property
+    def documents_build_enabled(self) -> bool:
+        on = ("on", "1", "true", "yes")
+        return self.documents_build or any(
+            str(v).lower() in on for v in (self.doc_routing, self.field_lookup, self.family_latest, self.kag_scoping, self.doc_identity_routing)
+        )
+
+    @property
+    def sqlite_path(self) -> Path:
+        return self.data_dir / "docket.sqlite3"
+
+    @property
+    def lancedb_path(self) -> Path:
+        return self.data_dir / "lancedb"
+
+    @property
+    def index_manifest_path(self) -> Path:
+        # Next to (not inside) the LanceDB directory, so LanceDB never sees it.
+        return self.data_dir / "index_manifest.json"
+
+    @property
+    def evidence_store_path(self) -> Path:
+        return self.data_dir / "evidence_store"
+
+    def ensure_data_dirs(self) -> None:
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        self.lancedb_path.mkdir(parents=True, exist_ok=True)
+        for sub in ("objects", "manifests", "quarantine", "trash"):
+            (self.evidence_store_path / sub).mkdir(parents=True, exist_ok=True)
+
+
+settings = Settings()

@@ -1,0 +1,88 @@
+{
+ "sx-der-growth-q2-yoy": {
+  "id": "sx-der-growth-q2-yoy",
+  "question": "By what percentage did Marigold Chai revenue in Q2 of FY2025-26 grow compared with Q2 of FY2024-25?",
+  "history": [],
+  "must_contain": [
+   "re:13\\.5\\d*|13\\.6"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx",
+   "Revenue-FY2024-25.xlsx"
+  ],
+  "answer": "I don't know based on the available evidence.",
+  "abstained": true,
+  "table_query": null,
+  "calls": [
+   {
+    "kind": "text",
+    "prompt": "Context:\n[Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]\nSection: Board Memo: Q2 FY2025-26 Results > Outlook\n### Outlook The Q3 FY2025-26 revenue target is INR 28.0 million. Management expects on-time delivery, which averaged 93.4% in Q2, to recover to the 95% target by December. Capital spend in Q2 was concentrated on packaging machinery and two delivery vans.\n\n[Board-Memo-Q2-FY2025-26.docx #chk_254beea7]\nSection: Board Memo: Q2 FY2025-26 Results\n## Board Memo: Q2 FY2025-26 Results To: Board of Directors, Tarnwick Provisions Pvt Ltd From: Office of the CFO Date: 14 October 2025\n\n[Board-Memo-Q2-FY2025-26.docx #chk_f03e04ae]\nSection: Board Memo: Q2 FY2025-26 Results > Summary\n### Summary Revenue for Q2 FY2025-26 was INR 25.1 million, up 31.0% on Q2 of FY2024-25. August was the strongest month of the half-year. Operating costs for the quarter were INR 15.5 million, or 62.0% of revenue. Marigold Chai contributed 55.9% of quarterly revenue.\n\nQuestion: By what percentage did Marigold Chai revenue in Q2 of FY2025-26 grow compared with Q2 of FY2024-25?\n\nAnswer:",
+    "raw": "I don't know based on the available evidence."
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ },
+ "sx-fu-other-year": {
+  "id": "sx-fu-other-year",
+  "question": "And for the same month in 2025?",
+  "history": [
+   {
+    "question": "What was total revenue in August 2024?",
+    "answer": "Total revenue in August 2024 was INR 6,545,000."
+   }
+  ],
+  "must_contain": [
+   "8660"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx"
+  ],
+  "answer": "I don't know based on the available evidence.",
+  "abstained": true,
+  "table_query": null,
+  "calls": [
+   {
+    "kind": "rewrite",
+    "prompt": "Conversation so far:\nUser: What was total revenue in August 2024?\nAssistant: Total revenue in August 2024 was INR 6,545,000.\n\nLatest question: And for the same month in 2025?\n\nStandalone search query:",
+    "raw": "What was total revenue in August 2025?"
+   },
+   {
+    "kind": "text",
+    "prompt": "Conversation so far:\nUser: What was total revenue in August 2024?\nAssistant: Total revenue in August 2024 was INR 6,545,000.\n\nContext:\n[Revenue-FY2025-26.xlsx #chk_d1e626b7]\nLocation: Revenue-FY2025-26.xlsx > Monthly Revenue, range A2:E2\nSheet: Monthly Revenue | Row: 2\nMonth: Apr\nMarigold Chai: 4120\nSaffron Rusk: 2310\nTotal: 6430\n\n[Revenue-FY2025-26.xlsx #chk_f4c4d3d1]\nLocation: Revenue-FY2025-26.xlsx > Monthly Revenue, range A11:E11\nSheet: Monthly Revenue | Row: 11 [hidden row]\nMonth: Memo: one-off export order (not in totals)\nTotal: 1250\n\n[Revenue-FY2025-26-Budget.xlsx #chk_3d9fdf65]\nLocation: Revenue-FY2025-26-Budget.xlsx > Monthly Revenue, range A10:E10\nSheet: Monthly Revenue | Row: 10\nMonth: TOTAL (Apr-Sep)\nMarigold Chai: 27050\nSaffron Rusk: 15050\nJuniper Masala: 3650\nTotal: 45750\n\n[Revenue-FY2025-26.xlsx #chk_65a335eb]\nLocation: Revenue-FY2025-26.xlsx > Monthly Revenue, range A5:E5\nSheet: Monthly Revenue | Row: 5\nMonth: Q1 subtotal\nMarigold Chai: 13110\nSaffron Rusk: 7355\nJuniper Masala: 780\nTotal: 21245\n\n[Revenue-FY2025-26.xlsx #chk_1d175984]\nLocation: Revenue-FY2025-26.xlsx > Monthly Revenue, range A10:E10\nSheet: Monthly Revenue | Row: 10\nMonth: TOTAL (Apr-Sep)\nMarigold Chai: 27128\nSaffron Rusk: 15247\nJuniper Masala: 3936\nTotal: 46311\n\n[Revenue-FY2024-25.xlsx #chk_bfd0fdcb]\nLocation: Revenue-FY2024-25.xlsx > Monthly Revenue, range A9:E9\nSheet: Monthly Revenue | Row: 9\nMonth: Q2 subtotal\nMarigold Chai (INR): 12345000\nSaffron Rusk (INR): 6795000\nTotal (INR): 19140000\n\n[Revenue-FY2025-26-Budget.xlsx #chk_ecd80e4d]\nLocation: Revenue-FY2025-26-Budget.xlsx > Monthly Revenue, range A9:E9\nSheet: Monthly Revenue | Row: 9\nMonth: Q2 subtotal\nMarigold Chai: 14350\nSaffron Rusk: 7950\nJuniper Masala: 2950\nTotal: 25250\n\n[Revenue-FY2025-26-Budget.xlsx #chk_9c405117]\nLocation: Revenue-FY2025-26-Budget.xlsx > Monthly Revenue, range A2:E2\nSheet: Monthly Revenue | Row: 2\nMonth: Apr\nMarigold Chai: 4000\nSaffron Rusk: 2250\nJuniper Masala: 0\nTotal: 6250\n\n[Revenue-FY2024-25.xlsx #chk_c47e5598]\nLocation: Revenue-FY2024-25.xlsx > Monthly Revenue, range A5:E5\nSheet: Monthly Revenue | Row: 5\nMonth: Q1 subtotal\nMarigold Chai (INR): 11445000\nSaffron Rusk (INR): 6250000\nTotal (INR): 17695000\n\n[Revenue-FY2024-25.xlsx #chk_8815352e]\nLocation: Revenue-FY2024-25.xlsx > Monthly Revenue, range A2:E2\nSheet: Monthly Revenue | Row: 2\nMonth: Apr\nMarigold Chai (INR): 3650000\nSaffron Rusk (INR): 2010000\nTotal (INR): 5660000\n\n[Revenue-FY2025-26-Budget.xlsx #chk_9510979e]\nLocation: Revenue-FY2025-26-Budget.xlsx > Monthly Revenue, range A5:E5\nSheet: Monthly Revenue | Row: 5\nMonth: Q1 subtotal\nMarigold Chai: 12700\nSaffron Rusk: 7100\nJuniper Masala: 700\nTotal: 20500\n\n[Revenue-FY2025-26.xlsx #chk_ea21c85f]\nLocation: Revenue-FY2025-26.xlsx > Monthly Revenue, range A9:E9\nSheet: Monthly Revenue | Row: 9\nMonth: Q2 subtotal\nMarigold Chai: 14018\nSaffron Rusk: 7892\nJuniper Masala: 3156\nTotal: 25066\n\nQuestion: And for the same month in 2025?\n\nAnswer:",
+    "raw": "I don't know based on the available evidence."
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ },
+ "sx-fu-actual-vs-budget": {
+  "id": "sx-fu-actual-vs-budget",
+  "question": "How did the actual compare?",
+  "history": [
+   {
+    "question": "What was the budgeted total revenue for July?",
+    "answer": "The budgeted total revenue for July 2025 was INR 8,100 thousand."
+   }
+  ],
+  "must_contain": [
+   "8280"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx",
+   "Revenue-FY2025-26-Budget.xlsx"
+  ],
+  "answer": "I don't know based on the available evidence.",
+  "abstained": true,
+  "table_query": null,
+  "calls": [
+   {
+    "kind": "rewrite",
+    "prompt": "Conversation so far:\nUser: What was the budgeted total revenue for July?\nAssistant: The budgeted total revenue for July 2025 was INR 8,100 thousand.\n\nLatest question: How did the actual compare?\n\nStandalone search query:",
+    "raw": "How did the actual total revenue compare to the budgeted total revenue for July 2025?"
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ }
+}

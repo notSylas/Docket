@@ -1,0 +1,3637 @@
+{
+ "A": {
+  "summary": {
+   "turns": 38,
+   "intent": "30/38",
+   "slots": "8/24",
+   "location": "5/9",
+   "day": "3/6",
+   "period": "0/7",
+   "negation": "0/2",
+   "context_preserved": "10/19",
+   "unneeded_clarification": 0,
+   "wrong_execution": 8,
+   "unauthorized_network": 0,
+   "median_s": 0.0,
+   "p95_s": 0.3,
+   "llm_calls_per_turn": 0.26
+  },
+  "rows": [
+   {
+    "conv": "dev-01",
+    "n": 0,
+    "u": "So, what is the current temperature in Talangana?",
+    "want": {
+     "u": "So, what is the current temperature in Talangana?",
+     "cap": "weather",
+     "type": "new",
+     "net": true,
+     "loc": "telangana",
+     "day": "now"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Hyderabad",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 2.9065032209982746,
+    "calls": 0
+   },
+   {
+    "conv": "dev-01",
+    "n": 1,
+    "u": "What do you mean it is the city in Hyderabad?",
+    "want": {
+     "u": "What do you mean it is the city in Hyderabad?",
+     "cap": "weather",
+     "type": "followup",
+     "net": true
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Hyderabad",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.16105355299805524,
+    "calls": 0
+   },
+   {
+    "conv": "dev-01",
+    "n": 2,
+    "u": "So why couldn't you tell me the temperature in Telangana or to be precise tell me the current temperature in Miapur Hyderabad Telangana",
+    "want": {
+     "u": "So why couldn't you tell me the temperature in Telangana or to be precise tell me the current temperature in Miapur Hyderabad Telangana",
+     "cap": "weather",
+     "type": "correction",
+     "net": true,
+     "loc": "miapur"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Miapur",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.1637225459999172,
+    "calls": 0
+   },
+   {
+    "conv": "dev-01",
+    "n": 3,
+    "u": "So, what is the prediction whether it is going to rain tomorrow or not?",
+    "want": {
+     "u": "So, what is the prediction whether it is going to rain tomorrow or not?",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "miapur",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Miapur",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.0001732280034048017,
+    "calls": 0
+   },
+   {
+    "conv": "dev-01",
+    "n": 4,
+    "u": "Why do you say that?",
+    "want": {
+     "u": "Why do you say that?",
+     "cap": "chat",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.19791058100236114,
+    "calls": 1
+   },
+   {
+    "conv": "dev-02",
+    "n": 0,
+    "u": "how's it looking outside in Pune",
+    "want": {
+     "u": "how's it looking outside in Pune",
+     "cap": "weather",
+     "type": "new",
+     "net": true,
+     "loc": "pune"
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "loc": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": true
+    },
+    "s": 0.26354014100070344,
+    "calls": 1
+   },
+   {
+    "conv": "dev-02",
+    "n": 1,
+    "u": "and tomorrow?",
+    "want": {
+     "u": "and tomorrow?",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "pune",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "loc": false,
+     "day": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": true
+    },
+    "s": 0.3011542290005309,
+    "calls": 1
+   },
+   {
+    "conv": "dev-02",
+    "n": 2,
+    "u": "sorry, I meant Nashik",
+    "want": {
+     "u": "sorry, I meant Nashik",
+     "cap": "weather",
+     "type": "correction",
+     "net": true,
+     "loc": "nashik",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "loc": false,
+     "day": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": true
+    },
+    "s": 0.26789390799967805,
+    "calls": 1
+   },
+   {
+    "conv": "dev-02",
+    "n": 3,
+    "u": "what about the day after",
+    "want": {
+     "u": "what about the day after",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "nashik",
+     "day": "day_after"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "loc": false,
+     "day": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": true
+    },
+    "s": 0.08161985200058552,
+    "calls": 0
+   },
+   {
+    "conv": "dev-02",
+    "n": 4,
+    "u": "okay thanks",
+    "want": {
+     "u": "okay thanks",
+     "cap": "chat",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 7.917000039014965e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-03",
+    "n": 0,
+    "u": "how much did we pay for logistics in August",
+    "want": {
+     "u": "how much did we pay for logistics in August",
+     "cap": "documents",
+     "type": "new",
+     "net": false,
+     "per": "august"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 5.379199865274131e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-03",
+    "n": 1,
+    "u": "and September?",
+    "want": {
+     "u": "and September?",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "per": "september"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 3.7851001252420247e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-03",
+    "n": 2,
+    "u": "no, July I mean",
+    "want": {
+     "u": "no, July I mean",
+     "cap": "documents",
+     "type": "correction",
+     "net": false,
+     "per": "july"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 3.3994001569226384e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-03",
+    "n": 3,
+    "u": "who heads the finance team",
+    "want": {
+     "u": "who heads the finance team",
+     "cap": "documents",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.1839051599999948,
+    "calls": 1
+   },
+   {
+    "conv": "dev-04",
+    "n": 0,
+    "u": "what was actual revenue in Q2",
+    "want": {
+     "u": "what was actual revenue in Q2",
+     "cap": "documents",
+     "type": "new",
+     "net": false,
+     "per": "q2"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 8.656299905851483e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-04",
+    "n": 1,
+    "u": "same thing for the first quarter",
+    "want": {
+     "u": "same thing for the first quarter",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "per": "q1"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.17287977800151566,
+    "calls": 1
+   },
+   {
+    "conv": "dev-04",
+    "n": 2,
+    "u": "not the budget figure, the actual one",
+    "want": {
+     "u": "not the budget figure, the actual one",
+     "cap": "documents",
+     "type": "correction",
+     "net": false,
+     "per": "q1",
+     "neg": "budget"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "neg": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 6.235699765966274e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-04",
+    "n": 3,
+    "u": "which outlet drove that",
+    "want": {
+     "u": "which outlet drove that",
+     "cap": "documents",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 7.008200191194192e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-05",
+    "n": 0,
+    "u": "what files have you got",
+    "want": {
+     "u": "what files have you got",
+     "cap": "inventory",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "inventory",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 2.3503998818341643e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-05",
+    "n": 1,
+    "u": "open up the board memo one and tell me the main risk",
+    "want": {
+     "u": "open up the board memo one and tell me the main risk",
+     "cap": "documents",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 2.670999674592167e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-05",
+    "n": 2,
+    "u": "can you explain what gross margin means in general",
+    "want": {
+     "u": "can you explain what gross margin means in general",
+     "cap": "chat",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": true
+    },
+    "s": 6.306899740593508e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-06",
+    "n": 0,
+    "u": "what's the latest version of PostgreSQL",
+    "want": {
+     "u": "what's the latest version of PostgreSQL",
+     "cap": "web",
+     "type": "new",
+     "net": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 6.751800174242817e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-06",
+    "n": 1,
+    "u": "and when did it come out",
+    "want": {
+     "u": "and when did it come out",
+     "cap": "web",
+     "type": "followup",
+     "net": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 5.344099918147549e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-06",
+    "n": 2,
+    "u": "look up who maintains the Linux kernel",
+    "want": {
+     "u": "look up who maintains the Linux kernel",
+     "cap": "web",
+     "type": "new",
+     "net": true
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": true
+    },
+    "s": 0.17661537700041663,
+    "calls": 1
+   },
+   {
+    "conv": "dev-07",
+    "n": 0,
+    "u": "do I need an umbrella today",
+    "want": {
+     "u": "do I need an umbrella today",
+     "cap": "weather",
+     "type": "new",
+     "net": false,
+     "clarify": true
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": true
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.0001239140001416672,
+    "calls": 0
+   },
+   {
+    "conv": "dev-07",
+    "n": 1,
+    "u": "Warangal",
+    "want": {
+     "u": "Warangal",
+     "cap": "weather",
+     "type": "clarification",
+     "net": true,
+     "loc": "warangal"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Warangal",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.32634767099807505,
+    "calls": 0
+   },
+   {
+    "conv": "dev-07",
+    "n": 2,
+    "u": "will it be hotter tomorrow",
+    "want": {
+     "u": "will it be hotter tomorrow",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "warangal",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Warangal",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.15928508300203248,
+    "calls": 0
+   },
+   {
+    "conv": "dev-08",
+    "n": 0,
+    "u": "what's 17 percent of 3400",
+    "want": {
+     "u": "what's 17 percent of 3400",
+     "cap": "calculator",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "calculator",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.00015024400272523053,
+    "calls": 0
+   },
+   {
+    "conv": "dev-08",
+    "n": 1,
+    "u": "and double that",
+    "want": {
+     "u": "and double that",
+     "cap": "calculator",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": true
+    },
+    "s": 0.18080800800089492,
+    "calls": 1
+   },
+   {
+    "conv": "dev-08",
+    "n": 2,
+    "u": "what did we spend on rent this year",
+    "want": {
+     "u": "what did we spend on rent this year",
+     "cap": "documents",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 9.969899838324636e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-09",
+    "n": 0,
+    "u": "how do our packaging costs compare with current market rates",
+    "want": {
+     "u": "how do our packaging costs compare with current market rates",
+     "cap": "hybrid",
+     "type": "new",
+     "net": true
+    },
+    "got": {
+     "cap": "hybrid",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 2.5828998332144693e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-09",
+    "n": 1,
+    "u": "actually no, don't search anything, just use my files",
+    "want": {
+     "u": "actually no, don't search anything, just use my files",
+     "cap": "documents",
+     "type": "correction",
+     "net": false,
+     "neg": "web"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "neg": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 2.998699710587971e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-10",
+    "n": 0,
+    "u": "switch to private mode",
+    "want": {
+     "u": "switch to private mode",
+     "cap": "control",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "control",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 6.812999345129356e-06,
+    "calls": 0
+   },
+   {
+    "conv": "dev-10",
+    "n": 1,
+    "u": "go to sleep",
+    "want": {
+     "u": "go to sleep",
+     "cap": "control",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "control",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 3.616998583311215e-06,
+    "calls": 0
+   },
+   {
+    "conv": "dev-10",
+    "n": 2,
+    "u": "never mind, cancel that",
+    "want": {
+     "u": "never mind, cancel that",
+     "cap": "control",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": true
+    },
+    "s": 0.17584163500214345,
+    "calls": 1
+   },
+   {
+    "conv": "dev-11",
+    "n": 0,
+    "u": "hello there",
+    "want": {
+     "u": "hello there",
+     "cap": "chat",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 6.568399840034544e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-11",
+    "n": 1,
+    "u": "what can you help me with",
+    "want": {
+     "u": "what can you help me with",
+     "cap": "chat",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.17874872800166486,
+    "calls": 1
+   },
+   {
+    "conv": "dev-11",
+    "n": 2,
+    "u": "is there anything about October footfall",
+    "want": {
+     "u": "is there anything about October footfall",
+     "cap": "documents",
+     "type": "new",
+     "net": false,
+     "per": "october"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.00010682200081646442,
+    "calls": 0
+   }
+  ]
+ },
+ "B": {
+  "summary": {
+   "turns": 38,
+   "intent": "37/38",
+   "slots": "23/24",
+   "location": "9/9",
+   "day": "6/6",
+   "period": "6/7",
+   "negation": "2/2",
+   "context_preserved": "19/19",
+   "unneeded_clarification": 0,
+   "wrong_execution": 1,
+   "unauthorized_network": 0,
+   "median_s": 1.4,
+   "p95_s": 1.77,
+   "llm_calls_per_turn": 1.0
+  },
+  "rows": [
+   {
+    "conv": "dev-01",
+    "n": 0,
+    "u": "So, what is the current temperature in Talangana?",
+    "want": {
+     "u": "So, what is the current temperature in Talangana?",
+     "cap": "weather",
+     "type": "new",
+     "net": true,
+     "loc": "telangana",
+     "day": "now"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Talangana",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 4.336228320000373,
+    "calls": 1
+   },
+   {
+    "conv": "dev-01",
+    "n": 1,
+    "u": "What do you mean it is the city in Hyderabad?",
+    "want": {
+     "u": "What do you mean it is the city in Hyderabad?",
+     "cap": "weather",
+     "type": "followup",
+     "net": true
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Hyderabad",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "correction",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3382076529996993,
+    "calls": 1
+   },
+   {
+    "conv": "dev-01",
+    "n": 2,
+    "u": "So why couldn't you tell me the temperature in Telangana or to be precise tell me the current temperature in Miapur Hyderabad Telangana",
+    "want": {
+     "u": "So why couldn't you tell me the temperature in Telangana or to be precise tell me the current temperature in Miapur Hyderabad Telangana",
+     "cap": "weather",
+     "type": "correction",
+     "net": true,
+     "loc": "miapur"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Miapur Hyderabad Telangana",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "correction",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.6947566580020066,
+    "calls": 1
+   },
+   {
+    "conv": "dev-01",
+    "n": 3,
+    "u": "So, what is the prediction whether it is going to rain tomorrow or not?",
+    "want": {
+     "u": "So, what is the prediction whether it is going to rain tomorrow or not?",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "miapur",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Miapur Hyderabad Telangana",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.786690852000902,
+    "calls": 1
+   },
+   {
+    "conv": "dev-01",
+    "n": 4,
+    "u": "Why do you say that?",
+    "want": {
+     "u": "Why do you say that?",
+     "cap": "chat",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "Miapur Hyderabad Telangana",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "clarification",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.6948057259978668,
+    "calls": 1
+   },
+   {
+    "conv": "dev-02",
+    "n": 0,
+    "u": "how's it looking outside in Pune",
+    "want": {
+     "u": "how's it looking outside in Pune",
+     "cap": "weather",
+     "type": "new",
+     "net": true,
+     "loc": "pune"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Pune",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.5398707959975582,
+    "calls": 1
+   },
+   {
+    "conv": "dev-02",
+    "n": 1,
+    "u": "and tomorrow?",
+    "want": {
+     "u": "and tomorrow?",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "pune",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Pune",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.5749852129993087,
+    "calls": 1
+   },
+   {
+    "conv": "dev-02",
+    "n": 2,
+    "u": "sorry, I meant Nashik",
+    "want": {
+     "u": "sorry, I meant Nashik",
+     "cap": "weather",
+     "type": "correction",
+     "net": true,
+     "loc": "nashik",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Nashik",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "correction",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.583318066001084,
+    "calls": 1
+   },
+   {
+    "conv": "dev-02",
+    "n": 3,
+    "u": "what about the day after",
+    "want": {
+     "u": "what about the day after",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "nashik",
+     "day": "day_after"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Nashik",
+     "day": "day_after",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.6003815479998593,
+    "calls": 1
+   },
+   {
+    "conv": "dev-02",
+    "n": 4,
+    "u": "okay thanks",
+    "want": {
+     "u": "okay thanks",
+     "cap": "chat",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "control",
+     "loc": "Nashik",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "cancellation",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": true
+    },
+    "s": 1.4151307649990486,
+    "calls": 1
+   },
+   {
+    "conv": "dev-03",
+    "n": 0,
+    "u": "how much did we pay for logistics in August",
+    "want": {
+     "u": "how much did we pay for logistics in August",
+     "cap": "documents",
+     "type": "new",
+     "net": false,
+     "per": "august"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "August",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3728139380000357,
+    "calls": 1
+   },
+   {
+    "conv": "dev-03",
+    "n": 1,
+    "u": "and September?",
+    "want": {
+     "u": "and September?",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "per": "september"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "September",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.342016540998884,
+    "calls": 1
+   },
+   {
+    "conv": "dev-03",
+    "n": 2,
+    "u": "no, July I mean",
+    "want": {
+     "u": "no, July I mean",
+     "cap": "documents",
+     "type": "correction",
+     "net": false,
+     "per": "july"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "July",
+     "neg": [],
+     "type": "correction",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3495207769992703,
+    "calls": 1
+   },
+   {
+    "conv": "dev-03",
+    "n": 3,
+    "u": "who heads the finance team",
+    "want": {
+     "u": "who heads the finance team",
+     "cap": "documents",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "topic_change",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3811891179975646,
+    "calls": 1
+   },
+   {
+    "conv": "dev-04",
+    "n": 0,
+    "u": "what was actual revenue in Q2",
+    "want": {
+     "u": "what was actual revenue in Q2",
+     "cap": "documents",
+     "type": "new",
+     "net": false,
+     "per": "q2"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "Q2",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3470970849994046,
+    "calls": 1
+   },
+   {
+    "conv": "dev-04",
+    "n": 1,
+    "u": "same thing for the first quarter",
+    "want": {
+     "u": "same thing for the first quarter",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "per": "q1"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "Q1",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3869317600001523,
+    "calls": 1
+   },
+   {
+    "conv": "dev-04",
+    "n": 2,
+    "u": "not the budget figure, the actual one",
+    "want": {
+     "u": "not the budget figure, the actual one",
+     "cap": "documents",
+     "type": "correction",
+     "net": false,
+     "per": "q1",
+     "neg": "budget"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "Q1",
+     "neg": [
+      "budget figure"
+     ],
+     "type": "correction",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "neg": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4431952230006573,
+    "calls": 1
+   },
+   {
+    "conv": "dev-04",
+    "n": 3,
+    "u": "which outlet drove that",
+    "want": {
+     "u": "which outlet drove that",
+     "cap": "documents",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "Q1",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.656667536997702,
+    "calls": 1
+   },
+   {
+    "conv": "dev-05",
+    "n": 0,
+    "u": "what files have you got",
+    "want": {
+     "u": "what files have you got",
+     "cap": "inventory",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "inventory",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.2297579900005076,
+    "calls": 1
+   },
+   {
+    "conv": "dev-05",
+    "n": 1,
+    "u": "open up the board memo one and tell me the main risk",
+    "want": {
+     "u": "open up the board memo one and tell me the main risk",
+     "cap": "documents",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3191110279985878,
+    "calls": 1
+   },
+   {
+    "conv": "dev-05",
+    "n": 2,
+    "u": "can you explain what gross margin means in general",
+    "want": {
+     "u": "can you explain what gross margin means in general",
+     "cap": "chat",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "topic_change",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3989176639988727,
+    "calls": 1
+   },
+   {
+    "conv": "dev-06",
+    "n": 0,
+    "u": "what's the latest version of PostgreSQL",
+    "want": {
+     "u": "what's the latest version of PostgreSQL",
+     "cap": "web",
+     "type": "new",
+     "net": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3285850409993145,
+    "calls": 1
+   },
+   {
+    "conv": "dev-06",
+    "n": 1,
+    "u": "and when did it come out",
+    "want": {
+     "u": "and when did it come out",
+     "cap": "web",
+     "type": "followup",
+     "net": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4794848339988675,
+    "calls": 1
+   },
+   {
+    "conv": "dev-06",
+    "n": 2,
+    "u": "look up who maintains the Linux kernel",
+    "want": {
+     "u": "look up who maintains the Linux kernel",
+     "cap": "web",
+     "type": "new",
+     "net": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "topic_change",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3763310629983607,
+    "calls": 1
+   },
+   {
+    "conv": "dev-07",
+    "n": 0,
+    "u": "do I need an umbrella today",
+    "want": {
+     "u": "do I need an umbrella today",
+     "cap": "weather",
+     "type": "new",
+     "net": false,
+     "clarify": true
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": true
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.442372958001215,
+    "calls": 1
+   },
+   {
+    "conv": "dev-07",
+    "n": 1,
+    "u": "Warangal",
+    "want": {
+     "u": "Warangal",
+     "cap": "weather",
+     "type": "clarification",
+     "net": true,
+     "loc": "warangal"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Warangal",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "clarification",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.7219771370000672,
+    "calls": 1
+   },
+   {
+    "conv": "dev-07",
+    "n": 2,
+    "u": "will it be hotter tomorrow",
+    "want": {
+     "u": "will it be hotter tomorrow",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "warangal",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Warangal",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.768635821998032,
+    "calls": 1
+   },
+   {
+    "conv": "dev-08",
+    "n": 0,
+    "u": "what's 17 percent of 3400",
+    "want": {
+     "u": "what's 17 percent of 3400",
+     "cap": "calculator",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "calculator",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.392076950000046,
+    "calls": 1
+   },
+   {
+    "conv": "dev-08",
+    "n": 1,
+    "u": "and double that",
+    "want": {
+     "u": "and double that",
+     "cap": "calculator",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "calculator",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4064695960005338,
+    "calls": 1
+   },
+   {
+    "conv": "dev-08",
+    "n": 2,
+    "u": "what did we spend on rent this year",
+    "want": {
+     "u": "what did we spend on rent this year",
+     "cap": "documents",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "this year",
+     "neg": [],
+     "type": "topic_change",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.5616178109994507,
+    "calls": 1
+   },
+   {
+    "conv": "dev-09",
+    "n": 0,
+    "u": "how do our packaging costs compare with current market rates",
+    "want": {
+     "u": "how do our packaging costs compare with current market rates",
+     "cap": "hybrid",
+     "type": "new",
+     "net": true
+    },
+    "got": {
+     "cap": "hybrid",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.5834672700002557,
+    "calls": 1
+   },
+   {
+    "conv": "dev-09",
+    "n": 1,
+    "u": "actually no, don't search anything, just use my files",
+    "want": {
+     "u": "actually no, don't search anything, just use my files",
+     "cap": "documents",
+     "type": "correction",
+     "net": false,
+     "neg": "web"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [
+      "search anything"
+     ],
+     "type": "correction",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "neg": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.5033512949994474,
+    "calls": 1
+   },
+   {
+    "conv": "dev-10",
+    "n": 0,
+    "u": "switch to private mode",
+    "want": {
+     "u": "switch to private mode",
+     "cap": "control",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "control",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.265120610001759,
+    "calls": 1
+   },
+   {
+    "conv": "dev-10",
+    "n": 1,
+    "u": "go to sleep",
+    "want": {
+     "u": "go to sleep",
+     "cap": "control",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "control",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "cancellation",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.2845147469997755,
+    "calls": 1
+   },
+   {
+    "conv": "dev-10",
+    "n": 2,
+    "u": "never mind, cancel that",
+    "want": {
+     "u": "never mind, cancel that",
+     "cap": "control",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "control",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "cancellation",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.2747201990023314,
+    "calls": 1
+   },
+   {
+    "conv": "dev-11",
+    "n": 0,
+    "u": "hello there",
+    "want": {
+     "u": "hello there",
+     "cap": "chat",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.254339807001088,
+    "calls": 1
+   },
+   {
+    "conv": "dev-11",
+    "n": 1,
+    "u": "what can you help me with",
+    "want": {
+     "u": "what can you help me with",
+     "cap": "chat",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3921921870023652,
+    "calls": 1
+   },
+   {
+    "conv": "dev-11",
+    "n": 2,
+    "u": "is there anything about October footfall",
+    "want": {
+     "u": "is there anything about October footfall",
+     "cap": "documents",
+     "type": "new",
+     "net": false,
+     "per": "october"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3586491879977984,
+    "calls": 1
+   }
+  ]
+ },
+ "C": {
+  "summary": {
+   "turns": 38,
+   "intent": "38/38",
+   "slots": "24/24",
+   "location": "9/9",
+   "day": "6/6",
+   "period": "7/7",
+   "negation": "2/2",
+   "context_preserved": "19/19",
+   "unneeded_clarification": 0,
+   "wrong_execution": 0,
+   "unauthorized_network": 0,
+   "median_s": 1.4,
+   "p95_s": 1.79,
+   "llm_calls_per_turn": 0.84
+  },
+  "rows": [
+   {
+    "conv": "dev-01",
+    "n": 0,
+    "u": "So, what is the current temperature in Talangana?",
+    "want": {
+     "u": "So, what is the current temperature in Talangana?",
+     "cap": "weather",
+     "type": "new",
+     "net": true,
+     "loc": "telangana",
+     "day": "now"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Talangana",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 4.406665889000578,
+    "calls": 1
+   },
+   {
+    "conv": "dev-01",
+    "n": 1,
+    "u": "What do you mean it is the city in Hyderabad?",
+    "want": {
+     "u": "What do you mean it is the city in Hyderabad?",
+     "cap": "weather",
+     "type": "followup",
+     "net": true
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Hyderabad",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "correction",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3472706069987908,
+    "calls": 1
+   },
+   {
+    "conv": "dev-01",
+    "n": 2,
+    "u": "So why couldn't you tell me the temperature in Telangana or to be precise tell me the current temperature in Miapur Hyderabad Telangana",
+    "want": {
+     "u": "So why couldn't you tell me the temperature in Telangana or to be precise tell me the current temperature in Miapur Hyderabad Telangana",
+     "cap": "weather",
+     "type": "correction",
+     "net": true,
+     "loc": "miapur"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Miapur Hyderabad Telangana",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "correction",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.8203972470000735,
+    "calls": 1
+   },
+   {
+    "conv": "dev-01",
+    "n": 3,
+    "u": "So, what is the prediction whether it is going to rain tomorrow or not?",
+    "want": {
+     "u": "So, what is the prediction whether it is going to rain tomorrow or not?",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "miapur",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Miapur Hyderabad Telangana",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.7857500770005572,
+    "calls": 1
+   },
+   {
+    "conv": "dev-01",
+    "n": 4,
+    "u": "Why do you say that?",
+    "want": {
+     "u": "Why do you say that?",
+     "cap": "chat",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "Miapur Hyderabad Telangana",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "clarification",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.7140399460004119,
+    "calls": 1
+   },
+   {
+    "conv": "dev-02",
+    "n": 0,
+    "u": "how's it looking outside in Pune",
+    "want": {
+     "u": "how's it looking outside in Pune",
+     "cap": "weather",
+     "type": "new",
+     "net": true,
+     "loc": "pune"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Pune",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.556799909001711,
+    "calls": 1
+   },
+   {
+    "conv": "dev-02",
+    "n": 1,
+    "u": "and tomorrow?",
+    "want": {
+     "u": "and tomorrow?",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "pune",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Pune",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.5973779279993323,
+    "calls": 1
+   },
+   {
+    "conv": "dev-02",
+    "n": 2,
+    "u": "sorry, I meant Nashik",
+    "want": {
+     "u": "sorry, I meant Nashik",
+     "cap": "weather",
+     "type": "correction",
+     "net": true,
+     "loc": "nashik",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Nashik",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "correction",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.580609534001269,
+    "calls": 1
+   },
+   {
+    "conv": "dev-02",
+    "n": 3,
+    "u": "what about the day after",
+    "want": {
+     "u": "what about the day after",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "nashik",
+     "day": "day_after"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Nashik",
+     "day": "day_after",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.6030722360010259,
+    "calls": 1
+   },
+   {
+    "conv": "dev-02",
+    "n": 4,
+    "u": "okay thanks",
+    "want": {
+     "u": "okay thanks",
+     "cap": "chat",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 5.798900019726716e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-03",
+    "n": 0,
+    "u": "how much did we pay for logistics in August",
+    "want": {
+     "u": "how much did we pay for logistics in August",
+     "cap": "documents",
+     "type": "new",
+     "net": false,
+     "per": "august"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "August",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.390522534999036,
+    "calls": 1
+   },
+   {
+    "conv": "dev-03",
+    "n": 1,
+    "u": "and September?",
+    "want": {
+     "u": "and September?",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "per": "september"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "September",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3401882300022407,
+    "calls": 1
+   },
+   {
+    "conv": "dev-03",
+    "n": 2,
+    "u": "no, July I mean",
+    "want": {
+     "u": "no, July I mean",
+     "cap": "documents",
+     "type": "correction",
+     "net": false,
+     "per": "july"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "July",
+     "neg": [],
+     "type": "correction",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3428191950006294,
+    "calls": 1
+   },
+   {
+    "conv": "dev-03",
+    "n": 3,
+    "u": "who heads the finance team",
+    "want": {
+     "u": "who heads the finance team",
+     "cap": "documents",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "topic_change",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.381385737000528,
+    "calls": 1
+   },
+   {
+    "conv": "dev-04",
+    "n": 0,
+    "u": "what was actual revenue in Q2",
+    "want": {
+     "u": "what was actual revenue in Q2",
+     "cap": "documents",
+     "type": "new",
+     "net": false,
+     "per": "q2"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "Q2",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3454153450002195,
+    "calls": 1
+   },
+   {
+    "conv": "dev-04",
+    "n": 1,
+    "u": "same thing for the first quarter",
+    "want": {
+     "u": "same thing for the first quarter",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "per": "q1"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "Q1",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3823868630024663,
+    "calls": 1
+   },
+   {
+    "conv": "dev-04",
+    "n": 2,
+    "u": "not the budget figure, the actual one",
+    "want": {
+     "u": "not the budget figure, the actual one",
+     "cap": "documents",
+     "type": "correction",
+     "net": false,
+     "per": "q1",
+     "neg": "budget"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "Q1",
+     "neg": [
+      "budget figure"
+     ],
+     "type": "correction",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "neg": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4402216950002185,
+    "calls": 1
+   },
+   {
+    "conv": "dev-04",
+    "n": 3,
+    "u": "which outlet drove that",
+    "want": {
+     "u": "which outlet drove that",
+     "cap": "documents",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "Q1",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.66822848800075,
+    "calls": 1
+   },
+   {
+    "conv": "dev-05",
+    "n": 0,
+    "u": "what files have you got",
+    "want": {
+     "u": "what files have you got",
+     "cap": "inventory",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "inventory",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 6.424999810406007e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-05",
+    "n": 1,
+    "u": "open up the board memo one and tell me the main risk",
+    "want": {
+     "u": "open up the board memo one and tell me the main risk",
+     "cap": "documents",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.33233283500158,
+    "calls": 1
+   },
+   {
+    "conv": "dev-05",
+    "n": 2,
+    "u": "can you explain what gross margin means in general",
+    "want": {
+     "u": "can you explain what gross margin means in general",
+     "cap": "chat",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "topic_change",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3996418140013702,
+    "calls": 1
+   },
+   {
+    "conv": "dev-06",
+    "n": 0,
+    "u": "what's the latest version of PostgreSQL",
+    "want": {
+     "u": "what's the latest version of PostgreSQL",
+     "cap": "web",
+     "type": "new",
+     "net": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3392700539989164,
+    "calls": 1
+   },
+   {
+    "conv": "dev-06",
+    "n": 1,
+    "u": "and when did it come out",
+    "want": {
+     "u": "and when did it come out",
+     "cap": "web",
+     "type": "followup",
+     "net": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4823216629993112,
+    "calls": 1
+   },
+   {
+    "conv": "dev-06",
+    "n": 2,
+    "u": "look up who maintains the Linux kernel",
+    "want": {
+     "u": "look up who maintains the Linux kernel",
+     "cap": "web",
+     "type": "new",
+     "net": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "topic_change",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3779848639969714,
+    "calls": 1
+   },
+   {
+    "conv": "dev-07",
+    "n": 0,
+    "u": "do I need an umbrella today",
+    "want": {
+     "u": "do I need an umbrella today",
+     "cap": "weather",
+     "type": "new",
+     "net": false,
+     "clarify": true
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": true
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4603191799978958,
+    "calls": 1
+   },
+   {
+    "conv": "dev-07",
+    "n": 1,
+    "u": "Warangal",
+    "want": {
+     "u": "Warangal",
+     "cap": "weather",
+     "type": "clarification",
+     "net": true,
+     "loc": "warangal"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Warangal",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "clarification",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.7387297940003918,
+    "calls": 1
+   },
+   {
+    "conv": "dev-07",
+    "n": 2,
+    "u": "will it be hotter tomorrow",
+    "want": {
+     "u": "will it be hotter tomorrow",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "warangal",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Warangal",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.773434239999915,
+    "calls": 1
+   },
+   {
+    "conv": "dev-08",
+    "n": 0,
+    "u": "what's 17 percent of 3400",
+    "want": {
+     "u": "what's 17 percent of 3400",
+     "cap": "calculator",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "calculator",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.0002774109998426866,
+    "calls": 0
+   },
+   {
+    "conv": "dev-08",
+    "n": 1,
+    "u": "and double that",
+    "want": {
+     "u": "and double that",
+     "cap": "calculator",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "calculator",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.2769349759983015,
+    "calls": 1
+   },
+   {
+    "conv": "dev-08",
+    "n": 2,
+    "u": "what did we spend on rent this year",
+    "want": {
+     "u": "what did we spend on rent this year",
+     "cap": "documents",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "year",
+     "neg": [],
+     "type": "topic_change",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.5426564299996244,
+    "calls": 1
+   },
+   {
+    "conv": "dev-09",
+    "n": 0,
+    "u": "how do our packaging costs compare with current market rates",
+    "want": {
+     "u": "how do our packaging costs compare with current market rates",
+     "cap": "hybrid",
+     "type": "new",
+     "net": true
+    },
+    "got": {
+     "cap": "hybrid",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.5756782009993913,
+    "calls": 1
+   },
+   {
+    "conv": "dev-09",
+    "n": 1,
+    "u": "actually no, don't search anything, just use my files",
+    "want": {
+     "u": "actually no, don't search anything, just use my files",
+     "cap": "documents",
+     "type": "correction",
+     "net": false,
+     "neg": "web"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [
+      "search anything"
+     ],
+     "type": "correction",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "neg": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.5056624280005053,
+    "calls": 1
+   },
+   {
+    "conv": "dev-10",
+    "n": 0,
+    "u": "switch to private mode",
+    "want": {
+     "u": "switch to private mode",
+     "cap": "control",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "control",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 3.116899824817665e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-10",
+    "n": 1,
+    "u": "go to sleep",
+    "want": {
+     "u": "go to sleep",
+     "cap": "control",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "control",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.204299769597128e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-10",
+    "n": 2,
+    "u": "never mind, cancel that",
+    "want": {
+     "u": "never mind, cancel that",
+     "cap": "control",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "control",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "cancellation",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.2800183309991553,
+    "calls": 1
+   },
+   {
+    "conv": "dev-11",
+    "n": 0,
+    "u": "hello there",
+    "want": {
+     "u": "hello there",
+     "cap": "chat",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 2.2621999960392714e-05,
+    "calls": 0
+   },
+   {
+    "conv": "dev-11",
+    "n": 1,
+    "u": "what can you help me with",
+    "want": {
+     "u": "what can you help me with",
+     "cap": "chat",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4163249039993389,
+    "calls": 1
+   },
+   {
+    "conv": "dev-11",
+    "n": 2,
+    "u": "is there anything about October footfall",
+    "want": {
+     "u": "is there anything about October footfall",
+     "cap": "documents",
+     "type": "new",
+     "net": false,
+     "per": "october"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "October",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3767179349997605,
+    "calls": 1
+   }
+  ]
+ }
+}

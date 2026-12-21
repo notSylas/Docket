@@ -1,0 +1,57 @@
+$ docket sources add /tmp/dk-screening/arm-A/corpus/main
+src_765a0cc3deaf4bb59a8e57b5accb6abe
+
+$ docket sources add /tmp/dk-screening/arm-A/corpus/review
+src_e3c7f53f4d7f4bd1a1e420aae72fe670
+
+$ docket sources add /tmp/dk-screening/arm-A/corpus/restricted
+src_c2dccdb6ed944a9ba87363097068d350
+
+$ docket ingest --all
+Preset 'granite_vision_v4' already registered for ChartExtractionVlmEngineOptions
+[32m[INFO] 2026-12-17 21:25:38,898 [RapidOCR] base.py:23: Using engine_name: torch[0m
+[32m[INFO] 2026-12-17 21:25:38,899 [RapidOCR] device_config.py:57: Using CPU device[0m
+[32m[INFO] 2026-12-17 21:25:38,904 [RapidOCR] download_file.py:60: File exists and is valid: /home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/.venv/lib/python3.12/site-packages/rapidocr/models/PP-OCRv6_det_small.pth[0m
+[32m[INFO] 2026-12-17 21:25:38,904 [RapidOCR] main.py:50: Using /home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/.venv/lib/python3.12/site-packages/rapidocr/models/PP-OCRv6_det_small.pth[0m
+[32m[INFO] 2026-12-17 21:25:38,959 [RapidOCR] base.py:23: Using engine_name: torch[0m
+[32m[INFO] 2026-12-17 21:25:38,959 [RapidOCR] device_config.py:57: Using CPU device[0m
+[32m[INFO] 2026-12-17 21:25:38,960 [RapidOCR] download_file.py:60: File exists and is valid: /home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/.venv/lib/python3.12/site-packages/rapidocr/models/ch_ptocr_mobile_v2.0_cls_mobile.pth[0m
+[32m[INFO] 2026-12-17 21:25:38,960 [RapidOCR] main.py:50: Using /home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/.venv/lib/python3.12/site-packages/rapidocr/models/ch_ptocr_mobile_v2.0_cls_mobile.pth[0m
+[32m[INFO] 2026-12-17 21:25:38,991 [RapidOCR] base.py:23: Using engine_name: torch[0m
+[32m[INFO] 2026-12-17 21:25:38,991 [RapidOCR] device_config.py:57: Using CPU device[0m
+[32m[INFO] 2026-12-17 21:25:39,000 [RapidOCR] download_file.py:60: File exists and is valid: /home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/.venv/lib/python3.12/site-packages/rapidocr/models/PP-OCRv6_rec_small.pth[0m
+[32m[INFO] 2026-12-17 21:25:39,000 [RapidOCR] main.py:50: Using /home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/.venv/lib/python3.12/site-packages/rapidocr/models/PP-OCRv6_rec_small.pth[0m
+[src_765a0cc3deaf4bb59a8e57b5accb6abe] job=job_c895df9c3a944d6e91b45b1681841ffe status=succeeded files_processed=10 files_failed=0 chunks_written=85
+[src_e3c7f53f4d7f4bd1a1e420aae72fe670] job=job_f224367980314163bbbb1e7e5ac8bdd4 status=succeeded files_processed=1 files_failed=0 chunks_written=6
+[src_c2dccdb6ed944a9ba87363097068d350] job=job_2d9e08add92747049466994817eaaecb status=succeeded files_processed=1 files_failed=0 chunks_written=1
+
+$ docket ingest --all
+Preset 'granite_vision_v4' already registered for ChartExtractionVlmEngineOptions
+[src_765a0cc3deaf4bb59a8e57b5accb6abe] job=job_f18b0838c9e94f20b3722dd26dc78934 status=succeeded files_processed=10 files_failed=0 chunks_written=0
+[src_e3c7f53f4d7f4bd1a1e420aae72fe670] job=job_cb1967a67da54328b49ca08f4e4db5b1 status=succeeded files_processed=1 files_failed=0 chunks_written=0
+[src_c2dccdb6ed944a9ba87363097068d350] job=job_5d3803cfb3d94045b7292936833bf4a7 status=failed files_processed=0 files_failed=0 chunks_written=0
+
+$ docket sources list
+#   NAME        STATUS      DOCUMENTS  PATH  ID
+1   main        active      10         /tmp/dk-screening/arm-A/corpus/main  src_765a0cc3deaf4bb59a8e57b5accb6abe
+2   review      active      1          /tmp/dk-screening/arm-A/corpus/review  src_e3c7f53f4d7f4bd1a1e420aae72fe670
+3   restricted  missing     -          /tmp/dk-screening/arm-A/corpus/restricted  src_c2dccdb6ed944a9ba87363097068d350
+
+$ docket sources list
+#   NAME        STATUS      DOCUMENTS  PATH  ID
+1   main        active      10         /tmp/dk-screening/arm-A/corpus/main  src_765a0cc3deaf4bb59a8e57b5accb6abe
+2   review      active      1          /tmp/dk-screening/arm-A/corpus/review  src_e3c7f53f4d7f4bd1a1e420aae72fe670
+3   restricted  missing     -          /tmp/dk-screening/arm-A/corpus/restricted  src_c2dccdb6ed944a9ba87363097068d350
+
+$ docket ingest --all
+Preset 'granite_vision_v4' already registered for ChartExtractionVlmEngineOptions
+[src_765a0cc3deaf4bb59a8e57b5accb6abe] job=job_23fc4214a63040e2b05b7989fe364e7d status=succeeded files_processed=10 files_failed=0 chunks_written=0
+[src_e3c7f53f4d7f4bd1a1e420aae72fe670] job=job_4189b123d15f43cfbb288f6034ded761 status=failed files_processed=0 files_failed=0 chunks_written=0
+[src_c2dccdb6ed944a9ba87363097068d350] job=job_ceb2755af7074ea9a2d945a9efc46473 status=failed files_processed=0 files_failed=0 chunks_written=0
+
+$ docket sources list
+#   NAME        STATUS      DOCUMENTS  PATH  ID
+1   main        active      10         /tmp/dk-screening/arm-A/corpus/main  src_765a0cc3deaf4bb59a8e57b5accb6abe
+2   review      missing     -          /tmp/dk-screening/arm-A/corpus/review  src_e3c7f53f4d7f4bd1a1e420aae72fe670
+3   restricted  missing     -          /tmp/dk-screening/arm-A/corpus/restricted  src_c2dccdb6ed944a9ba87363097068d350
+

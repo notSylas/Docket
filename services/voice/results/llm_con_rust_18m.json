@@ -1,0 +1,12 @@
+{
+ "tag": "rust_18m",
+ "window_s": 15.556569337844849,
+ "llm_runs": 2,
+ "llm_tok_s_median": 51.16005738989176,
+ "llm_tok_s_all": [
+  51.24,
+  51.08
+ ],
+ "vram_max_mb": 11083.91936,
+ "vram_min_mb": 11078.037504
+}

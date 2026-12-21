@@ -1,0 +1,90 @@
+{"event": "cold_cli", "id": "conv1", "wall_s": 0.348, "audio_ms": 4000, "gen_ms": 58, "rc": 0}
+{"event": "cold_cli", "id": "conv2", "wall_s": 0.348, "audio_ms": 4640, "gen_ms": 67, "rc": 0}
+{"event": "cold_cli", "id": "tech1", "wall_s": 0.384, "audio_ms": 6160, "gen_ms": 94, "rc": 0}
+{"event": "cold_cli", "id": "tech2", "wall_s": 0.403, "audio_ms": 7520, "gen_ms": 121, "rc": 0}
+{"event": "server_ready", "startup_s": 0.302, "rss_mb": 67.4}
+{"event": "utt", "id": "conv1", "cat": "conversation", "rep": 0, "warm": false, "first_audio_s": 0.0054, "wall_s": 0.0636, "audio_s": 4.2, "rtf": 0.0151, "cpu_s": 0.21, "rss_mb": 120.5}
+{"event": "utt", "id": "conv2", "cat": "conversation", "rep": 0, "warm": false, "first_audio_s": 0.0031, "wall_s": 0.0474, "audio_s": 4.84, "rtf": 0.0098, "cpu_s": 0.18, "rss_mb": 135.9}
+{"event": "utt", "id": "tech1", "cat": "technical", "rep": 0, "warm": false, "first_audio_s": 0.0031, "wall_s": 0.0544, "audio_s": 6.36, "rtf": 0.0085, "cpu_s": 0.21, "rss_mb": 101.1}
+{"event": "utt", "id": "tech2", "cat": "technical", "rep": 0, "warm": false, "first_audio_s": 0.003, "wall_s": 0.0594, "audio_s": 7.16, "rtf": 0.0083, "cpu_s": 0.23, "rss_mb": 118.2}
+{"event": "utt", "id": "cur1", "cat": "currency", "rep": 0, "warm": false, "first_audio_s": 0.0029, "wall_s": 0.0644, "audio_s": 8.44, "rtf": 0.0076, "cpu_s": 0.24, "rss_mb": 167.1}
+{"event": "utt", "id": "cur2", "cat": "currency", "rep": 0, "warm": false, "first_audio_s": 0.0023, "wall_s": 0.0457, "audio_s": 5.48, "rtf": 0.0083, "cpu_s": 0.17, "rss_mb": 167.9}
+{"event": "utt", "id": "cur3", "cat": "currency", "rep": 0, "warm": false, "first_audio_s": 0.0034, "wall_s": 0.0955, "audio_s": 10.2, "rtf": 0.0094, "cpu_s": 0.37, "rss_mb": 125.1}
+{"event": "utt", "id": "date1", "cat": "date", "rep": 0, "warm": false, "first_audio_s": 0.0033, "wall_s": 0.0634, "audio_s": 6.28, "rtf": 0.0101, "cpu_s": 0.25, "rss_mb": 135.3}
+{"event": "utt", "id": "date2", "cat": "date", "rep": 0, "warm": false, "first_audio_s": 0.0034, "wall_s": 0.0459, "audio_s": 5.56, "rtf": 0.0083, "cpu_s": 0.18, "rss_mb": 175.3}
+{"event": "utt", "id": "pct1", "cat": "percent", "rep": 0, "warm": false, "first_audio_s": 0.0029, "wall_s": 0.0638, "audio_s": 6.6, "rtf": 0.0097, "cpu_s": 0.24, "rss_mb": 191.1}
+{"event": "utt", "id": "cite1", "cat": "citation", "rep": 0, "warm": false, "first_audio_s": 0.0037, "wall_s": 0.0616, "audio_s": 7.64, "rtf": 0.0081, "cpu_s": 0.25, "rss_mb": 134.7}
+{"event": "utt", "id": "unc1", "cat": "uncertainty", "rep": 0, "warm": false, "first_audio_s": 0.0028, "wall_s": 0.0321, "audio_s": 4.44, "rtf": 0.0072, "cpu_s": 0.12, "rss_mb": 166.8}
+{"event": "utt", "id": "unc2", "cat": "uncertainty", "rep": 0, "warm": false, "first_audio_s": 0.0027, "wall_s": 0.0448, "audio_s": 6.12, "rtf": 0.0073, "cpu_s": 0.18, "rss_mb": 189.0}
+{"event": "utt", "id": "neg1", "cat": "negation", "rep": 0, "warm": false, "first_audio_s": 0.0029, "wall_s": 0.0487, "audio_s": 5.72, "rtf": 0.0085, "cpu_s": 0.2, "rss_mb": 192.3}
+{"event": "utt", "id": "long1", "cat": "long", "rep": 0, "warm": false, "first_audio_s": 0.004, "wall_s": 0.2852, "audio_s": 32.68, "rtf": 0.0087, "cpu_s": 1.07, "rss_mb": 194.5}
+{"event": "utt", "id": "long2", "cat": "long", "rep": 0, "warm": false, "first_audio_s": 0.004, "wall_s": 0.184, "audio_s": 21.4, "rtf": 0.0086, "cpu_s": 0.74, "rss_mb": 133.4}
+{"event": "utt", "id": "conv1", "cat": "conversation", "rep": 1, "warm": true, "first_audio_s": 0.0032, "wall_s": 0.0373, "audio_s": 4.04, "rtf": 0.0092, "cpu_s": 0.15, "rss_mb": 186.8}
+{"event": "utt", "id": "conv2", "cat": "conversation", "rep": 1, "warm": true, "first_audio_s": 0.003, "wall_s": 0.0393, "audio_s": 4.6, "rtf": 0.0085, "cpu_s": 0.15, "rss_mb": 186.8}
+{"event": "utt", "id": "tech1", "cat": "technical", "rep": 1, "warm": true, "first_audio_s": 0.0032, "wall_s": 0.0516, "audio_s": 5.96, "rtf": 0.0087, "cpu_s": 0.21, "rss_mb": 189.9}
+{"event": "utt", "id": "tech2", "cat": "technical", "rep": 1, "warm": true, "first_audio_s": 0.0036, "wall_s": 0.0703, "audio_s": 7.8, "rtf": 0.009, "cpu_s": 0.27, "rss_mb": 134.3}
+{"event": "utt", "id": "cur1", "cat": "currency", "rep": 1, "warm": true, "first_audio_s": 0.0032, "wall_s": 0.0947, "audio_s": 9.08, "rtf": 0.0104, "cpu_s": 0.34, "rss_mb": 176.3}
+{"event": "utt", "id": "cur2", "cat": "currency", "rep": 1, "warm": true, "first_audio_s": 0.0024, "wall_s": 0.0375, "audio_s": 5.24, "rtf": 0.0071, "cpu_s": 0.15, "rss_mb": 181.0}
+{"event": "utt", "id": "cur3", "cat": "currency", "rep": 1, "warm": true, "first_audio_s": 0.0029, "wall_s": 0.0851, "audio_s": 10.12, "rtf": 0.0084, "cpu_s": 0.33, "rss_mb": 190.3}
+{"event": "utt", "id": "date1", "cat": "date", "rep": 1, "warm": true, "first_audio_s": 0.0029, "wall_s": 0.0523, "audio_s": 5.96, "rtf": 0.0088, "cpu_s": 0.2, "rss_mb": 190.5}
+{"event": "utt", "id": "date2", "cat": "date", "rep": 1, "warm": true, "first_audio_s": 0.0031, "wall_s": 0.0472, "audio_s": 5.64, "rtf": 0.0084, "cpu_s": 0.19, "rss_mb": 195.8}
+{"event": "utt", "id": "pct1", "cat": "percent", "rep": 1, "warm": true, "first_audio_s": 0.003, "wall_s": 0.0587, "audio_s": 6.44, "rtf": 0.0091, "cpu_s": 0.23, "rss_mb": 196.1}
+{"event": "utt", "id": "cite1", "cat": "citation", "rep": 1, "warm": true, "first_audio_s": 0.0027, "wall_s": 0.0699, "audio_s": 7.08, "rtf": 0.0099, "cpu_s": 0.25, "rss_mb": 136.6}
+{"event": "utt", "id": "unc1", "cat": "uncertainty", "rep": 1, "warm": true, "first_audio_s": 0.0032, "wall_s": 0.0417, "audio_s": 4.44, "rtf": 0.0094, "cpu_s": 0.16, "rss_mb": 170.7}
+{"event": "utt", "id": "unc2", "cat": "uncertainty", "rep": 1, "warm": true, "first_audio_s": 0.0033, "wall_s": 0.051, "audio_s": 5.8, "rtf": 0.0088, "cpu_s": 0.21, "rss_mb": 197.2}
+{"event": "utt", "id": "neg1", "cat": "negation", "rep": 1, "warm": true, "first_audio_s": 0.0029, "wall_s": 0.0514, "audio_s": 5.56, "rtf": 0.0092, "cpu_s": 0.19, "rss_mb": 197.2}
+{"event": "utt", "id": "long1", "cat": "long", "rep": 1, "warm": true, "first_audio_s": 0.0033, "wall_s": 0.2927, "audio_s": 33.96, "rtf": 0.0086, "cpu_s": 1.11, "rss_mb": 197.3}
+{"event": "utt", "id": "long2", "cat": "long", "rep": 1, "warm": true, "first_audio_s": 0.003, "wall_s": 0.201, "audio_s": 21.56, "rtf": 0.0093, "cpu_s": 0.77, "rss_mb": 183.8}
+{"event": "abort_then_next", "rep": 1, "next_first_audio_s": 0.0268}
+{"event": "utt", "id": "conv1", "cat": "conversation", "rep": 2, "warm": true, "first_audio_s": 0.0022, "wall_s": 0.0305, "audio_s": 4.04, "rtf": 0.0076, "cpu_s": 0.12, "rss_mb": 225.3}
+{"event": "utt", "id": "conv2", "cat": "conversation", "rep": 2, "warm": true, "first_audio_s": 0.0031, "wall_s": 0.0375, "audio_s": 5.08, "rtf": 0.0074, "cpu_s": 0.15, "rss_mb": 225.6}
+{"event": "utt", "id": "tech1", "cat": "technical", "rep": 2, "warm": true, "first_audio_s": 0.0025, "wall_s": 0.0467, "audio_s": 6.2, "rtf": 0.0075, "cpu_s": 0.18, "rss_mb": 242.8}
+{"event": "utt", "id": "tech2", "cat": "technical", "rep": 2, "warm": true, "first_audio_s": 0.0028, "wall_s": 0.0768, "audio_s": 7.64, "rtf": 0.01, "cpu_s": 0.28, "rss_mb": 246.1}
+{"event": "utt", "id": "cur1", "cat": "currency", "rep": 2, "warm": true, "first_audio_s": 0.0029, "wall_s": 0.0656, "audio_s": 8.2, "rtf": 0.008, "cpu_s": 0.25, "rss_mb": 246.3}
+{"event": "utt", "id": "cur2", "cat": "currency", "rep": 2, "warm": true, "first_audio_s": 0.003, "wall_s": 0.0417, "audio_s": 5.24, "rtf": 0.008, "cpu_s": 0.16, "rss_mb": 246.9}
+{"event": "utt", "id": "cur3", "cat": "currency", "rep": 2, "warm": true, "first_audio_s": 0.0029, "wall_s": 0.0849, "audio_s": 10.12, "rtf": 0.0084, "cpu_s": 0.31, "rss_mb": 237.4}
+{"event": "utt", "id": "date1", "cat": "date", "rep": 2, "warm": true, "first_audio_s": 0.0029, "wall_s": 0.0494, "audio_s": 6.04, "rtf": 0.0082, "cpu_s": 0.18, "rss_mb": 188.1}
+{"event": "utt", "id": "date2", "cat": "date", "rep": 2, "warm": true, "first_audio_s": 0.0027, "wall_s": 0.0348, "audio_s": 4.2, "rtf": 0.0083, "cpu_s": 0.14, "rss_mb": 240.7}
+{"event": "utt", "id": "pct1", "cat": "percent", "rep": 2, "warm": true, "first_audio_s": 0.003, "wall_s": 0.0502, "audio_s": 6.6, "rtf": 0.0076, "cpu_s": 0.19, "rss_mb": 248.7}
+{"event": "utt", "id": "cite1", "cat": "citation", "rep": 2, "warm": true, "first_audio_s": 0.0036, "wall_s": 0.0675, "audio_s": 7.08, "rtf": 0.0095, "cpu_s": 0.24, "rss_mb": 248.7}
+{"event": "utt", "id": "unc1", "cat": "uncertainty", "rep": 2, "warm": true, "first_audio_s": 0.0028, "wall_s": 0.0387, "audio_s": 4.52, "rtf": 0.0086, "cpu_s": 0.15, "rss_mb": 248.7}
+{"event": "utt", "id": "unc2", "cat": "uncertainty", "rep": 2, "warm": true, "first_audio_s": 0.0023, "wall_s": 0.0466, "audio_s": 6.12, "rtf": 0.0076, "cpu_s": 0.18, "rss_mb": 186.9}
+{"event": "utt", "id": "neg1", "cat": "negation", "rep": 2, "warm": true, "first_audio_s": 0.0032, "wall_s": 0.0553, "audio_s": 5.64, "rtf": 0.0098, "cpu_s": 0.21, "rss_mb": 235.9}
+{"event": "utt", "id": "long1", "cat": "long", "rep": 2, "warm": true, "first_audio_s": 0.0049, "wall_s": 0.3082, "audio_s": 33.16, "rtf": 0.0093, "cpu_s": 1.24, "rss_mb": 247.2}
+{"event": "utt", "id": "long2", "cat": "long", "rep": 2, "warm": true, "first_audio_s": 0.0029, "wall_s": 0.2013, "audio_s": 22.52, "rtf": 0.0089, "cpu_s": 0.78, "rss_mb": 244.1}
+{"event": "abort_then_next", "rep": 2, "next_first_audio_s": 0.0126}
+{"event": "utt", "id": "conv1", "cat": "conversation", "rep": 3, "warm": true, "first_audio_s": 0.0031, "wall_s": 0.0294, "audio_s": 4.2, "rtf": 0.007, "cpu_s": 0.12, "rss_mb": 274.3}
+{"event": "utt", "id": "conv2", "cat": "conversation", "rep": 3, "warm": true, "first_audio_s": 0.0031, "wall_s": 0.0427, "audio_s": 4.92, "rtf": 0.0087, "cpu_s": 0.16, "rss_mb": 282.0}
+{"event": "utt", "id": "tech1", "cat": "technical", "rep": 3, "warm": true, "first_audio_s": 0.0033, "wall_s": 0.0621, "audio_s": 6.28, "rtf": 0.0099, "cpu_s": 0.24, "rss_mb": 298.2}
+{"event": "utt", "id": "tech2", "cat": "technical", "rep": 3, "warm": true, "first_audio_s": 0.0033, "wall_s": 0.0684, "audio_s": 7.24, "rtf": 0.0094, "cpu_s": 0.26, "rss_mb": 303.6}
+{"event": "utt", "id": "cur1", "cat": "currency", "rep": 3, "warm": true, "first_audio_s": 0.0027, "wall_s": 0.0668, "audio_s": 8.84, "rtf": 0.0076, "cpu_s": 0.26, "rss_mb": 303.6}
+{"event": "utt", "id": "cur2", "cat": "currency", "rep": 3, "warm": true, "first_audio_s": 0.0028, "wall_s": 0.0421, "audio_s": 5.16, "rtf": 0.0082, "cpu_s": 0.16, "rss_mb": 303.6}
+{"event": "utt", "id": "cur3", "cat": "currency", "rep": 3, "warm": true, "first_audio_s": 0.0031, "wall_s": 0.0765, "audio_s": 10.12, "rtf": 0.0076, "cpu_s": 0.29, "rss_mb": 303.6}
+{"event": "utt", "id": "date1", "cat": "date", "rep": 3, "warm": true, "first_audio_s": 0.0029, "wall_s": 0.0488, "audio_s": 6.44, "rtf": 0.0076, "cpu_s": 0.19, "rss_mb": 303.6}
+{"event": "utt", "id": "date2", "cat": "date", "rep": 3, "warm": true, "first_audio_s": 0.0025, "wall_s": 0.0396, "audio_s": 5.56, "rtf": 0.0071, "cpu_s": 0.15, "rss_mb": 303.6}
+{"event": "utt", "id": "pct1", "cat": "percent", "rep": 3, "warm": true, "first_audio_s": 0.0026, "wall_s": 0.0491, "audio_s": 6.04, "rtf": 0.0081, "cpu_s": 0.19, "rss_mb": 303.6}
+{"event": "utt", "id": "cite1", "cat": "citation", "rep": 3, "warm": true, "first_audio_s": 0.0034, "wall_s": 0.06, "audio_s": 6.92, "rtf": 0.0087, "cpu_s": 0.22, "rss_mb": 303.6}
+{"event": "utt", "id": "unc1", "cat": "uncertainty", "rep": 3, "warm": true, "first_audio_s": 0.0024, "wall_s": 0.0302, "audio_s": 4.44, "rtf": 0.0068, "cpu_s": 0.12, "rss_mb": 303.6}
+{"event": "utt", "id": "unc2", "cat": "uncertainty", "rep": 3, "warm": true, "first_audio_s": 0.0027, "wall_s": 0.0544, "audio_s": 5.88, "rtf": 0.0092, "cpu_s": 0.21, "rss_mb": 303.6}
+{"event": "utt", "id": "neg1", "cat": "negation", "rep": 3, "warm": true, "first_audio_s": 0.0027, "wall_s": 0.0535, "audio_s": 5.72, "rtf": 0.0094, "cpu_s": 0.2, "rss_mb": 303.6}
+{"event": "utt", "id": "long1", "cat": "long", "rep": 3, "warm": true, "first_audio_s": 0.0041, "wall_s": 0.3104, "audio_s": 34.2, "rtf": 0.0091, "cpu_s": 1.19, "rss_mb": 304.5}
+{"event": "utt", "id": "long2", "cat": "long", "rep": 3, "warm": true, "first_audio_s": 0.003, "wall_s": 0.1771, "audio_s": 20.76, "rtf": 0.0085, "cpu_s": 0.67, "rss_mb": 304.5}
+{"event": "abort_then_next", "rep": 3, "next_first_audio_s": 0.0277}
+{"event": "utt", "id": "conv1", "cat": "conversation", "rep": 4, "warm": true, "first_audio_s": 0.0022, "wall_s": 0.0291, "audio_s": 4.28, "rtf": 0.0068, "cpu_s": 0.12, "rss_mb": 304.7}
+{"event": "utt", "id": "conv2", "cat": "conversation", "rep": 4, "warm": true, "first_audio_s": 0.0023, "wall_s": 0.0391, "audio_s": 4.6, "rtf": 0.0085, "cpu_s": 0.15, "rss_mb": 304.7}
+{"event": "utt", "id": "tech1", "cat": "technical", "rep": 4, "warm": true, "first_audio_s": 0.0023, "wall_s": 0.0533, "audio_s": 6.76, "rtf": 0.0079, "cpu_s": 0.2, "rss_mb": 315.1}
+{"event": "utt", "id": "tech2", "cat": "technical", "rep": 4, "warm": true, "first_audio_s": 0.0028, "wall_s": 0.0632, "audio_s": 7.24, "rtf": 0.0087, "cpu_s": 0.23, "rss_mb": 315.1}
+{"event": "utt", "id": "cur1", "cat": "currency", "rep": 4, "warm": true, "first_audio_s": 0.0026, "wall_s": 0.0604, "audio_s": 8.68, "rtf": 0.007, "cpu_s": 0.24, "rss_mb": 315.1}
+{"event": "utt", "id": "cur2", "cat": "currency", "rep": 4, "warm": true, "first_audio_s": 0.0026, "wall_s": 0.0387, "audio_s": 5.24, "rtf": 0.0074, "cpu_s": 0.15, "rss_mb": 315.1}
+{"event": "utt", "id": "cur3", "cat": "currency", "rep": 4, "warm": true, "first_audio_s": 0.0033, "wall_s": 0.0778, "audio_s": 9.96, "rtf": 0.0078, "cpu_s": 0.3, "rss_mb": 315.1}
+{"event": "utt", "id": "date1", "cat": "date", "rep": 4, "warm": true, "first_audio_s": 0.0025, "wall_s": 0.0486, "audio_s": 6.44, "rtf": 0.0075, "cpu_s": 0.19, "rss_mb": 315.1}
+{"event": "utt", "id": "date2", "cat": "date", "rep": 4, "warm": true, "first_audio_s": 0.0025, "wall_s": 0.0336, "audio_s": 4.84, "rtf": 0.0069, "cpu_s": 0.13, "rss_mb": 315.1}
+{"event": "utt", "id": "pct1", "cat": "percent", "rep": 4, "warm": true, "first_audio_s": 0.0025, "wall_s": 0.0464, "audio_s": 6.36, "rtf": 0.0073, "cpu_s": 0.17, "rss_mb": 315.1}
+{"event": "utt", "id": "cite1", "cat": "citation", "rep": 4, "warm": true, "first_audio_s": 0.0031, "wall_s": 0.0634, "audio_s": 7.16, "rtf": 0.0089, "cpu_s": 0.23, "rss_mb": 315.1}
+{"event": "utt", "id": "unc1", "cat": "uncertainty", "rep": 4, "warm": true, "first_audio_s": 0.0031, "wall_s": 0.0394, "audio_s": 4.44, "rtf": 0.0089, "cpu_s": 0.15, "rss_mb": 315.1}
+{"event": "utt", "id": "unc2", "cat": "uncertainty", "rep": 4, "warm": true, "first_audio_s": 0.0028, "wall_s": 0.0606, "audio_s": 6.12, "rtf": 0.0099, "cpu_s": 0.24, "rss_mb": 253.7}
+{"event": "utt", "id": "neg1", "cat": "negation", "rep": 4, "warm": true, "first_audio_s": 0.0026, "wall_s": 0.0434, "audio_s": 5.56, "rtf": 0.0078, "cpu_s": 0.16, "rss_mb": 305.0}
+{"event": "utt", "id": "long1", "cat": "long", "rep": 4, "warm": true, "first_audio_s": 0.003, "wall_s": 0.3172, "audio_s": 34.12, "rtf": 0.0093, "cpu_s": 1.2, "rss_mb": 318.8}
+{"event": "utt", "id": "long2", "cat": "long", "rep": 4, "warm": true, "first_audio_s": 0.0038, "wall_s": 0.1664, "audio_s": 20.6, "rtf": 0.0081, "cpu_s": 0.64, "rss_mb": 318.8}
+{"event": "abort_then_next", "rep": 4, "next_first_audio_s": 0.0217}
+{"event": "summary", "server_peak_rss_mb": 318.8}

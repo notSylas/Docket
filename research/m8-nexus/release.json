@@ -1,0 +1,47 @@
+{
+ "three_at_once": {
+  "s_status": [
+   [
+    0.76,
+    "answered"
+   ],
+   [
+    1.53,
+    "answered"
+   ],
+   [
+    2.31,
+    "answered"
+   ]
+  ],
+  "gate": {
+   "busy": false,
+   "deepest_queue": 2,
+   "granted": 3,
+   "longest_wait_ms": 1527,
+   "waiting_background": 0,
+   "waiting_interactive": 0
+  }
+ },
+ "cancel": {
+  "stop_answer": "Stopped.",
+  "stop_s": 0.0,
+  "turn_returned_after_s": 0.002,
+  "turn_status": "cancelled",
+  "model_idle_after_s": 9.83,
+  "gate_after": {
+   "busy": false,
+   "deepest_queue": 2,
+   "granted": 4,
+   "longest_wait_ms": 1527,
+   "waiting_background": 0,
+   "waiting_interactive": 0
+  }
+ },
+ "generations": {
+  "regression": 7,
+  "development": 16,
+  "final": 24,
+  "contingency": 8
+ }
+}

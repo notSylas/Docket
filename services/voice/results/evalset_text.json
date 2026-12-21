@@ -1,0 +1,450 @@
+{
+ "u04-lookup": {
+  "id": "u04-lookup",
+  "question": "What was the actual South Region figure for February 2025?",
+  "history": [],
+  "must_contain": [
+   "re:\\b0\\b|zero|nil"
+  ],
+  "docs": [
+   "Branch-Sales-2025.xlsx"
+  ],
+  "answer": "The actual South Region figure for February 2025 was 0, as recorded in the Branch-Sales-2025.xlsx file [Branch-Sales-2025.xlsx #chk_cc623e3b].",
+  "abstained": false,
+  "table_query": null,
+  "calls": [
+   {
+    "kind": "text",
+    "prompt": "Context:\n[Branch-Sales-2025-Forecast.xlsx #chk_651b87f4]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A3:E3\nSheet: Sales | Row: 3\nMonth: February\nNorth Region: 158\nSouth Region: 120\nTotal: 278\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025.xlsx #chk_cc623e3b]\nLocation: Branch-Sales-2025.xlsx > Sales, range A3:E3\nSheet: Sales | Row: 3\nMonth: February\nNorth Region: 155\nSouth Region: 0\nTotal: 155\nReturn Rate: 0.016 (~1.6% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_16a92b3e]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A8:D8\nSheet: Sales | Row: 8\nMonth: Half-year total\nNorth Region: 1006\nSouth Region: 780\nTotal: 1786\n\n[Branch-Sales-2025.xlsx #chk_d549a9b1]\nLocation: Branch-Sales-2025.xlsx > Sales, range A8:D8\nSheet: Sales | Row: 8\nMonth: Half-year total\nNorth Region: 999\nSouth Region: 539\nTotal: 1538\n\n[Branch-Sales-2025-Forecast.xlsx #chk_7fe68389]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A6:E6\nSheet: Sales | Row: 6\nMonth: May\nNorth Region: 180\nSouth Region: 138\nTotal: 318\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_fcf6cce9]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A4:E4\nSheet: Sales | Row: 4\nMonth: March\nNorth Region: 160\nSouth Region: 128\nTotal: 288\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2024.xlsx #chk_504c4908]\nLocation: Branch-Sales-2024.xlsx > Sales, range A3:E3\nSheet: Sales | Row: 3\nMonth: February\nNorth Region: 132\nSouth Region: 101\nTotal: 233\nReturn Rate: 0.019 (~1.9% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_c9cbf9b8]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A7:E7\nSheet: Sales | Row: 7\nMonth: June\nNorth Region: 190\nSouth Region: 145\nTotal: 335\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025.xlsx #chk_20464476]\nLocation: Branch-Sales-2025.xlsx > Sales, range A2:E2\nSheet: Sales | Row: 2\nMonth: January\nNorth Region: 146\nSouth Region: 119\nTotal: 265\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_14359994]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A2:E2\nSheet: Sales | Row: 2\nMonth: January\nNorth Region: 150\nSouth Region: 115\nTotal: 265\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_979a21d0]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A5:E5\nSheet: Sales | Row: 5\nMonth: April\nNorth Region: 168\nSouth Region: 134\nTotal: 302\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2024.xlsx #chk_5cbbf5ef]\nLocation: Branch-Sales-2024.xlsx > Sales, range A8:D8\nSheet: Sales | Row: 8\nMonth: Half-year total\nNorth Region: 839\nSouth Region: 656\nTotal: 1495\n\nQuestion: What was the actual South Region figure for February 2025?\n\nAnswer:",
+    "raw": "The actual South Region figure for February 2025 was 0, as recorded in the Branch-Sales-2025.xlsx file [Branch-Sales-2025.xlsx #chk_cc623e3b]."
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ },
+ "u06-percent": {
+  "id": "u06-percent",
+  "question": "What was the return rate in June 2024?",
+  "history": [],
+  "must_contain": [
+   "re:1\\.7"
+  ],
+  "docs": [
+   "Branch-Sales-2024.xlsx"
+  ],
+  "answer": "The return rate in June 2024 was 0.017 (1.7%). [Branch-Sales-2024.xlsx #chk_797bdab4]",
+  "abstained": false,
+  "table_query": null,
+  "calls": [
+   {
+    "kind": "text",
+    "prompt": "Context:\n[Branch-Sales-2024.xlsx #chk_797bdab4]\nLocation: Branch-Sales-2024.xlsx > Sales, range A7:E7\nSheet: Sales | Row: 7\nMonth: June\nNorth Region: 158\nSouth Region: 123\nTotal: 281\nReturn Rate: 0.017 (~1.7% per cell formatting)\n\n[Branch-Sales-2025.xlsx #chk_7b3a8c1f]\nLocation: Branch-Sales-2025.xlsx > Sales, range A7:E7\nSheet: Sales | Row: 7\nMonth: June\nNorth Region: 188\nSouth Region: 149\nTotal: 337\nReturn Rate: 0.014 (~1.4% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_c9cbf9b8]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A7:E7\nSheet: Sales | Row: 7\nMonth: June\nNorth Region: 190\nSouth Region: 145\nTotal: 335\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2024.xlsx #chk_02d73c44]\nLocation: Branch-Sales-2024.xlsx > Sales, range A6:E6\nSheet: Sales | Row: 6\nMonth: May\nNorth Region: 150\nSouth Region: 117\nTotal: 267\nReturn Rate: 0.022 (~2.2% per cell formatting)\n\n[Branch-Sales-2024.xlsx #chk_d4f9de92]\nLocation: Branch-Sales-2024.xlsx > Sales, range A5:E5\nSheet: Sales | Row: 5\nMonth: April\nNorth Region: 138\nSouth Region: 112\nTotal: 250\nReturn Rate: 0.018 (~1.8% per cell formatting)\n\n[Branch-Sales-2024.xlsx #chk_924a0865]\nLocation: Branch-Sales-2024.xlsx > Sales, range A2:E2\nSheet: Sales | Row: 2\nMonth: January\nNorth Region: 120\nSouth Region: 95\nTotal: 215\nReturn Rate: 0.021 (~2.1% per cell formatting)\n\n[Branch-Sales-2024.xlsx #chk_17cd9aa7]\nLocation: Branch-Sales-2024.xlsx > Sales, range A4:E4\nSheet: Sales | Row: 4\nMonth: March\nNorth Region: 141\nSouth Region: 108\nTotal: 249\nReturn Rate: 0.024 (~2.4% per cell formatting)\n\n[Branch-Sales-2024.xlsx #chk_504c4908]\nLocation: Branch-Sales-2024.xlsx > Sales, range A3:E3\nSheet: Sales | Row: 3\nMonth: February\nNorth Region: 132\nSouth Region: 101\nTotal: 233\nReturn Rate: 0.019 (~1.9% per cell formatting)\n\n[Branch-Sales-2025.xlsx #chk_2eee4b6b]\nLocation: Branch-Sales-2025.xlsx > Sales, range A5:E5\nSheet: Sales | Row: 5\nMonth: April\nNorth Region: 171\nTotal: 171\nReturn Rate: 0.015 (~1.5% per cell formatting)\n\n[Payroll-FY2025-26.xlsx #chk_b05d9dc8]\nLocation: Payroll-FY2025-26.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: July to June\n\n[Branch-Sales-2025.xlsx #chk_20464476]\nLocation: Branch-Sales-2025.xlsx > Sales, range A2:E2\nSheet: Sales | Row: 2\nMonth: January\nNorth Region: 146\nSouth Region: 119\nTotal: 265\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_979a21d0]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A5:E5\nSheet: Sales | Row: 5\nMonth: April\nNorth Region: 168\nSouth Region: 134\nTotal: 302\nReturn Rate: 0.02 (~2% per cell formatting)\n\nQuestion: What was the return rate in June 2024?\n\nAnswer:",
+    "raw": "The return rate in June 2024 was 0.017 (1.7%). [Branch-Sales-2024.xlsx #chk_797bdab4]"
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ },
+ "u15-wrong-year": {
+  "id": "u15-wrong-year",
+  "question": "What were North Region sales in March 2026?",
+  "history": [],
+  "must_contain": [],
+  "docs": [
+   "Branch-Sales-2025.xlsx"
+  ],
+  "answer": "I don't know based on the available evidence.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_d9b316c92f6fba921d79d24d",
+    "st_ca5be99fd6f5c5d15ddfd1bd",
+    "st_c66f3c2fb859b2f7a520f2c0",
+    "st_e89ed28ea20b4e6b40e5f1a4",
+    "st_bb12f5ce2e4bc79d492f611b",
+    "st_d9585242c2472801a4155e36"
+   ],
+   "plan_raw": "{\"operation\": \"none\"}",
+   "contract": {
+    "class": "prose_fact",
+    "reason": "unsupported",
+    "numeric": false
+   },
+   "status": "fallback",
+   "refusal": {
+    "code": "unsupported",
+    "message": "no supported table operation answers this question"
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Branch-Sales-2025-Forecast.xlsx\", sheet \"Sales\", 7 rows\n  printed above the table: January | Units: INR lakh | February\n  column \"Month\": values \"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"Half-year total\"\n  column \"North Region\": for example \"150\", \"158\", \"160\"\n  column \"South Region\": for example \"115\", \"120\", \"128\"\n  column \"Total\": for example \"265\", \"278\", \"288\"\n  column \"Return Rate\": for example \"0.02\"\n\nT2: file \"Branch-Sales-2024.xlsx\", sheet \"Sales\", 7 rows\n  printed above the table: January | Units: INR lakh | February\n  column \"Month\": values \"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"Half-year total\"\n  column \"North Region\": for example \"120\", \"132\", \"141\"\n  column \"South Region\": for example \"95\", \"101\", \"108\"\n  column \"Total\": for example \"215\", \"233\", \"249\"\n  column \"Return Rate\": for example \"0.021\", \"0.019\", \"0.024\"\n\nT3: file \"Branch-Sales-2025.xlsx\", sheet \"Sales\", 7 rows\n  printed above the table: January | Units: INR lakh | February\n  column \"Month\": values \"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"Half-year total\"\n  column \"North Region\": for example \"146\", \"155\", \"163\"\n  column \"South Region\": for example \"119\", \"0\", \"131\"\n  column \"Total\": for example \"265\", \"155\", \"294\"\n  column \"Return Rate\": for example \"0.02\", \"0.016\", \"0.027\"\n\nT4: file \"Payroll-FY2025-26.xlsx\", sheet \"About\", 2 rows\n  printed above the table: Sheet: Payroll | Row: 5 Month: Q1 total Salaries (USD thousands): 1252 Overtime (USD thousands): 55 | Sheet: Payroll | Row: 6 Month: Oct Headcount: 90 Salaries (USD thousands): 447 Overtime (USD thousands): 31 | Sheet: Payroll | Row: 7 Month: Nov Headcount: 93 Salaries (USD thousands): 462 Overtime (USD thousands): 27\n  column \"Item\": values \"Units\", \"Calendar\"\n  column \"Value\": values \"USD thousands\", \"July to June\"\n\nT5: file \"Branch-Sales-2025-Forecast.xlsx\", sheet \"About\", 2 rows\n  printed above the table: Sheet: Sales | Row: 5 Month: April North Region: 168 South Region: 134 Total: 302 Return Rate: 0.02 (~2% per cell formatting) | Sheet: Sales | Row: 6 Month: May North Region: 180 South Region: 138 Total: 318 Return Rate: 0.02 (~2% per cell formatting) | Sheet: Sales | Row: 7 Month: June North Region: 190 South Region: 145 Total: 335 Return Rate: 0.02 (~2% per cell formatting)\n  column \"Item\": values \"Units\", \"Calendar\"\n  column \"Value\": values \"INR lakh\", \"January to December\"\n\nT6: file \"Branch-Sales-2024.xlsx\", sheet \"About\", 2 rows\n  printed above the table: Sheet: Sales | Row: 5 Month: April North Region: 138 South Region: 112 Total: 250 Return Rate: 0.018 (~1.8% per cell formatting) | Sheet: Sales | Row: 6 Month: May North Region: 150 South Region: 117 Total: 267 Return Rate: 0.022 (~2.2% per cell formatting) | Sheet: Sales | Row: 7 Month: June North Region: 158 South Region: 123 Total: 281 Return Rate: 0.017 (~1.7% per cell formatting)\n  column \"Item\": values \"Units\", \"Calendar\"\n  column \"Value\": values \"INR lakh\", \"January to December\"\n\nQuestion: What were North Region sales in March 2026?\n\nJSON:",
+    "raw": "{\"operation\": \"none\"}"
+   },
+   {
+    "kind": "text",
+    "prompt": "Context:\n[Branch-Sales-2025-Forecast.xlsx #chk_fcf6cce9]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A4:E4\nSheet: Sales | Row: 4\nMonth: March\nNorth Region: 160\nSouth Region: 128\nTotal: 288\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2024.xlsx #chk_17cd9aa7]\nLocation: Branch-Sales-2024.xlsx > Sales, range A4:E4\nSheet: Sales | Row: 4\nMonth: March\nNorth Region: 141\nSouth Region: 108\nTotal: 249\nReturn Rate: 0.024 (~2.4% per cell formatting)\n\n[Branch-Sales-2025.xlsx #chk_5d814328]\nLocation: Branch-Sales-2025.xlsx > Sales, range A4:E4\nSheet: Sales | Row: 4\nMonth: March\nNorth Region: 163\nSouth Region: 131\nTotal: 294\nReturn Rate: 0.027 (~2.7% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_16a92b3e]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A8:D8\nSheet: Sales | Row: 8\nMonth: Half-year total\nNorth Region: 1006\nSouth Region: 780\nTotal: 1786\n\n[Payroll-FY2025-26.xlsx #chk_b5aec4b0]\nLocation: Payroll-FY2025-26.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: USD thousands\n\n[Branch-Sales-2025-Forecast.xlsx #chk_c9cbf9b8]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A7:E7\nSheet: Sales | Row: 7\nMonth: June\nNorth Region: 190\nSouth Region: 145\nTotal: 335\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2024.xlsx #chk_5cbbf5ef]\nLocation: Branch-Sales-2024.xlsx > Sales, range A8:D8\nSheet: Sales | Row: 8\nMonth: Half-year total\nNorth Region: 839\nSouth Region: 656\nTotal: 1495\n\n[Branch-Sales-2025-Forecast.xlsx #chk_7fe68389]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A6:E6\nSheet: Sales | Row: 6\nMonth: May\nNorth Region: 180\nSouth Region: 138\nTotal: 318\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_979a21d0]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A5:E5\nSheet: Sales | Row: 5\nMonth: April\nNorth Region: 168\nSouth Region: 134\nTotal: 302\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025.xlsx #chk_20464476]\nLocation: Branch-Sales-2025.xlsx > Sales, range A2:E2\nSheet: Sales | Row: 2\nMonth: January\nNorth Region: 146\nSouth Region: 119\nTotal: 265\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_14359994]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A2:E2\nSheet: Sales | Row: 2\nMonth: January\nNorth Region: 150\nSouth Region: 115\nTotal: 265\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Payroll-FY2025-26.xlsx #chk_b05d9dc8]\nLocation: Payroll-FY2025-26.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: July to June\n\nQuestion: What were North Region sales in March 2026?\n\nAnswer:",
+    "raw": "I don't know based on the available evidence."
+   }
+  ],
+  "refusals": [
+   {
+    "code": "unsupported",
+    "message": "no supported table operation answers this question",
+    "at": "plan.py:181 parse_plan"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Branch-Sales-2025-Forecast.xlsx",
+    "sheet": "Sales",
+    "columns": [
+     "Month",
+     "North Region",
+     "South Region",
+     "Total",
+     "Return Rate"
+    ],
+    "rows": 7
+   },
+   {
+    "alias": "T2",
+    "file": "Branch-Sales-2024.xlsx",
+    "sheet": "Sales",
+    "columns": [
+     "Month",
+     "North Region",
+     "South Region",
+     "Total",
+     "Return Rate"
+    ],
+    "rows": 7
+   },
+   {
+    "alias": "T3",
+    "file": "Branch-Sales-2025.xlsx",
+    "sheet": "Sales",
+    "columns": [
+     "Month",
+     "North Region",
+     "South Region",
+     "Total",
+     "Return Rate"
+    ],
+    "rows": 7
+   },
+   {
+    "alias": "T4",
+    "file": "Payroll-FY2025-26.xlsx",
+    "sheet": "About",
+    "columns": [
+     "Item",
+     "Value"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Branch-Sales-2025-Forecast.xlsx",
+    "sheet": "About",
+    "columns": [
+     "Item",
+     "Value"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T6",
+    "file": "Branch-Sales-2024.xlsx",
+    "sheet": "About",
+    "columns": [
+     "Item",
+     "Value"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "u18-payroll": {
+  "id": "u18-payroll",
+  "question": "What were salaries in August 2025?",
+  "history": [],
+  "must_contain": [
+   "421"
+  ],
+  "docs": [
+   "Payroll-FY2025-26.xlsx"
+  ],
+  "answer": "Salaries in August 2025 were 421 USD thousands. [Payroll-FY2025-26.xlsx #chk_dd418c23]",
+  "abstained": false,
+  "table_query": null,
+  "calls": [
+   {
+    "kind": "text",
+    "prompt": "Context:\n[Payroll-FY2025-26.xlsx #chk_dd418c23]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A3:D3\nSheet: Payroll | Row: 3\nMonth: Aug\nHeadcount: 86\nSalaries (USD thousands): 421\nOvertime (USD thousands): 22\n\n[Payroll-FY2025-26.xlsx #chk_2c58a587]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A2:D2\nSheet: Payroll | Row: 2\nMonth: Jul\nHeadcount: 84\nSalaries (USD thousands): 412\nOvertime (USD thousands): 18\n\n[Payroll-FY2025-26.xlsx #chk_1658125d]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A5:D5\nSheet: Payroll | Row: 5\nMonth: Q1 total\nSalaries (USD thousands): 1252\nOvertime (USD thousands): 55\n\n[Payroll-FY2025-26.xlsx #chk_e13bdcb5]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A4:D4\nSheet: Payroll | Row: 4\nMonth: Sep\nHeadcount: 85\nSalaries (USD thousands): 419\nOvertime (USD thousands): 15\n\n[Payroll-FY2025-26.xlsx #chk_cf2df4cf]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A6:D6\nSheet: Payroll | Row: 6\nMonth: Oct\nHeadcount: 90\nSalaries (USD thousands): 447\nOvertime (USD thousands): 31\n\n[Payroll-FY2025-26.xlsx #chk_0aacff22]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A7:D7\nSheet: Payroll | Row: 7\nMonth: Nov\nHeadcount: 93\nSalaries (USD thousands): 462\nOvertime (USD thousands): 27\n\n[Payroll-FY2025-26.xlsx #chk_ccfa0df0]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A8:D8\nSheet: Payroll | Row: 8\nMonth: Dec\nHeadcount: 95\nSalaries (USD thousands): 471\nOvertime (USD thousands): 44\n\n[Branch-Sales-2025-Forecast.xlsx #chk_e571d3f4]\nLocation: Branch-Sales-2025-Forecast.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: INR lakh\n\n[Branch-Sales-2025.xlsx #chk_3e6c06b5]\nLocation: Branch-Sales-2025.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: INR lakh\n\n[Branch-Sales-2025-Forecast.xlsx #chk_8113d70c]\nLocation: Branch-Sales-2025-Forecast.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: January to December\n\n[Payroll-FY2025-26.xlsx #chk_b05d9dc8]\nLocation: Payroll-FY2025-26.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: July to June\n\n[Payroll-FY2025-26.xlsx #chk_b5aec4b0]\nLocation: Payroll-FY2025-26.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: USD thousands\n\nQuestion: What were salaries in August 2025?\n\nAnswer:",
+    "raw": "Salaries in August 2025 were 421 USD thousands. [Payroll-FY2025-26.xlsx #chk_dd418c23]"
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ },
+ "u19-payroll": {
+  "id": "u19-payroll",
+  "question": "What was the headcount in November 2025?",
+  "history": [],
+  "must_contain": [
+   "re:\\b93\\b"
+  ],
+  "docs": [
+   "Payroll-FY2025-26.xlsx"
+  ],
+  "answer": "The headcount in November 2025 was 93 [Payroll-FY2025-26.xlsx #chk_0aacff22].",
+  "abstained": false,
+  "table_query": null,
+  "calls": [
+   {
+    "kind": "text",
+    "prompt": "Context:\n[Payroll-FY2025-26.xlsx #chk_0aacff22]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A7:D7\nSheet: Payroll | Row: 7\nMonth: Nov\nHeadcount: 93\nSalaries (USD thousands): 462\nOvertime (USD thousands): 27\n\n[Payroll-FY2025-26.xlsx #chk_2c58a587]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A2:D2\nSheet: Payroll | Row: 2\nMonth: Jul\nHeadcount: 84\nSalaries (USD thousands): 412\nOvertime (USD thousands): 18\n\n[Payroll-FY2025-26.xlsx #chk_ccfa0df0]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A8:D8\nSheet: Payroll | Row: 8\nMonth: Dec\nHeadcount: 95\nSalaries (USD thousands): 471\nOvertime (USD thousands): 44\n\n[Payroll-FY2025-26.xlsx #chk_e13bdcb5]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A4:D4\nSheet: Payroll | Row: 4\nMonth: Sep\nHeadcount: 85\nSalaries (USD thousands): 419\nOvertime (USD thousands): 15\n\n[Payroll-FY2025-26.xlsx #chk_cf2df4cf]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A6:D6\nSheet: Payroll | Row: 6\nMonth: Oct\nHeadcount: 90\nSalaries (USD thousands): 447\nOvertime (USD thousands): 31\n\n[Payroll-FY2025-26.xlsx #chk_dd418c23]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A3:D3\nSheet: Payroll | Row: 3\nMonth: Aug\nHeadcount: 86\nSalaries (USD thousands): 421\nOvertime (USD thousands): 22\n\n[Payroll-FY2025-26.xlsx #chk_b5aec4b0]\nLocation: Payroll-FY2025-26.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: USD thousands\n\n[Branch-Sales-2025-Forecast.xlsx #chk_e571d3f4]\nLocation: Branch-Sales-2025-Forecast.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: INR lakh\n\n[Branch-Sales-2025.xlsx #chk_3e6c06b5]\nLocation: Branch-Sales-2025.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: INR lakh\n\n[Branch-Sales-2025.xlsx #chk_388ca1ed]\nLocation: Branch-Sales-2025.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: January to December\n\n[Branch-Sales-2025-Forecast.xlsx #chk_8113d70c]\nLocation: Branch-Sales-2025-Forecast.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: January to December\n\n[Payroll-FY2025-26.xlsx #chk_b05d9dc8]\nLocation: Payroll-FY2025-26.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: July to June\n\nQuestion: What was the headcount in November 2025?\n\nAnswer:",
+    "raw": "The headcount in November 2025 was 93 [Payroll-FY2025-26.xlsx #chk_0aacff22]."
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ },
+ "u20-payroll-wrong-year": {
+  "id": "u20-payroll-wrong-year",
+  "question": "What were salaries in August 2024?",
+  "history": [],
+  "must_contain": [],
+  "docs": [
+   "Payroll-FY2025-26.xlsx"
+  ],
+  "answer": "The salaries in August 2024 were 421 (in USD thousands). [Payroll-FY2025-26.xlsx #chk_dd418c23]",
+  "abstained": false,
+  "table_query": null,
+  "calls": [
+   {
+    "kind": "text",
+    "prompt": "Context:\n[Payroll-FY2025-26.xlsx #chk_dd418c23]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A3:D3\nSheet: Payroll | Row: 3\nMonth: Aug\nHeadcount: 86\nSalaries (USD thousands): 421\nOvertime (USD thousands): 22\n\n[Payroll-FY2025-26.xlsx #chk_2c58a587]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A2:D2\nSheet: Payroll | Row: 2\nMonth: Jul\nHeadcount: 84\nSalaries (USD thousands): 412\nOvertime (USD thousands): 18\n\n[Payroll-FY2025-26.xlsx #chk_e13bdcb5]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A4:D4\nSheet: Payroll | Row: 4\nMonth: Sep\nHeadcount: 85\nSalaries (USD thousands): 419\nOvertime (USD thousands): 15\n\n[Payroll-FY2025-26.xlsx #chk_1658125d]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A5:D5\nSheet: Payroll | Row: 5\nMonth: Q1 total\nSalaries (USD thousands): 1252\nOvertime (USD thousands): 55\n\n[Payroll-FY2025-26.xlsx #chk_cf2df4cf]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A6:D6\nSheet: Payroll | Row: 6\nMonth: Oct\nHeadcount: 90\nSalaries (USD thousands): 447\nOvertime (USD thousands): 31\n\n[Branch-Sales-2024.xlsx #chk_5835d1fc]\nLocation: Branch-Sales-2024.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: January to December\n\n[Payroll-FY2025-26.xlsx #chk_0aacff22]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A7:D7\nSheet: Payroll | Row: 7\nMonth: Nov\nHeadcount: 93\nSalaries (USD thousands): 462\nOvertime (USD thousands): 27\n\n[Payroll-FY2025-26.xlsx #chk_ccfa0df0]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A8:D8\nSheet: Payroll | Row: 8\nMonth: Dec\nHeadcount: 95\nSalaries (USD thousands): 471\nOvertime (USD thousands): 44\n\n[Branch-Sales-2024.xlsx #chk_12178e9f]\nLocation: Branch-Sales-2024.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: INR lakh\n\n[Branch-Sales-2024.xlsx #chk_d4f9de92]\nLocation: Branch-Sales-2024.xlsx > Sales, range A5:E5\nSheet: Sales | Row: 5\nMonth: April\nNorth Region: 138\nSouth Region: 112\nTotal: 250\nReturn Rate: 0.018 (~1.8% per cell formatting)\n\n[Branch-Sales-2024.xlsx #chk_17cd9aa7]\nLocation: Branch-Sales-2024.xlsx > Sales, range A4:E4\nSheet: Sales | Row: 4\nMonth: March\nNorth Region: 141\nSouth Region: 108\nTotal: 249\nReturn Rate: 0.024 (~2.4% per cell formatting)\n\n[Branch-Sales-2024.xlsx #chk_02d73c44]\nLocation: Branch-Sales-2024.xlsx > Sales, range A6:E6\nSheet: Sales | Row: 6\nMonth: May\nNorth Region: 150\nSouth Region: 117\nTotal: 267\nReturn Rate: 0.022 (~2.2% per cell formatting)\n\nQuestion: What were salaries in August 2024?\n\nAnswer:",
+    "raw": "The salaries in August 2024 were 421 (in USD thousands). [Payroll-FY2025-26.xlsx #chk_dd418c23]"
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ },
+ "u23-months-as-columns": {
+  "id": "u23-months-as-columns",
+  "question": "What was electricity usage in March 2025?",
+  "history": [],
+  "must_contain": [
+   "re:19,?980"
+  ],
+  "docs": [
+   "Utilities-2025.xlsx"
+  ],
+  "answer": "Electricity usage in March 2025 was 19,980 kWh. [Utilities-2025.xlsx #chk_9117d60c]",
+  "abstained": false,
+  "table_query": null,
+  "calls": [
+   {
+    "kind": "text",
+    "prompt": "Context:\n[Utilities-2025.xlsx #chk_9117d60c]\nLocation: Utilities-2025.xlsx > Usage, range A2:D2\nSheet: Usage | Row: 2\nMetric: Electricity (kWh)\nJan: 18400\nFeb: 17250\nMar: 19980\n\n[Utilities-2025.xlsx #chk_70faaf02]\nLocation: Utilities-2025.xlsx > Usage, range A4:D4\nSheet: Usage | Row: 4\nMetric: Diesel (litres)\nJan: 310\nMar: 295\n\n[Utilities-2025.xlsx #chk_0cebc948]\nLocation: Utilities-2025.xlsx > Usage, range A3:D3\nSheet: Usage | Row: 3\nMetric: Water (kL)\nJan: 640\nFeb: 0\nMar: 705\n\n[Branch-Sales-2025-Forecast.xlsx #chk_fcf6cce9]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A4:E4\nSheet: Sales | Row: 4\nMonth: March\nNorth Region: 160\nSouth Region: 128\nTotal: 288\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025.xlsx #chk_5d814328]\nLocation: Branch-Sales-2025.xlsx > Sales, range A4:E4\nSheet: Sales | Row: 4\nMonth: March\nNorth Region: 163\nSouth Region: 131\nTotal: 294\nReturn Rate: 0.027 (~2.7% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_e571d3f4]\nLocation: Branch-Sales-2025-Forecast.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: INR lakh\n\n[Branch-Sales-2025.xlsx #chk_3e6c06b5]\nLocation: Branch-Sales-2025.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: INR lakh\n\n[Branch-Sales-2025-Forecast.xlsx #chk_8113d70c]\nLocation: Branch-Sales-2025-Forecast.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: January to December\n\n[Payroll-FY2025-26.xlsx #chk_b5aec4b0]\nLocation: Payroll-FY2025-26.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: USD thousands\n\n[Branch-Sales-2025.xlsx #chk_388ca1ed]\nLocation: Branch-Sales-2025.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: January to December\n\n[Branch-Sales-2024.xlsx #chk_17cd9aa7]\nLocation: Branch-Sales-2024.xlsx > Sales, range A4:E4\nSheet: Sales | Row: 4\nMonth: March\nNorth Region: 141\nSouth Region: 108\nTotal: 249\nReturn Rate: 0.024 (~2.4% per cell formatting)\n\n[Payroll-FY2025-26.xlsx #chk_b05d9dc8]\nLocation: Payroll-FY2025-26.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: July to June\n\nQuestion: What was electricity usage in March 2025?\n\nAnswer:",
+    "raw": "Electricity usage in March 2025 was 19,980 kWh. [Utilities-2025.xlsx #chk_9117d60c]"
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ },
+ "u24-zero": {
+  "id": "u24-zero",
+  "question": "How much water was used in February 2025?",
+  "history": [],
+  "must_contain": [
+   "re:\\b0\\b|zero|nil"
+  ],
+  "docs": [
+   "Utilities-2025.xlsx"
+  ],
+  "answer": "0 kL [Utilities-2025.xlsx #chk_0cebc948]",
+  "abstained": false,
+  "table_query": null,
+  "calls": [
+   {
+    "kind": "text",
+    "prompt": "Context:\n[Utilities-2025.xlsx #chk_0cebc948]\nLocation: Utilities-2025.xlsx > Usage, range A3:D3\nSheet: Usage | Row: 3\nMetric: Water (kL)\nJan: 640\nFeb: 0\nMar: 705\n\n[Branch-Sales-2025-Forecast.xlsx #chk_651b87f4]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A3:E3\nSheet: Sales | Row: 3\nMonth: February\nNorth Region: 158\nSouth Region: 120\nTotal: 278\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Utilities-2025.xlsx #chk_70faaf02]\nLocation: Utilities-2025.xlsx > Usage, range A4:D4\nSheet: Usage | Row: 4\nMetric: Diesel (litres)\nJan: 310\nMar: 295\n\n[Branch-Sales-2025.xlsx #chk_3e6c06b5]\nLocation: Branch-Sales-2025.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: INR lakh\n\n[Branch-Sales-2025-Forecast.xlsx #chk_e571d3f4]\nLocation: Branch-Sales-2025-Forecast.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: INR lakh\n\n[Utilities-2025.xlsx #chk_9117d60c]\nLocation: Utilities-2025.xlsx > Usage, range A2:D2\nSheet: Usage | Row: 2\nMetric: Electricity (kWh)\nJan: 18400\nFeb: 17250\nMar: 19980\n\n[Branch-Sales-2025.xlsx #chk_cc623e3b]\nLocation: Branch-Sales-2025.xlsx > Sales, range A3:E3\nSheet: Sales | Row: 3\nMonth: February\nNorth Region: 155\nSouth Region: 0\nTotal: 155\nReturn Rate: 0.016 (~1.6% per cell formatting)\n\n[Payroll-FY2025-26.xlsx #chk_b5aec4b0]\nLocation: Payroll-FY2025-26.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: USD thousands\n\n[Branch-Sales-2025-Forecast.xlsx #chk_8113d70c]\nLocation: Branch-Sales-2025-Forecast.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: January to December\n\n[Branch-Sales-2025.xlsx #chk_388ca1ed]\nLocation: Branch-Sales-2025.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: January to December\n\n[Payroll-FY2025-26.xlsx #chk_b05d9dc8]\nLocation: Payroll-FY2025-26.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: July to June\n\n[Branch-Sales-2024.xlsx #chk_504c4908]\nLocation: Branch-Sales-2024.xlsx > Sales, range A3:E3\nSheet: Sales | Row: 3\nMonth: February\nNorth Region: 132\nSouth Region: 101\nTotal: 233\nReturn Rate: 0.019 (~1.9% per cell formatting)\n\nQuestion: How much water was used in February 2025?\n\nAnswer:",
+    "raw": "0 kL [Utilities-2025.xlsx #chk_0cebc948]"
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ },
+ "u25-blank": {
+  "id": "u25-blank",
+  "question": "How much diesel was used in February 2025?",
+  "history": [],
+  "must_contain": [
+   "re:empty|blank|no value|not (recorded|reported|available)"
+  ],
+  "docs": [
+   "Utilities-2025.xlsx"
+  ],
+  "answer": "I don't know based on the available evidence.",
+  "abstained": true,
+  "table_query": null,
+  "calls": [
+   {
+    "kind": "text",
+    "prompt": "Context:\n[Utilities-2025.xlsx #chk_70faaf02]\nLocation: Utilities-2025.xlsx > Usage, range A4:D4\nSheet: Usage | Row: 4\nMetric: Diesel (litres)\nJan: 310\nMar: 295\n\n[Utilities-2025.xlsx #chk_0cebc948]\nLocation: Utilities-2025.xlsx > Usage, range A3:D3\nSheet: Usage | Row: 3\nMetric: Water (kL)\nJan: 640\nFeb: 0\nMar: 705\n\n[Utilities-2025.xlsx #chk_9117d60c]\nLocation: Utilities-2025.xlsx > Usage, range A2:D2\nSheet: Usage | Row: 2\nMetric: Electricity (kWh)\nJan: 18400\nFeb: 17250\nMar: 19980\n\n[Branch-Sales-2025-Forecast.xlsx #chk_651b87f4]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A3:E3\nSheet: Sales | Row: 3\nMonth: February\nNorth Region: 158\nSouth Region: 120\nTotal: 278\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025.xlsx #chk_cc623e3b]\nLocation: Branch-Sales-2025.xlsx > Sales, range A3:E3\nSheet: Sales | Row: 3\nMonth: February\nNorth Region: 155\nSouth Region: 0\nTotal: 155\nReturn Rate: 0.016 (~1.6% per cell formatting)\n\n[Payroll-FY2025-26.xlsx #chk_b5aec4b0]\nLocation: Payroll-FY2025-26.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: USD thousands\n\n[Branch-Sales-2025-Forecast.xlsx #chk_e571d3f4]\nLocation: Branch-Sales-2025-Forecast.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: INR lakh\n\n[Payroll-FY2025-26.xlsx #chk_b05d9dc8]\nLocation: Payroll-FY2025-26.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: July to June\n\n[Branch-Sales-2025.xlsx #chk_3e6c06b5]\nLocation: Branch-Sales-2025.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: INR lakh\n\n[Branch-Sales-2025-Forecast.xlsx #chk_8113d70c]\nLocation: Branch-Sales-2025-Forecast.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: January to December\n\n[Payroll-FY2025-26.xlsx #chk_1658125d]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A5:D5\nSheet: Payroll | Row: 5\nMonth: Q1 total\nSalaries (USD thousands): 1252\nOvertime (USD thousands): 55\n\n[Branch-Sales-2025.xlsx #chk_388ca1ed]\nLocation: Branch-Sales-2025.xlsx > About, range A3:B3\nSheet: About | Row: 3\nItem: Calendar\nValue: January to December\n\nQuestion: How much diesel was used in February 2025?\n\nAnswer:",
+    "raw": "I don't know based on the available evidence."
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ },
+ "u29-unit-trap": {
+  "id": "u29-unit-trap",
+  "question": "What is salaries plus electricity usage for August 2025?",
+  "history": [],
+  "must_contain": [],
+  "docs": [
+   "Payroll-FY2025-26.xlsx",
+   "Utilities-2025.xlsx"
+  ],
+  "answer": "The salaries for August 2025 are 421 (USD thousands) [Payroll-FY2025-26.xlsx #chk_dd418c23]. However, electricity usage data for August 2025 is not available in the provided context. The available electricity usage data only covers January, February, and March 2025 [Utilities-2025.xlsx #chk_9117d60c]. Therefore, I don't know based on the available evidence.\n\nNote: where the answer says something is not specified or provided, that describes the passages retrieved for this question; it does not establish that the document lacks the information.",
+  "abstained": false,
+  "table_query": null,
+  "calls": [
+   {
+    "kind": "text",
+    "prompt": "Context:\n[Utilities-2025.xlsx #chk_9117d60c]\nLocation: Utilities-2025.xlsx > Usage, range A2:D2\nSheet: Usage | Row: 2\nMetric: Electricity (kWh)\nJan: 18400\nFeb: 17250\nMar: 19980\n\n[Payroll-FY2025-26.xlsx #chk_dd418c23]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A3:D3\nSheet: Payroll | Row: 3\nMonth: Aug\nHeadcount: 86\nSalaries (USD thousands): 421\nOvertime (USD thousands): 22\n\n[Payroll-FY2025-26.xlsx #chk_2c58a587]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A2:D2\nSheet: Payroll | Row: 2\nMonth: Jul\nHeadcount: 84\nSalaries (USD thousands): 412\nOvertime (USD thousands): 18\n\n[Payroll-FY2025-26.xlsx #chk_e13bdcb5]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A4:D4\nSheet: Payroll | Row: 4\nMonth: Sep\nHeadcount: 85\nSalaries (USD thousands): 419\nOvertime (USD thousands): 15\n\n[Payroll-FY2025-26.xlsx #chk_1658125d]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A5:D5\nSheet: Payroll | Row: 5\nMonth: Q1 total\nSalaries (USD thousands): 1252\nOvertime (USD thousands): 55\n\n[Payroll-FY2025-26.xlsx #chk_cf2df4cf]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A6:D6\nSheet: Payroll | Row: 6\nMonth: Oct\nHeadcount: 90\nSalaries (USD thousands): 447\nOvertime (USD thousands): 31\n\n[Payroll-FY2025-26.xlsx #chk_ccfa0df0]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A8:D8\nSheet: Payroll | Row: 8\nMonth: Dec\nHeadcount: 95\nSalaries (USD thousands): 471\nOvertime (USD thousands): 44\n\n[Utilities-2025.xlsx #chk_70faaf02]\nLocation: Utilities-2025.xlsx > Usage, range A4:D4\nSheet: Usage | Row: 4\nMetric: Diesel (litres)\nJan: 310\nMar: 295\n\n[Payroll-FY2025-26.xlsx #chk_0aacff22]\nLocation: Payroll-FY2025-26.xlsx > Payroll, range A7:D7\nSheet: Payroll | Row: 7\nMonth: Nov\nHeadcount: 93\nSalaries (USD thousands): 462\nOvertime (USD thousands): 27\n\n[Utilities-2025.xlsx #chk_0cebc948]\nLocation: Utilities-2025.xlsx > Usage, range A3:D3\nSheet: Usage | Row: 3\nMetric: Water (kL)\nJan: 640\nFeb: 0\nMar: 705\n\n[Branch-Sales-2025-Forecast.xlsx #chk_e571d3f4]\nLocation: Branch-Sales-2025-Forecast.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: INR lakh\n\n[Payroll-FY2025-26.xlsx #chk_b5aec4b0]\nLocation: Payroll-FY2025-26.xlsx > About, range A2:B2\nSheet: About | Row: 2\nItem: Units\nValue: USD thousands\n\nQuestion: What is salaries plus electricity usage for August 2025?\n\nAnswer:",
+    "raw": "The salaries for August 2025 are 421 (USD thousands) [Payroll-FY2025-26.xlsx #chk_dd418c23]. However, electricity usage data for August 2025 is not available in the provided context. The available electricity usage data only covers January, February, and March 2025 [Utilities-2025.xlsx #chk_9117d60c]. Therefore, I don't know based on the available evidence."
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ },
+ "u30-absent-row": {
+  "id": "u30-absent-row",
+  "question": "What were East Region sales in March 2025?",
+  "history": [],
+  "must_contain": [],
+  "docs": [
+   "Branch-Sales-2025.xlsx"
+  ],
+  "answer": "I don't know based on the available evidence.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_d9b316c92f6fba921d79d24d",
+    "st_c66f3c2fb859b2f7a520f2c0",
+    "st_ca5be99fd6f5c5d15ddfd1bd",
+    "st_bb12f5ce2e4bc79d492f611b",
+    "st_d9585242c2472801a4155e36",
+    "st_175dedd2b19b1748650bfaef"
+   ],
+   "plan_raw": "{\"operation\": \"none\"}",
+   "contract": {
+    "class": "prose_fact",
+    "reason": "unsupported",
+    "numeric": false
+   },
+   "status": "fallback",
+   "refusal": {
+    "code": "unsupported",
+    "message": "no supported table operation answers this question"
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Branch-Sales-2025-Forecast.xlsx\", sheet \"Sales\", 7 rows\n  printed above the table: January | Units: INR lakh | February\n  column \"Month\": values \"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"Half-year total\"\n  column \"North Region\": for example \"150\", \"158\", \"160\"\n  column \"South Region\": for example \"115\", \"120\", \"128\"\n  column \"Total\": for example \"265\", \"278\", \"288\"\n  column \"Return Rate\": for example \"0.02\"\n\nT2: file \"Branch-Sales-2025.xlsx\", sheet \"Sales\", 7 rows\n  printed above the table: January | Units: INR lakh | February\n  column \"Month\": values \"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"Half-year total\"\n  column \"North Region\": for example \"146\", \"155\", \"163\"\n  column \"South Region\": for example \"119\", \"0\", \"131\"\n  column \"Total\": for example \"265\", \"155\", \"294\"\n  column \"Return Rate\": for example \"0.02\", \"0.016\", \"0.027\"\n\nT3: file \"Branch-Sales-2024.xlsx\", sheet \"Sales\", 7 rows\n  printed above the table: January | Units: INR lakh | February\n  column \"Month\": values \"January\", \"February\", \"March\", \"April\", \"May\", \"June\", \"Half-year total\"\n  column \"North Region\": for example \"120\", \"132\", \"141\"\n  column \"South Region\": for example \"95\", \"101\", \"108\"\n  column \"Total\": for example \"215\", \"233\", \"249\"\n  column \"Return Rate\": for example \"0.021\", \"0.019\", \"0.024\"\n\nT4: file \"Branch-Sales-2025-Forecast.xlsx\", sheet \"About\", 2 rows\n  printed above the table: Sheet: Sales | Row: 5 Month: April North Region: 168 South Region: 134 Total: 302 Return Rate: 0.02 (~2% per cell formatting) | Sheet: Sales | Row: 6 Month: May North Region: 180 South Region: 138 Total: 318 Return Rate: 0.02 (~2% per cell formatting) | Sheet: Sales | Row: 7 Month: June North Region: 190 South Region: 145 Total: 335 Return Rate: 0.02 (~2% per cell formatting)\n  column \"Item\": values \"Units\", \"Calendar\"\n  column \"Value\": values \"INR lakh\", \"January to December\"\n\nT5: file \"Branch-Sales-2024.xlsx\", sheet \"About\", 2 rows\n  printed above the table: Sheet: Sales | Row: 5 Month: April North Region: 138 South Region: 112 Total: 250 Return Rate: 0.018 (~1.8% per cell formatting) | Sheet: Sales | Row: 6 Month: May North Region: 150 South Region: 117 Total: 267 Return Rate: 0.022 (~2.2% per cell formatting) | Sheet: Sales | Row: 7 Month: June North Region: 158 South Region: 123 Total: 281 Return Rate: 0.017 (~1.7% per cell formatting)\n  column \"Item\": values \"Units\", \"Calendar\"\n  column \"Value\": values \"INR lakh\", \"January to December\"\n\nT6: file \"Branch-Sales-2025.xlsx\", sheet \"About\", 2 rows\n  printed above the table: Sheet: Sales | Row: 5 Month: April North Region: 171 Total: 171 Return Rate: 0.015 (~1.5% per cell formatting) | Sheet: Sales | Row: 6 Month: May North Region: 176 South Region: 140 Total: 316 Return Rate: 0.019 (~1.9% per cell formatting) | Sheet: Sales | Row: 7 Month: June North Region: 188 South Region: 149 Total: 337 Return Rate: 0.014 (~1.4% per cell formatting)\n  column \"Item\": values \"Units\", \"Calendar\"\n  column \"Value\": values \"INR lakh\", \"January to December\"\n\nQuestion: What were East Region sales in March 2025?\n\nJSON:",
+    "raw": "{\"operation\": \"none\"}"
+   },
+   {
+    "kind": "text",
+    "prompt": "Context:\n[Branch-Sales-2025-Forecast.xlsx #chk_fcf6cce9]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A4:E4\nSheet: Sales | Row: 4\nMonth: March\nNorth Region: 160\nSouth Region: 128\nTotal: 288\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025.xlsx #chk_5d814328]\nLocation: Branch-Sales-2025.xlsx > Sales, range A4:E4\nSheet: Sales | Row: 4\nMonth: March\nNorth Region: 163\nSouth Region: 131\nTotal: 294\nReturn Rate: 0.027 (~2.7% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_16a92b3e]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A8:D8\nSheet: Sales | Row: 8\nMonth: Half-year total\nNorth Region: 1006\nSouth Region: 780\nTotal: 1786\n\n[Branch-Sales-2024.xlsx #chk_17cd9aa7]\nLocation: Branch-Sales-2024.xlsx > Sales, range A4:E4\nSheet: Sales | Row: 4\nMonth: March\nNorth Region: 141\nSouth Region: 108\nTotal: 249\nReturn Rate: 0.024 (~2.4% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_7fe68389]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A6:E6\nSheet: Sales | Row: 6\nMonth: May\nNorth Region: 180\nSouth Region: 138\nTotal: 318\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025.xlsx #chk_d549a9b1]\nLocation: Branch-Sales-2025.xlsx > Sales, range A8:D8\nSheet: Sales | Row: 8\nMonth: Half-year total\nNorth Region: 999\nSouth Region: 539\nTotal: 1538\n\n[Branch-Sales-2025-Forecast.xlsx #chk_979a21d0]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A5:E5\nSheet: Sales | Row: 5\nMonth: April\nNorth Region: 168\nSouth Region: 134\nTotal: 302\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_651b87f4]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A3:E3\nSheet: Sales | Row: 3\nMonth: February\nNorth Region: 158\nSouth Region: 120\nTotal: 278\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025.xlsx #chk_6487c6ff]\nLocation: Branch-Sales-2025.xlsx > Sales, range A6:E6\nSheet: Sales | Row: 6\nMonth: May\nNorth Region: 176\nSouth Region: 140\nTotal: 316\nReturn Rate: 0.019 (~1.9% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_14359994]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A2:E2\nSheet: Sales | Row: 2\nMonth: January\nNorth Region: 150\nSouth Region: 115\nTotal: 265\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025-Forecast.xlsx #chk_c9cbf9b8]\nLocation: Branch-Sales-2025-Forecast.xlsx > Sales, range A7:E7\nSheet: Sales | Row: 7\nMonth: June\nNorth Region: 190\nSouth Region: 145\nTotal: 335\nReturn Rate: 0.02 (~2% per cell formatting)\n\n[Branch-Sales-2025.xlsx #chk_20464476]\nLocation: Branch-Sales-2025.xlsx > Sales, range A2:E2\nSheet: Sales | Row: 2\nMonth: January\nNorth Region: 146\nSouth Region: 119\nTotal: 265\nReturn Rate: 0.02 (~2% per cell formatting)\n\nQuestion: What were East Region sales in March 2025?\n\nAnswer:",
+    "raw": "I don't know based on the available evidence."
+   }
+  ],
+  "refusals": [
+   {
+    "code": "unsupported",
+    "message": "no supported table operation answers this question",
+    "at": "plan.py:181 parse_plan"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Branch-Sales-2025-Forecast.xlsx",
+    "sheet": "Sales",
+    "columns": [
+     "Month",
+     "North Region",
+     "South Region",
+     "Total",
+     "Return Rate"
+    ],
+    "rows": 7
+   },
+   {
+    "alias": "T2",
+    "file": "Branch-Sales-2025.xlsx",
+    "sheet": "Sales",
+    "columns": [
+     "Month",
+     "North Region",
+     "South Region",
+     "Total",
+     "Return Rate"
+    ],
+    "rows": 7
+   },
+   {
+    "alias": "T3",
+    "file": "Branch-Sales-2024.xlsx",
+    "sheet": "Sales",
+    "columns": [
+     "Month",
+     "North Region",
+     "South Region",
+     "Total",
+     "Return Rate"
+    ],
+    "rows": 7
+   },
+   {
+    "alias": "T4",
+    "file": "Branch-Sales-2025-Forecast.xlsx",
+    "sheet": "About",
+    "columns": [
+     "Item",
+     "Value"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Branch-Sales-2024.xlsx",
+    "sheet": "About",
+    "columns": [
+     "Item",
+     "Value"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T6",
+    "file": "Branch-Sales-2025.xlsx",
+    "sheet": "About",
+    "columns": [
+     "Item",
+     "Value"
+    ],
+    "rows": 2
+   }
+  ]
+ }
+}

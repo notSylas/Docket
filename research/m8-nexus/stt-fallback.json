@@ -1,0 +1,18 @@
+{
+ "whisper small.en (CPU)": {
+  "synthetic_request": "Hey Kivon, which of my files talks about the data import?",
+  "clips": 80,
+  "wer": 0.0819,
+  "errors": 61,
+  "words": 745,
+  "mean_ms": 447
+ },
+ "parakeet v2 int8 (CPU)": {
+  "synthetic_request": "Hey Kivan, which of my files talks about the data import?",
+  "clips": 80,
+  "wer": 0.0658,
+  "errors": 49,
+  "words": 745,
+  "mean_ms": 68
+ }
+}

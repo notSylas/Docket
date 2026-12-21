@@ -1,0 +1,8 @@
+first set, defaults (one run): 16/42 {'right': 16, 'false refusal': 26} []
+first set, candidate (assembled): 36/42 {'right': 36, 'false refusal': 6} []
+new set, defaults: 12/30 {'false refusal': 15, 'right': 8, 'MISSING': 1, 'right refusal': 4, 'WRONG or partial': 2}
+   wrong or partial: ['u20-payroll-wrong-year', 'u29-unit-trap']
+new set, candidate first score (before any change for this set): 14/30 {'false refusal': 14, 'right': 10, 'right refusal': 4, 'WRONG or partial': 2}
+   wrong or partial: ['u20-payroll-wrong-year', 'u29-unit-trap']
+new set, candidate after changes (tuned on this set): 25/30 {'right': 20, 'false refusal': 4, 'right refusal': 5, 'WRONG or partial': 1}
+   wrong or partial: ['u29-unit-trap']

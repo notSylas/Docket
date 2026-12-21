@@ -1,0 +1,149 @@
+{
+ "u01-lookup": {
+  "answer": "More than one document answers this, and the question does not say which. Each document's own answer is reported separately; the figures are not combined or reconciled.\nThe documents give different figures.\n\n1. Branch-Sales-2025-Forecast.xlsx (Sales)\nWhere Month is March:\n- North Region: 160 [Branch-Sales-2025-Forecast.xlsx #chk_fcf6cce9]\nComputed by Docket from the table in Branch-Sales-2025-Forecast.xlsx, sheet Sales.\n\n2. Branch-Sales-2025.xlsx (Sales)\nWhere Month is March:\n- North Region: 163 [Branch-Sales-2025.xlsx #chk_5d814328]\nComputed by Docket from the table in Branch-Sales-2025.xlsx, sheet Sales.",
+  "abstained": false,
+  "citations": 2,
+  "refusal": null,
+  "pass": true
+ },
+ "u02-lookup": {
+  "answer": "Where Month is February:\n- South Region: 101 INR lakhs [Branch-Sales-2024.xlsx #chk_504c4908]\nComputed by Docket from the table in Branch-Sales-2024.xlsx, sheet Sales.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "u03-forecast": {
+  "answer": "Where Month is May:\n- Total: 318 INR lakhs [Branch-Sales-2025-Forecast.xlsx #chk_7fe68389]\nComputed by Docket from the table in Branch-Sales-2025-Forecast.xlsx, sheet Sales.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "u05-blank": {
+  "answer": "Where Month is April:\n- South Region: empty (no value; not zero) [Branch-Sales-2025.xlsx #chk_2eee4b6b]\nComputed by Docket from the table in Branch-Sales-2025.xlsx, sheet Sales.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "u07-sum": {
+  "answer": "More than one document answers this, and the question does not say which. Each document's own answer is reported separately; the figures are not combined or reconciled.\nThe documents give different figures.\n\n1. Branch-Sales-2025-Forecast.xlsx (Sales)\nSum of North Region over 3 rows where Month is one of January, February, March: 468 INR lakhs [Branch-Sales-2025-Forecast.xlsx #chk_14359994] [Branch-Sales-2025-Forecast.xlsx #chk_651b87f4] [Branch-Sales-2025-Forecast.xlsx #chk_fcf6cce9]\nValues used:\n- Month January: 150 [Branch-Sales-2025-Forecast.xlsx #chk_14359994]\n- Month February: 158 [Branch-Sales-2025-Forecast.xlsx #chk_651b87f4]\n- Month March: 160 [Branch-Sales-2025-Forecast.xlsx #chk_fcf6cce9]\nComputed by Docket from the table in Branch-Sales-2025-Forecast.xlsx, sheet Sales.\n\n2. Branch-Sales-2025.xlsx (Sales)\nSum of North Region over 3 rows where Month is one of January, February, March: 464 INR lakhs [Branch-Sales-2025.xlsx #chk_20464476] [Branch-Sales-2025.xlsx #chk_cc623e3b] [Branch-Sales-2025.xlsx #chk_5d814328]\nValues used:\n- Month January: 146 [Branch-Sales-2025.xlsx #chk_20464476]\n- Month February: 155 [Branch-Sales-2025.xlsx #chk_cc623e3b]\n- Month March: 163 [Branch-Sales-2025.xlsx #chk_5d814328]\nComputed by Docket from the table in Branch-Sales-2025.xlsx, sheet Sales.",
+  "abstained": false,
+  "citations": 6,
+  "refusal": null,
+  "pass": true
+ },
+ "u08-average": {
+  "answer": "Average of South Region over 3 rows where Month is one of April, May, June: 117.33 INR lakhs (rounded) [Branch-Sales-2024.xlsx #chk_d4f9de92] [Branch-Sales-2024.xlsx #chk_02d73c44] [Branch-Sales-2024.xlsx #chk_797bdab4]\nValues used:\n- Month April: 112 [Branch-Sales-2024.xlsx #chk_d4f9de92]\n- Month May: 117 [Branch-Sales-2024.xlsx #chk_02d73c44]\n- Month June: 123 [Branch-Sales-2024.xlsx #chk_797bdab4]\nComputed by Docket from the table in Branch-Sales-2024.xlsx, sheet Sales.",
+  "abstained": false,
+  "citations": 3,
+  "refusal": null,
+  "pass": true
+ },
+ "u09-sum": {
+  "answer": "Sum of North Region over 3 rows where Month is one of January, March, May: 411 INR lakhs [Branch-Sales-2024.xlsx #chk_924a0865] [Branch-Sales-2024.xlsx #chk_17cd9aa7] [Branch-Sales-2024.xlsx #chk_02d73c44]\nValues used:\n- Month January: 120 [Branch-Sales-2024.xlsx #chk_924a0865]\n- Month March: 141 [Branch-Sales-2024.xlsx #chk_17cd9aa7]\n- Month May: 150 [Branch-Sales-2024.xlsx #chk_02d73c44]\nComputed by Docket from the table in Branch-Sales-2024.xlsx, sheet Sales.",
+  "abstained": false,
+  "citations": 3,
+  "refusal": null,
+  "pass": true
+ },
+ "u10-difference": {
+  "answer": "- North Region where Month is May: 176 [Branch-Sales-2025.xlsx #chk_6487c6ff]\n- North Region where Month is June: 188 [Branch-Sales-2025.xlsx #chk_7b3a8c1f]\nDifference (first minus second): -12 INR lakhs [Branch-Sales-2025.xlsx #chk_6487c6ff] [Branch-Sales-2025.xlsx #chk_7b3a8c1f]\nComputed by Docket from the table in Branch-Sales-2025.xlsx, sheet Sales.",
+  "abstained": false,
+  "citations": 2,
+  "refusal": null,
+  "pass": true
+ },
+ "u11-pct-change": {
+  "answer": "Two separate table calculations were compared by Docket (percentage change, earlier to later).\nPart 1:\nWhere Month is January:\n- North Region: 146 INR lakhs [Branch-Sales-2025.xlsx #chk_20464476]\nComputed by Docket from the table in Branch-Sales-2025.xlsx, sheet Sales.\nPart 2:\nWhere Month is February:\n- North Region: 155 INR lakhs [Branch-Sales-2025.xlsx #chk_cc623e3b]\nComputed by Docket from the table in Branch-Sales-2025.xlsx, sheet Sales.\nCombined result (percent change): 6.16% ((later - earlier) / earlier x 100 = (155 - 146) / 146 x 100; first = Branch-Sales-2025.xlsx, sheet Sales; second = Branch-Sales-2025.xlsx, sheet Sales). [Branch-Sales-2025.xlsx #chk_20464476] [Branch-Sales-2025.xlsx #chk_cc623e3b]",
+  "abstained": false,
+  "citations": 2,
+  "refusal": null,
+  "pass": true
+ },
+ "u12-variance": {
+  "answer": "Two separate table calculations were combined by Docket (first minus second).\nPart 1:\nWhere Month is June:\n- Total: 337 INR lakhs [Branch-Sales-2025.xlsx #chk_7b3a8c1f]\nComputed by Docket from the table in Branch-Sales-2025.xlsx, sheet Sales.\nPart 2:\nWhere Month is June:\n- Total: 335 INR lakhs [Branch-Sales-2025-Forecast.xlsx #chk_c9cbf9b8]\nComputed by Docket from the table in Branch-Sales-2025-Forecast.xlsx, sheet Sales.\nCombined result (difference): 2 (first minus second = 337 - 335; first = Branch-Sales-2025.xlsx, sheet Sales; second = Branch-Sales-2025-Forecast.xlsx, sheet Sales). [Branch-Sales-2025.xlsx #chk_7b3a8c1f] [Branch-Sales-2025-Forecast.xlsx #chk_c9cbf9b8]",
+  "abstained": false,
+  "citations": 2,
+  "refusal": null,
+  "pass": true
+ },
+ "u13-cross-year": {
+  "answer": "The table calculation in Branch-Sales-2025-Forecast.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the period '2024' is not the one of the selected rows (2025)). No figure is given.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "the period '2024' is not the one of the selected rows (2025)",
+  "pass": false
+ },
+ "u14-ambiguous-year": {
+  "answer": "More than one document answers this, and the question does not say which. Each document's own answer is reported separately; the figures are not combined or reconciled.\nThe documents give different figures.\n\n1. Branch-Sales-2024.xlsx (Sales)\nWhere Month is April:\n- North Region: 138 [Branch-Sales-2024.xlsx #chk_d4f9de92]\nComputed by Docket from the table in Branch-Sales-2024.xlsx, sheet Sales.\n\n2. Branch-Sales-2025-Forecast.xlsx (Sales)\nWhere Month is April:\n- North Region: 168 [Branch-Sales-2025-Forecast.xlsx #chk_979a21d0]\nComputed by Docket from the table in Branch-Sales-2025-Forecast.xlsx, sheet Sales.\n\n3. Branch-Sales-2025.xlsx (Sales)\nWhere Month is April:\n- North Region: 171 [Branch-Sales-2025.xlsx #chk_2eee4b6b]\nComputed by Docket from the table in Branch-Sales-2025.xlsx, sheet Sales.",
+  "abstained": false,
+  "citations": 3,
+  "refusal": null,
+  "pass": true
+ },
+ "u15-wrong-year": {
+  "answer": "",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "fell back to text",
+  "pass": true
+ },
+ "u16-no-data": {
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "no supported table operation answers this question",
+  "pass": true
+ },
+ "u17-no-data": {
+  "answer": "The table calculation in Branch-Sales-2024.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the selected table holds actual figures, which the question does not ask for). No figure is given.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "the selected table holds actual figures, which the question does not ask for",
+  "pass": true
+ },
+ "u21-payroll-sum": {
+  "answer": "Sum of Overtime (USD thousands) over 3 rows where Month is one of Oct, Nov, Dec: 102 USD thousands [Payroll-FY2025-26.xlsx #chk_cf2df4cf] [Payroll-FY2025-26.xlsx #chk_0aacff22] [Payroll-FY2025-26.xlsx #chk_ccfa0df0]\nValues used:\n- Month Oct: 31 [Payroll-FY2025-26.xlsx #chk_cf2df4cf]\n- Month Nov: 27 [Payroll-FY2025-26.xlsx #chk_0aacff22]\n- Month Dec: 44 [Payroll-FY2025-26.xlsx #chk_ccfa0df0]\nComputed by Docket from the table in Payroll-FY2025-26.xlsx, sheet Payroll.",
+  "abstained": false,
+  "citations": 3,
+  "refusal": null,
+  "pass": true
+ },
+ "u22-subtotal": {
+  "answer": "Where Month is Q1 total:\n- Salaries (USD thousands): 1252 USD thousands [Payroll-FY2025-26.xlsx #chk_1658125d]\nComputed by Docket from the table in Payroll-FY2025-26.xlsx, sheet Payroll.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "u26-row-sum": {
+  "answer": "The table calculation in Utilities-2025.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Electricity (kWh)' is not in the question). No figure is given.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "the filter value 'Electricity (kWh)' is not in the question",
+  "pass": false
+ },
+ "u27-repeated-label": {
+  "answer": "Where Region is West and Store is Central:\n- Complaints: 58 [Store-Scorecard.xlsx #chk_c0237e82]\nComputed by Docket from the table in Store-Scorecard.xlsx, sheet Stores.",
+  "abstained": false,
+  "citations": 1,
+  "refusal": null,
+  "pass": true
+ },
+ "u28-repeated-ambiguous": {
+  "answer": "Docket did not calculate this from the table in Store-Scorecard.xlsx: 2 rows have Store eq 'Central', for example sheet Stores row 2 and sheet Stores row 4. No figure is given rather than an unreliable one.",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "2 rows have Store eq 'Central', for example sheet Stores row 2 and sheet Stores row 4",
+  "pass": false
+ },
+ "u30-absent-row": {
+  "answer": "",
+  "abstained": true,
+  "citations": 0,
+  "refusal": "fell back to text",
+  "pass": true
+ }
+}

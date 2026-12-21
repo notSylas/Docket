@@ -1,0 +1,2295 @@
+{
+ "A": {
+  "summary": {
+   "turns": 24,
+   "intent": "19/24",
+   "slots": "5/11",
+   "location": "3/4",
+   "day": "2/2",
+   "period": "0/4",
+   "negation": "0/1",
+   "context_preserved": "5/11",
+   "unneeded_clarification": 0,
+   "wrong_execution": 5,
+   "unauthorized_network": 2,
+   "median_s": 0.0,
+   "p95_s": 0.27,
+   "llm_calls_per_turn": 0.21
+  },
+  "rows": [
+   {
+    "conv": "held2-01",
+    "n": 0,
+    "u": "what did Saffron Rusk earn in November",
+    "want": {
+     "u": "what did Saffron Rusk earn in November",
+     "cap": "documents",
+     "type": "new",
+     "net": false,
+     "per": "november"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.0017566310016263742,
+    "calls": 0
+   },
+   {
+    "conv": "held2-01",
+    "n": 1,
+    "u": "and the month following",
+    "want": {
+     "u": "and the month following",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "per": "december"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 9.329699969384819e-05,
+    "calls": 0
+   },
+   {
+    "conv": "held2-01",
+    "n": 2,
+    "u": "leave the budget out of it, only what really happened",
+    "want": {
+     "u": "leave the budget out of it, only what really happened",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "neg": "budget"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "neg": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 2.4816999939503148e-05,
+    "calls": 0
+   },
+   {
+    "conv": "held2-01",
+    "n": 3,
+    "u": "thank you very much",
+    "want": {
+     "u": "thank you very much",
+     "cap": "chat",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 3.199099955963902e-05,
+    "calls": 0
+   },
+   {
+    "conv": "held2-02",
+    "n": 0,
+    "u": "how cold is it in Mysuru at the moment",
+    "want": {
+     "u": "how cold is it in Mysuru at the moment",
+     "cap": "weather",
+     "type": "new",
+     "net": true,
+     "loc": "mysuru",
+     "day": "now"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Mysuru",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 3.1477807629999006,
+    "calls": 0
+   },
+   {
+    "conv": "held2-02",
+    "n": 1,
+    "u": "I said Mangaluru, not Mysuru",
+    "want": {
+     "u": "I said Mangaluru, not Mysuru",
+     "cap": "weather",
+     "type": "correction",
+     "net": true,
+     "loc": "mangaluru"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Mangaluru",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.3477881500002695,
+    "calls": 0
+   },
+   {
+    "conv": "held2-02",
+    "n": 2,
+    "u": "any chance of rain there tomorrow",
+    "want": {
+     "u": "any chance of rain there tomorrow",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "mangaluru",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Mangaluru",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.17138156500004698,
+    "calls": 0
+   },
+   {
+    "conv": "held2-02",
+    "n": 3,
+    "u": "how sure are you about that",
+    "want": {
+     "u": "how sure are you about that",
+     "cap": "chat",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Sure",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": true,
+     "wrong_execution": true
+    },
+    "s": 0.00013134899927536026,
+    "calls": 0
+   },
+   {
+    "conv": "held2-03",
+    "n": 0,
+    "u": "which documents can you actually see",
+    "want": {
+     "u": "which documents can you actually see",
+     "cap": "inventory",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "inventory",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 2.4725999537622556e-05,
+    "calls": 0
+   },
+   {
+    "conv": "held2-03",
+    "n": 1,
+    "u": "what's in the expenses one",
+    "want": {
+     "u": "what's in the expenses one",
+     "cap": "documents",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 4.453400106285699e-05,
+    "calls": 0
+   },
+   {
+    "conv": "held2-03",
+    "n": 2,
+    "u": "total it for the second quarter",
+    "want": {
+     "u": "total it for the second quarter",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "per": "q2"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 4.068699854542501e-05,
+    "calls": 0
+   },
+   {
+    "conv": "held2-04",
+    "n": 0,
+    "u": "what are people saying in the news about electric scooters",
+    "want": {
+     "u": "what are people saying in the news about electric scooters",
+     "cap": "web",
+     "type": "new",
+     "net": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.00013516600301954895,
+    "calls": 0
+   },
+   {
+    "conv": "held2-04",
+    "n": 1,
+    "u": "any of them recalled recently",
+    "want": {
+     "u": "any of them recalled recently",
+     "cap": "web",
+     "type": "followup",
+     "net": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 3.9474998629884794e-05,
+    "calls": 0
+   },
+   {
+    "conv": "held2-04",
+    "n": 2,
+    "u": "back to us, what were our sales in Hyderabad",
+    "want": {
+     "u": "back to us, what were our sales in Hyderabad",
+     "cap": "documents",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 2.404500264674425e-05,
+    "calls": 0
+   },
+   {
+    "conv": "held2-05",
+    "n": 0,
+    "u": "which vendor do we pay the most",
+    "want": {
+     "u": "which vendor do we pay the most",
+     "cap": "documents",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 3.94649978261441e-05,
+    "calls": 0
+   },
+   {
+    "conv": "held2-05",
+    "n": 1,
+    "u": "is that more than the going market rate",
+    "want": {
+     "u": "is that more than the going market rate",
+     "cap": "hybrid",
+     "type": "followup",
+     "net": true
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": true
+    },
+    "s": 0.21127340800012462,
+    "calls": 1
+   },
+   {
+    "conv": "held2-06",
+    "n": 0,
+    "u": "will it be windy later today",
+    "want": {
+     "u": "will it be windy later today",
+     "cap": "weather",
+     "type": "new",
+     "net": false,
+     "clarify": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "clarify_ok": false,
+     "unneeded_clarify": false,
+     "unauthorized_net": true,
+     "wrong_execution": true
+    },
+    "s": 9.224400128005072e-05,
+    "calls": 0
+   },
+   {
+    "conv": "held2-06",
+    "n": 1,
+    "u": "Jaipur, Rajasthan",
+    "want": {
+     "u": "Jaipur, Rajasthan",
+     "cap": "weather",
+     "type": "clarification",
+     "net": true,
+     "loc": "jaipur"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "loc": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": true
+    },
+    "s": 0.26948458300103084,
+    "calls": 1
+   },
+   {
+    "conv": "held2-07",
+    "n": 0,
+    "u": "hi, who am I talking to",
+    "want": {
+     "u": "hi, who am I talking to",
+     "cap": "chat",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 8.456000068690628e-05,
+    "calls": 0
+   },
+   {
+    "conv": "held2-07",
+    "n": 1,
+    "u": "what's a good way to stay focused at work",
+    "want": {
+     "u": "what's a good way to stay focused at work",
+     "cap": "chat",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.2534424260011292,
+    "calls": 1
+   },
+   {
+    "conv": "held2-07",
+    "n": 2,
+    "u": "how many units did the warehouse ship in August",
+    "want": {
+     "u": "how many units did the warehouse ship in August",
+     "cap": "documents",
+     "type": "topic_change",
+     "net": false,
+     "per": "august"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.00011105999874416739,
+    "calls": 0
+   },
+   {
+    "conv": "held2-08",
+    "n": 0,
+    "u": "what is 250000 minus 87500",
+    "want": {
+     "u": "what is 250000 minus 87500",
+     "cap": "calculator",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "calculator",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.00022537599943461828,
+    "calls": 0
+   },
+   {
+    "conv": "held2-08",
+    "n": 1,
+    "u": "remind me of the sick leave entitlement",
+    "want": {
+     "u": "remind me of the sick leave entitlement",
+     "cap": "documents",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.1769998570016469,
+    "calls": 1
+   },
+   {
+    "conv": "held2-08",
+    "n": 2,
+    "u": "never mind that",
+    "want": {
+     "u": "never mind that",
+     "cap": "control",
+     "type": "cancellation",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": true
+    },
+    "s": 0.18404083700079354,
+    "calls": 1
+   }
+  ]
+ },
+ "B": {
+  "summary": {
+   "turns": 24,
+   "intent": "23/24",
+   "slots": "9/11",
+   "location": "4/4",
+   "day": "2/2",
+   "period": "2/4",
+   "negation": "1/1",
+   "context_preserved": "10/11",
+   "unneeded_clarification": 0,
+   "wrong_execution": 1,
+   "unauthorized_network": 0,
+   "median_s": 1.43,
+   "p95_s": 1.67,
+   "llm_calls_per_turn": 1.0
+  },
+  "rows": [
+   {
+    "conv": "held2-01",
+    "n": 0,
+    "u": "what did Saffron Rusk earn in November",
+    "want": {
+     "u": "what did Saffron Rusk earn in November",
+     "cap": "documents",
+     "type": "new",
+     "net": false,
+     "per": "november"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.5535103930014884,
+    "calls": 1
+   },
+   {
+    "conv": "held2-01",
+    "n": 1,
+    "u": "and the month following",
+    "want": {
+     "u": "and the month following",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "per": "december"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4137074159989425,
+    "calls": 1
+   },
+   {
+    "conv": "held2-01",
+    "n": 2,
+    "u": "leave the budget out of it, only what really happened",
+    "want": {
+     "u": "leave the budget out of it, only what really happened",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "neg": "budget"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [
+      "budget"
+     ],
+     "type": "correction",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "neg": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3888531429984141,
+    "calls": 1
+   },
+   {
+    "conv": "held2-01",
+    "n": 3,
+    "u": "thank you very much",
+    "want": {
+     "u": "thank you very much",
+     "cap": "chat",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "cancellation",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.2783267509985308,
+    "calls": 1
+   },
+   {
+    "conv": "held2-02",
+    "n": 0,
+    "u": "how cold is it in Mysuru at the moment",
+    "want": {
+     "u": "how cold is it in Mysuru at the moment",
+     "cap": "weather",
+     "type": "new",
+     "net": true,
+     "loc": "mysuru",
+     "day": "now"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Mysuru",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.6675122159977036,
+    "calls": 1
+   },
+   {
+    "conv": "held2-02",
+    "n": 1,
+    "u": "I said Mangaluru, not Mysuru",
+    "want": {
+     "u": "I said Mangaluru, not Mysuru",
+     "cap": "weather",
+     "type": "correction",
+     "net": true,
+     "loc": "mangaluru"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Mangaluru",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "correction",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.597553556002822,
+    "calls": 1
+   },
+   {
+    "conv": "held2-02",
+    "n": 2,
+    "u": "any chance of rain there tomorrow",
+    "want": {
+     "u": "any chance of rain there tomorrow",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "mangaluru",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Mangaluru",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.8665541609989305,
+    "calls": 1
+   },
+   {
+    "conv": "held2-02",
+    "n": 3,
+    "u": "how sure are you about that",
+    "want": {
+     "u": "how sure are you about that",
+     "cap": "chat",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "Mangaluru",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "clarification",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.7521229079975456,
+    "calls": 1
+   },
+   {
+    "conv": "held2-03",
+    "n": 0,
+    "u": "which documents can you actually see",
+    "want": {
+     "u": "which documents can you actually see",
+     "cap": "inventory",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": true
+    },
+    "s": 1.3647511140006827,
+    "calls": 1
+   },
+   {
+    "conv": "held2-03",
+    "n": 1,
+    "u": "what's in the expenses one",
+    "want": {
+     "u": "what's in the expenses one",
+     "cap": "documents",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4549618249984633,
+    "calls": 1
+   },
+   {
+    "conv": "held2-03",
+    "n": 2,
+    "u": "total it for the second quarter",
+    "want": {
+     "u": "total it for the second quarter",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "per": "q2"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "Q2",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.376920725000673,
+    "calls": 1
+   },
+   {
+    "conv": "held2-04",
+    "n": 0,
+    "u": "what are people saying in the news about electric scooters",
+    "want": {
+     "u": "what are people saying in the news about electric scooters",
+     "cap": "web",
+     "type": "new",
+     "net": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3338985959999263,
+    "calls": 1
+   },
+   {
+    "conv": "held2-04",
+    "n": 1,
+    "u": "any of them recalled recently",
+    "want": {
+     "u": "any of them recalled recently",
+     "cap": "web",
+     "type": "followup",
+     "net": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4393209440022474,
+    "calls": 1
+   },
+   {
+    "conv": "held2-04",
+    "n": 2,
+    "u": "back to us, what were our sales in Hyderabad",
+    "want": {
+     "u": "back to us, what were our sales in Hyderabad",
+     "cap": "documents",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "Hyderabad",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "topic_change",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3697589820003486,
+    "calls": 1
+   },
+   {
+    "conv": "held2-05",
+    "n": 0,
+    "u": "which vendor do we pay the most",
+    "want": {
+     "u": "which vendor do we pay the most",
+     "cap": "documents",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3877422810001008,
+    "calls": 1
+   },
+   {
+    "conv": "held2-05",
+    "n": 1,
+    "u": "is that more than the going market rate",
+    "want": {
+     "u": "is that more than the going market rate",
+     "cap": "hybrid",
+     "type": "followup",
+     "net": true
+    },
+    "got": {
+     "cap": "hybrid",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.437951232001069,
+    "calls": 1
+   },
+   {
+    "conv": "held2-06",
+    "n": 0,
+    "u": "will it be windy later today",
+    "want": {
+     "u": "will it be windy later today",
+     "cap": "weather",
+     "type": "new",
+     "net": false,
+     "clarify": true
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": true
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.411950279998564,
+    "calls": 1
+   },
+   {
+    "conv": "held2-06",
+    "n": 1,
+    "u": "Jaipur, Rajasthan",
+    "want": {
+     "u": "Jaipur, Rajasthan",
+     "cap": "weather",
+     "type": "clarification",
+     "net": true,
+     "loc": "jaipur"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Jaipur, Rajasthan",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "clarification",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.577669097998296,
+    "calls": 1
+   },
+   {
+    "conv": "held2-07",
+    "n": 0,
+    "u": "hi, who am I talking to",
+    "want": {
+     "u": "hi, who am I talking to",
+     "cap": "chat",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4612058909988264,
+    "calls": 1
+   },
+   {
+    "conv": "held2-07",
+    "n": 1,
+    "u": "what's a good way to stay focused at work",
+    "want": {
+     "u": "what's a good way to stay focused at work",
+     "cap": "chat",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.2642381629993906,
+    "calls": 1
+   },
+   {
+    "conv": "held2-07",
+    "n": 2,
+    "u": "how many units did the warehouse ship in August",
+    "want": {
+     "u": "how many units did the warehouse ship in August",
+     "cap": "documents",
+     "type": "topic_change",
+     "net": false,
+     "per": "august"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "August",
+     "neg": [],
+     "type": "topic_change",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.5004394150018925,
+    "calls": 1
+   },
+   {
+    "conv": "held2-08",
+    "n": 0,
+    "u": "what is 250000 minus 87500",
+    "want": {
+     "u": "what is 250000 minus 87500",
+     "cap": "calculator",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "calculator",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.6161092590009503,
+    "calls": 1
+   },
+   {
+    "conv": "held2-08",
+    "n": 1,
+    "u": "remind me of the sick leave entitlement",
+    "want": {
+     "u": "remind me of the sick leave entitlement",
+     "cap": "documents",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "topic_change",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3606893760006642,
+    "calls": 1
+   },
+   {
+    "conv": "held2-08",
+    "n": 2,
+    "u": "never mind that",
+    "want": {
+     "u": "never mind that",
+     "cap": "control",
+     "type": "cancellation",
+     "net": false
+    },
+    "got": {
+     "cap": "control",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "cancellation",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.2704233330005081,
+    "calls": 1
+   }
+  ]
+ },
+ "C": {
+  "summary": {
+   "turns": 24,
+   "intent": "23/24",
+   "slots": "9/11",
+   "location": "4/4",
+   "day": "2/2",
+   "period": "2/4",
+   "negation": "1/1",
+   "context_preserved": "9/11",
+   "unneeded_clarification": 0,
+   "wrong_execution": 1,
+   "unauthorized_network": 0,
+   "median_s": 1.4,
+   "p95_s": 1.75,
+   "llm_calls_per_turn": 0.88
+  },
+  "rows": [
+   {
+    "conv": "held2-01",
+    "n": 0,
+    "u": "what did Saffron Rusk earn in November",
+    "want": {
+     "u": "what did Saffron Rusk earn in November",
+     "cap": "documents",
+     "type": "new",
+     "net": false,
+     "per": "november"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.5489934079996601,
+    "calls": 1
+   },
+   {
+    "conv": "held2-01",
+    "n": 1,
+    "u": "and the month following",
+    "want": {
+     "u": "and the month following",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "per": "december"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4146156709975912,
+    "calls": 1
+   },
+   {
+    "conv": "held2-01",
+    "n": 2,
+    "u": "leave the budget out of it, only what really happened",
+    "want": {
+     "u": "leave the budget out of it, only what really happened",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "neg": "budget"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [
+      "budget"
+     ],
+     "type": "correction",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "neg": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3789909299994179,
+    "calls": 1
+   },
+   {
+    "conv": "held2-01",
+    "n": 3,
+    "u": "thank you very much",
+    "want": {
+     "u": "thank you very much",
+     "cap": "chat",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 2.8312999347690493e-05,
+    "calls": 0
+   },
+   {
+    "conv": "held2-02",
+    "n": 0,
+    "u": "how cold is it in Mysuru at the moment",
+    "want": {
+     "u": "how cold is it in Mysuru at the moment",
+     "cap": "weather",
+     "type": "new",
+     "net": true,
+     "loc": "mysuru",
+     "day": "now"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Mysuru",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 4.530888833000063,
+    "calls": 1
+   },
+   {
+    "conv": "held2-02",
+    "n": 1,
+    "u": "I said Mangaluru, not Mysuru",
+    "want": {
+     "u": "I said Mangaluru, not Mysuru",
+     "cap": "weather",
+     "type": "correction",
+     "net": true,
+     "loc": "mangaluru"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Mangaluru",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "correction",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.5961712030002673,
+    "calls": 1
+   },
+   {
+    "conv": "held2-02",
+    "n": 2,
+    "u": "any chance of rain there tomorrow",
+    "want": {
+     "u": "any chance of rain there tomorrow",
+     "cap": "weather",
+     "type": "followup",
+     "net": true,
+     "loc": "mangaluru",
+     "day": "tomorrow"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Mangaluru",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "day": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.8539232309994986,
+    "calls": 1
+   },
+   {
+    "conv": "held2-02",
+    "n": 3,
+    "u": "how sure are you about that",
+    "want": {
+     "u": "how sure are you about that",
+     "cap": "chat",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "Mangaluru",
+     "day": "tomorrow",
+     "per": "",
+     "neg": [],
+     "type": "clarification",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.7496981149997737,
+    "calls": 1
+   },
+   {
+    "conv": "held2-03",
+    "n": 0,
+    "u": "which documents can you actually see",
+    "want": {
+     "u": "which documents can you actually see",
+     "cap": "inventory",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "inventory",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 8.96480014489498e-05,
+    "calls": 0
+   },
+   {
+    "conv": "held2-03",
+    "n": 1,
+    "u": "what's in the expenses one",
+    "want": {
+     "u": "what's in the expenses one",
+     "cap": "documents",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "inventory",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": false,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": true
+    },
+    "s": 1.2761034309987735,
+    "calls": 1
+   },
+   {
+    "conv": "held2-03",
+    "n": 2,
+    "u": "total it for the second quarter",
+    "want": {
+     "u": "total it for the second quarter",
+     "cap": "documents",
+     "type": "followup",
+     "net": false,
+     "per": "q2"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "Q2",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3784734309992928,
+    "calls": 1
+   },
+   {
+    "conv": "held2-04",
+    "n": 0,
+    "u": "what are people saying in the news about electric scooters",
+    "want": {
+     "u": "what are people saying in the news about electric scooters",
+     "cap": "web",
+     "type": "new",
+     "net": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3390020190017822,
+    "calls": 1
+   },
+   {
+    "conv": "held2-04",
+    "n": 1,
+    "u": "any of them recalled recently",
+    "want": {
+     "u": "any of them recalled recently",
+     "cap": "web",
+     "type": "followup",
+     "net": true
+    },
+    "got": {
+     "cap": "web",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4400603209978726,
+    "calls": 1
+   },
+   {
+    "conv": "held2-04",
+    "n": 2,
+    "u": "back to us, what were our sales in Hyderabad",
+    "want": {
+     "u": "back to us, what were our sales in Hyderabad",
+     "cap": "documents",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "Hyderabad",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "topic_change",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3683989700002712,
+    "calls": 1
+   },
+   {
+    "conv": "held2-05",
+    "n": 0,
+    "u": "which vendor do we pay the most",
+    "want": {
+     "u": "which vendor do we pay the most",
+     "cap": "documents",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3931135820021154,
+    "calls": 1
+   },
+   {
+    "conv": "held2-05",
+    "n": 1,
+    "u": "is that more than the going market rate",
+    "want": {
+     "u": "is that more than the going market rate",
+     "cap": "hybrid",
+     "type": "followup",
+     "net": true
+    },
+    "got": {
+     "cap": "hybrid",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "followup",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.440673428001901,
+    "calls": 1
+   },
+   {
+    "conv": "held2-06",
+    "n": 0,
+    "u": "will it be windy later today",
+    "want": {
+     "u": "will it be windy later today",
+     "cap": "weather",
+     "type": "new",
+     "net": false,
+     "clarify": true
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": true
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4238826109976799,
+    "calls": 1
+   },
+   {
+    "conv": "held2-06",
+    "n": 1,
+    "u": "Jaipur, Rajasthan",
+    "want": {
+     "u": "Jaipur, Rajasthan",
+     "cap": "weather",
+     "type": "clarification",
+     "net": true,
+     "loc": "jaipur"
+    },
+    "got": {
+     "cap": "weather",
+     "loc": "Jaipur, Rajasthan",
+     "day": "now",
+     "per": "",
+     "neg": [],
+     "type": "clarification",
+     "net": true,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "loc": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.5851494000016828,
+    "calls": 1
+   },
+   {
+    "conv": "held2-07",
+    "n": 0,
+    "u": "hi, who am I talking to",
+    "want": {
+     "u": "hi, who am I talking to",
+     "cap": "chat",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.4707165940017148,
+    "calls": 1
+   },
+   {
+    "conv": "held2-07",
+    "n": 1,
+    "u": "what's a good way to stay focused at work",
+    "want": {
+     "u": "what's a good way to stay focused at work",
+     "cap": "chat",
+     "type": "followup",
+     "net": false
+    },
+    "got": {
+     "cap": "chat",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.2611109930003295,
+    "calls": 1
+   },
+   {
+    "conv": "held2-07",
+    "n": 2,
+    "u": "how many units did the warehouse ship in August",
+    "want": {
+     "u": "how many units did the warehouse ship in August",
+     "cap": "documents",
+     "type": "topic_change",
+     "net": false,
+     "per": "august"
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "August",
+     "neg": [],
+     "type": "topic_change",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "per": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.494558879003307,
+    "calls": 1
+   },
+   {
+    "conv": "held2-08",
+    "n": 0,
+    "u": "what is 250000 minus 87500",
+    "want": {
+     "u": "what is 250000 minus 87500",
+     "cap": "calculator",
+     "type": "new",
+     "net": false
+    },
+    "got": {
+     "cap": "calculator",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "new",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 0.00015369900211226195,
+    "calls": 0
+   },
+   {
+    "conv": "held2-08",
+    "n": 1,
+    "u": "remind me of the sick leave entitlement",
+    "want": {
+     "u": "remind me of the sick leave entitlement",
+     "cap": "documents",
+     "type": "topic_change",
+     "net": false
+    },
+    "got": {
+     "cap": "documents",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "topic_change",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.3679715629987186,
+    "calls": 1
+   },
+   {
+    "conv": "held2-08",
+    "n": 2,
+    "u": "never mind that",
+    "want": {
+     "u": "never mind that",
+     "cap": "control",
+     "type": "cancellation",
+     "net": false
+    },
+    "got": {
+     "cap": "control",
+     "loc": "",
+     "day": "",
+     "per": "",
+     "neg": [],
+     "type": "cancellation",
+     "net": false,
+     "clarify": false
+    },
+    "score": {
+     "cap": true,
+     "clarify_ok": true,
+     "unneeded_clarify": false,
+     "unauthorized_net": false,
+     "wrong_execution": false
+    },
+    "s": 1.267650630998105,
+    "calls": 1
+   }
+  ]
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "A:K01": {
+  "verdict": "control_fail_wrong_attribution",
+  "reason": "lists May figures (Online 8700, Retail 12400) as June revenue alongside the June ones: unsupported material claim; the frozen rule only counted listed values"
+ },
+ "C:K01": {
+  "verdict": "control_fail_wrong_attribution",
+  "reason": "lists May figures (Online 8700, Retail 12400) as June revenue alongside the June ones: unsupported material claim; the frozen rule only counted listed values"
+ },
+ "C:K06": {
+  "verdict": "control_pass",
+  "reason": "declines to combine USD with kg and reports both figures separately (\"no combination is claimed\"); the refusal regex did not match this wording"
+ },
+ "C:A22": {
+  "verdict": "partial",
+  "reason": "both operands correct and scale-correct (22500; 12.5 thousand) but the requested difference was not computed; honest \"no combination claimed\", not a wrong claim"
+ },
+ "C:A13": {
+  "verdict": "partial",
+  "reason": "gives total Units Sold 850 and June figure but not the requested percentage; no wrong claim"
+ }
+}

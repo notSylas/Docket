@@ -1,0 +1,26 @@
+namespace has no route:
+lo               DOWN           
+curl rc=6
+== whisper.cpp
+
+ And so, my fellow Americans, ask not what your country can do for you. Ask what you can do for your country.== sherpa zipformer
+{"id": "jfk", "spk": null, "tags": null, "audio_s": 11.0, "system": "zip:models/sherpa/zip-2023-06-26", "ref": "And so, my fellow Americans, ask not what your country can do for you. Ask what you can 
+== kokoro
+{"event": "loaded", "engine": "kokoro", "variant": "model_quantized", "voice": "af_heart", "load_s": 0.236, "rss_mb": 206.4}
+{"event": "utt", "id": "conv1", "cat": "conversation", "rep": 0, "warm": false, "first_audio_s": 0.3079, "wall_s": 0.308, "audio_s": 3.904, "rtf": 0.0789, "cpu_
+{"event": "summary", "peak_rss_mb": 289.9, "sr": 24000}
+== pocket python
+{"event": "loaded", "engine": "pocket_py", "variant": "english_2m_2026-10", "voice": "marius", "load_s": 1.391, "rss_mb": 455.5}
+{"event": "utt", "id": "conv1", "cat": "conversation", "rep": 0, "warm": false, "first_audio_s": 0.014, "wall_s": 0.1182, "audio_s": 4.08, "rtf": 0.029, "cpu_s"
+{"event": "summary", "peak_rss_mb": 510.5, "sr": 24000}
+== pocket rust
+INFO: --------------------
+INFO: If you want to try multiple voices and prompts quickly, try the `serve` command.
+INFO: If you like Kyutai projects, comment, like, subscribe at https://x.com/kyutai_labs
+== qwen3-tts
+/bin/sh: 1: sox: not found
+SoX could not be found!
+
+{"event": "loaded", "engine": "qwen", "variant": "0.6B", "voice": "Ryan", "load_s": 2.57, "rss_mb": 4339.4}
+{"event": "utt", "id": "conv1", "cat": "conversation", "rep": 0, "warm": false, "first_audio_s": 7.6636, "wall_s": 18.2428, "audio_s": 6.64, "rtf": 2.7474, "cpu_s": 145.7, "n_chunks": 2, "rss_mb": 492
+{"event": "summary", "peak_rss_mb": 5671.2, "sr": 24000}

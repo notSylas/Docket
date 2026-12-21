@@ -1,0 +1,11 @@
+[["a","Find the latest deployment email."],
+ ["a","Write back to Dana asking for updated test results."],
+ ["a","Go ahead and get that reply out to them."],
+ ["a","What exactly are you going to send?"],
+ ["a","!approve"],
+ ["a","Did you send it?"],
+ ["b","Open the browser."],
+ ["b","Open Project Atlas."],
+ ["b","Could you flag this one as finished?"],
+ ["b","!reject"],
+ ["b","Put Beacon on hold."]]

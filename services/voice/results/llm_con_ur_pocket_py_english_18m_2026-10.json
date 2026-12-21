@@ -1,0 +1,12 @@
+{
+ "tag": "ur_pocket_py_english_18m_2026-10",
+ "window_s": 10.900335788726807,
+ "llm_runs": 2,
+ "llm_tok_s_median": 51.435918662122106,
+ "llm_tok_s_all": [
+  51.5,
+  51.37
+ ],
+ "vram_max_mb": 11109.208064,
+ "vram_min_mb": 11053.24032
+}

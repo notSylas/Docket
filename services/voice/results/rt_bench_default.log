@@ -1,0 +1,109 @@
+Starting speech engines...
+{
+  "audio": {
+    "device_output_latency_ms": 37.27,
+    "playback_device_xruns": 0,
+    "starvations": 0,
+    "starved_ms": 0.0,
+    "stream_errors": 0
+  },
+  "errors": 0,
+  "latency_ms_from_end_of_speech_and_cancel": {
+    "cancel_to_silence_ms": {
+      "max": 44.1,
+      "median": 42.6,
+      "n": 6,
+      "p95": 44.0
+    },
+    "cancel_to_workers_stopped_ms": {
+      "max": 9.7,
+      "median": 6.4,
+      "n": 6,
+      "p95": 9.4
+    },
+    "endpoint_ms": {
+      "max": 768.6,
+      "median": 736.4,
+      "n": 24,
+      "p95": 768.6
+    },
+    "first_audible": {
+      "max": 2572.3,
+      "median": 2200.4,
+      "n": 24,
+      "p95": 2549.0
+    },
+    "first_sentence": {
+      "max": 1825.6,
+      "median": 1699.3,
+      "n": 24,
+      "p95": 1808.6
+    },
+    "llm_first_token": {
+      "max": 1490.6,
+      "median": 1382.0,
+      "n": 24,
+      "p95": 1447.4
+    },
+    "llm_tok_per_s": {
+      "max": 54.3,
+      "median": 53.4,
+      "n": 24,
+      "p95": 54.2
+    },
+    "transcript": {
+      "max": 1441.0,
+      "median": 1338.8,
+      "n": 24,
+      "p95": 1414.9
+    },
+    "tts_first_chunk": {
+      "max": 1856.4,
+      "median": 1730.8,
+      "n": 24,
+      "p95": 1839.0
+    }
+  },
+  "minutes": 6.9,
+  "not_endpointed": 0,
+  "resources": {
+    "ollama": {
+      "mean_cpu_cores": 0.59,
+      "rss_mb_first": 1116.0,
+      "rss_mb_last": 1204.0,
+      "rss_mb_peak": 1204.0
+    },
+    "pocket-tts": {
+      "mean_cpu_cores": 0.31,
+      "rss_mb_first": 467.0,
+      "rss_mb_last": 773.0,
+      "rss_mb_peak": 776.0
+    },
+    "python3": {
+      "mean_cpu_cores": 0.0,
+      "rss_mb_first": 14.0,
+      "rss_mb_last": 14.0,
+      "rss_mb_peak": 14.0
+    },
+    "runtime": {
+      "mean_cpu_cores": 0.03,
+      "rss_mb_first": 43.0,
+      "rss_mb_last": 50.0,
+      "rss_mb_peak": 50.0
+    },
+    "vram_mb": {
+      "first": 11474.0,
+      "peak": 11474.0
+    },
+    "whisper-server": {
+      "mean_cpu_cores": 0.33,
+      "rss_mb_first": 591.0,
+      "rss_mb_last": 736.0,
+      "rss_mb_peak": 736.0
+    }
+  },
+  "stale_events_rejected": 0,
+  "stt": "whisper.cpp ggml-small.en.bin",
+  "tts": "pocket (marius)",
+  "turns": 30
+}

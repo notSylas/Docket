@@ -1,0 +1,43 @@
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:39:34: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:40:29: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:41:29: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:42:29: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:43:29: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:44:27: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:45:27: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:46:27: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:47:27: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:48:29: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:49:29: string literal is not a valid UTF-8 string
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:49:29: too many errors
+xkbcommon: ERROR: /usr/share/X11/locale/iso8859-1/Compose:49:29: failed to parse file
+script: wait 4
+script: new
+script: wait 2
+script: ask Open the browser.
+script: idle
+script: ask Open Projects
+script: idle
+script: ask Open Atlas
+script: idle
+script: ask What is its deadline?
+script: idle
+script: ask Compare that deadline with my project document.
+script: idle
+script: wait 1
+script: web-menu
+script: wait 2
+script: shot /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/m5-browser/desktop/01-browser-menu.ppm
+script: source 0
+script: wait 1
+script: shot /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/m5-browser/desktop/02-evidence.ppm
+script: ask Open Archive this project
+script: idle
+script: wait 1
+script: shot /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/m5-browser/desktop/03-refused.ppm
+script: ask Close the browser.
+script: idle
+script: web-menu
+script: wait 2
+script: shot /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/m5-browser/desktop/04-closed.ppm
+script: quit

@@ -1,0 +1,26 @@
+{
+ "sherpa-onnx-nemo-streaming-fast-conformer-transducer-en-480ms-int8": {
+  "model": "sherpa-onnx-nemo-streaming-fast-conformer-transducer-en-480ms-int8",
+  "utterances": 80,
+  "load_s": 0.6,
+  "wer": 0.0436,
+  "opening_word_kept": "76/80",
+  "first_words_after_speech_s_p50": 1.12,
+  "shown_words_later_changed": "0/275",
+  "compute_per_audio_second_p50": 0.028,
+  "flush_ms_p50": 25,
+  "rss_mb": 267
+ },
+ "sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25": {
+  "model": "sherpa-onnx-nemotron-speech-streaming-en-0.6b-560ms-int8-2026-04-25",
+  "utterances": 80,
+  "load_s": 1.0,
+  "wer": 0.0256,
+  "opening_word_kept": "79/80",
+  "first_words_after_speech_s_p50": 0.58,
+  "shown_words_later_changed": "0/297",
+  "compute_per_audio_second_p50": 0.082,
+  "flush_ms_p50": 73,
+  "rss_mb": 972
+ }
+}

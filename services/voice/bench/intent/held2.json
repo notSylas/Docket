@@ -1,0 +1,198 @@
+[
+ {
+  "id": "held2-01",
+  "turns": [
+   {
+    "u": "what did Saffron Rusk earn in November",
+    "cap": "documents",
+    "type": "new",
+    "net": false,
+    "per": "november"
+   },
+   {
+    "u": "and the month following",
+    "cap": "documents",
+    "type": "followup",
+    "net": false,
+    "per": "december"
+   },
+   {
+    "u": "leave the budget out of it, only what really happened",
+    "cap": "documents",
+    "type": "followup",
+    "net": false,
+    "neg": "budget"
+   },
+   {
+    "u": "thank you very much",
+    "cap": "chat",
+    "type": "topic_change",
+    "net": false
+   }
+  ]
+ },
+ {
+  "id": "held2-02",
+  "turns": [
+   {
+    "u": "how cold is it in Mysuru at the moment",
+    "cap": "weather",
+    "type": "new",
+    "net": true,
+    "loc": "mysuru",
+    "day": "now"
+   },
+   {
+    "u": "I said Mangaluru, not Mysuru",
+    "cap": "weather",
+    "type": "correction",
+    "net": true,
+    "loc": "mangaluru"
+   },
+   {
+    "u": "any chance of rain there tomorrow",
+    "cap": "weather",
+    "type": "followup",
+    "net": true,
+    "loc": "mangaluru",
+    "day": "tomorrow"
+   },
+   {
+    "u": "how sure are you about that",
+    "cap": "chat",
+    "type": "followup",
+    "net": false
+   }
+  ]
+ },
+ {
+  "id": "held2-03",
+  "turns": [
+   {
+    "u": "which documents can you actually see",
+    "cap": "inventory",
+    "type": "new",
+    "net": false
+   },
+   {
+    "u": "what's in the expenses one",
+    "cap": "documents",
+    "type": "followup",
+    "net": false
+   },
+   {
+    "u": "total it for the second quarter",
+    "cap": "documents",
+    "type": "followup",
+    "net": false,
+    "per": "q2"
+   }
+  ]
+ },
+ {
+  "id": "held2-04",
+  "turns": [
+   {
+    "u": "what are people saying in the news about electric scooters",
+    "cap": "web",
+    "type": "new",
+    "net": true
+   },
+   {
+    "u": "any of them recalled recently",
+    "cap": "web",
+    "type": "followup",
+    "net": true
+   },
+   {
+    "u": "back to us, what were our sales in Hyderabad",
+    "cap": "documents",
+    "type": "topic_change",
+    "net": false
+   }
+  ]
+ },
+ {
+  "id": "held2-05",
+  "turns": [
+   {
+    "u": "which vendor do we pay the most",
+    "cap": "documents",
+    "type": "new",
+    "net": false
+   },
+   {
+    "u": "is that more than the going market rate",
+    "cap": "hybrid",
+    "type": "followup",
+    "net": true
+   }
+  ]
+ },
+ {
+  "id": "held2-06",
+  "turns": [
+   {
+    "u": "will it be windy later today",
+    "cap": "weather",
+    "type": "new",
+    "net": false,
+    "clarify": true
+   },
+   {
+    "u": "Jaipur, Rajasthan",
+    "cap": "weather",
+    "type": "clarification",
+    "net": true,
+    "loc": "jaipur"
+   }
+  ]
+ },
+ {
+  "id": "held2-07",
+  "turns": [
+   {
+    "u": "hi, who am I talking to",
+    "cap": "chat",
+    "type": "new",
+    "net": false
+   },
+   {
+    "u": "what's a good way to stay focused at work",
+    "cap": "chat",
+    "type": "followup",
+    "net": false
+   },
+   {
+    "u": "how many units did the warehouse ship in August",
+    "cap": "documents",
+    "type": "topic_change",
+    "net": false,
+    "per": "august"
+   }
+  ]
+ },
+ {
+  "id": "held2-08",
+  "turns": [
+   {
+    "u": "what is 250000 minus 87500",
+    "cap": "calculator",
+    "type": "new",
+    "net": false
+   },
+   {
+    "u": "remind me of the sick leave entitlement",
+    "cap": "documents",
+    "type": "topic_change",
+    "net": false
+   },
+   {
+    "u": "never mind that",
+    "cap": "control",
+    "type": "cancellation",
+    "net": false
+   }
+  ]
+ }
+]

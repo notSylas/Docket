@@ -1,0 +1,12 @@
+[
+ {
+  "id": "sx-der-rusk-q2",
+  "type": "numeric",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "Sum of Saffron Rusk over 3 rows where Month is one of Jul, Aug, Sep: 7,892 INR thousands [Revenue-FY2025-26.xlsx #chk_68767ce6] [Revenue-FY2025-26.xlsx #chk_cc3841ad] [Revenue-FY2025-26.xlsx #chk_ec51c4a1]\nValues used:\n- Month Jul: 2640 [Revenue-FY2025-26.xlsx #chk_68767ce6]\n- Month Aug: 2712 [Reven",
+  "error": null,
+  "s": 1.9
+ }
+]

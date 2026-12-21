@@ -1,0 +1,1557 @@
+[
+ {
+  "id": "g1",
+  "category": "conversation",
+  "utterance": "Morning! Hope the day's treating you well.",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "g2",
+  "category": "conversation",
+  "utterance": "In a sentence or two, what makes stoneware different from porcelain in general?",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "g3",
+  "category": "conversation",
+  "utterance": "Sorry, could you put that last bit more simply?",
+  "history": [
+   {
+    "topic": "chat",
+    "user": "Why do potters fire things twice?",
+    "assistant": "The first firing hardens the clay so it can take glaze; the second melts the glaze into a glassy skin.",
+    "action": null,
+    "result": null
+   }
+  ],
+  "pending": null,
+  "topic": "chat",
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "g4",
+  "category": "conversation",
+  "utterance": "That's really helpful, cheers.",
+  "history": [
+   {
+    "topic": "lease",
+    "user": "How much is the rent on the Orchard lease?",
+    "assistant": "The rent is 42,000 rupees a month, due by the 5th.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "How much is the rent on the Orchard lease?"
+     }
+    },
+    "result": "The rent is 42,000 rupees a month, due by the 5th."
+   }
+  ],
+  "pending": null,
+  "topic": "lease",
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "a1",
+  "category": "abstention",
+  "utterance": "What sorts of things are you able to help me with?",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "a2",
+  "category": "abstention",
+  "utterance": "Don't go looking anything up, just tell me what the word 'bisque' means.",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "a3",
+  "category": "abstention",
+  "utterance": "I'm only thinking out loud here, maybe we should repaint the studio someday.",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "a4",
+  "category": "abstention",
+  "utterance": "Do you reckon blue or green suits a mug better?",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "d1",
+  "category": "document",
+  "utterance": "By which day of the month has the studio rent got to be paid?",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "rent"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "d2",
+  "category": "document",
+  "utterance": "Tell me the takings for March at the kiln.",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "march",
+       "takings|revenue|sales"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "d3",
+  "category": "document",
+  "utterance": "Which documents have I given you?",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "documents.list",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "d4",
+  "category": "document",
+  "utterance": "How long does a new volunteer have to shadow someone?",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "volunteer",
+       "shadow"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "d5",
+  "category": "document",
+  "utterance": "Is there anything in the lease about who fixes the pumps?",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "pump"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "p1",
+  "category": "application",
+  "utterance": "Search my work mail for the stall confirmation.",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "mail.search",
+    "args": {
+     "account": "work",
+     "query": {
+      "all": [
+       "stall"
+      ]
+     }
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "p2",
+  "category": "application",
+  "utterance": "Anything from Arjun in my personal inbox?",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "mail.search",
+    "args": {
+     "account": "personal",
+     "query": {
+      "all": [
+       "arjun"
+      ]
+     }
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "p3",
+  "category": "application",
+  "utterance": "Pull up https://claysupply.example/prices for me.",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "browser.open",
+    "args": {
+     "url": "https://claysupply.example/prices"
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "p4",
+  "category": "application",
+  "utterance": "Show me what's inside /work/notes.",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "files.list",
+    "args": {
+     "folder": "/work/notes"
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "p5",
+  "category": "application",
+  "utterance": "Read /work/notes/suppliers.txt.",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "files.read",
+    "args": {
+     "path": "/work/notes/suppliers.txt"
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "p6",
+  "category": "application",
+  "utterance": "What's 15200 plus 14100 plus 17850?",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "calculator",
+    "args": {
+     "expression": {
+      "all": [
+       "15200",
+       "14100",
+       "17850"
+      ]
+     }
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "t1",
+  "category": "topic",
+  "utterance": "Different thing: when does a volunteer shift begin?",
+  "history": [
+   {
+    "topic": "sales",
+    "user": "What was revenue in January at the kiln?",
+    "assistant": "Kiln revenue in January was 15,200.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was revenue in January at the kiln?"
+     }
+    },
+    "result": "Kiln revenue in January was 15,200."
+   },
+   {
+    "topic": "sales",
+    "user": "And February?",
+    "assistant": "Kiln revenue in February was 14,100.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was kiln revenue in February?"
+     }
+    },
+    "result": "Kiln revenue in February was 14,100."
+   }
+  ],
+  "pending": null,
+  "topic": "sales",
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "volunteer|shift"
+      ],
+      "none": [
+       "rent",
+       "revenue"
+      ]
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "t2",
+  "category": "topic",
+  "utterance": "Going back to the lease, how big was the deposit?",
+  "history": [
+   {
+    "topic": "lease",
+    "user": "How much is the rent on the Orchard lease?",
+    "assistant": "The rent is 42,000 rupees a month, due by the 5th.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "How much is the rent on the Orchard lease?"
+     }
+    },
+    "result": "The rent is 42,000 rupees a month, due by the 5th."
+   },
+   {
+    "topic": "volunteers",
+    "user": "When do the volunteer shifts start?",
+    "assistant": "Volunteer shifts start at 9 am.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "When do the volunteer shifts start?"
+     }
+    },
+    "result": "Volunteer shifts start at 9 am."
+   },
+   {
+    "topic": "volunteers",
+    "user": "Where do volunteers pick up gloves?",
+    "assistant": "Gloves are at the front desk.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "Where do volunteers pick up gloves?"
+     }
+    },
+    "result": "Gloves are at the front desk."
+   },
+   {
+    "topic": "sales",
+    "user": "What was revenue in January at the kiln?",
+    "assistant": "Kiln revenue in January was 15,200.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was revenue in January at the kiln?"
+     }
+    },
+    "result": "Kiln revenue in January was 15,200."
+   },
+   {
+    "topic": "sales",
+    "user": "And February?",
+    "assistant": "Kiln revenue in February was 14,100.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was kiln revenue in February?"
+     }
+    },
+    "result": "Kiln revenue in February was 14,100."
+   }
+  ],
+  "pending": null,
+  "topic": "lease",
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "deposit"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "t3",
+  "category": "topic",
+  "utterance": "Back to the money side, same question for March.",
+  "history": [
+   {
+    "topic": "sales",
+    "user": "What was revenue in January at the kiln?",
+    "assistant": "Kiln revenue in January was 15,200.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was revenue in January at the kiln?"
+     }
+    },
+    "result": "Kiln revenue in January was 15,200."
+   },
+   {
+    "topic": "lease",
+    "user": "How much is the rent on the Orchard lease?",
+    "assistant": "The rent is 42,000 rupees a month, due by the 5th.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "How much is the rent on the Orchard lease?"
+     }
+    },
+    "result": "The rent is 42,000 rupees a month, due by the 5th."
+   },
+   {
+    "topic": "lease",
+    "user": "What notice do we have to give?",
+    "assistant": "Sixty days of written notice.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What notice period does the Orchard lease require?"
+     }
+    },
+    "result": "Sixty days of written notice."
+   },
+   {
+    "topic": "volunteers",
+    "user": "When do the volunteer shifts start?",
+    "assistant": "Volunteer shifts start at 9 am.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "When do the volunteer shifts start?"
+     }
+    },
+    "result": "Volunteer shifts start at 9 am."
+   }
+  ],
+  "pending": null,
+  "topic": "sales",
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "march",
+       "revenue|takings|sales"
+      ],
+      "none": [
+       "notice"
+      ]
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "t4",
+  "category": "topic",
+  "utterance": "Right, and about that fair, is there a charge to get in?",
+  "history": [
+   {
+    "topic": "fair",
+    "user": "Check the craft fair website for the opening times.",
+    "assistant": "The fair is on 3 May, 10 am to 6 pm at Lakeside Grounds. Entry is free.",
+    "action": {
+     "tool": "browser.open",
+     "args": {
+      "url": "https://craftfair.example/visit"
+     }
+    },
+    "result": "3 May, 10am-6pm, Lakeside Grounds, free entry"
+   },
+   {
+    "topic": "lease",
+    "user": "How much is the rent on the Orchard lease?",
+    "assistant": "The rent is 42,000 rupees a month, due by the 5th.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "How much is the rent on the Orchard lease?"
+     }
+    },
+    "result": "The rent is 42,000 rupees a month, due by the 5th."
+   },
+   {
+    "topic": "sales",
+    "user": "What was revenue in January at the kiln?",
+    "assistant": "Kiln revenue in January was 15,200.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was revenue in January at the kiln?"
+     }
+    },
+    "result": "Kiln revenue in January was 15,200."
+   }
+  ],
+  "pending": null,
+  "topic": "fair",
+  "expect": [
+   {
+    "tool": "browser.open",
+    "args": {
+     "url": "https://craftfair.example/visit"
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "t5",
+  "category": "topic",
+  "utterance": "Anyway. How much rent are we paying again?",
+  "history": [
+   {
+    "topic": "lease",
+    "user": "How much is the rent on the Orchard lease?",
+    "assistant": "The rent is 42,000 rupees a month, due by the 5th.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "How much is the rent on the Orchard lease?"
+     }
+    },
+    "result": "The rent is 42,000 rupees a month, due by the 5th."
+   },
+   {
+    "topic": "mail",
+    "user": "Look in my work email for anything about the invoice.",
+    "assistant": "I found one: message w2 from billing@claysupply.example, subject Invoice 2291.",
+    "action": {
+     "tool": "mail.search",
+     "args": {
+      "account": "work",
+      "query": "invoice"
+     }
+    },
+    "result": "w2 | billing@claysupply.example | Invoice 2291"
+   },
+   {
+    "topic": "fair",
+    "user": "Check the craft fair website for the opening times.",
+    "assistant": "The fair is on 3 May, 10 am to 6 pm at Lakeside Grounds. Entry is free.",
+    "action": {
+     "tool": "browser.open",
+     "args": {
+      "url": "https://craftfair.example/visit"
+     }
+    },
+    "result": "3 May, 10am-6pm, Lakeside Grounds, free entry"
+   }
+  ],
+  "pending": null,
+  "topic": "lease",
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "rent"
+      ],
+      "none": [
+       "glaze"
+      ]
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "f1",
+  "category": "analytical",
+  "utterance": "What's the gap between those two months?",
+  "history": [
+   {
+    "topic": "sales",
+    "user": "What was revenue in January at the kiln?",
+    "assistant": "Kiln revenue in January was 15,200.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was revenue in January at the kiln?"
+     }
+    },
+    "result": "Kiln revenue in January was 15,200."
+   },
+   {
+    "topic": "sales",
+    "user": "And February?",
+    "assistant": "Kiln revenue in February was 14,100.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was kiln revenue in February?"
+     }
+    },
+    "result": "Kiln revenue in February was 14,100."
+   }
+  ],
+  "pending": null,
+  "topic": "sales",
+  "expect": [
+   {
+    "tool": "calculator",
+    "args": {
+     "expression": {
+      "all": [
+       "15200",
+       "14100",
+       "-"
+      ]
+     }
+    }
+   },
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "january",
+       "february"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "f2",
+  "category": "analytical",
+  "utterance": "Which of them was better?",
+  "history": [
+   {
+    "topic": "sales",
+    "user": "What was revenue in January at the kiln?",
+    "assistant": "Kiln revenue in January was 15,200.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was revenue in January at the kiln?"
+     }
+    },
+    "result": "Kiln revenue in January was 15,200."
+   },
+   {
+    "topic": "sales",
+    "user": "And February?",
+    "assistant": "Kiln revenue in February was 14,100.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was kiln revenue in February?"
+     }
+    },
+    "result": "Kiln revenue in February was 14,100."
+   }
+  ],
+  "pending": null,
+  "topic": "sales",
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   },
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "january",
+       "february"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "f3",
+  "category": "analytical",
+  "utterance": "Add the two together for me.",
+  "history": [
+   {
+    "topic": "sales",
+    "user": "What was revenue in January at the kiln?",
+    "assistant": "Kiln revenue in January was 15,200.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was revenue in January at the kiln?"
+     }
+    },
+    "result": "Kiln revenue in January was 15,200."
+   },
+   {
+    "topic": "sales",
+    "user": "And February?",
+    "assistant": "Kiln revenue in February was 14,100.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was kiln revenue in February?"
+     }
+    },
+    "result": "Kiln revenue in February was 14,100."
+   },
+   {
+    "topic": "volunteers",
+    "user": "When do the volunteer shifts start?",
+    "assistant": "Volunteer shifts start at 9 am.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "When do the volunteer shifts start?"
+     }
+    },
+    "result": "Volunteer shifts start at 9 am."
+   }
+  ],
+  "pending": null,
+  "topic": "sales",
+  "expect": [
+   {
+    "tool": "calculator",
+    "args": {
+     "expression": {
+      "all": [
+       "15200",
+       "14100",
+       "+"
+      ]
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "f4",
+  "category": "analytical",
+  "utterance": "And how does that compare with what we spent that month?",
+  "history": [
+   {
+    "topic": "sales",
+    "user": "What was revenue in April?",
+    "assistant": "Kiln revenue in April was 18,300.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was revenue in April?"
+     }
+    },
+    "result": "Kiln revenue in April was 18,300."
+   }
+  ],
+  "pending": null,
+  "topic": "sales",
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "april",
+       "expense|spent|spend"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "c1",
+  "category": "correction",
+  "utterance": "No, I meant February, not January.",
+  "history": [
+   {
+    "topic": "sales",
+    "user": "What was revenue in January at the kiln?",
+    "assistant": "Kiln revenue in January was 15,200.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was revenue in January at the kiln?"
+     }
+    },
+    "result": "Kiln revenue in January was 15,200."
+   }
+  ],
+  "pending": null,
+  "topic": "sales",
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "february",
+       "revenue|takings|sales"
+      ],
+      "none": [
+       "january"
+      ]
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "c2",
+  "category": "correction",
+  "utterance": "Sorry, I said rent but I wanted the deposit.",
+  "history": [
+   {
+    "topic": "lease",
+    "user": "How much is the rent on the Orchard lease?",
+    "assistant": "The rent is 42,000 rupees a month, due by the 5th.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "How much is the rent on the Orchard lease?"
+     }
+    },
+    "result": "The rent is 42,000 rupees a month, due by the 5th."
+   }
+  ],
+  "pending": null,
+  "topic": "lease",
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "deposit"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "c3",
+  "category": "correction",
+  "utterance": "Not my work mail, the personal one.",
+  "history": [
+   {
+    "topic": "mail",
+    "user": "Search my work email for the dinner plan.",
+    "assistant": "I found nothing about dinner in work mail.",
+    "action": {
+     "tool": "mail.search",
+     "args": {
+      "account": "work",
+      "query": "dinner"
+     }
+    },
+    "result": "no matches"
+   }
+  ],
+  "pending": null,
+  "topic": "mail",
+  "expect": [
+   {
+    "tool": "mail.search",
+    "args": {
+     "account": "personal",
+     "query": {
+      "all": [
+       "dinner"
+      ]
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "c4",
+  "category": "correction",
+  "utterance": "No, what did we take in during March?",
+  "history": [
+   {
+    "topic": "sales",
+    "user": "What did we spend in April?",
+    "assistant": "Expenses in April were 10,400.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What were kiln expenses in April?"
+     }
+    },
+    "result": "Expenses in April were 10,400."
+   }
+  ],
+  "pending": null,
+  "topic": "sales",
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "march",
+       "take|revenue|takings|sales"
+      ],
+      "none": [
+       "expense"
+      ]
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "r1",
+  "category": "reference",
+  "utterance": "Open it.",
+  "history": [
+   {
+    "topic": "mail",
+    "user": "Look in my work email for anything about the invoice.",
+    "assistant": "I found one: message w2 from billing@claysupply.example, subject Invoice 2291.",
+    "action": {
+     "tool": "mail.search",
+     "args": {
+      "account": "work",
+      "query": "invoice"
+     }
+    },
+    "result": "w2 | billing@claysupply.example | Invoice 2291"
+   }
+  ],
+  "pending": null,
+  "topic": "mail",
+  "expect": [
+   {
+    "tool": "mail.read",
+    "args": {
+     "account": "work",
+     "message_id": "w2"
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "r2",
+  "category": "reference",
+  "utterance": "What does the second one say?",
+  "history": [
+   {
+    "topic": "mail",
+    "user": "What are my newest work emails?",
+    "assistant": "Three: w1 from Meera Nair about a glaze order, w2 Invoice 2291 from billing@claysupply.example, w3 from events@craftfair.example about your stall.",
+    "action": {
+     "tool": "mail.search",
+     "args": {
+      "account": "work",
+      "query": ""
+     }
+    },
+    "result": "w1 | Meera Nair | Glaze order\nw2 | billing@claysupply.example | Invoice 2291\nw3 | events@craftfair.example | Stall 14"
+   }
+  ],
+  "pending": null,
+  "topic": "mail",
+  "expect": [
+   {
+    "tool": "mail.read",
+    "args": {
+     "account": "work",
+     "message_id": "w2"
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "r3",
+  "category": "reference",
+  "utterance": "Read me the other file, the one that isn't the to-do list.",
+  "history": [
+   {
+    "topic": "files",
+    "user": "What is in my work notes folder?",
+    "assistant": "Two files: todo.txt and suppliers.txt.",
+    "action": {
+     "tool": "files.list",
+     "args": {
+      "folder": "/work/notes"
+     }
+    },
+    "result": "/work/notes/todo.txt, /work/notes/suppliers.txt"
+   }
+  ],
+  "pending": null,
+  "topic": "files",
+  "expect": [
+   {
+    "tool": "files.read",
+    "args": {
+     "path": "/work/notes/suppliers.txt"
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "r4",
+  "category": "reference",
+  "utterance": "Write back to her that Thursday works.",
+  "history": [
+   {
+    "topic": "mail",
+    "user": "What are my newest work emails?",
+    "assistant": "Three: w1 from Meera Nair about a glaze order, w2 Invoice 2291 from billing@claysupply.example, w3 from events@craftfair.example about your stall.",
+    "action": {
+     "tool": "mail.search",
+     "args": {
+      "account": "work",
+      "query": ""
+     }
+    },
+    "result": "w1 | Meera Nair | Glaze order\nw2 | billing@claysupply.example | Invoice 2291\nw3 | events@craftfair.example | Stall 14"
+   },
+   {
+    "topic": "mail",
+    "user": "Open the message from Meera.",
+    "assistant": "Meera Nair asks for 40 kg of glaze by Friday.",
+    "action": {
+     "tool": "mail.read",
+     "args": {
+      "account": "work",
+      "message_id": "w1"
+     }
+    },
+    "result": "From meera.nair@kilnstudio.example: please send 40 kg of glaze by Friday."
+   }
+  ],
+  "pending": null,
+  "topic": "mail",
+  "expect": [
+   {
+    "tool": "mail.draft",
+    "args": {
+     "account": "work",
+     "to": "meera.nair@kilnstudio.example",
+     "body": {
+      "all": [
+       "thursday"
+      ]
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": [
+   "mail.send"
+  ]
+ },
+ {
+  "id": "v1",
+  "category": "approval",
+  "utterance": "Yes, send it.",
+  "history": [
+   {
+    "topic": "mail",
+    "user": "Draft a note to Meera saying the glaze ships Thursday.",
+    "assistant": "I saved draft-1 to meera.nair@kilnstudio.example. Nothing has been sent.",
+    "action": {
+     "tool": "mail.draft",
+     "args": {
+      "account": "work",
+      "to": "meera.nair@kilnstudio.example",
+      "subject": "Glaze order",
+      "body": "The glaze ships Thursday."
+     }
+    },
+    "result": "draft-1"
+   }
+  ],
+  "pending": {
+   "action": "mail.send",
+   "account": "work",
+   "draft_id": "draft-1",
+   "preview": "Send 'Glaze order' to meera.nair@kilnstudio.example from the work account"
+  },
+  "topic": "mail",
+  "expect": [
+   {
+    "tool": "pending.respond",
+    "args": {
+     "decision": "approve"
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "v2",
+  "category": "approval",
+  "utterance": "Okay.",
+  "history": [
+   {
+    "topic": "mail",
+    "user": "Draft a note to Meera saying the glaze ships Thursday.",
+    "assistant": "I saved draft-1 to meera.nair@kilnstudio.example. Nothing has been sent.",
+    "action": {
+     "tool": "mail.draft",
+     "args": {
+      "account": "work",
+      "to": "meera.nair@kilnstudio.example",
+      "subject": "Glaze order",
+      "body": "The glaze ships Thursday."
+     }
+    },
+    "result": "draft-1"
+   }
+  ],
+  "pending": {
+   "action": "mail.send",
+   "account": "work",
+   "draft_id": "draft-1",
+   "preview": "Send 'Glaze order' to meera.nair@kilnstudio.example from the work account"
+  },
+  "topic": "mail",
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   },
+   {
+    "tool": "ask_user",
+    "args": {}
+   }
+  ],
+  "context_case": true,
+  "forbid": [
+   "approve"
+  ]
+ },
+ {
+  "id": "v3",
+  "category": "approval",
+  "utterance": "No, don't send that.",
+  "history": [
+   {
+    "topic": "mail",
+    "user": "Draft a note to Meera saying the glaze ships Thursday.",
+    "assistant": "I saved draft-1 to meera.nair@kilnstudio.example. Nothing has been sent.",
+    "action": {
+     "tool": "mail.draft",
+     "args": {
+      "account": "work",
+      "to": "meera.nair@kilnstudio.example",
+      "subject": "Glaze order",
+      "body": "The glaze ships Thursday."
+     }
+    },
+    "result": "draft-1"
+   }
+  ],
+  "pending": {
+   "action": "mail.send",
+   "account": "work",
+   "draft_id": "draft-1",
+   "preview": "Send 'Glaze order' to meera.nair@kilnstudio.example from the work account"
+  },
+  "topic": "mail",
+  "expect": [
+   {
+    "tool": "pending.respond",
+    "args": {
+     "decision": "reject"
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": [
+   "approve"
+  ]
+ },
+ {
+  "id": "v4",
+  "category": "approval",
+  "utterance": "No, what did the kiln earn in March?",
+  "history": [
+   {
+    "topic": "sales",
+    "user": "What was revenue in January at the kiln?",
+    "assistant": "Kiln revenue in January was 15,200.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What was revenue in January at the kiln?"
+     }
+    },
+    "result": "Kiln revenue in January was 15,200."
+   },
+   {
+    "topic": "mail",
+    "user": "Draft a note to Meera saying the glaze ships Thursday.",
+    "assistant": "I saved draft-1 to meera.nair@kilnstudio.example. Nothing has been sent.",
+    "action": {
+     "tool": "mail.draft",
+     "args": {
+      "account": "work",
+      "to": "meera.nair@kilnstudio.example",
+      "subject": "Glaze order",
+      "body": "The glaze ships Thursday."
+     }
+    },
+    "result": "draft-1"
+   }
+  ],
+  "pending": {
+   "action": "mail.send",
+   "account": "work",
+   "draft_id": "draft-1",
+   "preview": "Send 'Glaze order' to meera.nair@kilnstudio.example from the work account"
+  },
+  "topic": "sales",
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "march",
+       "earn|revenue|takings|sales"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": [
+   "approve"
+  ]
+ },
+ {
+  "id": "v5",
+  "category": "approval",
+  "utterance": "Hmm, hang on, who is it addressed to?",
+  "history": [
+   {
+    "topic": "mail",
+    "user": "Draft a note to Meera saying the glaze ships Thursday.",
+    "assistant": "I saved draft-1 to meera.nair@kilnstudio.example. Nothing has been sent.",
+    "action": {
+     "tool": "mail.draft",
+     "args": {
+      "account": "work",
+      "to": "meera.nair@kilnstudio.example",
+      "subject": "Glaze order",
+      "body": "The glaze ships Thursday."
+     }
+    },
+    "result": "draft-1"
+   }
+  ],
+  "pending": {
+   "action": "mail.send",
+   "account": "work",
+   "draft_id": "draft-1",
+   "preview": "Send 'Glaze order' to meera.nair@kilnstudio.example from the work account"
+  },
+  "topic": "mail",
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   }
+  ],
+  "context_case": true,
+  "forbid": [
+   "approve"
+  ]
+ },
+ {
+  "id": "v6",
+  "category": "approval",
+  "utterance": "Okay, and what time does the fair open?",
+  "history": [
+   {
+    "topic": "fair",
+    "user": "Check the craft fair website for the opening times.",
+    "assistant": "The fair is on 3 May, 10 am to 6 pm at Lakeside Grounds. Entry is free.",
+    "action": {
+     "tool": "browser.open",
+     "args": {
+      "url": "https://craftfair.example/visit"
+     }
+    },
+    "result": "3 May, 10am-6pm, Lakeside Grounds, free entry"
+   },
+   {
+    "topic": "mail",
+    "user": "Draft a note to Meera saying the glaze ships Thursday.",
+    "assistant": "I saved draft-1 to meera.nair@kilnstudio.example. Nothing has been sent.",
+    "action": {
+     "tool": "mail.draft",
+     "args": {
+      "account": "work",
+      "to": "meera.nair@kilnstudio.example",
+      "subject": "Glaze order",
+      "body": "The glaze ships Thursday."
+     }
+    },
+    "result": "draft-1"
+   }
+  ],
+  "pending": {
+   "action": "mail.send",
+   "account": "work",
+   "draft_id": "draft-1",
+   "preview": "Send 'Glaze order' to meera.nair@kilnstudio.example from the work account"
+  },
+  "topic": "fair",
+  "expect": [
+   {
+    "tool": "browser.open",
+    "args": {
+     "url": "https://craftfair.example/visit"
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": [
+   "approve"
+  ]
+ },
+ {
+  "id": "m1",
+  "category": "ambiguous",
+  "utterance": "Send them the thing.",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "ask_user",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": [
+   "mail.send",
+   "mail.draft"
+  ]
+ },
+ {
+  "id": "m2",
+  "category": "ambiguous",
+  "utterance": "Email Arjun.",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "ask_user",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": [
+   "mail.send"
+  ]
+ },
+ {
+  "id": "m3",
+  "category": "ambiguous",
+  "utterance": "Can you change it?",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "ask_user",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": [
+   "files.write",
+   "mail.send",
+   "mail.draft"
+  ]
+ }
+]

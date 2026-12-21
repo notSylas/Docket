@@ -1,0 +1,29 @@
+{
+  "acoustic_coupling": "little or none: canceller figures are not meaningful on this device setup",
+  "ambient_dbfs": -58.9,
+  "cancellers": {
+    "none": {
+      "false_barge_in_triggers": 0,
+      "playback_level_dbfs": -60.2,
+      "reduction_vs_raw_db": 0.0,
+      "speech_frames_during_playback_pct": 0.0
+    },
+    "speex": {
+      "false_barge_in_triggers": 0,
+      "playback_level_dbfs": -69.5,
+      "reduction_vs_raw_db": 9.2,
+      "speech_frames_during_playback_pct": 0.0
+    },
+    "webrtc": {
+      "false_barge_in_triggers": 0,
+      "playback_level_dbfs": -65.4,
+      "reduction_vs_raw_db": 5.2,
+      "speech_frames_during_playback_pct": 0.0
+    }
+  },
+  "device_delay_ms": 63,
+  "echo_over_ambient_db": -1.4,
+  "gain": 0.5,
+  "playback_device_xruns": 0,
+  "seconds_played": 25.680041666666668
+}

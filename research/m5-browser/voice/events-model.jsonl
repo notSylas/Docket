@@ -1,0 +1,57 @@
+{"data":{"output_rate":48000,"root":"/home/pc/Desktop/Rajdeep_Dev/Local_Agent/voice-rd","stt":"whisper.cpp ggml-large-v3-turbo-q5_0.bin (GPU)","tts":"supertonic (F1)"},"event":"session_start","t_ms":1807.6,"turn":0}
+{"data":{},"event":"room_start","t_ms":1823.0,"turn":0}
+{"data":{"request_follows":true},"event":"wake","t_ms":4901.8,"turn":0}
+{"data":{"best_speech_score":0.999754786491394,"clipped_samples":0,"listened_s":3.008,"loudest_dbfs":-16.4,"peak":0.400665283203125},"event":"utterance_audio","t_ms":4901.8,"turn":0}
+{"data":{"alternative":null,"corrections":[],"flags":[],"heard_items":[],"original":"open the browser.","other_items":[],"raw_transcript":"Hey Kivan, open the browser.","risks":[],"text":"open the browser.","wake_prefix":"Hey Kivan"},"event":"transcript","t_ms":5347.1,"turn":1}
+{"data":{"kind":"progress","spoken":"One moment."},"event":"speak","t_ms":5847.7,"turn":1}
+{"data":{"abstained":false,"answer":"I opened the browser. The page is “Dashboard” (Dashboard - Northwind Studio portal).\nIt says:\n> 6 projects, 1 needing attention.\n> Browse all projects\nYou can open or use: Browse all projects.","citations":[{"chunk_id":"web:p1:1","evidence_version_id":"web:b1797663487425-2:1","excerpt":"Dashboard Projects Reports Help Feedback\nDashboard\n6 projects, 1 needing attention.\nBrowse all projects\n(read from the page, version 1 of tab p1)","label":"[page]","source_display_name":"Web page: Dashboard - Northwind Studio portal — http://127.0.0.1:8750/","source_id":"web"}],"timings":{"total_s":0.0}},"event":"result","t_ms":6324.2,"turn":1}
+{"data":{"kind":"answer","spoken":"I opened the browser. The page is “Dashboard”."},"event":"speak","t_ms":6328.2,"turn":1}
+{"data":{"kind":"answer","spoken":"The rest is on screen."},"event":"speak","t_ms":6759.4,"turn":1}
+{"data":{"kind":"notice","spoken":"That's from the web page."},"event":"speak","t_ms":6976.9,"turn":1}
+{"data":{"announcement_first_chunk":1909.9,"answer_queued_behind_ms":1123.0,"answerer":{"conversation_id":"c-18f295442c936b73-1","grounding":"web","kernel_ms":976,"model_calls":0,"request_id":"voice-18f2956ad99800f5-1","status":"answered","turn_id":"tr-18f295442c936b73-19"},"first_audible":2129.3,"heard":"Hey Kivan, open the browser.","interrupted":false,"question":"open the browser.","result":2181.1,"risks":[],"second_recognizer":"not needed","sentences":3,"sentences_withheld":0,"spoken":["I opened the browser. The page is “Dashboard”.","The rest is on screen.","That's from the web page."],"submit":794.4,"transcript":1203.1,"tts_first_chunk":2392.1,"utterance_s":2.784},"event":"turn_end","t_ms":15043.6,"turn":1}
+{"data":{},"event":"speech_started","t_ms":17893.8,"turn":0}
+{"data":{"audio_s":1.312,"decode_ms":44,"provisional":true,"text":"Open"},"event":"partial","t_ms":18928.7,"turn":0}
+{"data":{"audio_s":1.632,"decode_ms":0,"provisional":true,"text":"Open"},"event":"partial","t_ms":19204.5,"turn":0}
+{"data":{"audio_s":1.952,"decode_ms":46,"provisional":true,"text":"Open Project Atlas"},"event":"partial","t_ms":19570.7,"turn":0}
+{"data":{"audio_s":2.272,"decode_ms":0,"provisional":true,"text":"Open Project Atlas"},"event":"partial","t_ms":19844.8,"turn":0}
+{"data":{"best_speech_score":0.9995501041412354,"clipped_samples":0,"listened_s":4.768,"loudest_dbfs":-14.9,"peak":0.422210693359375},"event":"utterance_audio","t_ms":20063.6,"turn":0}
+{"data":{"alternative":null,"corrections":[],"flags":[],"heard_items":[],"original":"Open Project Atlas.","other_items":[],"raw_transcript":"Open Project Atlas.","risks":[],"text":"Open Project Atlas.","wake_prefix":null},"event":"transcript","t_ms":20216.1,"turn":2}
+{"data":{"kind":"progress","spoken":"Looking into that."},"event":"speak","t_ms":20716.5,"turn":2}
+{"data":{"abstained":false,"answer":"I found it: opened the project list, then opened “Atlas”. The page is “Atlas” (Atlas - Northwind Studio portal).\n- Status: In progress\n- Deadline: 14 March 2027\n- Lead: Mira Holt\n- Budget: 18,000\nYou can open or use: Overview, Team, Activity, Open in new tab, Show notes.","citations":[{"chunk_id":"web:p1:5","evidence_version_id":"web:b1797663487425-2:5","excerpt":"Status: In progress\nDeadline: 14 March 2027\nLead: Mira Holt\nBudget: 18,000\n(read from the page, version 5 of tab p1)","label":"[page]","source_display_name":"Web page: Atlas - Northwind Studio portal — http://127.0.0.1:8750/projects/atlas","source_id":"web"}],"timings":{"total_s":0.0}},"event":"result","t_ms":21381.6,"turn":2}
+{"data":{"kind":"answer","spoken":"I found it: opened the project list, then opened “Atlas”. The page is “Atlas”."},"event":"speak","t_ms":21383.1,"turn":2}
+{"data":{"kind":"answer","spoken":"Status: In progress."},"event":"speak","t_ms":21957.9,"turn":2}
+{"data":{"kind":"answer","spoken":"Deadline: fourteenth March, twenty twenty-seven."},"event":"speak","t_ms":22175.1,"turn":2}
+{"data":{"kind":"answer","spoken":"Lead: Mira Holt."},"event":"speak","t_ms":22550.5,"turn":2}
+{"data":{"kind":"answer","spoken":"Budget: eighteen thousand."},"event":"speak","t_ms":22775.8,"turn":2}
+{"data":{"kind":"notice","spoken":"That's from the web page."},"event":"speak","t_ms":22994.4,"turn":2}
+{"data":{"announcement_first_chunk":1541.1,"answer_queued_behind_ms":1142.0,"answerer":{"conversation_id":"c-18f295442c936b73-1","grounding":"web","kernel_ms":1165,"model_calls":0,"request_id":"voice-18f2956e4fd846b9-2","status":"answered","turn_id":"tr-18f295442c936b73-21"},"first_audible":1913.9,"heard":"Open Project Atlas.","heard_second":"Open Project Atlas","interrupted":false,"question":"Open Project Atlas.","result":2008.5,"risks":[],"second_recognizer":"hesitant word","sentences":6,"sentences_withheld":0,"spoken":["I found it: opened the project list, then opened “Atlas”. The page is “Atlas”.","Status: In progress.","Deadline: fourteenth March, twenty twenty-seven.","Lead: Mira Holt.","Budget: eighteen thousand.","That's from the web page."],"submit":709.9,"transcript":835.7,"tts_first_chunk":2343.0,"utterance_s":2.528},"event":"turn_end","t_ms":39796.5,"turn":2}
+{"data":{},"event":"speech_started","t_ms":41923.9,"turn":0}
+{"data":{"audio_s":1.312,"decode_ms":45,"provisional":true,"text":"Compare that"},"event":"partial","t_ms":42959.2,"turn":0}
+{"data":{"audio_s":1.632,"decode_ms":0,"provisional":true,"text":"Compare that"},"event":"partial","t_ms":43234.4,"turn":0}
+{"data":{"audio_s":1.952,"decode_ms":46,"provisional":true,"text":"Compare that deadline with"},"event":"partial","t_ms":43600.2,"turn":0}
+{"data":{"audio_s":2.272,"decode_ms":0,"provisional":true,"text":"Compare that deadline with"},"event":"partial","t_ms":43874.8,"turn":0}
+{"data":{"audio_s":2.592,"decode_ms":45,"provisional":true,"text":"Compare that deadline with my"},"event":"partial","t_ms":44239.4,"turn":0}
+{"data":{"audio_s":2.912,"decode_ms":48,"provisional":true,"text":"Compare that deadline with my project doc"},"event":"partial","t_ms":44561.8,"turn":0}
+{"data":{"audio_s":3.232,"decode_ms":0,"provisional":true,"text":"Compare that deadline with my project doc"},"event":"partial","t_ms":44834.8,"turn":0}
+{"data":{"audio_s":3.552,"decode_ms":45,"provisional":true,"text":"Compare that deadline with my project document"},"event":"partial","t_ms":45198.8,"turn":0}
+{"data":{"best_speech_score":0.999686598777771,"clipped_samples":0,"listened_s":5.28,"loudest_dbfs":-17.4,"peak":0.430908203125},"event":"utterance_audio","t_ms":45343.7,"turn":0}
+{"data":{"alternative":null,"corrections":[],"flags":[],"heard_items":[],"original":"Compare that deadline with my project document.","other_items":[],"raw_transcript":"Compare that deadline with my project document.","risks":[],"text":"Compare that deadline with my project document.","wake_prefix":null},"event":"transcript","t_ms":45442.4,"turn":3}
+{"data":"retrieving","event":"phase","t_ms":45444.4,"turn":3}
+{"data":{"kind":"progress","spoken":"Sure, I'll work that out."},"event":"speak","t_ms":45444.4,"turn":3}
+{"data":"reading","event":"phase","t_ms":46796.7,"turn":3}
+{"data":"answering","event":"phase","t_ms":46800.4,"turn":3}
+{"data":"done","event":"phase","t_ms":55918.9,"turn":3}
+{"data":{"abstained":true,"answer":"The web page says the lead of Beacon is Sana Iqbal.\nI don't know based on the available evidence.","citations":[],"timings":{"total_s":0.0}},"event":"result","t_ms":55919.0,"turn":3}
+{"data":{"kind":"answer","spoken":"The web page says the lead of Beacon is Sana Iqbal."},"event":"speak","t_ms":55920.0,"turn":3}
+{"data":{"kind":"answer","spoken":"I don't know based on the available evidence."},"event":"speak","t_ms":56321.0,"turn":3}
+{"data":{"announcement_first_chunk":982.1,"answer_queued_behind_ms":0.0,"answerer":{"conversation_id":"c-18f295442c936b73-1","grounding":"documents","kernel_ms":10476,"model_calls":0,"request_id":"voice-18f295742f72cb7a-3","status":"abstained","turn_id":"tr-18f295442c936b73-23"},"first_audible":1252.3,"first_phase":791.2,"heard":"Compare that deadline with my project document.","interrupted":false,"question":"Compare that deadline with my project document.","result":11265.9,"risks":[],"second_recognizer":"not needed","sentences":2,"sentences_withheld":0,"spoken":["The web page says the lead of Beacon is Sana Iqbal.","I don't know based on the available evidence."],"submit":708.1,"transcript":788.1,"tts_first_chunk":11586.8,"utterance_s":3.776},"event":"turn_end","t_ms":62717.1,"turn":3}
+{"data":{},"event":"speech_started","t_ms":76933.7,"turn":0}
+{"data":{"audio_s":1.312,"decode_ms":44,"provisional":true,"text":"Close the browser"},"event":"partial","t_ms":77968.4,"turn":0}
+{"data":{"audio_s":1.632,"decode_ms":0,"provisional":true,"text":"Close the browser"},"event":"partial","t_ms":78244.5,"turn":0}
+{"data":{"best_speech_score":0.9997338056564331,"clipped_samples":0,"listened_s":15.584,"loudest_dbfs":-16.2,"peak":0.4698486328125},"event":"utterance_audio","t_ms":78563.6,"turn":0}
+{"data":{"alternative":null,"corrections":[],"flags":[],"heard_items":[],"original":"Close the browser.","other_items":[],"raw_transcript":"Close the browser.","risks":[],"text":"Close the browser.","wake_prefix":null},"event":"transcript","t_ms":78704.1,"turn":4}
+{"data":{"abstained":false,"answer":"I closed the browser.","citations":[],"timings":{"total_s":0.0}},"event":"result","t_ms":78736.9,"turn":4}
+{"data":{"kind":"answer","spoken":"I closed the browser."},"event":"speak","t_ms":78737.2,"turn":4}
+{"data":{"answer_queued_behind_ms":0.0,"answerer":{"conversation_id":"c-18f295442c936b73-1","grounding":"none","kernel_ms":32,"model_calls":0,"request_id":"voice-18f2957bedffdb36-4","status":"answered","turn_id":"tr-18f295442c936b73-25"},"first_audible":1307.3,"heard":"Close the browser.","heard_second":"Close the browser.","interrupted":false,"question":"Close the browser.","result":863.8,"risks":[],"second_recognizer":"short utterance","sentences":1,"sentences_withheld":0,"spoken":["I closed the browser."],"submit":709.3,"transcript":828.7,"tts_first_chunk":1055.6,"utterance_s":1.984},"event":"turn_end","t_ms":80762.8,"turn":4}
+{"data":{"device":"microphone","message":"The microphone stream ended. Restart the voice companion."},"event":"audio_lost","t_ms":86883.6,"turn":0}
+{"data":{"capture_dropped":0,"capture_xruns":0,"playback_xruns":0,"stale_events_rejected":0,"starvations":0},"event":"session_end","t_ms":86931.3,"turn":0}

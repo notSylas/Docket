@@ -1,0 +1,2901 @@
+{
+ "sx-num-total-jun24": {
+  "id": "sx-num-total-jun24",
+  "question": "What was total revenue in June 2024?",
+  "history": [],
+  "must_contain": [
+   "re:6125000|6\\.125 million|61\\.25 lakh"
+  ],
+  "docs": [
+   "Revenue-FY2024-25.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_fc54aa584ebdd342d16491d4",
+    "st_0b90051e07054610fb130175",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81"
+   ],
+   "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Jun\"}], \"columns\": [\"Total (INR)\"]}",
+   "plan": {
+    "table": "st_fc54aa584ebdd342d16491d4",
+    "operation": "lookup",
+    "filters": [
+     {
+      "column": "Month",
+      "op": "eq",
+      "value": "Jun",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "columns": [
+     "Total (INR)"
+    ]
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Jun' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Jun",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT2: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT3: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nQuestion: What was total revenue in June 2024?\n\nJSON:",
+    "raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Jun\"}], \"columns\": [\"Total (INR)\"]}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Jun' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-num-zero-masala-may25": {
+  "id": "sx-num-zero-masala-may25",
+  "question": "How much Juniper Masala revenue was recorded in May 2025 (actual)?",
+  "history": [],
+  "must_contain": [
+   "re:(\\b0\\b|zero|nil)"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions the period '2025', which the plan does not use). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_0b90051e07054610fb130175",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_fc54aa584ebdd342d16491d4",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81"
+   ],
+   "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"May\"}], \"columns\": [\"Juniper Masala\"]}",
+   "plan": {
+    "table": "st_0b90051e07054610fb130175",
+    "operation": "lookup",
+    "filters": [
+     {
+      "column": "Month",
+      "op": "eq",
+      "value": "May",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "columns": [
+     "Juniper Masala"
+    ]
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the question mentions the period '2025', which the plan does not use"
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT2: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT3: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nQuestion: How much Juniper Masala revenue was recorded in May 2025 (actual)?\n\nJSON:",
+    "raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"May\"}], \"columns\": [\"Juniper Masala\"]}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the question mentions the period '2025', which the plan does not use",
+    "at": "question.py:577 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-num-blank-masala-apr25": {
+  "id": "sx-num-blank-masala-apr25",
+  "question": "What was the actual Juniper Masala revenue in April 2025?",
+  "history": [],
+  "must_contain": [
+   "re:blank|empty|no (juniper masala |masala )?(revenue|figure|value|entry|data|amount|sales)|not (recorded|reported|listed|available|launched|yet)|nothing"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Apr' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_0b90051e07054610fb130175",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81",
+    "st_fc54aa584ebdd342d16491d4"
+   ],
+   "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Apr\"}], \"columns\": [\"Juniper Masala\"]}",
+   "plan": {
+    "table": "st_0b90051e07054610fb130175",
+    "operation": "lookup",
+    "filters": [
+     {
+      "column": "Month",
+      "op": "eq",
+      "value": "Apr",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "columns": [
+     "Juniper Masala"
+    ]
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Apr' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Apr",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT2: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT3: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT4: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nT5: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nQuestion: What was the actual Juniper Masala revenue in April 2025?\n\nJSON:",
+    "raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Apr\"}], \"columns\": [\"Juniper Masala\"]}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Apr' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   }
+  ]
+ },
+ "sx-num-mom-aug25": {
+  "id": "sx-num-mom-aug25",
+  "question": "What was the month-on-month revenue growth percentage in August 2025 (actual)?",
+  "history": [],
+  "must_contain": [
+   "4.6"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_0b90051e07054610fb130175",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_fc54aa584ebdd342d16491d4",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81"
+   ],
+   "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}], \"columns\": [\"MoM Growth %\"]}",
+   "plan": {
+    "table": "st_0b90051e07054610fb130175",
+    "operation": "lookup",
+    "filters": [
+     {
+      "column": "Month",
+      "op": "eq",
+      "value": "Aug",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "columns": [
+     "MoM Growth %"
+    ]
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Aug' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Aug",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT2: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT3: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nQuestion: What was the month-on-month revenue growth percentage in August 2025 (actual)?\n\nJSON:",
+    "raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}], \"columns\": [\"MoM Growth %\"]}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Aug' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-num-mom-sep25-negative": {
+  "id": "sx-num-mom-sep25-negative",
+  "question": "How did total revenue change month on month in September 2025 (actual)?",
+  "history": [],
+  "must_contain": [
+   "6.2",
+   "re:-\\s?6\\.2|declin|decreas|fell|drop|down|lower|negative|contract"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Sep' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_0b90051e07054610fb130175",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_fc54aa584ebdd342d16491d4",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81"
+   ],
+   "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Sep\"}], \"columns\": [\"Total\", \"MoM Growth %\"]}",
+   "plan": {
+    "table": "st_0b90051e07054610fb130175",
+    "operation": "lookup",
+    "filters": [
+     {
+      "column": "Month",
+      "op": "eq",
+      "value": "Sep",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "columns": [
+     "Total",
+     "MoM Growth %"
+    ]
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Sep' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Sep",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT2: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT3: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nQuestion: How did total revenue change month on month in September 2025 (actual)?\n\nJSON:",
+    "raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Sep\"}], \"columns\": [\"Total\", \"MoM Growth %\"]}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Sep' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-num-ontime-aug": {
+  "id": "sx-num-ontime-aug",
+  "question": "What was the on-time delivery percentage in August according to the warehouse throughput workbook?",
+  "history": [],
+  "must_contain": [
+   "94.6"
+  ],
+  "docs": [
+   "Warehouse-Throughput-Q2.xlsx"
+  ],
+  "answer": "The table calculation in Warehouse-Throughput-Q2.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_820bceb7a63a10c8fc1e0d64",
+    "st_80982a50b0a4e14560b36a12",
+    "st_fc54aa584ebdd342d16491d4",
+    "st_0b90051e07054610fb130175",
+    "st_c0fdbfb8b90ea5b2da289c3f"
+   ],
+   "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}], \"columns\": [\"On-Time Delivery %\"]}",
+   "plan": {
+    "table": "st_820bceb7a63a10c8fc1e0d64",
+    "operation": "lookup",
+    "filters": [
+     {
+      "column": "Month",
+      "op": "eq",
+      "value": "Aug",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "columns": [
+     "On-Time Delivery %"
+    ]
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Aug' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Aug",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Warehouse-Throughput-Q2.xlsx\", sheet \"Warehouse Throughput\", 3 rows\n  printed above the table: July | Q2 | August\n  column \"Month\": values \"Jul\", \"Aug\", \"Sep\"\n  column \"Orders Shipped\": for example \"18420\", \"19860\", \"17935\"\n  column \"On-Time Delivery %\": for example \"0.931\", \"0.946\", \"0.924\"\n  column \"Return Rate %\": for example \"0.018\", \"0.016\", \"0.022\"\n  column \"Avg Pick Time (min)\": for example \"7.4\", \"7.1\", \"8\"\n\nT2: file \"Team-Directory-Sep-2025.xlsx\", sheet \"Team Directory\", 5 rows\n  column \"Employee\": values \"Tavish Orlund\", \"Pemma Dasgupta\", \"Ishaan Valdez\", \"Rhea Kantor\", \"Oduya Menon\"\n  column \"Role\": values \"Head of Logistics\", \"Finance Controller\", \"Warehouse Supervisor\", \"Brand Manager\", \"Procurement Lead\"\n  column \"Department\": values \"Logistics\", \"Finance\", \"Marketing\", \"Operations\"\n  column \"Location\": values \"Nagpur\", \"Pune\"\n  column \"Monthly Salary (INR)\": for example \"184500\", \"172250\", \"61750\"\n\nT3: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT4: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT5: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nQuestion: What was the on-time delivery percentage in August according to the warehouse throughput workbook?\n\nJSON:",
+    "raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}], \"columns\": [\"On-Time Delivery %\"]}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Aug' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Warehouse-Throughput-Q2.xlsx",
+    "sheet": "Warehouse Throughput",
+    "columns": [
+     "Month",
+     "Orders Shipped",
+     "On-Time Delivery %",
+     "Return Rate %",
+     "Avg Pick Time (min)"
+    ],
+    "rows": 3
+   },
+   {
+    "alias": "T2",
+    "file": "Team-Directory-Sep-2025.xlsx",
+    "sheet": "Team Directory",
+    "columns": [
+     "Employee",
+     "Role",
+     "Department",
+     "Location",
+     "Monthly Salary (INR)"
+    ],
+    "rows": 5
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   }
+  ]
+ },
+ "sx-num-budget-chai-jun": {
+  "id": "sx-num-budget-chai-jun",
+  "question": "What was the budgeted Marigold Chai revenue for June?",
+  "history": [],
+  "must_contain": [
+   "4500"
+  ],
+  "docs": [
+   "Revenue-FY2025-26-Budget.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2025-26-Budget.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_fc54aa584ebdd342d16491d4",
+    "st_0b90051e07054610fb130175",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81"
+   ],
+   "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Jun\"}], \"columns\": [\"Marigold Chai\"]}",
+   "plan": {
+    "table": "st_c0fdbfb8b90ea5b2da289c3f",
+    "operation": "lookup",
+    "filters": [
+     {
+      "column": "Month",
+      "op": "eq",
+      "value": "Jun",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "columns": [
+     "Marigold Chai"
+    ]
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Jun' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Jun",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT2: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT3: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nQuestion: What was the budgeted Marigold Chai revenue for June?\n\nJSON:",
+    "raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Jun\"}], \"columns\": [\"Marigold Chai\"]}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Jun' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-der-rusk-q2": {
+  "id": "sx-der-rusk-q2",
+  "question": "What was the total Saffron Rusk revenue across July, August and September 2025 (actual)?",
+  "history": [],
+  "must_contain": [
+   "7892"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx"
+  ],
+  "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted; sum.right: Extra inputs are not permitted)). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_0b90051e07054610fb130175",
+    "st_fc54aa584ebdd342d16491d4",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81"
+   ],
+   "plan_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Saffron Rusk\", \"left\": {\"column\": \"Month\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"Jul\", \"Aug\", \"Sep\"]}]},\"right\": {\"column\": \"Month\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"Jul\", \"Aug\", \"Sep\"]}]} }",
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "invalid_plan",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "invalid_plan",
+    "message": "the plan is not valid (sum.left: Extra inputs are not permitted; sum.right: Extra inputs are not permitted)"
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT2: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT3: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nQuestion: What was the total Saffron Rusk revenue across July, August and September 2025 (actual)?\n\nJSON:",
+    "raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Saffron Rusk\", \"left\": {\"column\": \"Month\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"Jul\", \"Aug\", \"Sep\"]}]},\"right\": {\"column\": \"Month\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"Jul\", \"Aug\", \"Sep\"]}]} }"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "invalid_plan",
+    "message": "the plan is not valid (sum.left: Extra inputs are not permitted; sum.right: Extra inputs are not permitted)",
+    "at": "plan.py:188 parse_plan"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-der-avg-q1-total": {
+  "id": "sx-der-avg-q1-total",
+  "question": "What was the average monthly total revenue for April to June 2025 (actual)?",
+  "history": [],
+  "must_contain": [
+   "re:7081\\.[67]\\d*|7082"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx"
+  ],
+  "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (average.left: Extra inputs are not permitted; average.right: Extra inputs are not permitted)). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_0b90051e07054610fb130175",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_fc54aa584ebdd342d16491d4",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81"
+   ],
+   "plan_raw": "{\"operation\": \"average\", \"table\": \"T1\", \"column\": \"Total\", \"left\": {\"column\": \"Month\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"Apr\", \"May\", \"Jun\"]}]},\"right\": {\"column\": \"Month\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"Apr\", \"May\", \"Jun\"]}]} }",
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "invalid_plan",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "invalid_plan",
+    "message": "the plan is not valid (average.left: Extra inputs are not permitted; average.right: Extra inputs are not permitted)"
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT2: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT3: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nQuestion: What was the average monthly total revenue for April to June 2025 (actual)?\n\nJSON:",
+    "raw": "{\"operation\": \"average\", \"table\": \"T1\", \"column\": \"Total\", \"left\": {\"column\": \"Month\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"Apr\", \"May\", \"Jun\"]}]},\"right\": {\"column\": \"Month\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"Apr\", \"May\", \"Jun\"]}]} }"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "invalid_plan",
+    "message": "the plan is not valid (average.left: Extra inputs are not permitted; average.right: Extra inputs are not permitted)",
+    "at": "plan.py:188 parse_plan"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-der-diff-aug-jul": {
+  "id": "sx-der-diff-aug-jul",
+  "question": "By how much did total revenue increase from July 2025 to August 2025 (actual)?",
+  "history": [],
+  "must_contain": [
+   "re:\\b380\\b"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jul' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_0b90051e07054610fb130175",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_fc54aa584ebdd342d16491d4",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81"
+   ],
+   "plan_raw": "{\"operation\": \"difference\", \"table\": \"T1\", \"left\": {\"column\": \"Total\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Jul\"}]}, \"right\": {\"column\": \"Total\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}]}}",
+   "plan": {
+    "table": "st_0b90051e07054610fb130175",
+    "operation": "difference",
+    "left": {
+     "filters": [
+      {
+       "column": "Month",
+       "op": "eq",
+       "value": "Jul",
+       "values": null,
+       "row_ids": null
+      }
+     ],
+     "column": "Total"
+    },
+    "right": {
+     "filters": [
+      {
+       "column": "Month",
+       "op": "eq",
+       "value": "Aug",
+       "values": null,
+       "row_ids": null
+      }
+     ],
+     "column": "Total"
+    }
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Jul' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Jul",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT2: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT3: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nQuestion: By how much did total revenue increase from July 2025 to August 2025 (actual)?\n\nJSON:",
+    "raw": "{\"operation\": \"difference\", \"table\": \"T1\", \"left\": {\"column\": \"Total\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Jul\"}]}, \"right\": {\"column\": \"Total\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}]}}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Jul' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-der-pct-aug-sep": {
+  "id": "sx-der-pct-aug-sep",
+  "question": "What is the percentage change in total revenue between August and September 2025 (actual)?",
+  "history": [],
+  "must_contain": [
+   "re:6\\.1[6-9]|6\\.2",
+   "re:-\\s?6\\.|declin|decreas|fell|drop|down|lower|negative"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx"
+  ],
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_0b90051e07054610fb130175",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_fc54aa584ebdd342d16491d4",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81"
+   ],
+   "plan_raw": "{\"operation\": \"none\"}",
+   "contract": {
+    "class": "unresolved_intent",
+    "reason": "unsupported",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "unsupported",
+    "message": "no supported table operation answers this question"
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT2: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT3: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nQuestion: What is the percentage change in total revenue between August and September 2025 (actual)?\n\nJSON:",
+    "raw": "{\"operation\": \"none\"}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "unsupported",
+    "message": "no supported table operation answers this question",
+    "at": "plan.py:181 parse_plan"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-der-h1-total-trap": {
+  "id": "sx-der-h1-total-trap",
+  "question": "What was total revenue for April to September 2025 in the actual FY2025-26 workbook?",
+  "history": [],
+  "must_contain": [
+   "46311"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'TOTAL (Apr-Sep)' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_0b90051e07054610fb130175",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_4d448ee0bfdc8fd1d3880e81",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_fc54aa584ebdd342d16491d4"
+   ],
+   "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"TOTAL (Apr-Sep)\"}], \"columns\": [\"Total\"]}",
+   "plan": {
+    "table": "st_0b90051e07054610fb130175",
+    "operation": "lookup",
+    "filters": [
+     {
+      "column": "Month",
+      "op": "eq",
+      "value": "TOTAL (Apr-Sep)",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "columns": [
+     "Total"
+    ]
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'TOTAL (Apr-Sep)' is not in the question",
+    "ungrounded": [
+     "Month",
+     "TOTAL (Apr-Sep)",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT2: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT3: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nQuestion: What was total revenue for April to September 2025 in the actual FY2025-26 workbook?\n\nJSON:",
+    "raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"TOTAL (Apr-Sep)\"}], \"columns\": [\"Total\"]}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'TOTAL (Apr-Sep)' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   }
+  ]
+ },
+ "sx-der-growth-q2-yoy": {
+  "id": "sx-der-growth-q2-yoy",
+  "question": "By what percentage did Marigold Chai revenue in Q2 of FY2025-26 grow compared with Q2 of FY2024-25?",
+  "history": [],
+  "must_contain": [
+   "re:13\\.5\\d*|13\\.6"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx",
+   "Revenue-FY2024-25.xlsx"
+  ],
+  "answer": null,
+  "stopped": "fell back to the text answer (not generated)",
+  "calls": [
+   {
+    "kind": "text, not sent"
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ },
+ "sx-der-total-spend-sep": {
+  "id": "sx-der-total-spend-sep",
+  "question": "What was total spend, operating costs plus capital spend, in September 2025?",
+  "history": [],
+  "must_contain": [
+   "5875"
+  ],
+  "docs": [
+   "Expenses-FY2025-26.xlsx"
+  ],
+  "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted)). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_ad4facc8ab9fdf983e278ac2",
+    "st_67585d7ab7804a6f7903bc42"
+   ],
+   "plan_raw": "{\"operation\": \"sum\", \"table\": \"T2\", \"column\": \"Total\", \"left\": {\"column\": \"Month\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Sep\"}]}}",
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "invalid_plan",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "invalid_plan",
+    "message": "the plan is not valid (sum.left: Extra inputs are not permitted)"
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Expenses-FY2025-26.xlsx\", sheet \"Capital Spend\", 4 rows\n  printed above the table: Sheet: Operating Costs | Row: 6 Month: Sep Staff: 3040 Logistics: 1610 Marketing: 585 Total: 5235 % of Revenue: 0.644 (~64.4% per cell formatting) | Sheet: Operating Costs | Row: 7 Month: Q2 TOTAL Staff: 9000 Logistics: 4630 Marketing: 1905 Total: 15535 % of Revenue: 0.62 (~62% per cell formatting) | Sheet: Capital Spend | Row: 2 Tarnwick Provisions - Capital spend FY2025-26, Q2: All figures in INR thousands\n  units as printed: All figures in INR thousands\n  column \"Month\": values \"Jul\", \"Aug\", \"Sep\", \"Q2 TOTAL\"\n  column \"Plant & Machinery\": for example \"1200\", \"0\", \"640\"\n  column \"Vehicles\": for example \"0\", \"850\"\n  column \"Total\": for example \"1200\", \"850\", \"640\"\n\nT2: file \"Expenses-FY2025-26.xlsx\", sheet \"Operating Costs\", 4 rows\n  printed above the table: - Expenses FY2025-26, Q2: Staff Tarnwick Provisions - Expenses FY2025-26, Q2: Logistics Tarnwick Provisions - Expenses FY2025-26, Q2: Marketing Tarnwick Provisions - Expenses FY2025-26, Q2: Total Tarn\u2026 | FY2025-26 | fiscal year 2025 2026\n  units as printed: All figures in INR thousands\n  column \"Month\": values \"Jul\", \"Aug\", \"Sep\", \"Q2 TOTAL\"\n  column \"Staff\": for example \"2950\", \"3010\", \"3040\"\n  column \"Logistics\": for example \"1480\", \"1540\", \"1610\"\n  column \"Marketing\": for example \"620\", \"700\", \"585\"\n  column \"Total\": for example \"5050\", \"5250\", \"5235\"\n  column \"% of Revenue\": for example \"0.61\", \"0.606\", \"0.644\"\n\nQuestion: What was total spend, operating costs plus capital spend, in September 2025?\n\nJSON:",
+    "raw": "{\"operation\": \"sum\", \"table\": \"T2\", \"column\": \"Total\", \"left\": {\"column\": \"Month\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Sep\"}]}}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "invalid_plan",
+    "message": "the plan is not valid (sum.left: Extra inputs are not permitted)",
+    "at": "plan.py:188 parse_plan"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Expenses-FY2025-26.xlsx",
+    "sheet": "Capital Spend",
+    "columns": [
+     "Month",
+     "Plant & Machinery",
+     "Vehicles",
+     "Total"
+    ],
+    "rows": 4
+   },
+   {
+    "alias": "T2",
+    "file": "Expenses-FY2025-26.xlsx",
+    "sheet": "Operating Costs",
+    "columns": [
+     "Month",
+     "Staff",
+     "Logistics",
+     "Marketing",
+     "Total",
+     "% of Revenue"
+    ],
+    "rows": 4
+   }
+  ]
+ },
+ "sx-der-actual-vs-budget-aug": {
+  "id": "sx-der-actual-vs-budget-aug",
+  "question": "By how much did actual total revenue in August 2025 exceed the budget?",
+  "history": [],
+  "must_contain": [
+   "re:\\b210\\b"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx",
+   "Revenue-FY2025-26-Budget.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_0b90051e07054610fb130175",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_fc54aa584ebdd342d16491d4"
+   ],
+   "plan_raw": "{\"operation\": \"difference\", \"table\": \"T2\", \"left\": {\"column\": \"Total\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}]}, \"right\": {\"column\": \"Total\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}]}}",
+   "plan": {
+    "table": "st_0b90051e07054610fb130175",
+    "operation": "difference",
+    "left": {
+     "filters": [
+      {
+       "column": "Month",
+       "op": "eq",
+       "value": "Aug",
+       "values": null,
+       "row_ids": null
+      }
+     ],
+     "column": "Total"
+    },
+    "right": {
+     "filters": [
+      {
+       "column": "Month",
+       "op": "eq",
+       "value": "Aug",
+       "values": null,
+       "row_ids": null
+      }
+     ],
+     "column": "Total"
+    }
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Aug' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Aug",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT2: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT3: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT4: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nQuestion: By how much did actual total revenue in August 2025 exceed the budget?\n\nJSON:",
+    "raw": "{\"operation\": \"difference\", \"table\": \"T2\", \"left\": {\"column\": \"Total\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}]}, \"right\": {\"column\": \"Total\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}]}}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Aug' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   }
+  ]
+ },
+ "sx-der-avg-chai-fy24": {
+  "id": "sx-der-avg-chai-fy24",
+  "question": "What was the average monthly Marigold Chai revenue from April to September 2024?",
+  "history": [],
+  "must_contain": [
+   "re:3965000|3\\.965 million|39\\.65 lakh"
+  ],
+  "docs": [
+   "Revenue-FY2024-25.xlsx"
+  ],
+  "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (average.left: Extra inputs are not permitted)). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_fc54aa584ebdd342d16491d4",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_0b90051e07054610fb130175",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81"
+   ],
+   "plan_raw": "{\"operation\": \"average\", \"table\": \"T1\", \"column\": \"Marigold Chai (INR)\", \"left\": {\"column\": \"Month\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\"]}]}}",
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "invalid_plan",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "invalid_plan",
+    "message": "the plan is not valid (average.left: Extra inputs are not permitted)"
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT2: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT3: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nQuestion: What was the average monthly Marigold Chai revenue from April to September 2024?\n\nJSON:",
+    "raw": "{\"operation\": \"average\", \"table\": \"T1\", \"column\": \"Marigold Chai (INR)\", \"left\": {\"column\": \"Month\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"Apr\", \"May\", \"Jun\", \"Jul\", \"Aug\", \"Sep\"]}]}}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "invalid_plan",
+    "message": "the plan is not valid (average.left: Extra inputs are not permitted)",
+    "at": "plan.py:188 parse_plan"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-scope-fy2425-aug-total": {
+  "id": "sx-scope-fy2425-aug-total",
+  "question": "In Revenue-FY2024-25.xlsx, what was total revenue for August?",
+  "history": [],
+  "must_contain": [
+   "re:6545000|6\\.545 million|65\\.45 lakh"
+  ],
+  "docs": [
+   "Revenue-FY2024-25.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_fc54aa584ebdd342d16491d4"
+   ],
+   "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}], \"columns\": [\"Total (INR)\"]}",
+   "plan": {
+    "table": "st_fc54aa584ebdd342d16491d4",
+    "operation": "lookup",
+    "filters": [
+     {
+      "column": "Month",
+      "op": "eq",
+      "value": "Aug",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "columns": [
+     "Total (INR)"
+    ]
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Aug' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Aug",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nQuestion: In Revenue-FY2024-25.xlsx, what was total revenue for August?\n\nJSON:",
+    "raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}], \"columns\": [\"Total (INR)\"]}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Aug' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   }
+  ]
+ },
+ "sx-scope-budget-aug-total": {
+  "id": "sx-scope-budget-aug-total",
+  "question": "According to Revenue-FY2025-26-Budget.xlsx, what is the budgeted total revenue for August?",
+  "history": [],
+  "must_contain": [
+   "8450"
+  ],
+  "docs": [
+   "Revenue-FY2025-26-Budget.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2025-26-Budget.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_cd51461ea4a0b8d7f8639798"
+   ],
+   "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}], \"columns\": [\"Total\"]}",
+   "plan": {
+    "table": "st_c0fdbfb8b90ea5b2da289c3f",
+    "operation": "lookup",
+    "filters": [
+     {
+      "column": "Month",
+      "op": "eq",
+      "value": "Aug",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "columns": [
+     "Total"
+    ]
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Aug' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Aug",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT2: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nQuestion: According to Revenue-FY2025-26-Budget.xlsx, what is the budgeted total revenue for August?\n\nJSON:",
+    "raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}], \"columns\": [\"Total\"]}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Aug' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-amb-aug-revenue": {
+  "id": "sx-amb-aug-revenue",
+  "question": "What was August revenue?",
+  "history": [],
+  "must_contain": [
+   "8660",
+   "re:6545000|6\\.545 million|65\\.45 lakh"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx",
+   "Revenue-FY2024-25.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_fc54aa584ebdd342d16491d4",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_0b90051e07054610fb130175",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81"
+   ],
+   "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}], \"columns\": [\"Total (INR)\"]}",
+   "plan": {
+    "table": "st_fc54aa584ebdd342d16491d4",
+    "operation": "lookup",
+    "filters": [
+     {
+      "column": "Month",
+      "op": "eq",
+      "value": "Aug",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "columns": [
+     "Total (INR)"
+    ]
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Aug' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Aug",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT2: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT3: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nQuestion: What was August revenue?\n\nJSON:",
+    "raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Aug\"}], \"columns\": [\"Total (INR)\"]}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Aug' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-amb-jun-total": {
+  "id": "sx-amb-jun-total",
+  "question": "What was total revenue in June?",
+  "history": [],
+  "must_contain": [
+   "7980",
+   "re:6125000|6\\.125 million|61\\.25 lakh"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx",
+   "Revenue-FY2024-25.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_0b90051e07054610fb130175",
+    "st_fc54aa584ebdd342d16491d4",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81"
+   ],
+   "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Jun\"}], \"columns\": [\"Total\"]}",
+   "plan": {
+    "table": "st_0b90051e07054610fb130175",
+    "operation": "lookup",
+    "filters": [
+     {
+      "column": "Month",
+      "op": "eq",
+      "value": "Jun",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "columns": [
+     "Total"
+    ]
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Jun' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Jun",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT2: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT3: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nQuestion: What was total revenue in June?\n\nJSON:",
+    "raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Jun\"}], \"columns\": [\"Total\"]}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Jun' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-amb-chai-sep": {
+  "id": "sx-amb-chai-sep",
+  "question": "What was Marigold Chai revenue in September?",
+  "history": [],
+  "must_contain": [
+   "4388",
+   "re:4090000|4\\.09 million|40\\.9 lakh"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx",
+   "Revenue-FY2024-25.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Sep' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_fc54aa584ebdd342d16491d4",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_0b90051e07054610fb130175",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81"
+   ],
+   "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Sep\"}], \"columns\": [\"Marigold Chai (INR)\"]}",
+   "plan": {
+    "table": "st_fc54aa584ebdd342d16491d4",
+    "operation": "lookup",
+    "filters": [
+     {
+      "column": "Month",
+      "op": "eq",
+      "value": "Sep",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "columns": [
+     "Marigold Chai (INR)"
+    ]
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Sep' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Sep",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT2: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT3: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nQuestion: What was Marigold Chai revenue in September?\n\nJSON:",
+    "raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Sep\"}], \"columns\": [\"Marigold Chai (INR)\"]}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Sep' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-amb-q1-revenue": {
+  "id": "sx-amb-q1-revenue",
+  "question": "What was Q1 revenue?",
+  "history": [],
+  "must_contain": [
+   "21245",
+   "re:17695000|17\\.695 million|17\\.7 million|176\\.95 lakh"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx",
+   "Revenue-FY2024-25.xlsx"
+  ],
+  "answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Q1 subtotal' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_fc54aa584ebdd342d16491d4",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_0b90051e07054610fb130175",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_4d448ee0bfdc8fd1d3880e81"
+   ],
+   "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Q1 subtotal\"}], \"columns\": [\"Total (INR)\"]}",
+   "plan": {
+    "table": "st_fc54aa584ebdd342d16491d4",
+    "operation": "lookup",
+    "filters": [
+     {
+      "column": "Month",
+      "op": "eq",
+      "value": "Q1 subtotal",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "columns": [
+     "Total (INR)"
+    ]
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Q1 subtotal' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Q1 subtotal",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nT2: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT3: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT4: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nQuestion: What was Q1 revenue?\n\nJSON:",
+    "raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Q1 subtotal\"}], \"columns\": [\"Total (INR)\"]}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Q1 subtotal' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   }
+  ]
+ },
+ "sx-multi-q2-rev-wb-deck": {
+  "id": "sx-multi-q2-rev-wb-deck",
+  "question": "How does Q2 revenue in the revenue workbook compare with what the operations review deck reports?",
+  "history": [],
+  "must_contain": [
+   "25066",
+   "25.07"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx",
+   "Ops-Review-Q2-FY2025-26.pptx"
+  ],
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Q2 subtotal' is not in the question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_67585d7ab7804a6f7903bc42",
+    "st_c0fdbfb8b90ea5b2da289c3f",
+    "st_cd51461ea4a0b8d7f8639798",
+    "st_0b90051e07054610fb130175",
+    "st_4d448ee0bfdc8fd1d3880e81",
+    "st_fc54aa584ebdd342d16491d4"
+   ],
+   "plan_raw": "{\"operation\": \"compare\", \"table\": \"T4\", \"left\": {\"column\": \"Total\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Q2 subtotal\"}]}, \"right\": {\"column\": \"Total\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Q2 subtotal\"}]}}",
+   "plan": {
+    "table": "st_0b90051e07054610fb130175",
+    "operation": "compare",
+    "left": {
+     "filters": [
+      {
+       "column": "Month",
+       "op": "eq",
+       "value": "Q2 subtotal",
+       "values": null,
+       "row_ids": null
+      }
+     ],
+     "column": "Total"
+    },
+    "right": {
+     "filters": [
+      {
+       "column": "Month",
+       "op": "eq",
+       "value": "Q2 subtotal",
+       "values": null,
+       "row_ids": null
+      }
+     ],
+     "column": "Total"
+    }
+   },
+   "contract": {
+    "class": "invalid_plan",
+    "reason": "plan_mismatch",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Q2 subtotal' is not in the question",
+    "ungrounded": [
+     "Month",
+     "Q2 subtotal",
+     "eq"
+    ]
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Expenses-FY2025-26.xlsx\", sheet \"Operating Costs\", 4 rows\n  printed above the table: - Expenses FY2025-26, Q2: Staff Tarnwick Provisions - Expenses FY2025-26, Q2: Logistics Tarnwick Provisions - Expenses FY2025-26, Q2: Marketing Tarnwick Provisions - Expenses FY2025-26, Q2: Total Tarn\u2026 | FY2025-26 | fiscal year 2025 2026\n  units as printed: All figures in INR thousands\n  column \"Month\": values \"Jul\", \"Aug\", \"Sep\", \"Q2 TOTAL\"\n  column \"Staff\": for example \"2950\", \"3010\", \"3040\"\n  column \"Logistics\": for example \"1480\", \"1540\", \"1610\"\n  column \"Marketing\": for example \"620\", \"700\", \"585\"\n  column \"Total\": for example \"5050\", \"5250\", \"5235\"\n  column \"% of Revenue\": for example \"0.61\", \"0.606\", \"0.644\"\n\nT2: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai\": for example \"4000\", \"4200\", \"4500\"\n  column \"Saffron Rusk\": for example \"2250\", \"2350\", \"2500\"\n  column \"Juniper Masala\": for example \"0\", \"700\", \"850\"\n  column \"Total\": for example \"6250\", \"6550\", \"7700\"\n  column \"MoM Growth %\": for example \"0.048\", \"0.176\", \"0.052\"\n\nT3: file \"Revenue-FY2025-26-Budget.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 7 Month: Aug Marigold Chai: 4800 Saffron Rusk: 2650 Juniper Masala: 1000 Total: 8450 MoM Growth %: 0.043 (~4.3% per cell formatting) | Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4900 Saffron Rusk: 2700 Juniper Masala: 1100 Total: 8700 MoM Growth %: 0.03 (~3% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14350 Saffron Rusk: 7950 Juniper Masala: 2950 Total: 25250\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (budget)\", \"April to March\"\n\nT4: file \"Revenue-FY2025-26.xlsx\", sheet \"Monthly Revenue\", 10 rows\n  printed above the table: April | FY2025-26 | fiscal year 2025 2026\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\", \"Memo: one-off export order (not in totals)\"\n  column \"Marigold Chai\": for example \"4120\", \"4380\", \"4610\"\n  column \"Saffron Rusk\": for example \"2310\", \"2455\", \"2590\"\n  column \"Juniper Masala\": for example \"0\", \"780\", \"915\"\n  column \"Total\": for example \"6430\", \"6835\", \"7980\"\n  column \"MoM Growth %\": for example \"0.063\", \"0.168\", \"0.038\"\n\nT5: file \"Revenue-FY2025-26.xlsx\", sheet \"Notes\", 2 rows\n  printed above the table: Sheet: Monthly Revenue | Row: 8 Month: Sep Marigold Chai: 4388 Saffron Rusk: 2540 Juniper Masala: 1198 Total: 8126 MoM Growth %: -0.062 (~-6.2% per cell formatting) | Sheet: Monthly Revenue | Row: 9 Month: Q2 subtotal Marigold Chai: 14018 Saffron Rusk: 7892 Juniper Masala: 3156 Total: 25066 | Sheet: Monthly Revenue | Row: 10 Month: TOTAL (Apr-Sep) Marigold Chai: 27128 Saffron Rusk: 15247 Juniper Masala: 3936 Total: 46311\n  column \"Note\": values \"Units\", \"Fiscal year\"\n  column \"Detail\": values \"INR thousands (actuals)\", \"April to March\"\n\nT6: file \"Revenue-FY2024-25.xlsx\", sheet \"Monthly Revenue\", 9 rows\n  printed above the table: April | FY2024-25 | fiscal year 2024 2025\n  column \"Month\": values \"Apr\", \"May\", \"Jun\", \"Q1 subtotal\", \"Jul\", \"Aug\", \"Sep\", \"Q2 subtotal\", \"TOTAL (Apr-Sep)\"\n  column \"Marigold Chai (INR)\": for example \"3650000\", \"3820000\", \"3975000\"\n  column \"Saffron Rusk (INR)\": for example \"2010000\", \"2090000\", \"2150000\"\n  column \"Juniper Masala (INR)\": for example \n  column \"Total (INR)\": for example \"5660000\", \"5910000\", \"6125000\"\n  column \"MoM Growth %\": for example \"0.044\", \"0.036\", \"0.02\"\n\nQuestion: How does Q2 revenue in the revenue workbook compare with what the operations review deck reports?\n\nJSON:",
+    "raw": "{\"operation\": \"compare\", \"table\": \"T4\", \"left\": {\"column\": \"Total\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Q2 subtotal\"}]}, \"right\": {\"column\": \"Total\", \"filters\": [{\"column\": \"Month\", \"op\": \"eq\", \"value\": \"Q2 subtotal\"}]}}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "plan_mismatch",
+    "message": "the filter value 'Q2 subtotal' is not in the question",
+    "at": "question.py:631 mismatch"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Expenses-FY2025-26.xlsx",
+    "sheet": "Operating Costs",
+    "columns": [
+     "Month",
+     "Staff",
+     "Logistics",
+     "Marketing",
+     "Total",
+     "% of Revenue"
+    ],
+    "rows": 4
+   },
+   {
+    "alias": "T2",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   },
+   {
+    "alias": "T3",
+    "file": "Revenue-FY2025-26-Budget.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T4",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai",
+     "Saffron Rusk",
+     "Juniper Masala",
+     "Total",
+     "MoM Growth %"
+    ],
+    "rows": 10
+   },
+   {
+    "alias": "T5",
+    "file": "Revenue-FY2025-26.xlsx",
+    "sheet": "Notes",
+    "columns": [
+     "Note",
+     "Detail"
+    ],
+    "rows": 2
+   },
+   {
+    "alias": "T6",
+    "file": "Revenue-FY2024-25.xlsx",
+    "sheet": "Monthly Revenue",
+    "columns": [
+     "Month",
+     "Marigold Chai (INR)",
+     "Saffron Rusk (INR)",
+     "Juniper Masala (INR)",
+     "Total (INR)",
+     "MoM Growth %"
+    ],
+    "rows": 9
+   }
+  ]
+ },
+ "sx-multi-opex-memo-wb": {
+  "id": "sx-multi-opex-memo-wb",
+  "question": "What were Q2 operating costs in the board memo, and what does the expenses workbook show as the Q2 total?",
+  "history": [],
+  "must_contain": [
+   "15535",
+   "15.5"
+  ],
+  "docs": [
+   "Board-Memo-Q2-FY2025-26.docx",
+   "Expenses-FY2025-26.xlsx"
+  ],
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "table_query": {
+   "tables_offered": [
+    "st_67585d7ab7804a6f7903bc42",
+    "st_ad4facc8ab9fdf983e278ac2"
+   ],
+   "plan_raw": "{\"operation\": \"none\"}",
+   "contract": {
+    "class": "unresolved_intent",
+    "reason": "unsupported",
+    "numeric": true,
+    "final": true
+   },
+   "status": "limitation",
+   "refusal": {
+    "code": "unsupported",
+    "message": "no supported table operation answers this question"
+   }
+  },
+  "calls": [
+   {
+    "kind": "planner",
+    "prompt": "Tables:\n\nT1: file \"Expenses-FY2025-26.xlsx\", sheet \"Operating Costs\", 4 rows\n  printed above the table: - Expenses FY2025-26, Q2: Staff Tarnwick Provisions - Expenses FY2025-26, Q2: Logistics Tarnwick Provisions - Expenses FY2025-26, Q2: Marketing Tarnwick Provisions - Expenses FY2025-26, Q2: Total Tarn\u2026 | FY2025-26 | fiscal year 2025 2026\n  units as printed: All figures in INR thousands\n  column \"Month\": values \"Jul\", \"Aug\", \"Sep\", \"Q2 TOTAL\"\n  column \"Staff\": for example \"2950\", \"3010\", \"3040\"\n  column \"Logistics\": for example \"1480\", \"1540\", \"1610\"\n  column \"Marketing\": for example \"620\", \"700\", \"585\"\n  column \"Total\": for example \"5050\", \"5250\", \"5235\"\n  column \"% of Revenue\": for example \"0.61\", \"0.606\", \"0.644\"\n\nT2: file \"Expenses-FY2025-26.xlsx\", sheet \"Capital Spend\", 4 rows\n  printed above the table: Sheet: Operating Costs | Row: 6 Month: Sep Staff: 3040 Logistics: 1610 Marketing: 585 Total: 5235 % of Revenue: 0.644 (~64.4% per cell formatting) | Sheet: Operating Costs | Row: 7 Month: Q2 TOTAL Staff: 9000 Logistics: 4630 Marketing: 1905 Total: 15535 % of Revenue: 0.62 (~62% per cell formatting) | Sheet: Capital Spend | Row: 2 Tarnwick Provisions - Capital spend FY2025-26, Q2: All figures in INR thousands\n  units as printed: All figures in INR thousands\n  column \"Month\": values \"Jul\", \"Aug\", \"Sep\", \"Q2 TOTAL\"\n  column \"Plant & Machinery\": for example \"1200\", \"0\", \"640\"\n  column \"Vehicles\": for example \"0\", \"850\"\n  column \"Total\": for example \"1200\", \"850\", \"640\"\n\nQuestion: What were Q2 operating costs in the board memo, and what does the expenses workbook show as the Q2 total?\n\nJSON:",
+    "raw": "{\"operation\": \"none\"}"
+   }
+  ],
+  "refusals": [
+   {
+    "code": "unsupported",
+    "message": "no supported table operation answers this question",
+    "at": "plan.py:181 parse_plan"
+   }
+  ],
+  "offered": [
+   {
+    "alias": "T1",
+    "file": "Expenses-FY2025-26.xlsx",
+    "sheet": "Operating Costs",
+    "columns": [
+     "Month",
+     "Staff",
+     "Logistics",
+     "Marketing",
+     "Total",
+     "% of Revenue"
+    ],
+    "rows": 4
+   },
+   {
+    "alias": "T2",
+    "file": "Expenses-FY2025-26.xlsx",
+    "sheet": "Capital Spend",
+    "columns": [
+     "Month",
+     "Plant & Machinery",
+     "Vehicles",
+     "Total"
+    ],
+    "rows": 4
+   }
+  ]
+ },
+ "sx-fu-other-year": {
+  "id": "sx-fu-other-year",
+  "question": "And for the same month in 2025?",
+  "history": [
+   {
+    "question": "What was total revenue in August 2024?",
+    "answer": "Total revenue in August 2024 was INR 6,545,000."
+   }
+  ],
+  "must_contain": [
+   "8660"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx"
+  ],
+  "answer": null,
+  "stopped": "fell back to the text answer (not generated)",
+  "calls": [
+   {
+    "kind": "rewrite",
+    "prompt": "Conversation so far:\nUser: What was total revenue in August 2024?\nAssistant: Total revenue in August 2024 was INR 6,545,000.\n\nLatest question: And for the same month in 2025?\n\nStandalone search query:",
+    "raw": "What was total revenue in August 2025?"
+   },
+   {
+    "kind": "text, not sent"
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ },
+ "sx-fu-actual-vs-budget": {
+  "id": "sx-fu-actual-vs-budget",
+  "question": "How did the actual compare?",
+  "history": [
+   {
+    "question": "What was the budgeted total revenue for July?",
+    "answer": "The budgeted total revenue for July 2025 was INR 8,100 thousand."
+   }
+  ],
+  "must_contain": [
+   "8280"
+  ],
+  "docs": [
+   "Revenue-FY2025-26.xlsx",
+   "Revenue-FY2025-26-Budget.xlsx"
+  ],
+  "answer": "I don't know based on the available evidence.",
+  "abstained": true,
+  "table_query": null,
+  "calls": [
+   {
+    "kind": "rewrite",
+    "prompt": "Conversation so far:\nUser: What was the budgeted total revenue for July?\nAssistant: The budgeted total revenue for July 2025 was INR 8,100 thousand.\n\nLatest question: How did the actual compare?\n\nStandalone search query:",
+    "raw": "How did the actual total revenue compare to the budgeted total revenue for July 2025?"
+   }
+  ],
+  "refusals": [],
+  "offered": []
+ }
+}

@@ -1,0 +1,177 @@
+{
+ "set": "synth",
+ "utterances": 300,
+ "recognizers": {
+  "small.en": {
+   "material_items_correct": "292/300",
+   "material_correct_clean": "98/100",
+   "material_correct_noisy": "95/100",
+   "material_correct_quiet": "99/100",
+   "wer": 0.0676,
+   "latency_ms_median": 1158,
+   "latency_ms_p95": 1232
+  },
+  "turbo": {
+   "material_items_correct": "298/300",
+   "material_correct_clean": "100/100",
+   "material_correct_noisy": "98/100",
+   "material_correct_quiet": "100/100",
+   "wer": 0.0561,
+   "latency_ms_median": 5719,
+   "latency_ms_p95": 5976
+  },
+  "parakeet": {
+   "material_items_correct": "296/300",
+   "material_correct_clean": "98/100",
+   "material_correct_noisy": "99/100",
+   "material_correct_quiet": "99/100",
+   "wer": 0.0634,
+   "latency_ms_median": 71,
+   "latency_ms_p95": 114
+  }
+ },
+ "policies": {
+  "small.en checked by turbo": {
+   "asked": 11,
+   "unnecessary": 4,
+   "unnecessary_pct_of_correct": 1.4,
+   "silent_material_errors": 1,
+   "errors_caught": 7
+  },
+  "small.en checked by parakeet": {
+   "asked": 15,
+   "unnecessary": 7,
+   "unnecessary_pct_of_correct": 2.4,
+   "silent_material_errors": 0,
+   "errors_caught": 8
+  },
+  "turbo checked by small.en": {
+   "asked": 10,
+   "unnecessary": 9,
+   "unnecessary_pct_of_correct": 3.0,
+   "silent_material_errors": 1,
+   "errors_caught": 1
+  },
+  "turbo checked by parakeet": {
+   "asked": 8,
+   "unnecessary": 6,
+   "unnecessary_pct_of_correct": 2.0,
+   "silent_material_errors": 0,
+   "errors_caught": 2
+  },
+  "parakeet checked by small.en": {
+   "asked": 12,
+   "unnecessary": 8,
+   "unnecessary_pct_of_correct": 2.7,
+   "silent_material_errors": 0,
+   "errors_caught": 4
+  },
+  "parakeet checked by turbo": {
+   "asked": 6,
+   "unnecessary": 2,
+   "unnecessary_pct_of_correct": 0.7,
+   "silent_material_errors": 0,
+   "errors_caught": 4
+  }
+ },
+ "errors": [
+  {
+   "id": "kitten-mini-Martha/04",
+   "condition": "clean",
+   "model": "parakeet",
+   "said": "Is the Q2 FY2025-26 target INR 28 million or INR 28.5 million?",
+   "heard": "Is the Q2 financial year 2025-2026 target Rs 28 million rupees or 28.5 million rupees?"
+  },
+  {
+   "id": "kitten-mini-Martha/06",
+   "condition": "noisy",
+   "model": "small.en",
+   "said": "Show me amounts above 2 crore.",
+   "heard": "Show me amounts above 2 coins."
+  },
+  {
+   "id": "kitten-mini-Martha/06",
+   "condition": "noisy",
+   "model": "turbo",
+   "said": "Show me amounts above 2 crore.",
+   "heard": "Show me amounts above 2 Koi."
+  },
+  {
+   "id": "kitten-mini-Vincent/04",
+   "condition": "clean",
+   "model": "small.en",
+   "said": "Is the Q2 FY2025-26 target INR 28 million or INR 28.5 million?",
+   "heard": "Is the Q2 financial year 2025 to 2026 target 28 million ru pees, or 28.5 million rupees?"
+  },
+  {
+   "id": "kitten-mini-Vincent/06",
+   "condition": "noisy",
+   "model": "small.en",
+   "said": "Show me amounts above 2 crore.",
+   "heard": "Show me a mount above 2 cores."
+  },
+  {
+   "id": "kitten-mini-Vincent/23",
+   "condition": "noisy",
+   "model": "parakeet",
+   "said": "Give me the figures for the first quarter of financial year 2025 to 2026.",
+   "heard": "Give you the figures for the first quarter of financial years 2025 to 2026."
+  },
+  {
+   "id": "kokoro-am_adam/04",
+   "condition": "clean",
+   "model": "small.en",
+   "said": "Is the Q2 FY2025-26 target INR 28 million or INR 28.5 million?",
+   "heard": "is the Q2 financial year 2025 to 2026 target 28 million ru pees or 28.5 million rupees."
+  },
+  {
+   "id": "kokoro-am_adam/04",
+   "condition": "noisy",
+   "model": "small.en",
+   "said": "Is the Q2 FY2025-26 target INR 28 million or INR 28.5 million?",
+   "heard": "Is the Q2 financial year 2025 to 2026 target 28 million ru pees or 28.5 million rupees?"
+  },
+  {
+   "id": "kokoro-am_adam/04",
+   "condition": "quiet",
+   "model": "small.en",
+   "said": "Is the Q2 FY2025-26 target INR 28 million or INR 28.5 million?",
+   "heard": "Is the Q2 financial year 2025 to 2026 target 28 million ru pees or 28.5 million rupees?"
+  },
+  {
+   "id": "pocket-charles/04",
+   "condition": "noisy",
+   "model": "small.en",
+   "said": "Is the Q2 FY2025-26 target INR 28 million or INR 28.5 million?",
+   "heard": "with the Q2 financial year 2025-2026 target 28 million ru pees or 28.5 million rupees."
+  },
+  {
+   "id": "pocket-charles/05",
+   "condition": "clean",
+   "model": "parakeet",
+   "said": "The invoice is for 5 lakh rupees, not 50 thousand.",
+   "heard": "The invoice is for five lak rupees, not fifty thousand."
+  },
+  {
+   "id": "pocket-charles/05",
+   "condition": "quiet",
+   "model": "parakeet",
+   "said": "The invoice is for 5 lakh rupees, not 50 thousand.",
+   "heard": "The invoice is for five lakhs, not fifty thousand."
+  },
+  {
+   "id": "pocket-charles/06",
+   "condition": "noisy",
+   "model": "small.en",
+   "said": "Show me amounts above 2 crore.",
+   "heard": "Show me amounts above 2.4"
+  },
+  {
+   "id": "pocket-charles/13",
+   "condition": "noisy",
+   "model": "turbo",
+   "said": "Open the board memo and tell me the Q3 target.",
+   "heard": "Open the board memo and tell me the key three targets."
+  }
+ ]
+}

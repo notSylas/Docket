@@ -1,0 +1,599 @@
+{
+  "basis": "52 report, sprint_totals.py precedence, saved result IDs. Artifact names do not prove exact timestamps or intermediate source versions; no historical source hash per generation was recorded. Post-review replay is not a fresh live model evaluation.",
+  "rows": [
+    {
+      "set": "first-42",
+      "id": "sx-num-chai-jul25",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-num-total-jun24",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-num-zero-masala-may25",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-num-blank-masala-apr25",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-num-mom-aug25",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-num-mom-sep25-negative",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-num-units-fy2526",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-num-ontime-aug",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-num-budget-chai-jun",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-num-logistics-aug",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-der-rusk-q2",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-der-avg-q1-total",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-der-diff-aug-jul",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-der-pct-aug-sep",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-der-h1-total-trap",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-der-growth-q2-yoy",
+      "contributing_artifact": "voice-rd/results/sprint_text.json",
+      "review_status": "pre-review generation; saved text replay reported after review",
+      "evaluation_kind": "saved text replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-der-total-spend-sep",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-der-actual-vs-budget-aug",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-der-avg-chai-fy24",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-tbl-max-return",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-tbl-capex-vehicles-aug",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-tbl-return-jul",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-scope-fy2425-aug-total",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-scope-budget-aug-total",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-scope-fy2526-q1-total",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-scope-memo-q3-target",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-scope-deck-q3-target",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-amb-aug-revenue",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-amb-jun-total",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-amb-chai-sep",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-amb-q1-revenue",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-multi-q2-rev-wb-deck",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-multi-q3-target",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-multi-sep-ontime",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-multi-opex-memo-wb",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_C.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-multi-chai-share",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-fu-sep-after-aug",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-fu-other-year",
+      "contributing_artifact": "voice-rd/results/sprint_text.json",
+      "review_status": "pre-review generation; saved text replay reported after review",
+      "evaluation_kind": "saved text replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-fu-return-rate",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-fu-memo-same",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-fu-rusk-jul",
+      "contributing_artifact": "voice-rd/results/planner_final.json",
+      "review_status": "pre-review live daemon; NOT regenerated or replayed after review",
+      "evaluation_kind": "live",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "first-42",
+      "id": "sx-fu-actual-vs-budget",
+      "contributing_artifact": "voice-rd/results/sprint_text.json",
+      "review_status": "pre-review generation; saved text replay reported after review",
+      "evaluation_kind": "saved text replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u01-lookup",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u02-lookup",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u03-forecast",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u04-lookup",
+      "contributing_artifact": "voice-rd/results/evalset_text.json",
+      "review_status": "pre-review text generation; saved text replay reported after review",
+      "evaluation_kind": "saved text replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u05-blank",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u06-percent",
+      "contributing_artifact": "voice-rd/results/evalset_text.json",
+      "review_status": "pre-review text generation; saved text replay reported after review",
+      "evaluation_kind": "saved text replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u07-sum",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u08-average",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u09-sum",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u10-difference",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u11-pct-change",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u12-variance",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u13-cross-year",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u14-ambiguous-year",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u15-wrong-year",
+      "contributing_artifact": "voice-rd/results/evalset_text.json",
+      "review_status": "pre-review text generation; saved text replay reported after review",
+      "evaluation_kind": "saved text replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u16-no-data",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u17-no-data",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u18-payroll",
+      "contributing_artifact": "voice-rd/results/evalset_text.json",
+      "review_status": "pre-review text generation; saved text replay reported after review",
+      "evaluation_kind": "saved text replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u19-payroll",
+      "contributing_artifact": "voice-rd/results/evalset_text.json",
+      "review_status": "pre-review text generation; saved text replay reported after review",
+      "evaluation_kind": "saved text replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u20-payroll-wrong-year",
+      "contributing_artifact": "voice-rd/results/evalset_text.json",
+      "review_status": "pre-review text generation; post-review guard replay withdraws wrong-year answer (assembly applies explicit abstention)",
+      "evaluation_kind": "saved text replay + assembly override",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u21-payroll-sum",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u22-subtotal",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u23-months-as-columns",
+      "contributing_artifact": "voice-rd/results/evalset_text.json",
+      "review_status": "pre-review text generation; saved text replay reported after review",
+      "evaluation_kind": "saved text replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u24-zero",
+      "contributing_artifact": "voice-rd/results/evalset_text.json",
+      "review_status": "pre-review text generation; saved text replay reported after review",
+      "evaluation_kind": "saved text replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u25-blank",
+      "contributing_artifact": "voice-rd/results/evalset_text.json",
+      "review_status": "pre-review text generation; saved text replay reported after review",
+      "evaluation_kind": "saved text replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u26-row-sum",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u27-repeated-label",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u28-repeated-ambiguous",
+      "contributing_artifact": "voice-rd/results/table_replay_captured_PERIOD_BINDING+COMBINE_evalset.json",
+      "review_status": "post-review deterministic replay of previously generated planner output",
+      "evaluation_kind": "saved planner replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u29-unit-trap",
+      "contributing_artifact": "voice-rd/results/evalset_text.json",
+      "review_status": "pre-review text generation; saved text replay reported after review",
+      "evaluation_kind": "saved text replay",
+      "post_review_live_generation": false
+    },
+    {
+      "set": "new-30",
+      "id": "u30-absent-row",
+      "contributing_artifact": "voice-rd/results/evalset_text.json",
+      "review_status": "pre-review text generation; saved text replay reported after review",
+      "evaluation_kind": "saved text replay",
+      "post_review_live_generation": false
+    }
+  ],
+  "pre_review_live_15": [
+    "sx-num-chai-jul25",
+    "sx-num-units-fy2526",
+    "sx-num-logistics-aug",
+    "sx-tbl-max-return",
+    "sx-tbl-capex-vehicles-aug",
+    "sx-tbl-return-jul",
+    "sx-scope-memo-q3-target",
+    "sx-scope-deck-q3-target",
+    "sx-multi-q3-target",
+    "sx-multi-sep-ontime",
+    "sx-multi-chai-share",
+    "sx-fu-sep-after-aug",
+    "sx-fu-return-rate",
+    "sx-fu-memo-same",
+    "sx-fu-rusk-jul"
+  ],
+  "historical_config_limit": "Current settings are reconstructible; exact historical runtime defaults for every pre-review call were not captured. The new-set firstscore used the candidate flags before tuning to that set; no immutable historical source snapshot for that run is attested here."
+}

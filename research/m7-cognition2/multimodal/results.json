@@ -1,0 +1,32 @@
+[
+ {
+  "name": "chart",
+  "status": 200,
+  "seconds": 1.3,
+  "prompt_tokens": 540,
+  "ok": true,
+  "question": "Which day sold the most loaves and how many?",
+  "answer": "Based on the chart, **Wednesday** sold the most loaves, with **143** sold.",
+  "error": null
+ },
+ {
+  "name": "invoice",
+  "status": 200,
+  "seconds": 1.41,
+  "prompt_tokens": 539,
+  "ok": true,
+  "question": "What is the total due and by which date?",
+  "answer": "Based on the invoice provided:\n\n- **Total due:** **9,950**  \n- **Payment due by:** **18 January 2027**\n\n\u2705 So, the total amount due is **9,950**, and payment must be made **by 18 January 2027**.",
+  "error": null
+ },
+ {
+  "name": "window",
+  "status": 200,
+  "seconds": 2.23,
+  "prompt_tokens": 1298,
+  "ok": true,
+  "question": "What is waiting for approval, and which two buttons are offered?",
+  "answer": "Based on the image provided, specifically the \"Actions\" panel on the right side:\n\n**What is waiting for approval:**\nThe item waiting for approval is the creation of a new text file named **`notes/atlas-check.md`**. The content of this file is intended to be \"compare the page with the status report\".\n\n**The two buttons offered:**\nThe two buttons offered to the user are **Approve** and **Reject**.",
+  "error": null
+ }
+]

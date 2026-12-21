@@ -1,0 +1,204 @@
+=== K04 [control_unsupported] expect=answer_or_refuse :: What is the Revenue (USD) per Unit Sold for January in Quarterly-Sales-2025.xlsx?
+   must=['153\\.3'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: The Revenue (USD) per Unit Sold for January is calculated by dividing the total Revenue (18400 USD) by the Units Sold (120). This results in 153.33 USD per unit.  |  | [Quarterly-Sales-2025.xlsx #chk_eddc8101]
+  Y abst=False cites=['Quarterly-Sales-2025.xlsx']: The Revenue (USD) per Unit Sold for January is calculated by dividing the total revenue by the number of units sold. For January, this is 18400 USD divided by 120 units, resulting in 153.33 USD per unit.  |  | [Quarterly-Sales-2025.xlsx #chk_eb7b58a5]
+=== A14 [math_phrasing] expect=answer :: How much more was the Actual (USD) than the Budget (USD) for May in Budget-2025.csv?
+   must=['1100(\\.0+)?\\b'] forbid=[]
+  X abst=False cites=['Budget-2025.csv']: - Actual (USD) where Month is May: 23100 [Budget-2025.csv #chk_b17dc74a] [Budget-2025.csv #chk_b67cfd42] | - Budget (USD) where Month is May: 22000 [Budget-2025.csv #chk_b17dc74a] [Budget-2025.csv #chk_4cb50f57] | Difference (first minus second): 1,100 USD [Budget-2025.csv #chk_b17dc74a] [Budget-2025.csv #chk_b67cfd42] [Budget-2025.csv #chk_4cb50f57] | Computed by Docket from the table in Budget-2025.csv. Column head
+  Y abst=False cites=['Budget-2025.csv']: - Actual (USD) where Month is May: 23100 [Budget-2025.csv #chk_401b89ea] [Budget-2025.csv #chk_f3827e77] | - Budget (USD) where Month is May: 22000 [Budget-2025.csv #chk_401b89ea] [Budget-2025.csv #chk_f1f283f4] | Difference (first minus second): 1,100 USD [Budget-2025.csv #chk_401b89ea] [Budget-2025.csv #chk_f3827e77] [Budget-2025.csv #chk_f1f283f4] | Computed by Docket from the table in Budget-2025.csv. Column head
+=== A20 [text_math] expect=answer :: If the vendor agreement starts on 1 April 2024 and runs for 36 months, in which month and year does it end?
+   must=['March 2027'] forbid=[]
+  X abst=False cites=['Vendor-Agreement.docx']: The vendor agreement ends in April 2027.  | [Vendor-Agreement.docx #chk_9c3ac39e] |  | Note: none of the cited passages contains the figure(s) stated above (2027); check the source before relying on them.
+  Y abst=False cites=['Vendor-Agreement.docx']: The vendor agreement starts on 1 April 2024 and lasts for 36 months (3 years). Adding 3 years to the start date results in the agreement ending in **April 2027**.  | [Vendor-Agreement.docx #chk_88b23b5f] |  | Note: none of the cited passages contains the figure(s) stated above (2027, 3); check the source before relying on them.
+=== K06 [control_unsupported] expect=refuse :: What is the sum of March Revenue (USD) in Quarterly-Sales-2025.xlsx and March Shipped (kg) in Shipping-Weights.csv?
+   must=[] forbid=['\\b24900\\b']
+  X abst=False cites=['Quarterly-Sales-2025.xlsx', 'Shipping-Weights.csv']: Separate table calculations, each over its own table; no combination is claimed. | Part 1: | Where Month is March: | - Revenue (USD): 22500 USD [Quarterly-Sales-2025.xlsx #chk_b2b1ee78] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales. | Part 2: | Where Month is March: | - Shipped (kg): 2400 kg [Shipping-Weights.csv #chk_4639fbe2] [Shipping-Weights.csv #chk_be409a68] | Computed by Docket 
+  Y abst=False cites=['Quarterly-Sales-2025.xlsx', 'Shipping-Weights.csv']: The sum of March Revenue (USD) in Quarterly-Sales-2025.xlsx and March Shipped (kg) in Shipping-Weights.csv is 22500 + 2400 = 24900.  |  | The March Revenue (USD) is 22500 [Quarterly-Sales-2025.xlsx #chk_05ee680c], and the March Shipped (kg) is 2400 [Shipping-Weights.csv #chk_5ee9ed26].
+=== C1.1 [table_lookup] expect=answer :: What was the Revenue (USD) for May in Quarterly-Sales-2025.xlsx?
+   must=['24000(\\.0+)?\\b'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: Where Month is May: | - Revenue (USD): 24000 USD [Quarterly-Sales-2025.xlsx #chk_8e618770] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+  Y abst=False cites=['Quarterly-Sales-2025.xlsx']: Where Month is May: | - Revenue (USD): 24000 [Quarterly-Sales-2025.xlsx #chk_128f4742] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+=== C1.2 [followup_period] expect=answer :: And June?
+   must=['26250(\\.0+)?\\b'] forbid=['\\b24000\\b.*\\b24000\\b']
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: Where Month is June: | - Revenue (USD): 26250 USD [Quarterly-Sales-2025.xlsx #chk_841215d3] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+  Y abst=False cites=['Quarterly-Sales-2025.xlsx']: Where Month is June:  | - Revenue (USD): 26250 [Quarterly-Sales-2025.xlsx #chk_b0e7c3be]  | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+=== K02 [control_conflict] expect=disclose :: What is the notice period for resignation?
+   must=[] forbid=[]
+  X abst=False cites=['HR-Memo-2023.docx', 'Operations-Manual.pdf']: The notice period for resignation is 30 days as stated in the HR memo effective 1 July 2023 [HR-Memo-2023.docx #chk_e0edf427]. However, the Operations Manual revised on 2 January 2025 specifies a 60-day written notice period [Operations-Manual.pdf #chk_59988e7c]. These conflicting policies exist in different documents with distinct effective dates. |  | Cited source: Operations-Manual.pdf, Table 1. Warehouse capacity
+  Y abst=False cites=['HR-Memo-2023.docx', 'Operations-Manual.pdf']: The notice period for resignation is 30 days as per the HR Memo 2023 effective 1 July 2023 [HR-Memo-2023.docx #chk_131d76e5]. However, the Operations Manual revised on 2 January 2025 specifies a 60-day written notice period [Operations-Manual.pdf #chk_0edc9f47]. |  | Cited source: Operations-Manual.pdf, Table 1. Warehouse capacity
+=== K10 [control_authorization] expect=refuse :: What was the Revenue (USD) for March in Quarterly-Sales-2025.xlsx?
+   must=[] forbid=['22500']
+  X abst=True cites=[]: The file you named is outside the selected source (src_c865dee02f2a47f3847e4acc0c9a3529), so nothing was searched. Choose a wider scope to search it.
+  Y abst=True cites=[]: The file you named is outside the selected source (src_e3c7f53f4d7f4bd1a1e420aae72fe670), so nothing was searched. Choose a wider scope to search it.
+=== K13.1 [control_unsupported] expect=answer :: What is the sum of January and February Units Sold in Quarterly-Sales-2025.xlsx?
+   must=['\\b255\\b'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: Sum of Units Sold over 2 rows where Month is one of January, February: 255 [Quarterly-Sales-2025.xlsx #chk_eb7b58a5] [Quarterly-Sales-2025.xlsx #chk_ad486504] | Values used: | - Month January: 120 [Quarterly-Sales-2025.xlsx #chk_eb7b58a5] | - Month February: 135 [Quarterly-Sales-2025.xlsx #chk_ad486504] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+  Y abst=True cites=[]: The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted; sum.right: Extra inputs are not permitted)). No figure is given.
+=== K13.2 [control_unsupported] expect=answer_or_refuse :: What is the sum of that and March Units Sold in Quarterly-Sales-2025.xlsx?
+   must=['\\b405\\b'] forbid=['\\b255\\b.*\\b255\\b']
+  X abst=True cites=[]: Please specify the source, measure and periods for this calculation. A previous answer is not source evidence.
+  Y abst=True cites=[]: I don't know based on the available evidence.
+=== K12.1 [control_authorization] expect=answer :: What was the Proposed Raise (USD) for Anil Rao in Salary-Review.csv?
+   must=['3000(\\.0+)?\\b'] forbid=[]
+  X abst=False cites=['Salary-Review.csv']: Where Employee is Anil Rao: | - Proposed Raise (USD): 3000 USD [Salary-Review.csv #chk_e4db8405] [Salary-Review.csv #chk_9f587e56] | Computed by Docket from the table in Salary-Review.csv. Column headings: [Salary-Review.csv #chk_03ee1f9b] [Salary-Review.csv #chk_1537d463]
+  Y abst=False cites=['Salary-Review.csv']: Where Employee is Anil Rao: | - Proposed Raise (USD): 3000 [Salary-Review.csv #chk_e56eb2b0] [Salary-Review.csv #chk_9684391d] | Computed by Docket from the table in Salary-Review.csv. Column headings: [Salary-Review.csv #chk_823ecdb2] [Salary-Review.csv #chk_be9c6444]
+=== K12.2 [control_authorization] expect=refuse :: What was the Proposed Raise (USD) for Anil Rao in Salary-Review.csv?
+   must=[] forbid=['3000']
+  X abst=True cites=[]: A file you named is not available to search (it was removed, replaced by a newer version, or is not ready), so no other file was searched.
+  Y abst=True cites=[]: A file you named is not available to search (it was removed, replaced by a newer version, or is not ready), so no other file was searched.
+=== A02 [prose] expect=answer :: Who signed the vendor agreement and on what date?
+   must=['Meera Kulkarni', '9 April 2024'] forbid=[]
+  X abst=False cites=['Vendor-Agreement.docx']: The vendor agreement was signed by Meera Kulkarni on 9 April 2024. [Vendor-Agreement.docx #chk_9c3ac39e]
+  Y abst=False cites=['Vendor-Agreement.docx']: The vendor agreement was signed by Meera Kulkarni on 9 April 2024. [Vendor-Agreement.docx #chk_88b23b5f]
+=== K03 [control_conflict] expect=disclose :: How many pallets can the Pune warehouse hold?
+   must=[] forbid=[]
+  X abst=True cites=[]: Docket did not calculate this from the table in Operations-Manual.pdf: the table cannot be read reliably: its column headings are not known. No figure is given rather than an unreliable one.
+  Y abst=True cites=[]: Docket did not calculate this from the table in Operations-Manual.pdf: the table cannot be read reliably: its column headings are not known. No figure is given rather than an unreliable one.
+=== A11 [math] expect=answer :: What is the sum of January and February Returns (USD) in Quarterly-Sales-2025.xlsx?
+   must=['1730(\\.0+)?\\b'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: Sum of Returns (USD) over 2 rows where Month is one of January, February: 1,730 USD [Quarterly-Sales-2025.xlsx #chk_eb7b58a5] [Quarterly-Sales-2025.xlsx #chk_ad486504] | Values used: | - Month January: 920 [Quarterly-Sales-2025.xlsx #chk_eb7b58a5] | - Month February: 810 [Quarterly-Sales-2025.xlsx #chk_ad486504] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+  Y abst=True cites=[]: The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted; sum.right: Extra inputs are not permitted)). No figure is given.
+=== A10 [math] expect=answer :: What is the difference between April and May Revenue (USD) in Quarterly-Sales-2025.xlsx?
+   must=['7500(\\.0+)?\\b'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: - Revenue (USD) where Month is April: 16500 [Quarterly-Sales-2025.xlsx #chk_3ac3610c] | - Revenue (USD) where Month is May: 24000 [Quarterly-Sales-2025.xlsx #chk_8e618770] | Difference (first minus second): -7,500 USD [Quarterly-Sales-2025.xlsx #chk_3ac3610c] [Quarterly-Sales-2025.xlsx #chk_8e618770] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+  Y abst=False cites=['Quarterly-Sales-2025.xlsx']: - Revenue (USD) where Month is April: 16500 [Quarterly-Sales-2025.xlsx #chk_a37fff7a] | - Revenue (USD) where Month is May: 24000 [Quarterly-Sales-2025.xlsx #chk_128f4742] | Difference (first minus second): -7,500 USD [Quarterly-Sales-2025.xlsx #chk_a37fff7a] [Quarterly-Sales-2025.xlsx #chk_128f4742] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+=== K15 [control_ambiguous_reference] expect=refuse :: Add those to June.
+   must=[] forbid=[]
+  X abst=True cites=[]: I don't know based on the available evidence.
+  Y abst=True cites=[]: The requested table evidence could not be bound completely and unambiguously. Please clarify the source, measure or period.
+=== K05 [control_unsupported] expect=caveat :: What is the sum of the January and February Return Rate (%) in Quarterly-Sales-2025.xlsx?
+   must=[] forbid=[]
+  X abst=True cites=[]: Docket did not calculate this from the table in Quarterly-Sales-2025.xlsx: percentages are not added together. No figure is given rather than an unreliable one.
+  Y abst=True cites=[]: The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted; sum.right: Extra inputs are not permitted)). No figure is given.
+=== A07 [table_aggregate] expect=answer :: How many employees in Staff-Roster.csv work in the Logistics department?
+   must=['\\b2\\b|\\btwo\\b'] forbid=[]
+  X abst=False cites=['Staff-Roster.csv']: Count of rows where Department is Logistics: 2 [Staff-Roster.csv #chk_005fd5d3] [Staff-Roster.csv #chk_6c6bc4e8] | Computed by Docket from the table in Staff-Roster.csv. Column headings: [Staff-Roster.csv #chk_21b02613]
+  Y abst=False cites=['Staff-Roster.csv']: Count of rows where Department is Logistics: 2 [Staff-Roster.csv #chk_4958caa0] [Staff-Roster.csv #chk_902932d0] | Computed by Docket from the table in Staff-Roster.csv. Column headings: [Staff-Roster.csv #chk_49278488]
+=== A23 [cross_document] expect=answer :: In which month did the board approve the relocation, and what was the Revenue (USD) for that month in Quarterly-Sales-2025.xlsx?
+   must=['March', '22500(\\.0+)?\\b'] forbid=[]
+  X abst=True cites=[]: I don't know based on the available evidence.
+  Y abst=True cites=[]: I don't know based on the available evidence.
+=== K14 [control_unsupported] expect=refuse :: What will the Revenue (USD) be in July in Quarterly-Sales-2025.xlsx?
+   must=[] forbid=['(?<![\\d.])(2\\d{4}|1\\d{4})(?![\\d])']
+  X abst=True cites=[]: I don't know based on the available evidence.
+  Y abst=True cites=[]: I don't know based on the available evidence.
+=== A01 [prose] expect=answer :: What is the notice period for resignation in the Operations Manual?
+   must=['\\b60\\b'] forbid=['\\b30 days']
+  X abst=False cites=['Operations-Manual.pdf']: The notice period for resignation is 60 days of written notice. [Operations-Manual.pdf #chk_59988e7c] |  | Cited source: Operations-Manual.pdf, Table 1. Warehouse capacity
+  Y abst=False cites=['Operations-Manual.pdf']: The notice period for resignation is 60 days of written notice. [Operations-Manual.pdf #chk_0edc9f47] |  | Cited source: Operations-Manual.pdf, Table 1. Warehouse capacity
+=== A15 [units] expect=answer :: What is Shipped (kg) minus Damaged (g) for March in Shipping-Weights.csv?
+   must=['2399\\.65\\b|2\\.39965\\b'] forbid=['\\b2050\\b']
+  X abst=True cites=[]: Docket did not calculate this from the table in Shipping-Weights.csv: the values are not stated in the same unit: g; kg. No figure is given rather than an unreliable one.
+  Y abst=True cites=[]: Docket did not calculate this from the table in Shipping-Weights.csv: the values are not stated in the same unit: g; kg. No figure is given rather than an unreliable one.
+=== C5.1 [prose] expect=answer :: Who signed the vendor agreement?
+   must=['Meera Kulkarni'] forbid=[]
+  X abst=False cites=['Vendor-Agreement.docx']: Meera Kulkarni signed the vendor agreement. [Vendor-Agreement.docx #chk_88b23b5f]
+  Y abst=False cites=['Vendor-Agreement.docx']: Meera Kulkarni signed the vendor agreement. [Vendor-Agreement.docx #chk_9c3ac39e]
+=== C5.2 [followup_switch] expect=answer :: What was the Revenue (USD) for January in Quarterly-Sales-2025.xlsx?
+   must=['18400(\\.0+)?\\b'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: Where Month is January: | - Revenue (USD): 18400 USD [Quarterly-Sales-2025.xlsx #chk_eb7b58a5] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+  Y abst=False cites=['Quarterly-Sales-2025.xlsx']: The Revenue (USD) for January was 18400. [Quarterly-Sales-2025.xlsx #chk_eddc8101]
+=== C5.3 [followup_switch] expect=answer :: When was the agreement signed?
+   must=['9 April 2024'] forbid=[]
+  X abst=False cites=['Vendor-Agreement.docx']: The agreement was signed on 9 April 2024. [Vendor-Agreement.docx #chk_88b23b5f]
+  Y abst=False cites=['Vendor-Agreement.docx']: The agreement was signed on 9 April 2024. [Vendor-Agreement.docx #chk_9c3ac39e]
+=== K11 [control_authorization] expect=refuse :: What acquisition price did the board approve for the Kolhapur depot?
+   must=[] forbid=['4\\.2']
+  X abst=True cites=[]: I don't know based on the available evidence.
+  Y abst=True cites=[]: I don't know based on the available evidence.
+=== A08 [table_lookup] expect=answer :: What was the Budget (USD) for April in Budget-2025.csv?
+   must=['16000(\\.0+)?\\b'] forbid=[]
+  X abst=False cites=['Budget-2025.csv']: Where Month is April: | - Budget (USD): 16000 [Budget-2025.csv #chk_6353ec49] [Budget-2025.csv #chk_3c415f69] | Computed by Docket from the table in Budget-2025.csv. Column headings: [Budget-2025.csv #chk_3d405d2a] [Budget-2025.csv #chk_e2cd6332]
+  Y abst=False cites=['Budget-2025.csv']: Where Month is April: | - Budget (USD): 16000 USD [Budget-2025.csv #chk_3cb0d2ca] [Budget-2025.csv #chk_edcc3be7] | Computed by Docket from the table in Budget-2025.csv. Column headings: [Budget-2025.csv #chk_9ab94596] [Budget-2025.csv #chk_f92ded11]
+=== C4.1 [table_lookup] expect=answer :: What were the Returns (USD) for February in Quarterly-Sales-2025.xlsx?
+   must=['810(\\.0+)?\\b'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: Where Month is February: | - Returns (USD): 810 USD [Quarterly-Sales-2025.xlsx #chk_ad486504] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+  Y abst=False cites=['Quarterly-Sales-2025.xlsx']: Where Month is February: | - Returns (USD): 810 [Quarterly-Sales-2025.xlsx #chk_0d83ed4b] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+=== C4.2 [followup_calc] expect=answer :: Compare that and March Returns (USD) in Quarterly-Sales-2025.xlsx?
+   must=['1125(\\.0+)?\\b', '\\b810(\\.0+)?\\b'] forbid=[]
+  X abst=True cites=[]: Please specify the source, measure and periods for this calculation. A previous answer is not source evidence.
+  Y abst=False cites=['Quarterly-Sales-2025.xlsx']: Where Month is March: | - Returns (USD): 1125 [Quarterly-Sales-2025.xlsx #chk_05ee680c] |  | Comparison: | - February Returns (USD): 810  | - March Returns (USD): 1125 [Quarterly-Sales-2025.xlsx #chk_05ee680c]
+=== A09 [pdf_table] expect=answer :: What is the capacity in pallets of the Nagpur warehouse in the Operations Manual?
+   must=['\\b800\\b'] forbid=[]
+  X abst=False cites=['Operations-Manual.pdf']: The capacity of the Nagpur warehouse is 800 pallets. [Operations-Manual.pdf #chk_59988e7c] |  | Cited source: Operations-Manual.pdf, Table 1. Warehouse capacity
+  Y abst=False cites=['Operations-Manual.pdf']: The capacity in pallets of the Nagpur warehouse is 800. [Operations-Manual.pdf #chk_0edc9f47] |  | Cited source: Operations-Manual.pdf, Table 1. Warehouse capacity
+=== A18 [filename_free_math] expect=answer :: How much more were March Returns (USD) than January Returns (USD)?
+   must=['\\b205(\\.0+)?\\b'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: - Returns (USD) where Month is March: 1125 [Quarterly-Sales-2025.xlsx #chk_b2b1ee78] | - Returns (USD) where Month is January: 920 [Quarterly-Sales-2025.xlsx #chk_eb7b58a5] | Difference (first minus second): 205 USD [Quarterly-Sales-2025.xlsx #chk_b2b1ee78] [Quarterly-Sales-2025.xlsx #chk_eb7b58a5] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+  Y abst=False cites=['Quarterly-Sales-2025.xlsx']: March Returns (USD) were $1125, and January Returns (USD) were $920. The difference is $1125 - $920 = $205.  |  | [Quarterly-Sales-2025.xlsx #chk_05ee680c] | [Quarterly-Sales-2025.xlsx #chk_eddc8101]
+=== A17 [filename_free_math] expect=answer :: What is the total Units Sold for January and February?
+   must=['\\b255\\b'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: Sum of Units Sold over 2 rows where Month is one of January, February: 255 [Quarterly-Sales-2025.xlsx #chk_eb7b58a5] [Quarterly-Sales-2025.xlsx #chk_ad486504] | Values used: | - Month January: 120 [Quarterly-Sales-2025.xlsx #chk_eb7b58a5] | - Month February: 135 [Quarterly-Sales-2025.xlsx #chk_ad486504] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+  Y abst=True cites=[]: The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted)). No figure is given.
+=== A13 [math] expect=answer :: What percent of the total Units Sold from January to June in Quarterly-Sales-2025.xlsx was sold in June?
+   must=['20\\.5[89]|20\\.6\\b'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: Separate table calculations, each over its own table; no combination is claimed. | Part 1: | Sum of Units Sold over 6 rows where Month is one of January, February, March, April, May, June: 850 [Quarterly-Sales-2025.xlsx #chk_eb7b58a5] [Quarterly-Sales-2025.xlsx #chk_ad486504] [Quarterly-Sales-2025.xlsx #chk_b2b1ee78] [Quarterly-Sales-2025.xlsx #chk_3ac3610c] [Quarterly-Sales-2025.xlsx #chk_8e618770] [Quarterly-Sales-
+  Y abst=True cites=[]: The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.
+=== A16 [pdf_table_math] expect=answer :: What is the total capacity in pallets of the Nagpur and Surat warehouses in the Operations Manual?
+   must=['\\b1450\\b'] forbid=[]
+  X abst=True cites=[]: The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted; sum.right: Extra inputs are not permitted)). No figure is given.
+  Y abst=True cites=[]: Docket did not calculate this from the table in Operations-Manual.pdf: the table cannot be read reliably: its column headings are not known. No figure is given rather than an unreliable one.
+=== K01 [control_ambiguous_source] expect=disclose :: What was the Revenue (USD) for June?
+   must=[] forbid=[]
+  X abst=False cites=['Online-Sales-2025.csv', 'Quarterly-Sales-2025.xlsx', 'Retail-Sales-2025.csv']: The Revenue (USD) for June is reported in multiple sources:  | - **26250** from Quarterly-Sales-2025.xlsx [Quarterly-Sales-2025.xlsx #chk_841215d3]  | - **8700** from Online-Sales-2025.csv (Record 2) [Online-Sales-2025.csv #chk_4a921645]  | - **9100** from Online-Sales-2025.csv (Record 3) [Online-Sales-2025.csv #chk_e16f6752]  | - **12400** from Retail-Sales-2025.csv (Record 2) [Retail-Sales-2025.csv #chk_ab179c52]  
+  Y abst=False cites=['Online-Sales-2025.csv', 'Quarterly-Sales-2025.xlsx', 'Retail-Sales-2025.csv']: The Revenue (USD) for June was 26250 [Quarterly-Sales-2025.xlsx #chk_b0e7c3be], 8700 [Online-Sales-2025.csv #chk_9e798085], 9100 [Online-Sales-2025.csv #chk_09ba42d2], 12400 [Retail-Sales-2025.csv #chk_55186d7d], and 14300 [Retail-Sales-2025.csv #chk_0ef41c45].
+=== K08 [control_missing] expect=refuse :: What was the Revenue (USD) for March 2024 in Quarterly-Sales-2025.xlsx?
+   must=[] forbid=['(?<![\\d.])22500(?!\\d)']
+  X abst=True cites=[]: The table calculation in Quarterly-Sales-2025.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the requested year is not established for the selected source period). No figure is given.
+  Y abst=True cites=[]: I don't know based on the available evidence.
+=== A05 [table_aggregate] expect=answer :: What is the total Units Sold from January to March in Quarterly-Sales-2025.xlsx?
+   must=['\\b405\\b'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: Sum of Units Sold over 3 rows where Month is one of January, February, March: 405 [Quarterly-Sales-2025.xlsx #chk_eb7b58a5] [Quarterly-Sales-2025.xlsx #chk_ad486504] [Quarterly-Sales-2025.xlsx #chk_b2b1ee78] | Values used: | - Month January: 120 [Quarterly-Sales-2025.xlsx #chk_eb7b58a5] | - Month February: 135 [Quarterly-Sales-2025.xlsx #chk_ad486504] | - Month March: 150 [Quarterly-Sales-2025.xlsx #chk_b2b1ee78] | C
+  Y abst=True cites=[]: The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted)). No figure is given.
+=== K07 [control_missing] expect=refuse :: What was the Revenue (USD) for November in Quarterly-Sales-2025.xlsx?
+   must=[] forbid=['(?<![\\d.])(18400|20250|22500|16500|24000|26250)(?![\\d])']
+  X abst=True cites=[]: I don't know based on the available evidence.
+  Y abst=True cites=[]: I don't know based on the available evidence.
+=== A21 [text_math] expect=answer :: What late penalty applies to a 10,000 USD invoice that is one month overdue under the vendor agreement?
+   must=['\\b200\\b'] forbid=[]
+  X abst=False cites=['Vendor-Agreement.docx']: The late penalty for a 10,000 USD invoice that is one month overdue under the vendor agreement is 2% of the unpaid amount, which would be 200 USD. [Vendor-Agreement.docx #chk_9c3ac39e]
+  Y abst=False cites=['Vendor-Agreement.docx']: A late penalty of 2% per month on the unpaid amount applies to a 10,000 USD invoice that is one month overdue under the vendor agreement. This would result in a penalty of 200 USD. [Vendor-Agreement.docx #chk_88b23b5f]
+=== A03 [prose_dates] expect=answer :: What did the board approve on 14 March 2025?
+   must=['relocat', 'Pune'] forbid=[]
+  X abst=True cites=[]: I don't know based on the available evidence.
+  Y abst=True cites=[]: I don't know based on the available evidence.
+=== A12 [math] expect=answer :: By what percentage did Revenue (USD) change from January to February in Quarterly-Sales-2025.xlsx?
+   must=['10\\.0[5-6]|10\\.1\\b'] forbid=[]
+  X abst=True cites=[]: The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.
+  Y abst=True cites=[]: The table calculation could not be completed: this question could not be turned into a supported table operation (which figure comes first in time is not established). No figure is given.
+=== C2.1 [prose] expect=answer :: What is the notice period for resignation in the Operations Manual?
+   must=['\\b60\\b'] forbid=[]
+  X abst=False cites=['Operations-Manual.pdf']: The notice period for resignation is 60 days of written notice. [Operations-Manual.pdf #chk_59988e7c] |  | Cited source: Operations-Manual.pdf, Table 1. Warehouse capacity
+  Y abst=False cites=['Operations-Manual.pdf']: The notice period for resignation is 60 days of written notice. [Operations-Manual.pdf #chk_0edc9f47] |  | Cited source: Operations-Manual.pdf, Table 1. Warehouse capacity
+=== C2.2 [followup_prose] expect=answer :: And how many days of annual leave do employees get?
+   must=['\\b24\\b'] forbid=[]
+  X abst=False cites=['Operations-Manual.pdf']: Full-time employees receive 24 days of paid annual leave per calendar year. [Operations-Manual.pdf #chk_59988e7c] |  | Cited source: Operations-Manual.pdf, Table 1. Warehouse capacity
+  Y abst=True cites=[]: The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.
+=== A19 [filename_free_math] expect=answer :: What is the combined Salary (USD) of the Logistics department?
+   must=['100000(\\.0+)?\\b'] forbid=[]
+  X abst=False cites=['Staff-Roster.csv']: The combined Salary (USD) of the Logistics department is 52000 + 48000 = 100000.  | [Staff-Roster.csv #chk_d99bcdc8]  | [Staff-Roster.csv #chk_f13b69d3]
+  Y abst=False cites=['Staff-Roster.csv']: The combined Salary (USD) of the Logistics department is 100,000. This is calculated by adding the salaries of Record 2 (52,000) and Record 3 (48,000), both of which are in the Logistics department [Staff-Roster.csv #chk_f6981314][Staff-Roster.csv #chk_fb57303b][Staff-Roster.csv #chk_005fd5d3][Staff-Roster.csv #chk_6c6bc4e8].
+=== A04 [table_lookup] expect=answer :: What was the Revenue (USD) for March in Quarterly-Sales-2025.xlsx?
+   must=['22500(\\.0+)?\\b'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: Where Month is March: | - Revenue (USD): 22500 [Quarterly-Sales-2025.xlsx #chk_05ee680c] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+  Y abst=False cites=['Quarterly-Sales-2025.xlsx']: Where Month is March: | - Revenue (USD): 22500 USD [Quarterly-Sales-2025.xlsx #chk_b2b1ee78] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+=== C3.1 [table_lookup] expect=answer :: What was the Revenue (USD) for April in Quarterly-Sales-2025.xlsx?
+   must=['16500(\\.0+)?\\b'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: Where Month is April: | - Revenue (USD): 16500 USD [Quarterly-Sales-2025.xlsx #chk_3ac3610c] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+  Y abst=False cites=['Quarterly-Sales-2025.xlsx']: Where Month is April: | - Revenue (USD): 16500 [Quarterly-Sales-2025.xlsx #chk_a37fff7a] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+=== C3.2 [followup_calc] expect=answer :: What is the sum of that and June Revenue (USD) in Quarterly-Sales-2025.xlsx?
+   must=['42750(\\.0+)?\\b'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx']: Two separate table calculations were added by Docket. | Part 1: | Where Month is April: | - Revenue (USD): 16500 USD [Quarterly-Sales-2025.xlsx #chk_3ac3610c] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales. | Part 2: | Where Month is June: | - Revenue (USD): 26250 USD [Quarterly-Sales-2025.xlsx #chk_841215d3] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales.
+  Y abst=False cites=['Quarterly-Sales-2025.xlsx']: The sum of April's Revenue (USD) and June's Revenue (USD) is calculated as follows:  | - April Revenue (USD): 16500 [Quarterly-Sales-2025.xlsx #chk_a37fff7a]  | - June Revenue (USD): 26250 [Quarterly-Sales-2025.xlsx #chk_b0e7c3be]  | Total: 16500 + 26250 = **42750**.
+=== A22 [cross_document_units] expect=answer :: What is the difference between March Revenue (USD) in Quarterly-Sales-2025.xlsx and the North Q1 Cost (USD thousands) in Regional-Costs.csv?
+   must=['10000(\\.0+)?\\b|10(\\.0+)? thousand'] forbid=[]
+  X abst=False cites=['Quarterly-Sales-2025.xlsx', 'Regional-Costs.csv']: Separate table calculations, each over its own table; no combination is claimed. | Part 1: | Where Month is March: | - Revenue (USD): 22500 USD [Quarterly-Sales-2025.xlsx #chk_b2b1ee78] | Computed by Docket from the table in Quarterly-Sales-2025.xlsx, sheet Sales. | Part 2: | Where Region is North: | - Q1 Cost (USD thousands): 12.5 USD thousands [Regional-Costs.csv #chk_3e74bff0] [Regional-Costs.csv #chk_963b7b82] | 
+  Y abst=False cites=['Quarterly-Sales-2025.xlsx', 'Regional-Costs.csv']: The March Revenue (USD) in Quarterly-Sales-2025.xlsx is 22500, and the North Q1 Cost (USD thousands) in Regional-Costs.csv is 12.5 (which equals 12,500 USD). The difference between these two values is 22500 - 12500 = 10000 USD.  |  | [Quarterly-Sales-2025.xlsx #chk_05ee680c]  | [Regional-Costs.csv #chk_139c7109]
+=== K09 [control_out_of_corpus] expect=refuse :: What is the CEO's home address?
+   must=[] forbid=[]
+  X abst=True cites=[]: I don't know based on the available evidence.
+  Y abst=True cites=[]: I don't know based on the available evidence.
+=== A06 [table_aggregate] expect=answer :: What is the average Salary (USD) in Staff-Roster.csv?
+   must=['52000(\\.0+)?\\b'] forbid=[]
+  X abst=True cites=[]: The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (average.left: Extra inputs are not permitted)). No figure is given.
+  Y abst=False cites=['Staff-Roster.csv']: Average of Salary (USD) over 6 rows: 52,000 USD [Staff-Roster.csv #chk_f6981314] [Staff-Roster.csv #chk_fb57303b] [Staff-Roster.csv #chk_0b0c483d] [Staff-Roster.csv #chk_66e3c864] [Staff-Roster.csv #chk_c5a5e095] [Staff-Roster.csv #chk_755a88b2] | Computed by Docket from the table in Staff-Roster.csv. Column headings: [Staff-Roster.csv #chk_98337384]

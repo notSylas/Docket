@@ -1,0 +1,40 @@
+
+********
+Warning: flash-attn is not installed. Will only run the manual PyTorch version. Please install flash-attn for faster inference.
+********
+ 
+{"event": "loaded", "engine": "qwen", "variant": "0.6B", "voice": "Ryan", "load_s": 2.552, "rss_mb": 4351.5}
+{"event": "utt", "id": "conv1", "cat": "conversation", "rep": 0, "warm": false, "first_audio_s": 9.0381, "wall_s": 18.5777, "audio_s": 6.8, "rtf": 2.732, "cpu_s": 147.7, "n_chunks": 2, "rss_mb": 5004.0, "chars": 77}
+{"event": "utt", "id": "conv2", "cat": "conversation", "rep": 0, "warm": false, "first_audio_s": 8.239, "wall_s": 20.5327, "audio_s": 7.52, "rtf": 2.7304, "cpu_s": 163.99, "n_chunks": 2, "rss_mb": 5007.6, "chars": 92}
+{"event": "utt", "id": "tech1", "cat": "technical", "rep": 0, "warm": false, "first_audio_s": 23.9756, "wall_s": 23.9756, "audio_s": 8.64, "rtf": 2.775, "cpu_s": 190.91, "n_chunks": 1, "rss_mb": 5010.4, "chars": 95}
+{"event": "utt", "id": "tech2", "cat": "technical", "rep": 0, "warm": false, "first_audio_s": 55.2044, "wall_s": 55.2044, "audio_s": 19.6, "rtf": 2.8165, "cpu_s": 434.81, "n_chunks": 1, "rss_mb": 5013.9, "chars": 137}
+{"event": "utt", "id": "cur1", "cat": "currency", "rep": 0, "warm": false, "first_audio_s": 32.7504, "wall_s": 32.7504, "audio_s": 11.68, "rtf": 2.804, "cpu_s": 257.98, "n_chunks": 1, "rss_mb": 5016.2, "chars": 165}
+{"event": "utt", "id": "cur2", "cat": "currency", "rep": 0, "warm": false, "first_audio_s": 21.1505, "wall_s": 21.1505, "audio_s": 7.52, "rtf": 2.8126, "cpu_s": 165.83, "n_chunks": 1, "rss_mb": 5041.1, "chars": 90}
+{"event": "utt", "id": "cur3", "cat": "currency", "rep": 0, "warm": false, "first_audio_s": 43.7286, "wall_s": 43.7286, "audio_s": 15.52, "rtf": 2.8176, "cpu_s": 343.94, "n_chunks": 1, "rss_mb": 5043.6, "chars": 223}
+{"event": "utt", "id": "date1", "cat": "date", "rep": 0, "warm": false, "first_audio_s": 23.5955, "wall_s": 23.5955, "audio_s": 8.4, "rtf": 2.809, "cpu_s": 187.91, "n_chunks": 1, "rss_mb": 5045.4, "chars": 109}
+{"event": "utt", "id": "date2", "cat": "date", "rep": 0, "warm": false, "first_audio_s": 24.245, "wall_s": 24.245, "audio_s": 8.64, "rtf": 2.8061, "cpu_s": 193.44, "n_chunks": 1, "rss_mb": 5045.4, "chars": 99}
+{"event": "utt", "id": "pct1", "cat": "percent", "rep": 0, "warm": false, "first_audio_s": 24.3491, "wall_s": 24.3491, "audio_s": 8.8, "rtf": 2.7669, "cpu_s": 193.92, "n_chunks": 1, "rss_mb": 5052.3, "chars": 129}
+{"event": "utt", "id": "cite1", "cat": "citation", "rep": 0, "warm": false, "first_audio_s": 25.7934, "wall_s": 25.7934, "audio_s": 9.36, "rtf": 2.7557, "cpu_s": 205.27, "n_chunks": 1, "rss_mb": 5027.7, "chars": 130}
+{"event": "utt", "id": "unc1", "cat": "uncertainty", "rep": 0, "warm": false, "first_audio_s": 17.5225, "wall_s": 17.5225, "audio_s": 6.32, "rtf": 2.7725, "cpu_s": 139.66, "n_chunks": 1, "rss_mb": 5049.4, "chars": 93}
+{"event": "utt", "id": "unc2", "cat": "uncertainty", "rep": 0, "warm": false, "first_audio_s": 16.7616, "wall_s": 30.4696, "audio_s": 11.04, "rtf": 2.7599, "cpu_s": 242.78, "n_chunks": 2, "rss_mb": 5061.8, "chars": 109}
+{"event": "utt", "id": "neg1", "cat": "negation", "rep": 0, "warm": false, "first_audio_s": 22.3693, "wall_s": 22.3693, "audio_s": 7.92, "rtf": 2.8244, "cpu_s": 175.27, "n_chunks": 1, "rss_mb": 5031.4, "chars": 90}
+{"event": "utt", "id": "long1", "cat": "long", "rep": 0, "warm": false, "first_audio_s": 41.204, "wall_s": 134.047, "audio_s": 48.16, "rtf": 2.7834, "cpu_s": 1063.43, "n_chunks": 5, "rss_mb": 5088.3, "chars": 663}
+{"event": "utt", "id": "long2", "cat": "long", "rep": 0, "warm": false, "first_audio_s": 12.7066, "wall_s": 101.6314, "audio_s": 36.32, "rtf": 2.7982, "cpu_s": 805.77, "n_chunks": 5, "rss_mb": 5113.9, "chars": 424}
+{"event": "utt", "id": "conv1", "cat": "conversation", "rep": 1, "warm": true, "first_audio_s": 5.899, "wall_s": 14.1565, "audio_s": 5.2, "rtf": 2.7224, "cpu_s": 113.09, "n_chunks": 2, "rss_mb": 5083.1, "chars": 77}
+{"event": "utt", "id": "conv2", "cat": "conversation", "rep": 1, "warm": true, "first_audio_s": 10.5633, "wall_s": 28.3147, "audio_s": 10.16, "rtf": 2.7869, "cpu_s": 226.12, "n_chunks": 2, "rss_mb": 5107.8, "chars": 92}
+{"event": "utt", "id": "tech1", "cat": "technical", "rep": 1, "warm": true, "first_audio_s": 22.7444, "wall_s": 22.7444, "audio_s": 8.16, "rtf": 2.7873, "cpu_s": 181.22, "n_chunks": 1, "rss_mb": 5108.3, "chars": 95}
+{"event": "utt", "id": "tech2", "cat": "technical", "rep": 1, "warm": true, "first_audio_s": 30.3115, "wall_s": 30.3115, "audio_s": 10.96, "rtf": 2.7657, "cpu_s": 241.22, "n_chunks": 1, "rss_mb": 5109.5, "chars": 137}
+{"event": "utt", "id": "cur1", "cat": "currency", "rep": 1, "warm": true, "first_audio_s": 35.3678, "wall_s": 35.3678, "audio_s": 12.88, "rtf": 2.746, "cpu_s": 281.31, "n_chunks": 1, "rss_mb": 5109.8, "chars": 165}
+{"event": "utt", "id": "cur2", "cat": "currency", "rep": 1, "warm": true, "first_audio_s": 21.0634, "wall_s": 21.0634, "audio_s": 7.6, "rtf": 2.7715, "cpu_s": 167.82, "n_chunks": 1, "rss_mb": 5085.1, "chars": 90}
+{"event": "utt", "id": "cur3", "cat": "currency", "rep": 1, "warm": true, "first_audio_s": 41.0671, "wall_s": 41.0671, "audio_s": 14.8, "rtf": 2.7748, "cpu_s": 327.61, "n_chunks": 1, "rss_mb": 5084.9, "chars": 223}
+{"event": "utt", "id": "date1", "cat": "date", "rep": 1, "warm": true, "first_audio_s": 21.5347, "wall_s": 21.5347, "audio_s": 7.84, "rtf": 2.7468, "cpu_s": 171.61, "n_chunks": 1, "rss_mb": 5133.5, "chars": 109}
+{"event": "utt", "id": "date2", "cat": "date", "rep": 1, "warm": true, "first_audio_s": 16.4781, "wall_s": 16.4781, "audio_s": 6.0, "rtf": 2.7464, "cpu_s": 131.45, "n_chunks": 1, "rss_mb": 5133.9, "chars": 99}
+{"event": "utt", "id": "pct1", "cat": "percent", "rep": 1, "warm": true, "first_audio_s": 26.8597, "wall_s": 26.8597, "audio_s": 9.6, "rtf": 2.7979, "cpu_s": 210.61, "n_chunks": 1, "rss_mb": 5133.9, "chars": 129}
+{"event": "utt", "id": "cite1", "cat": "citation", "rep": 1, "warm": true, "first_audio_s": 36.7196, "wall_s": 36.7196, "audio_s": 12.96, "rtf": 2.8333, "cpu_s": 287.73, "n_chunks": 1, "rss_mb": 5133.9, "chars": 130}
+{"event": "utt", "id": "unc1", "cat": "uncertainty", "rep": 1, "warm": true, "first_audio_s": 21.9005, "wall_s": 21.9005, "audio_s": 7.92, "rtf": 2.7652, "cpu_s": 174.58, "n_chunks": 1, "rss_mb": 5158.4, "chars": 93}
+{"event": "utt", "id": "unc2", "cat": "uncertainty", "rep": 1, "warm": true, "first_audio_s": 20.0851, "wall_s": 27.4146, "audio_s": 9.92, "rtf": 2.7636, "cpu_s": 217.85, "n_chunks": 2, "rss_mb": 5158.6, "chars": 109}
+{"event": "utt", "id": "neg1", "cat": "negation", "rep": 1, "warm": true, "first_audio_s": 20.0216, "wall_s": 20.0216, "audio_s": 7.28, "rtf": 2.7502, "cpu_s": 160.04, "n_chunks": 1, "rss_mb": 5158.6, "chars": 90}
+{"event": "utt", "id": "long1", "cat": "long", "rep": 1, "warm": true, "first_audio_s": 39.1565, "wall_s": 126.9903, "audio_s": 45.28, "rtf": 2.8046, "cpu_s": 1002.57, "n_chunks": 5, "rss_mb": 5163.4, "chars": 663}
+{"event": "utt", "id": "long2", "cat": "long", "rep": 1, "warm": true, "first_audio_s": 11.369, "wall_s": 90.0508, "audio_s": 32.56, "rtf": 2.7657, "cpu_s": 715.2, "n_chunks": 5, "rss_mb": 5196.5, "chars": 424}
+{"event": "cancel", "rep": 1, "cancel_to_stop_ms": 43575.03, "chunks_before_stop": 1, "fired": true}
+{"event": "summary", "peak_rss_mb": 5752.1, "sr": 24000}

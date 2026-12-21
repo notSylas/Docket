@@ -1,0 +1,30 @@
+wait 4
+new
+wait 2
+ask Open the browser.
+idle
+ask Open Projects
+idle
+ask Open Atlas
+idle
+ask What is its deadline?
+idle
+ask Compare that deadline with my project document.
+idle
+wait 1
+web-menu
+wait 2
+shot /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/m5-browser/desktop/01-browser-menu.ppm
+source 0
+wait 1
+shot /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/m5-browser/desktop/02-evidence.ppm
+ask Open Archive this project
+idle
+wait 1
+shot /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/m5-browser/desktop/03-refused.ppm
+ask Close the browser.
+idle
+web-menu
+wait 2
+shot /home/pc/Desktop/Rajdeep_Dev/Local_Agent/research/m5-browser/desktop/04-closed.ppm
+quit

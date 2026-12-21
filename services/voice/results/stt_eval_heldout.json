@@ -1,0 +1,117 @@
+{
+ "split": "heldout",
+ "utterances": 240,
+ "systems": {
+  "small-cpu": {
+   "load_s": 0.6,
+   "conditions": {
+    "clean": {
+     "wer": 0.0279,
+     "utterance_exact": 0.808,
+     "negations_kept": "15/15",
+     "wer_short": 0.1333,
+     "wer_long": 0.0161,
+     "latency_p50_s": 0.431,
+     "latency_p95_s": 0.498
+    },
+    "10": {
+     "wer": 0.0562,
+     "utterance_exact": 0.675,
+     "negations_kept": "15/15",
+     "wer_short": 0.1692,
+     "wer_long": 0.0386,
+     "latency_p50_s": 0.428,
+     "latency_p95_s": 0.492
+    },
+    "5": {
+     "wer": 0.1407,
+     "utterance_exact": 0.396,
+     "negations_kept": "15/15",
+     "wer_short": 0.3641,
+     "wer_long": 0.113,
+     "latency_p50_s": 0.436,
+     "latency_p95_s": 0.507
+    }
+   },
+   "invented_on_non_speech": [],
+   "non_speech_clips": 7,
+   "rss_mb": 800,
+   "vram_added_mb": 706
+  },
+  "turboq5-hip": {
+   "load_s": 0.61,
+   "conditions": {
+    "clean": {
+     "wer": 0.0164,
+     "utterance_exact": 0.858,
+     "negations_kept": "15/15",
+     "wer_short": 0.0667,
+     "wer_long": 0.009,
+     "latency_p50_s": 0.068,
+     "latency_p95_s": 0.074
+    },
+    "10": {
+     "wer": 0.0358,
+     "utterance_exact": 0.762,
+     "negations_kept": "15/15",
+     "wer_short": 0.1641,
+     "wer_long": 0.0206,
+     "latency_p50_s": 0.067,
+     "latency_p95_s": 0.072
+    },
+    "5": {
+     "wer": 0.0735,
+     "utterance_exact": 0.608,
+     "negations_kept": "15/15",
+     "wer_short": 0.2667,
+     "wer_long": 0.0484,
+     "latency_p50_s": 0.068,
+     "latency_p95_s": 0.074
+    }
+   },
+   "invented_on_non_speech": [
+    "Thank you.",
+    "Okay."
+   ],
+   "non_speech_clips": 7,
+   "rss_mb": 932,
+   "vram_added_mb": 372
+  },
+  "parakeet-cpu": {
+   "load_s": 1.05,
+   "conditions": {
+    "clean": {
+     "wer": 0.0155,
+     "utterance_exact": 0.867,
+     "negations_kept": "15/15",
+     "wer_short": 0.0564,
+     "wer_long": 0.0126,
+     "latency_p50_s": 0.064,
+     "latency_p95_s": 0.088
+    },
+    "10": {
+     "wer": 0.0305,
+     "utterance_exact": 0.796,
+     "negations_kept": "15/15",
+     "wer_short": 0.0923,
+     "wer_long": 0.0206,
+     "latency_p50_s": 0.069,
+     "latency_p95_s": 0.095
+    },
+    "5": {
+     "wer": 0.108,
+     "utterance_exact": 0.554,
+     "negations_kept": "15/15",
+     "wer_short": 0.2,
+     "wer_long": 0.0753,
+     "latency_p50_s": 0.069,
+     "latency_p95_s": 0.096
+    }
+   },
+   "invented_on_non_speech": [],
+   "non_speech_clips": 7,
+   "rss_mb": 955,
+   "vram_added_mb": -1
+  }
+ }
+}

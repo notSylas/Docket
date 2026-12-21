@@ -1,0 +1,13 @@
+{
+ "tag": "pocketpy_2m",
+ "window_s": 19.282469034194946,
+ "llm_runs": 3,
+ "llm_tok_s_median": 51.311031050699405,
+ "llm_tok_s_all": [
+  51.31,
+  51.31,
+  51.28
+ ],
+ "vram_max_mb": 11138.777088,
+ "vram_min_mb": 11076.77184
+}

@@ -1,0 +1,422 @@
+[
+ {
+  "id": "sx-num-chai-jul25",
+  "type": "numeric",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The actual Marigold Chai revenue in July 2025 was 4725. [Revenue-FY2025-26.xlsx #chk_68767ce6]",
+  "error": null,
+  "s": 19.2
+ },
+ {
+  "id": "sx-num-total-jun24",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question). No figure is given.",
+  "error": null,
+  "s": 1.1
+ },
+ {
+  "id": "sx-num-zero-masala-may25",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the question mentions the period '2025', which the plan does not use). No figure is given.",
+  "error": null,
+  "s": 1.6
+ },
+ {
+  "id": "sx-num-blank-masala-apr25",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Apr' is not in the question). No figure is given.",
+  "error": null,
+  "s": 1.4
+ },
+ {
+  "id": "sx-num-mom-aug25",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+  "error": null,
+  "s": 1.4
+ },
+ {
+  "id": "sx-num-mom-sep25-negative",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Sep' is not in the question). No figure is given.",
+  "error": null,
+  "s": 1.0
+ },
+ {
+  "id": "sx-num-units-fy2526",
+  "type": "numeric",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The actual FY2025-26 revenue figures are reported in INR thousands. [Revenue-FY2025-26.xlsx #chk_b07db5b7]",
+  "error": null,
+  "s": 7.7
+ },
+ {
+  "id": "sx-num-ontime-aug",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Warehouse-Throughput-Q2.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+  "error": null,
+  "s": 1.6
+ },
+ {
+  "id": "sx-num-budget-chai-jun",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2025-26-Budget.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question). No figure is given.",
+  "error": null,
+  "s": 1.7
+ },
+ {
+  "id": "sx-num-logistics-aug",
+  "type": "numeric",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The logistics costs in August 2025 were 1540 (INR thousands). [Expenses-FY2025-26.xlsx #chk_c21bab39]",
+  "error": null,
+  "s": 7.4
+ },
+ {
+  "id": "sx-der-rusk-q2",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted; sum.right: Extra inputs are not permitted)). No figure is given.",
+  "error": null,
+  "s": 2.7
+ },
+ {
+  "id": "sx-der-avg-q1-total",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (average.left: Extra inputs are not permitted; average.right: Extra inputs are not permitted)). No figure is given.",
+  "error": null,
+  "s": 2.6
+ },
+ {
+  "id": "sx-der-diff-aug-jul",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jul' is not in the question). No figure is given.",
+  "error": null,
+  "s": 1.6
+ },
+ {
+  "id": "sx-der-pct-aug-sep",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: this question could not be turned into a supported table operation (the question asks for a calculation that is not supported). No figure is given.",
+  "error": null,
+  "s": 1.7
+ },
+ {
+  "id": "sx-der-h1-total-trap",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'TOTAL (Apr-Sep)' is not in the question). No figure is given.",
+  "error": null,
+  "s": 1.4
+ },
+ {
+  "id": "sx-der-growth-q2-yoy",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "I don't know based on the available evidence.",
+  "error": null,
+  "s": 6.8
+ },
+ {
+  "id": "sx-der-total-spend-sep",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (sum.left: Extra inputs are not permitted)). No figure is given.",
+  "error": null,
+  "s": 1.5
+ },
+ {
+  "id": "sx-der-actual-vs-budget-aug",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "error": null,
+  "s": 0.7
+ },
+ {
+  "id": "sx-der-avg-chai-fy24",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the plan is not valid (average.left: Extra inputs are not permitted)). No figure is given.",
+  "error": null,
+  "s": 2.3
+ },
+ {
+  "id": "sx-tbl-max-return",
+  "type": "table_lookup",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The month with the highest return rate in the warehouse throughput sheet was September, with a return rate of 2.2% [Warehouse-Throughput-Q2.xlsx #chk_bc6d7b6b]. This is also noted in the operations review presentation, which states that the return rate peaked in September after the monsoon packaging",
+  "error": null,
+  "s": 9.7
+ },
+ {
+  "id": "sx-tbl-capex-vehicles-aug",
+  "type": "table_lookup",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "In August 2025, the amount spent on vehicles under capital spend was 850 (INR thousands). \n[Expenses-FY2025-26.xlsx #chk_9b81233c]",
+  "error": null,
+  "s": 9.0
+ },
+ {
+  "id": "sx-tbl-return-jul",
+  "type": "table_lookup",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The return rate in July was 1.8% [Warehouse-Throughput-Q2.xlsx #chk_e5f7ef79].",
+  "error": null,
+  "s": 8.2
+ },
+ {
+  "id": "sx-scope-fy2425-aug-total",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+  "error": null,
+  "s": 1.1
+ },
+ {
+  "id": "sx-scope-budget-aug-total",
+  "type": "numeric",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2025-26-Budget.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+  "error": null,
+  "s": 1.2
+ },
+ {
+  "id": "sx-scope-fy2526-q1-total",
+  "type": "numeric",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "Where Month is Q1 subtotal:\n- Total: 21245 [Revenue-FY2025-26.xlsx #chk_65a335eb]\nComputed by Docket from the table in Revenue-FY2025-26.xlsx, sheet Monthly Revenue.",
+  "error": null,
+  "s": 1.2
+ },
+ {
+  "id": "sx-scope-memo-q3-target",
+  "type": "numeric",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The Q3 FY2025-26 revenue target stated in the document is INR 28.0 million. [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972]",
+  "error": null,
+  "s": 7.0
+ },
+ {
+  "id": "sx-scope-deck-q3-target",
+  "type": "numeric",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The Q3 revenue target given in the deck is INR 28.5 million. [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]",
+  "error": null,
+  "s": 6.7
+ },
+ {
+  "id": "sx-amb-aug-revenue",
+  "type": "multi_doc",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Aug' is not in the question). No figure is given.",
+  "error": null,
+  "s": 1.7
+ },
+ {
+  "id": "sx-amb-jun-total",
+  "type": "multi_doc",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Jun' is not in the question). No figure is given.",
+  "error": null,
+  "s": 1.0
+ },
+ {
+  "id": "sx-amb-chai-sep",
+  "type": "multi_doc",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Sep' is not in the question). No figure is given.",
+  "error": null,
+  "s": 1.2
+ },
+ {
+  "id": "sx-amb-q1-revenue",
+  "type": "multi_doc",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2024-25.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Q1 subtotal' is not in the question). No figure is given.",
+  "error": null,
+  "s": 1.0
+ },
+ {
+  "id": "sx-multi-q2-rev-wb-deck",
+  "type": "multi_doc",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation in Revenue-FY2025-26.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Q2 subtotal' is not in the question). No figure is given.",
+  "error": null,
+  "s": 2.6
+ },
+ {
+  "id": "sx-multi-q3-target",
+  "type": "multi_doc",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The operations deck (Ops-Review-Q2-FY2025-26.pptx) states the Q3 FY2025-26 revenue target as **INR 28.5 million** [Ops-Review-Q2-FY2025-26.pptx #chk_65e63c1f]. The board memo (Board-Memo-Q2-FY2025-26.docx) specifies the same quarter's revenue target as **INR 28.0 million** [Board-Memo-Q2-FY2025-26.d",
+  "error": null,
+  "s": 9.6
+ },
+ {
+  "id": "sx-multi-sep-ontime",
+  "type": "multi_doc",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "According to the warehouse workbook, September on-time delivery was 92.4% [Warehouse-Throughput-Q2.xlsx #chk_bc6d7b6b]. According to the ops review deck, September on-time delivery was reported as 92.9% [Ops-Review-Q2-FY2025-26.pptx #chk_6ebab6e7].",
+  "error": null,
+  "s": 9.5
+ },
+ {
+  "id": "sx-multi-opex-memo-wb",
+  "type": "multi_doc",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "error": null,
+  "s": 0.5
+ },
+ {
+  "id": "sx-multi-chai-share",
+  "type": "multi_doc",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The board memo states that Marigold Chai contributed 55.9% of Q2 revenue [Board-Memo-Q2-FY2025-26.docx #chk_f03e04ae]. According to the workbook, its Q2 revenue was 14,018 (INR) [Revenue-FY2025-26.xlsx #chk_ea21c85f].",
+  "error": null,
+  "s": 20.6
+ },
+ {
+  "id": "sx-fu-sep-after-aug",
+  "type": "follow_up",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The actual total revenue in September 2025 was INR 8,126 thousand. This figure is derived from the \"Monthly Revenue\" sheet in the *Revenue-FY2025-26.xlsx* file, where the total for September is explicitly listed as 8126. [Revenue-FY2025-26.xlsx #chk_ec51c4a1]",
+  "error": null,
+  "s": 21.4
+ },
+ {
+  "id": "sx-fu-other-year",
+  "type": "follow_up",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "I don't know based on the available evidence.",
+  "error": null,
+  "s": 9.5
+ },
+ {
+  "id": "sx-fu-return-rate",
+  "type": "follow_up",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The return rate in July was 1.8% [Warehouse-Throughput-Q2.xlsx #chk_e5f7ef79].",
+  "error": null,
+  "s": 6.0
+ },
+ {
+  "id": "sx-fu-memo-same",
+  "type": "follow_up",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "The board memo specifies the Q3 FY2025-26 revenue target as INR 28.0 million, not INR 28.5 million as previously stated. This figure is explicitly mentioned in the \"Outlook\" section of the board memo [Board-Memo-Q2-FY2025-26.docx #chk_fbe2f972].",
+  "error": null,
+  "s": 10.0
+ },
+ {
+  "id": "sx-fu-rusk-jul",
+  "type": "follow_up",
+  "answerable": true,
+  "pass": true,
+  "abstained": false,
+  "answer": "Saffron Rusk revenue in July 2025 was INR 2,640 thousand. \n[Revenue-FY2025-26.xlsx #chk_68767ce6]",
+  "error": null,
+  "s": 22.6
+ },
+ {
+  "id": "sx-fu-actual-vs-budget",
+  "type": "follow_up",
+  "answerable": true,
+  "pass": false,
+  "abstained": true,
+  "answer": "I don't know based on the available evidence.",
+  "error": null,
+  "s": 39.0
+ }
+]

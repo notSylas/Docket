@@ -1,0 +1,11 @@
+
+********
+Warning: flash-attn is not installed. Will only run the manual PyTorch version. Please install flash-attn for faster inference.
+********
+ 
+{"event": "loaded", "engine": "qwen", "variant": "0.6B", "voice": "Ryan", "load_s": 3.618, "rss_mb": 4305.3}
+{"event": "utt", "id": "conv1", "cat": "conversation", "rep": 0, "warm": false, "first_audio_s": 7.6458, "wall_s": 18.7784, "audio_s": 6.56, "rtf": 2.8626, "cpu_s": 148.02, "n_chunks": 2, "rss_mb": 4939.3, "chars": 77}
+{"event": "utt", "id": "unc1", "cat": "uncertainty", "rep": 0, "warm": false, "first_audio_s": 25.0643, "wall_s": 25.0643, "audio_s": 8.8, "rtf": 2.8482, "cpu_s": 199.78, "n_chunks": 1, "rss_mb": 4946.1, "chars": 93}
+{"event": "utt", "id": "conv1", "cat": "conversation", "rep": 1, "warm": true, "first_audio_s": 6.4104, "wall_s": 19.2008, "audio_s": 6.72, "rtf": 2.8573, "cpu_s": 152.4, "n_chunks": 2, "rss_mb": 4922.2, "chars": 77}
+{"event": "utt", "id": "unc1", "cat": "uncertainty", "rep": 1, "warm": true, "first_audio_s": 21.0123, "wall_s": 21.0123, "audio_s": 7.2, "rtf": 2.9184, "cpu_s": 164.35, "n_chunks": 1, "rss_mb": 4968.7, "chars": 93}
+{"event": "summary", "peak_rss_mb": 5667.2, "sr": 24000}

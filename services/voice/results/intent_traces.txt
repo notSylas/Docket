@@ -1,0 +1,50 @@
+
+## founder session, as the recognizer wrote it (development case)
+you:   So, what is the current temperature in Talangana?
+       -> weather [model, 4.1s] new loc='Talangana' day='' period='' network=allow
+kivon: Hyderabad, Telangana: 22 degrees Celsius, clear, humidity 66 percent. Forecast for 23:30 [1]. Note: Telangana is a whole state, so this is its largest city.
+you:   What do you mean it is the city in Hyderabad?
+       -> weather [model, 1.4s] correction loc='Hyderabad' day='' period='' network=allow
+kivon: Hyderabad, Telangana: 22 degrees Celsius, clear, humidity 66 percent. Forecast for 23:30 [1].
+you:   So why couldn't you tell me the temperature in Telangana or to be precise tell me the current temperature in Miapur Hyderabad Telangana
+       -> weather [model, 1.8s] correction loc='Miapur Hyderabad Telangana' day='' period='' network=allow
+kivon: Miapur, Telangana: 22 degrees Celsius, clear, humidity 63 percent. Forecast for 23:30 [1]. Note: matched to Miānpur on the map.
+you:   So, what is the prediction whether it is going to rain tomorrow or not?
+       -> weather [model, 1.8s] followup loc='Miapur Hyderabad Telangana' day='tomorrow' period='' network=allow
+kivon: Tomorrow in Miapur, Telangana: No rain is forecast. 20 to 31 degrees Celsius, mostly partly cloudy [1]. Note: matched to Miānpur on the map.
+you:   Why do you say that?
+       -> chat [model, 1.7s] clarification loc='Miapur Hyderabad Telangana' day='tomorrow' period='' network=local
+kivon: The forecast data from the source indicates no rain is expected tomorrow in Miapur, Telangana. Temperatures will range between 20 and 31 degrees Celsius.
+
+## new phrasing, weather and corrections
+you:   I'm heading to Ooty on Saturday, will it be chilly
+       -> weather [model, 1.6s] new loc='Ooty' day='saturday' period='' network=allow
+kivon: On Saturday 19 December in Ooty, Tamil Nadu: No rain is forecast. 11 to 18 degrees Celsius, mostly partly cloudy [1].
+you:   sorry, I meant Coorg
+       -> weather [model, 1.4s] correction loc='Coorg' day='saturday' period='' network=allow
+kivon: On Saturday 19 December in Coorg, Karnataka: No rain is forecast. 14 to 24 degrees Celsius, mostly mostly clear [1]. Note: that is a district, so this is its centre.
+you:   and the next day?
+       -> weather [model, 1.4s] followup loc='Coorg' day='+4' period='' network=allow
+kivon: On Sunday 20 December in Coorg, Karnataka: No rain is forecast. 14 to 24 degrees Celsius, mostly cloudy [1]. Note: that is a district, so this is its centre.
+you:   thanks
+       -> chat [rule, 0.0s] new loc='' day='' period='' network=local
+kivon: You're welcome. Safe travels!
+
+## sums, then a private question
+you:   what's 18 percent of 45000
+       -> calc [rule, 0.0s] new loc='' day='' period='' network=local
+kivon: The result is 8,100.
+you:   double that
+       -> calc [model, 1.3s] followup loc='' day='' period='' network=local
+kivon: The result is 16,200.
+you:   what did we spend on packaging in August
+       -> documents [model, 1.5s] topic_change loc='' day='' period='August' network=local
+kivon: (relayed to the document engine unchanged)
+
+## model thinks it is public, the words do not say so
+you:   who runs the Linux kernel project
+       -> web [model, 1.4s] new loc='' day='' period='' network=ask
+kivon: Shall I search the web for: "who runs the Linux kernel project"? Say yes or no.
+you:   no
+       -> control [permission, 0.0s] 
+kivon: Okay. I have not searched for anything.

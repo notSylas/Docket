@@ -1,0 +1,54 @@
+{
+ "other_speech_and_assistant_audio": {
+  "clips": 223,
+  "hours": 0.41,
+  "parakeet_text_match_false": 0,
+  "sherpa_kws_false": 0
+ },
+ "parakeet_text_match": {
+  "tune": {
+   "missed_clean": "0/24",
+   "missed_20dB": "0/24",
+   "missed_10dB": "4/24",
+   "missed_5dB": "6/24",
+   "false_near_miss": "0/60"
+  },
+  "held_out_then_tuned": {
+   "missed_clean": "3/24",
+   "missed_20dB": "6/24",
+   "missed_10dB": "12/24",
+   "missed_5dB": "17/24",
+   "false_near_miss": "0/60"
+  },
+  "fresh": {
+   "missed_clean": "0/12",
+   "missed_20dB": "0/12",
+   "missed_10dB": "3/12",
+   "missed_5dB": "6/12",
+   "false_near_miss": "0/30"
+  }
+ },
+ "sherpa_kws": {
+  "tune": {
+   "missed_clean": "3/24",
+   "missed_20dB": "9/24",
+   "missed_10dB": "13/24",
+   "missed_5dB": "18/24",
+   "false_near_miss": "0/60"
+  },
+  "held_out_then_tuned": {
+   "missed_clean": "15/24",
+   "missed_20dB": "19/24",
+   "missed_10dB": "20/24",
+   "missed_5dB": "24/24",
+   "false_near_miss": "0/60"
+  },
+  "fresh": {
+   "missed_clean": "6/12",
+   "missed_20dB": "9/12",
+   "missed_10dB": "11/12",
+   "missed_5dB": "10/12",
+   "false_near_miss": "0/30"
+  }
+ }
+}

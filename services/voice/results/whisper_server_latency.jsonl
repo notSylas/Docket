@@ -1,0 +1,4 @@
+{"model": "ggml-base.en.bin", "load_s": 0.31, "n": 33, "final_p50_s": 0.198, "final_p95_s": 0.355, "rt_p50": 0.031, "peak_rss_mb": 413}
+{"model": "ggml-small.en.bin", "load_s": 0.31, "n": 33, "final_p50_s": 0.663, "final_p95_s": 1.066, "rt_p50": 0.103, "peak_rss_mb": 827}
+{"model": "ggml-large-v3-turbo.bin", "load_s": 0.61, "n": 33, "final_p50_s": 2.893, "final_p95_s": 3.237, "rt_p50": 0.454, "peak_rss_mb": 1989}
+[exited with code 0]

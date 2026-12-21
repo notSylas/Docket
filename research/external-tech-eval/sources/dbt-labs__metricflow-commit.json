@@ -1,0 +1,8 @@
+{
+  "repository": "dbt-labs/metricflow",
+  "reviewed_commit": "4dd212bdeac462b70c968410666d0f3ffc815ce8",
+  "git_tree": "612a56550c4b38b38d0c21ec3c0d9085744d485b",
+  "date": "2026-12-02T16:38:27Z",
+  "requested_source_ref": "4dd212bdeac462b70c968410666d0f3ffc815ce8",
+  "ref_verified": true
+}

@@ -1,0 +1,6 @@
+# Candidate C diagnostic screening — results (2026-12-17)
+Candidate d030b20c08e24747e84aeaee4c3ff288355fe7a8 (DOCKET-SEM-CAND-2026-12-17-C). Frozen design: PREREGISTRATION.md, FREEZE.json (+ Amendment 1). Real Rust daemon (rebuilt from committed source, sha256 identical to the pinned binary) + Python worker, scratch libraries, qwen3:14b bdbd181c33f2, qwen3-embedding:0.6b ac6da0dfba84.
+Population: 51 items (36 answerable incl. 2 chain set-ups, 15 controls). Generations: A 60, C 51, total 111/150 (ledger.jsonl; no retries, no uncounted calls; all via ollama.generate, model checked).
+A = production-default baseline config; C = candidate config (typed plan schema, combine, period binding + 3 semantic flags). Differences between arms are the whole bundle, not the three semantic flags alone.
+Grading: frozen automatic rules, then manual review of every response (arm labels hidden per item in blind-review.txt, but the automatic verdicts had been seen first, so review was not fully blind). Four manual overrides (manual-grades.json), all reasoned; two favour C, two penalise both arms/C.
+Numbers: results/comparison.json, graded-A.json, graded-C.json. Raw: raw-{A,C}.jsonl. Reviewer-only author caveat: the questions were written by the same reviewer who audited the code.

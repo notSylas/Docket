@@ -1,0 +1,121 @@
+{
+ "cold_load": {
+  "seconds": 4.22,
+  "ssd_read_gb": 15.54,
+  "vram_gb": 15.76
+ },
+ "mtp_off_long": {
+  "status": 200,
+  "seconds": 8.14,
+  "vram_gb": 16.01,
+  "prompt_n": 6194,
+  "prompt_ms": 2748.2,
+  "prompt_per_second": 2253.9,
+  "predicted_n": 385,
+  "predicted_ms": 5387.3,
+  "predicted_per_second": 71.3
+ },
+ "warm_load_s": 1.87,
+ "mtp_on_long": {
+  "status": 200,
+  "seconds": 7.88,
+  "vram_gb": 16.71,
+  "prompt_n": 6194,
+  "prompt_ms": 2757.5,
+  "prompt_per_second": 2246.3,
+  "predicted_n": 395,
+  "predicted_ms": 5116.4,
+  "predicted_per_second": 77.0,
+  "draft_n": 600,
+  "draft_n_accepted": 194
+ },
+ "mtp_on_resolver": {
+  "status": 200,
+  "seconds": 2.08,
+  "vram_gb": 16.71,
+  "prompt_n": 1157,
+  "prompt_ms": 593.2,
+  "prompt_per_second": 1950.3,
+  "predicted_n": 127,
+  "predicted_ms": 1481.8,
+  "predicted_per_second": 85.0,
+  "draft_n": 177,
+  "draft_n_accepted": 67
+ },
+ "ctx2048_resolver": {
+  "status": 200,
+  "seconds": 2.59,
+  "vram_gb": 15.86,
+  "prompt_n": 1170,
+  "prompt_ms": 1087.0,
+  "prompt_per_second": 1076.4,
+  "predicted_n": 111,
+  "predicted_ms": 1504.0,
+  "predicted_per_second": 73.1
+ },
+ "ctx4096_resolver": {
+  "status": 200,
+  "seconds": 2.54,
+  "vram_gb": 15.92,
+  "prompt_n": 1170,
+  "prompt_ms": 1039.5,
+  "prompt_per_second": 1125.5,
+  "predicted_n": 111,
+  "predicted_ms": 1492.6,
+  "predicted_per_second": 73.7
+ },
+ "cancel": {
+  "slot_idle_after_ms": 33
+ },
+ "shared_alone_long": {
+  "status": 200,
+  "seconds": 9.6,
+  "vram_gb": 13.87,
+  "prompt_n": 6194,
+  "prompt_ms": 3427.3,
+  "prompt_per_second": 1807.3,
+  "predicted_n": 397,
+  "predicted_ms": 6168.2,
+  "predicted_per_second": 64.2
+ },
+ "shared_with_speech_resolver": {
+  "status": 200,
+  "seconds": 2.88,
+  "vram_gb": 16.53,
+  "prompt_n": 1157,
+  "prompt_ms": 742.9,
+  "prompt_per_second": 1557.4,
+  "predicted_n": 138,
+  "predicted_ms": 2128.0,
+  "predicted_per_second": 64.4
+ },
+ "coexist": {
+  "embedding_loaded": [
+   [
+    "qwen3-embedding:0.6b",
+    2.37,
+    2.37
+   ]
+  ],
+  "vram_peak_gb": 16.56,
+  "speech_case": {
+   "case": "preview_stop",
+   "echo_gain": 0.3,
+   "expect": "speech",
+   "speech_began_ms": 2999,
+   "turns_sent": [
+    "send it."
+   ],
+   "cancel_sent": 0,
+   "false_interrupts": 0,
+   "stopped_after_word_end_ms": 156,
+   "silence_after_detection_ms": 3.774937,
+   "by": "Stop",
+   "old_speech_resumed": false,
+   "detected": true,
+   "heard_over": [
+    "Stop."
+   ]
+  }
+ }
+}

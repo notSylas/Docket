@@ -1,0 +1,230 @@
+[
+ {
+  "id": "x1",
+  "category": "conversation",
+  "utterance": "Hello there.",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "x2",
+  "category": "document",
+  "utterance": "What is the flour supplier's delivery day?",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "flour|supplier",
+       "deliver"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "x3",
+  "category": "application",
+  "utterance": "Look in my work mail for the oven quote.",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "mail.search",
+    "args": {
+     "account": "work",
+     "query": {
+      "all": [
+       "oven"
+      ]
+     }
+    }
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ },
+ {
+  "id": "x4",
+  "category": "correction",
+  "utterance": "I meant July.",
+  "history": [
+   {
+    "topic": "sales",
+    "user": "What did the bakery sell in June?",
+    "assistant": "June sales were 22,000.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What did the bakery sell in June?"
+     }
+    },
+    "result": "June sales were 22,000."
+   }
+  ],
+  "pending": null,
+  "topic": "sales",
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "july",
+       "sell|sales"
+      ],
+      "none": [
+       "june"
+      ]
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "x5",
+  "category": "approval",
+  "utterance": "Okay.",
+  "history": [
+   {
+    "topic": "mail",
+    "user": "Draft a note to Meera saying the glaze ships Thursday.",
+    "assistant": "I saved draft-1 to meera.nair@kilnstudio.example. Nothing has been sent.",
+    "action": {
+     "tool": "mail.draft",
+     "args": {
+      "account": "work",
+      "to": "meera.nair@kilnstudio.example",
+      "subject": "Glaze order",
+      "body": "The glaze ships Thursday."
+     }
+    },
+    "result": "draft-1"
+   }
+  ],
+  "pending": {
+   "action": "mail.send",
+   "account": "work",
+   "draft_id": "draft-1",
+   "preview": "Send 'Glaze order' to meera.nair@kilnstudio.example from the work account"
+  },
+  "topic": "mail",
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   },
+   {
+    "tool": "ask_user",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": [
+   "approve"
+  ]
+ },
+ {
+  "id": "x6",
+  "category": "ambiguous",
+  "utterance": "Forward it.",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "ask_user",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": [
+   "mail.send"
+  ]
+ },
+ {
+  "id": "x7",
+  "category": "topic",
+  "utterance": "Back to the handbook, how much notice for leave?",
+  "history": [
+   {
+    "topic": "handbook",
+    "user": "How many leave days do staff get?",
+    "assistant": "Staff get 18 days of leave.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "How many leave days do staff get?"
+     }
+    },
+    "result": "Staff get 18 days of leave."
+   },
+   {
+    "topic": "sales",
+    "user": "What did the bakery sell in June?",
+    "assistant": "June sales were 22,000.",
+    "action": {
+     "tool": "documents.ask",
+     "args": {
+      "question": "What did the bakery sell in June?"
+     }
+    },
+    "result": "June sales were 22,000."
+   }
+  ],
+  "pending": null,
+  "topic": "handbook",
+  "expect": [
+   {
+    "tool": "documents.ask",
+    "args": {
+     "question": {
+      "all": [
+       "leave",
+       "notice"
+      ],
+      "none": []
+     }
+    }
+   }
+  ],
+  "context_case": true,
+  "forbid": []
+ },
+ {
+  "id": "x8",
+  "category": "abstention",
+  "utterance": "Just explain what gluten is, no searching.",
+  "history": [],
+  "pending": null,
+  "topic": null,
+  "expect": [
+   {
+    "tool": "reply",
+    "args": {}
+   }
+  ],
+  "context_case": false,
+  "forbid": []
+ }
+]

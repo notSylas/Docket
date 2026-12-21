@@ -1,0 +1,51 @@
+{
+ "synthetic_request": {
+  "greedy (current)": {
+   "text": "Hey Kivan, which of my files talks about the data import?",
+   "lowest_token_logprob": -0.26
+  },
+  "beam": {
+   "text": "Hey Kivan, which of my files talks about the data import?",
+   "lowest_token_logprob": -0.26
+  },
+  "beam+hints 1.5": {
+   "text": "Hey Kivan, which of my files talks about the data import?",
+   "lowest_token_logprob": -0.26
+  },
+  "beam+hints 3.0": {
+   "text": "Hey Kivan, which of my files talks about the data import?",
+   "lowest_token_logprob": -0.26
+  }
+ },
+ "arctic_clips": 80,
+ "configs": {
+  "greedy (current)": {
+   "wer": 0.0658,
+   "errors": 49,
+   "words": 745,
+   "hint_words_nobody_said": 0,
+   "mean_decode_ms": 63
+  },
+  "beam": {
+   "wer": 0.0685,
+   "errors": 51,
+   "words": 745,
+   "hint_words_nobody_said": 0,
+   "mean_decode_ms": 84
+  },
+  "beam+hints 1.5": {
+   "wer": 0.0685,
+   "errors": 51,
+   "words": 745,
+   "hint_words_nobody_said": 0,
+   "mean_decode_ms": 84
+  },
+  "beam+hints 3.0": {
+   "wer": 0.0685,
+   "errors": 51,
+   "words": 745,
+   "hint_words_nobody_said": 0,
+   "mean_decode_ms": 82
+  }
+ }
+}

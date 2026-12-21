@@ -1,0 +1,788 @@
+{
+  "audio": {
+    "device_output_latency_ms": 37.27,
+    "playback_device_xruns": 0,
+    "starvations": 0,
+    "starved_ms": 0.0,
+    "stream_errors": 0
+  },
+  "errors": 0,
+  "latency_ms_from_end_of_speech_and_cancel": {
+    "cancel_to_silence_ms": {
+      "max": 44.1,
+      "median": 42.6,
+      "n": 6,
+      "p95": 44.0
+    },
+    "cancel_to_workers_stopped_ms": {
+      "max": 9.7,
+      "median": 6.4,
+      "n": 6,
+      "p95": 9.4
+    },
+    "endpoint_ms": {
+      "max": 768.6,
+      "median": 736.4,
+      "n": 24,
+      "p95": 768.6
+    },
+    "first_audible": {
+      "max": 2572.3,
+      "median": 2200.4,
+      "n": 24,
+      "p95": 2549.0
+    },
+    "first_sentence": {
+      "max": 1825.6,
+      "median": 1699.3,
+      "n": 24,
+      "p95": 1808.6
+    },
+    "llm_first_token": {
+      "max": 1490.6,
+      "median": 1382.0,
+      "n": 24,
+      "p95": 1447.4
+    },
+    "llm_tok_per_s": {
+      "max": 54.3,
+      "median": 53.4,
+      "n": 24,
+      "p95": 54.2
+    },
+    "transcript": {
+      "max": 1441.0,
+      "median": 1338.8,
+      "n": 24,
+      "p95": 1414.9
+    },
+    "tts_first_chunk": {
+      "max": 1856.4,
+      "median": 1730.8,
+      "n": 24,
+      "p95": 1839.0
+    }
+  },
+  "minutes": 6.9,
+  "not_endpointed": 0,
+  "resources": {
+    "ollama": {
+      "mean_cpu_cores": 0.59,
+      "rss_mb_first": 1116.0,
+      "rss_mb_last": 1204.0,
+      "rss_mb_peak": 1204.0
+    },
+    "pocket-tts": {
+      "mean_cpu_cores": 0.31,
+      "rss_mb_first": 467.0,
+      "rss_mb_last": 773.0,
+      "rss_mb_peak": 776.0
+    },
+    "python3": {
+      "mean_cpu_cores": 0.0,
+      "rss_mb_first": 14.0,
+      "rss_mb_last": 14.0,
+      "rss_mb_peak": 14.0
+    },
+    "runtime": {
+      "mean_cpu_cores": 0.03,
+      "rss_mb_first": 43.0,
+      "rss_mb_last": 50.0,
+      "rss_mb_peak": 50.0
+    },
+    "vram_mb": {
+      "first": 11474.0,
+      "peak": 11474.0
+    },
+    "whisper-server": {
+      "mean_cpu_cores": 0.33,
+      "rss_mb_first": 591.0,
+      "rss_mb_last": 736.0,
+      "rss_mb_peak": 736.0
+    }
+  },
+  "stale_events_rejected": 0,
+  "stt": "whisper.cpp ggml-small.en.bin",
+  "tts": "pocket (marius)",
+  "turn_rows": [
+    {
+      "cancel": null,
+      "endpoint_ms": 768.246993,
+      "i": 1,
+      "turn": {
+        "first_audible": 2194.9,
+        "first_sentence": 1555.0,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 27,
+          "tok_per_s": 54.057625428707
+        },
+        "llm_first_token": 1402.2,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 768.4,
+        "transcript": 1359.9,
+        "tts_first_chunk": 1588.2,
+        "utterance_s": 2.944
+      },
+      "wav": "samples/questions/capital_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.347,
+      "i": 2,
+      "turn": {
+        "first_audible": 2200.7,
+        "first_sentence": 1726.3,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 42,
+          "tok_per_s": 53.41649348700326
+        },
+        "llm_first_token": 1345.5,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 736.5,
+        "transcript": 1302.3,
+        "tts_first_chunk": 1762.5,
+        "utterance_s": 3.2
+      },
+      "wav": "samples/questions/gst_george.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.579927,
+      "i": 3,
+      "turn": {
+        "first_audible": 2572.3,
+        "first_sentence": 1784.7,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 45,
+          "tok_per_s": 53.31665114559711
+        },
+        "llm_first_token": 1385.3,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 768.7,
+        "transcript": 1353.1,
+        "tts_first_chunk": 1816.3,
+        "utterance_s": 3.68
+      },
+      "wav": "samples/questions/interest_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.329506,
+      "i": 4,
+      "turn": {
+        "first_audible": 2022.8,
+        "first_sentence": 1707.9,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 42,
+          "tok_per_s": 53.30558058661522
+        },
+        "llm_first_token": 1441.9,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 736.4,
+        "transcript": 1409.2,
+        "tts_first_chunk": 1733.7,
+        "utterance_s": 5.568
+      },
+      "wav": "samples/questions/long_george.wav"
+    },
+    {
+      "cancel": {
+        "silence_ms": 43.796955999999994,
+        "stopped_ms": 9.658266000000001
+      },
+      "endpoint_ms": 672.349013,
+      "i": 5,
+      "turn": {
+        "first_audible": 2247.1,
+        "first_sentence": 1679.4,
+        "interrupted": true,
+        "llm": {
+          "eval_count": 43,
+          "tok_per_s": 53.292946368705394
+        },
+        "llm_first_token": 1298.2,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 672.5,
+        "transcript": 1262.6,
+        "tts_first_chunk": 1712.5,
+        "utterance_s": 3.296
+      },
+      "wav": "samples/questions/negation_george.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.351134,
+      "i": 6,
+      "turn": {
+        "first_audible": 2178.1,
+        "first_sentence": 1470.6,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 30,
+          "tok_per_s": 53.911455824953094
+        },
+        "llm_first_token": 1299.0,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 672.5,
+        "transcript": 1254.8,
+        "tts_first_chunk": 1496.8,
+        "utterance_s": 2.688
+      },
+      "wav": "samples/questions/plan_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.3509760000001,
+      "i": 7,
+      "turn": {
+        "first_audible": 2275.9,
+        "first_sentence": 1544.9,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 27,
+          "tok_per_s": 54.09737527549589
+        },
+        "llm_first_token": 1390.8,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 768.5,
+        "transcript": 1351.9,
+        "tts_first_chunk": 1571.2,
+        "utterance_s": 2.944
+      },
+      "wav": "samples/questions/capital_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.316831,
+      "i": 8,
+      "turn": {
+        "first_audible": 2104.0,
+        "first_sentence": 1766.8,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 55,
+          "tok_per_s": 52.66468966613459
+        },
+        "llm_first_token": 1382.5,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 736.4,
+        "transcript": 1339.1,
+        "tts_first_chunk": 1797.4,
+        "utterance_s": 3.2
+      },
+      "wav": "samples/questions/gst_george.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.154358,
+      "i": 9,
+      "turn": {
+        "first_audible": 2496.0,
+        "first_sentence": 1825.6,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 61,
+          "tok_per_s": 52.21771190546711
+        },
+        "llm_first_token": 1422.6,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 768.2,
+        "transcript": 1386.1,
+        "tts_first_chunk": 1856.4,
+        "utterance_s": 3.68
+      },
+      "wav": "samples/questions/interest_jane.wav"
+    },
+    {
+      "cancel": {
+        "silence_ms": 42.671701,
+        "stopped_ms": 5.335447
+      },
+      "endpoint_ms": 736.229013,
+      "i": 10,
+      "turn": {
+        "first_audible": 2288.3,
+        "first_sentence": 1728.1,
+        "interrupted": true,
+        "llm": {
+          "eval_count": 36,
+          "tok_per_s": 53.13308065601644
+        },
+        "llm_first_token": 1459.6,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 736.3,
+        "transcript": 1423.8,
+        "tts_first_chunk": 1766.6,
+        "utterance_s": 5.568
+      },
+      "wav": "samples/questions/long_george.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.261857,
+      "i": 11,
+      "turn": {
+        "first_audible": 2007.0,
+        "first_sentence": 1653.5,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 34,
+          "tok_per_s": 53.07308788591159
+        },
+        "llm_first_token": 1329.3,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 672.3,
+        "transcript": 1299.0,
+        "tts_first_chunk": 1682.9,
+        "utterance_s": 3.296
+      },
+      "wav": "samples/questions/negation_george.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.3011220000001,
+      "i": 12,
+      "turn": {
+        "first_audible": 2218.3,
+        "first_sentence": 1500.3,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 29,
+          "tok_per_s": 53.43750575835192
+        },
+        "llm_first_token": 1327.7,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 672.4,
+        "transcript": 1284.7,
+        "tts_first_chunk": 1526.7,
+        "utterance_s": 2.688
+      },
+      "wav": "samples/questions/plan_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.344754,
+      "i": 13,
+      "turn": {
+        "first_audible": 2213.4,
+        "first_sentence": 1534.5,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 25,
+          "tok_per_s": 54.269253645808455
+        },
+        "llm_first_token": 1381.5,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 768.5,
+        "transcript": 1338.5,
+        "tts_first_chunk": 1561.1,
+        "utterance_s": 2.944
+      },
+      "wav": "samples/questions/capital_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.370086,
+      "i": 14,
+      "turn": {
+        "first_audible": 2128.8,
+        "first_sentence": 1744.2,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 42,
+          "tok_per_s": 53.34539108522307
+        },
+        "llm_first_token": 1362.7,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 736.5,
+        "transcript": 1319.4,
+        "tts_first_chunk": 1775.5,
+        "utterance_s": 3.2
+      },
+      "wav": "samples/questions/gst_george.wav"
+    },
+    {
+      "cancel": {
+        "silence_ms": 42.442592000000005,
+        "stopped_ms": 8.578802999999999
+      },
+      "endpoint_ms": 768.354769,
+      "i": 15,
+      "turn": {
+        "first_audible": 2359.2,
+        "first_sentence": 1786.9,
+        "interrupted": true,
+        "llm": {
+          "eval_count": 50,
+          "tok_per_s": 53.20303555239648
+        },
+        "llm_first_token": 1387.5,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 768.5,
+        "transcript": 1354.6,
+        "tts_first_chunk": 1821.8,
+        "utterance_s": 3.68
+      },
+      "wav": "samples/questions/interest_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.360055,
+      "i": 16,
+      "turn": {
+        "first_audible": 2245.1,
+        "first_sentence": 1709.7,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 35,
+          "tok_per_s": 53.81080428702991
+        },
+        "llm_first_token": 1446.0,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 736.5,
+        "transcript": 1415.0,
+        "tts_first_chunk": 1737.1,
+        "utterance_s": 5.568
+      },
+      "wav": "samples/questions/long_george.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.351979,
+      "i": 17,
+      "turn": {
+        "first_audible": 2271.6,
+        "first_sentence": 1714.5,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 47,
+          "tok_per_s": 53.284659119896155
+        },
+        "llm_first_token": 1314.5,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 672.5,
+        "transcript": 1268.0,
+        "tts_first_chunk": 1750.8,
+        "utterance_s": 3.296
+      },
+      "wav": "samples/questions/negation_george.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.437084,
+      "i": 18,
+      "turn": {
+        "first_audible": 2006.8,
+        "first_sentence": 1478.6,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 31,
+          "tok_per_s": 53.456109947147425
+        },
+        "llm_first_token": 1305.5,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 672.6,
+        "transcript": 1259.3,
+        "tts_first_chunk": 1502.5,
+        "utterance_s": 2.688
+      },
+      "wav": "samples/questions/plan_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.356312,
+      "i": 19,
+      "turn": {
+        "first_audible": 2453.8,
+        "first_sentence": 1543.1,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 25,
+          "tok_per_s": 54.23087602387894
+        },
+        "llm_first_token": 1389.7,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 768.5,
+        "transcript": 1351.2,
+        "tts_first_chunk": 1574.5,
+        "utterance_s": 2.944
+      },
+      "wav": "samples/questions/capital_jane.wav"
+    },
+    {
+      "cancel": {
+        "silence_ms": 44.104119,
+        "stopped_ms": 7.545888
+      },
+      "endpoint_ms": 736.3596679999999,
+      "i": 20,
+      "turn": {
+        "first_audible": 2346.3,
+        "first_sentence": 1746.7,
+        "interrupted": true,
+        "llm": {
+          "eval_count": 41,
+          "tok_per_s": 53.43613925197225
+        },
+        "llm_first_token": 1364.8,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 736.5,
+        "transcript": 1324.0,
+        "tts_first_chunk": 1781.7,
+        "utterance_s": 3.2
+      },
+      "wav": "samples/questions/gst_george.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.636607,
+      "i": 21,
+      "turn": {
+        "first_audible": 2415.5,
+        "first_sentence": 1792.8,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 65,
+          "tok_per_s": 53.257647388490774
+        },
+        "llm_first_token": 1395.0,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 768.8,
+        "transcript": 1367.2,
+        "tts_first_chunk": 1822.5,
+        "utterance_s": 3.68
+      },
+      "wav": "samples/questions/interest_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.597222,
+      "i": 22,
+      "turn": {
+        "first_audible": 2386.3,
+        "first_sentence": 1727.5,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 37,
+          "tok_per_s": 52.8872886116515
+        },
+        "llm_first_token": 1490.6,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 736.7,
+        "transcript": 1441.0,
+        "tts_first_chunk": 1755.9,
+        "utterance_s": 5.568
+      },
+      "wav": "samples/questions/long_george.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.5907800000001,
+      "i": 23,
+      "turn": {
+        "first_audible": 2004.6,
+        "first_sentence": 1661.5,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 37,
+          "tok_per_s": 53.653981125399504
+        },
+        "llm_first_token": 1299.1,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 672.7,
+        "transcript": 1270.1,
+        "tts_first_chunk": 1696.7,
+        "utterance_s": 3.296
+      },
+      "wav": "samples/questions/negation_george.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.3357669999999,
+      "i": 24,
+      "turn": {
+        "first_audible": 2018.2,
+        "first_sentence": 1457.3,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 31,
+          "tok_per_s": 53.76828989086771
+        },
+        "llm_first_token": 1285.3,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 672.5,
+        "transcript": 1243.6,
+        "tts_first_chunk": 1486.7,
+        "utterance_s": 2.688
+      },
+      "wav": "samples/questions/plan_jane.wav"
+    },
+    {
+      "cancel": {
+        "silence_ms": 40.525763,
+        "stopped_ms": 4.3588439999999995
+      },
+      "endpoint_ms": 768.339381,
+      "i": 25,
+      "turn": {
+        "first_audible": 2205.6,
+        "first_sentence": 1544.4,
+        "interrupted": true,
+        "llm": {
+          "eval_count": 27,
+          "tok_per_s": 53.947886341793826
+        },
+        "llm_first_token": 1390.4,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 768.5,
+        "transcript": 1348.1,
+        "tts_first_chunk": 1575.1,
+        "utterance_s": 2.944
+      },
+      "wav": "samples/questions/capital_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.360091,
+      "i": 26,
+      "turn": {
+        "first_audible": 2200.0,
+        "first_sentence": 1690.6,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 46,
+          "tok_per_s": 53.18226487080178
+        },
+        "llm_first_token": 1367.1,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 736.5,
+        "transcript": 1326.8,
+        "tts_first_chunk": 1727.9,
+        "utterance_s": 3.2
+      },
+      "wav": "samples/questions/gst_george.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 768.620932,
+      "i": 27,
+      "turn": {
+        "first_audible": 2558.4,
+        "first_sentence": 1811.4,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 61,
+          "tok_per_s": 52.497594577428785
+        },
+        "llm_first_token": 1403.4,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 768.8,
+        "transcript": 1360.2,
+        "tts_first_chunk": 1841.9,
+        "utterance_s": 3.68
+      },
+      "wav": "samples/questions/interest_jane.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 736.382591,
+      "i": 28,
+      "turn": {
+        "first_audible": 2199.6,
+        "first_sentence": 1714.7,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 37,
+          "tok_per_s": 53.45275931811615
+        },
+        "llm_first_token": 1447.6,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 736.5,
+        "transcript": 1414.5,
+        "tts_first_chunk": 1749.4,
+        "utterance_s": 5.568
+      },
+      "wav": "samples/questions/long_george.wav"
+    },
+    {
+      "cancel": null,
+      "endpoint_ms": 672.5933560000001,
+      "i": 29,
+      "turn": {
+        "first_audible": 2010.8,
+        "first_sentence": 1671.2,
+        "interrupted": false,
+        "llm": {
+          "eval_count": 37,
+          "tok_per_s": 53.480109735403545
+        },
+        "llm_first_token": 1309.3,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 672.7,
+        "transcript": 1277.0,
+        "tts_first_chunk": 1704.1,
+        "utterance_s": 3.296
+      },
+      "wav": "samples/questions/negation_george.wav"
+    },
+    {
+      "cancel": {
+        "silence_ms": 41.20987,
+        "stopped_ms": 3.316743
+      },
+      "endpoint_ms": 672.242993,
+      "i": 30,
+      "turn": {
+        "first_audible": 1937.3,
+        "first_sentence": 1471.0,
+        "interrupted": true,
+        "llm": {
+          "eval_count": 30,
+          "tok_per_s": 53.639339807005655
+        },
+        "llm_first_token": 1299.2,
+        "sentences": 3,
+        "sentences_withheld": 0,
+        "submit": 672.4,
+        "transcript": 1250.5,
+        "tts_first_chunk": 1498.3,
+        "utterance_s": 2.688
+      },
+      "wav": "samples/questions/plan_jane.wav"
+    }
+  ],
+  "turns": 30
+}

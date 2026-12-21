@@ -1,0 +1,13 @@
+{
+ "tag": "ur_kokoro_model_quantized",
+ "window_s": 16.367839336395264,
+ "llm_runs": 3,
+ "llm_tok_s_median": 50.90909214325072,
+ "llm_tok_s_all": [
+  51.04,
+  50.91,
+  50.88
+ ],
+ "vram_max_mb": 11086.651392,
+ "vram_min_mb": 11053.244416
+}

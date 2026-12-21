@@ -1,0 +1,32 @@
+[
+ {
+  "text": "Hey Kivon, find the set drawings email.",
+  "start_ms": 500.0,
+  "end_ms": 2996.6875
+ },
+ {
+  "text": "What does the sender expect from me?",
+  "start_ms": 55000,
+  "end_ms": 56834.375
+ },
+ {
+  "text": "When is the deadline?",
+  "start_ms": 115000,
+  "end_ms": 116140.3125
+ },
+ {
+  "text": "Say that more simply.",
+  "start_ms": 150000,
+  "end_ms": 151200.375
+ },
+ {
+  "text": "Compare that email with the spring production plan.",
+  "start_ms": 205000,
+  "end_ms": 207804.6875
+ },
+ {
+  "text": "Stop.",
+  "start_ms": 216000,
+  "end_ms": 216598.375
+ }
+]

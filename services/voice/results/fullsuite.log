@@ -1,0 +1,433 @@
+..............................s.......EEEEEEEEEEEEEEE................... [  1%]
+........................................................................ [  3%]
+........................................................................ [  4%]
+........................................................................ [  6%]
+........................................................................ [  8%]
+........................................................................ [  9%]
+........................................................................ [ 11%]
+........................................................................ [ 13%]
+........................................................................ [ 14%]
+........................................................................ [ 16%]
+........................................................................ [ 18%]
+........................................................................ [ 19%]
+........................................................................ [ 21%]
+........................................................................ [ 23%]
+........................................................................ [ 24%]
+........................................................................ [ 26%]
+........................................................................ [ 28%]
+........................................................................ [ 29%]
+........................................................................ [ 31%]
+........................................................................ [ 33%]
+........................................................................ [ 34%]
+.........s.............................................................. [ 36%]
+........................................................................ [ 38%]
+........................................................................ [ 39%]
+........................................................................ [ 41%]
+........................................................................ [ 43%]
+.......................................FFFFFFFFF........................ [ 44%]
+........................................................................ [ 46%]
+........................................................................ [ 48%]
+........................................................................ [ 49%]
+........................................................................ [ 51%]
+........................................................................ [ 53%]
+........................................................................ [ 54%]
+........................................................................ [ 56%]
+........................................................................ [ 58%]
+........................................................................ [ 59%]
+........................................................................ [ 61%]
+........................................................................ [ 63%]
+........................................................................ [ 64%]
+........................................................................ [ 66%]
+........................................................................ [ 68%]
+........................................................................ [ 69%]
+........................................................................ [ 71%]
+........................................................................ [ 72%]
+........................................................................ [ 74%]
+........................................................................ [ 76%]
+........................................................................ [ 77%]
+........................................................................ [ 79%]
+........................................................................ [ 81%]
+........................................................................ [ 82%]
+........................................................................ [ 84%]
+........................................................................ [ 86%]
+........................................................................ [ 87%]
+........................................................................ [ 89%]
+........................................................................ [ 91%]
+........................................................................ [ 92%]
+........................................................................ [ 94%]
+........................................................................ [ 96%]
+........................................................................ [ 97%]
+........................................................................ [ 99%]
+.....................                                                    [100%]
+==================================== ERRORS ====================================
+__ ERROR at setup of test_a_cleanly_read_table_is_computed_exactly_and_cited ___
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+_ ERROR at setup of test_no_layout_yields_a_wrong_verified_figure[short-rows0] _
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+_ ERROR at setup of test_no_layout_yields_a_wrong_verified_figure[dense-rows1] _
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+_ ERROR at setup of test_no_layout_yields_a_wrong_verified_figure[repeated-rows2] _
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+_ ERROR at setup of test_no_layout_yields_a_wrong_verified_figure[carried-rows3] _
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+_ ERROR at setup of test_no_layout_yields_a_wrong_verified_figure[scanned-rows4] _
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+________ ERROR at setup of test_doubtful_tables_are_not_totalled[dense] ________
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+______ ERROR at setup of test_doubtful_tables_are_not_totalled[repeated] _______
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+_______ ERROR at setup of test_doubtful_tables_are_not_totalled[carried] _______
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+_______ ERROR at setup of test_doubtful_tables_are_not_totalled[scanned] _______
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+_ ERROR at setup of test_a_row_under_carried_headings_is_answered_as_inferred __
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+____________ ERROR at setup of test_a_scanned_row_is_never_verified ____________
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+_____ ERROR at setup of test_a_value_the_page_does_not_show_is_not_trusted _____
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+__________ ERROR at setup of test_a_row_the_parser_missed_is_noticed ___________
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+_______________ ERROR at setup of test_a_page_cap_blocks_totals ________________
+
+tmp_path_factory = TempPathFactory(_given_basetemp=None, _trace=<pluggy._tracing.TagTracerSub object at 0x7b9072855ee0>, _basetemp=PosixPath('/tmp/pytest-of-pc/pytest-12'), _retention_count=3, _retention_policy='all')
+
+    @pytest.fixture(scope="module")
+    def library(tmp_path_factory):
+        from alembic import command
+    
+>       from conftest import _alembic_config
+E       ImportError: cannot import name '_alembic_config' from 'conftest' (/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/tests/unit/ingestion/conftest.py)
+
+tests/integration/test_table_engine_pdf.py:121: ImportError
+=================================== FAILURES ===================================
+_____________________ test_a_clean_library_has_no_problems _____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-pc/pytest-12/test_a_clean_library_has_no_pr0')
+
+    def test_a_clean_library_has_no_problems(tmp_path):
+>       assert harness.corpus_integrity(_db(tmp_path), EXPECTED) == []
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'harness' has no attribute 'corpus_integrity'
+
+tests/unit/test_e7_corpus_integrity.py:34: AttributeError
+________ test_a_second_import_that_registers_the_folder_again_is_caught ________
+
+tmp_path = PosixPath('/tmp/pytest-of-pc/pytest-12/test_a_second_import_that_regi0')
+
+    def test_a_second_import_that_registers_the_folder_again_is_caught(tmp_path):
+        dup = (("v1", "/w/docs/a.pdf", "ha", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "READY", 2),
+               ("v3", "/w/docs/a.pdf", "ha", "READY", 3), ("v4", "/w/docs/b.csv", "hb", "READY", 2))
+>       problems = harness.corpus_integrity(_db(tmp_path, sources=2, versions=dup), EXPECTED)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'harness' has no attribute 'corpus_integrity'
+
+tests/unit/test_e7_corpus_integrity.py:40: AttributeError
+__ test_other_corpus_problems_are_named[versions0-b.csv: not in the library] ___
+
+tmp_path = PosixPath('/tmp/pytest-of-pc/pytest-12/test_other_corpus_problems_are0')
+versions = (('v1', '/w/docs/a.pdf', 'ha', 'READY', 3),)
+expected_text = 'b.csv: not in the library'
+
+    @pytest.mark.parametrize("versions, expected_text", [
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3),), "b.csv: not in the library"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "FAILED", 0)), "b.csv: version is FAILED"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 0), ("v2", "/w/docs/b.csv", "hb", "READY", 2)), "a.pdf: READY with no chunks"),
+        ((("v1", "/w/docs/a.pdf", "CHANGED", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "READY", 2)), "a.pdf: content hash differs from the spec"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "READY", 2), ("v3", "/w/docs/stray.txt", "hs", "READY", 1)), "stray.txt: not in the corpus spec"),
+    ])
+    def test_other_corpus_problems_are_named(tmp_path, versions, expected_text):
+>       assert expected_text in harness.corpus_integrity(_db(tmp_path, versions=versions), EXPECTED)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'harness' has no attribute 'corpus_integrity'
+
+tests/unit/test_e7_corpus_integrity.py:53: AttributeError
+___ test_other_corpus_problems_are_named[versions1-b.csv: version is FAILED] ___
+
+tmp_path = PosixPath('/tmp/pytest-of-pc/pytest-12/test_other_corpus_problems_are1')
+versions = (('v1', '/w/docs/a.pdf', 'ha', 'READY', 3), ('v2', '/w/docs/b.csv', 'hb', 'FAILED', 0))
+expected_text = 'b.csv: version is FAILED'
+
+    @pytest.mark.parametrize("versions, expected_text", [
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3),), "b.csv: not in the library"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "FAILED", 0)), "b.csv: version is FAILED"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 0), ("v2", "/w/docs/b.csv", "hb", "READY", 2)), "a.pdf: READY with no chunks"),
+        ((("v1", "/w/docs/a.pdf", "CHANGED", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "READY", 2)), "a.pdf: content hash differs from the spec"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "READY", 2), ("v3", "/w/docs/stray.txt", "hs", "READY", 1)), "stray.txt: not in the corpus spec"),
+    ])
+    def test_other_corpus_problems_are_named(tmp_path, versions, expected_text):
+>       assert expected_text in harness.corpus_integrity(_db(tmp_path, versions=versions), EXPECTED)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'harness' has no attribute 'corpus_integrity'
+
+tests/unit/test_e7_corpus_integrity.py:53: AttributeError
+_ test_other_corpus_problems_are_named[versions2-a.pdf: READY with no chunks] __
+
+tmp_path = PosixPath('/tmp/pytest-of-pc/pytest-12/test_other_corpus_problems_are2')
+versions = (('v1', '/w/docs/a.pdf', 'ha', 'READY', 0), ('v2', '/w/docs/b.csv', 'hb', 'READY', 2))
+expected_text = 'a.pdf: READY with no chunks'
+
+    @pytest.mark.parametrize("versions, expected_text", [
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3),), "b.csv: not in the library"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "FAILED", 0)), "b.csv: version is FAILED"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 0), ("v2", "/w/docs/b.csv", "hb", "READY", 2)), "a.pdf: READY with no chunks"),
+        ((("v1", "/w/docs/a.pdf", "CHANGED", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "READY", 2)), "a.pdf: content hash differs from the spec"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "READY", 2), ("v3", "/w/docs/stray.txt", "hs", "READY", 1)), "stray.txt: not in the corpus spec"),
+    ])
+    def test_other_corpus_problems_are_named(tmp_path, versions, expected_text):
+>       assert expected_text in harness.corpus_integrity(_db(tmp_path, versions=versions), EXPECTED)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'harness' has no attribute 'corpus_integrity'
+
+tests/unit/test_e7_corpus_integrity.py:53: AttributeError
+_ test_other_corpus_problems_are_named[versions3-a.pdf: content hash differs from the spec] _
+
+tmp_path = PosixPath('/tmp/pytest-of-pc/pytest-12/test_other_corpus_problems_are3')
+versions = (('v1', '/w/docs/a.pdf', 'CHANGED', 'READY', 3), ('v2', '/w/docs/b.csv', 'hb', 'READY', 2))
+expected_text = 'a.pdf: content hash differs from the spec'
+
+    @pytest.mark.parametrize("versions, expected_text", [
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3),), "b.csv: not in the library"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "FAILED", 0)), "b.csv: version is FAILED"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 0), ("v2", "/w/docs/b.csv", "hb", "READY", 2)), "a.pdf: READY with no chunks"),
+        ((("v1", "/w/docs/a.pdf", "CHANGED", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "READY", 2)), "a.pdf: content hash differs from the spec"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "READY", 2), ("v3", "/w/docs/stray.txt", "hs", "READY", 1)), "stray.txt: not in the corpus spec"),
+    ])
+    def test_other_corpus_problems_are_named(tmp_path, versions, expected_text):
+>       assert expected_text in harness.corpus_integrity(_db(tmp_path, versions=versions), EXPECTED)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'harness' has no attribute 'corpus_integrity'
+
+tests/unit/test_e7_corpus_integrity.py:53: AttributeError
+_ test_other_corpus_problems_are_named[versions4-stray.txt: not in the corpus spec] _
+
+tmp_path = PosixPath('/tmp/pytest-of-pc/pytest-12/test_other_corpus_problems_are4')
+versions = (('v1', '/w/docs/a.pdf', 'ha', 'READY', 3), ('v2', '/w/docs/b.csv', 'hb', 'READY', 2), ('v3', '/w/docs/stray.txt', 'hs', 'READY', 1))
+expected_text = 'stray.txt: not in the corpus spec'
+
+    @pytest.mark.parametrize("versions, expected_text", [
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3),), "b.csv: not in the library"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "FAILED", 0)), "b.csv: version is FAILED"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 0), ("v2", "/w/docs/b.csv", "hb", "READY", 2)), "a.pdf: READY with no chunks"),
+        ((("v1", "/w/docs/a.pdf", "CHANGED", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "READY", 2)), "a.pdf: content hash differs from the spec"),
+        ((("v1", "/w/docs/a.pdf", "ha", "READY", 3), ("v2", "/w/docs/b.csv", "hb", "READY", 2), ("v3", "/w/docs/stray.txt", "hs", "READY", 1)), "stray.txt: not in the corpus spec"),
+    ])
+    def test_other_corpus_problems_are_named(tmp_path, versions, expected_text):
+>       assert expected_text in harness.corpus_integrity(_db(tmp_path, versions=versions), EXPECTED)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'harness' has no attribute 'corpus_integrity'
+
+tests/unit/test_e7_corpus_integrity.py:53: AttributeError
+______________ test_two_files_with_identical_content_are_reported ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-pc/pytest-12/test_two_files_with_identical_0')
+
+    def test_two_files_with_identical_content_are_reported(tmp_path):
+        versions = (("v1", "/w/docs/a.pdf", "ha", "READY", 3), ("v2", "/w/docs/a copy.pdf", "ha", "READY", 3))
+>       problems = harness.corpus_integrity(_db(tmp_path, versions=versions), {"a.pdf": "ha", "a copy.pdf": "ha"})
+                   ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'harness' has no attribute 'corpus_integrity'
+
+tests/unit/test_e7_corpus_integrity.py:58: AttributeError
+__________________________ test_the_check_only_reads ___________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-pc/pytest-12/test_the_check_only_reads0')
+
+    def test_the_check_only_reads(tmp_path):
+        path = _db(tmp_path)
+        before = path.read_bytes()
+>       harness.corpus_integrity(path, EXPECTED)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'harness' has no attribute 'corpus_integrity'
+
+tests/unit/test_e7_corpus_integrity.py:65: AttributeError
+=============================== warnings summary ===============================
+tests/integration/test_docling_page_markers_real_pdf.py::test_page_markers_cover_most_real_pages
+tests/integration/test_structured_evidence_pdf.py::test_multi_page_table_and_clause_from_a_pdf
+  /home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/.venv/lib/python3.12/site-packages/pydantic/main.py:542: DeprecationWarning: `force_full_page_ocr` is deprecated; set `mode=OcrMode.FULL_PAGE` instead.
+    return self.__pydantic_serializer__.to_json(
+
+tests/integration/test_docling_page_markers_real_pdf.py::test_page_markers_cover_most_real_pages
+tests/integration/test_structured_evidence_pdf.py::test_multi_page_table_and_clause_from_a_pdf
+  /home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/.venv/lib/python3.12/site-packages/docling/models/stages/ocr/rapid_ocr_model.py:581: DeprecationWarning: deprecated
+    if self.options.rec_font_path is not None:
+
+tests/integration/test_docling_page_markers_real_pdf.py::test_page_markers_cover_most_real_pages
+  /home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/.venv/lib/python3.12/site-packages/torch/nn/modules/conv.py:560: UserWarning: Using padding='same' with even kernel lengths and odd dilation may require a zero-padded copy of the input be created (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/Convolution.cpp:1104.)
+    return F.conv2d(
+
+tests/integration/test_docling_page_markers_real_pdf.py::test_page_markers_cover_most_real_pages
+  /home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/.venv/lib/python3.12/site-packages/docling_core/types/doc/document.py:1453: DeprecationWarning: ListItem parent must be a list group, creating one on the fly.
+    warnings.warn(
+
+tests/integration/test_structured_evidence_pdf.py::test_multi_page_table_and_clause_from_a_pdf
+  /home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/.venv/lib/python3.12/site-packages/docling/pipeline/standard_pdf_pipeline.py:606: DeprecationWarning: This field is deprecated. Use `generate_page_images=True` and call `TableItem.get_image()` to extract table images from page images.
+    or self.pipeline_options.generate_table_images
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/unit/test_e7_corpus_integrity.py::test_a_clean_library_has_no_problems
+FAILED tests/unit/test_e7_corpus_integrity.py::test_a_second_import_that_registers_the_folder_again_is_caught
+FAILED tests/unit/test_e7_corpus_integrity.py::test_other_corpus_problems_are_named[versions0-b.csv: not in the library]
+FAILED tests/unit/test_e7_corpus_integrity.py::test_other_corpus_problems_are_named[versions1-b.csv: version is FAILED]
+FAILED tests/unit/test_e7_corpus_integrity.py::test_other_corpus_problems_are_named[versions2-a.pdf: READY with no chunks]
+FAILED tests/unit/test_e7_corpus_integrity.py::test_other_corpus_problems_are_named[versions3-a.pdf: content hash differs from the spec]
+FAILED tests/unit/test_e7_corpus_integrity.py::test_other_corpus_problems_are_named[versions4-stray.txt: not in the corpus spec]
+FAILED tests/unit/test_e7_corpus_integrity.py::test_two_files_with_identical_content_are_reported
+FAILED tests/unit/test_e7_corpus_integrity.py::test_the_check_only_reads - At...
+ERROR tests/integration/test_table_engine_pdf.py::test_a_cleanly_read_table_is_computed_exactly_and_cited
+ERROR tests/integration/test_table_engine_pdf.py::test_no_layout_yields_a_wrong_verified_figure[short-rows0]
+ERROR tests/integration/test_table_engine_pdf.py::test_no_layout_yields_a_wrong_verified_figure[dense-rows1]
+ERROR tests/integration/test_table_engine_pdf.py::test_no_layout_yields_a_wrong_verified_figure[repeated-rows2]
+ERROR tests/integration/test_table_engine_pdf.py::test_no_layout_yields_a_wrong_verified_figure[carried-rows3]
+ERROR tests/integration/test_table_engine_pdf.py::test_no_layout_yields_a_wrong_verified_figure[scanned-rows4]
+ERROR tests/integration/test_table_engine_pdf.py::test_doubtful_tables_are_not_totalled[dense]
+ERROR tests/integration/test_table_engine_pdf.py::test_doubtful_tables_are_not_totalled[repeated]
+ERROR tests/integration/test_table_engine_pdf.py::test_doubtful_tables_are_not_totalled[carried]
+ERROR tests/integration/test_table_engine_pdf.py::test_doubtful_tables_are_not_totalled[scanned]
+ERROR tests/integration/test_table_engine_pdf.py::test_a_row_under_carried_headings_is_answered_as_inferred
+ERROR tests/integration/test_table_engine_pdf.py::test_a_scanned_row_is_never_verified
+ERROR tests/integration/test_table_engine_pdf.py::test_a_value_the_page_does_not_show_is_not_trusted
+ERROR tests/integration/test_table_engine_pdf.py::test_a_row_the_parser_missed_is_noticed
+ERROR tests/integration/test_table_engine_pdf.py::test_a_page_cap_blocks_totals
+9 failed, 4315 passed, 2 skipped, 7 warnings, 15 errors in 780.07s (0:13:00)

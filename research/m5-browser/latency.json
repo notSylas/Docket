@@ -1,0 +1,56 @@
+{
+ "adapter_ready": {
+  "n": 8,
+  "median_ms": 65.6,
+  "max_ms": 66.4
+ },
+ "open": {
+  "n": 8,
+  "median_ms": 963.2,
+  "max_ms": 976.3
+ },
+ "navigate": {
+  "n": 24,
+  "median_ms": 531.4,
+  "max_ms": 540.9
+ },
+ "observe": {
+  "n": 24,
+  "median_ms": 12.8,
+  "max_ms": 19.5
+ },
+ "click": {
+  "n": 8,
+  "median_ms": 553.3,
+  "max_ms": 576.8
+ },
+ "back": {
+  "n": 8,
+  "median_ms": 532.2,
+  "max_ms": 534.3
+ },
+ "cancel_navigation": {
+  "n": 8,
+  "median_ms": 3.9,
+  "max_ms": 5.6
+ },
+ "close": {
+  "n": 8,
+  "median_ms": 35.0,
+  "max_ms": 36.4
+ },
+ "memory": {
+  "result": {
+   "pss_kib": {
+    "adapter": 25376,
+    "driver": 89502,
+    "browser": 364128
+   },
+   "processes": {
+    "adapter": 4,
+    "driver": 1,
+    "browser": 12
+   }
+  }
+ }
+}

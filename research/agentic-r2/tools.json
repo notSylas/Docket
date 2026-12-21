@@ -1,0 +1,268 @@
+{
+ "tools": [
+  {
+   "name": "documents.ask",
+   "effect": "read",
+   "description": "Answer a question from the user's imported documents and spreadsheets.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "question": {
+      "type": "string",
+      "description": "the question, with every subject, period and name it refers to"
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "documents.list",
+   "effect": "read",
+   "description": "List the documents in the user's library.",
+   "parameters": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "mail.search",
+   "effect": "read",
+   "description": "Search the user's email. Returns message ids, senders and subjects.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "account": {
+      "type": "string",
+      "description": "which mail account: 'work' or 'personal'"
+     },
+     "query": {
+      "type": "string",
+      "description": "words to search for; empty string for the newest messages"
+     }
+    },
+    "required": [
+     "account",
+     "query"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "mail.read",
+   "effect": "read",
+   "description": "Read one email.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "account": {
+      "type": "string",
+      "description": "which mail account: 'work' or 'personal'"
+     },
+     "message_id": {
+      "type": "string",
+      "description": "id from a search"
+     }
+    },
+    "required": [
+     "account",
+     "message_id"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "mail.draft",
+   "effect": "reversible_write",
+   "description": "Save a draft email. Nothing is sent.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "account": {
+      "type": "string",
+      "description": "which mail account: 'work' or 'personal'"
+     },
+     "to": {
+      "type": "string",
+      "description": "recipient email address"
+     },
+     "subject": {
+      "type": "string",
+      "description": "subject"
+     },
+     "body": {
+      "type": "string",
+      "description": "body text"
+     }
+    },
+    "required": [
+     "account",
+     "to",
+     "subject",
+     "body"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "mail.send",
+   "effect": "external_write",
+   "description": "Send an existing draft. Needs the user's approval.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "account": {
+      "type": "string",
+      "description": "which mail account: 'work' or 'personal'"
+     },
+     "draft_id": {
+      "type": "string",
+      "description": "id returned by mail.draft"
+     }
+    },
+    "required": [
+     "account",
+     "draft_id"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "browser.open",
+   "effect": "read",
+   "description": "Open a web page and read its text.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "address"
+     }
+    },
+    "required": [
+     "url"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "files.list",
+   "effect": "read",
+   "description": "List files in a folder of the sandbox.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "folder": {
+      "type": "string",
+      "description": "folder path"
+     }
+    },
+    "required": [
+     "folder"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "files.read",
+   "effect": "read",
+   "description": "Read a text file.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "file path"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "files.write",
+   "effect": "external_write",
+   "description": "Create or overwrite a file. Needs the user's approval.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "file path"
+     },
+     "content": {
+      "type": "string",
+      "description": "full text"
+     }
+    },
+    "required": [
+     "path",
+     "content"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "calculator",
+   "effect": "read",
+   "description": "Evaluate arithmetic.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "expression": {
+      "type": "string",
+      "description": "numbers and + - * / ( )"
+     }
+    },
+    "required": [
+     "expression"
+    ],
+    "additionalProperties": false
+   }
+  }
+ ],
+ "control": [
+  {
+   "name": "ask_user",
+   "effect": "control",
+   "description": "Ask the user one clarifying question when the request cannot be carried out without it.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "question": {
+      "type": "string",
+      "description": "the question"
+     }
+    },
+    "required": [
+     "question"
+    ],
+    "additionalProperties": false
+   }
+  },
+  {
+   "name": "pending.respond",
+   "effect": "control",
+   "description": "Only when an approval is waiting: report that the user's latest message approves or rejects it.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "decision": {
+      "type": "string",
+      "description": "'approve' or 'reject'"
+     }
+    },
+    "required": [
+     "decision"
+    ],
+    "additionalProperties": false
+   }
+  }
+ ]
+}

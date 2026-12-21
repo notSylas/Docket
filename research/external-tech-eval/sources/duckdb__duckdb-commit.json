@@ -1,0 +1,8 @@
+{
+  "repository": "duckdb/duckdb",
+  "reviewed_commit": "dec0f5cd586b31df01b1c8e4f2b6f1e67db81065",
+  "git_tree": "ae4fb479d5535c5d7778c3af8dfe2d94709280dd",
+  "date": "2026-12-17T12:11:26Z",
+  "requested_source_ref": "dec0f5cd586b31df01b1c8e4f2b6f1e67db81065",
+  "ref_verified": true
+}

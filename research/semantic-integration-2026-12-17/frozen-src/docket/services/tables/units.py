@@ -1,0 +1,429 @@
+"""Reading one cell as a number with its unit, or saying why that is not safe.
+
+A unit is what the file states: in the cell, in the column heading, in the
+spreadsheet's number format or sheet notes, or in a "Currency"/"Unit" column of
+the same row. Nothing is inferred from the size of a number, and nothing is
+converted.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from decimal import Decimal
+
+from docket.infra.evidence.workbook_reader import parse_unit_text
+from docket.infra.parsing.values import derive_value
+from docket.services.tables.errors import Refusal
+
+#: Cell texts that say "no value". Never read as zero.
+MISSING_TEXT = frozenset({"", "-", "–", "—", "n/a", "na", "n.a.", "null", "none", "nil", "tbd", "tba", "?"})
+
+_CODES = "USD|GBP|EUR|INR|JPY|CNY|CHF|AUD|CAD|NZD|SGD|HKD|SEK|NOK|DKK|ZAR|AED|BRL|MXN|KRW"
+_SYMBOLS = {"$": "USD", "£": "GBP", "€": "EUR", "₹": "INR", "¥": "JPY/CNY"}
+_CODE_RE = re.compile(rf"(?<![A-Za-z])(?:{_CODES})(?![A-Za-z])")
+_CELL_CODE_RE = re.compile(rf"^(?:({_CODES})\s*(.+)|(.+?)\s*({_CODES}))$")
+_SCALE_RE = re.compile(r"(?<![A-Za-z])(thousands?|millions?|billions?|lakhs?|crores?)(?![A-Za-z])", re.I)
+_PAREN_RE = re.compile(r"\(([^)]*)\)")
+_THOUSANDS_MARK_RE = re.compile(r"(?<!\d)(?:'000s?|000s|\(000\))(?!\d)")
+_MEASURES = frozenset(
+    "kg g mg t tonne tonnes lb lbs oz km m cm mm mi miles l ml kl litre litres liter liters gal "
+    "h hr hrs hour hours min mins minutes sec secs seconds day days week weeks month months year years "
+    "kw mw gw kwh mwh gwh megawatthours megawatthour kilowatthours kilowatthour gigawatthours gigawatthour terawatthours terawatthour kva v a °c °f c f mph kmh sqm m2 m3 ft in pcs fte".split()
+)
+#: Short measures that are also ordinary words or letters: only in parentheses.
+_PAREN_ONLY = frozenset("g t m l h v a c f in min".split())
+_UNIT_COLUMNS = frozenset(
+    ("currency", "ccy", "curr", "currency code", "unit", "units", "uom", "unit of measure")
+)
+
+
+@dataclass(frozen=True)
+class Unit:
+    currency: str | None = None
+    scale: str | None = None
+    measure: str | None = None
+    percent: bool = False
+
+    def __str__(self) -> str:
+        parts = [self.currency, self.scale, self.measure, "%" if self.percent else None]
+        return " ".join(p for p in parts if p) or "no stated unit"
+
+
+@dataclass(frozen=True)
+class Number:
+    value: Decimal
+    unit: Unit
+
+
+def fold(value: object) -> str:
+    return " ".join(("" if value is None else str(value)).split()).casefold()
+
+
+def cell_text(cell: dict | None) -> str:
+    """The cell's whole original value as text ("" when there is none)."""
+    if cell is None:
+        return ""
+    value = cell.get("joined_value", cell.get("value"))
+    return "" if value is None else str(value)
+
+
+_NOT_APPLICABLE = frozenset({"n/a", "na", "n.a.", "not applicable", "-", "–", "—"})
+_SUPPRESSED = frozenset({"(d)", "d", "w", "x", "(x)", "(s)", "s", "*", "withheld", "suppressed", "nm", "n.m.", "(nm)"})
+
+
+def missing_kind(cell: dict | None) -> str:
+    """Why a cell holds no usable value, as the source states it: ``empty`` (nothing stored), ``not_applicable``,
+    ``suppressed`` (a withheld-value marker) or ``unknown_marker``. A missing value is never zero; an explicit
+    ``0`` is a value and is not missing."""
+    if cell is None:
+        return "empty"
+    if cell.get("merged_into_anchor"):
+        return "merged_continuation"
+    text = fold(cell_text(cell))
+    if text == "":
+        return "empty"
+    if text in _NOT_APPLICABLE:
+        return "not_applicable"
+    if text in _SUPPRESSED:
+        return "suppressed"
+    return "unknown_marker"
+
+
+def is_missing(cell: dict | None) -> bool:
+    if cell is None or cell.get("merged_into_anchor"):
+        return True
+    return cell.get("value_type") != "boolean" and fold(cell_text(cell)) in MISSING_TEXT
+
+
+def measure_tokens(part: str) -> set[str]:
+    """Measurement words inside ONE parenthetical. A token that is also an ordinary English word or a one-letter symbol
+    ("in", "a", "m", "min") is a unit only when it is the entire parenthetical ("(in)", "(m)"), never one word of a
+    phrase: "(in thousands of dollars)" states a scale and a currency, not inches."""
+    tokens = re.findall(r"[a-z°²³0-9]+", part.lower())
+    whole = "".join(tokens)
+    return {w for w in tokens if w in _MEASURES and (w not in _PAREN_ONLY or (len(tokens) == 1 and w == whole))}
+
+
+def _header_units(header: str) -> tuple[set[str], set[str], set[str], bool]:
+    currencies = set(_CODE_RE.findall(header))
+    currencies |= {code for symbol, code in _SYMBOLS.items() if symbol in header}
+    scales = {s.lower().rstrip("s") + "s" for s in _SCALE_RE.findall(header)}
+    if _THOUSANDS_MARK_RE.search(header):
+        scales.add("thousands")
+    measures: set[str] = set()
+    inside = _PAREN_RE.findall(header)
+    for part in inside:
+        words, more = parse_unit_text(part)
+        currencies |= words
+        scales |= more
+        measures |= measure_tokens(part)
+    outside = _PAREN_RE.sub(" ", header).lower()
+    measures |= {
+        w for w in re.split(r"[^a-z°0-9]+", outside) if w in _MEASURES and w not in _PAREN_ONLY
+    }
+    return currencies, scales, measures, "%" in header or "percent" in header.lower()
+
+
+def _format_currency(number_format: str) -> set[str]:
+    text = re.sub(r"\[\$-[^\]]*\]", "", number_format)  # a locale tag, not a sign
+    found = set(_CODE_RE.findall(text))
+    found |= {code for symbol, code in _SYMBOLS.items() if symbol in text.replace("[$", "[")}
+    return found
+
+
+def parse_amount(text: str, *, delimiter: str | None = None) -> tuple[Decimal, str | None, bool] | None:
+    """``(number, currency, percent)`` for a written value that can only mean one
+    thing; ``None`` otherwise."""
+    text = text.strip()
+    currency = None
+    coded = _CELL_CODE_RE.match(text)
+    if coded:
+        currency = coded.group(1) or coded.group(4)
+        text = (coded.group(2) or coded.group(3)).strip()
+    # In a file separated by semicolons a comma is usually the decimal mark, so
+    # "1,250" or "1.250" could be read two ways.
+    if delimiter == ";" and re.search(r",|\.\d{3}(?!\d)", text):
+        return None
+    derived = derive_value(text)
+    if not derived or derived["type"] != "number":
+        return None
+    symbol = _SYMBOLS.get(derived.get("currency", ""))
+    if symbol and currency and symbol != currency:
+        return None
+    return Decimal(derived["number"]), symbol or currency, bool(derived.get("percent"))
+
+
+def unit_columns(table: dict, rows: list[dict]) -> list[dict]:
+    """Columns that name the currency or unit of their row."""
+    found = []
+    for column in table["columns"]:
+        if fold(column["name"]) not in _UNIT_COLUMNS:
+            continue
+        values = [cell_text(c) for r in rows for c in r["cells"] if c["column_id"] == column["id"]]
+        # A column of quantities that happens to be called "Units" is not one.
+        if not any(parse_amount(v) for v in values if v.strip()):
+            found.append(column)
+    return found
+
+
+_UNIT_WORD_RE = re.compile(r"^\s*(?:in\s+)?(?:u\.?s\.?\s+)?(?:dollars?|euros?|pounds?|usd|eur|gbp)\s*$", re.IGNORECASE)
+
+
+def heading_states_whole_units(header: str, table: dict | None = None, column: dict | None = None) -> bool:
+    """The column heading itself states the unit as a word in parentheses with no scale, "Average (dollars)", AND the table
+    sets it apart from its sibling columns: another column under the same parent heading ("... / Amount") states no unit of its
+    own, so the sheet's note ("money amounts are in thousands of dollars") is about those, and this column's own word says it
+    is in plain dollars. Without a sibling to set it apart ("Revenue (USD)" under "in thousands") the note stays in force."""
+    if not any(_UNIT_WORD_RE.match(inner) for inner in _PAREN_RE.findall(header or "")):
+        return False
+    if table is None or column is None:
+        return False
+    path = list(column.get("header_path") or [])
+    if len(path) < 2:
+        return False
+    for other in table.get("columns") or []:
+        if other is column or other.get("id") == column.get("id"):
+            continue
+        theirs = list(other.get("header_path") or [])
+        if theirs[:-1] == path[:-1] and theirs and theirs[-1] != path[-1] and not any(
+                _UNIT_WORD_RE.match(inner) for inner in _PAREN_RE.findall(theirs[-1])):
+            return True
+    return False
+
+
+def read_number(
+    table: dict, column: dict, row: dict, cell: dict | None, *,
+    sheet_units: list[str] | None = None, qualifiers: list[dict] | None = None,
+) -> Number:
+    """The number in ``cell`` with its unit; raises `Refusal` for a missing,
+    malformed or self-contradicting value."""
+    where = f"{column['name']} in {describe_row(row)}"
+    if is_missing(cell):
+        raise Refusal(
+            "missing_values", f"{where} has no value ({missing_kind(cell).replace('_', ' ')}; it is not treated as zero)",
+            row_ids=[row["id"]], missing_kind=missing_kind(cell),
+        )
+    assert cell is not None
+    kind = cell.get("value_type")
+    header = " ".join(column.get("header_path") or [])
+    currencies, scales, measures, percent = _header_units(header)
+    if kind == "number":
+        derived = cell["derived"]
+        amount = Decimal(derived["number"])
+        percent = percent or bool(derived.get("percent"))
+        currencies |= _format_currency(cell.get("number_format", ""))
+    elif kind == "text":
+        parsed = parse_amount(cell_text(cell), delimiter=table.get("delimiter"))
+        if parsed is None:
+            raise Refusal(
+                "malformed_values", f"{where} is not a number that can be read one way: {cell_text(cell)!r}",
+                row_ids=[row["id"]],
+            )
+        amount, own, own_percent = parsed
+        if own:
+            currencies.add(own)
+        percent = percent or own_percent
+    else:
+        reason = "a formula error or a formula without a saved result" if kind == "error" else f"a {kind}"
+        raise Refusal("malformed_values", f"{where} is {reason}, not a number", row_ids=[row["id"]])
+    if cell.get("display_scale"):
+        scales.add(f"displayed in {cell['display_scale']}")
+    if sheet_units:
+        # A unit in the column heading or the cell wins; the sheet's own note
+        # ("amounts in INR thousands") fills in what they leave out.
+        stated_currency, stated_scale = parse_unit_text(" ".join(sheet_units))
+        if not percent and not measures:
+            currencies = currencies or stated_currency
+            scales = scales or (set() if heading_states_whole_units(header, table, column) else stated_scale)
+            # the measure a sheet prints in parentheses above its headings: "(Thousand Megawatthours)"
+            measures = set().union(*(measure_tokens(part) for part in _PAREN_RE.findall(" ".join(sheet_units))), set())
+    for qualifier in qualifiers or []:
+        value = next((c for c in row["cells"] if c["column_id"] == qualifier["id"]), None)
+        if is_missing(value):
+            raise Refusal(
+                "incompatible_units", f"{describe_row(row)} does not state its {qualifier['name']}",
+                row_ids=[row["id"]],
+            )
+        word = cell_text(value).strip()
+        codes = set(_CODE_RE.findall(word.upper())) | parse_unit_text(word)[0]
+        (currencies if codes else measures).update(codes or {word.casefold()})
+    for label, found in (("currency", currencies), ("scale", scales), ("unit", measures)):
+        if len(found) > 1:
+            raise Refusal(
+                "incompatible_units", f"{where} is given more than one {label}: {', '.join(sorted(found))}",
+                row_ids=[row["id"]],
+            )
+    return Number(amount, Unit(
+        next(iter(currencies), None), next(iter(scales), None), next(iter(measures), None), percent
+    ))
+
+
+def describe_row(row: dict) -> str:
+    where = row["locator"]
+    if "sheet" in where:
+        return f"sheet {where['sheet']} row {where['row']}"
+    if "record" in where:
+        return f"record {where['record']}"
+    return f"the table row on page {where.get('page')} (row {row['index'] + 1})"
+
+
+def common_unit(numbers: list[Number]) -> Unit:
+    """The one unit all ``numbers`` share; refuses any difference, including a
+    unit stated for some values and not for others."""
+    units = list(dict.fromkeys(n.unit for n in numbers))
+    if len(units) > 1:
+        raise Refusal(
+            "incompatible_units",
+            "the values are not stated in the same unit: " + "; ".join(sorted(map(str, units))),
+        )
+    return units[0]
+
+
+# Statement markers a financial table prints in front of a row label ("Equals: Personal saving", "Less: Personal
+# outlays"). They keep their accounting meaning in the stored label and the answer; they are not words a user has
+# to repeat, but two labels that differ only in the marker are different rows.
+_ACCOUNTING_PREFIX = re.compile(r"^\s*(equals|equal to|plus|less|add|minus)\s*:\s*(?=\S)", re.IGNORECASE)
+
+
+def accounting_prefix(text: str) -> str:
+    """The folded marker a label starts with ("less"), or ""."""
+    found = _ACCOUNTING_PREFIX.match(text)
+    return found.group(1).casefold() if found else ""
+
+
+def strip_accounting_prefix(text: str) -> str:
+    return _ACCOUNTING_PREFIX.sub("", text, count=1)
+
+
+def is_label_column(column: dict) -> bool:
+    """The column holding row labels: the first one, unless a line-number column precedes it (``label_column``
+    is set when the table was read)."""
+    flag = column.get("label_column")
+    return bool(flag) if flag is not None else column.get("index") == 0
+
+
+# --- unit provenance (opt-in: `TableEngine(unit_provenance=True)`) ------------------------------------------------------
+_SCOPES = ("cell", "row", "column", "table")  # most specific first
+
+
+@dataclass(frozen=True)
+class UnitInfo:
+    """What the source states about the unit of one cell, where it states it, and whether the statements agree.
+
+    ``status``: ``stated`` (at least one source statement, no disagreement), ``conflict`` (two statements of the same kind
+    disagree: the unit is NOT chosen) or ``not_stated`` (nothing in the source; never inferred from the numbers)."""
+    status: str
+    unit: Unit | None
+    sources: tuple[dict, ...]
+    conflicts: tuple[str, ...] = ()
+
+    def to_record(self) -> dict:
+        return {"status": self.status, "unit": None if self.unit is None else str(self.unit),
+                "sources": [dict(s) for s in self.sources], "conflicts": list(self.conflicts)}
+
+
+_BRACKET_RE = re.compile(r"\[([^\]]*)\]")
+_SCALE_OF_DOLLARS_RE = re.compile(r"\b(?:thousands|millions|billions|trillions) of (?:u\.?s\.? )?dollars\b", re.IGNORECASE)
+
+
+def _statements(text: str, scope: str, origin: str, *, table_level: bool) -> list[dict]:
+    """Unit statements one piece of source text makes: its parentheticals ("(in thousands of dollars)", "(mm)") and, for a
+    column heading, the heading itself. Table-level text is read ONLY inside parentheses, and a one-letter symbol there
+    is not read at all (footnote markers such as "(a)" are not units)."""
+    found: list[dict] = []
+    parts = _PAREN_RE.findall(text) if table_level else [text, *_PAREN_RE.findall(text)]
+    if table_level:  # a unit line printed above a table: "[$ millions]", "Billions of dollars"
+        parts += _BRACKET_RE.findall(text) + [m.group(0) for m in _SCALE_OF_DOLLARS_RE.finditer(text)]
+    for part in parts:
+        if table_level:
+            currencies, scales = parse_unit_text(part)
+            measures = {m for m in measure_tokens(part) if len(m) > 1}
+            percent = False
+        else:
+            currencies, scales, measures, percent = _header_units(part)
+        if currencies or scales or measures or percent:
+            found.append({"scope": scope, "origin": origin, "text": " ".join(part.split())[:200],
+                          "currency": sorted(currencies), "scale": sorted(scales), "measure": sorted(measures), "percent": percent})
+    return found
+
+
+# A snake_case suffix that is a unit abbreviation the plain heading reader does not take ("_pct", "_g"). It is read only
+# when the same table states its other units the same way ("flipper_length_mm", "avg_stay_days"): the convention is the
+# source's own evidence. A lone "report_g" in a table with no such convention stays unknown.
+_SUFFIX_UNITS = {"pct": ("percent", True), "g": ("g", False)}
+
+
+def _suffix_statement(table: dict, column: dict) -> list[dict]:
+    name = str(column.get("name") or "")
+    stem, _, tail = name.casefold().rpartition("_")
+    if not stem or tail not in _SUFFIX_UNITS:
+        return []
+    for other in table.get("columns") or []:
+        o_stem, _, o_tail = str(other.get("name") or "").casefold().rpartition("_")
+        if other is column or other.get("id") == column.get("id") or not o_stem or o_tail in _SUFFIX_UNITS:
+            continue
+        measures = _header_units(o_tail)[2]
+        if measures:
+            measure, percent = _SUFFIX_UNITS[tail]
+            return [{"scope": "column", "origin": f"column name suffix '_{tail}' (as in {other['name']!r})", "text": name,
+                     "currency": [], "scale": [], "measure": [] if percent else [measure], "percent": percent}]
+    return []
+
+
+def unit_info(
+    table: dict, column: dict, row: dict, cell: dict | None, *, row_lines: list[str] = (), table_lines: list[str] = (),
+    qualifiers: list[dict] = (), suffix_units: bool = False,
+) -> UnitInfo:
+    """Unit statements for one cell from the cell itself, the row's own unit column, the column heading and the table's
+    title / caption / preamble, each recorded with its original text and where it came from."""
+    sources: list[dict] = []
+    if cell is not None:
+        for code in sorted(_format_currency(cell.get("number_format", ""))):
+            sources.append({"scope": "cell", "origin": "number format", "text": cell["number_format"], "currency": [code],
+                            "scale": [], "measure": [], "percent": False})
+        if cell.get("display_scale"):
+            sources.append({"scope": "cell", "origin": "number format", "text": cell["number_format"] if cell.get("number_format") else "",
+                            "currency": [], "scale": [f"displayed in {cell['display_scale']}"], "measure": [], "percent": False})
+        if cell.get("derived", {}).get("percent"):
+            sources.append({"scope": "cell", "origin": "value", "text": cell_text(cell), "currency": [], "scale": [], "measure": [], "percent": True})
+    for q in qualifiers:
+        v = next((c for c in row["cells"] if c["column_id"] == q["id"]), None)
+        if v is not None and not is_missing(v):
+            word = cell_text(v).strip()
+            codes = set(_CODE_RE.findall(word.upper())) | parse_unit_text(word)[0]
+            sources.append({"scope": "row", "origin": f"column {q['name']}", "text": word, "currency": sorted(codes), "scale": [],
+                            "measure": [] if codes else [word.casefold()], "percent": False})
+    sources += _statements(" ".join(column.get("header_path") or []), "column", f"column heading {column['name']!r}", table_level=False)
+    if suffix_units and not any(x["measure"] or x["percent"] for x in sources if x["scope"] == "column"):
+        sources += _suffix_statement(table, column)
+    for line in [*row_lines, *table_lines]:
+        sources += _statements(line, "table", "sheet or table text", table_level=True)
+    for item in table.get("preamble") or []:
+        for coord, text in ((item.get("cells") or {}) if isinstance(item, dict) else {}).items():
+            if isinstance(text, str):
+                sources += [{**s, "origin": f"sheet preamble {coord}"} for s in _statements(text, "table", "", table_level=True)]
+    if heading_states_whole_units(" ".join(column.get("header_path") or []), table, column):
+        # the column's own unit word outranks the table-wide scale note: that note is kept out of this column's unit
+        sources = [{**x, "scale": []} if x["scope"] == "table" and x["scale"] else x for x in sources]
+        sources = [x for x in sources if x["currency"] or x["measure"] or x["percent"] or x["scale"]]
+    # de-duplicate identical statements
+    unique, seen = [], set()
+    for s in sources:
+        key = (s["scope"], s["text"], tuple(s["currency"]), tuple(s["scale"]), tuple(s["measure"]), s["percent"])
+        if key not in seen:
+            seen.add(key)
+            unique.append(s)
+    if not unique:
+        return UnitInfo("not_stated", None, ())
+    conflicts: list[str] = []
+    chosen: dict[str, str | None] = {}
+    for label in ("currency", "scale", "measure"):
+        values = {v for s in unique for v in s[label]}
+        if len(values) > 1:
+            conflicts.append(f"{label}: {', '.join(sorted(values))}")
+        chosen[label] = next(iter(values)) if len(values) == 1 else None
+    percent = any(s["percent"] for s in unique)
+    if conflicts:
+        return UnitInfo("conflict", None, tuple(unique), tuple(conflicts))
+    return UnitInfo("stated", Unit(chosen["currency"], chosen["scale"], chosen["measure"], percent), tuple(unique))
