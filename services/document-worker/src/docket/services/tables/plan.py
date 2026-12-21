@@ -152,6 +152,44 @@ class Count(_Plan):
         return self
 
 
+class GroupBy(_Plan):
+    """An aggregate of one measure column per value of a group column (the energy of each month, the revenue of each region).
+    ``pick`` keeps only the group with the largest or the smallest aggregate (the month with the highest total): grouped
+    aggregation and argmax or argmin are one operation, so the group an answer names is the one the figure belongs to."""
+
+    operation: Literal["group"]
+    group_by: _Name
+    aggregate: Literal["sum", "average", "min", "max", "count"]
+    column: _Name | None = None  # the measure; absent only for a count of rows
+    filters: Annotated[list[Filter], Field(max_length=MAX_FILTERS)] = []
+    pick: Literal["all", "max", "min"] = "all"
+
+    @model_validator(mode="after")
+    def _checked(self) -> "GroupBy":
+        _at_most_one_in(self.filters)
+        if self.aggregate != "count" and not self.column:
+            raise ValueError("a grouped aggregate other than a count names the measure `column`")
+        if self.column and self.column.strip().casefold() == self.group_by.strip().casefold():
+            raise ValueError("the measure and the group are different columns")
+        return self
+
+
+class ColumnsSum(_Plan):
+    """The sum of every value in two or more columns over the selected rows (the three yearly columns of every line):
+    an aggregate across columns AND rows. All the columns must be in one unit; one row of several columns is `row_sum`."""
+
+    operation: Literal["columns_sum"]
+    columns: Annotated[list[_Name], Field(min_length=2, max_length=MAX_COLUMNS)]
+    filters: Annotated[list[Filter], Field(max_length=MAX_FILTERS)] = []
+
+    @model_validator(mode="after")
+    def _checked(self) -> "ColumnsSum":
+        _at_most_one_in(self.filters)
+        if len({c.strip().casefold() for c in self.columns}) != len(self.columns):
+            raise ValueError("each column is listed once")
+        return self
+
+
 class Pairwise(_Plan):
     """``difference``: left minus right. ``compare``: which is greater."""
 
@@ -160,7 +198,7 @@ class Pairwise(_Plan):
     right: Side
 
 
-Plan = Union[Lookup, Select, Aggregate, RowAggregate, Count, Pairwise]
+Plan = Union[Lookup, Select, Aggregate, RowAggregate, Count, Pairwise, GroupBy, ColumnsSum]
 _ADAPTER: TypeAdapter = TypeAdapter(Annotated[Plan, Field(discriminator="operation")])
 
 
@@ -198,8 +236,10 @@ def plan_columns(plan: Plan) -> list[str]:
     """Every column name the plan mentions, filters included."""
     if isinstance(plan, Pairwise):
         wanted = [plan.left.column, plan.right.column]
-    elif isinstance(plan, (Lookup, Select, RowAggregate)):
+    elif isinstance(plan, (Lookup, Select, RowAggregate, ColumnsSum)):
         wanted = list(plan.columns)
+    elif isinstance(plan, GroupBy):
+        wanted = [plan.group_by, *([plan.column] if plan.column else [])]
     else:
         wanted = [plan.column] if plan.column else []
     return list(dict.fromkeys([*wanted, *(f.column for f in plan_filters(plan))]))

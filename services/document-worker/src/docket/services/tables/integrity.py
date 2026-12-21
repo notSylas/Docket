@@ -375,6 +375,15 @@ def structure_problem(record: dict, table: dict) -> str | None:
             return "the file has blank records inside the data and may hold more than one table"
         if any(len(r["cells"]) != len(columns) for r in rows):
             return "some records have a different number of fields from the headings"
+    elif str(record.get("identity", {}).get("file_name", "")).lower().endswith(".docx"):
+        # A DOCX table is one element of the file, with no page layout to continue across. Two tables with the same headings in
+        # one document may still be one table split by the author, so the table is not taken to be whole then.
+        names = tuple(" ".join(c["header_path"]).casefold() for c in columns)
+        if any(other["id"] != table["id"] and tuple(" ".join(c["header_path"]).casefold() for c in other["columns"]) == names
+               for other in record["tables"]):
+            return "another table in the document has the same headings and may be its continuation"
+        if any(not r["cells"] for r in rows):
+            return "a row has no cells"
     else:
         return _may_continue(record, table)
     return None

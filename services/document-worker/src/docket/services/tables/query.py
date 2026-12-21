@@ -37,9 +37,10 @@ from docket.services.tables.engine import TableEngine
 from docket.services.tables.errors import Refusal
 from docket.services.tables import periods
 from docket.services.tables.relevance import heading_terms, phrase_bonus, rank_scores, table_terms, table_texts
-from docket.services.tables.plan import Aggregate, Count, Lookup, Pairwise, RowAggregate, Select, parse_plan, plan_columns, plan_filters
+from docket.services.tables.plan import Aggregate, ColumnsSum, Count, GroupBy, Lookup, Pairwise, RowAggregate, Select, parse_plan, plan_columns, plan_filters
 from docket.services.tables.question import (
     _column_values, _forms, _grounded, _words, _amounts, check_only_table, check_plan, check_result, fold, merge_parent_filters, normalize_plan,
+    orient_change,
     numeric_constraints, bind_value, selected_row_text, inherited_years, caption_text)
 from docket.services.tables.units import cell_text, describe_row, is_label_column, parse_amount
 
@@ -152,6 +153,42 @@ def _matching_labels(table: dict, question: str, limit: int = 8) -> list[str]:
             for _, label, rows in scored[:limit]]
 
 
+_SUPERLATIVE_OPERATIONS = {
+    "high": frozenset({"max", "row_max", "group", "difference", "compare"}),
+    "low": frozenset({"min", "row_min", "group", "difference", "compare"}),
+}
+
+
+def _offered_operations(question: str) -> frozenset[str] | None:
+    """The operations the planner may write for this question. A question that asks for the highest or lowest figure is never
+    answered by reading one stored cell, so `lookup` and `filter` are not offered; other questions are not restricted."""
+    from docket.services.tables.question import operation_intent
+
+    return _SUPERLATIVE_OPERATIONS.get(operation_intent(question) or "")
+
+
+def _without_other_years(question: str, found: list) -> list:
+    """Tables whose own period column establishes ONE calendar year that is not any year the question names are not offered
+    to the planner while another table remains: a question about 2025 cannot be planned across a 2023 file. A table that
+    establishes no year (or the question names none) is never dropped, so nothing is lost on doubt."""
+    from docket.services.tables.question import _file_years
+
+    asked = set(re.findall(r"\b(?:19|20)\d{2}\b", question))
+    if not asked:
+        return found
+    kept = []
+    for item in found:
+        years = _file_years(item[2], item[3])
+        if not years or years & asked:
+            kept.append(item)
+    return kept or found
+
+
+def _column_holds(table: dict, column: str, value: str) -> bool:
+    target = next((c for c in table["columns"] if fold(c["name"]) == fold(column)), None)
+    return target is not None and any(fold(cell_text(c)) == fold(value) for r in table["rows"] for c in r["cells"] if c["column_id"] == target["id"])
+
+
 def rebind_row_filters(plan, table: dict):
     """A filter whose "column" is not a column of the table but whose column AND value both repeat one printed row name is a
     row-name filter written into the wrong slot; it is moved to the table's row-name column. The value must be a row name
@@ -166,6 +203,12 @@ def rebind_row_filters(plan, table: dict):
     fixed, changed = [], False
     for f in plan.filters:
         if f.op == "eq" and f.value is not None and fold(f.column) not in names and fold(f.column) == fold(f.value) and fold(f.value) in printed:
+            fixed.append(f.model_copy(update={"column": label["name"]}))
+            changed = True
+        elif (f.op == "eq" and f.value is not None and fold(f.column) in names and fold(f.column) != fold(label["name"])
+              and fold(f.value) in printed and not _column_holds(table, f.column, f.value)):
+            # a row name written against a figure column that never holds it, while the row-name column prints it exactly:
+            # the column is the planner's slip, the value is exact, so only the slot changes
             fixed.append(f.model_copy(update={"column": label["name"]}))
             changed = True
         else:
@@ -474,6 +517,8 @@ class TableQuery(_AlternativesMixin):
                 (rest if item[1] in seen else first).append(item)
                 seen.add(item[1])
             found = first + rest
+        if self._temporal_normalization:
+            found = _without_other_years(question, found)
         return [item[1:] for item in found[: self._max_tables]]
 
     def _by_relevance(self, found, records, rank, question, permitted):
@@ -510,7 +555,8 @@ class TableQuery(_AlternativesMixin):
             "options": {"temperature": 0.0, "num_predict": self._num_predict},
             "think": False,
             # the operation, the table label and the filter operator can only be ones that exist (Ollama enforces it)
-            "format": (plan_json_schema(len(candidates), combine=self._combine, period_combines=self._period_binding) if self._typed_schema or self._combine
+            "format": (plan_json_schema(len(candidates), combine=self._combine, period_combines=self._period_binding,
+                                       operations=_offered_operations(question)) if self._typed_schema or self._combine
                        else _plan_schema(len(candidates))),
         }
         if self._model:
@@ -552,15 +598,16 @@ class TableQuery(_AlternativesMixin):
             if chosen is None or item.get("operation") in ("none", "combine"):
                 raise Refusal("unknown_table", "a part of the combined plan names no table that was offered")
             plan = parse_plan({**item, "table": chosen[2]["id"]})
-            if plan.operation not in ("lookup", "sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "count", "difference"):
+            if plan.operation not in ("lookup", "sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "count",
+                                      "difference", "columns_sum") and not (plan.operation == "group" and plan.pick != "all"):
                 raise Refusal("unsupported", "each part of a combined calculation must resolve to one figure")
             from docket.services.tables.question import check_operation_intent
 
             check_operation_intent(plan, question)
             plan, normalized = normalize_plan(plan, question, chosen[2])
-            if self._recovery:
+            if self._recovery or self._period_binding:
                 plan = rebind_row_filters(plan, chosen[2])
-            if normalized and not plan.filters:
+            if normalized and not plan_filters(plan):
                 raise Refusal("plan_mismatch", f"the filter value {normalized[0]['value']!r} is not in the question")
             plan, _ = merge_parent_filters(plan, chosen[2])
             parts.append(plan)
@@ -675,7 +722,7 @@ class TableQuery(_AlternativesMixin):
         derived = combine_module.percent_of_difference(question, parts, combined)
         if derived:
             combined.notes.append(derived)
-        record.update(status="answered", **combined.to_record())
+        record.update(status="answered", answer_status="partial" if combined.unmet else "complete", **combined.to_record())
         record["contract"] = contract.record_for(contract.COMPUTED, "executed by the table engine", numeric=True)
         unique = list({e.chunk_id: e for e in evidence}.values())
         return TableOutcome("answered", record, render_combined(combined, units=self._period_binding), unique,
@@ -722,7 +769,7 @@ class TableQuery(_AlternativesMixin):
             normalized_plan, normalized = normalize_plan(plan, question)
             if normalized:
                 record["normalized"] = normalized
-                if not normalized_plan.filters:  # nothing the user asked for is left to select a row by
+                if not plan_filters(normalized_plan):  # nothing the user asked for is left to select a row by
                     record["plan"] = plan.model_dump()
                     raise Refusal("plan_mismatch", f"the filter value {normalized[0]['value']!r} is not in the question")
                 plan = normalized_plan
@@ -731,15 +778,20 @@ class TableQuery(_AlternativesMixin):
                 plan, completed = complete_truncated_values(plan, table)
                 if completed:
                     record.setdefault("normalized", []).extend(completed)
+            plan, oriented = orient_change(plan, question)
+            if oriented:
+                record.setdefault("normalized", []).append(oriented)
             record["plan"] = plan.model_dump()
             if entity_requested and requested_entity(question, table) is None:
                 raise Refusal("entity_mismatch", "the selected table does not bind the explicit entity constraint")
             document = table_record["identity"]["file_name"]
-            if self._recovery:
+            if self._recovery or self._period_binding:
                 moved = rebind_row_filters(plan, table)
                 if moved is not plan:
                     record.setdefault("normalized", []).append({"action": "row_name_filter_moved_to_row_name_column"})
                     plan = moved
+                    record["plan"] = plan.model_dump()
+            if self._recovery:
                 plan, merged = merge_parent_filters(plan, table)
                 if merged:
                     record.setdefault("normalized", []).extend(merged)
@@ -852,7 +904,7 @@ class TableQuery(_AlternativesMixin):
                 return TableOutcome("limitation", record, contract.render(contract.INVALID_PLAN, refusal, document),
                                     document=document)
             return TableOutcome("fallback", record)
-        record.update(status="answered", **result.to_record())
+        record.update(status="answered", answer_status="complete", **result.to_record())
         record["contract"] = contract.record_for(contract.COMPUTED, "executed by the table engine", numeric=True)
         return TableOutcome("answered", record, render(result, percents=_percent_cells(table) if self._period_binding else None, units=self._period_binding), result.evidence, document=document)
 
@@ -904,9 +956,9 @@ def _rename_columns(node: object, names: dict[str, str]) -> None:
 
 
 def _output_columns(plan: object) -> set[str]:
-    if isinstance(plan, (Lookup, Select, RowAggregate)):
+    if isinstance(plan, (Lookup, Select, RowAggregate, ColumnsSum)):
         return {fold(c) for c in plan.columns}
-    if isinstance(plan, (Aggregate, Count)) and plan.column:
+    if isinstance(plan, (Aggregate, Count, GroupBy)) and plan.column:
         return {fold(plan.column)}
     return set()
 

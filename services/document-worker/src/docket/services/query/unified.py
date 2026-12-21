@@ -73,8 +73,9 @@ def table_intent(question: str) -> bool:
     return bool(_OPERATION_RE.search(question) or _ID_RE.search(question))
 
 
-_QUANTITY_RE = re.compile(r"\bhow much\b", re.IGNORECASE)
+_QUANTITY_RE = re.compile(r"\bhow much\b|\bthe (?:most|least|fewest|greatest|largest|smallest)\b", re.IGNORECASE)
 _MAX_EVIDENCE_CELLS = 20000
+_GENERIC_HEADINGS = frozenset({"total", "amount", "value", "number", "count", "names", "period", "category", "description", "column"})
 
 
 def quantity_intent(question: str) -> bool:
@@ -99,6 +100,12 @@ def names_stored_entity(question: str, records: Iterable[dict]) -> bool:
                     text = fold(cell_text(cell))
                     if len(text) >= 4 and re.search(r"[a-z]", text) and re.search(rf"(?<![a-z0-9]){re.escape(text)}(?![a-z0-9])", asked):
                         return True
+            # or the question uses a measure the table names in a column heading ("energy" for Energy_MWh)
+            words = set(re.findall(r"[a-z]{5,}", asked))
+            for column in table.get("columns", []):
+                heading = set(re.findall(r"[a-z]{5,}", fold(column.get("name") or "").replace("_", " "))) - _GENERIC_HEADINGS
+                if heading & words:
+                    return True
     return False
 
 

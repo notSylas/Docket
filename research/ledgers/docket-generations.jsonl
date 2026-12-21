@@ -38,3 +38,17 @@
 {"n": 38, "t": 1797875985.79415, "model": "qwen3:14b", "by": "stage_int2.py"}
 {"n": 39, "t": 1797876004.2991343, "model": "qwen3:14b", "by": "stage_int2.py"}
 {"n": 40, "t": 1797876005.9622443, "model": "qwen3:14b", "by": "stage_int2.py"}
+{"n": 41, "t": 1797877699.8651888, "model": "qwen3:14b", "by": "stage_int02_real.py"}
+{"n": 42, "t": 1797877703.3611178, "model": "qwen3:14b", "by": "stage_int02_real.py"}
+{"n": 43, "t": 1797877704.9006371, "model": "qwen3:14b", "by": "stage_int02_real.py"}
+{"n": 44, "t": 1797877708.1229558, "model": "qwen3:14b", "by": "stage_int02_real.py"}
+{"n": 45, "t": 1797877709.2385912, "model": "qwen3:14b", "by": "stage_int02_real.py"}
+{"n": 46, "t": 1797877710.7692618, "model": "qwen3:14b", "by": "stage_int02_real.py"}
+{"n": 47, "t": 1797877711.4814517, "model": "qwen3:14b", "by": "stage_int02_real.py"}
+{"n": 48, "t": 1797877821.3431559, "model": "qwen3:14b", "by": "stage_int02_real2.py"}
+{"n": 49, "t": 1797877824.8994708, "model": "qwen3:14b", "by": "stage_int02_real2.py"}
+{"n": 50, "t": 1797877832.5418537, "model": "qwen3:14b", "by": "stage_int02_real2.py"}
+{"n": 51, "t": 1797878543.0845702, "model": "qwen3:14b", "by": "stage_int02_real3.py"}
+{"n": 52, "t": 1797878548.1524265, "model": "qwen3:14b", "by": "stage_int02_real3.py"}
+{"n": 53, "t": 1797878559.606205, "model": "qwen3:14b", "by": "stage_int02_real3.py"}
+{"n": 54, "t": 1797878561.1224415, "model": "qwen3:14b", "by": "stage_int02_real3.py"}

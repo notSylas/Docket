@@ -34,13 +34,14 @@ from collections.abc import Iterable
 
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 from docket.services.tables import periods
 from docket.services.tables.derive import percent_base
 from docket.services.tables.entities import check_entity_plan, check_entity_result
 from docket.services.tables.engine import _SUBPART_MARK, OperationResult
 from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Lookup, Pairwise, Plan, RowAggregate, Select, plan_columns, plan_filters
+from docket.services.tables.plan import ColumnsSum, GroupBy, Lookup, Pairwise, Plan, RowAggregate, Select, plan_columns, plan_filters
 from docket.services.tables.units import cell_text, fold, is_label_column, parse_amount, strip_accounting_prefix
 
 _NUMBERED_RE = re.compile(r"[^\s?!;:()\"']*\d[^\s?!;:()\"']*")
@@ -309,7 +310,7 @@ def _average_measure_named(asked_words: list[str], measures: list[str]) -> bool:
 def _measure_columns(plan: Plan) -> list[str]:
     if isinstance(plan, Pairwise):
         return [plan.left.column, plan.right.column]
-    if isinstance(plan, (Lookup, Select, RowAggregate)):
+    if isinstance(plan, (Lookup, Select, RowAggregate, ColumnsSum)):
         return list(plan.columns)
     return [plan.column] if plan.column else []
 
@@ -371,6 +372,29 @@ _CONDITION_WORDS_RE = re.compile(
 )
 
 
+def _normalize_sides(plan: Pairwise, question: str, table: dict | None) -> tuple[Plan, list[dict]]:
+    """The same rule for the two sides of a difference or comparison: a side that also filters on the column it reads, by a
+    value the question never states, is guessing the answer (the planner copied a figure out of the table). The guess is
+    dropped and recorded; a side with no other condition left is not changed, so the grounding check refuses it as before."""
+    asked, asked_words, amounts = fold(question), _words(question), _amounts(question)
+    # no condition-word exemption here: a side reads ONE cell, so a condition on the very column it reads, by a value the question
+    # does not state, cannot be the user's ("between Q1 and Q4" is a range of periods, not a threshold)
+    sides, dropped = {}, []
+    for name in ("left", "right"):
+        side = getattr(plan, name)
+        kept, gone = [], []
+        for item in side.filters:
+            if item.op == "eq" and fold(item.column) == fold(side.column) and not _grounded(item.value, asked, asked_words, amounts, table):
+                gone.append({"action": "dropped_filter_on_output_column", "column": item.column, "op": item.op, "value": item.value,
+                             "side": name, "reason": "the value is not in the question and its column is the one read"})
+            else:
+                kept.append(item)
+        if gone and kept:
+            sides[name] = side.model_copy(update={"filters": kept})
+            dropped += gone
+    return (plan.model_copy(update=sides), dropped) if dropped else (plan, [])
+
+
 def normalize_plan(plan: Plan, question: str, table: dict | None = None) -> tuple[Plan, list[dict]]:
     """Drop a model-guessed answer from a lookup/filter plan, before validation.
 
@@ -380,6 +404,8 @@ def normalize_plan(plan: Plan, question: str, table: dict | None = None) -> tupl
     value) stays, and so does every filter on any other column: those still meet the unchanged grounding check, so an
     invented value for another column is refused as before. If no filter is left the plan is returned with an empty
     filter list; the caller refuses it (a lookup needs at least one condition)."""
+    if isinstance(plan, Pairwise):
+        return _normalize_sides(plan, question, table)
     if plan.operation != "lookup":
         return plan, []  # a filter (many rows) could lose a real condition; only a single-row lookup is normalized
     asked, asked_words, amounts = fold(question), _words(question), _amounts(question)
@@ -540,6 +566,11 @@ def inherited_years(plan: Plan, table: dict) -> str:
 
 def selected_row_text(plan: Plan, table: dict) -> str:
     """Folded text of the non-numeric cells of the rows the plan's equality filters pick out (cell-level period evidence)."""
+    if isinstance(plan, GroupBy):  # the groups are the rows' own labels (every month of the table): they carry the period
+        column = next((c for c in table["columns"] if fold(plan.group_by) in (fold(c["name"]), fold((c["header_path"] or [""])[-1]))), None)
+        if column is not None:
+            labels = {" ".join(cell_text(c).split()) for r in table["rows"] for c in r["cells"] if c["column_id"] == column["id"]}
+            return fold(" | ".join(sorted(x for x in labels if x)))
     wanted = [fold(" ".join(t.split())) for f in plan_filters(plan) if f.op in ("eq", "in") for t in f.texts]
     if not wanted:
         return ""
@@ -642,6 +673,48 @@ def operation_intent(question: str) -> str | None:
     return found[0] if len(found) == 1 else None
 
 
+_CHANGE_RE = re.compile(r"\b(?:chang(?:e|ed|es)|increas(?:e|ed|es)|decreas(?:e|ed|es)|grew|grow(?:th|n)?|fell|fall|rose|rise|drop(?:ped)?|went (?:up|down))\b")
+_FROM_TO_RE = re.compile(r"\b(?:from|between)\b")
+
+
+def _side_position(side, other, asked: str) -> int | None:
+    """Where the question first names this side: the earliest position of any of its own words (period or entity words the
+    other side does not share)."""
+    own = {w for text in [side.column, *(v for f in side.filters for v in ([f.value] if f.value else (f.values or [])))] for w in _words(str(text))}
+    shared = {w for text in [other.column, *(v for f in other.filters for v in ([f.value] if f.value else (f.values or [])))] for w in _words(str(text))}
+    positions = [m.start() for w in own - shared if len(w) >= 2 for m in re.finditer(rf"\b{re.escape(w)}\b", asked)]
+    return min(positions) if positions else None
+
+
+def orient_change(plan: Plan, question: str) -> tuple[Plan, dict | None]:
+    """Put the sides of a difference in the order the question's own words fix: a change "from A to B" is B minus A, so the
+    side named second is the left one. Only the order changes, and it is recorded; when the order cannot be read from the
+    words the plan is returned unchanged (and `check_change_direction` asserts nothing)."""
+    try:
+        check_change_direction(plan, question)
+    except Refusal:
+        swapped = plan.model_copy(update={"left": plan.right, "right": plan.left})
+        return swapped, {"action": "difference_sides_ordered_by_the_question", "reason": "a change from the first period named to the second is the second minus the first"}
+    return plan, None
+
+
+def check_change_direction(plan: Plan, question: str) -> None:
+    """A change "from A to B" (or "between A and B") is B minus A. A difference plan reads left minus right, so its left side
+    must be the one the question names second. When the question names no change, or the order of the sides cannot be read from
+    its words, nothing is asserted."""
+    if not isinstance(plan, Pairwise) or plan.operation != "difference":
+        return
+    asked = fold(question)
+    if not (_CHANGE_RE.search(asked) and _FROM_TO_RE.search(asked)):
+        return
+    left, right = _side_position(plan.left, plan.right, asked), _side_position(plan.right, plan.left, asked)
+    if left is None or right is None or left == right:
+        return
+    if left < right:  # left minus right, where the question names left first: the earlier minus the later
+        raise Refusal("plan_mismatch", "the question asks for the change from the first period named to the second, "
+                      "but the plan subtracts the later from the earlier", operation_intent="change_direction")
+
+
 def check_operation_intent(plan: Plan, question: str) -> None:
     """Refuse a plan whose aggregate is not the one the question asks for, even though it is structurally valid and its
     arithmetic is right: "total admissions" answered with an average. A stored figure read by `lookup` or `filter` is always
@@ -649,7 +722,7 @@ def check_operation_intent(plan: Plan, question: str) -> None:
     intent = operation_intent(question)
     if intent is None:
         return
-    operation = plan.operation.removeprefix("row_")
+    operation = plan.aggregate if isinstance(plan, GroupBy) else "sum" if isinstance(plan, ColumnsSum) else plan.operation.removeprefix("row_")
     stored = {"average": r"\b(?:avg|average|mean)", "total": r"\b(?:total|sum)"}.get(intent)
     if stored and any(re.search(stored, fold(c).replace("_", " ")) for c in plan_columns(plan)):
         return  # the column itself is the stored measure the question names ("avg_stay_days"): its max or min is still that measure
@@ -663,6 +736,7 @@ def check_plan(plan: Plan, question: str, record: dict, table: dict, **options) 
     question asks for is checked last, so a refusal that names the exact problem is never replaced by a general one."""
     _check_plan(plan, question, record, table, **options)
     check_operation_intent(plan, question)
+    check_change_direction(plan, question)
 
 
 def _check_plan(
@@ -678,6 +752,10 @@ def _check_plan(
     asked = fold(question)
     asked_words = _words(question)
     operation = plan.operation.removeprefix("row_")  # an aggregate across columns is judged like the same aggregate down a column
+    if isinstance(plan, GroupBy):  # a grouped pick is judged by what it picks: the highest or lowest group of the aggregate
+        operation = plan.pick if plan.pick != "all" else plan.aggregate
+    elif isinstance(plan, ColumnsSum):
+        operation = "sum"
     filters = plan_filters(plan)
     names = _names(record, table)
     headers = _header_text(plan, table)
@@ -753,6 +831,9 @@ def _check_plan(
         fold(x) for x in (record["identity"]["file_name"], Path(record["identity"]["file_name"]).stem,
                           table.get("sheet") or "") if x)
     used = [fold(t) for f in filters for t in f.texts]
+    if isinstance(plan, GroupBy):  # the table's own group labels (every month it holds) are what the plan reads
+        labels = [t for t in (selected_row_text(plan, table).split(" | ")) if t][:400]
+        filters = [*filters, SimpleNamespace(texts=labels, op="label")]
     numeric_constraints(question, names, headers, filters, names_text, caption_text(context, table), relaxed,
                         row_text=selected_row_text(plan, table) if relaxed else "",
                         inherited=inherited_years(plan, table) if relaxed else "",
@@ -772,8 +853,10 @@ def _check_plan(
     if operation == "average" and not _AVERAGE_RE.search(asked):
         mismatch("the question does not ask for an average")
     highest, lowest = bool(_HIGHEST_RE.search(asked)), bool(_LOWEST_RE.search(asked))
-    if wide_superlatives:
+    if wide_superlatives or isinstance(plan, GroupBy):
         highest, lowest = highest or bool(_HIGHEST_WIDE_RE.search(asked)), lowest or bool(_LOWEST_WIDE_RE.search(asked))
+    if isinstance(plan, GroupBy):  # "which month had the most": the superlative names the group to pick
+        highest = highest or bool(re.search(r"\b(?:the|had|has|have|with) most\b", asked))
     if operation == "max" and (lowest or not highest):
         mismatch("the question does not ask for the highest value")
     if operation == "min" and (highest or not lowest):

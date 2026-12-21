@@ -1,0 +1,1458 @@
+{
+ "a018": {
+  "id": "a018",
+  "question": "How much energy did Dunmore Flats generate in June 2025?",
+  "mode": "oracle",
+  "answer": "Where Site is Dunmore Flats and Period is 2025-06:\n- Energy_MWh: 3714 mwh [Kestrel_Solar_Output.csv #chk_2d64a1e0] [Kestrel_Solar_Output.csv #chk_de73dd27] [Kestrel_Solar_Output.csv #chk_01681abd]\nComputed by Docket from the table in Kestrel_Solar_Output.csv. Column headings: [Kestrel_Solar_Output.csv #chk_021f3821] [Kestrel_Solar_Output.csv #chk_5e1d9f3b] [Kestrel_Solar_Output.csv #chk_f3fbd51b]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_2d64a1e0"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_de73dd27"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_01681abd"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_5e1d9f3b"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_021f3821"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_f3fbd51b"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_5475b8a8b7621c1b94591493",
+   "operation": "lookup",
+   "filters": [
+    {
+     "column": "Site",
+     "op": "eq",
+     "value": "Dunmore Flats",
+     "values": null,
+     "row_ids": null
+    },
+    {
+     "column": "Period",
+     "op": "eq",
+     "value": "2025-06",
+     "values": null,
+     "row_ids": null
+    }
+   ],
+   "columns": [
+    "Energy_MWh"
+   ]
+  },
+  "plan_raw": "{\"operation\": \"lookup\", \"filters\": [{\"column\": \"Site\", \"op\": \"eq\", \"value\": \"Dunmore Flats\"}, {\"column\": \"Period\", \"op\": \"eq\", \"value\": \"2025-06\"}], \"columns\": [\"Energy_MWh\"], \"table\": \"T1\"}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": "lookup",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "3714",
+    {
+     "record": 19,
+     "column": 3
+    }
+   ]
+  ],
+  "unified": "table",
+  "offered": [
+   "Kestrel_Solar_Output.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [],
+  "seconds": 1.2
+ },
+ "a019": {
+  "id": "a019",
+  "question": "Which solar site had the highest capacity factor in August 2025?",
+  "mode": "oracle",
+  "answer": "Highest of Capacity_factor_pct over 3 rows where Period is 2025-08: 25.3, for Site Kestrel Ridge [Kestrel_Solar_Output.csv #chk_f66fd9cc] [Kestrel_Solar_Output.csv #chk_01a2fa1b] [Kestrel_Solar_Output.csv #chk_fa9699ff]\nComputed by Docket from the table in Kestrel_Solar_Output.csv. Column headings: [Kestrel_Solar_Output.csv #chk_021f3821] [Kestrel_Solar_Output.csv #chk_5e1d9f3b] [Kestrel_Solar_Output.csv #chk_5e404b98]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_f66fd9cc"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_01a2fa1b"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_fa9699ff"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_5e1d9f3b"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_021f3821"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_5e404b98"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_5475b8a8b7621c1b94591493",
+   "operation": "max",
+   "column": "Capacity_factor_pct",
+   "filters": [
+    {
+     "column": "Period",
+     "op": "eq",
+     "value": "2025-08",
+     "values": null,
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"max\", \"column\": \"Capacity_factor_pct\", \"filters\": [{\"column\": \"Period\", \"op\": \"eq\", \"value\": \"2025-08\"}], \"table\": \"T1\"}",
+  "value": null,
+  "shown": null,
+  "unit": "no stated unit",
+  "operation": "max",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "25.3",
+    {
+     "record": 9,
+     "column": 4
+    }
+   ],
+   [
+    "value",
+    "13.6",
+    {
+     "record": 21,
+     "column": 4
+    }
+   ],
+   [
+    "value",
+    "25.1",
+    {
+     "record": 33,
+     "column": 4
+    }
+   ]
+  ],
+  "unified": "table",
+  "offered": [
+   "Kestrel_Solar_Output.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [],
+  "seconds": 0.3
+ },
+ "a038": {
+  "id": "a038",
+  "question": "What was Salt Pan's total energy generation over 2025 in MWh?",
+  "mode": "oracle",
+  "answer": "Sum of Energy_MWh over 12 rows where Site is Salt Pan and Period is one of 2025-01, 2025-02, 2025-03, 2025-04, 2025-05, 2025-06, 2025-07, 2025-08, 2025-09, 2025-10, 2025-11, 2025-12: 33,579 mwh [Kestrel_Solar_Output.csv #chk_75fb78db] [Kestrel_Solar_Output.csv #chk_462dcb0d] [Kestrel_Solar_Output.csv #chk_a128f794] [Kestrel_Solar_Output.csv #chk_33a5dda8] [Kestrel_Solar_Output.csv #chk_dc042cdf] [Kestrel_Solar_Output.csv #chk_316eef1b] [Kestrel_Solar_Output.csv #chk_3273792f] [Kestrel_Solar_Output.csv #chk_483c7ced] [Kestrel_Solar_Output.csv #chk_3a80527b] [Kestrel_Solar_Output.csv #chk_8ee31eaf] [Kestrel_Solar_Output.csv #chk_54c3532d] [Kestrel_Solar_Output.csv #chk_38066f1f] [Kestrel_Solar_Output.csv #chk_4dcc88fa] [Kestrel_Solar_Output.csv #chk_3d70079e] [Kestrel_Solar_Output.csv #chk_efd79536] [Kestrel_Solar_Output.csv #chk_62d1f3a7] [Kestrel_Solar_Output.csv #chk_a8e28302] [Kestrel_Solar_Output.csv #chk_e24a9a76] [Kestrel_Solar_Output.csv #chk_1c723674] [Kestrel_Solar_Output.csv #chk_58be6a84]\nValues used:\n- Site Salt Pan: 2937 [Kestrel_Solar_Output.csv #chk_75fb78db] [Kestrel_Solar_Output.csv #chk_462dcb0d] [Kestrel_Solar_Output.csv #chk_a128f794]\n- Site Salt Pan: 1992 [Kestrel_Solar_Output.csv #chk_33a5dda8] [Kestrel_Solar_Output.csv #chk_dc042cdf] [Kestrel_Solar_Output.csv #chk_316eef1b]\n- Site Salt Pan: 1131 [Kestrel_Solar_Output.csv #chk_3273792f] [Kestrel_Solar_Output.csv #chk_483c7ced] [Kestrel_Solar_Output.csv #chk_3a80527b]\n- Site Salt Pan: 1209 [Kestrel_Solar_Output.csv #chk_8ee31eaf] [Kestrel_Solar_Output.csv #chk_54c3532d] [Kestrel_Solar_Output.csv #chk_38066f1f]\n- Site Salt Pan: 2400 [Kestrel_Solar_Output.csv #chk_4dcc88fa] [Kestrel_Solar_Output.csv #chk_3d70079e] [Kestrel_Solar_Output.csv #chk_efd79536]\n- Site Salt Pan: 3543 [Kestrel_Solar_Output.csv #chk_62d1f3a7] [Kestrel_Solar_Output.csv #chk_a8e28302] [Kestrel_Solar_Output.csv #chk_e24a9a76]\n- Site Salt Pan: 4095 [Kestrel_Solar_Output.csv #chk_1c723674] [Kestrel_Solar_Output.csv #chk_58be6a84]\n- Site Salt Pan: 2226\n- Site Salt Pan: 4152\n- Site Salt Pan: 1011\n- Site Salt Pan: 3960\n- Site Salt Pan: 4923\nOnly the first passages are cited here; every value used is in the calculation record.\nComputed by Docket from the table in Kestrel_Solar_Output.csv. Column headings: [Kestrel_Solar_Output.csv #chk_021f3821] [Kestrel_Solar_Output.csv #chk_5e1d9f3b] [Kestrel_Solar_Output.csv #chk_f3fbd51b]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_75fb78db"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_462dcb0d"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_a128f794"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_33a5dda8"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_dc042cdf"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_316eef1b"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_3273792f"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_483c7ced"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_3a80527b"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_8ee31eaf"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_54c3532d"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_38066f1f"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_4dcc88fa"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_3d70079e"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_efd79536"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_62d1f3a7"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_a8e28302"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_e24a9a76"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_1c723674"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_58be6a84"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_5e1d9f3b"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_021f3821"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_f3fbd51b"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_5475b8a8b7621c1b94591493",
+   "operation": "sum",
+   "column": "Energy_MWh",
+   "filters": [
+    {
+     "column": "Site",
+     "op": "eq",
+     "value": "Salt Pan",
+     "values": null,
+     "row_ids": null
+    },
+    {
+     "column": "Period",
+     "op": "in",
+     "value": null,
+     "values": [
+      "2025-01",
+      "2025-02",
+      "2025-03",
+      "2025-04",
+      "2025-05",
+      "2025-06",
+      "2025-07",
+      "2025-08",
+      "2025-09",
+      "2025-10",
+      "2025-11",
+      "2025-12"
+     ],
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"column\": \"Energy_MWh\", \"filters\": [{\"column\": \"Site\", \"op\": \"eq\", \"value\": \"Salt Pan\"}, {\"column\": \"Period\", \"op\": \"in\", \"values\": [\"2025-01\", \"2025-02\", \"2025-03\", \"2025-04\", \"2025-05\", \"2025-06\", \"2025-07\", \"2025-08\", \"2025-09\", \"2025-10\", \"2025-11\", \"2025-12\"]}], \"table\": \"T1\"}",
+  "value": null,
+  "shown": null,
+  "unit": "mwh",
+  "operation": "sum",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "2937",
+    {
+     "record": 26,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "1992",
+    {
+     "record": 27,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "1131",
+    {
+     "record": 28,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "1209",
+    {
+     "record": 29,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "2400",
+    {
+     "record": 30,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "3543",
+    {
+     "record": 31,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "4095",
+    {
+     "record": 32,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "2226",
+    {
+     "record": 33,
+     "column": 3
+    }
+   ]
+  ],
+  "unified": "table",
+  "offered": [
+   "Kestrel_Solar_Output.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [],
+  "seconds": 2.6
+ },
+ "a049": {
+  "id": "a049",
+  "question": "What was Meridian's Americas revenue in the first half of 2024 (Q1 plus Q2)?",
+  "mode": "oracle",
+  "answer": "Sum of Revenue (USD) over 2 rows where Region is Americas and Quarter is one of Q1, Q2: 1,555,050 USD [Meridian_Sales_2024.csv #chk_b21cb903] [Meridian_Sales_2024.csv #chk_0f1a9623] [Meridian_Sales_2024.csv #chk_b0eacc12] [Meridian_Sales_2024.csv #chk_3089b876] [Meridian_Sales_2024.csv #chk_5e8ccded] [Meridian_Sales_2024.csv #chk_578c28cf]\nValues used:\n- Quarter Q1: 703700 [Meridian_Sales_2024.csv #chk_b21cb903] [Meridian_Sales_2024.csv #chk_0f1a9623] [Meridian_Sales_2024.csv #chk_b0eacc12]\n- Quarter Q2: 851350 [Meridian_Sales_2024.csv #chk_3089b876] [Meridian_Sales_2024.csv #chk_5e8ccded] [Meridian_Sales_2024.csv #chk_578c28cf]\nComputed by Docket from the table in Meridian_Sales_2024.csv. Column headings: [Meridian_Sales_2024.csv #chk_2e7adcc0] [Meridian_Sales_2024.csv #chk_b51fae11] [Meridian_Sales_2024.csv #chk_b808898d]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_b21cb903"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_0f1a9623"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_b0eacc12"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_3089b876"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_5e8ccded"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_578c28cf"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_b808898d"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_b51fae11"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_2e7adcc0"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_bf302c0d990875f4af45f3f0",
+   "operation": "sum",
+   "column": "Revenue (USD)",
+   "filters": [
+    {
+     "column": "Region",
+     "op": "eq",
+     "value": "Americas",
+     "values": null,
+     "row_ids": null
+    },
+    {
+     "column": "Quarter",
+     "op": "in",
+     "value": null,
+     "values": [
+      "Q1",
+      "Q2"
+     ],
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"column\": \"Revenue (USD)\", \"filters\": [{\"column\": \"Region\", \"op\": \"eq\", \"value\": \"Americas\"}, {\"column\": \"Quarter\", \"op\": \"in\", \"values\": [\"Q1\", \"Q2\"]}], \"table\": \"T1\"}",
+  "value": null,
+  "shown": null,
+  "unit": "USD",
+  "operation": "sum",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "703700",
+    {
+     "record": 2,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "851350",
+    {
+     "record": 6,
+     "column": 3
+    }
+   ]
+  ],
+  "unified": "table",
+  "offered": [
+   "Meridian_Sales_2024.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [],
+  "seconds": 0.1
+ },
+ "a053": {
+  "id": "a053",
+  "question": "How many days of written notice does each of the Altamira and Brightwave agreements require?",
+  "mode": "oracle",
+  "blocked_generation": "generate",
+  "note": "the text path needed a generation",
+  "offered": [
+   "Meridian_Sales_2023.csv",
+   "Mercy_Valley_Ward_Statistics_2025.xlsx#1",
+   "Meridian_Sales_2024.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [
+   [
+    "generate",
+    "BLOCKED"
+   ]
+  ],
+  "seconds": 2.5
+ },
+ "a058": {
+  "id": "a058",
+  "question": "What was Meridian's total revenue across all regions in 2024?",
+  "mode": "oracle",
+  "answer": "Sum of Revenue (USD) over 16 rows: 10,496,500 USD [Meridian_Sales_2024.csv #chk_b0eacc12] [Meridian_Sales_2024.csv #chk_46c943e9] [Meridian_Sales_2024.csv #chk_3caa849d] [Meridian_Sales_2024.csv #chk_848205c4] [Meridian_Sales_2024.csv #chk_578c28cf] [Meridian_Sales_2024.csv #chk_5246ce02] [Meridian_Sales_2024.csv #chk_f6cd411a] [Meridian_Sales_2024.csv #chk_c922f11a] [Meridian_Sales_2024.csv #chk_fa4544ed] [Meridian_Sales_2024.csv #chk_a0d42b66] [Meridian_Sales_2024.csv #chk_f2307078] [Meridian_Sales_2024.csv #chk_bc4a1d20] [Meridian_Sales_2024.csv #chk_7cd0f87f] [Meridian_Sales_2024.csv #chk_206954a3] [Meridian_Sales_2024.csv #chk_0f3c7eac] [Meridian_Sales_2024.csv #chk_c4b48ced]\nComputed by Docket from the table in Meridian_Sales_2024.csv. Column headings: [Meridian_Sales_2024.csv #chk_2e7adcc0]",
+  "abstained": false,
+  "route": "agent",
+  "citations": [
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_b0eacc12"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_46c943e9"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_3caa849d"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_848205c4"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_578c28cf"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_5246ce02"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_f6cd411a"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_c922f11a"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_fa4544ed"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_a0d42b66"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_f2307078"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_bc4a1d20"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_7cd0f87f"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_206954a3"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_0f3c7eac"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_c4b48ced"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_2e7adcc0"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_bf302c0d990875f4af45f3f0",
+   "operation": "sum",
+   "column": "Revenue (USD)",
+   "filters": []
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"column\": \"Revenue (USD)\", \"filters\": [], \"table\": \"T1\"}",
+  "value": null,
+  "shown": null,
+  "unit": "USD",
+  "operation": "sum",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "703700",
+    {
+     "record": 2,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "750350",
+    {
+     "record": 3,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "548350",
+    {
+     "record": 4,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "405100",
+    {
+     "record": 5,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "851350",
+    {
+     "record": 6,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "666450",
+    {
+     "record": 7,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "825400",
+    {
+     "record": 8,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "722400",
+    {
+     "record": 9,
+     "column": 3
+    }
+   ]
+  ],
+  "unified": "table",
+  "offered": [
+   "Meridian_Sales_2024.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [],
+  "seconds": 0.1
+ },
+ "a059": {
+  "id": "a059",
+  "question": "By what percentage did Meridian's total revenue change from 2023 to 2024?",
+  "mode": "oracle",
+  "answer": "Two separate table calculations were compared by Docket (percentage change from the base period the question names to the other).\nPart 1:\nSum of Revenue (USD) over 16 rows: 9,908,350 USD [Meridian_Sales_2023.csv #chk_6d5ecf4a] [Meridian_Sales_2023.csv #chk_b6191571] [Meridian_Sales_2023.csv #chk_67dea0aa] [Meridian_Sales_2023.csv #chk_3fcbff76] [Meridian_Sales_2023.csv #chk_2b764bd1] [Meridian_Sales_2023.csv #chk_0e8d8ad6] [Meridian_Sales_2023.csv #chk_02264653] [Meridian_Sales_2023.csv #chk_6bc7c9da] [Meridian_Sales_2023.csv #chk_e1dcb1c8] [Meridian_Sales_2023.csv #chk_43bd7bf1] [Meridian_Sales_2023.csv #chk_0234649b] [Meridian_Sales_2023.csv #chk_bf49c24d] [Meridian_Sales_2023.csv #chk_5cb4514a] [Meridian_Sales_2023.csv #chk_20f52b5d] [Meridian_Sales_2023.csv #chk_9e8e340c] [Meridian_Sales_2023.csv #chk_b03be4d4]\nComputed by Docket from the table in Meridian_Sales_2023.csv. Column headings: [Meridian_Sales_2023.csv #chk_ad114600]\nPart 2:\nSum of Revenue (USD) over 16 rows: 10,496,500 USD [Meridian_Sales_2024.csv #chk_b0eacc12] [Meridian_Sales_2024.csv #chk_46c943e9] [Meridian_Sales_2024.csv #chk_3caa849d] [Meridian_Sales_2024.csv #chk_848205c4] [Meridian_Sales_2024.csv #chk_578c28cf] [Meridian_Sales_2024.csv #chk_5246ce02] [Meridian_Sales_2024.csv #chk_f6cd411a] [Meridian_Sales_2024.csv #chk_c922f11a] [Meridian_Sales_2024.csv #chk_fa4544ed] [Meridian_Sales_2024.csv #chk_a0d42b66] [Meridian_Sales_2024.csv #chk_f2307078] [Meridian_Sales_2024.csv #chk_bc4a1d20] [Meridian_Sales_2024.csv #chk_7cd0f87f] [Meridian_Sales_2024.csv #chk_206954a3] [Meridian_Sales_2024.csv #chk_0f3c7eac] [Meridian_Sales_2024.csv #chk_c4b48ced]\nComputed by Docket from the table in Meridian_Sales_2024.csv. Column headings: [Meridian_Sales_2024.csv #chk_2e7adcc0]\nCombined result (percent change): 5.94% ((comparison - base) / base x 100 = (10,496,500 - 9,908,350) / 9,908,350 x 100; first = Meridian_Sales_2023.csv; second = Meridian_Sales_2024.csv). [Meridian_Sales_2023.csv #chk_6d5ecf4a] [Meridian_Sales_2023.csv #chk_b6191571] [Meridian_Sales_2023.csv #chk_67dea0aa] [Meridian_Sales_2023.csv #chk_3fcbff76] [Meridian_Sales_2023.csv #chk_2b764bd1] [Meridian_Sales_2023.csv #chk_0e8d8ad6] [Meridian_Sales_2023.csv #chk_02264653] [Meridian_Sales_2023.csv #chk_6bc7c9da] [Meridian_Sales_2023.csv #chk_e1dcb1c8] [Meridian_Sales_2023.csv #chk_43bd7bf1] [Meridian_Sales_2023.csv #chk_0234649b] [Meridian_Sales_2023.csv #chk_bf49c24d] [Meridian_Sales_2023.csv #chk_5cb4514a] [Meridian_Sales_2023.csv #chk_20f52b5d] [Meridian_Sales_2023.csv #chk_9e8e340c] [Meridian_Sales_2023.csv #chk_b03be4d4] [Meridian_Sales_2024.csv #chk_b0eacc12] [Meridian_Sales_2024.csv #chk_46c943e9] [Meridian_Sales_2024.csv #chk_3caa849d] [Meridian_Sales_2024.csv #chk_848205c4] [Meridian_Sales_2024.csv #chk_578c28cf] [Meridian_Sales_2024.csv #chk_5246ce02] [Meridian_Sales_2024.csv #chk_f6cd411a] [Meridian_Sales_2024.csv #chk_c922f11a] [Meridian_Sales_2024.csv #chk_fa4544ed] [Meridian_Sales_2024.csv #chk_a0d42b66] [Meridian_Sales_2024.csv #chk_f2307078] [Meridian_Sales_2024.csv #chk_bc4a1d20] [Meridian_Sales_2024.csv #chk_7cd0f87f] [Meridian_Sales_2024.csv #chk_206954a3] [Meridian_Sales_2024.csv #chk_0f3c7eac] [Meridian_Sales_2024.csv #chk_c4b48ced]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_6d5ecf4a"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_b6191571"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_67dea0aa"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_3fcbff76"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_2b764bd1"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_0e8d8ad6"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_02264653"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_6bc7c9da"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_e1dcb1c8"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_43bd7bf1"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_0234649b"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_bf49c24d"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_5cb4514a"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_20f52b5d"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_9e8e340c"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_b03be4d4"
+   ],
+   [
+    "Meridian_Sales_2023.csv",
+    "chk_ad114600"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_b0eacc12"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_46c943e9"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_3caa849d"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_848205c4"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_578c28cf"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_5246ce02"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_f6cd411a"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_c922f11a"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_fa4544ed"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_a0d42b66"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_f2307078"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_bc4a1d20"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_7cd0f87f"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_206954a3"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_0f3c7eac"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_c4b48ced"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_2e7adcc0"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": "{\"operation\": \"combine\", \"combine\": \"percent_change\", \"parts\": [{\"operation\": \"sum\", \"column\": \"Revenue (USD)\", \"filters\": [], \"table\": \"T1\"}, {\"operation\": \"sum\", \"column\": \"Revenue (USD)\", \"filters\": [], \"table\": \"T2\"}]}",
+  "value": "5.935902546841805144146098997",
+  "shown": "5.94%",
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [],
+  "unified": "table",
+  "offered": [
+   "Meridian_Sales_2023.csv",
+   "Meridian_Sales_2024.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [],
+  "seconds": 0.1
+ },
+ "a072": {
+  "id": "a072",
+  "question": "By what percentage did Port Calder's total container throughput change from 2024 to 2025?",
+  "mode": "oracle",
+  "answer": "Two separate table calculations were compared by Docket (percentage change from the base period the question names to the other).\nPart 1:\nSum of TEU over 36 rows where Year is 2024: 1,735,758 [Port_Calder_Container_Throughput.csv #chk_57c07631] [Port_Calder_Container_Throughput.csv #chk_a5d340d3] [Port_Calder_Container_Throughput.csv #chk_899c66f1] [Port_Calder_Container_Throughput.csv #chk_4106ae24] [Port_Calder_Container_Throughput.csv #chk_d415631f] [Port_Calder_Container_Throughput.csv #chk_9c9a7e05] [Port_Calder_Container_Throughput.csv #chk_6c7c9287] [Port_Calder_Container_Throughput.csv #chk_8e34b3eb] [Port_Calder_Container_Throughput.csv #chk_b484fb6a] [Port_Calder_Container_Throughput.csv #chk_77017887] [Port_Calder_Container_Throughput.csv #chk_23a6d608] [Port_Calder_Container_Throughput.csv #chk_3fd9c560] [Port_Calder_Container_Throughput.csv #chk_52a5d251] [Port_Calder_Container_Throughput.csv #chk_543588f4] [Port_Calder_Container_Throughput.csv #chk_77bbe354] [Port_Calder_Container_Throughput.csv #chk_7dba11e3] [Port_Calder_Container_Throughput.csv #chk_fe1d5351] [Port_Calder_Container_Throughput.csv #chk_9cad7485] [Port_Calder_Container_Throughput.csv #chk_c591b596] [Port_Calder_Container_Throughput.csv #chk_8160e5e5]\nOnly the first passages are cited here; every value used is in the calculation record.\nComputed by Docket from the table in Port_Calder_Container_Throughput.csv. Column headings: [Port_Calder_Container_Throughput.csv #chk_122615ae] [Port_Calder_Container_Throughput.csv #chk_f2c4e818]\nPart 2:\nSum of TEU over 36 rows where Year is 2025: 1,510,507 [Port_Calder_Container_Throughput.csv #chk_0333c762] [Port_Calder_Container_Throughput.csv #chk_7dde2833] [Port_Calder_Container_Throughput.csv #chk_2c7df8b8] [Port_Calder_Container_Throughput.csv #chk_de6a1d6d] [Port_Calder_Container_Throughput.csv #chk_b3a32929] [Port_Calder_Container_Throughput.csv #chk_416d994b] [Port_Calder_Container_Throughput.csv #chk_b2c4480d] [Port_Calder_Container_Throughput.csv #chk_c9aff0a8] [Port_Calder_Container_Throughput.csv #chk_d13178f0] [Port_Calder_Container_Throughput.csv #chk_fb935a72] [Port_Calder_Container_Throughput.csv #chk_8a519811] [Port_Calder_Container_Throughput.csv #chk_41adfa89] [Port_Calder_Container_Throughput.csv #chk_eff4d285] [Port_Calder_Container_Throughput.csv #chk_9df58a6e] [Port_Calder_Container_Throughput.csv #chk_36f8ae46] [Port_Calder_Container_Throughput.csv #chk_1f458595] [Port_Calder_Container_Throughput.csv #chk_575359a7] [Port_Calder_Container_Throughput.csv #chk_dc0023f9] [Port_Calder_Container_Throughput.csv #chk_8deb0363] [Port_Calder_Container_Throughput.csv #chk_92bde542]\nOnly the first passages are cited here; every value used is in the calculation record.\nComputed by Docket from the table in Port_Calder_Container_Throughput.csv. Column headings: [Port_Calder_Container_Throughput.csv #chk_122615ae] [Port_Calder_Container_Throughput.csv #chk_f2c4e818]\nCombined result (percent change): -12.98% ((comparison - base) / base x 100 = (1,510,507 - 1,735,758) / 1,735,758 x 100; first = Port_Calder_Container_Throughput.csv; second = Port_Calder_Container_Throughput.csv). [Port_Calder_Container_Throughput.csv #chk_57c07631] [Port_Calder_Container_Throughput.csv #chk_a5d340d3] [Port_Calder_Container_Throughput.csv #chk_899c66f1] [Port_Calder_Container_Throughput.csv #chk_4106ae24] [Port_Calder_Container_Throughput.csv #chk_d415631f] [Port_Calder_Container_Throughput.csv #chk_9c9a7e05] [Port_Calder_Container_Throughput.csv #chk_6c7c9287] [Port_Calder_Container_Throughput.csv #chk_8e34b3eb] [Port_Calder_Container_Throughput.csv #chk_b484fb6a] [Port_Calder_Container_Throughput.csv #chk_77017887] [Port_Calder_Container_Throughput.csv #chk_23a6d608] [Port_Calder_Container_Throughput.csv #chk_3fd9c560] [Port_Calder_Container_Throughput.csv #chk_52a5d251] [Port_Calder_Container_Throughput.csv #chk_543588f4] [Port_Calder_Container_Throughput.csv #chk_77bbe354] [Port_Calder_Container_Throughput.csv #chk_7dba11e3] [Port_Calder_Container_Throughput.csv #chk_fe1d5351] [Port_Calder_Container_Throughput.csv #chk_9cad7485] [Port_Calder_Container_Throughput.csv #chk_c591b596] [Port_Calder_Container_Throughput.csv #chk_8160e5e5] [Port_Calder_Container_Throughput.csv #chk_0333c762] [Port_Calder_Container_Throughput.csv #chk_7dde2833] [Port_Calder_Container_Throughput.csv #chk_2c7df8b8] [Port_Calder_Container_Throughput.csv #chk_de6a1d6d] [Port_Calder_Container_Throughput.csv #chk_b3a32929] [Port_Calder_Container_Throughput.csv #chk_416d994b] [Port_Calder_Container_Throughput.csv #chk_b2c4480d] [Port_Calder_Container_Throughput.csv #chk_c9aff0a8] [Port_Calder_Container_Throughput.csv #chk_d13178f0] [Port_Calder_Container_Throughput.csv #chk_fb935a72] [Port_Calder_Container_Throughput.csv #chk_8a519811] [Port_Calder_Container_Throughput.csv #chk_41adfa89] [Port_Calder_Container_Throughput.csv #chk_eff4d285] [Port_Calder_Container_Throughput.csv #chk_9df58a6e] [Port_Calder_Container_Throughput.csv #chk_36f8ae46] [Port_Calder_Container_Throughput.csv #chk_1f458595] [Port_Calder_Container_Throughput.csv #chk_575359a7] [Port_Calder_Container_Throughput.csv #chk_dc0023f9] [Port_Calder_Container_Throughput.csv #chk_8deb0363] [Port_Calder_Container_Throughput.csv #chk_92bde542]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_57c07631"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_a5d340d3"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_899c66f1"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_4106ae24"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_d415631f"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_9c9a7e05"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_6c7c9287"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_8e34b3eb"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_b484fb6a"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_77017887"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_23a6d608"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_3fd9c560"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_52a5d251"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_543588f4"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_77bbe354"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_7dba11e3"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_fe1d5351"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_9cad7485"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_c591b596"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_8160e5e5"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_f2c4e818"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_122615ae"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_0333c762"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_7dde2833"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_2c7df8b8"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_de6a1d6d"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_b3a32929"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_416d994b"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_b2c4480d"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_c9aff0a8"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_d13178f0"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_fb935a72"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_8a519811"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_41adfa89"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_eff4d285"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_9df58a6e"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_36f8ae46"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_1f458595"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_575359a7"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_dc0023f9"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_8deb0363"
+   ],
+   [
+    "Port_Calder_Container_Throughput.csv",
+    "chk_92bde542"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": "{\"operation\": \"combine\", \"combine\": \"percent_change\", \"parts\": [{\"operation\": \"sum\", \"column\": \"TEU\", \"filters\": [{\"column\": \"Year\", \"op\": \"eq\", \"value\": \"2024\"}], \"table\": \"T1\"}, {\"operation\": \"sum\", \"column\": \"TEU\", \"filters\": [{\"column\": \"Year\", \"op\": \"eq\", \"value\": \"2025\"}], \"table\": \"T1\"}]}",
+  "value": "-12.97709703772069608781869362",
+  "shown": "-12.98%",
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [],
+  "unified": "table",
+  "offered": [
+   "Port_Calder_Container_Throughput.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [],
+  "seconds": 0.1
+ },
+ "a073": {
+  "id": "a073",
+  "question": "In which month of 2025 did the three solar sites together generate the most energy?",
+  "mode": "oracle",
+  "answer": "2025-07 has the highest Energy_MWh (sum) by Period: 13,599 mwh [Kestrel_Solar_Output.csv #chk_2d25ab13] [Kestrel_Solar_Output.csv #chk_5e588371] [Kestrel_Solar_Output.csv #chk_fbeb55c9] [Kestrel_Solar_Output.csv #chk_e6f5f7e8] [Kestrel_Solar_Output.csv #chk_58be6a84] [Kestrel_Solar_Output.csv #chk_0a575d4e]\nCompared across 36 rows; every group's values are in the calculation record.\nNote: highest of 12 groups.\nOnly the first passages are cited here; every value used is in the calculation record.\nComputed by Docket from the table in Kestrel_Solar_Output.csv. Column headings: [Kestrel_Solar_Output.csv #chk_021f3821] [Kestrel_Solar_Output.csv #chk_f3fbd51b]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_2d25ab13"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_5e588371"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_fbeb55c9"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_e6f5f7e8"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_58be6a84"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_0a575d4e"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_021f3821"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_f3fbd51b"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_5475b8a8b7621c1b94591493",
+   "operation": "group",
+   "group_by": "Period",
+   "aggregate": "sum",
+   "column": "Energy_MWh",
+   "filters": [],
+   "pick": "max"
+  },
+  "plan_raw": "{\"operation\": \"group\", \"group_by\": \"Period\", \"aggregate\": \"sum\", \"column\": \"Energy_MWh\", \"pick\": \"max\", \"filters\": [], \"table\": \"T1\"}",
+  "value": null,
+  "shown": null,
+  "unit": "mwh",
+  "operation": "group",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "4395",
+    {
+     "record": 8,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "5109",
+    {
+     "record": 20,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "4095",
+    {
+     "record": 32,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "2004",
+    {
+     "record": 2,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "1965",
+    {
+     "record": 3,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "2571",
+    {
+     "record": 4,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "1662",
+    {
+     "record": 5,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "3828",
+    {
+     "record": 6,
+     "column": 3
+    }
+   ]
+  ],
+  "unified": "table",
+  "offered": [
+   "Kestrel_Solar_Output.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [],
+  "seconds": 0.1
+ },
+ "a075": {
+  "id": "a075",
+  "question": "How did total admissions across all wards change between Q1 and Q4 2025?",
+  "mode": "oracle",
+  "answer": "Two separate table calculations were combined by Docket (first minus second).\nPart 1:\nSum of Q4 (Oct-Dec) over 6 rows where Ward is not All wards: 1,973 [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_9b62e95a] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_be3c0b4a] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_e0f31341] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_26029ac6] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_1ee2895b] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_a5ff418f]\nComputed by Docket from the table in Mercy_Valley_Ward_Statistics_2025.xlsx, sheet Admissions.\nPart 2:\nSum of Q1 (Jan-Mar) over 6 rows where Ward is not All wards: 2,333 [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_9b62e95a] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_be3c0b4a] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_e0f31341] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_26029ac6] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_1ee2895b] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_a5ff418f]\nComputed by Docket from the table in Mercy_Valley_Ward_Statistics_2025.xlsx, sheet Admissions.\nCombined result (difference): -360 (first minus second = 1,973 - 2,333; first = Mercy_Valley_Ward_Statistics_2025.xlsx, sheet Admissions; second = Mercy_Valley_Ward_Statistics_2025.xlsx, sheet Admissions). [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_9b62e95a] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_be3c0b4a] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_e0f31341] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_26029ac6] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_1ee2895b] [Mercy_Valley_Ward_Statistics_2025.xlsx #chk_a5ff418f]",
+  "abstained": false,
+  "route": "agent",
+  "citations": [
+   [
+    "Mercy_Valley_Ward_Statistics_2025.xlsx",
+    "chk_9b62e95a"
+   ],
+   [
+    "Mercy_Valley_Ward_Statistics_2025.xlsx",
+    "chk_be3c0b4a"
+   ],
+   [
+    "Mercy_Valley_Ward_Statistics_2025.xlsx",
+    "chk_e0f31341"
+   ],
+   [
+    "Mercy_Valley_Ward_Statistics_2025.xlsx",
+    "chk_26029ac6"
+   ],
+   [
+    "Mercy_Valley_Ward_Statistics_2025.xlsx",
+    "chk_1ee2895b"
+   ],
+   [
+    "Mercy_Valley_Ward_Statistics_2025.xlsx",
+    "chk_a5ff418f"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": "{\"operation\": \"combine\", \"combine\": \"difference\", \"parts\": [{\"operation\": \"sum\", \"column\": \"Q4 (Oct-Dec)\", \"filters\": [{\"column\": \"Ward\", \"op\": \"ne\", \"value\": \"All wards\"}], \"table\": \"T1\"}, {\"operation\": \"sum\", \"column\": \"Q1 (Jan-Mar)\", \"filters\": [{\"column\": \"Ward\", \"op\": \"ne\", \"value\": \"All wards\"}], \"table\": \"T1\"}]}",
+  "value": "-360",
+  "shown": "-360",
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [],
+  "unified": "table",
+  "offered": [
+   "Mercy_Valley_Ward_Statistics_2025.xlsx#0",
+   "Mercy_Valley_Ward_Statistics_2025.xlsx#1"
+  ],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [],
+  "seconds": 0.1
+ },
+ "a078": {
+  "id": "a078",
+  "question": "What is the total direct cost of Project Mirai over all three years, in millions of yen?",
+  "mode": "oracle",
+  "answer": "The table calculation in Sakura_Institute_Project_Mirai_Budget.pdf could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Category' is not in the question). No figure is given.",
+  "abstained": true,
+  "route": "fast",
+  "citations": [],
+  "table_status": "limitation",
+  "refusal": {
+   "code": "plan_mismatch",
+   "message": "the filter value 'Category' is not in the question",
+   "ungrounded": [
+    "Column 1",
+    "Category",
+    "ne"
+   ]
+  },
+  "normalized": null,
+  "plan_after": {
+   "table": "st_004a2450b885d88691ce0e65",
+   "operation": "columns_sum",
+   "columns": [
+    "Column 2",
+    "Column 3",
+    "Column 4"
+   ],
+   "filters": [
+    {
+     "column": "Column 1",
+     "op": "ne",
+     "value": "Category",
+     "values": null,
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"columns_sum\", \"columns\": [\"Column 2\", \"Column 3\", \"Column 4\"], \"filters\": [{\"column\": \"Column 1\", \"op\": \"ne\", \"value\": \"Category\"}], \"table\": \"T1\"}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "invalid_plan",
+   "reason": "plan_mismatch",
+   "numeric": true,
+   "final": true
+  },
+  "operands": [],
+  "unified": "table",
+  "offered": [
+   "Sakura_Institute_Project_Mirai_Budget.pdf",
+   "Aerolite_Annual_Report_2025.docx#0",
+   "Meridian_Sales_2023.csv",
+   "Aerolite_Annual_Report_2025.docx#1",
+   "Mercy_Valley_Ward_Statistics_2025.xlsx#0",
+   "Lumen_City_Bus_Ridership.xlsx"
+  ],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [],
+  "seconds": 0.0
+ },
+ "a085": {
+  "id": "a085",
+  "question": "How many passengers did Aerolite carry in Europe and Asia-Pacific combined?",
+  "mode": "oracle",
+  "answer": "Sum of Passengers 2025 over 2 rows where Region is one of Europe, Asia-Pacific: 37.3 [Aerolite_Annual_Report_2025.docx #chk_6ab78c14]\nValues used:\n- Region Europe: 21.4 [Aerolite_Annual_Report_2025.docx #chk_6ab78c14]\n- Region Asia-Pacific: 15.9 [Aerolite_Annual_Report_2025.docx #chk_6ab78c14]\nComputed by Docket from the table in Aerolite_Annual_Report_2025.docx.",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Aerolite_Annual_Report_2025.docx",
+    "chk_6ab78c14"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_ef90505b544178b022e0bfe5",
+   "operation": "sum",
+   "column": "Passengers 2025",
+   "filters": [
+    {
+     "column": "Region",
+     "op": "in",
+     "value": null,
+     "values": [
+      "Europe",
+      "Asia-Pacific"
+     ],
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"column\": \"Passengers 2025\", \"filters\": [{\"column\": \"Region\", \"op\": \"in\", \"values\": [\"Europe\", \"Asia-Pacific\"]}], \"table\": \"T1\"}",
+  "value": null,
+  "shown": null,
+  "unit": "no stated unit",
+  "operation": "sum",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "21.4",
+    {
+     "page": null,
+     "parser_row": 1,
+     "part": 0,
+     "bbox": null
+    }
+   ],
+   [
+    "value",
+    "15.9",
+    {
+     "page": null,
+     "parser_row": 2,
+     "part": 0,
+     "bbox": null
+    }
+   ]
+  ],
+  "unified": "table",
+  "offered": [
+   "Aerolite_Annual_Report_2025.docx#1",
+   "Aerolite_Annual_Report_2025.docx#0",
+   "Lumen_City_Bus_Ridership.xlsx",
+   "Port_Calder_Container_Throughput.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [],
+  "seconds": 0.1
+ },
+ "a097": {
+  "id": "a097",
+  "question": "What is the Larkspur Summit's total budget after the venue increase?",
+  "mode": "oracle",
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "route": "fast",
+  "citations": [],
+  "table_status": "limitation",
+  "refusal": {
+   "code": "unsupported",
+   "message": "no supported table operation answers this question",
+   "category": "not_applicable"
+  },
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": "{\"operation\": \"none\"}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "unresolved_intent",
+   "reason": "unsupported",
+   "numeric": true,
+   "engaged": true,
+   "final": true
+  },
+  "operands": [],
+  "unified": "table",
+  "offered": [
+   "Larkspur_Summit_Budget_Memo.docx",
+   "Greenfield_USD_Budget_FY2026.xlsx",
+   "Sakura_Institute_Project_Mirai_Budget.pdf",
+   "Meridian_Sales_2023.csv",
+   "Vantage_SaaS_Metrics.xlsx#0"
+  ],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [],
+  "seconds": 0.0
+ }
+}

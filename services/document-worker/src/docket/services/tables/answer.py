@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from docket.services.tables.engine import MAX_CITED_PASSAGES, VERIFIED, OperationResult, Operand
 from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Aggregate, Count, Filter, Pairwise, RowAggregate
+from docket.services.tables.plan import Aggregate, ColumnsSum, Count, Filter, GroupBy, Pairwise, RowAggregate
 
 _SIGNS = {"eq": "is", "ne": "is not", "gt": "is over", "gte": "is at least", "lt": "is under", "lte": "is at most", "in": "is one of"}
 _AGGREGATES = {"sum": "Sum", "average": "Average", "min": "Lowest", "max": "Highest"}
@@ -97,6 +97,26 @@ def render(result: OperationResult, *, percents: dict[tuple[str, str], str] | No
         )
         lines.append("Values used:")
         lines += [f"- {_clean(o.column)}: {_clean(o.original or '')} {cites(o)}" for o in operands]
+    elif isinstance(plan, GroupBy):
+        where = f" where {_said(list(plan.filters))}" if plan.filters else ""
+        measure = "rows" if plan.aggregate == "count" else f"{_clean(plan.column)} ({plan.aggregate})"
+        if plan.pick == "all":
+            lines.append(f"{measure.capitalize()} by {_clean(plan.group_by)}{where}:")
+            for group in result.groups:
+                members = [o for o in operands if o.row_id in group["rows"]]
+                lines.append(f"- {_clean(group['group'])}: {_amount(group['rounded'] or group['value'], result.unit)} {cites(*members)}")
+        else:
+            word = "highest" if plan.pick == "max" else "lowest"
+            winners = result.groups
+            members = [o for o in operands if any(o.row_id in g["rows"] for g in winners)]
+            names = " and ".join(_clean(g["group"]) for g in winners)
+            value = _amount(result.rounded or result.value, result.unit)
+            lines.append(f"{names} has the {word} {measure} by {_clean(plan.group_by)}{where}: {value} {cites(*members)}")
+            lines.append(f"Compared across {len(result.row_ids)} rows; every group's values are in the calculation record.")
+    elif isinstance(plan, ColumnsSum):
+        where = f" where {_said(list(plan.filters))}" if plan.filters else ""
+        value = _amount(result.value, result.unit)
+        lines.append(f"Sum of {', '.join(_clean(c) for c in plan.columns)} over {len(result.row_ids)} rows{where}: {value} {cites(*operands)}")
     else:
         where = f" where {_said(list(plan.filters))}" if plan.filters else ""
         if result.operation == "count":

@@ -36,7 +36,7 @@ from docket.infra.retrieval.authorization import restrict_versions
 from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import (
     RowAggregate,
-    Aggregate, Count, Filter, Lookup, Pairwise, Plan, Select, parse_plan,
+    Aggregate, ColumnsSum, Count, Filter, GroupBy, Lookup, Pairwise, Plan, Select, parse_plan,
 )
 from docket.services.tables.units import (
     Number, Unit, accounting_prefix, cell_text, common_unit, describe_row, fold, is_label_column, is_missing, parse_amount,
@@ -86,9 +86,10 @@ class OperationResult:
     notes: list[str]
     evidence: list[ResolvedEvidence] = field(default_factory=list)  # first `MAX_CITED_PASSAGES`
     evidence_complete: bool = True  # every operand's passage is in `evidence`
+    groups: list[dict] = field(default_factory=list)  # grouped aggregation: one entry per group the result names
 
     def to_record(self) -> dict:
-        return {
+        return {**({"groups": self.groups} if self.groups else {}), 
             "operation": self.operation, "plan": self.plan.model_dump(), "table": self.table,
             "filters": [f.model_dump(exclude_none=True) for f in _all_filters(self.plan)],
             "operands": [o.to_record() for o in self.operands], "row_ids": self.row_ids,
@@ -122,7 +123,7 @@ class _Context:
 
     @property
     def is_pdf(self) -> bool:
-        return self.record["kind"] == "document"
+        return self.record["kind"] == "document" and self.record["identity"]["file_name"].lower().endswith(".pdf")
 
     def column(self, name: str) -> dict:
         by_id = [c for c in self.table["columns"] if c["id"] == name]
@@ -259,7 +260,7 @@ def _ordered(ctx: _Context, column: dict, row: dict, cell: dict, item: Filter) -
     return {"gt": left > right, "gte": left >= right, "lt": left < right, "lte": left <= right}[item.op]
 
 
-def _matching(ctx: _Context, filters: list[Filter], *, every_row_must_be_decided: bool) -> list[dict]:
+def _matching(ctx: _Context, filters: list[Filter], *, every_row_must_be_decided: bool, repeats_ok: bool = False) -> list[dict]:
     resolved = [(ctx.column(f.column), f) for f in filters]
     row_ids = {r["id"] for r in ctx.table["rows"]}
     for _, item in resolved:
@@ -300,14 +301,16 @@ def _matching(ctx: _Context, filters: list[Filter], *, every_row_must_be_decided
             found.append(row)
     for column, item in resolved:
         if item.op == "in":
-            _require_every_label(ctx, column, found, item)
+            _require_every_label(ctx, column, found, item, repeats_ok=repeats_ok)
     return found
 
 
-def _require_every_label(ctx: _Context, column: dict, rows: list[dict], item: Filter) -> None:
+def _require_every_label(ctx: _Context, column: dict, rows: list[dict], item: Filter, *, repeats_ok: bool = False) -> None:
     """An ``in`` filter is complete or it refuses: each listed value must be the label of exactly one of the rows
     that pass every filter. A value that picks out no row (the sum would silently leave it out) or several rows (it is
-    not clear which is meant) never yields a partial result."""
+    not clear which is meant) never yields a partial result. ``repeats_ok``: a grouped or cross-column aggregate takes every
+    row that has one of the values (a month printed once per site is all of that month), so several rows are the point; a
+    value that picks out none still refuses."""
     missing, doubled = [], []
     for wanted in item.values:
         hits = [r for r in rows if (c := _cell(r, column)) is not None and _same_value(ctx, column, r, c, wanted)]
@@ -321,7 +324,7 @@ def _require_every_label(ctx: _Context, column: dict, rows: list[dict], item: Fi
             f"no row has {column['name']} {', '.join(repr(m) for m in missing)} (of the {len(item.values)} requested), "
             "so the result would leave it out",
         )
-    if doubled:
+    if doubled and not repeats_ok:
         wanted, hits = doubled[0]
         raise Refusal(
             "ambiguous_row", f"{len(hits)} rows have {column['name']} {wanted!r}, for example "
@@ -417,7 +420,9 @@ class TableEngine:
             raise Refusal("unauthorized", "the selected document version is no longer available")
         if not any(t["id"] == plan.table for t in fresh["tables"]):
             raise Refusal("unknown_table", "the selected table is no longer available")
-        if record["kind"] == "document" and not record["identity"]["file_name"].lower().endswith(".pdf"):
+        # PDF tables are checked against their pages; DOCX tables are read from the file's own cell structure, which has no
+        # layout to verify, so they use the same row and passage checks as a workbook. Other document kinds are not supported.
+        if record["kind"] == "document" and not record["identity"]["file_name"].lower().endswith((".pdf", ".docx")):
             raise Refusal("unsupported", "calculations over tables in this file type are not supported")
         with self._session_factory() as session:
             chunks = {c.chunk_id: c for c in load_chunks(session, version_id)}
@@ -446,12 +451,16 @@ class TableEngine:
         if any(f.op == "in" for f in plan_filters_of(plan)):
             # rows named one by one (each label must match exactly one row, or the operation refuses): what the result rests on
             # is those rows, so they are the ones whose reading is checked row by row; the table-level checks stay in force
-            named = _matching(ctx, list(plan.filters), every_row_must_be_decided=True)
+            named = _matching(ctx, list(plan.filters), every_row_must_be_decided=True, repeats_ok=isinstance(plan, (GroupBy, ColumnsSum)))
         self._require_whole_table(ctx, problem, only=named)
         if isinstance(plan, Select):
             return self._select(ctx, plan)
         if isinstance(plan, Count):
             return self._count(ctx, plan)
+        if isinstance(plan, GroupBy):
+            return self._group(ctx, plan)
+        if isinstance(plan, ColumnsSum):
+            return self._columns_sum(ctx, plan)
         assert isinstance(plan, Aggregate)
         return self._aggregate(ctx, plan)
 
@@ -614,7 +623,7 @@ class TableEngine:
         self, ctx: _Context, plan: Plan, *, rows: list[dict], columns: list[dict],
         operands: list[Operand], verification: str = VERIFIED, notes: list[str] | None = None,
         value: str | None = None, unit: Unit | None = None, relation: str | None = None,
-        rounded: str | None = None,
+        rounded: str | None = None, groups: list[dict] | None = None,
     ) -> OperationResult:
         notes = list(notes or [])
         if any("formula" in c for r in rows for c in r["cells"] if c["column_id"] in {k["id"] for k in columns}):
@@ -646,7 +655,7 @@ class TableEngine:
             row_ids=[r["id"] for r in rows], operands=operands, verification=verification, notes=notes,
             row_labels=_labels(ctx.table, rows, self._row_context),
             evidence=self._resolver.resolve_many(cited),
-            evidence_complete=len(row_chunks) <= MAX_CITED_PASSAGES,
+            evidence_complete=len(row_chunks) <= MAX_CITED_PASSAGES, groups=list(groups or []),
         )
 
     def _unit_of(self, ctx: _Context, row: dict, column: dict) -> UnitInfo:
@@ -782,9 +791,9 @@ class TableEngine:
             ctx, plan, rows=rows, columns=_unique([*keys, *columns]), operands=operands, value=str(len(rows)),
         )
 
-    def _selected(self, ctx: _Context, filters: list[Filter], column: dict | None) -> list[dict]:
+    def _selected(self, ctx: _Context, filters: list[Filter], column: dict | None, *, repeats_ok: bool = False) -> list[dict]:
         rows = (
-            _matching(ctx, filters, every_row_must_be_decided=True) if filters else list(ctx.table["rows"])
+            _matching(ctx, filters, every_row_must_be_decided=True, repeats_ok=repeats_ok) if filters else list(ctx.table["rows"])
         )
         if not rows:
             raise Refusal("no_matching_row", "no row matches the filters")
@@ -872,6 +881,97 @@ class TableEngine:
             ctx, plan, rows=rows, columns=_unique([*also, column]), operands=operands,
             value=format(result, "f"), unit=unit, rounded=rounded,
         )
+
+    def _group(self, ctx: _Context, plan: GroupBy) -> OperationResult:
+        """An aggregate per group. Every selected row must name its group and (but for a count) hold a number; the numbers
+        must share one unit. ``pick`` keeps the group with the largest or smallest aggregate and names every tied group."""
+        group_col = ctx.column(plan.group_by)
+        column = ctx.column(plan.column) if plan.column else None
+        keys = [ctx.column(f.column) for f in plan.filters]
+        rows = self._selected(ctx, plan.filters, column or group_col, repeats_ok=True)
+        unnamed = [r for r in rows if is_missing(_cell(r, group_col)) or not cell_text(_cell(r, group_col)).strip()]
+        if unnamed:
+            raise Refusal("missing_values", f"{group_col['name']} names no group in {describe_row(unnamed[0])}",
+                          row_ids=[r["id"] for r in unnamed[:20]])
+        numbers: dict[str, Number] = {}
+        unit = None
+        if column is not None and plan.aggregate != "count":
+            missing = [r for r in rows if is_missing(_cell(r, column))]
+            if missing:
+                raise Refusal("missing_values", f"{column['name']} has no value in {len(missing)} of {len(rows)} matching rows "
+                              f"(first: {describe_row(missing[0])}); it is not zero", row_ids=[r["id"] for r in missing[:20]])
+            qualifiers = unit_columns(ctx.table, ctx.table["rows"])
+            numbers = {r["id"]: ctx.number(column, r, qualifiers) for r in rows}
+            unit = common_unit(list(numbers.values()))
+            if plan.aggregate == "sum" and unit.percent:
+                raise Refusal("incompatible_units", "percentages are not added together")
+        by_group: dict[str, list[dict]] = {}
+        names: dict[str, str] = {}
+        for r in rows:
+            label = " ".join(cell_text(_cell(r, group_col)).split())
+            by_group.setdefault(fold(label), []).append(r)
+            names.setdefault(fold(label), label)
+        scored = []
+        for key, members in by_group.items():
+            values = [numbers[m["id"]].value for m in members] if numbers else [Decimal(1)] * len(members)
+            result, rounded = _reduce(plan.aggregate, values)
+            scored.append({"group": names[key], "value": format(result, "f"), "rounded": rounded, "rows": [m["id"] for m in members],
+                           "_number": result})
+        notes: list[str] = []
+        if plan.pick != "all":
+            best = (max if plan.pick == "max" else min)(g["_number"] for g in scored)
+            winners = [g for g in scored if g["_number"] == best]
+            if len(winners) > 1:
+                notes.append(f"{len(winners)} groups are tied at {format(best, 'f')}: " + ", ".join(g["group"] for g in winners))
+            notes.append(f"{'highest' if plan.pick == 'max' else 'lowest'} of {len(scored)} groups")
+            shown, value, rounded = winners, format(best, "f"), winners[0]["rounded"]
+        else:
+            shown, value, rounded = scored, None, None
+        first = {r["id"] for g in shown for r in rows if r["id"] in g["rows"]}
+        order = [r for r in rows if r["id"] in first] + [r for r in rows if r["id"] not in first]
+        also = [*keys, group_col]
+        operands = [self._operand(ctx, "value", r, column or group_col, numbers.get(r["id"]), also=also) for r in order]
+        groups = [{k: v for k, v in g.items() if k != "_number"} for g in shown]
+        return self._result(ctx, plan, rows=rows, columns=_unique([*also, *([column] if column else [])]), operands=operands,
+                            notes=notes, value=value, unit=unit, rounded=rounded, groups=groups)
+
+    def _columns_sum(self, ctx: _Context, plan: ColumnsSum) -> OperationResult:
+        """The sum of every value of the listed columns over the selected rows; the columns must share one unit."""
+        columns = [ctx.column(name) for name in plan.columns]
+        keys = [ctx.column(f.column) for f in plan.filters]
+        rows = self._selected(ctx, plan.filters, columns[0], repeats_ok=True)
+        for column in columns:
+            missing = [r for r in rows if is_missing(_cell(r, column))]
+            if missing:
+                raise Refusal("missing_values", f"{column['name']} has no value in {len(missing)} of {len(rows)} selected rows "
+                              f"(first: {describe_row(missing[0])}); it is not zero", row_ids=[r["id"] for r in missing[:20]])
+        qualifiers = unit_columns(ctx.table, ctx.table["rows"])
+        cells = [(r, c, ctx.number(c, r, qualifiers)) for r in rows for c in columns]
+        unit = common_unit([n for _, _, n in cells])
+        if unit.percent:
+            raise Refusal("incompatible_units", "percentages are not added together")
+        total, _ = _reduce("sum", [n.value for _, _, n in cells])
+        operands = [self._operand(ctx, "value", r, c, n, also=[*keys, *qualifiers]) for r, c, n in cells]
+        return self._result(ctx, plan, rows=rows, columns=_unique([*keys, *columns, *qualifiers]), operands=operands,
+                            value=format(total, "f"), unit=unit)
+
+
+def _reduce(operation: str, values: list[Decimal]) -> tuple[Decimal, str | None]:
+    """One aggregate of exact Decimal values, and the rounded display when an average does not terminate."""
+    rounded = None
+    if operation == "sum":
+        result = sum(values, Decimal(0))
+    elif operation == "average":
+        result = sum(values, Decimal(0)) / len(values)
+        places = max(2, *(-min(v.as_tuple().exponent, 0) for v in values))
+        short = result.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+        if short != result:
+            rounded = format(short, "f")
+    elif operation == "count":
+        result = Decimal(len(values))
+    else:
+        result = min(values) if operation == "min" else max(values)
+    return result, rounded
 
 
 def _description_column(table: dict) -> dict | None:

@@ -77,9 +77,11 @@ def _swap_filters(node, form):
     return node
 
 
-def plan_json_schema(tables: int, *, combine: bool = False, period_combines: bool = False) -> dict:
+def plan_json_schema(tables: int, *, combine: bool = False, period_combines: bool = False, operations: frozenset[str] | None = None) -> dict:
     """The schema for one planner call that offers tables T1..T{tables}. With `combine`, one more form is allowed:
-    two or three ordinary single-table plans (`parts`) plus how their figures are combined (see `combine.py`)."""
+    two or three ordinary single-table plans (`parts`) plus how their figures are combined (see `combine.py`).
+    `operations`: when given, only these single-table operations may be written (the others are not offered), which is
+    how a question that asks for "the highest" cannot be planned as a lookup. A combine and the refusal stay available."""
     raw = _ADAPTER.json_schema()
     defs = raw.get("$defs", {})
     labels = [f"T{n}" for n in range(1, max(tables, 1) + 1)]
@@ -89,6 +91,16 @@ def plan_json_schema(tables: int, *, combine: bool = False, period_combines: boo
         several = branch["properties"]["operation"].get("const") not in ("lookup",) and "left" not in branch["properties"]
         branch = _swap_filters(branch, _filter_forms(_inline(defs["Filter"], defs), several=several))
         branches.append(_branch(branch, labels))
+    if operations is not None:
+        kept = []
+        for b in branches:
+            op = b["properties"]["operation"]
+            names = [op["const"]] if "const" in op else list(op.get("enum", []))
+            names = [n for n in names if n in operations]
+            if names:
+                b["properties"]["operation"] = {"enum": names}
+                kept.append(b)
+        branches = kept or branches
     none = {"type": "object", "properties": {"operation": {"enum": ["none"]}}, "required": ["operation"],
             "additionalProperties": False}
     if combine:

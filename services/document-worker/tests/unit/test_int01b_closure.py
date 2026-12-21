@@ -97,12 +97,14 @@ def test_a_historical_ledger_implementation_or_destination_is_refused(monkeypatc
 
 
 # ---- a requested combination is computed or refused, never reported as operands ---------------------------------------
-def part(value, table="t1", unit=None):
-    return SimpleNamespace(operation="sum", value=Decimal(value), unit=unit, operands=[], table={"table_id": table}, to_record=lambda: {})
+def part(value, table="t1", unit=None, column="Amount"):
+    plan = SimpleNamespace(operation="sum", column=column, filters=[])
+    return SimpleNamespace(operation="sum", value=Decimal(value), unit=unit, operands=[], table={"table_id": table}, plan=plan,
+                           to_record=lambda: {})
 
 
 @pytest.mark.parametrize("physical", [False, True])
-def test_unitless_figures_of_one_table_share_its_unit(physical):
+def test_unitless_figures_of_one_measure_in_one_table_share_its_unit(physical):
     out = combine.combine_results("difference", "difference", [part(10), part(4)], physical=physical)
     assert out.unmet is None and out.value == Decimal(6)
     out = combine.combine_results("percent_change", "change", [part(100), part(125)], physical=physical)
@@ -119,6 +121,17 @@ def test_a_requested_combination_that_cannot_be_computed_is_marked_in_the_record
     record = out.to_record()
     assert record["combination_computed"] is False and record["combination_unmet"]["code"] == "incompatible_units"
     assert "combination_computed" not in combine.combine_results("difference", "d", [part(10), part(4)]).to_record()
+
+
+@pytest.mark.parametrize("physical", [False, True])
+def test_sitting_in_one_table_does_not_make_two_different_measures_share_a_unit(physical):
+    out = combine.combine_results("difference", "d", [part(10, column="Units sold"), part(4, column="Revenue")], physical=physical)
+    assert out.unmet and out.unmet[0] == "incompatible_units" and out.kind == "report"
+
+
+def test_columns_that_differ_only_by_their_period_are_one_measure():
+    out = combine.combine_results("difference", "d", [part(10, column="Q1 Revenue"), part(4, column="Q2 Revenue")])
+    assert out.unmet is None and out.value == Decimal(6)
 
 
 def test_unitless_figures_of_different_tables_are_not_combined_and_say_so():

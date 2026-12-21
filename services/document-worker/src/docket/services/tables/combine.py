@@ -77,8 +77,8 @@ def scalar(result: OperationResult) -> tuple[Decimal, str | None]:
         if len(cells) != 1 or len(result.operands) != 1:
             raise Refusal("unsupported", "a part of a combined calculation must resolve to exactly one figure")
         return Decimal(cells[0].number), result.unit or cells[0].unit
-    if result.operation in ("sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "count", "difference") \
-            and result.value is not None:
+    if result.operation in ("sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "count", "difference",
+                            "columns_sum", "group") and result.value is not None:
         return Decimal(result.value), result.unit
     raise Refusal("unsupported", "a part of a combined calculation must resolve to exactly one figure")
 
@@ -89,6 +89,32 @@ def _unit_parts(unit: str | None) -> tuple[set[str], Decimal | None, bool]:
     percent = "%" in words
     rest = {w for w in words if w not in _SCALES and w != "%"}
     return rest, scale, percent
+
+
+_PERIOD_WORDS = re.compile(
+    r"\b(?:q[1-4]|h[12]|[1-4](?:st|nd|rd|th)? quarter|quarter|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|"
+    r"sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|full year|year|fy|month|week)\b|\d+")
+
+
+def _measure_signature(column: str) -> str:
+    """A column's name without its period: "Q1 Revenue" and "Q2 Revenue" are one measure in two periods."""
+    return " ".join(_PERIOD_WORDS.sub(" ", fold(column).replace("_", " ")).split())
+
+
+def measures_compatible(a: OperationResult, b: OperationResult) -> bool:
+    """Whether two figures of ONE table may be assumed to share its unit: the same column, or columns that differ only by
+    the period they cover. Sitting in the same table is not evidence of one unit (a count column beside a currency
+    column); anything else needs the sources to state a unit."""
+    from docket.services.tables.question import _measure_columns
+
+    cols_a = {fold(c) for c in _measure_columns(a.plan)} if getattr(a, "plan", None) is not None else set()
+    cols_b = {fold(c) for c in _measure_columns(b.plan)} if getattr(b, "plan", None) is not None else set()
+    if not cols_a or not cols_b:
+        return False
+    if cols_a == cols_b:
+        return True
+    sig_a, sig_b = {_measure_signature(c) for c in cols_a}, {_measure_signature(c) for c in cols_b}
+    return len(sig_a) == 1 and sig_a == sig_b and "" not in sig_a
 
 
 def align(kind: str, ua: str | None, ub: str | None, *, same_table: bool = False,
@@ -218,7 +244,8 @@ def combine_results(kind: str, question: str, parts: list[OperationResult], *, p
     ua = "count" if parts[0].operation == "count" else ua
     ub = "count" if parts[1].operation == "count" else ub
     try:
-        same = parts[0].table.get("table_id") is not None and parts[0].table.get("table_id") == parts[1].table.get("table_id")
+        same = (parts[0].table.get("table_id") is not None and parts[0].table.get("table_id") == parts[1].table.get("table_id")
+                and measures_compatible(parts[0], parts[1]))
         fa, fb, note = align(kind, ua, ub, same_table=same, physical=physical)
     except Refusal as refusal:
         out.notes.append(f"The two figures were not combined: {refusal.message}.")

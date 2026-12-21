@@ -62,3 +62,8 @@ through the always-on refusals and the terminal handling of refused generations.
 - Remaining dependency: the shared worker environment's `docket_inference_ledger.pth` appends the earlier checkout's `app/alpha`
   to `sys.path` and imports its `ledger`. The launchers put `tooling/alpha` first on `PYTHONPATH`, so the canonical module wins.
   A run that does not use the launchers must do the same. Removing the hook needs a packaging change to that environment.
+
+## INT-02 notes
+- No new settings. `group` and `columns_sum` are part of the plan vocabulary; DOCX tables execute through the same engine.
+- Table records carry `answer_status` (`complete` or `partial`); a requested combination that was not computed is `partial`.
+- Two unit-less figures of one table are combined only when they are the same column or differ only by period; otherwise the sources must state a unit.

@@ -295,6 +295,11 @@ Reply with ONE JSON object and nothing else, in one of these forms:
 {"operation": "count", "table": "T1", "filters": [...]}
 {"operation": "difference", "table": "T1", "left": {"filters": [...], "column": "<name>"}, "right": {"filters": [...], "column": "<name>"}}
 (also "compare", in the same form as "difference")
+{"operation": "group", "table": "T1", "group_by": "<name>", "aggregate": "sum", "column": "<name>", "filters": [...], "pick": "max"}
+(the total of a column for each value of a grouping column; "aggregate" is sum, average, min, max or count; "pick" is "max" or "min" \
+for the group with the highest or lowest result, "all" to list every group)
+{"operation": "columns_sum", "table": "T1", "columns": ["<name>", "<name>", ...], "filters": [...]}
+(the total of several columns over the selected rows)
 {"operation": "none"}
 
 Rules:
@@ -313,9 +318,13 @@ row the question names. Never use "in" for lookup, difference or compare.
 - count: how many rows. sum: the total of a column. max or min: the highest or lowest value of a column.
 - row_sum, row_max ...: when the question adds up, or finds the highest of, several columns of the same row (three degree \
 types in one year; the twelve month columns of one year). A row_max or row_min names every column that ties.
-- difference: left value minus right value, also when the question asks what is left or remains after one amount is \
+- difference: left value minus right value; a change "from A to B" or "between A and B" is B minus A, so B is the LEFT side; also when the question asks what is left or remains after one amount is \
 taken from another (two columns of one row: left and right then use the same filters). compare: which of two values is greater.
-- Use {"operation": "none"} for ratios, percentages of a total, grouping, several \
+- "Which period / group has the highest or lowest ...": group (pick "max"/"min") when the values must be added per \
+group first; max or min when each row is already one group. Never lookup for a highest or lowest.
+- A named row such as "All wards" or "Total" is a row label: filter on the table's row-name column, never on a figure column.
+- Two or more periods of ONE table added together ("Q1 plus Q2") are one sum with an "in" filter (periods as rows) or one row_sum (periods as columns), never as two separate figures.
+- Use {"operation": "none"} for ratios, percentages of a total, several \
 calculations, anything needing two tables, or if these tables do not hold the answer.
 """
 

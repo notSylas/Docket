@@ -1170,6 +1170,11 @@ class QueryService:
             # a figure built from a table and a stated change, or for a document whose own table is part of the answer.
             if unified.asks_for_computed_figure(question) or self._has_tables(versions):
                 return None
+        elif unified.asks_for_computed_figure(question) and self._has_tables(versions):
+            # No table was engaged, but the question asks for a figure to be calculated and these documents hold tables: the
+            # older route may not stand in for the structured contract with a prose figure (a table the planner never
+            # reached is not evidence that the answer is in prose).
+            return None
         return versions
 
     def _has_tables(self, version_ids: list[str]) -> bool:
