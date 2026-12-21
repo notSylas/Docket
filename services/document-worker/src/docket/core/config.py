@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 #: Memory a PDF parse worker can need on a long document, and what to leave for
@@ -55,6 +55,21 @@ class Settings(BaseSettings):
 
     gen_model: str = "qwen3:14b"
     embed_model: str = "qwen3-embedding:0.6b"
+
+    @field_validator("gen_model", "embed_model", mode="before")
+    @classmethod
+    def _model_id_is_real(cls, value: object, info) -> object:
+        """A blank value is no value (an empty environment variable is not a source): the default stands. A placeholder such as
+        "null" or "none" (for example a JSON null exported as text) or an id with spaces is refused when the settings load, not
+        when the first request fails."""
+        if not isinstance(value, str):
+            return value
+        text = value.strip()
+        if not text:
+            return cls.model_fields[info.field_name].default
+        if text.lower() in {"null", "none", "nil", "undefined", "nan"} or any(c.isspace() for c in text):
+            raise ValueError(f"not a model id: {value!r}")
+        return text
     # Vision-language model used to describe page images for the visual
     # retrieval index (checkpoint 2) -- pulled locally and confirmed via
     # `ollama list`. Only ever called when `visual_index_enabled` is True.

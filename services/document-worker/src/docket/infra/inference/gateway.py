@@ -109,6 +109,22 @@ class InferenceUnavailableError(InferenceError):
     """
 
 
+class InferenceConfigError(InferenceError):
+    """The model configuration is invalid (no model id, "null", blank). Raised before any request is sent; never retried."""
+
+
+_NOT_A_MODEL = {"", "null", "none", "nil", "undefined", "nan"}
+
+
+def require_model_id(model: object, what: str = "generation model") -> str:
+    """The model id as a string, or `InferenceConfigError`. A null, empty or placeholder id would be sent to the provider and
+    counted as a request that cannot succeed."""
+    text = model.strip() if isinstance(model, str) else ""
+    if text.lower() in _NOT_A_MODEL or any(c.isspace() for c in text):
+        raise InferenceConfigError(f"The {what} is not configured (got {model!r}); no request was sent.")
+    return text
+
+
 class GenerationRefusedError(InferenceError):
     """A generation request was refused before it reached the model (the generation budget is spent).
 
@@ -288,7 +304,7 @@ class OllamaGateway:
         opts = dict(opts)
         # Per-call model override (e.g. a smaller rewrite model); None or
         # absent means this gateway's own generation model.
-        model = opts.pop("model", None) or self.gen_model
+        model = require_model_id(opts.pop("model", None) or self.gen_model)
         options = dict(opts.get("options") or {})
         # settings.num_ctx/num_predict are defaults, not overrides: a caller
         # that already put num_ctx/num_predict in its own `options` dict
@@ -326,7 +342,7 @@ class OllamaGateway:
         """Streaming twin of `generate`: same options and `think` handling,
         yields text pieces. Errors (also mid-stream) become `InferenceError`."""
         opts = dict(opts)
-        model = opts.pop("model", None) or self.gen_model
+        model = require_model_id(opts.pop("model", None) or self.gen_model)
         options = dict(opts.get("options") or {})
         options.setdefault("num_ctx", settings.num_ctx)
         options.setdefault("num_predict", settings.num_predict)
@@ -373,6 +389,7 @@ class OllamaGateway:
     def embed_batch(self, texts: list[str]) -> list[list[float]]:
         if not texts:
             return []
+        require_model_id(self.embed_model, "embedding model")
         try:
             response = _ollama.embed(model=self.embed_model, input=list(texts))
         except Exception as exc:
@@ -380,6 +397,7 @@ class OllamaGateway:
         return [list(vector) for vector in response["embeddings"]]
 
     def describe_image(self, image_bytes: bytes, *, prompt: str, model: str, **opts) -> str:
+        require_model_id(model, "vision model")
         opts = dict(opts)
         options = dict(opts.get("options") or {})
         # Same defaulting rationale as `generate` -- a caller-supplied

@@ -49,3 +49,16 @@ No new setting was added. Which existing flag controls what:
 
 The `default` profile has `temporal_normalization_enabled` and `table_period_binding` off, so its table behaviour changes only
 through the always-on refusals and the terminal handling of refused generations. The `kernel-alpha` profile has both on.
+
+## INT-01B: inference preflight and the ledger dependency
+
+- `docket.infra.inference.preflight.require(settings)` runs before a batch of generations. It checks the model ids (not null, blank or
+  a placeholder), the required modules, the provider's model list (`/api/tags`, not a generation, not counted) for both models, and
+  that the generation ledger implementation loaded is this checkout's `tooling/alpha/ledger.py` and not the historical file.
+- `Settings` refuses `gen_model` and `embed_model` values such as `null`. The gateway refuses to send a request for such an id
+  (`InferenceConfigError`) and the table and answer paths treat it as terminal.
+- A worker started with `ALPHA_GEN_LOG` or `ALPHA_GEN_CAP` set exits with status 2 if the ledger implementation is not this
+  checkout's. `docket config` reports the loaded implementation.
+- Remaining dependency: the shared worker environment's `docket_inference_ledger.pth` appends the earlier checkout's `app/alpha`
+  to `sys.path` and imports its `ledger`. The launchers put `tooling/alpha` first on `PYTHONPATH`, so the canonical module wins.
+  A run that does not use the launchers must do the same. Removing the hook needs a packaging change to that environment.

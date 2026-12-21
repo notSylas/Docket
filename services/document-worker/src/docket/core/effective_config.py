@@ -318,6 +318,16 @@ def build_report(settings: Settings | None = None, environ: Mapping[str, str] | 
     ledger = {"log": ledger_log or "(none named: the default ledger research/ledgers/docket-generations.jsonl)",
               "cap": env.get("ALPHA_GEN_CAP") or None,
               "historical_ledger": "research/inference-ledger.jsonl (kept, never written by new runs)"}
+    from docket.infra.inference import preflight
+
+    state = preflight.ledger_state(env)
+    ledger["implementation"] = state["loaded"]
+    ledger["canonical_implementation"] = state["canonical"]
+    if state["loaded"] and not state["canonical"]:
+        diagnostics.append({"level": "warning", "code": "historical_ledger_implementation", "setting": "ledger",
+                            "message": f"The generation ledger implementation loaded is {state['loaded']}, not this checkout's. "
+                                       "Put tooling/alpha first on PYTHONPATH (the launchers do); a worker that counts generations refuses to start otherwise.",
+                            "source": "infra/inference/preflight.py ledger_state()"})
     if env.get("ALPHA_GEN_CAP") and not ledger_log:
         diagnostics.append({"level": "info", "code": "cap_without_log", "setting": "ALPHA_GEN_CAP",
                             "message": "A cap is set but no ledger is named; calls are counted in the default ledger, which also holds earlier runs.",

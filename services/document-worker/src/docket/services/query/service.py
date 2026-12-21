@@ -1164,7 +1164,21 @@ class QueryService:
         best = max((len(wanted & stems(f"{e.source_display_name} {e.text}")) for e in prose), default=0)
         if best < 2 or best / len(wanted) < 0.5:
             return None
-        return sorted({e.evidence_version_id for e in prose})
+        versions = sorted({e.evidence_version_id for e in prose})
+        if not_applicable and found.get("engaged") is not False:
+            # A table was engaged and no operation fit. Prose may answer a question about prose; it may not stand in for
+            # a figure built from a table and a stated change, or for a document whose own table is part of the answer.
+            if unified.asks_for_computed_figure(question) or self._has_tables(versions):
+                return None
+        return versions
+
+    def _has_tables(self, version_ids: list[str]) -> bool:
+        """True when any of these documents holds a stored table (library read only; unknown counts as yes)."""
+        try:
+            store = ContentAddressedStore(self._settings.evidence_store_path)
+            return any((load_structure(store, v, STRUCTURE_SCHEMA_VERSION) or {}).get("tables") for v in version_ids)
+        except Exception:  # noqa: BLE001 -- doubt means the table may be part of the answer
+            return True
 
     @timed_phase("compute")
     def _ask_table(

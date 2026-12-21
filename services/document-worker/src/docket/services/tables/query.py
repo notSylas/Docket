@@ -670,6 +670,8 @@ class TableQuery(_AlternativesMixin):
                 raise Refusal("incomplete_data", "the proposed report does not perform the requested sum")
         else:
             combined = combine_module.combine_results(kind, question, results, physical=self._physical_units)
+            if combined.unmet:  # asked for and not computed: the answer states it, and the record says the figure is absent
+                combined.notes.append("No combined figure was computed.")
         derived = combine_module.percent_of_difference(question, parts, combined)
         if derived:
             combined.notes.append(derived)

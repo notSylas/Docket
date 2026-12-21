@@ -176,7 +176,7 @@ _COMBINE_HEAD = {
     "compare": "Two separate table calculations were compared by Docket.",
     "report": "Separate table calculations, each over its own table; no combination is claimed.",
     "sum": "Two separate table calculations were added by Docket.",
-    "percent_change": "Two separate table calculations were compared by Docket (percentage change, earlier to later).",
+    "percent_change": "Two separate table calculations were compared by Docket (percentage change from the base period the question names to the other).",
 }
 
 

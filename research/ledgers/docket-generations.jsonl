@@ -31,3 +31,10 @@
 {"n": 31, "t": 1797873356.4178483, "model": "qwen3:14b", "by": "stage_int.py"}
 {"n": 32, "t": 1797873359.1566722, "model": "qwen3:14b", "by": "stage_int.py"}
 {"n": 33, "t": 1797873360.7760954, "model": "qwen3:14b", "by": "stage_int.py"}
+{"n": 34, "t": 1797875975.8271332, "model": "qwen3:14b", "by": "stage_int2.py"}
+{"n": 35, "t": 1797875979.0036178, "model": "qwen3:14b", "by": "stage_int2.py"}
+{"n": 36, "t": 1797875979.748422, "model": "qwen3:14b", "by": "stage_int2.py"}
+{"n": 37, "t": 1797875985.3448963, "model": "qwen3:14b", "by": "stage_int2.py"}
+{"n": 38, "t": 1797875985.79415, "model": "qwen3:14b", "by": "stage_int2.py"}
+{"n": 39, "t": 1797876004.2991343, "model": "qwen3:14b", "by": "stage_int2.py"}
+{"n": 40, "t": 1797876005.9622443, "model": "qwen3:14b", "by": "stage_int2.py"}

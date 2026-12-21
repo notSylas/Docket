@@ -496,6 +496,19 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
     }
 
 
+def _startup_checks(settings: Any) -> None:
+    """Fail before serving when the model configuration is invalid, or when generations are being counted (a ledger or cap is
+    named) by an implementation or destination that is not this checkout's. No request is sent and the provider is not probed."""
+    from docket.infra.inference import preflight
+
+    counting = bool(os.environ.get("ALPHA_GEN_LOG") or os.environ.get("ALPHA_GEN_CAP"))
+    report = preflight.check(settings, probe=False, require_canonical_ledger=counting)
+    if not report.ok:
+        for problem in report.problems:
+            print(f"worker: preflight {problem['code']}: {problem['message']}", file=sys.stderr, flush=True)
+        raise SystemExit(2)
+
+
 def run() -> None:
     """Entry point for `docket worker`."""
     # Reserve the real stdout for the protocol, then send fd 1 to stderr.
@@ -509,6 +522,7 @@ def run() -> None:
     from docket.interfaces.cli.interactive.session import _default_factory
 
     context = build_context()
+    _startup_checks(context.settings)
     try:
         try:
             from docket.services.sources.removal import resume_removals

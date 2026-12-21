@@ -53,9 +53,11 @@ class Combined:
     formula: str = ""
     notes: list[str] = field(default_factory=list)
     normalized_operands: list[dict] = field(default_factory=list)
+    unmet: tuple[str, str] | None = None  # (refusal code, reason) when the requested combination could not be computed
 
     def to_record(self) -> dict:
         return {"combine": self.kind, "value": None if self.value is None else format(self.value, "f"),
+                **({"combination_computed": False, "combination_unmet": {"code": self.unmet[0], "reason": self.unmet[1]}} if self.unmet else {}),
                 "shown": self.shown, "formula": self.formula, "notes": self.notes,
                 **({"normalized_operands": self.normalized_operands} if self.normalized_operands else {}),
                 "parts": [p.to_record() for p in self.parts]}
@@ -101,7 +103,9 @@ def align(kind: str, ua: str | None, ub: str | None, *, same_table: bool = False
         # Other supported operations on percentages retain their own semantics.
         raise Refusal("incompatible_units", "percentage addition needs source-backed denominator and share semantics")
     if physical:
-        if not (ra or rb or sa is not None or sb is not None or pa or pb):
+        shares = same_table and kind in ("difference", "sum", "compare", "percent_change")
+        if not shares and not (ra or rb or sa is not None or sb is not None or pa or pb):
+            # figures of one table share its unit (the rule the non-physical path applies); across tables, absence is not agreement
             raise Refusal("incompatible_units", "the operands do not establish a unit; unknown units cannot be assumed compatible")
         if ra != rb and not (pa or pb or sa or sb):
             # A physical factor never interprets currencies, counts, unknowns or percentages.
@@ -219,6 +223,7 @@ def combine_results(kind: str, question: str, parts: list[OperationResult], *, p
     except Refusal as refusal:
         out.notes.append(f"The two figures were not combined: {refusal.message}.")
         out.kind = "report"
+        out.unmet = (refusal.code, refusal.message)
         return out
     if note:
         out.notes.append(note)
@@ -226,6 +231,7 @@ def combine_results(kind: str, question: str, parts: list[OperationResult], *, p
     if kind == "percent_of" and (not _part_of_whole(*parts) or y <= 0 or x < 0 or x > y):
         out.kind = "report"
         out.notes.append("The percentage was not computed: a valid source-backed part-to-whole relationship is not established.")
+        out.unmet = ("incomplete_data", "a valid source-backed part-to-whole relationship is not established")
         return out
     if physical:
         out.normalized_operands = [
@@ -246,11 +252,11 @@ def combine_results(kind: str, question: str, parts: list[OperationResult], *, p
             out.value = x + y
             out.formula = f"first plus second = {trim(x)} + {trim(y)}"
             out.shown = trim(out.value)
-        elif kind == "percent_change":  # the parts arrive in time order: first is the base
+        elif kind == "percent_change":  # the parts arrive with the base first (the question's own order, else time order)
             if x <= 0:
                 raise Refusal("unsupported", "a percentage change from zero or a negative figure is not defined")
             out.value = (y - x) / x * 100
-            out.formula = f"(later - earlier) / earlier x 100 = ({trim(y)} - {trim(x)}) / {trim(x)} x 100"
+            out.formula = f"(comparison - base) / base x 100 = ({trim(y)} - {trim(x)}) / {trim(x)} x 100"
             out.shown = _amount(out.value) + "%"
         elif kind == "compare" and parts[0].operation in _EXTREMA and parts[1].operation in _EXTREMA and _agreement(*parts):
             said, text = _agreement(*parts)  # type: ignore[misc]

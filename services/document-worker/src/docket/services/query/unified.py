@@ -102,6 +102,17 @@ def names_stored_entity(question: str, records: Iterable[dict]) -> bool:
     return False
 
 
+_COMPUTED_RE = re.compile(
+    r"\b(?:total|totals|sum|combined|altogether|average|mean|difference|net|after|before|increase[ds]?|decrease[ds]?|"
+    r"change[ds]?|updated?|revised|adjusted|plus|minus|less|more than)\b", re.IGNORECASE)
+
+
+def asks_for_computed_figure(question: str) -> bool:
+    """The answer is a figure built from several stored values or from a value and a later change to it. Prose alone
+    cannot be taken to hold it, so a refused table operation never turns into a prose answer for such a question."""
+    return bool(_COMPUTED_RE.search(question))
+
+
 def table_words(question: str) -> bool:
     return bool(_TABLE_WORD_RE.search(question))
 
