@@ -17,7 +17,7 @@ archive/desktop-tauri/node_modules/
 archive/desktop-tauri/dist/
 archive/desktop-tauri/src-tauri/target/
 archive/desktop-tauri/src-tauri/binaries/
-backend/src/docket.egg-info/
+services/document-worker/src/docket.egg-info/
 .pytest_cache/
 .coverage
 htmlcov/
@@ -25,3 +25,18 @@ htmlcov/
 # Private gold sets, run outputs and labels for real documents (any local folder with this name; the tracked kit is evals/private-kit/)
 eval-private/
 Reference_Books/
+
+# Build output and locally linked environments
+/target/
+node_modules/
+.venv-worker
+
+# Linked environments and vendored binaries (symlinks are not matched by the directory patterns above)
+.venv
+.venv-*
+/services/voice/build
+/services/voice/models
+/services/visual-worker/vendor
+
+# The model-call ledger used when a run names none
+/research/inference-ledger.jsonl

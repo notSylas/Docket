@@ -20,11 +20,11 @@ fi
 mkdir "$STAGE"
 mkdir -p "$STAGE"/{bin,wheelhouse,models/hf,models/rapidocr}
 
-( cd "$ROOT/app" && cargo build --release --workspace --locked )
-install -m 0755 "$ROOT/app/target/release/docket-app" "$ROOT/app/target/release/docketd" "$STAGE/bin/"
+( cd "$ROOT" && cargo build --release --workspace --locked )
+install -m 0755 "$ROOT/target/release/docket-app" "$ROOT/target/release/docketd" "$STAGE/bin/"
 strip "$STAGE/bin/docket-app" "$STAGE/bin/docketd" 2>/dev/null || true
 
-"$PIP" wheel --quiet --no-deps -w "$STAGE/wheelhouse" "$ROOT/backend"
+"$PIP" wheel --quiet --no-deps -w "$STAGE/wheelhouse" "$ROOT/services/document-worker"
 # Resolve every pinned requirement, including the exact CPU local versions.
 # A local wheel source is optional; never copy arbitrary wheels into the bundle.
 wheel_args=()

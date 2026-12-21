@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# The one supported way to start Docket. See `./docket help`; the launcher is tooling/launch/docket.sh.
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/tooling/launch/docket.sh" "$@"

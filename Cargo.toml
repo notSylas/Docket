@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/docket-proto", "crates/docketd", "apps/desktop-legacy"]
+# Separate workspaces on purpose: their lockfiles resolve shared crates to other versions, and the voice runtime
+# needs native development files that the rest of the build does not.
+exclude = ["apps/desktop/src-tauri", "services/voice/runtime"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

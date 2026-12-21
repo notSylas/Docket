@@ -1,6 +1,6 @@
 # ADR 0001: Repository layout
 
-Status: accepted, implemented in the repository restructuring.
+Status: superseded in part by [ADR 0002](0002-polyglot-monorepo.md) (the `app/` and `backend/` paths).
 
 ## Context
 

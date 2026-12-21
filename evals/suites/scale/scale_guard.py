@@ -7,7 +7,7 @@ code. `check_docket_checkout()` runs BEFORE `docket` is imported by the caller's
 own code and fails loudly (SystemExit) unless the importable `docket` package
 lives under the expected `src/` directory.
 
-Expected directory: env DOCKET_EXPECTED_SRC if set, else `<backend>/src` of the
+Expected directory: env DOCKET_EXPECTED_SRC if set, else `services/document-worker/src` of the
 checkout this file lives in. Honour PYTHONPATH by pointing it at that src.
 """
 import importlib.util
@@ -20,7 +20,7 @@ def expected_src(here: Path | None = None) -> Path:
     override = os.environ.get("DOCKET_EXPECTED_SRC")
     if override:
         return Path(override).resolve()
-    return ((here or Path(__file__)).resolve().parents[3] / "backend" / "src").resolve()
+    return ((here or Path(__file__)).resolve().parents[3] / "services" / "document-worker" / "src").resolve()
 
 
 def check_docket_checkout(expected: Path | None = None, *, isolated: bool | None = None,

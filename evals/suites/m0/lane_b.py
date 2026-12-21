@@ -134,7 +134,7 @@ class Runner:
             t0 = time.time()
             logpath = self.logdir / f"{name}.log"
             with open_private(logpath, overwrite=True) as lf:
-                self.child = subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT, env=env, cwd=str(REPO / "backend"))
+                self.child = subprocess.Popen(cmd, stdout=lf, stderr=subprocess.STDOUT, env=env, cwd=str(REPO / "services" / "document-worker"))
                 rc = self.child.wait()
                 self.child = None
             text = logpath.read_text(errors="replace")

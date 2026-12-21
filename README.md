@@ -2,6 +2,25 @@
 
 Docket is a local-first, evidence-backed work assistant. Point it at your folders, it ingests your documents into a local index, and answers your questions with citations back to the exact source passages — no cloud, no API keys, everything runs against a local [Ollama](https://ollama.com) model on your own machine.
 
+## Working in this repository
+
+| Path | What is there |
+|---|---|
+| `apps/` | `desktop` (Tauri and React window), `desktop-legacy` (egui fallback), `cli` (terminal client of the service) |
+| `crates/` | `docketd` (the trusted Rust service) and `docket-proto` (the shared protocol) |
+| `services/` | `document-worker` (Python engine and `docket` command), browser, visual and workspace workers, `inference`, `voice` |
+| `tooling/`, `config/`, `tests/fixtures/` | launchers and developer scripts, runtime settings, synthetic fixtures |
+| `evals/`, `research/`, `archive/`, `design/`, `docs/`, `packaging/` | evaluation, records of past work, documentation and release files |
+
+```bash
+make doctor                    # what is installed and what is missing
+make -j4 test                  # every suite; no model is called
+./docket start --demo          # the product, on made-up data in ~/docket-demo
+./docket stop --demo
+```
+
+Start with [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) and [docs/development/DEVELOPMENT.md](docs/development/DEVELOPMENT.md). The rest of this page is about the `docket` command for your own documents.
+
 ## Prerequisites
 
 - **Linux** is the verified platform for this branch. The library lock uses Unix file locking, and restore requires Linux atomic directory exchange. Windows and macOS are not verified or supported by these new operations.
@@ -26,11 +45,11 @@ Docket is a local-first, evidence-backed work assistant. Point it at your folder
 
 ## Install
 
-Docket is installed from a local checkout of this repository, so you always get exactly the code you have checked out. From the repository root (the folder that contains `backend/` and `app/`):
+Docket is installed from a local checkout of this repository, so you always get exactly the code you have checked out. From the repository root (the folder that contains `services/` and `apps/`):
 
 ```bash
 git checkout rust-app           # the branch with current development; use whichever branch or tag you want to run
-pipx install ./backend
+pipx install ./services/document-worker
 ```
 
 First install downloads several GB (Docling pulls in PyTorch for document parsing) and can take a few minutes.
@@ -38,7 +57,7 @@ First install downloads several GB (Docling pulls in PyTorch for document parsin
 If your system's default `python3` is older than 3.12, point pipx at a specific interpreter instead:
 
 ```bash
-pipx install --python python3.12 ./backend
+pipx install --python python3.12 ./services/document-worker
 ```
 
 There is deliberately no `pipx install git+https://…` command here: a branch published on GitHub can lag behind the work in a local checkout, and installing from a stale ref gives you older code than this document describes.
@@ -133,7 +152,7 @@ A newer Docket upgrades its database automatically the first time it opens it, a
 ```bash
 docket backup ~/docket-backup-before-upgrade.zip
 git pull                         # or check out the branch or tag you want, from the repository root
-pipx install --force ./backend
+pipx install --force ./services/document-worker
 ```
 
 Files you have already ingested are not re-chunked automatically, so improvements to how documents are split and indexed only reach new or changed files until you apply them:
@@ -237,14 +256,7 @@ New question results and eval question records include optional `latency_by_phas
 
 ## Desktop app
 
-A native desktop application (Rust, [egui](https://github.com/emilk/egui)) is under development in [`app/`](app/). It is a Cargo workspace of three crates: `docket-app` (the window), `docketd` (a local service that supervises the Python worker and serves the app over a Unix socket) and `docket-proto` (the shared protocol types). It is not packaged or supported for everyday use yet. The CLI above is the supported way to run Docket.
-
-To try it from a checkout (Linux; it needs a Rust toolchain, the system libraries listed in `.github/workflows/ci.yml`, and the `docket` command from the install step above):
-
-```bash
-app/dev.sh                       # builds docketd and docket-app and runs them against a scratch data directory
-app/dev.sh /path/to/data-dir     # or against a data directory of your choice
-```
+Two windows use the same local service (`crates/docketd`): the egui app in [`apps/desktop-legacy/`](apps/desktop-legacy/) (the default) and the experimental Tauri and React window in [`apps/desktop/`](apps/desktop/). Neither is packaged or supported for everyday use yet; the CLI above is the supported way to work with your own documents. Start them with `./docket start --demo` or `./docket start --demo --ui web`.
 
 The earlier Tauri + React prototype in [`archive/desktop-tauri/`](archive/desktop-tauri/) is legacy and paused; it does not work with the current backend.
 
