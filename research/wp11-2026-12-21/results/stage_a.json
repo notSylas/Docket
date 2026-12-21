@@ -1,0 +1,180 @@
+{
+ "a018": {
+  "expected": "3714 MWh",
+  "stored": [
+   "3714"
+  ],
+  "rows_matching": 1,
+  "columns": [
+   "Site",
+   "Period",
+   "Energy_MWh",
+   "Capacity_factor_pct"
+  ],
+  "period_cell_form": "ISO text 'YYYY-MM'",
+  "ok": true
+ },
+ "a019": {
+  "expected": "Kestrel Ridge (25.3%)",
+  "stored": "Kestrel Ridge 25.3",
+  "rows_for_period": 3,
+  "ok": true
+ },
+ "a038": {
+  "expected": "33,579",
+  "stored": "33579",
+  "rows": 12,
+  "ok": true,
+  "note": "12 monthly rows; a year is not a stored value, it is a prefix of 'YYYY-MM' text"
+ },
+ "a073": {
+  "expected": "July (13599 MWh)",
+  "stored": "2025-07 13599",
+  "ok": true
+ },
+ "a049": {
+  "expected": "1,555,050",
+  "stored": "1555050",
+  "rows": 2,
+  "quarter_values": [
+   "Q1",
+   "Q2",
+   "Q3",
+   "Q4"
+  ],
+  "ok": true
+ },
+ "a058": {
+  "expected": "10,496,500",
+  "stored": "10496500",
+  "rows": 16,
+  "ok": true,
+  "note": "file name carries the year; no column holds it"
+ },
+ "a059": {
+  "expected": "5.9%",
+  "stored": "9908350 -> 10496500 = 5.94%",
+  "ok": true,
+  "note": "the two years exist only as two files; the year is in the file name, not in a cell"
+ },
+ "a072": {
+  "expected": "-13.0%",
+  "stored": "{'2024': Decimal('1735758'), '2025': Decimal('1510507')} -> -12.98%",
+  "ok": true,
+  "note": "Year is a column here"
+ },
+ "a075": {
+  "expected": "-360",
+  "stored": "Q1 2333 Q4 1973 diff -360",
+  "wards": [
+   "Cardiology",
+   "Orthopaedics",
+   "Paediatrics",
+   "Oncology",
+   "Maternity",
+   "Neurology",
+   "All wards"
+  ],
+  "ok": true,
+  "note": "a total row 'All wards' is stored as an ordinary row; summing columns without excluding it double counts"
+ },
+ "a078": {
+  "expected": "JPY 284.5 million",
+  "columns": [
+   "Column 1",
+   "Column 2",
+   "Column 3",
+   "Column 4"
+  ],
+  "rows": [
+   [
+    "Category",
+    "Year 1",
+    "Year 2",
+    "Year 3"
+   ],
+   [
+    "Personnel",
+    "42.0",
+    "45.5",
+    "48.0"
+   ],
+   [
+    "Equipment",
+    "60.0",
+    "12.5",
+    "8.0"
+   ],
+   [
+    "Travel",
+    "6.5",
+    "7.0",
+    "9.5"
+   ],
+   [
+    "Consumables",
+    "14.0",
+    "16.5",
+    "15.0"
+   ]
+  ],
+  "header_in_data_row": {
+   "Column 1": "Category",
+   "Column 2": "Year 1",
+   "Column 3": "Year 2",
+   "Column 4": "Year 3"
+  },
+  "ok": null,
+  "note": "stored column names are 'Column 1..4'; the real headers are the first data row; units statement location to be checked"
+ },
+ "a085": {
+  "expected": "37.3 million",
+  "stored": [
+   [
+    "Europe",
+    "21.4"
+   ],
+   [
+    "Asia-Pacific",
+    "15.9"
+   ]
+  ],
+  "columns": [
+   "Region",
+   "Passengers 2025"
+  ],
+  "ok": true,
+  "note": "a docx table is stored as a structured table; the unit 'millions' is outside the table"
+ },
+ "a097": {
+  "expected": "$67,300",
+  "stored": [
+   [
+    "Venue hire",
+    "24,000"
+   ],
+   [
+    "Catering",
+    "18,500"
+   ],
+   [
+    "Speaker travel",
+    "9,600"
+   ],
+   [
+    "AV and streaming",
+    "7,200"
+   ],
+   [
+    "Total",
+    "59,300"
+   ]
+  ],
+  "columns": [
+   "Item",
+   "Approved budget"
+  ],
+  "ok": null,
+  "note": "table total is stored; the 'venue increase' of 8,000 is prose elsewhere in the memo"
+ }
+}

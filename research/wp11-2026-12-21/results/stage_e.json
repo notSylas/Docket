@@ -1,0 +1,40 @@
+{
+ "id": "a053",
+ "question": "How many days of written notice does each of the Altamira and Brightwave agreements require?",
+ "mode": "real",
+ "answer": "The Brightwave agreement requires 60 days' written notice for termination after the first 12 months [Brightwave_Services_Agreement.docx #chk_542cd241]. The Altamira agreement requires 90 days' written notice for non-renewal, given at least 90 days before the end of the then-current term [Altamira_Services_Agreement.docx #chk_e6048259].",
+ "abstained": false,
+ "route": "fast",
+ "citations": [
+  [
+   "Brightwave_Services_Agreement.docx",
+   "chk_542cd241"
+  ],
+  [
+   "Altamira_Services_Agreement.docx",
+   "chk_e6048259"
+  ]
+ ],
+ "table_status": null,
+ "refusal": null,
+ "normalized": null,
+ "plan_after": null,
+ "plan_raw": null,
+ "value": null,
+ "shown": null,
+ "unit": null,
+ "operation": null,
+ "contract": null,
+ "operands": [],
+ "unified": "table",
+ "offered": [],
+ "not_offered": null,
+ "raw_plan": null,
+ "gates": [
+  [
+   "generate",
+   "allowed"
+  ]
+ ],
+ "seconds": 20.6
+}

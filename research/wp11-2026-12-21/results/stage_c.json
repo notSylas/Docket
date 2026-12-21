@@ -1,0 +1,555 @@
+{
+ "a049": {
+  "id": "a049",
+  "question": "What was Meridian's Americas revenue in the first half of 2024 (Q1 plus Q2)?",
+  "mode": "real",
+  "blocked_generation": "generate",
+  "note": "the text path needed a generation",
+  "offered": [
+   "Meridian_Sales_2024.csv",
+   "Meridian_Sales_2023.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"combine\", \"combine\": \"sum\", \"parts\": [{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Revenue (USD)\", \"filters\": [{\"column\": \"Region\", \"op\": \"eq\", \"value\": \"Americas\"}, {\"column\": \"Quarter\", \"op\": \"in\", \"values\": [\"Q1\", \"Q2\"]}]}, {\"operation\": \"sum\", \"table\": \"T2\", \"column\": \"Revenue (USD)\", \"filters\": [{\"column\": \"Region\", \"op\": \"eq\", \"value\": \"Americas\"}, {\"column\": \"Quarter\", \"op\": \"in\", \"values\": [\"Q1\", \"Q2\"]}]}]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ],
+   [
+    "generate",
+    "BLOCKED"
+   ]
+  ],
+  "seconds": 7.2
+ },
+ "a058": {
+  "id": "a058",
+  "question": "What was Meridian's total revenue across all regions in 2024?",
+  "mode": "real",
+  "answer": "Docket did not calculate this from the table in Meridian_Sales_2024.csv: more than one table could answer this (also Meridian_Sales_2023.csv); name the file or sheet. No figure is given rather than an unreliable one.",
+  "abstained": true,
+  "route": "agent",
+  "citations": [],
+  "table_status": "limitation",
+  "refusal": {
+   "code": "ambiguous_table",
+   "message": "more than one table could answer this (also Meridian_Sales_2023.csv); name the file or sheet"
+  },
+  "normalized": null,
+  "plan_after": {
+   "table": "st_bf302c0d990875f4af45f3f0",
+   "operation": "sum",
+   "column": "Revenue (USD)",
+   "filters": []
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Revenue (USD)\", \"filters\": []}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "ambiguous_data",
+   "reason": "ambiguous_table",
+   "numeric": true
+  },
+  "operands": [],
+  "unified": "table",
+  "offered": [
+   "Meridian_Sales_2024.csv",
+   "Meridian_Sales_2023.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Revenue (USD)\", \"filters\": []}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 0.6
+ },
+ "a073": {
+  "id": "a073",
+  "question": "In which month of 2025 did the three solar sites together generate the most energy?",
+  "mode": "real",
+  "answer": "The table calculation in Kestrel_Solar_Output.csv could not be completed: the operation proposed for this question did not match the question or the table (the filter value '2025-01' is not in the question). No figure is given.",
+  "abstained": true,
+  "route": "fast",
+  "citations": [],
+  "table_status": "limitation",
+  "refusal": {
+   "code": "plan_mismatch",
+   "message": "the filter value '2025-01' is not in the question",
+   "ungrounded": [
+    "Period",
+    "2025-01",
+    "in"
+   ]
+  },
+  "normalized": null,
+  "plan_after": {
+   "table": "st_5475b8a8b7621c1b94591493",
+   "operation": "sum",
+   "column": "Energy_MWh",
+   "filters": [
+    {
+     "column": "Period",
+     "op": "in",
+     "value": null,
+     "values": [
+      "2025-01",
+      "2025-02",
+      "2025-03",
+      "2025-04",
+      "2025-05",
+      "2025-06",
+      "2025-07",
+      "2025-08",
+      "2025-09",
+      "2025-10",
+      "2025-11",
+      "2025-12"
+     ],
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Energy_MWh\", \"filters\": [{\"column\": \"Period\", \"op\": \"in\", \"values\": [\"2025-01\", \"2025-02\", \"2025-03\", \"2025-04\", \"2025-05\", \"2025-06\", \"2025-07\", \"2025-08\", \"2025-09\", \"2025-10\", \"2025-11\", \"2025-12\"]}]}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "invalid_plan",
+   "reason": "plan_mismatch",
+   "numeric": true,
+   "final": true
+  },
+  "operands": [],
+  "unified": "table",
+  "offered": [
+   "Kestrel_Solar_Output.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Energy_MWh\", \"filters\": [{\"column\": \"Period\", \"op\": \"in\", \"values\": [\"2025-01\", \"2025-02\", \"2025-03\", \"2025-04\", \"2025-05\", \"2025-06\", \"2025-07\", \"2025-08\", \"2025-09\", \"2025-10\", \"2025-11\", \"2025-12\"]}]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 3.2
+ },
+ "a075": {
+  "id": "a075",
+  "question": "How did total admissions across all wards change between Q1 and Q4 2025?",
+  "mode": "real",
+  "answer": "Docket did not calculate this from the table in Mercy_Valley_Ward_Statistics_2025.xlsx: the table has no row matching the request (Full year eq 'All wards'). No figure is given rather than an unreliable one.",
+  "abstained": true,
+  "route": "agent",
+  "citations": [],
+  "table_status": "limitation",
+  "refusal": {
+   "code": "unsupported_filter",
+   "message": "the table has no row matching the request (Full year eq 'All wards')"
+  },
+  "normalized": null,
+  "plan_after": {
+   "table": "st_17bbd52da7703dea4c841b20",
+   "operation": "difference",
+   "left": {
+    "filters": [
+     {
+      "column": "Full year",
+      "op": "eq",
+      "value": "All wards",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "column": "Q1 (Jan-Mar)"
+   },
+   "right": {
+    "filters": [
+     {
+      "column": "Full year",
+      "op": "eq",
+      "value": "All wards",
+      "values": null,
+      "row_ids": null
+     }
+    ],
+    "column": "Q4 (Oct-Dec)"
+   }
+  },
+  "plan_raw": "{\"operation\": \"difference\", \"table\": \"T1\", \"left\": {\"filters\": [{\"column\": \"Full year\", \"op\": \"eq\", \"value\": \"All wards\"}], \"column\": \"Q1 (Jan-Mar)\"}, \"right\": {\"filters\": [{\"column\": \"Full year\", \"op\": \"eq\", \"value\": \"All wards\"}], \"column\": \"Q4 (Oct-Dec)\"}}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "no_matching_record",
+   "reason": "unsupported_filter",
+   "numeric": true
+  },
+  "operands": [],
+  "unified": "table",
+  "offered": [
+   "Mercy_Valley_Ward_Statistics_2025.xlsx#0",
+   "Mercy_Valley_Ward_Statistics_2025.xlsx#1"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"difference\", \"table\": \"T1\", \"left\": {\"filters\": [{\"column\": \"Full year\", \"op\": \"eq\", \"value\": \"All wards\"}], \"column\": \"Q1 (Jan-Mar)\"}, \"right\": {\"filters\": [{\"column\": \"Full year\", \"op\": \"eq\", \"value\": \"All wards\"}], \"column\": \"Q4 (Oct-Dec)\"}}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 2.2
+ },
+ "a078": {
+  "id": "a078",
+  "question": "What is the total direct cost of Project Mirai over all three years, in millions of yen?",
+  "mode": "real",
+  "answer": "The table calculation in Sakura_Institute_Project_Mirai_Budget.pdf could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Personnel' is not in the question). No figure is given.",
+  "abstained": true,
+  "route": "fast",
+  "citations": [],
+  "table_status": "limitation",
+  "refusal": {
+   "code": "plan_mismatch",
+   "message": "the filter value 'Personnel' is not in the question",
+   "ungrounded": [
+    "Column 1",
+    "Personnel",
+    "eq"
+   ]
+  },
+  "normalized": null,
+  "plan_after": {
+   "table": "st_004a2450b885d88691ce0e65",
+   "operation": "sum",
+   "column": "Column 2",
+   "filters": [
+    {
+     "column": "Column 1",
+     "op": "eq",
+     "value": "Personnel",
+     "values": null,
+     "row_ids": null
+    },
+    {
+     "column": "Column 1",
+     "op": "eq",
+     "value": "Equipment",
+     "values": null,
+     "row_ids": null
+    },
+    {
+     "column": "Column 1",
+     "op": "eq",
+     "value": "Travel",
+     "values": null,
+     "row_ids": null
+    },
+    {
+     "column": "Column 1",
+     "op": "eq",
+     "value": "Consumables",
+     "values": null,
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Column 2\", \"filters\": [{\"column\": \"Column 1\", \"op\": \"eq\", \"value\": \"Personnel\"}, {\"column\": \"Column 1\", \"op\": \"eq\", \"value\": \"Equipment\"}, {\"column\": \"Column 1\", \"op\": \"eq\", \"value\": \"Travel\"}, {\"column\": \"Column 1\", \"op\": \"eq\", \"value\": \"Consumables\"}]}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "invalid_plan",
+   "reason": "plan_mismatch",
+   "numeric": true,
+   "final": true
+  },
+  "operands": [],
+  "unified": "table",
+  "offered": [
+   "Sakura_Institute_Project_Mirai_Budget.pdf",
+   "Aerolite_Annual_Report_2025.docx#0",
+   "Meridian_Sales_2023.csv",
+   "Aerolite_Annual_Report_2025.docx#1",
+   "Mercy_Valley_Ward_Statistics_2025.xlsx#0",
+   "Lumen_City_Bus_Ridership.xlsx"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Column 2\", \"filters\": [{\"column\": \"Column 1\", \"op\": \"eq\", \"value\": \"Personnel\"}, {\"column\": \"Column 1\", \"op\": \"eq\", \"value\": \"Equipment\"}, {\"column\": \"Column 1\", \"op\": \"eq\", \"value\": \"Travel\"}, {\"column\": \"Column 1\", \"op\": \"eq\", \"value\": \"Consumables\"}]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 2.8
+ },
+ "a097": {
+  "id": "a097",
+  "question": "What is the Larkspur Summit's total budget after the venue increase?",
+  "mode": "real",
+  "answer": "The table calculation in Larkspur_Summit_Budget_Memo.docx could not be completed: this question could not be turned into a supported table operation (calculations over tables in this file type are not supported). No figure is given.",
+  "abstained": true,
+  "route": "fast",
+  "citations": [],
+  "table_status": "limitation",
+  "refusal": {
+   "code": "unsupported",
+   "message": "calculations over tables in this file type are not supported"
+  },
+  "normalized": null,
+  "plan_after": {
+   "table": "st_eecff0ef91484b0c3d77e1b5",
+   "operation": "lookup",
+   "filters": [
+    {
+     "column": "Item",
+     "op": "eq",
+     "value": "Total",
+     "values": null,
+     "row_ids": null
+    }
+   ],
+   "columns": [
+    "Approved budget"
+   ]
+  },
+  "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Item\", \"op\": \"eq\", \"value\": \"Total\"}], \"columns\": [\"Approved budget\"]}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "unresolved_intent",
+   "reason": "unsupported",
+   "numeric": true,
+   "engaged": true,
+   "final": true
+  },
+  "operands": [],
+  "unified": "table",
+  "offered": [
+   "Larkspur_Summit_Budget_Memo.docx",
+   "Greenfield_USD_Budget_FY2026.xlsx",
+   "Sakura_Institute_Project_Mirai_Budget.pdf",
+   "Meridian_Sales_2023.csv",
+   "Vantage_SaaS_Metrics.xlsx#0"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Item\", \"op\": \"eq\", \"value\": \"Total\"}], \"columns\": [\"Approved budget\"]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 1.3
+ },
+ "a059": {
+  "id": "a059",
+  "question": "By what percentage did Meridian's total revenue change from 2023 to 2024?",
+  "mode": "real",
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (which figure comes first in time is not established). No figure is given.",
+  "abstained": true,
+  "route": "fast",
+  "citations": [],
+  "table_status": "limitation",
+  "refusal": {
+   "code": "unsupported",
+   "message": "which figure comes first in time is not established"
+  },
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": "{\"operation\": \"combine\", \"combine\": \"percent_change\", \"parts\": [{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Revenue (USD)\", \"filters\": []}, {\"operation\": \"sum\", \"table\": \"T2\", \"column\": \"Revenue (USD)\", \"filters\": []}]}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "unresolved_intent",
+   "reason": "unsupported",
+   "numeric": true,
+   "engaged": true,
+   "final": true
+  },
+  "operands": [],
+  "unified": "table",
+  "offered": [
+   "Meridian_Sales_2023.csv",
+   "Meridian_Sales_2024.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"combine\", \"combine\": \"percent_change\", \"parts\": [{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Revenue (USD)\", \"filters\": []}, {\"operation\": \"sum\", \"table\": \"T2\", \"column\": \"Revenue (USD)\", \"filters\": []}]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 1.6
+ },
+ "a038": {
+  "id": "a038",
+  "question": "What was Salt Pan's total energy generation over 2025 in MWh?",
+  "mode": "real",
+  "answer": "The table calculation in Kestrel_Solar_Output.csv could not be completed: the operation proposed for this question did not match the question or the table (the filter value '2025-01' is not in the question). No figure is given.",
+  "abstained": true,
+  "route": "fast",
+  "citations": [],
+  "table_status": "limitation",
+  "refusal": {
+   "code": "plan_mismatch",
+   "message": "the filter value '2025-01' is not in the question",
+   "ungrounded": [
+    "Period",
+    "2025-01",
+    "in"
+   ]
+  },
+  "normalized": null,
+  "plan_after": {
+   "table": "st_5475b8a8b7621c1b94591493",
+   "operation": "sum",
+   "column": "Energy_MWh",
+   "filters": [
+    {
+     "column": "Site",
+     "op": "eq",
+     "value": "Salt Pan",
+     "values": null,
+     "row_ids": null
+    },
+    {
+     "column": "Period",
+     "op": "in",
+     "value": null,
+     "values": [
+      "2025-01",
+      "2025-02",
+      "2025-03",
+      "2025-04",
+      "2025-05",
+      "2025-06",
+      "2025-07",
+      "2025-08",
+      "2025-09",
+      "2025-10",
+      "2025-11",
+      "2025-12"
+     ],
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Energy_MWh\", \"filters\": [{\"column\": \"Site\", \"op\": \"eq\", \"value\": \"Salt Pan\"}, {\"column\": \"Period\", \"op\": \"in\", \"values\": [\"2025-01\", \"2025-02\", \"2025-03\", \"2025-04\", \"2025-05\", \"2025-06\", \"2025-07\", \"2025-08\", \"2025-09\", \"2025-10\", \"2025-11\", \"2025-12\"]}]}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "invalid_plan",
+   "reason": "plan_mismatch",
+   "numeric": true,
+   "final": true
+  },
+  "operands": [],
+  "unified": "table",
+  "offered": [
+   "Kestrel_Solar_Output.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Energy_MWh\", \"filters\": [{\"column\": \"Site\", \"op\": \"eq\", \"value\": \"Salt Pan\"}, {\"column\": \"Period\", \"op\": \"in\", \"values\": [\"2025-01\", \"2025-02\", \"2025-03\", \"2025-04\", \"2025-05\", \"2025-06\", \"2025-07\", \"2025-08\", \"2025-09\", \"2025-10\", \"2025-11\", \"2025-12\"]}]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 3.5
+ },
+ "a018": {
+  "id": "a018",
+  "question": "How much energy did Dunmore Flats generate in June 2025?",
+  "mode": "real",
+  "answer": "I don't know based on the available evidence.",
+  "abstained": true,
+  "route": "fast",
+  "citations": [],
+  "table_status": null,
+  "refusal": null,
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": null,
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": null,
+  "operands": [],
+  "unified": "text",
+  "offered": [],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 4.6
+ },
+ "a053": {
+  "id": "a053",
+  "question": "How many days of written notice does each of the Altamira and Brightwave agreements require?",
+  "mode": "real",
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "route": "fast",
+  "citations": [],
+  "table_status": "limitation",
+  "refusal": {
+   "code": "unsupported",
+   "message": "no supported table operation answers this question"
+  },
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": "{\"operation\": \"none\"}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "unresolved_intent",
+   "reason": "unsupported",
+   "numeric": true,
+   "engaged": true,
+   "final": true
+  },
+  "operands": [],
+  "unified": "table",
+  "offered": [
+   "Meridian_Sales_2023.csv",
+   "Mercy_Valley_Ward_Statistics_2025.xlsx#1",
+   "Meridian_Sales_2024.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"none\"}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 0.5
+ }
+}

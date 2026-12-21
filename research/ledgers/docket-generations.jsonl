@@ -4,3 +4,14 @@
 {"n": 4, "t": 1797869973.097046, "model": "qwen3:14b", "by": "worker"}
 {"n": 5, "t": 1797869991.3261929, "model": "qwen3:14b", "by": "worker"}
 {"n": 6, "t": 1797869991.5186105, "model": "qwen3:14b", "by": "worker"}
+{"n": 7, "t": 1797870943.4134717, "model": "qwen3:14b", "by": "stage_c.py"}
+{"n": 8, "t": 1797870950.602469, "model": "qwen3:14b", "by": "stage_c.py"}
+{"n": 9, "t": 1797870951.2208822, "model": "qwen3:14b", "by": "stage_c.py"}
+{"n": 10, "t": 1797870954.3759434, "model": "qwen3:14b", "by": "stage_c.py"}
+{"n": 11, "t": 1797870956.557355, "model": "qwen3:14b", "by": "stage_c.py"}
+{"n": 12, "t": 1797870959.3851027, "model": "qwen3:14b", "by": "stage_c.py"}
+{"n": 13, "t": 1797870960.716063, "model": "qwen3:14b", "by": "stage_c.py"}
+{"n": 14, "t": 1797870962.3200722, "model": "qwen3:14b", "by": "stage_c.py"}
+{"n": 15, "t": 1797870965.849009, "model": "qwen3:14b", "by": "stage_c.py"}
+{"n": 16, "t": 1797870970.4208896, "model": "qwen3:14b", "by": "stage_c.py"}
+{"n": 17, "t": 1797871055.271042, "model": "qwen3:14b", "by": "stage_e.py"}
