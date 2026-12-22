@@ -40,6 +40,7 @@ from docket.services.tables import periods
 from docket.services.tables.derive import percent_base
 from docket.services.tables.entities import check_entity_plan, check_entity_result
 from docket.services.tables.engine import _SUBPART_MARK, OperationResult
+from docket.services.tables.adjust import file_version_kind, select_as_of
 from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import ColumnsSum, GroupBy, Lookup, Pairwise, Plan, RowAggregate, Select, plan_columns, plan_filters
 from docket.services.tables.units import cell_text, fold, is_label_column, parse_amount, strip_accounting_prefix
@@ -976,6 +977,11 @@ def check_only_table(
         sheet = fold(other.get("sheet") or "")
         if sheet and _contains(asked, sheet):
             score += 1
+        # INT-04: a question that asks for the original or for the revised/amended figure prefers the file whose own name
+        # says it is that version, and does not take the other one as equally meant (closed lexicon, file names only)
+        wanted_version, file_version = select_as_of(question), file_version_kind(stem)
+        if wanted_version and file_version:
+            score += 2 if wanted_version == file_version else -2
         numbers = set(re.findall(r"\btable\s+(\d+)\b", asked))
         printed = set(re.findall(r"\btable\s+(\d+)\b", fold(" ".join(captions(other_version, other))))) if captions and numbers else set()
         if numbers and printed:

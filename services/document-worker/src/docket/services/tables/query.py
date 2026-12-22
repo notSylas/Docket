@@ -29,6 +29,7 @@ from docket.infra.retrieval.resolver import ResolvedEvidence
 from docket.services.tables.plan_schema import plan_json_schema
 from docket.prompts.query import TABLE_COMBINE_NOTE, TABLE_PERIOD_COMBINE_NOTE, TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
 from docket.services.tables import contract
+from docket.services.tables.adjust import select_as_of
 from docket.services.tables.answer import render, render_alternatives, render_combined, render_limitation
 from docket.services.tables import combine as combine_module
 from docket.services.tables.derive import percent_note
@@ -683,7 +684,8 @@ class TableQuery(_AlternativesMixin):
                 rivals = {t["id"] for _, _, t in getattr(refusal, "rival_tables", [])}
                 if refusal.code != "ambiguous_table" or not rivals or not rivals <= part_tables:
                     raise  # a rival that is not one of the other parts' own tables is a real ambiguity
-            result = self._engine.execute(plan, allowed, records=records, figures=True)
+            result = self._engine.execute(plan, allowed, records=records, figures=True,
+                                          **({"as_of": found} if (found := select_as_of(question)) else {}))
             siblings = " | ".join(fold(t) for other in parts if other is not plan for f in plan_filters(other) for t in f.texts)
             check_result(result, question, chosen[1], chosen[2], absence_guard=self._alternatives, also_used=siblings)
             results.append(result)
@@ -722,7 +724,7 @@ class TableQuery(_AlternativesMixin):
         derived = combine_module.percent_of_difference(question, parts, combined)
         if derived:
             combined.notes.append(derived)
-        record.update(status="answered", answer_status="partial" if combined.unmet else "complete", **combined.to_record())
+        record.update(status="answered", answer_status="partial" if combined.unmet or any(r.answer_status == "partial" for r in results) else "complete", **combined.to_record())
         record["contract"] = contract.record_for(contract.COMPUTED, "executed by the table engine", numeric=True)
         unique = list({e.chunk_id: e for e in evidence}.values())
         return TableOutcome("answered", record, render_combined(combined, units=self._period_binding), unique,
@@ -805,10 +807,11 @@ class TableQuery(_AlternativesMixin):
                 record["bindings"] = bound
             check_only_table(plan, question, chosen, records, frozenset(name_hints),
                              captions=lambda v, t: self._context(v, t, allowed), period_binding=self._period_binding)
-            result = self._engine.execute(plan, allowed, records=records)
+            as_of = {"as_of": found} if (found := select_as_of(question)) else {}  # only when the question asks for a version
+            result = self._engine.execute(plan, allowed, records=records, **as_of)
             if self._period_binding and result.operation == "lookup":
                 try:  # read the cells as figures so that the answer states their unit; a cell that is no figure stays as printed
-                    result = self._engine.execute(plan, allowed, records=records, figures=True)
+                    result = self._engine.execute(plan, allowed, records=records, figures=True, **as_of)
                 except Refusal:
                     pass
             check_result(result, question, table_record, table, absence_guard=self._alternatives)
@@ -904,7 +907,7 @@ class TableQuery(_AlternativesMixin):
                 return TableOutcome("limitation", record, contract.render(contract.INVALID_PLAN, refusal, document),
                                     document=document)
             return TableOutcome("fallback", record)
-        record.update(status="answered", answer_status="complete", **result.to_record())
+        record.update(status="answered", answer_status=result.answer_status, **result.to_record())
         record["contract"] = contract.record_for(contract.COMPUTED, "executed by the table engine", numeric=True)
         return TableOutcome("answered", record, render(result, percents=_percent_cells(table) if self._period_binding else None, units=self._period_binding), result.evidence, document=document)
 

@@ -33,6 +33,14 @@ def _amount(number: str, unit: str | None) -> str:
     return f"{text} {unit.replace(' %', '%')}"
 
 
+def _shown(o: Operand) -> str:
+    """The cell as printed, or, when a stated update was applied (INT-04), the revised figure with the printed one."""
+    printed = o.original or ""
+    if o.adjustment and o.adjustment.get("applied"):
+        return f"{Decimal(o.adjustment['revised_number']):,f} (revised; printed {printed or 'none'})"
+    return printed
+
+
 # A printed amount: digits with separators, perhaps a currency sign or code or a percent sign.
 _AMOUNT = re.compile(r"[^\w\s]?\s?\d[\d,. ]*\s?(%|[A-Z]{3})?")
 
@@ -55,7 +63,7 @@ def render(result: OperationResult, *, percents: dict[tuple[str, str], str] | No
     if result.operation == "lookup":
         lines.append(f"Where {_said(list(plan.filters))}:")
         lines += [
-            f"- {_clean(o.column)}: {_EMPTY if not (o.original or '').strip() else _clean(o.original)}"
+            f"- {_clean(o.column)}: {_EMPTY if not (o.original or '').strip() else _clean(_shown(o))}"
             f"{f' ({percents[o.row_id, o.column_id]}%)' if percents and (o.row_id, o.column_id) in percents else ''}"
             f"{f' {o.unit}' if units and o.unit and o.unit not in ('no stated unit', '%') and (o.original or '').strip() else ''} {cites(o)}"
             for o in operands
@@ -74,7 +82,7 @@ def render(result: OperationResult, *, percents: dict[tuple[str, str], str] | No
         for side, operand in zip((plan.left, plan.right), operands):
             lines.append(
                 f"- {_clean(operand.column)} where {_said(list(side.filters))}: "
-                f"{_clean(operand.original or '')} {cites(operand)}"
+                f"{_clean(_shown(operand))} {cites(operand)}"
             )
         amount = _amount(result.value, result.unit)
         if result.operation == "difference":
@@ -96,7 +104,7 @@ def render(result: OperationResult, *, percents: dict[tuple[str, str], str] | No
             f"{value}{approx}{named} {cites(*(holders or operands))}"
         )
         lines.append("Values used:")
-        lines += [f"- {_clean(o.column)}: {_clean(o.original or '')} {cites(o)}" for o in operands]
+        lines += [f"- {_clean(o.column)}: {_clean(_shown(o))} {cites(o)}" for o in operands]
     elif isinstance(plan, GroupBy):
         where = f" where {_said(list(plan.filters))}" if plan.filters else ""
         measure = "rows" if plan.aggregate == "count" else f"{_clean(plan.column)} ({plan.aggregate})"
@@ -139,7 +147,7 @@ def render(result: OperationResult, *, percents: dict[tuple[str, str], str] | No
         lines.append("Values used:")
         for operand in operands:
             label = _clean(result.row_labels.get(operand.row_id, operand.row_id))
-            lines.append(f"- {label}: {_clean(operand.original or '')} {cites(operand)}")
+            lines.append(f"- {label}: {_clean(_shown(operand))} {cites(operand)}")
     stored = [
         _clean(label) for row_id in result.row_ids[:5] if (label := result.row_labels.get(row_id))
         and _MARKED.search(label)

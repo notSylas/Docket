@@ -31,7 +31,7 @@ from docket.infra.retrieval.resolver import EvidenceResolver, ResolvedEvidence
 from docket.core.db.models import EvidenceVersion
 from docket.services.structure.passages import load_chunks
 from docket.services.structure.reader import StructureReader
-from docket.services.tables import integrity
+from docket.services.tables import adjust, integrity
 from docket.infra.retrieval.authorization import restrict_versions
 from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import (
@@ -65,6 +65,7 @@ class Operand:
     locator: dict
     chunk_ids: tuple[str, ...]
     unit_info: dict | None = None  # what the source states about the unit and where (only with `unit_provenance`)
+    adjustment: dict | None = None  # INT-04: a stated update to this cell: original, steps, evidence, and whether it was applied
 
     def to_record(self) -> dict:
         return {**self.__dict__, "chunk_ids": list(self.chunk_ids)}
@@ -87,9 +88,11 @@ class OperationResult:
     evidence: list[ResolvedEvidence] = field(default_factory=list)  # first `MAX_CITED_PASSAGES`
     evidence_complete: bool = True  # every operand's passage is in `evidence`
     groups: list[dict] = field(default_factory=list)  # grouped aggregation: one entry per group the result names
+    answer_status: str = "complete"  # "partial": a stated update to a figure used here was not applied
+    revision: dict | None = None  # INT-04: the as-of selection and every update the document states for this table
 
     def to_record(self) -> dict:
-        return {**({"groups": self.groups} if self.groups else {}), 
+        return {**({"groups": self.groups} if self.groups else {}), **({"revision": self.revision} if self.revision else {}),
             "operation": self.operation, "plan": self.plan.model_dump(), "table": self.table,
             "filters": [f.model_dump(exclude_none=True) for f in _all_filters(self.plan)],
             "operands": [o.to_record() for o in self.operands], "row_ids": self.row_ids,
@@ -120,6 +123,10 @@ class _Context:
     problem: str | None = None  # what is known to be wrong with the table's structure
     figures: bool = False  # a lookup reads each cell as a number with its unit (several tables combined by code)
     temporal_normalization: bool = False
+    overlay: "adjust.RevisionOverlay | None" = None  # INT-04: updates the document states for this table
+    as_of: str | None = None  # "revised" | "original" | None (the question did not say)
+    logged: dict = field(default_factory=dict)  # (row id, column id) -> adjustment record of a cell read through the overlay
+    pending: dict = field(default_factory=dict)  # same, for cells whose update was NOT applied
 
     @property
     def is_pdf(self) -> bool:
@@ -154,11 +161,34 @@ class _Context:
             lines += [c for c in context or [] if isinstance(c, str)]
         return lines
 
-    def number(self, column: dict, row: dict, qualifiers: list[dict]) -> Number:
+    def raw_number(self, column: dict, row: dict, qualifiers: list[dict]) -> Number:
         return read_number(
             self.table, column, row, _cell(row, column), sheet_units=self.sheet_units(row),
             qualifiers=[q for q in qualifiers if q["id"] != column["id"]],
         )
+
+    def number(self, column: dict, row: dict, qualifiers: list[dict]) -> Number:
+        base = self.raw_number(column, row, qualifiers)
+        if not self.overlay or not self.overlay.touches(row, column):
+            return base
+        try:
+            revised = self.overlay.revised(row, column, base)
+        except Refusal as refusal:
+            if self.as_of == "revised":
+                raise
+            self.overlay.refused.append((next(a for a in self.overlay.adjustments if a.column_id == column["id"]), refusal.message))
+            return base
+        if revised is None:
+            return base
+        record = {
+            "original_number": format(revised.original, "f"), "revised_number": format(revised.value, "f"),
+            "derived_total": revised.derived_total, "steps": [s.to_record() for s in revised.steps],
+        }
+        if self.as_of == "revised":
+            self.logged[row["id"], column["id"]] = {**record, "applied": True}
+            return Number(revised.value, base.unit)
+        self.pending[row["id"], column["id"]] = {**record, "applied": False}
+        return base
 
 
 def _cell(row: dict, column: dict) -> dict | None:
@@ -399,10 +429,11 @@ class TableEngine:
 
     def execute(
         self, plan: Plan | dict | str, allowed_version_ids: Iterable[str], *,
-        records: dict[str, dict] | None = None, figures: bool = False,
+        records: dict[str, dict] | None = None, figures: bool = False, as_of: str | None = None,
     ) -> OperationResult:
         """Run ``plan`` within ``allowed_version_ids``; raises `Refusal`.
-        ``records`` may pass what `records` returned for the same scope."""
+        ``records`` may pass what `records` returned for the same scope. ``as_of`` ("revised" or "original", from
+        `adjust.select_as_of`) says which reading of a figure an update in the document's prose may change (INT-04)."""
         if isinstance(plan, (str, dict)):
             plan = parse_plan(plan)
         allowed = set(restrict_versions(allowed_version_ids))
@@ -430,6 +461,16 @@ class TableEngine:
                        temporal_normalization=self._temporal_normalization)
         problem = integrity.structure_problem(record, table)
         ctx.problem = problem
+        ctx.as_of = as_of
+        try:
+            stated = adjust.extract_adjustments(record, table, version_id=version_id)
+        except Exception:  # noqa: BLE001 -- reading the prose around a table never stops a calculation
+            stated = []
+        if stated:
+            rows_q = unit_columns(table, table["rows"])
+            ctx.overlay = adjust.RevisionOverlay(
+                table, stated, lambda r, c: ctx.raw_number(c, r, rows_q),
+                lambda r, c: bool(integrity.summary_reason(r, [c])))
         if table["header_basis"] == "none" or (problem or "").startswith("most columns"):
             raise Refusal("unverified_data", f"the table cannot be read reliably: {problem}")
         try:
@@ -645,6 +686,7 @@ class TableEngine:
                 first = infos[0]["sources"][0]
                 notes.append(f"unit {infos[0]['unit']} stated in the source as {first['text']!r} ({first['scope']}: {first['origin']})".replace(" ()", ""))
         identity_unit = unit
+        revision, partial = self._revision_record(ctx, operands, notes)
         return OperationResult(
             plan=plan, operation=plan.operation,
             table={
@@ -656,7 +698,38 @@ class TableEngine:
             row_labels=_labels(ctx.table, rows, self._row_context),
             evidence=self._resolver.resolve_many(cited),
             evidence_complete=len(row_chunks) <= MAX_CITED_PASSAGES, groups=list(groups or []),
+            answer_status="partial" if partial else "complete", revision=revision,
         )
+
+    def _revision_record(self, ctx: _Context, operands: list[Operand], notes: list[str]) -> tuple[dict | None, bool]:
+        """INT-04: notes for the updates this result used or left out, and whether the result is only partial."""
+        if ctx.overlay is None:
+            return None, False
+        used = [o for o in operands if o.adjustment]
+        partial = False
+        for o in used:
+            for step in o.adjustment["steps"]:
+                said = f"{step['recency'] + ': ' if step['recency'] else ''}{step['sentence']}"
+                if o.adjustment["applied"]:
+                    notes.append(f"revised using {said!r}: {o.adjustment['original_number']} -> {o.adjustment['revised_number']} ({step['transformation']})")
+                    break
+                notes.append(
+                    f"the document also states a later update, {said!r}, that would change this figure "
+                    f"({o.adjustment['original_number']} -> {o.adjustment['revised_number']}); it was not applied and the original figure is shown"
+                    + ("" if ctx.as_of == "original" else "; ask for the revised or updated figure to apply it"))
+                break
+            if not o.adjustment["applied"] and ctx.as_of != "original":
+                partial = True
+        for adj, why in ctx.overlay.refused:
+            notes.append(f"the update {adj.evidence.sentence!r} was not applied: {why}")
+            partial = partial or ctx.as_of != "original"
+        notes[:] = list(dict.fromkeys(notes))
+        record = {
+            "as_of": ctx.as_of or "unspecified",
+            "adjustments": [a.model_dump() for a in [*ctx.overlay.adjustments, *ctx.overlay.unapplied]],
+            "used": [{"row_id": o.row_id, "column_id": o.column_id, **o.adjustment} for o in used],
+        }
+        return record, partial
 
     def _unit_of(self, ctx: _Context, row: dict, column: dict) -> UnitInfo:
         lines = self._table_lines.get(ctx.table["id"])
@@ -687,13 +760,17 @@ class TableEngine:
                 unit = str(found.unit)
             elif found.status == "conflict":
                 unit = None
+        stated = ctx.logged.get((row["id"], column["id"])) or ctx.pending.get((row["id"], column["id"]))
+        chunks = list(self._chunks_for(ctx, row, [column, *(also or [])]))
+        if stated:  # the passages of the sentences that update this cell are cited with it
+            chunks += [p for s in stated["steps"] for p in s["passages"] if p not in chunks and p in ctx.chunks]
         return Operand(
             role=role, row_id=row["id"], column_id=column["id"], column=column["name"],
             original=None if cell is None or is_missing(cell) and not cell_text(cell) else cell_text(cell),
             number=None if number is None else format(number.value, "f"),
             unit=unit, unit_info=info,
             locator={**row["locator"], **(cell or {}).get("locator", {})},
-            chunk_ids=tuple(self._chunks_for(ctx, row, [column, *(also or [])])),
+            chunk_ids=tuple(chunks), adjustment=stated,
         )
 
     # -- operations -------------------------------------------------------------
@@ -702,9 +779,10 @@ class TableEngine:
         columns = [ctx.column(name) for name in plan.columns]
         keys = [ctx.column(f.column) for f in plan.filters]
         row, verification, notes = self._single_row(ctx, plan.filters, columns)
-        qualifiers = unit_columns(ctx.table, ctx.table["rows"]) if ctx.figures else []
+        qualifiers = unit_columns(ctx.table, ctx.table["rows"]) if ctx.figures or ctx.overlay else []
         operands = [
-            self._operand(ctx, "value", row, c, ctx.number(c, row, qualifiers) if ctx.figures else None, also=keys)
+            self._operand(ctx, "value", row, c, ctx.number(c, row, qualifiers) if ctx.figures or (
+                ctx.overlay and ctx.overlay.touches(row, c)) else None, also=keys)
             for c in columns
         ]
         return self._result(
