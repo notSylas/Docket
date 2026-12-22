@@ -1,0 +1,28 @@
+  ok       Python code loads from this checkout
+Docket 0.11.0-experimental
+Required:
+  ok       Ollama on 127.0.0.1:11434
+  ok       model qwen3:14b
+  ok       model qwen3-embedding:0.6b
+  ok       document worker environment
+  ok       Rust toolchain (to build)
+  ok       curl
+For --demo:
+  ok       browser environment
+  ok       bubblewrap sandbox
+  ok       private display (Xvfb)
+  ok       picture text reader (RapidOCR)
+For --qwen4:
+  ok       llama-server
+  ok       Qwen4 weights
+  ok       Qwen4 picture projector
+For voice:
+  ok       voice runtime built
+  ok       speech models
+For --encrypt:
+  ok       desktop keyring
+  ok       system python with secretstorage
+Machine:
+  GPU      0.0 GB of 0.5 GB video memory in use
+  GPU      0.9 GB of 15.9 GB video memory in use
+  RAM      24.7 GB available

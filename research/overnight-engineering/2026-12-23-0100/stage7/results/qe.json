@@ -1,0 +1,93 @@
+{
+ "question": "What is the budget for the Tidal Barrier project?",
+ "conversation_id": "73e06bd0e1534f49ba7cd592d420c57a",
+ "request_id": "8b8e35b5de4241868a0d3fc3df3be975",
+ "http": 200,
+ "wall_s": 8.06,
+ "ledger_before": 143,
+ "ledger_after": 145,
+ "generations": 2,
+ "reply": {
+  "conversation_id": "73e06bd0e1534f49ba7cd592d420c57a",
+  "elapsed_ms": 8061,
+  "envelope": {
+   "cancel_id": "8b8e35b5de4241868a0d3fc3df3be975",
+   "capability": "documents.ask",
+   "context": {
+    "conversation_id": "73e06bd0e1534f49ba7cd592d420c57a",
+    "store": "kernel"
+   },
+   "generations": {
+    "calls_used": 1
+   },
+   "input": "What is the budget for the Tidal Barrier project?",
+   "outcome": "insufficient_evidence",
+   "scope": {},
+   "session_id": "local",
+   "state": "finished",
+   "tool_results": [
+    {
+     "action_id": "a-18f3b424c34ca3a0-8",
+     "status": "abstained",
+     "tool": "documents.ask"
+    }
+   ],
+   "turn_id": "tr-18f3b424c34ca3a0-7",
+   "v": 1
+  },
+  "events": [
+   "turn_accepted",
+   "proposal",
+   "action_started",
+   "action_finished"
+  ],
+  "model_calls": 1,
+  "notices": [],
+  "turn": {
+   "action": {
+    "args": {
+     "question": {
+      "origin": {
+       "from": "user_request"
+      },
+      "value": "What is the budget for the Tidal Barrier project?"
+     }
+    },
+    "derived_from": [],
+    "evidence": [],
+    "id": "a-18f3b424c34ca3a0-8",
+    "status": "abstained",
+    "task_id": "t-18f3b424c34c6fbb-4",
+    "tool": "documents.ask",
+    "values": [],
+    "version": 1
+   },
+   "answer": "I don't know based on the available evidence.",
+   "at_ms": 1797978816927,
+   "channel": "typed",
+   "citations": [],
+   "grounding": "documents",
+   "id": "tr-18f3b424c34ca3a0-7",
+   "normalized": "What is the budget for the Tidal Barrier project?",
+   "notes": [],
+   "original": "What is the budget for the Tidal Barrier project?",
+   "outcome": "insufficient_evidence",
+   "path": "model",
+   "proposal": {
+    "gist": "The user is asking for the budget of the Tidal Barrier project.",
+    "goal": "ask_documents",
+    "item": "Tidal Barrier project",
+    "property": "",
+    "replaces": false,
+    "text": "What is the budget for the Tidal Barrier project?",
+    "value": ""
+   },
+   "refers_to": [],
+   "relation": "",
+   "request_id": "8b8e35b5de4241868a0d3fc3df3be975",
+   "revoked": false,
+   "status": "abstained",
+   "unpublished": false
+  }
+ }
+}

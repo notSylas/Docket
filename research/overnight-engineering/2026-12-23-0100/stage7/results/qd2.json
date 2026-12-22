@@ -1,0 +1,56 @@
+{
+ "question": "And April?",
+ "conversation_id": "d1797978857c",
+ "request_id": "5e71022ac34f4807957b3ae09b6c67da",
+ "http": 200,
+ "wall_s": 0.01,
+ "ledger_before": 150,
+ "ledger_after": 150,
+ "generations": 0,
+ "reply": {
+  "conversation_id": "d1797978857c",
+  "elapsed_ms": 4,
+  "envelope": {
+   "cancel_id": "5e71022ac34f4807957b3ae09b6c67da",
+   "context": {
+    "conversation_id": "d1797978857c",
+    "store": "kernel"
+   },
+   "generations": {
+    "calls_used": 0
+   },
+   "input": "And April?",
+   "outcome": "infrastructure_failure",
+   "scope": {},
+   "session_id": "local",
+   "state": "finished",
+   "turn_id": "tr-18f3b424c34ca3a0-14",
+   "v": 1
+  },
+  "events": [
+   "turn_accepted"
+  ],
+  "model_calls": 0,
+  "notices": [],
+  "turn": {
+   "action": null,
+   "answer": "The local model's generation allowance is used up, so I haven't done anything.",
+   "at_ms": 1797978861810,
+   "channel": "typed",
+   "citations": [],
+   "grounding": "none",
+   "id": "tr-18f3b424c34ca3a0-14",
+   "normalized": "And April?",
+   "notes": [],
+   "original": "And April?",
+   "path": "model",
+   "proposal": null,
+   "refers_to": [],
+   "relation": "",
+   "request_id": "5e71022ac34f4807957b3ae09b6c67da",
+   "revoked": false,
+   "status": "budget_exhausted",
+   "unpublished": false
+  }
+ }
+}

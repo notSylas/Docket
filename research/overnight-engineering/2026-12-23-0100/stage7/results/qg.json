@@ -1,0 +1,191 @@
+{
+ "question": "Explain in detail what the Quillfeather Observatory budget document says about the Dome Motors allocation and why it changed, and how that affects the total.",
+ "request_id": "04154f91fd76486191a3b0b31a5e1a23",
+ "cancel_after_s": 3.0,
+ "cancel_response": [
+  200,
+  {
+   "matched": 1
+  }
+ ],
+ "turn_http": 200,
+ "turn_wall_s": 3.01,
+ "reply": {
+  "conversation_id": "0c5862a8824449a9b94148017ad0fb2d",
+  "elapsed_ms": 3011,
+  "envelope": {
+   "cancel_id": "04154f91fd76486191a3b0b31a5e1a23",
+   "capability": "documents.ask",
+   "context": {
+    "conversation_id": "0c5862a8824449a9b94148017ad0fb2d",
+    "store": "kernel"
+   },
+   "generations": {
+    "calls_used": 1
+   },
+   "input": "Explain in detail what the Quillfeather Observatory budget document says about the Dome Motors allocation and why it changed, and how that affects the total.",
+   "outcome": "cancelled",
+   "scope": {},
+   "session_id": "local",
+   "state": "finished",
+   "tool_results": [
+    {
+     "action_id": "a-18f3b424c34ca3a0-11",
+     "status": "cancelled",
+     "tool": "documents.ask"
+    }
+   ],
+   "turn_id": "tr-18f3b424c34ca3a0-10",
+   "v": 1
+  },
+  "events": [
+   "turn_accepted",
+   "proposal",
+   "action_started",
+   "action_finished"
+  ],
+  "model_calls": 1,
+  "notices": [],
+  "turn": {
+   "action": {
+    "args": {
+     "document": {
+      "origin": {
+       "from": "user_request"
+      },
+      "value": "Quillfeather_Observatory_Budget.docx"
+     },
+     "question": {
+      "origin": {
+       "from": "user_request"
+      },
+      "value": "Explain in detail what the Quillfeather Observatory budget document says about the Dome Motors allocation and why it changed, and how that affects the total."
+     }
+    },
+    "cancellation": {
+     "inference": "unverified",
+     "worker": "exited"
+    },
+    "derived_from": [],
+    "evidence": [],
+    "id": "a-18f3b424c34ca3a0-11",
+    "status": "cancelled",
+    "task_id": "t-18f3b424c34c6fbb-5",
+    "tool": "documents.ask",
+    "values": [],
+    "version": 1
+   },
+   "answer": "That was cancelled, so there is no answer.",
+   "at_ms": 1797978837561,
+   "channel": "typed",
+   "citations": [],
+   "grounding": "none",
+   "id": "tr-18f3b424c34ca3a0-10",
+   "normalized": "Explain in detail what the Quillfeather Observatory budget document says about the Dome Motors allocation and why it changed, and how that affects the total.",
+   "notes": [],
+   "original": "Explain in detail what the Quillfeather Observatory budget document says about the Dome Motors allocation and why it changed, and how that affects the total.",
+   "outcome": "cancelled",
+   "path": "model",
+   "proposal": {
+    "gist": "The user wants a detailed explanation of the Quillfeather Observatory budget document's Dome Motors allocation and its impact on the total.",
+    "goal": "ask_documents",
+    "item": "Quillfeather_Observatory_Budget.docx",
+    "property": "latest",
+    "replaces": false,
+    "text": "Explain in detail what the Quillfeather Observatory budget document says about the Dome Motors allocation and why it changed, and how that affects the total.",
+    "value": ""
+   },
+   "refers_to": [],
+   "relation": "",
+   "request_id": "04154f91fd76486191a3b0b31a5e1a23",
+   "revoked": false,
+   "status": "cancelled",
+   "unpublished": true
+  }
+ },
+ "ledger_before": 146,
+ "ledger_after": 148,
+ "generations": 2,
+ "tasks_before": {
+  "tasks": [
+   {
+    "task_id": "t-18f3b424c34c6fbb-4",
+    "kind": "ask",
+    "state": "succeeded",
+    "created_ms": 1797978818486,
+    "deadline_ms": 300000,
+    "last_seq": 8
+   },
+   {
+    "task_id": "t-18f3b424c34c6fbb-3",
+    "kind": "ask",
+    "state": "succeeded",
+    "created_ms": 1797978810620,
+    "deadline_ms": 300000,
+    "last_seq": 8
+   },
+   {
+    "task_id": "t-18f3b424c34c6fbb-2",
+    "kind": "ask",
+    "state": "succeeded",
+    "created_ms": 1797978804138,
+    "deadline_ms": 300000,
+    "last_seq": 10
+   },
+   {
+    "task_id": "t-18f3b424c34c6fbb-1",
+    "kind": "ask",
+    "state": "succeeded",
+    "created_ms": 1797978787910,
+    "deadline_ms": 300000,
+    "last_seq": 8
+   }
+  ]
+ },
+ "tasks_after": {
+  "tasks": [
+   {
+    "task_id": "t-18f3b424c34c6fbb-5",
+    "kind": "ask",
+    "state": "cancelled",
+    "created_ms": 1797978839918,
+    "deadline_ms": 300000,
+    "last_seq": 10
+   },
+   {
+    "task_id": "t-18f3b424c34c6fbb-4",
+    "kind": "ask",
+    "state": "succeeded",
+    "created_ms": 1797978818486,
+    "deadline_ms": 300000,
+    "last_seq": 8
+   },
+   {
+    "task_id": "t-18f3b424c34c6fbb-3",
+    "kind": "ask",
+    "state": "succeeded",
+    "created_ms": 1797978810620,
+    "deadline_ms": 300000,
+    "last_seq": 8
+   },
+   {
+    "task_id": "t-18f3b424c34c6fbb-2",
+    "kind": "ask",
+    "state": "succeeded",
+    "created_ms": 1797978804138,
+    "deadline_ms": 300000,
+    "last_seq": 10
+   },
+   {
+    "task_id": "t-18f3b424c34c6fbb-1",
+    "kind": "ask",
+    "state": "succeeded",
+    "created_ms": 1797978787910,
+    "deadline_ms": 300000,
+    "last_seq": 8
+   }
+  ]
+ },
+ "procs_before": "267722 /home/pc/Desktop/Rajdeep_Dev/Docket/target/release/docketd\n267758 /home/pc/Desktop/Rajdeep_Dev/Docket/services/document-worker/.venv-worker/bin/python /home/pc/Desktop/Rajdeep_Dev/Docket/tooling/alpha/worker.py\n270199 /bin/sh -c pgrep -af 'docketd|alpha/worker.py|import-run|kernel_worker'\n",
+ "procs_after": "267722 /home/pc/Desktop/Rajdeep_Dev/Docket/target/release/docketd\n270270 /home/pc/Desktop/Rajdeep_Dev/Docket/services/document-worker/.venv-worker/bin/python /home/pc/Desktop/Rajdeep_Dev/Docket/tooling/alpha/worker.py\n270333 /bin/sh -c pgrep -af 'docketd|alpha/worker.py|import-run|kernel_worker'\n"
+}

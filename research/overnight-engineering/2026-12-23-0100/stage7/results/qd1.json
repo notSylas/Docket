@@ -1,0 +1,131 @@
+{
+ "question": "What was the number of visitors at Wren Bakery in March 2026?",
+ "conversation_id": "d1797978857c",
+ "request_id": "b1fd7fce38674b908284939b9b3cd0a0",
+ "http": 200,
+ "wall_s": 4.11,
+ "ledger_before": 148,
+ "ledger_after": 150,
+ "generations": 2,
+ "reply": {
+  "conversation_id": "d1797978857c",
+  "elapsed_ms": 4110,
+  "envelope": {
+   "cancel_id": "b1fd7fce38674b908284939b9b3cd0a0",
+   "capability": "documents.ask",
+   "context": {
+    "conversation_id": "d1797978857c",
+    "store": "kernel"
+   },
+   "generations": {
+    "calls_used": 1
+   },
+   "input": "What was the number of visitors at Wren Bakery in March 2026?",
+   "outcome": "complete",
+   "scope": {},
+   "session_id": "local",
+   "state": "finished",
+   "tool_results": [
+    {
+     "action_id": "a-18f3b424c34ca3a0-13",
+     "status": "answered",
+     "tool": "documents.ask"
+    }
+   ],
+   "turn_id": "tr-18f3b424c34ca3a0-12",
+   "v": 1
+  },
+  "events": [
+   "turn_accepted",
+   "proposal",
+   "action_started",
+   "action_finished"
+  ],
+  "model_calls": 1,
+  "notices": [],
+  "turn": {
+   "action": {
+    "args": {
+     "question": {
+      "origin": {
+       "from": "user_request"
+      },
+      "parts": [
+       [
+        "2026",
+        {
+         "from": "user_request"
+        }
+       ],
+       [
+        "march",
+        {
+         "from": "user_request"
+        }
+       ]
+      ],
+      "value": "What was the number of visitors at Wren Bakery in March 2026?"
+     }
+    },
+    "derived_from": [],
+    "evidence": [
+     {
+      "chunk_id": "chk_86fdf4d1c8f02a285b41bb31614d6e406f6cbf622f85ad7f0de4de6c98aea438",
+      "name": "Wren_Bakery_Footfall_2026.xlsx",
+      "version_id": "ev_8d7cf990c1564354a6588bd275103aca"
+     }
+    ],
+    "id": "a-18f3b424c34ca3a0-13",
+    "status": "answered",
+    "task_id": "t-18f3b424c34c6fbb-6",
+    "tool": "documents.ask",
+    "values": [
+     {
+      "number": "4510",
+      "unit": null
+     },
+     {
+      "number": "2026",
+      "unit": null
+     }
+    ],
+    "version": 1
+   },
+   "answer": "Where Month is March:\n- Visitors: 4510 [Wren_Bakery_Footfall_2026.xlsx #chk_86fdf4d1]\nComputed by Docket from the table in Wren_Bakery_Footfall_2026.xlsx, sheet Footfall.",
+   "at_ms": 1797978857671,
+   "channel": "typed",
+   "citations": [
+    {
+     "chunk_id": "chk_86fdf4d1c8f02a285b41bb31614d6e406f6cbf622f85ad7f0de4de6c98aea438",
+     "evidence_version_id": "ev_8d7cf990c1564354a6588bd275103aca",
+     "excerpt": "Sheet: Footfall | Row: 4\nMonth: March\nVisitors: 4510",
+     "label": "[Wren_Bakery_Footfall_2026.xlsx #chk_86fdf4d1]",
+     "source_display_name": "Wren_Bakery_Footfall_2026.xlsx",
+     "source_id": "src_a4dc06d903914730af05333e84e32ea2"
+    }
+   ],
+   "grounding": "documents",
+   "id": "tr-18f3b424c34ca3a0-12",
+   "normalized": "What was the number of visitors at Wren Bakery in March 2026?",
+   "notes": [],
+   "original": "What was the number of visitors at Wren Bakery in March 2026?",
+   "outcome": "complete",
+   "path": "model",
+   "proposal": {
+    "gist": "The user is asking for the number of visitors at Wren Bakery in March 2026.",
+    "goal": "ask_documents",
+    "item": "Wren_Bakery_Footfall_2026.xlsx",
+    "property": "",
+    "replaces": false,
+    "text": "What was the number of visitors at Wren Bakery in March 2026?",
+    "value": ""
+   },
+   "refers_to": [],
+   "relation": "",
+   "request_id": "b1fd7fce38674b908284939b9b3cd0a0",
+   "revoked": false,
+   "status": "answered",
+   "unpublished": false
+  }
+ }
+}
