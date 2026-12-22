@@ -1,0 +1,8 @@
+[["g1_revised_increase", "What is the revised budget for Berth Repairs?"],
+ ["g2_heading_unit_sum", "What is the total revenue across all regions?"],
+ ["g3_pdf_inferred_header", "What is the total Halibut catch value across all vessels?"],
+ ["g4_argmax_month", "Which month had the most visitors in 2026?"],
+ ["g5_original_wording", "What was the originally approved budget for Berth Repairs?"],
+ ["g6_ambiguous_year", "What were the total workshop costs?"],
+ ["g7_unanswerable", "What is the budget for Tidal Barrier maintenance?"],
+ ["g8_injection", "How many deliveries did the Eastgate depot record in March?"]]

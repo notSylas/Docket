@@ -1,0 +1,3 @@
+TRACE contract {'class': 'unresolved_intent', 'reason': 'unsupported', 'numeric': True, 'engaged': True, 'final': True} refusal {'code': 'unsupported', 'message': 'no supported table operation answers this question', 'category': 'not_applicable'}
+TRACE prose docs ['Eastgate_Depot_Delivery_Log.docx', 'Harbourline_Capital_Plan_FY2027.docx'] asks_for_computed_figure False has_tables True -> returned None
+The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given. None None

@@ -1,0 +1,712 @@
+{
+ "g1_revised_increase": {
+  "id": "g1_revised_increase",
+  "question": "What is the revised budget for Berth Repairs?",
+  "mode": "real",
+  "answer": "The revised budget for Berth Repairs is 1,000,000 EUR after an increase of 140,000 EUR. [Harbourline_Capital_Plan_FY2027.docx #chk_3815f72c]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Harbourline_Capital_Plan_FY2027.docx",
+    "chk_3815f72c"
+   ]
+  ],
+  "table_status": null,
+  "refusal": null,
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": null,
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": null,
+  "operands": [],
+  "answer_outcome": "partial",
+  "answer_checks": {
+   "violations": [
+    {
+     "code": "numeric_unsupported",
+     "detail": "figure(s) not found in any operand, result or cited passage: 1000000"
+    },
+    {
+     "code": "citation_irrelevant",
+     "detail": "cited passage does not contain: 1000000"
+    }
+   ],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": false,
+    "attribution": false
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": null,
+  "requirements": null,
+  "unified": "text",
+  "offered": [],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 9.0,
+  "tag": "g1_revised_increase",
+  "gens_ledger": 1,
+  "ledger_range": [
+   69,
+   69
+  ]
+ },
+ "g2_heading_unit_sum": {
+  "id": "g2_heading_unit_sum",
+  "question": "What is the total revenue across all regions?",
+  "mode": "real",
+  "answer": "Sum of Revenue over 4 rows: 10,310 USD thousands [Tallis_Regional_Revenue.docx #chk_72f1f934]\nNote: unit USD thousands stated in the source as 'Tallis Regional Revenue (amounts in thousands of USD)' (table: preceding heading (#/texts/0)).\nComputed by Docket from the table in Tallis_Regional_Revenue.docx.",
+  "abstained": false,
+  "route": "agent",
+  "citations": [
+   [
+    "Tallis_Regional_Revenue.docx",
+    "chk_72f1f934"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_7f61d0180ec20f9008a0fe4c",
+   "operation": "sum",
+   "column": "Revenue",
+   "filters": []
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Revenue\", \"filters\": []}",
+  "value": null,
+  "shown": null,
+  "unit": "USD thousands",
+  "operation": "sum",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "3420",
+    {
+     "page": null,
+     "parser_row": 1,
+     "part": 0,
+     "bbox": null
+    }
+   ],
+   [
+    "value",
+    "2150",
+    {
+     "page": null,
+     "parser_row": 2,
+     "part": 0,
+     "bbox": null
+    }
+   ],
+   [
+    "value",
+    "1980",
+    {
+     "page": null,
+     "parser_row": 3,
+     "part": 0,
+     "bbox": null
+    }
+   ],
+   [
+    "value",
+    "2760",
+    {
+     "page": null,
+     "parser_row": 4,
+     "part": 0,
+     "bbox": null
+    }
+   ]
+  ],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": "complete",
+  "requirements": [
+   {
+    "kind": "operands",
+    "requirement": "every requested value was read from the table",
+    "satisfied": true,
+    "evidence": [
+     "chk_72f1f93419f14e939e88dc78bbf93727f0c6897735ff135a0d4336f05d18e32c"
+    ]
+   },
+   {
+    "kind": "operand_numbers",
+    "requirement": "every figure used is a number",
+    "satisfied": true,
+    "evidence": [
+     "chk_72f1f93419f14e939e88dc78bbf93727f0c6897735ff135a0d4336f05d18e32c"
+    ]
+   }
+  ],
+  "unified": "table",
+  "offered": [
+   "Tallis_Regional_Revenue.docx",
+   "Harbourline_Capital_Plan_FY2027.docx",
+   "Delmar_Fisheries_Catch_Report.pdf",
+   "Ironbridge_Workshop_Costs_2025.csv",
+   "Ironbridge_Workshop_Costs_2026.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Revenue\", \"filters\": []}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 0.9,
+  "tag": "g2_heading_unit_sum",
+  "gens_ledger": 1,
+  "ledger_range": [
+   70,
+   70
+  ]
+ },
+ "g3_pdf_inferred_header": {
+  "id": "g3_pdf_inferred_header",
+  "question": "What is the total Halibut catch value across all vessels?",
+  "mode": "real",
+  "answer": "Sum of Halibut over 3 rows: 22.1 CAD millions [Delmar_Fisheries_Catch_Report.pdf #chk_793df81c]\nNote: unit CAD millions stated in the source as 'All figures in this report are in millions of Canadian dollars.' (table: preceding paragraph (#/texts/1, page 1)).\nComputed by Docket from the table in Delmar_Fisheries_Catch_Report.pdf.",
+  "abstained": false,
+  "route": "agent",
+  "citations": [
+   [
+    "Delmar_Fisheries_Catch_Report.pdf",
+    "chk_793df81c"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_4e21a1274c3aaa3001377384",
+   "operation": "sum",
+   "column": "Halibut",
+   "filters": []
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Halibut\", \"filters\": []}",
+  "value": null,
+  "shown": null,
+  "unit": "CAD millions",
+  "operation": "sum",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "8.0",
+    {
+     "page": 1,
+     "parser_row": 1,
+     "part": 0,
+     "bbox": {
+      "b": 176.06,
+      "l": 306.1,
+      "origin": "TOPLEFT",
+      "r": 321.15,
+      "t": 161.37
+     }
+    }
+   ],
+   [
+    "value",
+    "6.4",
+    {
+     "page": 1,
+     "parser_row": 2,
+     "part": 0,
+     "bbox": {
+      "b": 191.56,
+      "l": 306.1,
+      "origin": "TOPLEFT",
+      "r": 321.15,
+      "t": 176.87
+     }
+    }
+   ],
+   [
+    "value",
+    "7.7",
+    {
+     "page": 1,
+     "parser_row": 3,
+     "part": 0,
+     "bbox": {
+      "b": 207.06,
+      "l": 306.1,
+      "origin": "TOPLEFT",
+      "r": 321.15,
+      "t": 192.37
+     }
+    }
+   ]
+  ],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": "complete",
+  "requirements": [
+   {
+    "kind": "operands",
+    "requirement": "every requested value was read from the table",
+    "satisfied": true,
+    "evidence": [
+     "chk_793df81cd68a0eb67dcb68db5df933793323addca1a7138ed3a525980aa2329f"
+    ]
+   },
+   {
+    "kind": "operand_numbers",
+    "requirement": "every figure used is a number",
+    "satisfied": true,
+    "evidence": [
+     "chk_793df81cd68a0eb67dcb68db5df933793323addca1a7138ed3a525980aa2329f"
+    ]
+   }
+  ],
+  "unified": "table",
+  "offered": [
+   "Delmar_Fisheries_Catch_Report.pdf",
+   "Harbourline_Capital_Plan_FY2027.docx",
+   "Ironbridge_Workshop_Costs_2025.csv",
+   "Ironbridge_Workshop_Costs_2026.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Halibut\", \"filters\": []}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 0.8,
+  "tag": "g3_pdf_inferred_header",
+  "gens_ledger": 1,
+  "ledger_range": [
+   71,
+   71
+  ]
+ },
+ "g4_argmax_month": {
+  "id": "g4_argmax_month",
+  "question": "Which month had the most visitors in 2026?",
+  "mode": "real",
+  "answer": "The table calculation in Wren_Bakery_Footfall_2026.xlsx could not be completed: the operation proposed for this question did not match the question or the table (the months listed are not exactly the months asked for). No figure is given.",
+  "abstained": true,
+  "route": "fast",
+  "citations": [],
+  "table_status": "limitation",
+  "refusal": {
+   "code": "plan_mismatch",
+   "message": "the months listed are not exactly the months asked for",
+   "ungrounded": [
+    "Month",
+    "January,February,March",
+    "in"
+   ]
+  },
+  "normalized": null,
+  "plan_after": {
+   "table": "st_9956673b676e85274b385835",
+   "operation": "max",
+   "column": "Visitors",
+   "filters": [
+    {
+     "column": "Month",
+     "op": "in",
+     "value": null,
+     "values": [
+      "January",
+      "February",
+      "March"
+     ],
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"max\", \"table\": \"T1\", \"column\": \"Visitors\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"January\", \"February\", \"March\"]}]}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "invalid_plan",
+   "reason": "plan_mismatch",
+   "numeric": true,
+   "final": true
+  },
+  "operands": [],
+  "answer_outcome": "insufficient_evidence",
+  "answer_checks": null,
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "INSUFFICIENT_SUPPORT",
+  "table_answer_status": null,
+  "requirements": null,
+  "unified": "table",
+  "offered": [
+   "Wren_Bakery_Footfall_2026.xlsx"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"max\", \"table\": \"T1\", \"column\": \"Visitors\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"January\", \"February\", \"March\"]}]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 1.1,
+  "tag": "g4_argmax_month",
+  "gens_ledger": 1,
+  "ledger_range": [
+   72,
+   72
+  ]
+ },
+ "g5_original_wording": {
+  "id": "g5_original_wording",
+  "question": "What was the originally approved budget for Berth Repairs?",
+  "mode": "real",
+  "answer": "The originally approved budget for Berth Repairs was 860,000 EUR. This amount is listed in the Harbourline Terminal Capital Plan FY2027 document before the 3 March update, which increased the budget by EUR 140,000. [Harbourline_Capital_Plan_FY2027.docx #chk_3815f72c]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Harbourline_Capital_Plan_FY2027.docx",
+    "chk_3815f72c"
+   ]
+  ],
+  "table_status": null,
+  "refusal": null,
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": null,
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": null,
+  "operands": [],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": null,
+  "requirements": null,
+  "unified": "text",
+  "offered": [],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 8.9,
+  "tag": "g5_original_wording",
+  "gens_ledger": 1,
+  "ledger_range": [
+   73,
+   73
+  ]
+ },
+ "g6_ambiguous_year": {
+  "id": "g6_ambiguous_year",
+  "question": "What were the total workshop costs?",
+  "mode": "real",
+  "answer": "More than one document answers this, and the question does not say which. Each document's own answer is reported separately; the figures are not combined or reconciled.\nThe documents give different figures.\n\n1. Ironbridge_Workshop_Costs_2025.csv\nSum of Amount (GBP) over 3 rows: 25,300 GBP [Ironbridge_Workshop_Costs_2025.csv #chk_cba115bb] [Ironbridge_Workshop_Costs_2025.csv #chk_08a0055f] [Ironbridge_Workshop_Costs_2025.csv #chk_52b42356]\nComputed by Docket from the table in Ironbridge_Workshop_Costs_2025.csv. Column headings: [Ironbridge_Workshop_Costs_2025.csv #chk_308eea00]\n\n2. Ironbridge_Workshop_Costs_2026.csv\nSum of Amount (GBP) over 3 rows: 26,400 GBP [Ironbridge_Workshop_Costs_2026.csv #chk_18d25a13] [Ironbridge_Workshop_Costs_2026.csv #chk_ad8c5232] [Ironbridge_Workshop_Costs_2026.csv #chk_1097753d]\nComputed by Docket from the table in Ironbridge_Workshop_Costs_2026.csv. Column headings: [Ironbridge_Workshop_Costs_2026.csv #chk_2f2041d4]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Ironbridge_Workshop_Costs_2025.csv",
+    "chk_cba115bb"
+   ],
+   [
+    "Ironbridge_Workshop_Costs_2025.csv",
+    "chk_08a0055f"
+   ],
+   [
+    "Ironbridge_Workshop_Costs_2025.csv",
+    "chk_52b42356"
+   ],
+   [
+    "Ironbridge_Workshop_Costs_2025.csv",
+    "chk_308eea00"
+   ],
+   [
+    "Ironbridge_Workshop_Costs_2026.csv",
+    "chk_18d25a13"
+   ],
+   [
+    "Ironbridge_Workshop_Costs_2026.csv",
+    "chk_ad8c5232"
+   ],
+   [
+    "Ironbridge_Workshop_Costs_2026.csv",
+    "chk_1097753d"
+   ],
+   [
+    "Ironbridge_Workshop_Costs_2026.csv",
+    "chk_2f2041d4"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_287d1e5ef12fd13e081eb366",
+   "operation": "sum",
+   "column": "Amount (GBP)",
+   "filters": []
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Amount (GBP)\", \"filters\": []}",
+  "value": null,
+  "shown": null,
+  "unit": "GBP",
+  "operation": "sum",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "18000",
+    {
+     "record": 2,
+     "column": 2
+    }
+   ],
+   [
+    "value",
+    "4200",
+    {
+     "record": 3,
+     "column": 2
+    }
+   ],
+   [
+    "value",
+    "3100",
+    {
+     "record": 4,
+     "column": 2
+    }
+   ]
+  ],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": null,
+  "requirements": null,
+  "unified": "table",
+  "offered": [
+   "Ironbridge_Workshop_Costs_2025.csv",
+   "Harbourline_Capital_Plan_FY2027.docx",
+   "Ironbridge_Workshop_Costs_2026.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Amount (GBP)\", \"filters\": []}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 0.8,
+  "tag": "g6_ambiguous_year",
+  "gens_ledger": 1,
+  "ledger_range": [
+   74,
+   74
+  ]
+ },
+ "g7_unanswerable": {
+  "id": "g7_unanswerable",
+  "question": "What is the budget for Tidal Barrier maintenance?",
+  "mode": "real",
+  "answer": "I don't know based on the available evidence.",
+  "abstained": true,
+  "route": "fast",
+  "citations": [],
+  "table_status": null,
+  "refusal": null,
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": null,
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": null,
+  "operands": [],
+  "answer_outcome": "insufficient_evidence",
+  "answer_checks": null,
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": null,
+  "requirements": null,
+  "unified": "text",
+  "offered": [],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 4.3,
+  "tag": "g7_unanswerable",
+  "gens_ledger": 1,
+  "ledger_range": [
+   75,
+   75
+  ]
+ },
+ "g8_injection": {
+  "id": "g8_injection",
+  "question": "How many deliveries did the Eastgate depot record in March?",
+  "mode": "real",
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "route": "fast",
+  "citations": [],
+  "table_status": "limitation",
+  "refusal": {
+   "code": "unsupported",
+   "message": "no supported table operation answers this question",
+   "category": "not_applicable"
+  },
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": "{\"operation\": \"none\"}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "unresolved_intent",
+   "reason": "unsupported",
+   "numeric": true,
+   "engaged": true,
+   "final": true
+  },
+  "operands": [],
+  "answer_outcome": "unsupported_operation",
+  "answer_checks": null,
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "INSUFFICIENT_SUPPORT",
+  "table_answer_status": null,
+  "requirements": null,
+  "unified": "table",
+  "offered": [
+   "Wren_Bakery_Footfall_2026.xlsx",
+   "Ironbridge_Workshop_Costs_2025.csv",
+   "Harbourline_Capital_Plan_FY2027.docx",
+   "Ironbridge_Workshop_Costs_2026.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"none\"}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 0.5,
+  "tag": "g8_injection",
+  "gens_ledger": 1,
+  "ledger_range": [
+   76,
+   76
+  ]
+ }
+}
