@@ -1,0 +1,800 @@
+{
+ "a049": {
+  "id": "a049",
+  "question": "What was Meridian's Americas revenue in the first half of 2024 (Q1 plus Q2)?",
+  "mode": "real",
+  "answer": "Sum of Revenue (USD) over 2 rows where Region is Americas and Quarter is one of Q1, Q2: 1,555,050 USD [Meridian_Sales_2024.csv #chk_b0eacc12] [Meridian_Sales_2024.csv #chk_b21cb903] [Meridian_Sales_2024.csv #chk_0f1a9623] [Meridian_Sales_2024.csv #chk_578c28cf] [Meridian_Sales_2024.csv #chk_3089b876] [Meridian_Sales_2024.csv #chk_5e8ccded]\nValues used:\n- Quarter Q1: 703700 [Meridian_Sales_2024.csv #chk_b0eacc12] [Meridian_Sales_2024.csv #chk_b21cb903] [Meridian_Sales_2024.csv #chk_0f1a9623]\n- Quarter Q2: 851350 [Meridian_Sales_2024.csv #chk_578c28cf] [Meridian_Sales_2024.csv #chk_3089b876] [Meridian_Sales_2024.csv #chk_5e8ccded]\nComputed by Docket from the table in Meridian_Sales_2024.csv. Column headings: [Meridian_Sales_2024.csv #chk_2e7adcc0] [Meridian_Sales_2024.csv #chk_b51fae11] [Meridian_Sales_2024.csv #chk_b808898d]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_b0eacc12"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_578c28cf"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_b21cb903"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_0f1a9623"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_3089b876"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_5e8ccded"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_b808898d"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_b51fae11"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_2e7adcc0"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": [
+   {
+    "action": "value_columns_bound_to_in_filter",
+    "named": [
+     "Q1",
+     "Q2"
+    ],
+    "column": "Quarter",
+    "measure": "Revenue (USD)"
+   }
+  ],
+  "plan_after": {
+   "table": "st_bf302c0d990875f4af45f3f0",
+   "operation": "sum",
+   "column": "Revenue (USD)",
+   "filters": [
+    {
+     "column": "Region",
+     "op": "eq",
+     "value": "Americas",
+     "values": null,
+     "row_ids": null
+    },
+    {
+     "column": "Quarter",
+     "op": "in",
+     "value": null,
+     "values": [
+      "Q1",
+      "Q2"
+     ],
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"columns_sum\", \"table\": \"T1\", \"columns\": [\"Q1\", \"Q2\"], \"filters\": [{\"column\": \"Region\", \"op\": \"eq\", \"value\": \"Americas\"}]}",
+  "value": null,
+  "shown": null,
+  "unit": "USD",
+  "operation": "sum",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "703700",
+    {
+     "record": 2,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "851350",
+    {
+     "record": 6,
+     "column": 3
+    }
+   ]
+  ],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": "complete",
+  "requirements": [
+   {
+    "kind": "operands",
+    "requirement": "every requested value was read from the table",
+    "satisfied": true,
+    "evidence": [
+     "chk_b0eacc12bfade1bd021f59df219492b7f66a81ee6f43089bc23b936b117a62c0",
+     "chk_b21cb903f8ecdb572cdd275c5fb0fc09ef4ca7e07537fd97735daefc8505010c",
+     "chk_0f1a96236d5b2d63bcc520eac022ebd61f0a606f8c7261d123aa6ca7d2fca8c3",
+     "chk_578c28cf0ccc4980239f6e2fd104da62ae35f215051b989c73db81730a12b6ca",
+     "chk_3089b8769ccf741abff0f04c1569d3ece8733d4be6e49323d393a179ae0d7634",
+     "chk_5e8ccdedb79c722aa3dc122dbe3140c78af8db07cb0b9ff34e9130fac49d917d"
+    ]
+   },
+   {
+    "kind": "operand_numbers",
+    "requirement": "every figure used is a number",
+    "satisfied": true,
+    "evidence": [
+     "chk_b0eacc12bfade1bd021f59df219492b7f66a81ee6f43089bc23b936b117a62c0",
+     "chk_b21cb903f8ecdb572cdd275c5fb0fc09ef4ca7e07537fd97735daefc8505010c",
+     "chk_0f1a96236d5b2d63bcc520eac022ebd61f0a606f8c7261d123aa6ca7d2fca8c3",
+     "chk_578c28cf0ccc4980239f6e2fd104da62ae35f215051b989c73db81730a12b6ca",
+     "chk_3089b8769ccf741abff0f04c1569d3ece8733d4be6e49323d393a179ae0d7634",
+     "chk_5e8ccdedb79c722aa3dc122dbe3140c78af8db07cb0b9ff34e9130fac49d917d"
+    ]
+   },
+   {
+    "kind": "period",
+    "requirement": "the period 2024 is covered",
+    "satisfied": true,
+    "evidence": [
+     "chk_b0eacc12bfade1bd021f59df219492b7f66a81ee6f43089bc23b936b117a62c0",
+     "chk_b21cb903f8ecdb572cdd275c5fb0fc09ef4ca7e07537fd97735daefc8505010c",
+     "chk_0f1a96236d5b2d63bcc520eac022ebd61f0a606f8c7261d123aa6ca7d2fca8c3",
+     "chk_578c28cf0ccc4980239f6e2fd104da62ae35f215051b989c73db81730a12b6ca",
+     "chk_3089b8769ccf741abff0f04c1569d3ece8733d4be6e49323d393a179ae0d7634",
+     "chk_5e8ccdedb79c722aa3dc122dbe3140c78af8db07cb0b9ff34e9130fac49d917d"
+    ]
+   },
+   {
+    "kind": "entity",
+    "requirement": "all 2 named rows are covered",
+    "satisfied": true,
+    "evidence": [
+     "chk_b0eacc12bfade1bd021f59df219492b7f66a81ee6f43089bc23b936b117a62c0",
+     "chk_b21cb903f8ecdb572cdd275c5fb0fc09ef4ca7e07537fd97735daefc8505010c",
+     "chk_0f1a96236d5b2d63bcc520eac022ebd61f0a606f8c7261d123aa6ca7d2fca8c3",
+     "chk_578c28cf0ccc4980239f6e2fd104da62ae35f215051b989c73db81730a12b6ca",
+     "chk_3089b8769ccf741abff0f04c1569d3ece8733d4be6e49323d393a179ae0d7634",
+     "chk_5e8ccdedb79c722aa3dc122dbe3140c78af8db07cb0b9ff34e9130fac49d917d"
+    ]
+   }
+  ],
+  "unified": "table",
+  "offered": [
+   "Meridian_Sales_2024.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"columns_sum\", \"table\": \"T1\", \"columns\": [\"Q1\", \"Q2\"], \"filters\": [{\"column\": \"Region\", \"op\": \"eq\", \"value\": \"Americas\"}]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 3.1,
+  "tag": "a049",
+  "gens_ledger": 1,
+  "ledger_range": [
+   117,
+   117
+  ]
+ },
+ "a078": {
+  "id": "a078",
+  "question": "What is the total direct cost of Project Mirai over all three years, in millions of yen?",
+  "mode": "real",
+  "answer": "The table calculation in Sakura_Institute_Project_Mirai_Budget.pdf could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Personnel' is not in the question). No figure is given.",
+  "abstained": true,
+  "route": "fast",
+  "citations": [],
+  "table_status": "limitation",
+  "refusal": {
+   "code": "plan_mismatch",
+   "message": "the filter value 'Personnel' is not in the question",
+   "ungrounded": [
+    "Category",
+    "Personnel",
+    "eq"
+   ]
+  },
+  "normalized": null,
+  "plan_after": {
+   "table": "st_733806f151f92c28790c3d66",
+   "operation": "sum",
+   "column": "Year 1",
+   "filters": [
+    {
+     "column": "Category",
+     "op": "eq",
+     "value": "Personnel",
+     "values": null,
+     "row_ids": null
+    },
+    {
+     "column": "Category",
+     "op": "eq",
+     "value": "Equipment",
+     "values": null,
+     "row_ids": null
+    },
+    {
+     "column": "Category",
+     "op": "eq",
+     "value": "Travel",
+     "values": null,
+     "row_ids": null
+    },
+    {
+     "column": "Category",
+     "op": "eq",
+     "value": "Consumables",
+     "values": null,
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Year 1\", \"filters\": [{\"column\": \"Category\", \"op\": \"eq\", \"value\": \"Personnel\"}, {\"column\": \"Category\", \"op\": \"eq\", \"value\": \"Equipment\"}, {\"column\": \"Category\", \"op\": \"eq\", \"value\": \"Travel\"}, {\"column\": \"Category\", \"op\": \"eq\", \"value\": \"Consumables\"}]}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "invalid_plan",
+   "reason": "plan_mismatch",
+   "numeric": true,
+   "final": true
+  },
+  "operands": [],
+  "answer_outcome": "insufficient_evidence",
+  "answer_checks": null,
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "INSUFFICIENT_SUPPORT",
+  "table_answer_status": null,
+  "requirements": null,
+  "unified": "table",
+  "offered": [
+   "Sakura_Institute_Project_Mirai_Budget.pdf",
+   "Aerolite_Annual_Report_2025.docx#0",
+   "Meridian_Sales_2023.csv",
+   "Aerolite_Annual_Report_2025.docx#1",
+   "Mercy_Valley_Ward_Statistics_2025.xlsx#0",
+   "Lumen_City_Bus_Ridership.xlsx"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Year 1\", \"filters\": [{\"column\": \"Category\", \"op\": \"eq\", \"value\": \"Personnel\"}, {\"column\": \"Category\", \"op\": \"eq\", \"value\": \"Equipment\"}, {\"column\": \"Category\", \"op\": \"eq\", \"value\": \"Travel\"}, {\"column\": \"Category\", \"op\": \"eq\", \"value\": \"Consumables\"}]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 2.6,
+  "tag": "a078",
+  "gens_ledger": 1,
+  "ledger_range": [
+   118,
+   118
+  ]
+ },
+ "a073": {
+  "id": "a073",
+  "question": "In which month of 2025 did the three solar sites together generate the most energy?",
+  "mode": "real",
+  "answer": "2025-07 has the highest Energy_MWh (sum) by Period: 13,599 mwh [Kestrel_Solar_Output.csv #chk_5e588371] [Kestrel_Solar_Output.csv #chk_e6f5f7e8] [Kestrel_Solar_Output.csv #chk_0a575d4e]\nCompared across 36 rows; every group's values are in the calculation record.\nNote: highest of 12 groups.\nOnly the first passages are cited here; every value used is in the calculation record.\nComputed by Docket from the table in Kestrel_Solar_Output.csv. Column headings: [Kestrel_Solar_Output.csv #chk_021f3821] [Kestrel_Solar_Output.csv #chk_f3fbd51b]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_5e588371"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_e6f5f7e8"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_0a575d4e"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_021f3821"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_f3fbd51b"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_5475b8a8b7621c1b94591493",
+   "operation": "group",
+   "group_by": "Period",
+   "aggregate": "sum",
+   "column": "Energy_MWh",
+   "filters": [],
+   "pick": "max"
+  },
+  "plan_raw": "{\"operation\": \"group\", \"table\": \"T1\", \"group_by\": \"Period\", \"aggregate\": \"sum\", \"column\": \"Energy_MWh\", \"filters\": [], \"pick\": \"max\"}",
+  "value": null,
+  "shown": null,
+  "unit": "mwh",
+  "operation": "group",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "4395",
+    {
+     "record": 8,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "5109",
+    {
+     "record": 20,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "4095",
+    {
+     "record": 32,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "2004",
+    {
+     "record": 2,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "1965",
+    {
+     "record": 3,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "2571",
+    {
+     "record": 4,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "1662",
+    {
+     "record": 5,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "3828",
+    {
+     "record": 6,
+     "column": 3
+    }
+   ]
+  ],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": "complete",
+  "requirements": [
+   {
+    "kind": "operands",
+    "requirement": "every requested value was read from the table",
+    "satisfied": true,
+    "evidence": [
+     "chk_5e588371852babb0cf41c8df72b6b2cda12a4e6962b3eccde90888cc31ab7ca5",
+     "chk_2d25ab139651264ddd8d2e7558b5c11526634015a1c8e955267e1ec80f994fb9",
+     "chk_e6f5f7e839948fe9e96b1fefbfa7e7bb32fac91e84fc5cb8a78eb4f2c9631840",
+     "chk_fbeb55c911cb7adf1dfdae676a9769503d12d5dd13046b05d97355e14c4b1ca2",
+     "chk_0a575d4ea769eb7a47211806f747cf983d4ca11d14bbc5e002d1c51d145948d7",
+     "chk_58be6a843195771272260e24700017270167414b0ff5fbd3d0fd91dc8786dc52",
+     "chk_1398a0d4a28d4941e49b63b372c344ff985afcfcf3987f9224bd4139ef7de8c8",
+     "chk_75c629f9ef814106ff123bc03c37cf5327b1859843e6c62f66cf8b0124f537b9",
+     "chk_94af3faf3846e6d883f3bb552fe2168a7139bac330e092a49e689a8600de61f6",
+     "chk_760b8f70a0f592329e1fed82610dde223eccbb286b073d31dc12af5f9032720e",
+     "chk_ad68451302d1fc66dd7574ff54b61ba096da8e2ecf8a937a027230315c30a43c",
+     "chk_3bb5476f0c702d32685aa0f7f3b95cb4fa06498aae042b174db41e4aa112f673",
+     "chk_e285258ffb0859e3f9f3da3adbae395c1e4097c103782a1fc25e3a88f351fa46",
+     "chk_505fb5099b8e6ca37881a4e5f2ad3b1d81eeed0939b00e1989c55e00d0d13a5e",
+     "chk_104999404843833f206098804bf53bd3b3ad1838e4aa276debc7648db8aa71c6",
+     "chk_55284ba4af8bde93b52cb4d7a4e056af66cf8f9d43f5f5919da5133267745f73",
+     "chk_2f47160b4d19732b9a61b598f39d6a9e043fe7fe6fce54a2c7cc0fd10687bf76",
+     "chk_457de2ddf0db44b5bd86df3b14792336d1156721f13d6f38aaddc38549f19c8f",
+     "chk_5305c48b8e213ccb7464a30db4b523c08e31aea69943fac4422e2c906f14249a",
+     "chk_01a2fa1b5cef0357933cc9b2b89be537d930bd0270beb80780f313e9d3ee0667",
+     "chk_38e072950bb62843f52d0653638699bdd5ccd12c0f1b7f8a0b9035beec3605f5",
+     "chk_5f2bca18118e241bbe3eeef40771af91c6a2fa30a463662d1016e005495bb90a",
+     "chk_fe32a2660ad5f626b78945b7a83137dacd27cba0dc71baed7875ef136b77c68c",
+     "chk_ed04661909432dec2c79343f3210ec64d5fb3d2efa06cfd5870e89d18c858002",
+     "chk_1a0d9b8b3f60f3314f449b190a2731e97e23bea2402fd2e0daaa1e391f10dc36",
+     "chk_2101b180b030e66be7be8fa0f39645e7fee645bee6590701af706f5dd02c0b40",
+     "chk_d7b8b9f0da80dc19a820aa91700af7e28e57580315ad48f48580e5d675cb9187",
+     "chk_41d917a7afdd19750550a850838b9ab4e357001d60209c0b660acf7da95d8c59",
+     "chk_529e609612881f721cbd62def0ca2f567c46718a4318e23329b829ea235a205c",
+     "chk_c015baf6ec6bd55e239ba8f53b65f5b66db3da02104336ed128866cda9c0224d",
+     "chk_fb70ef40d7f99721973cc5f232885b12470c3c51df54010d03f5bac9fee269cc",
+     "chk_d8a3b88e95e059286c20e47100baa9e18e366df077fb8542b727edd66319abb8",
+     "chk_b907d02e1b4098c00a210c6b590d18a5ccf9ebfbb0b076767ba7891f408d67e5",
+     "chk_db97db26cab4e4ca99c8e9c6fc64963b8d143ab75d9ab60649d9b2c9696ba74d",
+     "chk_3d967077c41d84be79a185acb966ea9ed9645fa3450e1a74cec07b1896b6f81a",
+     "chk_ecafc6bd4aad19bdf25a4de7543eff671654e762463d5a8f021f9d8e91e71c35",
+     "chk_f763e75acfc20c304cb9f85cec6c7b96e010e39d9fbe613049a4d4267a209807",
+     "chk_e38e6f6017d2a9cd7688597746658b5df5d33bdea8fbc965fce09beb8d4ce108",
+     "chk_01681abdce1bf4059b2d4f3ecc9ce976720c461d35a486b21d51aed28e5fc5e4",
+     "chk_de73dd27b81f2f4baf61323e70480bd2b311902521d39e0e0bb4989a93331e16",
+     "chk_e2fd39128496feaa5c879f1fcf6094ac51b9af3554402cc3ce31eb1c73671a8e",
+     "chk_e816737464d90e38ae9ab6a0e15f841e1054d2284869892b4af09198864f2365",
+     "chk_ac818854de0e9c31013d2f8c4833e7e7c038f8c79a0504ae1779ec0b237a0817",
+     "chk_738f8cb2a15d1ef72590782f6b8415910bcc40d413a5d66416d939439d5b9932",
+     "chk_161e8a6a33649cef60a6b3885a2bd6f31124ce37263cac20039249fd63155127",
+     "chk_1e6eedd736d59955d1151ce8598c5bdbbb05035e1f2f58a0d438854654ca942d",
+     "chk_6cce9c8cf42d783ebe0c21ad504b8b2fa6d76365699ec8c29c1ee741a15ff942",
+     "chk_79895e5e05de432383b2d84fb6f764e95f948a360ebb95ff2acb911f85faa0db",
+     "chk_e1c75c0ba433792415380d0522f612589245a7f2bff3c19bc43d5b2a9e970b8b",
+     "chk_35be381e45c958b6f48e596f798f5e7450a47e63c8768a343e3970fef62045f7",
+     "chk_a128f794b788e2b9d3b98d812bd8b99fe443a623e3627a5962dc2929d7510b4a",
+     "chk_462dcb0db8067a327dc6963a302368e831502439dd37db0b58cc8062322fa047",
+     "chk_316eef1bb838df724ba2ba4decb6909d5152a6a13bd3935b34d78c1ee323394a",
+     "chk_dc042cdf0ea433ff332fe16b550e413d27cce20be3d7fe82550057918a97eaf3",
+     "chk_3a80527bc00ca2ec52d293002ff551eb188299cd7fc9e3def215bc19d22b5b84",
+     "chk_483c7ced2a5ede17626e914316bf613981e199ac47ff54890c4623c509513775",
+     "chk_38066f1f1d17404133c085296cf09ac422b331465940688c31b05417d9a92bef",
+     "chk_54c3532d06e319b2b2e3daf3edae8565f758906bf3d0f1e694bab507d9d7c5e8",
+     "chk_efd79536095e31e7f48a2c188862fb2046c6ab36ac2ae882dae622fe6577e039",
+     "chk_3d70079e54b80c2b7cead33dc4a644f9f3e4e78b21cdcab89202b3bf911f7b4f",
+     "chk_e24a9a7656c918a276831997ba6e97d26cd85fff3d37c62e6bea1bd9c3a1fbf7",
+     "chk_a8e283028773770886291b45a7013b6d725b4a0752810410a7205f7bbe2c0317",
+     "chk_2c3fb89bf633d2f4dd8aee797ddc269aff6feae3f258ef82488b059293980ce7",
+     "chk_1700fe31603bd04b811c1dfa7c087569c6058530d544c5a41524dea09afba215",
+     "chk_81c12b135e384e7e7ac79dd8b6865220336dc50133c44841ad7f57cf83ec15ec",
+     "chk_f86d4042c6053e8ba7d6d7c83b650a3cee1598f3caa1d2e3d642c8c5f72baa3d",
+     "chk_5bcdbd77160f3297ca782f97099208d268d05a3e3db8e3b9e4d6c31bbb5d177e",
+     "chk_b516b1ea6c0fbfac293282d5b30ac7fbf87017b7c3116495a8d43ff2621380c0",
+     "chk_d1c76c34442ab467abe0f93bcf94537b39d9ebea954b157fd48991a85216b0d1",
+     "chk_f70e9fcc457532e4b7e111065d465bcb69b6bdfe5b191acce5257b15fb5e843b",
+     "chk_9980380a096e925eb604fd07faa663d4bb96c6427a8e8d190279011a4c64977c",
+     "chk_111afbf748ab09b06b14be6b6c24a11d6c57ab4f9c7ca15d3d3b282cceb0e30e"
+    ]
+   },
+   {
+    "kind": "operand_numbers",
+    "requirement": "every figure used is a number",
+    "satisfied": true,
+    "evidence": [
+     "chk_5e588371852babb0cf41c8df72b6b2cda12a4e6962b3eccde90888cc31ab7ca5",
+     "chk_2d25ab139651264ddd8d2e7558b5c11526634015a1c8e955267e1ec80f994fb9",
+     "chk_e6f5f7e839948fe9e96b1fefbfa7e7bb32fac91e84fc5cb8a78eb4f2c9631840",
+     "chk_fbeb55c911cb7adf1dfdae676a9769503d12d5dd13046b05d97355e14c4b1ca2",
+     "chk_0a575d4ea769eb7a47211806f747cf983d4ca11d14bbc5e002d1c51d145948d7",
+     "chk_58be6a843195771272260e24700017270167414b0ff5fbd3d0fd91dc8786dc52",
+     "chk_1398a0d4a28d4941e49b63b372c344ff985afcfcf3987f9224bd4139ef7de8c8",
+     "chk_75c629f9ef814106ff123bc03c37cf5327b1859843e6c62f66cf8b0124f537b9",
+     "chk_94af3faf3846e6d883f3bb552fe2168a7139bac330e092a49e689a8600de61f6",
+     "chk_760b8f70a0f592329e1fed82610dde223eccbb286b073d31dc12af5f9032720e",
+     "chk_ad68451302d1fc66dd7574ff54b61ba096da8e2ecf8a937a027230315c30a43c",
+     "chk_3bb5476f0c702d32685aa0f7f3b95cb4fa06498aae042b174db41e4aa112f673",
+     "chk_e285258ffb0859e3f9f3da3adbae395c1e4097c103782a1fc25e3a88f351fa46",
+     "chk_505fb5099b8e6ca37881a4e5f2ad3b1d81eeed0939b00e1989c55e00d0d13a5e",
+     "chk_104999404843833f206098804bf53bd3b3ad1838e4aa276debc7648db8aa71c6",
+     "chk_55284ba4af8bde93b52cb4d7a4e056af66cf8f9d43f5f5919da5133267745f73",
+     "chk_2f47160b4d19732b9a61b598f39d6a9e043fe7fe6fce54a2c7cc0fd10687bf76",
+     "chk_457de2ddf0db44b5bd86df3b14792336d1156721f13d6f38aaddc38549f19c8f",
+     "chk_5305c48b8e213ccb7464a30db4b523c08e31aea69943fac4422e2c906f14249a",
+     "chk_01a2fa1b5cef0357933cc9b2b89be537d930bd0270beb80780f313e9d3ee0667",
+     "chk_38e072950bb62843f52d0653638699bdd5ccd12c0f1b7f8a0b9035beec3605f5",
+     "chk_5f2bca18118e241bbe3eeef40771af91c6a2fa30a463662d1016e005495bb90a",
+     "chk_fe32a2660ad5f626b78945b7a83137dacd27cba0dc71baed7875ef136b77c68c",
+     "chk_ed04661909432dec2c79343f3210ec64d5fb3d2efa06cfd5870e89d18c858002",
+     "chk_1a0d9b8b3f60f3314f449b190a2731e97e23bea2402fd2e0daaa1e391f10dc36",
+     "chk_2101b180b030e66be7be8fa0f39645e7fee645bee6590701af706f5dd02c0b40",
+     "chk_d7b8b9f0da80dc19a820aa91700af7e28e57580315ad48f48580e5d675cb9187",
+     "chk_41d917a7afdd19750550a850838b9ab4e357001d60209c0b660acf7da95d8c59",
+     "chk_529e609612881f721cbd62def0ca2f567c46718a4318e23329b829ea235a205c",
+     "chk_c015baf6ec6bd55e239ba8f53b65f5b66db3da02104336ed128866cda9c0224d",
+     "chk_fb70ef40d7f99721973cc5f232885b12470c3c51df54010d03f5bac9fee269cc",
+     "chk_d8a3b88e95e059286c20e47100baa9e18e366df077fb8542b727edd66319abb8",
+     "chk_b907d02e1b4098c00a210c6b590d18a5ccf9ebfbb0b076767ba7891f408d67e5",
+     "chk_db97db26cab4e4ca99c8e9c6fc64963b8d143ab75d9ab60649d9b2c9696ba74d",
+     "chk_3d967077c41d84be79a185acb966ea9ed9645fa3450e1a74cec07b1896b6f81a",
+     "chk_ecafc6bd4aad19bdf25a4de7543eff671654e762463d5a8f021f9d8e91e71c35",
+     "chk_f763e75acfc20c304cb9f85cec6c7b96e010e39d9fbe613049a4d4267a209807",
+     "chk_e38e6f6017d2a9cd7688597746658b5df5d33bdea8fbc965fce09beb8d4ce108",
+     "chk_01681abdce1bf4059b2d4f3ecc9ce976720c461d35a486b21d51aed28e5fc5e4",
+     "chk_de73dd27b81f2f4baf61323e70480bd2b311902521d39e0e0bb4989a93331e16",
+     "chk_e2fd39128496feaa5c879f1fcf6094ac51b9af3554402cc3ce31eb1c73671a8e",
+     "chk_e816737464d90e38ae9ab6a0e15f841e1054d2284869892b4af09198864f2365",
+     "chk_ac818854de0e9c31013d2f8c4833e7e7c038f8c79a0504ae1779ec0b237a0817",
+     "chk_738f8cb2a15d1ef72590782f6b8415910bcc40d413a5d66416d939439d5b9932",
+     "chk_161e8a6a33649cef60a6b3885a2bd6f31124ce37263cac20039249fd63155127",
+     "chk_1e6eedd736d59955d1151ce8598c5bdbbb05035e1f2f58a0d438854654ca942d",
+     "chk_6cce9c8cf42d783ebe0c21ad504b8b2fa6d76365699ec8c29c1ee741a15ff942",
+     "chk_79895e5e05de432383b2d84fb6f764e95f948a360ebb95ff2acb911f85faa0db",
+     "chk_e1c75c0ba433792415380d0522f612589245a7f2bff3c19bc43d5b2a9e970b8b",
+     "chk_35be381e45c958b6f48e596f798f5e7450a47e63c8768a343e3970fef62045f7",
+     "chk_a128f794b788e2b9d3b98d812bd8b99fe443a623e3627a5962dc2929d7510b4a",
+     "chk_462dcb0db8067a327dc6963a302368e831502439dd37db0b58cc8062322fa047",
+     "chk_316eef1bb838df724ba2ba4decb6909d5152a6a13bd3935b34d78c1ee323394a",
+     "chk_dc042cdf0ea433ff332fe16b550e413d27cce20be3d7fe82550057918a97eaf3",
+     "chk_3a80527bc00ca2ec52d293002ff551eb188299cd7fc9e3def215bc19d22b5b84",
+     "chk_483c7ced2a5ede17626e914316bf613981e199ac47ff54890c4623c509513775",
+     "chk_38066f1f1d17404133c085296cf09ac422b331465940688c31b05417d9a92bef",
+     "chk_54c3532d06e319b2b2e3daf3edae8565f758906bf3d0f1e694bab507d9d7c5e8",
+     "chk_efd79536095e31e7f48a2c188862fb2046c6ab36ac2ae882dae622fe6577e039",
+     "chk_3d70079e54b80c2b7cead33dc4a644f9f3e4e78b21cdcab89202b3bf911f7b4f",
+     "chk_e24a9a7656c918a276831997ba6e97d26cd85fff3d37c62e6bea1bd9c3a1fbf7",
+     "chk_a8e283028773770886291b45a7013b6d725b4a0752810410a7205f7bbe2c0317",
+     "chk_2c3fb89bf633d2f4dd8aee797ddc269aff6feae3f258ef82488b059293980ce7",
+     "chk_1700fe31603bd04b811c1dfa7c087569c6058530d544c5a41524dea09afba215",
+     "chk_81c12b135e384e7e7ac79dd8b6865220336dc50133c44841ad7f57cf83ec15ec",
+     "chk_f86d4042c6053e8ba7d6d7c83b650a3cee1598f3caa1d2e3d642c8c5f72baa3d",
+     "chk_5bcdbd77160f3297ca782f97099208d268d05a3e3db8e3b9e4d6c31bbb5d177e",
+     "chk_b516b1ea6c0fbfac293282d5b30ac7fbf87017b7c3116495a8d43ff2621380c0",
+     "chk_d1c76c34442ab467abe0f93bcf94537b39d9ebea954b157fd48991a85216b0d1",
+     "chk_f70e9fcc457532e4b7e111065d465bcb69b6bdfe5b191acce5257b15fb5e843b",
+     "chk_9980380a096e925eb604fd07faa663d4bb96c6427a8e8d190279011a4c64977c",
+     "chk_111afbf748ab09b06b14be6b6c24a11d6c57ab4f9c7ca15d3d3b282cceb0e30e"
+    ]
+   },
+   {
+    "kind": "period",
+    "requirement": "the period 2025 is covered",
+    "satisfied": true,
+    "evidence": [
+     "chk_5e588371852babb0cf41c8df72b6b2cda12a4e6962b3eccde90888cc31ab7ca5",
+     "chk_2d25ab139651264ddd8d2e7558b5c11526634015a1c8e955267e1ec80f994fb9",
+     "chk_e6f5f7e839948fe9e96b1fefbfa7e7bb32fac91e84fc5cb8a78eb4f2c9631840",
+     "chk_fbeb55c911cb7adf1dfdae676a9769503d12d5dd13046b05d97355e14c4b1ca2",
+     "chk_0a575d4ea769eb7a47211806f747cf983d4ca11d14bbc5e002d1c51d145948d7",
+     "chk_58be6a843195771272260e24700017270167414b0ff5fbd3d0fd91dc8786dc52",
+     "chk_1398a0d4a28d4941e49b63b372c344ff985afcfcf3987f9224bd4139ef7de8c8",
+     "chk_75c629f9ef814106ff123bc03c37cf5327b1859843e6c62f66cf8b0124f537b9",
+     "chk_94af3faf3846e6d883f3bb552fe2168a7139bac330e092a49e689a8600de61f6",
+     "chk_760b8f70a0f592329e1fed82610dde223eccbb286b073d31dc12af5f9032720e",
+     "chk_ad68451302d1fc66dd7574ff54b61ba096da8e2ecf8a937a027230315c30a43c",
+     "chk_3bb5476f0c702d32685aa0f7f3b95cb4fa06498aae042b174db41e4aa112f673",
+     "chk_e285258ffb0859e3f9f3da3adbae395c1e4097c103782a1fc25e3a88f351fa46",
+     "chk_505fb5099b8e6ca37881a4e5f2ad3b1d81eeed0939b00e1989c55e00d0d13a5e",
+     "chk_104999404843833f206098804bf53bd3b3ad1838e4aa276debc7648db8aa71c6",
+     "chk_55284ba4af8bde93b52cb4d7a4e056af66cf8f9d43f5f5919da5133267745f73",
+     "chk_2f47160b4d19732b9a61b598f39d6a9e043fe7fe6fce54a2c7cc0fd10687bf76",
+     "chk_457de2ddf0db44b5bd86df3b14792336d1156721f13d6f38aaddc38549f19c8f",
+     "chk_5305c48b8e213ccb7464a30db4b523c08e31aea69943fac4422e2c906f14249a",
+     "chk_01a2fa1b5cef0357933cc9b2b89be537d930bd0270beb80780f313e9d3ee0667",
+     "chk_38e072950bb62843f52d0653638699bdd5ccd12c0f1b7f8a0b9035beec3605f5",
+     "chk_5f2bca18118e241bbe3eeef40771af91c6a2fa30a463662d1016e005495bb90a",
+     "chk_fe32a2660ad5f626b78945b7a83137dacd27cba0dc71baed7875ef136b77c68c",
+     "chk_ed04661909432dec2c79343f3210ec64d5fb3d2efa06cfd5870e89d18c858002",
+     "chk_1a0d9b8b3f60f3314f449b190a2731e97e23bea2402fd2e0daaa1e391f10dc36",
+     "chk_2101b180b030e66be7be8fa0f39645e7fee645bee6590701af706f5dd02c0b40",
+     "chk_d7b8b9f0da80dc19a820aa91700af7e28e57580315ad48f48580e5d675cb9187",
+     "chk_41d917a7afdd19750550a850838b9ab4e357001d60209c0b660acf7da95d8c59",
+     "chk_529e609612881f721cbd62def0ca2f567c46718a4318e23329b829ea235a205c",
+     "chk_c015baf6ec6bd55e239ba8f53b65f5b66db3da02104336ed128866cda9c0224d",
+     "chk_fb70ef40d7f99721973cc5f232885b12470c3c51df54010d03f5bac9fee269cc",
+     "chk_d8a3b88e95e059286c20e47100baa9e18e366df077fb8542b727edd66319abb8",
+     "chk_b907d02e1b4098c00a210c6b590d18a5ccf9ebfbb0b076767ba7891f408d67e5",
+     "chk_db97db26cab4e4ca99c8e9c6fc64963b8d143ab75d9ab60649d9b2c9696ba74d",
+     "chk_3d967077c41d84be79a185acb966ea9ed9645fa3450e1a74cec07b1896b6f81a",
+     "chk_ecafc6bd4aad19bdf25a4de7543eff671654e762463d5a8f021f9d8e91e71c35",
+     "chk_f763e75acfc20c304cb9f85cec6c7b96e010e39d9fbe613049a4d4267a209807",
+     "chk_e38e6f6017d2a9cd7688597746658b5df5d33bdea8fbc965fce09beb8d4ce108",
+     "chk_01681abdce1bf4059b2d4f3ecc9ce976720c461d35a486b21d51aed28e5fc5e4",
+     "chk_de73dd27b81f2f4baf61323e70480bd2b311902521d39e0e0bb4989a93331e16",
+     "chk_e2fd39128496feaa5c879f1fcf6094ac51b9af3554402cc3ce31eb1c73671a8e",
+     "chk_e816737464d90e38ae9ab6a0e15f841e1054d2284869892b4af09198864f2365",
+     "chk_ac818854de0e9c31013d2f8c4833e7e7c038f8c79a0504ae1779ec0b237a0817",
+     "chk_738f8cb2a15d1ef72590782f6b8415910bcc40d413a5d66416d939439d5b9932",
+     "chk_161e8a6a33649cef60a6b3885a2bd6f31124ce37263cac20039249fd63155127",
+     "chk_1e6eedd736d59955d1151ce8598c5bdbbb05035e1f2f58a0d438854654ca942d",
+     "chk_6cce9c8cf42d783ebe0c21ad504b8b2fa6d76365699ec8c29c1ee741a15ff942",
+     "chk_79895e5e05de432383b2d84fb6f764e95f948a360ebb95ff2acb911f85faa0db",
+     "chk_e1c75c0ba433792415380d0522f612589245a7f2bff3c19bc43d5b2a9e970b8b",
+     "chk_35be381e45c958b6f48e596f798f5e7450a47e63c8768a343e3970fef62045f7",
+     "chk_a128f794b788e2b9d3b98d812bd8b99fe443a623e3627a5962dc2929d7510b4a",
+     "chk_462dcb0db8067a327dc6963a302368e831502439dd37db0b58cc8062322fa047",
+     "chk_316eef1bb838df724ba2ba4decb6909d5152a6a13bd3935b34d78c1ee323394a",
+     "chk_dc042cdf0ea433ff332fe16b550e413d27cce20be3d7fe82550057918a97eaf3",
+     "chk_3a80527bc00ca2ec52d293002ff551eb188299cd7fc9e3def215bc19d22b5b84",
+     "chk_483c7ced2a5ede17626e914316bf613981e199ac47ff54890c4623c509513775",
+     "chk_38066f1f1d17404133c085296cf09ac422b331465940688c31b05417d9a92bef",
+     "chk_54c3532d06e319b2b2e3daf3edae8565f758906bf3d0f1e694bab507d9d7c5e8",
+     "chk_efd79536095e31e7f48a2c188862fb2046c6ab36ac2ae882dae622fe6577e039",
+     "chk_3d70079e54b80c2b7cead33dc4a644f9f3e4e78b21cdcab89202b3bf911f7b4f",
+     "chk_e24a9a7656c918a276831997ba6e97d26cd85fff3d37c62e6bea1bd9c3a1fbf7",
+     "chk_a8e283028773770886291b45a7013b6d725b4a0752810410a7205f7bbe2c0317",
+     "chk_2c3fb89bf633d2f4dd8aee797ddc269aff6feae3f258ef82488b059293980ce7",
+     "chk_1700fe31603bd04b811c1dfa7c087569c6058530d544c5a41524dea09afba215",
+     "chk_81c12b135e384e7e7ac79dd8b6865220336dc50133c44841ad7f57cf83ec15ec",
+     "chk_f86d4042c6053e8ba7d6d7c83b650a3cee1598f3caa1d2e3d642c8c5f72baa3d",
+     "chk_5bcdbd77160f3297ca782f97099208d268d05a3e3db8e3b9e4d6c31bbb5d177e",
+     "chk_b516b1ea6c0fbfac293282d5b30ac7fbf87017b7c3116495a8d43ff2621380c0",
+     "chk_d1c76c34442ab467abe0f93bcf94537b39d9ebea954b157fd48991a85216b0d1",
+     "chk_f70e9fcc457532e4b7e111065d465bcb69b6bdfe5b191acce5257b15fb5e843b",
+     "chk_9980380a096e925eb604fd07faa663d4bb96c6427a8e8d190279011a4c64977c",
+     "chk_111afbf748ab09b06b14be6b6c24a11d6c57ab4f9c7ca15d3d3b282cceb0e30e"
+    ]
+   }
+  ],
+  "unified": "table",
+  "offered": [
+   "Kestrel_Solar_Output.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"group\", \"table\": \"T1\", \"group_by\": \"Period\", \"aggregate\": \"sum\", \"column\": \"Energy_MWh\", \"filters\": [], \"pick\": \"max\"}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 1.1,
+  "tag": "a073",
+  "gens_ledger": 1,
+  "ledger_range": [
+   119,
+   119
+  ]
+ },
+ "a097": {
+  "id": "a097",
+  "question": "What is the Larkspur Summit's total budget after the venue increase?",
+  "mode": "real",
+  "answer": "Where Item is Total:\n- Approved budget: 67,300 (revised; printed 59,300) USD [Larkspur_Summit_Budget_Memo.docx #chk_09e1ca8b]\nNote: unit USD stated in the source as 'All amounts in US dollars.' (table: preceding paragraph (#/texts/1)).\nNote: revised using 'Update, 14 October: the venue raised its hire charge by $8,000 after the table was drafted': 59300 -> 67300 (total + 8000 (from line Venue hire)).\nComputed by Docket from the table in Larkspur_Summit_Budget_Memo.docx.",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Larkspur_Summit_Budget_Memo.docx",
+    "chk_09e1ca8b"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_eecff0ef91484b0c3d77e1b5",
+   "operation": "lookup",
+   "filters": [
+    {
+     "column": "Item",
+     "op": "eq",
+     "value": "Total",
+     "values": null,
+     "row_ids": null
+    }
+   ],
+   "columns": [
+    "Approved budget"
+   ]
+  },
+  "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Item\", \"op\": \"eq\", \"value\": \"Total\"}], \"columns\": [\"Approved budget\"]}",
+  "value": null,
+  "shown": null,
+  "unit": "USD",
+  "operation": "lookup",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "67300",
+    {
+     "page": null,
+     "parser_row": 5,
+     "part": 0,
+     "bbox": null
+    }
+   ]
+  ],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": "complete",
+  "requirements": [
+   {
+    "kind": "operands",
+    "requirement": "every requested value was read from the table",
+    "satisfied": true,
+    "evidence": [
+     "chk_09e1ca8b3fc0f84f495b1181cbe6d978b9018ee284eab5aad9b0716756d19b5f"
+    ]
+   }
+  ],
+  "unified": "table",
+  "offered": [
+   "Larkspur_Summit_Budget_Memo.docx",
+   "Greenfield_USD_Budget_FY2026.xlsx",
+   "Sakura_Institute_Project_Mirai_Budget.pdf",
+   "Meridian_Sales_2023.csv",
+   "Vantage_SaaS_Metrics.xlsx#0"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Item\", \"op\": \"eq\", \"value\": \"Total\"}], \"columns\": [\"Approved budget\"]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 1.3,
+  "tag": "a097",
+  "gens_ledger": 1,
+  "ledger_range": [
+   120,
+   120
+  ]
+ }
+}

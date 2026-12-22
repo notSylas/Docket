@@ -1,0 +1,445 @@
+{
+ "a019": {
+  "id": "a019",
+  "question": "Which solar site had the highest capacity factor in August 2025?",
+  "mode": "real",
+  "answer": "Highest of Capacity_factor_pct over 3 rows where Period is 2025-08: 25.3, for Site Kestrel Ridge [Kestrel_Solar_Output.csv #chk_fa9699ff] [Kestrel_Solar_Output.csv #chk_f66fd9cc] [Kestrel_Solar_Output.csv #chk_01a2fa1b]\nComputed by Docket from the table in Kestrel_Solar_Output.csv. Column headings: [Kestrel_Solar_Output.csv #chk_021f3821] [Kestrel_Solar_Output.csv #chk_5e1d9f3b] [Kestrel_Solar_Output.csv #chk_5e404b98]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_fa9699ff"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_f66fd9cc"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_01a2fa1b"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_5e1d9f3b"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_021f3821"
+   ],
+   [
+    "Kestrel_Solar_Output.csv",
+    "chk_5e404b98"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_5475b8a8b7621c1b94591493",
+   "operation": "max",
+   "column": "Capacity_factor_pct",
+   "filters": [
+    {
+     "column": "Period",
+     "op": "eq",
+     "value": "2025-08",
+     "values": null,
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"max\", \"table\": \"T1\", \"column\": \"Capacity_factor_pct\", \"filters\": [{\"column\": \"Period\", \"op\": \"eq\", \"value\": \"2025-08\"}]}",
+  "value": null,
+  "shown": null,
+  "unit": "no stated unit",
+  "operation": "max",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "25.3",
+    {
+     "record": 9,
+     "column": 4
+    }
+   ],
+   [
+    "value",
+    "13.6",
+    {
+     "record": 21,
+     "column": 4
+    }
+   ],
+   [
+    "value",
+    "25.1",
+    {
+     "record": 33,
+     "column": 4
+    }
+   ]
+  ],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": "complete",
+  "requirements": [
+   {
+    "kind": "operands",
+    "requirement": "every requested value was read from the table",
+    "satisfied": true,
+    "evidence": [
+     "chk_fa9699ff50e74e7e1e7fc0bede735d30f995afd8c3019694aa2d04351849332d",
+     "chk_f66fd9cc47281a78dac53736470064442daa3e571239bf6ea2d32d60b0d4b663",
+     "chk_01a2fa1b5cef0357933cc9b2b89be537d930bd0270beb80780f313e9d3ee0667",
+     "chk_f60db3684f18eb8a50eb766fab050caba4dbec3bdbeb3fab5585aeea5260726e",
+     "chk_3ec8d40eb7b74c95335da4497d07c6dfc16556ba92add07d57dce7ac098ee4ef",
+     "chk_e816737464d90e38ae9ab6a0e15f841e1054d2284869892b4af09198864f2365",
+     "chk_aa85bc4f3d1a73e6b47681d756d2b0f85cf6f285669207605ce3b04a0d7a4400",
+     "chk_27392b225875c5da537e2b51721705e0781a73790ac3df8f8a927bf9c15abfb3",
+     "chk_1700fe31603bd04b811c1dfa7c087569c6058530d544c5a41524dea09afba215"
+    ]
+   },
+   {
+    "kind": "operand_numbers",
+    "requirement": "every figure used is a number",
+    "satisfied": true,
+    "evidence": [
+     "chk_fa9699ff50e74e7e1e7fc0bede735d30f995afd8c3019694aa2d04351849332d",
+     "chk_f66fd9cc47281a78dac53736470064442daa3e571239bf6ea2d32d60b0d4b663",
+     "chk_01a2fa1b5cef0357933cc9b2b89be537d930bd0270beb80780f313e9d3ee0667",
+     "chk_f60db3684f18eb8a50eb766fab050caba4dbec3bdbeb3fab5585aeea5260726e",
+     "chk_3ec8d40eb7b74c95335da4497d07c6dfc16556ba92add07d57dce7ac098ee4ef",
+     "chk_e816737464d90e38ae9ab6a0e15f841e1054d2284869892b4af09198864f2365",
+     "chk_aa85bc4f3d1a73e6b47681d756d2b0f85cf6f285669207605ce3b04a0d7a4400",
+     "chk_27392b225875c5da537e2b51721705e0781a73790ac3df8f8a927bf9c15abfb3",
+     "chk_1700fe31603bd04b811c1dfa7c087569c6058530d544c5a41524dea09afba215"
+    ]
+   },
+   {
+    "kind": "period",
+    "requirement": "the period 2025 is covered",
+    "satisfied": true,
+    "evidence": [
+     "chk_fa9699ff50e74e7e1e7fc0bede735d30f995afd8c3019694aa2d04351849332d",
+     "chk_f66fd9cc47281a78dac53736470064442daa3e571239bf6ea2d32d60b0d4b663",
+     "chk_01a2fa1b5cef0357933cc9b2b89be537d930bd0270beb80780f313e9d3ee0667",
+     "chk_f60db3684f18eb8a50eb766fab050caba4dbec3bdbeb3fab5585aeea5260726e",
+     "chk_3ec8d40eb7b74c95335da4497d07c6dfc16556ba92add07d57dce7ac098ee4ef",
+     "chk_e816737464d90e38ae9ab6a0e15f841e1054d2284869892b4af09198864f2365",
+     "chk_aa85bc4f3d1a73e6b47681d756d2b0f85cf6f285669207605ce3b04a0d7a4400",
+     "chk_27392b225875c5da537e2b51721705e0781a73790ac3df8f8a927bf9c15abfb3",
+     "chk_1700fe31603bd04b811c1dfa7c087569c6058530d544c5a41524dea09afba215"
+    ]
+   }
+  ],
+  "unified": "table",
+  "offered": [
+   "Kestrel_Solar_Output.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"max\", \"table\": \"T1\", \"column\": \"Capacity_factor_pct\", \"filters\": [{\"column\": \"Period\", \"op\": \"eq\", \"value\": \"2025-08\"}]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 1.8,
+  "tag": "a019",
+  "gens_ledger": 1,
+  "ledger_range": [
+   134,
+   134
+  ]
+ },
+ "a058": {
+  "id": "a058",
+  "question": "What was Meridian's total revenue across all regions in 2024?",
+  "mode": "real",
+  "answer": "Sum of Revenue (USD) over 16 rows: 10,496,500 USD [Meridian_Sales_2024.csv #chk_b0eacc12] [Meridian_Sales_2024.csv #chk_46c943e9] [Meridian_Sales_2024.csv #chk_3caa849d] [Meridian_Sales_2024.csv #chk_848205c4] [Meridian_Sales_2024.csv #chk_578c28cf] [Meridian_Sales_2024.csv #chk_5246ce02] [Meridian_Sales_2024.csv #chk_f6cd411a] [Meridian_Sales_2024.csv #chk_c922f11a] [Meridian_Sales_2024.csv #chk_fa4544ed] [Meridian_Sales_2024.csv #chk_a0d42b66] [Meridian_Sales_2024.csv #chk_f2307078] [Meridian_Sales_2024.csv #chk_bc4a1d20] [Meridian_Sales_2024.csv #chk_7cd0f87f] [Meridian_Sales_2024.csv #chk_206954a3] [Meridian_Sales_2024.csv #chk_0f3c7eac] [Meridian_Sales_2024.csv #chk_c4b48ced]\nComputed by Docket from the table in Meridian_Sales_2024.csv. Column headings: [Meridian_Sales_2024.csv #chk_2e7adcc0]",
+  "abstained": false,
+  "route": "agent",
+  "citations": [
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_b0eacc12"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_46c943e9"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_3caa849d"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_848205c4"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_578c28cf"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_5246ce02"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_f6cd411a"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_c922f11a"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_fa4544ed"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_a0d42b66"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_f2307078"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_bc4a1d20"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_7cd0f87f"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_206954a3"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_0f3c7eac"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_c4b48ced"
+   ],
+   [
+    "Meridian_Sales_2024.csv",
+    "chk_2e7adcc0"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_bf302c0d990875f4af45f3f0",
+   "operation": "sum",
+   "column": "Revenue (USD)",
+   "filters": []
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Revenue (USD)\", \"filters\": []}",
+  "value": null,
+  "shown": null,
+  "unit": "USD",
+  "operation": "sum",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "703700",
+    {
+     "record": 2,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "750350",
+    {
+     "record": 3,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "548350",
+    {
+     "record": 4,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "405100",
+    {
+     "record": 5,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "851350",
+    {
+     "record": 6,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "666450",
+    {
+     "record": 7,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "825400",
+    {
+     "record": 8,
+     "column": 3
+    }
+   ],
+   [
+    "value",
+    "722400",
+    {
+     "record": 9,
+     "column": 3
+    }
+   ]
+  ],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": "complete",
+  "requirements": [
+   {
+    "kind": "operands",
+    "requirement": "every requested value was read from the table",
+    "satisfied": true,
+    "evidence": [
+     "chk_b0eacc12bfade1bd021f59df219492b7f66a81ee6f43089bc23b936b117a62c0",
+     "chk_46c943e9724830c813a6f3b6311bf605850eae86ae3520b007dd744db380428b",
+     "chk_3caa849dfc904581aaef55db801c2faebd7eb45f25c728d457ed95a15485c5a0",
+     "chk_848205c4c871e621163f5c0a137f4e44e9e860777333d3874c74f0f50e224fea",
+     "chk_578c28cf0ccc4980239f6e2fd104da62ae35f215051b989c73db81730a12b6ca",
+     "chk_5246ce023017f15196c55f5785e1e48413227e7d69ec65b88d3d3edd7bf94388",
+     "chk_f6cd411a7386ef028207fb2f8cfbb640c528494414790a2156fe8255bc9decd0",
+     "chk_c922f11a475e5ce3d50bff8289f6cdbb4ff4ed739d9d346ed4454e1632138fcc",
+     "chk_fa4544ed37fdc3bce65d28f7eb2785b8ad18390c542906bff9f1973385ca60aa",
+     "chk_a0d42b668d7e5c4e7588dfcaaeded3a28291eac1d94b1f85f0bf336da6ed63f4",
+     "chk_f23070789b63e39eeaa7f45357bb95e81ca3a1f4dfe246439985dcbcb4d4ff9c",
+     "chk_bc4a1d20e3b9192234592489b799c39454cf5a2e198eeb3ffd1876be287e03c0",
+     "chk_7cd0f87fb933b376a6a3a16ac4515a118df7e37c290044658f04c50385a64c1f",
+     "chk_206954a39ba5d0bccf8998b0b9da2e3d21ddcbc43dc79f91d1ae9a4c931f06ee",
+     "chk_0f3c7eaceac6d03bed105979edc7c8ea0f8ed36da1f42f8e97206926fc8c77b5",
+     "chk_c4b48cedb8588f59f79f9871fbf044cbcb02fd9a548bb5b4db3b94d06fa8db20"
+    ]
+   },
+   {
+    "kind": "operand_numbers",
+    "requirement": "every figure used is a number",
+    "satisfied": true,
+    "evidence": [
+     "chk_b0eacc12bfade1bd021f59df219492b7f66a81ee6f43089bc23b936b117a62c0",
+     "chk_46c943e9724830c813a6f3b6311bf605850eae86ae3520b007dd744db380428b",
+     "chk_3caa849dfc904581aaef55db801c2faebd7eb45f25c728d457ed95a15485c5a0",
+     "chk_848205c4c871e621163f5c0a137f4e44e9e860777333d3874c74f0f50e224fea",
+     "chk_578c28cf0ccc4980239f6e2fd104da62ae35f215051b989c73db81730a12b6ca",
+     "chk_5246ce023017f15196c55f5785e1e48413227e7d69ec65b88d3d3edd7bf94388",
+     "chk_f6cd411a7386ef028207fb2f8cfbb640c528494414790a2156fe8255bc9decd0",
+     "chk_c922f11a475e5ce3d50bff8289f6cdbb4ff4ed739d9d346ed4454e1632138fcc",
+     "chk_fa4544ed37fdc3bce65d28f7eb2785b8ad18390c542906bff9f1973385ca60aa",
+     "chk_a0d42b668d7e5c4e7588dfcaaeded3a28291eac1d94b1f85f0bf336da6ed63f4",
+     "chk_f23070789b63e39eeaa7f45357bb95e81ca3a1f4dfe246439985dcbcb4d4ff9c",
+     "chk_bc4a1d20e3b9192234592489b799c39454cf5a2e198eeb3ffd1876be287e03c0",
+     "chk_7cd0f87fb933b376a6a3a16ac4515a118df7e37c290044658f04c50385a64c1f",
+     "chk_206954a39ba5d0bccf8998b0b9da2e3d21ddcbc43dc79f91d1ae9a4c931f06ee",
+     "chk_0f3c7eaceac6d03bed105979edc7c8ea0f8ed36da1f42f8e97206926fc8c77b5",
+     "chk_c4b48cedb8588f59f79f9871fbf044cbcb02fd9a548bb5b4db3b94d06fa8db20"
+    ]
+   },
+   {
+    "kind": "period",
+    "requirement": "the period 2024 is covered",
+    "satisfied": true,
+    "evidence": [
+     "chk_b0eacc12bfade1bd021f59df219492b7f66a81ee6f43089bc23b936b117a62c0",
+     "chk_46c943e9724830c813a6f3b6311bf605850eae86ae3520b007dd744db380428b",
+     "chk_3caa849dfc904581aaef55db801c2faebd7eb45f25c728d457ed95a15485c5a0",
+     "chk_848205c4c871e621163f5c0a137f4e44e9e860777333d3874c74f0f50e224fea",
+     "chk_578c28cf0ccc4980239f6e2fd104da62ae35f215051b989c73db81730a12b6ca",
+     "chk_5246ce023017f15196c55f5785e1e48413227e7d69ec65b88d3d3edd7bf94388",
+     "chk_f6cd411a7386ef028207fb2f8cfbb640c528494414790a2156fe8255bc9decd0",
+     "chk_c922f11a475e5ce3d50bff8289f6cdbb4ff4ed739d9d346ed4454e1632138fcc",
+     "chk_fa4544ed37fdc3bce65d28f7eb2785b8ad18390c542906bff9f1973385ca60aa",
+     "chk_a0d42b668d7e5c4e7588dfcaaeded3a28291eac1d94b1f85f0bf336da6ed63f4",
+     "chk_f23070789b63e39eeaa7f45357bb95e81ca3a1f4dfe246439985dcbcb4d4ff9c",
+     "chk_bc4a1d20e3b9192234592489b799c39454cf5a2e198eeb3ffd1876be287e03c0",
+     "chk_7cd0f87fb933b376a6a3a16ac4515a118df7e37c290044658f04c50385a64c1f",
+     "chk_206954a39ba5d0bccf8998b0b9da2e3d21ddcbc43dc79f91d1ae9a4c931f06ee",
+     "chk_0f3c7eaceac6d03bed105979edc7c8ea0f8ed36da1f42f8e97206926fc8c77b5",
+     "chk_c4b48cedb8588f59f79f9871fbf044cbcb02fd9a548bb5b4db3b94d06fa8db20"
+    ]
+   }
+  ],
+  "unified": "table",
+  "offered": [
+   "Meridian_Sales_2024.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Revenue (USD)\", \"filters\": []}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 0.7,
+  "tag": "a058",
+  "gens_ledger": 1,
+  "ledger_range": [
+   135,
+   135
+  ]
+ }
+}

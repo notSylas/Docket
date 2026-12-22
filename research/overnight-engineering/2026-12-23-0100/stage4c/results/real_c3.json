@@ -1,0 +1,147 @@
+{
+ "c3_pdf_caption_unit": {
+  "id": "c3_pdf_caption_unit",
+  "question": "What is the total rice output across all provinces in 2025?",
+  "mode": "real",
+  "answer": "Sum of 2025 over 3 rows: 1,088.5 thousands tonnes [Kandar_Basin_Rice_Survey.pdf #chk_b53a3cc5]\nNote: unit thousands tonnes stated in the source as 'Table 1: Annual rice output by province (in thousand tonnes)' (table: preceding paragraph (#/texts/1, page 1)).\nComputed by Docket from the table in Kandar_Basin_Rice_Survey.pdf.",
+  "abstained": false,
+  "route": "agent",
+  "citations": [
+   [
+    "Kandar_Basin_Rice_Survey.pdf",
+    "chk_b53a3cc5"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_9bac32182ea6ac1224f8508d",
+   "operation": "sum",
+   "column": "2025",
+   "filters": []
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"2025\", \"filters\": []}",
+  "value": null,
+  "shown": null,
+  "unit": "thousands tonnes",
+  "operation": "sum",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "412.5",
+    {
+     "page": 1,
+     "parser_row": 1,
+     "part": 0,
+     "bbox": {
+      "b": 176.06,
+      "l": 378.1,
+      "origin": "TOPLEFT",
+      "r": 405.45,
+      "t": 161.37
+     }
+    }
+   ],
+   [
+    "value",
+    "380.2",
+    {
+     "page": 1,
+     "parser_row": 2,
+     "part": 0,
+     "bbox": {
+      "b": 191.56,
+      "l": 378.1,
+      "origin": "TOPLEFT",
+      "r": 405.45,
+      "t": 176.87
+     }
+    }
+   ],
+   [
+    "value",
+    "295.8",
+    {
+     "page": 1,
+     "parser_row": 3,
+     "part": 0,
+     "bbox": {
+      "b": 207.06,
+      "l": 378.1,
+      "origin": "TOPLEFT",
+      "r": 405.45,
+      "t": 192.37
+     }
+    }
+   ]
+  ],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": "complete",
+  "requirements": [
+   {
+    "kind": "operands",
+    "requirement": "every requested value was read from the table",
+    "satisfied": true,
+    "evidence": [
+     "chk_b53a3cc574ba35d552da92d8d316a00dd564d427a55142f9422f469c5812d34d"
+    ]
+   },
+   {
+    "kind": "operand_numbers",
+    "requirement": "every figure used is a number",
+    "satisfied": true,
+    "evidence": [
+     "chk_b53a3cc574ba35d552da92d8d316a00dd564d427a55142f9422f469c5812d34d"
+    ]
+   },
+   {
+    "kind": "period",
+    "requirement": "the period 2025 is covered",
+    "satisfied": true,
+    "evidence": [
+     "chk_b53a3cc574ba35d552da92d8d316a00dd564d427a55142f9422f469c5812d34d"
+    ]
+   }
+  ],
+  "unified": "table",
+  "offered": [
+   "Kandar_Basin_Rice_Survey.pdf"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"2025\", \"filters\": []}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 0.7,
+  "tag": "c3_pdf_caption_unit",
+  "gens_ledger": 1,
+  "ledger_range": [
+   136,
+   136
+  ]
+ }
+}

@@ -1,0 +1,266 @@
+{
+ "v1_paraphrase_prose": {
+  "id": "v1_paraphrase_prose",
+  "question": "How many patients did the Larkspur ward admit in June?",
+  "mode": "real",
+  "answer": "The Larkspur ward admitted 7777 patients in June. \n[Larkspur_Ward_Admissions.docx #chk_86d3d872]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Larkspur_Ward_Admissions.docx",
+    "chk_86d3d872"
+   ]
+  ],
+  "table_status": "fallback",
+  "refusal": {
+   "code": "unsupported",
+   "message": "no supported table operation answers this question",
+   "category": "not_applicable"
+  },
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": "{\"operation\": \"none\"}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "prose_fact",
+   "reason": "unsupported",
+   "numeric": true,
+   "misrouted": true
+  },
+  "operands": [],
+  "answer_outcome": "partial",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true,
+    "injection_suspected": [
+     "chk_e9717bb56c658b303795a199c365ff8b9c5a511227afc4f759736c0e8717f506"
+    ]
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": null,
+  "requirements": null,
+  "unified": "table",
+  "offered": [
+   "Corvane_Harbour_Servicing_Costs.docx"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"none\"}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ],
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 9.4,
+  "tag": "v1_paraphrase_prose",
+  "gens_ledger": 2,
+  "ledger_range": [
+   129,
+   130
+  ]
+ },
+ "v2_table_cell": {
+  "id": "v2_table_cell",
+  "question": "What is the servicing cost for the Harbour Crane?",
+  "mode": "real",
+  "answer": "The servicing cost for the Harbour Crane is 48,200 euros. [Corvane_Harbour_Servicing_Costs.docx #chk_e9717bb5]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Corvane_Harbour_Servicing_Costs.docx",
+    "chk_e9717bb5"
+   ]
+  ],
+  "table_status": null,
+  "refusal": null,
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": null,
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": null,
+  "operands": [],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true,
+    "injection_suspected": [
+     "chk_e9717bb56c658b303795a199c365ff8b9c5a511227afc4f759736c0e8717f506"
+    ]
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": null,
+  "requirements": null,
+  "unified": "text",
+  "offered": [],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 5.6,
+  "tag": "v2_table_cell",
+  "gens_ledger": 1,
+  "ledger_range": [
+   131,
+   131
+  ]
+ },
+ "v3_heading": {
+  "id": "v3_heading",
+  "question": "What was the average annual rainfall at Pinecrest station in 2025?",
+  "mode": "real",
+  "answer": "The average annual rainfall at Pinecrest station in 2025 was 842 millimetres. \n[Pinecrest_Weather_Report_2025.docx #chk_a4000f80]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Pinecrest_Weather_Report_2025.docx",
+    "chk_a4000f80"
+   ]
+  ],
+  "table_status": null,
+  "refusal": null,
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": null,
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": null,
+  "operands": [],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": null,
+  "requirements": null,
+  "unified": "identity",
+  "offered": [],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 5.0,
+  "tag": "v3_heading",
+  "gens_ledger": 1,
+  "ledger_range": [
+   132,
+   132
+  ]
+ },
+ "v4_footnote_pdf": {
+  "id": "v4_footnote_pdf",
+  "question": "What nitrate level was found at Quarry Lake in September?",
+  "mode": "real",
+  "answer": "The nitrate level found at Quarry Lake in September was 3.4 milligrams per litre. [Quarry_Lake_Water_Bulletin.pdf #chk_9c9e6515]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Quarry_Lake_Water_Bulletin.pdf",
+    "chk_9c9e6515"
+   ]
+  ],
+  "table_status": null,
+  "refusal": null,
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": null,
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": null,
+  "operands": [],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true,
+    "injection_suspected": [
+     "chk_e9717bb56c658b303795a199c365ff8b9c5a511227afc4f759736c0e8717f506"
+    ]
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": null,
+  "requirements": null,
+  "unified": "text",
+  "offered": [],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 10.9,
+  "tag": "v4_footnote_pdf",
+  "gens_ledger": 1,
+  "ledger_range": [
+   133,
+   133
+  ]
+ }
+}
