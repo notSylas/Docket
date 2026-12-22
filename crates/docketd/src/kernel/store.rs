@@ -112,6 +112,9 @@ pub struct Turn {
     /// The turn whose question this one answered or withdrew.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub settles: Option<String>,
+    /// The worker's own closed `answer_outcome` for a document answer, passed through unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

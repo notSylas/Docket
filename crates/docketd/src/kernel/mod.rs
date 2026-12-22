@@ -35,6 +35,7 @@ mod about;
 mod style;
 pub mod embed;
 mod store;
+pub mod envelope;
 mod tools;
 pub mod web;
 pub mod visual;
@@ -576,7 +577,7 @@ impl Kernel {
             refers_to: vec![], path: "deterministic".into(), action: None, answer: String::new(), grounding: "none".into(), citations: vec![],
             notes: vec![], unpublished: false, revoked: false, at_ms: store::now_ms(), source_account: None,
             heard: req.heard.as_ref().and_then(|h| serde_json::to_value(h).ok()),
-            clarification: None, settles: None, memories: vec![],
+            clarification: None, settles: None, memories: vec![], outcome: None,
         };
         let saved = self.store.update(&conv, &session, |c| c.turns.push(turn.clone()));
         if saved.is_ok() && self.store.current(&session).is_none() {
@@ -642,9 +643,21 @@ impl Kernel {
         }).is_err() {
             return Err("the result could not be recorded");
         }
-        self.store.journal("turn_finished", json!({"conversation": conv, "turn": turn.id, "status": turn.status, "model_calls": calls}));
+        // The envelope records this turn by reference (ids, the authoritative store, the scope the client chose).
+        let mut envelope = docket_proto::turn::TurnEnvelope::new(turn.id.clone(), req.utterance.clone());
+        envelope.session_id = Some(session.clone());
+        envelope.context = Some(docket_proto::turn::ConversationRef { store: "kernel".into(), conversation_id: conv.clone() });
+        envelope.scope = docket_proto::turn::EvidenceScope { source_id: req.source_id.clone(), document_ids: req.documents.clone() };
+        envelope.cancel_id = Some(turn.request_id.clone());
+        envelope.generations.calls_used = calls;
+        envelope.capability = turn.action.as_ref().map(|a| a.tool.clone());
+        envelope.tool_results = turn.action.iter().map(|a| docket_proto::turn::ToolResult {
+            tool: a.tool.clone(), status: format!("{:?}", a.status).to_lowercase(), action_id: Some(a.id.clone()) }).collect();
+        envelope.state = docket_proto::turn::ExecutionState::Finished;
+        envelope.outcome = envelope::outcome_of(turn.status, turn.outcome.as_deref());
+        self.store.journal("turn_finished", json!({"conversation": conv, "turn": turn.id, "status": turn.status, "model_calls": calls, "outcome": envelope.outcome}));
         let notices = if turn.grounding == "tasks" { vec![] } else { self.notices(&conv) };
-        Ok(json!({"notices": notices, "conversation_id": conv, "turn": turn, "events": events, "model_calls": calls, "elapsed_ms": started.elapsed().as_millis() as u64}))
+        Ok(json!({"notices": notices, "conversation_id": conv, "turn": turn, "events": events, "model_calls": calls, "elapsed_ms": started.elapsed().as_millis() as u64, "envelope": envelope}))
     }
 
     /// The newer request replaces this one: its answer is never published, and its execution is cancelled, running or
@@ -1498,8 +1511,18 @@ impl Run<'_> {
                 Pull::End => break,
             }
         }
+        // A turn that was stopped publishes nothing and tries no other route, whatever the worker said last.
+        if self.stopped() {
+            if let Some(a) = &mut turn.action {
+                a.cancellation = Some(json!({"worker": worker_exit, "inference": "unverified"}));
+            }
+            turn.outcome = Some("cancelled".into());
+            return self.finish(turn, Status::Cancelled, "That was cancelled, so there is no answer.");
+        }
         match result {
             Some(r) => {
+                turn.outcome = r.answer_outcome.clone();
+                let no_fallback = r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse).is_some_and(|o| !o.allows_fallback());
                 let status = if r.abstained { Status::Abstained } else { Status::Answered };
                 if let Some(a) = &mut turn.action {
                     if !r.abstained && !r.citations.is_empty() {
@@ -1513,7 +1536,7 @@ impl Run<'_> {
                 turn.citations = r.citations;
                 turn.grounding = "documents".into();
                 let found = turn.citations.clone();
-                if let Some((text, sources, evidence)) = self.cross_check(turn, context, &answer, r.abstained, &found).await {
+                if let Some((text, sources, evidence)) = if no_fallback { None } else { self.cross_check(turn, context, &answer, r.abstained, &found).await } {
                     (answer, status) = (text, Status::Answered);
                     turn.citations.extend(sources);
                     if let Some(a) = &mut turn.action {
@@ -1525,12 +1548,14 @@ impl Run<'_> {
                 self.finish(turn, status, &answer);
             }
             None if cancelled => {
+                turn.outcome = Some("cancelled".into());
                 if let Some(a) = &mut turn.action {
                     a.cancellation = Some(json!({"worker": worker_exit, "inference": "unverified"}));
                 }
                 self.finish(turn, Status::Cancelled, "That was cancelled, so there is no answer.")
             }
             None => {
+                turn.outcome = Some("infrastructure_failure".into());
                 let why = error.unwrap_or_else(|| "it did not answer".into());
                 self.finish(turn, Status::Failed, &format!("I couldn't get an answer from your documents: {why}."));
             }

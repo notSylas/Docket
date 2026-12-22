@@ -742,6 +742,8 @@ fn outcome(out: Result<Value, CallError>, cancel: &CancelToken) -> (TaskState, V
             cancelled(None)
         }
         Ok(v) => match serde_json::from_value::<AskResult>(v) {
+            // A worker that reports its own answer as cancelled is a cancelled task, never a published success.
+            Ok(r) if r.answer_outcome.as_deref() == Some("cancelled") => cancelled(None),
             Ok(r) => (
                 TaskState::Succeeded,
                 vec![
@@ -1050,6 +1052,11 @@ mod tests {
         let sent = sent.expect("result published");
         assert_eq!(sent.answer_outcome.as_deref(), Some("partial"));
         assert_eq!(sent.unmet_requirements, vec!["units".to_string()]);
+        // a worker result that says "cancelled" is not published either, even if the daemon never asked
+        let said = serde_json::to_value(AskResult { answer: "a".into(), answer_outcome: Some("cancelled".into()), ..Default::default() }).unwrap();
+        let (st, ev) = outcome(Ok(said), &CancelToken::new());
+        assert_eq!(st, TaskState::Cancelled);
+        assert!(!ev.iter().any(|e| matches!(e, TaskEventBody::Result { .. })));
         // a cancelled task never carries a result, so it can never read as a success
         tok.cancel(CancelSource::User);
         let (st, ev) = outcome(Ok(v), &tok);
