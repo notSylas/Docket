@@ -84,6 +84,15 @@ def quantity_intent(question: str) -> bool:
     return bool(_QUANTITY_RE.search(question))
 
 
+def revision_intent(question: str) -> bool:
+    """INT-06: the question asks for a figure as revised or as originally printed ("the revised budget", "the originally
+    approved fee", "after the venue increase"). Only a signal: the route also needs a stored table to hold something the
+    question names, and the table path (not the prose path) is where a stated update to a table value is applied."""
+    from docket.services.tables.adjust import select_as_of
+
+    return select_as_of(question) is not None
+
+
 def names_stored_entity(question: str, records: Iterable[dict]) -> bool:
     """True when a text cell of one of these stored tables (a site, region, ward, item) is printed in the question as a whole
     phrase. Library reads only, no model; a question about a contract or policy names none and stays on the text route."""
@@ -335,9 +344,15 @@ def decide(
             quantity_evidence is not None and quantity_intent(question)
             and quantity_evidence([v for v in in_scope if v in tabular or (v in others and has_structure(v) and has_tables(v))])
         )
+        # A revised or original figure of a stored table row ("the revised budget for <a stored row>"): its update is applied
+        # by the table path; the prose path would let a model compute it, so the table path gets it when a row is named.
+        revision = (
+            quantity_evidence is not None and revision_intent(question)
+            and quantity_evidence([v for v in in_scope if v in tabular or (v in others and has_structure(v) and has_tables(v))])
+        )
         if (tabular or pdf_tables) and (
             table_intent(question) or (pdf_tables and table_words(question)) or (one_document and tabular)
-            or recovered or quantity
+            or recovered or quantity or revision
         ):
             return RoutePlan(
                 ROUTE_TABLE, "table operation over in-scope tabular evidence", scope_ids=scope,

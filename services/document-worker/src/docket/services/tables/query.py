@@ -28,7 +28,7 @@ from docket.infra.inference.gateway import InferenceError
 from docket.infra.retrieval.resolver import ResolvedEvidence
 from docket.services.tables.plan_schema import plan_json_schema
 from docket.prompts.query import TABLE_COMBINE_NOTE, TABLE_PERIOD_COMBINE_NOTE, TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
-from docket.services.tables import contract, requirements
+from docket.services.tables import contract, requirements, scope
 from docket.services.tables.adjust import select_as_of
 from docket.services.tables.answer import render, render_alternatives, render_combined, render_limitation
 from docket.services.tables import combine as combine_module
@@ -42,6 +42,7 @@ from docket.services.tables.plan import Aggregate, ColumnsSum, Count, GroupBy, L
 from docket.services.tables.question import (
     _column_values, _forms, _grounded, _words, _amounts, check_only_table, check_plan, check_result, fold, merge_parent_filters, normalize_plan,
     orient_change,
+    drop_invented_extremum_filters,
     numeric_constraints, bind_value, selected_row_text, inherited_years, caption_text)
 from docket.services.tables.units import cell_text, describe_row, is_label_column, parse_amount
 
@@ -785,6 +786,9 @@ class TableQuery(_AlternativesMixin):
             plan, oriented = orient_change(plan, question)
             if oriented:
                 record.setdefault("normalized", []).append(oriented)
+            plan, invented = drop_invented_extremum_filters(plan, question, table)  # INT-06
+            if invented:
+                record.setdefault("normalized", []).extend(invented)
             record["plan"] = plan.model_dump()
             if entity_requested and requested_entity(question, table) is None:
                 raise Refusal("entity_mismatch", "the selected table does not bind the explicit entity constraint")
@@ -799,6 +803,20 @@ class TableQuery(_AlternativesMixin):
                 plan, merged = merge_parent_filters(plan, table)
                 if merged:
                     record.setdefault("normalized", []).extend(merged)
+                    record["plan"] = plan.model_dump()
+            wide, widened = scope.widen(plan, question, table)  # INT-06: "over all three years" asks for every sibling column
+            if widened is not None:
+                try:  # only when the wider plan validates and runs; otherwise the checklist reports the narrower scope
+                    check_plan(wide, question, table_record, table, wide_superlatives=self._wide_superlatives,
+                               context=self._context(chosen[0], table, allowed), heading_min_run=self._heading_min_run,
+                               source_grounding=self._source_grounding, relaxed=self._recovery, bindings=[],
+                               period_binding=self._period_binding, temporal_normalization=self._temporal_normalization)
+                    self._engine.execute(wide, allowed, records=records, **({"as_of": a} if (a := select_as_of(question)) else {}))
+                except Refusal:
+                    widened = None
+                else:
+                    plan = wide
+                    record.setdefault("normalized", []).append(widened)
                     record["plan"] = plan.model_dump()
             bound: list = []
             check_plan(plan, question, table_record, table, wide_superlatives=self._wide_superlatives,

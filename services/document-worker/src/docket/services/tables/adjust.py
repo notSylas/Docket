@@ -401,12 +401,20 @@ def _one(table: dict, clause: str, m: re.Match, mode: str):
 
 
 # ---- choosing original or revised ------------------------------------------------------------------------------------
+_CHANGE = r"(?:update|revision|amendment|change|increase|decrease|reduction|raise|adjustment|correction|restatement|uplift)s?"
+_QUALIFIER = r"(?:[\w'-]+\s+){0,3}"  # "the venue increase", "the later budget revision"
 _REVISED = re.compile(
     r"\b(?:revised|updated|amended|after the (?:update|revision|amendment|change)|now|new|current(?:ly)?|latest|as updated|"
-    r"restated|corrected|following the update)\b", re.IGNORECASE)
+    r"restated|corrected|following the update|"
+    rf"(?<!not )(?<!without )(?:after|following|including|with|incorporating|reflecting) the {_QUALIFIER}{_CHANGE}|"
+    rf"(?<!not )taking (?:the |this |that )?{_QUALIFIER}{_CHANGE} into (?:account|consideration)|"
+    r"as (?:revised|amended|restated|corrected|adjusted)|after (?:it|they) (?:was|were) (?:updated|revised|amended|increased|changed))\b",
+    re.IGNORECASE)
 _ORIGINAL = re.compile(
     r"\b(?:original(?:ly)?|approved|as drafted|initial(?:ly)?|budgeted|before the (?:update|revision|amendment|change)|"
-    r"as printed|as first|first draft)\b", re.IGNORECASE)
+    r"as printed|as first|first draft|"
+    rf"(?:before|prior to|excluding|without|ignoring|disregarding) the {_QUALIFIER}{_CHANGE}|"
+    rf"not (?:counting|including|taking) the {_QUALIFIER}{_CHANGE}(?: into (?:account|consideration))?)\b", re.IGNORECASE)
 
 
 def select_as_of(question: str) -> Literal["original", "revised"] | None:

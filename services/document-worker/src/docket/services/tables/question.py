@@ -1078,3 +1078,32 @@ def merge_parent_filters(plan: Plan, table: dict) -> tuple[Plan, list[dict]]:
             return plan.model_copy(update={"filters": kept}), [
                 {"action": "bound_line_to_section_row", "column": child.column, "line": child.value, "section": parent.value}]
     return plan, []
+
+
+_SUPERLATIVE_QUESTION = re.compile(
+    r"\b(?:which|what|who)\b.{0,80}?\b(?:most|least|highest|lowest|largest|smallest|greatest|fewest|biggest|best|worst|"
+    r"maximum|minimum|top|peak)\b|\b(?:highest|lowest|largest|smallest|greatest|fewest|biggest)\b.{0,60}?\b(?:was|were|is|are)\b", re.IGNORECASE | re.DOTALL)
+
+
+def drop_invented_extremum_filters(plan: Plan, question: str, table: dict | None = None) -> tuple[Plan, list[dict]]:
+    """INT-06: a "which month had the most ..." question asks for the extreme over EVERY row; a model that restricts a ``min``,
+    ``max`` or ``group``-with-pick plan to rows the question never names (a guessed list of months, a guessed name) has
+    invented a condition and would answer for the wrong subset. Such a filter (none of its values stated in the question) is
+    dropped and recorded; a filter whose value the question states stays, and so does every filter of any other plan or
+    question shape, which still meet the ordinary grounding checks."""
+    extremum = (isinstance(plan, GroupBy) and plan.pick != "all") or getattr(plan, "operation", None) in ("min", "max")
+    if not extremum or not getattr(plan, "filters", None) or not _SUPERLATIVE_QUESTION.search(question):
+        return plan, []
+    asked, words, amounts = fold(question), _words(question), _amounts(question)
+    if _CONDITION_WORDS_RE.search(asked) and re.search(r"\b(?:between|within|up to)\b", asked):
+        return plan, []  # the question states a range: a filter may be a real constraint
+    kept, dropped = [], []
+    for item in plan.filters:
+        if item.op in ("eq", "in") and not any(_grounded(v, asked, words, amounts, table, dates=True) for v in item.texts):
+            dropped.append({"action": "dropped_ungrounded_filter_on_extremum", "column": item.column, "op": item.op,
+                            "value": item.shown, "reason": "the question names none of these values and asks for the extreme over all rows"})
+        else:
+            kept.append(item)
+    if not dropped:
+        return plan, []
+    return plan.model_copy(update={"filters": kept}), dropped

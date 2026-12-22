@@ -299,7 +299,8 @@ Reply with ONE JSON object and nothing else, in one of these forms:
 (the total of a column for each value of a grouping column; "aggregate" is sum, average, min, max or count; "pick" is "max" or "min" \
 for the group with the highest or lowest result, "all" to list every group)
 {"operation": "columns_sum", "table": "T1", "columns": ["<name>", "<name>", ...], "filters": [...]}
-(the total of several columns over the selected rows)
+(the total of several columns over the selected rows; use it when the question asks for a total over several periods or \
+columns, such as "all three years" or "every quarter": name every one of those columns, not just one)
 {"operation": "none"}
 
 Rules:

@@ -54,6 +54,7 @@ from docket.infra.inference.gateway import (
 )
 from docket.services.query.classifier import HeuristicQueryClassifier, QueryClassifier, QueryMode
 from docket.services.query.trust import AbstentionReason
+from docket.services.tables import contract as table_contract
 from docket.services.query.completeness import check_completeness, repair_instruction
 from docket.services.query.conversation import ConversationTurn, format_history_block, trim_history
 from docket.infra.parsing.pdf_marks import MARK_NOTE
@@ -869,7 +870,14 @@ class QueryService:
                 "answer_checks": record, "answer": ABSTENTION_PHRASE, "citations": [], "abstained": True,
                 "abstention_reason": AbstentionReason.PERMISSION_CHANGED.value, "evidence_grants": [],
             }
-        return {"answer_checks": record}
+        update = {"answer_checks": record}
+        stray = [v for v in record["violations"] if v.get("code") == citation_audit.NUMERIC]
+        if (stray and unified.asks_for_computed_figure(question) and not (result.table_query or {}).get("status") == "answered"
+                and "Not established:" not in result.answer):
+            # INT-06: a figure the model calculated or restated that no cited passage prints is not given as plain fact
+            update["answer"] = (f"{result.answer}\nNot established: {stray[0]['detail'].split(': ', 1)[-1]} "
+                                "is not printed in the cited passages (it may be a calculation by the model, not a quotation).")
+        return update
 
     def _with_shadow_verification(self, final: QueryResult) -> QueryResult:
         """Attach the shadow claim-verification record. Any failure leaves the
@@ -1221,20 +1229,33 @@ class QueryService:
         if not_applicable and found.get("engaged") is not False:
             # A table was engaged and no operation fit. Prose may answer a question about prose; it may not stand in for
             # a figure built from a table and a stated change, or for a document whose own table is part of the answer.
-            if unified.asks_for_computed_figure(question) or self._has_tables(versions):
+            if unified.asks_for_computed_figure(question) or self._has_tables(versions, question):
                 return None
-        elif unified.asks_for_computed_figure(question) and self._has_tables(versions):
+        elif unified.asks_for_computed_figure(question) and self._has_tables(versions, question):
             # No table was engaged, but the question asks for a figure to be calculated and these documents hold tables: the
             # older route may not stand in for the structured contract with a prose figure (a table the planner never
             # reached is not evidence that the answer is in prose).
             return None
         return versions
 
-    def _has_tables(self, version_ids: list[str]) -> bool:
-        """True when any of these documents holds a stored table (library read only; unknown counts as yes)."""
+    def _has_tables(self, version_ids: list[str], question: str | None = None) -> bool:
+        """True when any of these documents holds a stored table (library read only; unknown counts as yes). With a
+        ``question`` (INT-06): only a table the question actually refers to counts (`contract.engages`: a heading word, a row
+        label or a cell text of that table), so an unrelated table in a document that merely came up in retrieval does not
+        block a prose answer to a prose question."""
         try:
             store = ContentAddressedStore(self._settings.evidence_store_path)
-            return any((load_structure(store, v, STRUCTURE_SCHEMA_VERSION) or {}).get("tables") for v in version_ids)
+            for v in version_ids:
+                tables = (load_structure(store, v, STRUCTURE_SCHEMA_VERSION) or {}).get("tables") or []
+                if tables and question is None:
+                    return True
+                for table in tables:
+                    try:
+                        if table_contract.engages(question, table):
+                            return True
+                    except Exception:  # noqa: BLE001 -- a table that cannot be judged may be part of the answer
+                        return True
+            return False
         except Exception:  # noqa: BLE001 -- doubt means the table may be part of the answer
             return True
 

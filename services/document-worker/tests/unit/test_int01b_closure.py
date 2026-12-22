@@ -161,7 +161,7 @@ def service(tables=False):
     passage = SimpleNamespace(evidence_version_id="v1", source_display_name="Orchid_Agreement.docx",
                               text="Orchid agreement: written notice of termination requires sixty days, in writing.")
     svc._resolver = SimpleNamespace(resolve_many=lambda ids: [passage])
-    svc._has_tables = lambda versions: tables
+    svc._has_tables = lambda versions, question=None: tables
     return svc
 
 

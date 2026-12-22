@@ -669,7 +669,8 @@ class TableEngine:
         notes = list(notes or [])
         if any("formula" in c for r in rows for c in r["cells"] if c["column_id"] in {k["id"] for k in columns}):
             notes.append("includes formula results as last saved in the workbook")
-        row_chunks = list(dict.fromkeys(p for o in operands for p in o.chunk_ids))
+        # every operand's own (first) passage before any supporting passage, so a capped list never drops a value's source
+        row_chunks = list(dict.fromkeys([*(o.chunk_ids[0] for o in operands if o.chunk_ids), *(p for o in operands for p in o.chunk_ids)]))
         if not row_chunks:  # a count of rows: cite the rows themselves
             row_chunks = list(dict.fromkeys(p for r in rows for p in self._chunks_for(ctx, r, columns)))
         headings = self._heading_chunks(ctx, columns, row_chunks[:MAX_CITED_PASSAGES])
@@ -762,6 +763,8 @@ class TableEngine:
                 unit = None
         stated = ctx.logged.get((row["id"], column["id"])) or ctx.pending.get((row["id"], column["id"]))
         chunks = list(self._chunks_for(ctx, row, [column, *(also or [])]))
+        if ctx.record["kind"] == "csv":  # the measured cell's own passage first: it is the one a capped citation list keeps
+            chunks.sort(key=lambda p: ctx.chunks[p].locator.get("column") != column["index"] + 1)
         if stated:  # the passages of the sentences that update this cell are cited with it
             chunks += [p for s in stated["steps"] for p in s["passages"] if p not in chunks and p in ctx.chunks]
         return Operand(

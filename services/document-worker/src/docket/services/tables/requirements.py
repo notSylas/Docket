@@ -10,13 +10,15 @@ from __future__ import annotations
 
 import re
 
-from docket.services.tables import periods
+from docket.services.tables import periods, scope
 from docket.services.tables.units import cell_text, fold
 
 COMPLETE, PARTIAL, INSUFFICIENT = "complete", "partial", "insufficient_evidence"
 _ARITHMETIC = frozenset({"sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "difference",
                          "group", "ratio", "percent_of", "percent_change"})
-_UNIT_CUE = re.compile(r"[$€£%]|\b(?:usd|eur|gbp|dollars?|euros?|pounds?|percent(?:age)?|kg|tonnes?|kwh|mwh|million|billion|thousands?)\b", re.I)
+# A percent or percentage question asks for a derived figure, not for the unit of a source figure; only a printed unit sign
+# or a named unit counts as a cue. Word-bounded.
+_UNIT_CUE = re.compile(r"[$€£%]|\b(?:usd|eur|gbp|dollars?|euros?|pounds?|kg|tonnes?|kwh|mwh|million|billion|thousands?)\b", re.I)
 _DIRECTION_CUE = re.compile(r"\b(?:higher|lower|greater|larger|smaller|more|less|fewer|bigger|exceed\w*|increase\w*|decrease\w*|grew|fell|change[sd]?)\b", re.I)
 _GENERIC = frozenset({"total", "totals", "subtotal", "all", "overall", "other", "others", "average", "mean", "year", "month"})
 
@@ -35,8 +37,19 @@ def _filters(plan) -> list:
     return list(getattr(plan, "filters", []) or [])
 
 
-def check(question: str, result, table: dict | None = None) -> list[dict]:
-    """The requirement checklist for one `OperationResult` (``table``: the table record, for entity coverage)."""
+def _bound_text(result, table: dict | None) -> str:
+    plan = result.plan
+    return fold(" ".join([
+        *[t for f in _filters(plan) for t in f.texts], *result.row_labels.values(), *[o.column for o in result.operands],
+        str(result.table.get("document") or ""), str(result.table.get("sheet") or ""),
+        *[cell_text(c) for r in (table or {}).get("rows", []) if r["id"] in set(result.row_ids) for c in r["cells"]],
+    ]))
+
+
+def check(question: str, result, table: dict | None = None, *, other_bound: str = "") -> list[dict]:
+    """The requirement checklist for one `OperationResult` (``table``: the table record, for entity coverage).
+    ``other_bound``: what the other parts of a combined answer rest on, so a period named in the question may be covered by
+    any one part."""
     plan, operands = result.plan, list(result.operands)
     asked = fold(question)
     refs = [c for o in operands for c in o.chunk_ids]
@@ -60,25 +73,31 @@ def check(question: str, result, table: dict | None = None) -> list[dict]:
     # periods: each year the question names appears in what the answer rests on
     years = periods.asked_years(question)
     if years:
-        bound = fold(" ".join([
-            *[t for f in _filters(plan) for t in f.texts], *result.row_labels.values(), *[o.column for o in operands],
-            str(result.table.get("document") or ""), str(result.table.get("sheet") or ""),
-            *[cell_text(c) for r in (table or {}).get("rows", []) if r["id"] in set(result.row_ids) for c in r["cells"]],
-        ]))
+        bound = _bound_text(result, table) + " " + other_bound
         for year in sorted(years):
             out.append(_req("period", f"the period {year} is covered", _has(year, bound), refs if _has(year, bound) else [year]))
+    # scope: "over all three years", "each year combined", "across all regions" claim more than one column or row
+    if result.operation != "count":
+        short = scope.period_shortfall(question, plan, table)
+        if short is not None:
+            out.append(_req("scope", f"{short.claimed} is covered (the table offers {', '.join(short.names)}; "
+                                     f"{short.covered} of {short.expected} used)", False, [f"{short.covered} of {short.expected}"]))
+        for row_short in scope.row_shortfall(question, plan, table):
+            out.append(_req("scope", f"{row_short.claimed} are covered ({row_short.covered} of {row_short.expected} named)",
+                            False, [f"{row_short.covered} of {row_short.expected}"]))
     # entities: a row of the table that the question names by its label is among the rows used
     if table is not None:
         used = set(result.row_ids)
         skip = periods.aggregate_rows(table)
-        seen: set[str] = set()
-        for row in table["rows"]:
+        by_label: dict[str, list[str]] = {}
+        for row in table["rows"]:  # a label may head several rows (one per section or month): any of them covers it
             label = fold(cell_text(row["cells"][0])).strip() if row["cells"] else ""
-            if (len(label) < 3 or label in seen or label in _GENERIC or label.isdigit() or row["id"] in skip
-                    or not _has(label, asked)):
+            if (len(label) < 3 or label in _GENERIC or label.isdigit() or row["id"] in skip or not _has(label, asked)):
                 continue
-            seen.add(label)
-            out.append(_req("entity", f"{label} is covered", row["id"] in used, refs if row["id"] in used else [label]))
+            by_label.setdefault(label, []).append(row["id"])
+        for label, ids in by_label.items():
+            covered = any(i in used for i in ids)
+            out.append(_req("entity", f"{label} is covered", covered, refs if covered else [label]))
     # an explicit list of names: each gets its own row
     for f in _filters(plan):
         if f.op == "in":
@@ -119,8 +138,10 @@ def note(requirements: list[dict]) -> str | None:
 def qualify(outcome, question: str, results: list, tables: list[dict | None]) -> None:
     """Attach the checklist to a TableOutcome's record; downgrade ``answer_status`` and say so in the answer text."""
     checklist: list[dict] = []
+    bounds = [_bound_text(r, t) for r, t in zip(results, tables)]
     for number, (result, table) in enumerate(zip(results, tables), 1):
-        for item in check(question, result, table):
+        others = " ".join(b for i, b in enumerate(bounds) if i != number - 1)
+        for item in check(question, result, table, other_bound=others):
             checklist.append({**item, "part": number} if len(results) > 1 else item)
     outcome.record["requirements"] = checklist
     status = status_for(checklist)

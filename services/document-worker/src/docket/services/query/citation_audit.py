@@ -23,6 +23,8 @@ UNKNOWN = "citation_unknown"
 
 _NUMBER = re.compile(r"(?<![\w.,])-?\d[\d,]*(?:\.\d+)?(?![\w])")
 _LIST_MARKER = re.compile(r"(?m)^\s*\d+[.)]\s")
+# structural labels the application writes ("Part 1:", "Reading 2 -", "Step 3)"): their ordinals are not figures
+_STRUCTURAL = re.compile(r"(?mi)^\s*(?:part|step|option|reading|alternative|case|scenario|document|source|item)\s+\d{1,2}(?!\d)\s*[:.)\-\u2013]?\s*")
 # lines the application writes about the source, not claims about its content
 _META_LINE = re.compile(r"^\s*(?:Note:|Not established:|Computed by Docket|Column headings|Row label as stored|Not verified|Only the first passages)", re.I)
 _CAP_RUN = re.compile(r"[A-Z][A-Za-z0-9&'-]{2,}(?:\s+[A-Z][A-Za-z0-9&'-]{2,})*")
@@ -50,7 +52,8 @@ def _norm(text: str) -> str:
 
 def _body(answer: str) -> list[str]:
     """The answer's claim lines: citation-tag-bearing text without list markers and application meta lines."""
-    return [ln for ln in _LIST_MARKER.sub(" ", answer).splitlines() if ln.strip() and not _META_LINE.match(ln)]
+    text = _STRUCTURAL.sub(" ", _LIST_MARKER.sub(" ", answer))
+    return [ln for ln in text.splitlines() if ln.strip() and not _META_LINE.match(ln)]
 
 
 def _violation(code: str, detail: str) -> dict:
@@ -101,20 +104,33 @@ def audit(
     asked = figures(question)
     # (b) every figure the answer states traces to an operand, a calculated result or a cited passage
     pool: set[Decimal] = set(asked)
+    unverified: list[str] = []
     for extra in allowance:
         pool |= figures(str(extra))
     if table_record and table_record.get("status") == "answered":
         pool |= _record_figures(table_record)
         for o in _all_operands(table_record):
             printed = (o.get("original") or "").strip()
-            chunk_texts = [texts[c] for c in o.get("chunk_ids", ()) if c in texts]
+            ids = list(o.get("chunk_ids", ()))
+            chunk_texts = [texts[c] for c in ids if c in texts]
             if printed and chunk_texts and not any(_cell_in(printed, t) for t in chunk_texts):
+                if len(chunk_texts) < len(ids):
+                    # some of this operand's passages are not cited (the list is capped and the answer says so): the
+                    # value is judged against every passage cited for the same table, and, if it is in none of them,
+                    # reported as unverified rather than unsupported
+                    same = _same_table_texts(cited, table_record, chunk_texts, texts)
+                    if any(_cell_in(printed, t) for t in same):
+                        continue
+                    unverified.append(printed[:40])
+                    continue
                 violations.append(_violation(OPERAND, f"the value {printed[:40]!r} is not in the passage cited for it"))
     for chunk in cited:
         pool |= figures(chunk.text)
     stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", re.sub(r"(?i)\bpages?\s+\d+", " ", ln)))}
     stray = sorted(d for d in stated if d not in pool)
     checked["numeric_support"] = not stray
+    if unverified:
+        checked["operands_not_cited"] = unverified
     if stray and not (table_record and table_record.get("status") == "answered" and not cited):
         violations.append(_violation(NUMERIC, "figure(s) not found in any operand, result or cited passage: " + ", ".join(format(d, "f") for d in stray[:5])))
     table_answer = bool(table_record and table_record.get("status") == "answered")
@@ -151,6 +167,14 @@ def _entities(claim: str) -> set[str]:
         if " " in m.group(0) or not initial:
             found.add(m.group(0))
     return found
+
+
+def _same_table_texts(cited: list, record: dict | None, own: list[str], texts: dict[str, str]) -> list[str]:
+    """Texts of every cited passage from the evidence version the table calculation read (the operand's own table)."""
+    version = ((record or {}).get("table") or {}).get("evidence_version_id")
+    if version:
+        return [c.text for c in cited if getattr(c, "evidence_version_id", None) == version]
+    return list(texts.values())
 
 
 def _cell_in(printed: str, text: str) -> bool:
