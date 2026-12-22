@@ -112,6 +112,25 @@ def tier_check(settings) -> Check:
         return Check("Indexing progress", "OK", "Not available (database not at the current schema yet).")
 
 
+def structure_check(settings) -> Check:
+    """Read-only: stored document structures built before the current builder keep their old table reading."""
+    try:
+        from docket.infra.evidence.store import ContentAddressedStore
+        from docket.services.structure.build import BUILDER_VERSION, stale_version_ids
+
+        root = Path(settings.evidence_store_path)
+        if not root.exists():
+            return Check("Document structure", "OK", "No stored structure yet.")
+        stale = stale_version_ids(ContentAddressedStore(root))
+        if not stale:
+            return Check("Document structure", "OK", f"Stored document structures are current (builder {BUILDER_VERSION}).")
+        return Check("Document structure", "WARN",
+                     f"{len(stale)} stored document structure(s) were built before builder {BUILDER_VERSION} and keep their "
+                     "old table headers and unit reading.", "Run: docket structure-rebuild")
+    except Exception:  # noqa: BLE001 -- not a blocker
+        return Check("Document structure", "OK", "Not available.")
+
+
 def checks(settings, *, tags_fetcher=None, environment=None, terminal=None) -> list[Check]:
     """Never constructs AppContext, a database writer, or an inference gateway."""
     env = os.environ if environment is None else environment
@@ -187,6 +206,7 @@ def checks(settings, *, tags_fetcher=None, environment=None, terminal=None) -> l
     out.append(lock_check(root))
     out.append(connector_check(db_path))
     out.append(documents_check(db_path))
+    out.append(structure_check(settings))
     return out
 
 

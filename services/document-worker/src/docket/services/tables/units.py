@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from docket.infra.evidence.workbook_reader import parse_unit_text
+from docket.infra.parsing.table_context import MEASURE_WORDS, PAREN_ONLY_MEASURES
 from docket.infra.parsing.values import derive_value
 from docket.services.tables.errors import Refusal
 
@@ -26,13 +27,10 @@ _CELL_CODE_RE = re.compile(rf"^(?:({_CODES})\s*(.+)|(.+?)\s*({_CODES}))$")
 _SCALE_RE = re.compile(r"(?<![A-Za-z])(thousands?|millions?|billions?|lakhs?|crores?)(?![A-Za-z])", re.I)
 _PAREN_RE = re.compile(r"\(([^)]*)\)")
 _THOUSANDS_MARK_RE = re.compile(r"(?<!\d)(?:'000s?|000s|\(000\))(?!\d)")
-_MEASURES = frozenset(
-    "kg g mg t tonne tonnes lb lbs oz km m cm mm mi miles l ml kl litre litres liter liters gal "
-    "h hr hrs hour hours min mins minutes sec secs seconds day days week weeks month months year years "
-    "kw mw gw kwh mwh gwh megawatthours megawatthour kilowatthours kilowatthour gigawatthours gigawatthour terawatthours terawatthour kva v a °c °f c f mph kmh sqm m2 m3 ft in pcs fte".split()
-)
+_MEASURES = MEASURE_WORDS
 #: Short measures that are also ordinary words or letters: only in parentheses.
-_PAREN_ONLY = frozenset("g t m l h v a c f in min".split())
+_PAREN_ONLY = PAREN_ONLY_MEASURES
+_PERIOD_WORDS = frozenset("year years month months week weeks day days hour hours minute minutes".split())
 _UNIT_COLUMNS = frozenset(
     ("currency", "ccy", "curr", "currency code", "unit", "units", "uom", "unit of measure")
 )
@@ -119,8 +117,12 @@ def _header_units(header: str) -> tuple[set[str], set[str], set[str], bool]:
         scales |= more
         measures |= measure_tokens(part)
     outside = _PAREN_RE.sub(" ", header).lower()
+    words = [w for w in re.split(r"[^a-z°0-9]+", outside) if w]
     measures |= {
-        w for w in re.split(r"[^a-z°0-9]+", outside) if w in _MEASURES and w not in _PAREN_ONLY
+        w for i, w in enumerate(words)
+        if w in _MEASURES and w not in _PAREN_ONLY
+        # "Year 1", "Week 12", "Day 3": a numbered period is a label, not the unit of the values below it
+        and not (w in _PERIOD_WORDS and any(words[j].isdigit() for j in (i - 1, i + 1) if 0 <= j < len(words)))
     }
     return currencies, scales, measures, "%" in header or "percent" in header.lower()
 
@@ -238,6 +240,22 @@ def read_number(
             scales = scales or (set() if heading_states_whole_units(header, table, column) else stated_scale)
             # the measure a sheet prints in parentheses above its headings: "(Thousand Megawatthours)"
             measures = set().union(*(measure_tokens(part) for part in _PAREN_RE.findall(" ".join(sheet_units))), set())
+    declared = declared_statements(table)
+    if declared and not percent and not measures:
+        # what the document says above the table fills in what the column heading and the cell leave out
+        for label, found in (("currency", currencies), ("scale", scales)):
+            stated = {v for s in declared for v in s[label]}
+            if len(stated) > 1 and not found:
+                raise Refusal(
+                    "incompatible_units",
+                    f"{where}: the document states more than one {label} for this table: {', '.join(sorted(stated))}",
+                    row_ids=[row["id"]],
+                )
+        stated_currency = {v for s in declared for v in s["currency"]}
+        stated_scale = {v for s in declared for v in s["scale"]}
+        currencies = currencies or stated_currency
+        scales = scales or (set() if heading_states_whole_units(header, table, column) else stated_scale)
+        measures = measures or {v for s in declared for v in s["measure"]}
     for qualifier in qualifiers or []:
         value = next((c for c in row["cells"] if c["column_id"] == qualifier["id"]), None)
         if is_missing(value):
@@ -348,6 +366,70 @@ def _statements(text: str, scope: str, origin: str, *, table_level: bool) -> lis
     return found
 
 
+_PREFIXED_DOLLARS = {"A$": "AUD", "C$": "CAD", "NZ$": "NZD", "S$": "SGD", "HK$": "HKD", "US$": "USD", "U.S.$": "USD"}
+_PREFIXED_RE = re.compile(r"(?<![A-Za-z.])(A\$|C\$|NZ\$|S\$|HK\$|US\$|U\.S\.\$)")
+_CURRENCY_NAMES = {
+    "yen": "JPY", "yuan": "CNY", "renminbi": "CNY", "rmb": "CNY", "rupee": "INR", "rupees": "INR",
+    "euro": "EUR", "euros": "EUR", "pound": "GBP", "pounds": "GBP", "sterling": "GBP",
+}
+_NAMED_DOLLARS = {
+    "canadian": "CAD", "australian": "AUD", "singapore": "SGD", "hong kong": "HKD", "new zealand": "NZD", "us": "USD",
+    "u.s.": "USD", "american": "USD",
+}
+_NAMED_DOLLAR_RE = re.compile(r"\b(canadian|australian|singapore|hong kong|new zealand|u\.s\.|us|american)\s+dollars?\b", re.I)
+
+
+def declaration_statements(sentence: str, origin: str) -> list[dict]:
+    """The unit statement a sentence already judged to be a declaration (`table_context.is_declaration`) makes: its
+    currency (symbol, ISO code or name), its scale ("millions") and a measure printed in parentheses. Nothing else in the
+    sentence is read (no percent from an unrelated "12%")."""
+    work = sentence
+    codes: set[str] = set()
+    for match in _PREFIXED_RE.findall(work):
+        codes.add(_PREFIXED_DOLLARS[match])
+    work = _PREFIXED_RE.sub(" ", work)
+    for match in _NAMED_DOLLAR_RE.finditer(work):
+        codes.add(_NAMED_DOLLARS[match.group(1).lower()])
+    work = _NAMED_DOLLAR_RE.sub(" ", work)
+    currencies, scales, _measures, _percent = _header_units(work)
+    currencies = {c for c in currencies if "/" not in c} | ({c for c in currencies if "/" in c} if not codes else set())
+    currencies |= codes
+    for word in re.findall(r"[A-Za-z]+", work.lower()):
+        if word in _CURRENCY_NAMES:
+            currencies.add(_CURRENCY_NAMES[word])
+    measures: set[str] = set()
+    for part in _PAREN_RE.findall(work):
+        measures |= {m for m in measure_tokens(part) if len(m) > 1}
+    labelled = re.match(r"^\s*units?\s*[:\-]\s*(\S.*)$", work, re.I)
+    if labelled:
+        measures |= {m for m in measure_tokens(labelled.group(1)) if len(m) > 1}
+    percent = bool(re.search(r"\bin\s+(?:percent|%|per cent)", work, re.I))
+    if not (currencies or scales or measures or percent):
+        return []
+    return [{"scope": "table", "origin": origin, "text": " ".join(sentence.split())[:200], "currency": sorted(currencies),
+             "scale": sorted(scales), "measure": sorted(measures), "percent": percent}]
+
+
+def declared_origin(item: dict) -> str:
+    """"preceding heading (#/texts/2, page 1)": where in the document a declaration came from."""
+    basis = str(item.get("basis") or "text")
+    where = ", ".join(x for x in (item.get("block"), f"page {item['page']}" if item.get("page") else None) if x)
+    return {"heading": "preceding heading", "paragraph": "preceding paragraph", "caption": "table caption",
+            "footnote": "table footnote", "note": "note below the table"}.get(basis, basis) + (f" ({where})" if where else "")
+
+
+def declared_statements(table: dict) -> list[dict]:
+    """The statements made by the unit declarations a document parser attached to ``table`` (``preamble`` items marked
+    ``declaration``). Spreadsheet preambles are read elsewhere and are not repeated here."""
+    found: list[dict] = []
+    for item in table.get("preamble") or []:
+        if isinstance(item, dict) and item.get("declaration"):
+            for text in (item.get("cells") or {}).values():
+                if isinstance(text, str):
+                    found += declaration_statements(text, declared_origin(item))
+    return found
+
+
 # A snake_case suffix that is a unit abbreviation the plain heading reader does not take ("_pct", "_g"). It is read only
 # when the same table states its other units the same way ("flipper_length_mm", "avg_stay_days"): the convention is the
 # source's own evidence. A lone "report_g" in a table with no such convention stays unknown.
@@ -400,9 +482,12 @@ def unit_info(
     for line in [*row_lines, *table_lines]:
         sources += _statements(line, "table", "sheet or table text", table_level=True)
     for item in table.get("preamble") or []:
+        if isinstance(item, dict) and item.get("declaration"):
+            continue  # a parser-attached declaration: read whole below, with where it came from
         for coord, text in ((item.get("cells") or {}) if isinstance(item, dict) else {}).items():
             if isinstance(text, str):
                 sources += [{**s, "origin": f"sheet preamble {coord}"} for s in _statements(text, "table", "", table_level=True)]
+    sources += declared_statements(table)
     if heading_states_whole_units(" ".join(column.get("header_path") or []), table, column):
         # the column's own unit word outranks the table-wide scale note: that note is kept out of this column's unit
         sources = [{**x, "scale": []} if x["scope"] == "table" and x["scale"] else x for x in sources]

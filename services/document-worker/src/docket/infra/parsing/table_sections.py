@@ -111,7 +111,7 @@ def apply_sections(table: dict) -> dict[str, int]:
     found = {"sections": 0, "subheadings": 0}
     columns = table["columns"]
     width = len(columns)
-    if table.get("header_basis") != "parser_column_header" or width < 2:
+    if table.get("header_basis") not in ("parser_column_header", "inferred_type_contrast") or width < 2:
         return found
     line_numbered = _line_numbered(table)
     if line_numbered:

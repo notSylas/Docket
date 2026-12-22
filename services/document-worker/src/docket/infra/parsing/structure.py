@@ -25,6 +25,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from docket.infra.parsing.table_context import (
+    INFERRED_HEADER, attach_context, infer_header_row, promote_header, repeats_header, resolve_refs,
+)
 from docket.infra.parsing.table_repair import _continues
 from docket.infra.parsing.table_sections import apply_sections, distinguish_repeated_headings
 from docket.infra.parsing.values import derive_value
@@ -382,6 +385,19 @@ def extract_docling(document: Any, parser_tables: dict[str, list[dict]] | None =
                 and _continues(document, previous, item)
             )
             rows = _table_rows(item, grid, header_rows, page)
+            repeated = None
+            if (
+                not continued and not header_rows and previous is not None and tables and rows
+                and tables[-1]["header_basis"] == INFERRED_HEADER
+                and len(tables[-1]["columns"]) == item.data.num_cols and _continues(document, previous, item)
+            ):
+                # a continuation of a table whose header was inferred: the header printed again is not data, and a
+                # part with no header at all carries on the same columns
+                if repeats_header(tables[-1], rows[0], item.data.num_cols):
+                    continued, repeated = True, rows.pop(0)
+                    part["header"] = "printed"
+                elif not infer_header_row(rows, item.data.num_cols):
+                    continued = True
             if continued:
                 table = tables[-1]
             else:
@@ -397,9 +413,16 @@ def extract_docling(document: Any, parser_tables: dict[str, list[dict]] | None =
                 blocks.append({
                     "kind": "table", "parser_label": label, "table": len(tables) - 1,
                     "text": "", "locators": [], "source_ref": item.self_ref,
+                    "captions": resolve_refs(document, getattr(item, "captions", None)),
+                    "footnotes": resolve_refs(document, getattr(item, "footnotes", None)),
                 })
+            if repeated is not None:
+                part["repeated_header"] = {"locator": dict(repeated["locator"]), "cells": repeated["cells"]}
             if continued:
-                table["continuation_basis"] = "next page, same column positions and headings"
+                table["continuation_basis"] = (
+                    "next page, same column positions and headings" if header_rows or repeated is not None
+                    else "next page, same column positions (header inferred on the first part)"
+                )
                 if rows and table["rows"] and join_page_fragment(table["rows"][-1], rows[0], len(paths)):
                     table["rows"][-1]["continued"][-1]["part"] = len(table["parts"])
                     rows = rows[1:]
@@ -407,6 +430,13 @@ def extract_docling(document: Any, parser_tables: dict[str, list[dict]] | None =
                 row["locator"]["part"] = len(table["parts"])
             table["parts"].append(part)
             table["rows"].extend(rows)
+            if not continued and not header_rows and table["header_basis"] == "none":
+                inferred = infer_header_row(table["rows"], len(table["columns"]))
+                if inferred is not None:
+                    first = table["rows"][0]
+                    printed_first = any((c.get("locator") or {}).get("bbox") for c in first["cells"])
+                    promote_header(table, inferred, part)
+                    part["header"] = "printed" if printed_first else part["header"]
             owner = next(b for b in reversed(blocks) if b.get("table") == len(tables) - 1)
             owner["locators"].extend(part["locators"])
             previous = item
@@ -438,6 +468,10 @@ def extract_docling(document: Any, parser_tables: dict[str, list[dict]] | None =
         if kind == "heading":
             block["parser_level"] = getattr(item, "level", 1)
         blocks.append(block)
+    attach_context(blocks, tables)
+    for block in blocks:
+        block.pop("captions", None)
+        block.pop("footnotes", None)
     for table in tables:
         apply_sections(table)
         distinguish_repeated_headings(table)

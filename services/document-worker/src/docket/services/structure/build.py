@@ -28,7 +28,11 @@ from docket.infra.parsing.xlsx_wrapper import ParsedWorkbook, XlsxParser
 from docket.services.structure.passages import link_passages, load_chunks
 
 #: Bumped when the same file would produce a different record.
-BUILDER_VERSION = "3"
+#: "4" (INT-03): document tables whose header the parser did not flag may get an inferred header row
+#: (``header_basis`` "inferred_type_contrast") and carry the unit declarations of their heading, caption, note or lead-in
+#: paragraph in ``preamble``. A record stored by an earlier builder keeps its old reading until it is rebuilt; `stale_reason`
+#: says so and ``docket structure-rebuild`` rebuilds them from the stored originals.
+BUILDER_VERSION = "4"
 
 
 class StructureUnavailable(Exception):
@@ -167,3 +171,45 @@ def build_for_version(
     if record is None:
         raise StructureUnavailable("the parser returned no document structure")
     return record
+
+
+def stale_reason(record: dict | None) -> str | None:
+    """Why a stored record does not have the current reading of its file, or ``None`` when it does."""
+    if not isinstance(record, dict):
+        return None
+    stored = str(record.get("builder_version") or "0")
+    if stored == BUILDER_VERSION:
+        return None
+    return (f"built by structure builder {stored}, current is {BUILDER_VERSION}: document tables keep their old header and "
+            "unit reading until rebuilt (INT-03: inferred headers, units stated in headings, captions and lead-in text)")
+
+
+def stale_version_ids(store: ContentAddressedStore) -> list[str]:
+    """Evidence versions whose stored document record was built by an earlier builder (reads the files only)."""
+    from docket.infra.evidence.structure_store import STRUCTURE_DIR
+
+    folder = store.root / STRUCTURE_DIR / f"v{SCHEMA_VERSION}"
+    found = []
+    if folder.is_dir():
+        for path in sorted(folder.glob("*.json")):
+            try:
+                record = json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            if record.get("kind") == "document" and stale_reason(record):
+                found.append(path.stem)
+    return found
+
+
+def rebuild_stale(session_factory: sessionmaker, store: ContentAddressedStore, *, settings, limit: int | None = None) -> dict:
+    """Rebuild stale document records from the stored originals; no model is involved. Returns
+    ``{"rebuilt": [...], "failed": {version id: reason}}``. A record that cannot be rebuilt is left as it was."""
+    rebuilt: list[str] = []
+    failed: dict[str, str] = {}
+    for version_id in stale_version_ids(store)[: limit or None]:
+        try:
+            build_for_version(session_factory, store, version_id, settings=settings)
+            rebuilt.append(version_id)
+        except Exception as error:  # noqa: BLE001 - one bad file must not stop the rest
+            failed[version_id] = f"{type(error).__name__}: {error}"[:200]
+    return {"rebuilt": rebuilt, "failed": failed}

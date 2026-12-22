@@ -1280,6 +1280,27 @@ def reindex() -> None:
 # -- query -----------------------------------------------------------------
 
 
+@app.command("structure-rebuild")
+def structure_rebuild(
+    limit: int = typer.Option(0, "--limit", help="Rebuild at most this many records (0 means all)."),
+) -> None:
+    """Rebuild stored document structures made by an earlier structure builder (no model is used).
+
+    Re-parses the stored originals so tables get inferred headers and the units their headings, captions and lead-in
+    text state. A record that cannot be rebuilt is left as it was."""
+    from docket.services.structure.build import BUILDER_VERSION, rebuild_stale, stale_version_ids
+
+    context = build_context()
+    waiting = len(stale_version_ids(context.store))
+    typer.echo(f"{waiting} stored document structure(s) are older than builder {BUILDER_VERSION}.")
+    if not waiting:
+        return
+    result = rebuild_stale(context.session_factory, context.store, settings=context.settings, limit=limit or None)
+    typer.echo(f"Rebuilt {len(result['rebuilt'])}; could not rebuild {len(result['failed'])}.")
+    for version_id, reason in result["failed"].items():
+        typer.echo(f"  {version_id}: {reason}", err=True)
+
+
 @app.command("query")
 def query(
     question: str = typer.Argument(..., help="Question to ask over ingested evidence."),

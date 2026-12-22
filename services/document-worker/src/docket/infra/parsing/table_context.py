@@ -1,0 +1,313 @@
+"""What a parsed document says about a table outside the table itself (INT-03).
+
+Two pure, model-free mechanisms for tables a layout parser returns (PDF, DOCX):
+
+1. **Header recovery by type contrast.** A parser sometimes flags no column headers, so the real header row
+   arrives as the first data row under placeholder names. `infer_header_row` promotes that row to the header ONLY on
+   structural evidence: every cell below the label column is non-empty text, none is a number, and at least one column
+   below is predominantly numeric. It never reads wording. Ambiguous shapes (a numeric first row, a table of text only,
+   a second header-like row, one cell repeated across the width, a missing-value marker) are left alone.
+
+2. **Context attachment.** A unit or scale is often stated in the heading, a caption, a note or a sentence just above
+   a table. `attach_context` copies the sentences that DECLARE a unit onto the table they scope, as items of
+   ``table["preamble"]`` (the channel spreadsheets already use) marked ``declaration: True`` with the basis
+   (``heading``, ``paragraph``, ``caption``, ``footnote``, ``note``), the source block and the page.
+
+Inheritance boundaries (all of them are tested):
+
+- A table reads only (a) the nearest heading before it and (b) the at most `MAX_PARAGRAPHS` blocks between that heading
+  and the table. If no heading intervenes the window ends at the previous table; at the start of a document it ends at
+  the start. A window never crosses another table, never crosses a heading and never reaches a different section.
+- A statement binds to the FIRST table that follows it: it is not copied to the table after that.
+- Only sentences that declare units count ("Amounts are in millions of yen (JPY).", "(US$ million)", "Currency: EUR").
+  Other sentences of the same paragraph ("Overhead of 12% is charged ...", "net profit of US$412 million") do not.
+- A declaration directly after a table (before anything else) is ambiguous: it may be that table's closing note or the
+  next table's lead-in. It is attached to neither and recorded in ``table["context_ambiguities"]`` of both, unless it
+  begins like a note ("Note:", "Source:", "*", "(a)"), in which case it belongs to the table above (basis ``note``).
+- A parser caption or footnote attached to the table (Docling ``captions`` / ``footnotes``) binds to that table.
+- Each table is marked ``context_scope: "structure"``: the table engine then reads these declarations and not the loose
+  "text above the table" lines it uses for tables stored before this scoping existed.
+- Declarations that disagree are all attached; `docket.services.tables.units.unit_info` reports the conflict.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from docket.infra.parsing.values import derive_value
+
+#: ``header_basis`` of a table whose header row was promoted from the first parser row.
+INFERRED_HEADER = "inferred_type_contrast"
+#: Blocks read between the nearest heading (or table) and a table.
+MAX_PARAGRAPHS = 4
+_MAX_HEADER_CELL = 80
+_MISSING = frozenset({"-", "–", "—", "n/a", "na", "n.a.", "nil", "none", "null", "tbd", "tba", "?", "x"})
+
+
+# --- header recovery ---------------------------------------------------------------------------------------------------
+def _norm(text: object) -> str:
+    return " ".join(("" if text is None else str(text)).split())
+
+
+def _by_column(row: dict, width: int) -> dict[int, dict]:
+    held: dict[int, dict] = {}
+    for cell in row["cells"]:
+        for column in range(cell["column"], min(width, cell["column"] + int(cell.get("column_span", 1)))):
+            held.setdefault(column, cell)
+    return held
+
+
+def _is_number(cell: dict | None) -> bool:
+    if cell is None:
+        return False
+    derived = cell.get("derived") or derive_value(cell.get("joined_value", cell.get("value")))
+    return bool(derived) and derived.get("type") in ("number", "date")
+
+
+def infer_header_row(rows: list[dict], width: int) -> dict | None:
+    """The header ``{"names": [...], "numeric_columns": [...]}`` the first of ``rows`` carries, or ``None`` unless the
+    structure alone shows it is a header (see the module docstring). ``rows`` are structured rows, first row first."""
+    if width < 2 or len(rows) < 2:
+        return None
+    first = _by_column(rows[0], width)
+    names: list[str] = []
+    for column in range(width):
+        cell = first.get(column)
+        text = _norm(cell.get("value") if cell else "")
+        if column == 0 and not text:
+            names.append("")
+            continue
+        if (
+            not text or text.casefold() in _MISSING or len(text) > _MAX_HEADER_CELL or _is_number(cell)
+            or int(cell.get("column_span", 1)) >= width
+        ):
+            return None
+        names.append(text)
+    shown = [n.casefold() for n in names if n]
+    if len(set(shown)) != len(shown):
+        return None  # one cell repeated across the width is a title, not column names
+    second = rows[1]
+    filled = [c for c in second["cells"] if _norm(c.get("value"))]
+    if len(rows) >= 3 and len(filled) >= 2 and not any(_is_number(c) for c in filled):
+        return None  # a second heading-like row: a multi-row header is not read
+    numeric: list[int] = []
+    for column in range(width):
+        cells = [_by_column(r, width).get(column) for r in rows[1:]]
+        texts = [c for c in cells if c is not None and _norm(c.get("value"))]
+        if texts and sum(_is_number(c) for c in texts) * 5 >= len(texts) * 3:
+            numeric.append(column)
+    if not numeric:
+        return None
+    return {"names": names, "numeric_columns": numeric}
+
+
+def promote_header(table: dict, inferred: dict, part: dict) -> None:
+    """Make the first parser row the table's header, keeping that row (cells and locator) on ``part`` and in
+    ``table["header_inference"]`` so nothing is lost."""
+    row = table["rows"].pop(0)
+    for column, name in zip(table["columns"], inferred["names"], strict=True):
+        if name:
+            column["name"], column["header_path"] = name, [name]
+        column["header_provenance"] = {"basis": INFERRED_HEADER, "from_row": row["locator"].get("parser_row")}
+    table["header_basis"] = INFERRED_HEADER
+    table["header_inference"] = {
+        "basis": INFERRED_HEADER, "row": dict(row["locator"]), "cells": row["cells"],
+        "numeric_columns": inferred["numeric_columns"],
+        "evidence": "first row is non-numeric text in every column below the label column; "
+                    "at least one column below it is predominantly numeric",
+    }
+    part["inferred_header"] = {"locator": dict(row["locator"]), "cells": row["cells"]}
+
+
+def repeats_header(table: dict, row: dict, width: int) -> bool:
+    """``row`` (the first row of a continuation) is the table's inferred header printed again."""
+    names = [c["name"] for c in table["columns"]]
+    held = _by_column(row, width)
+    shown = {i: _norm(held[i].get("value")).casefold() for i in range(width) if i in held}
+    return any(n for n in names) and all(
+        shown.get(i, "") == _norm(n).casefold() for i, n in enumerate(names) if n
+    ) and not any(_is_number(c) for c in row["cells"])
+
+
+# --- unit declarations -------------------------------------------------------------------------------------------------
+_SCALE = r"(?:thousands?|millions?|billions?|trillions?|lakhs?|crores?|'000s?|000s)"
+_CURRENCY = (
+    r"(?:[A-Z]{1,2}\$|\$|€|£|¥|₹|USD|GBP|EUR|JPY|INR|CNY|CHF|AUD|CAD|NZD|SGD|HKD|SEK|NOK|DKK|ZAR|AED|BRL|MXN|KRW"
+    r"|dollars?|euros?|pounds?|yen|yuan|renminbi|rupees?|francs?)"
+)
+_FRAME_RE = re.compile(
+    rf"\b(?:in|expressed in|stated in|reported in|presented in|shown in|denominated in|quoted in)\s+"
+    rf"(?:[A-Za-z.]+\s+){{0,2}}?(?:{_SCALE}|{_CURRENCY})(?![A-Za-z])", re.IGNORECASE,
+)
+_LABEL_RE = re.compile(rf"^\s*(?:units?|currency|amounts?|figures?|values?)\s*[:\-]\s*(?=.*(?:{_SCALE}|{_CURRENCY}))", re.IGNORECASE)
+_UNIT_LABEL_RE = re.compile(r"^\s*(?:units?|currency)\s*[:\-]\s*(\S.*)$", re.IGNORECASE)
+_AMOUNT_RE = re.compile(rf"(?:\d[\d,.]*\s*(?:{_SCALE}|%)|(?:{_CURRENCY})\s*\d)", re.IGNORECASE)
+_BRACKETS_RE = re.compile(r"[(\[]([^)\]]*)[)\]]")
+_PHRASE_WORDS = frozenset(
+    "in of and amounts amount figures figure values value data all are is us u s money monetary currency "
+    "except per share shares unless otherwise stated noted expressed local nominal real constant "
+    "usd gbp eur jpy inr cny chf aud cad nzd sgd hkd sek nok dkk zar aed brl mxn krw a c nz hk "
+    "dollar dollars euro euros pound pounds yen yuan renminbi rupee rupees franc francs japanese swiss "
+    "canadian australian singapore hong kong new zealand british indian chinese american".split()
+)
+#: Measurement words a parenthetical may state alone ("Output (tonnes)"); shared with `docket.services.tables.units`.
+MEASURE_WORDS = frozenset(
+    "kg g mg t tonne tonnes lb lbs oz km m cm mm mi miles l ml kl litre litres liter liters gal "
+    "h hr hrs hour hours min mins minutes sec secs seconds day days week weeks month months year years "
+    "kw mw gw kwh mwh gwh megawatthours megawatthour kilowatthours kilowatthour gigawatthours gigawatthour terawatthours terawatthour kva v a °c °f c f mph kmh sqm m2 m3 ft in pcs fte".split()
+)
+#: Short measures that are also ordinary words or letters: only as a whole parenthetical.
+PAREN_ONLY_MEASURES = frozenset("g t m l h v a c f in min".split())
+_SENTENCE_RE = re.compile(r"(?<=[.!?;])\s+(?=[A-Z(\[\"'])")
+_NOTE_RE = re.compile(r"^\s*(?:notes?\b|sources?\b|[*†‡¹²³]|\([a-z0-9]{1,2}\)\s|\d\)\s)", re.IGNORECASE)
+
+
+def _is_unit_phrase(text: str) -> bool:
+    """The whole text is nothing but a unit: "US$ million", "in thousands of dollars", "USD, millions"."""
+    tokens = re.findall(r"[a-z°²³0-9]+|[$€£¥₹]", text.lower().replace("'000", "thousand"))
+    if not tokens:
+        return False
+    measures = [t for t in tokens if len(t) > 1 and t in MEASURE_WORDS and (t not in PAREN_ONLY_MEASURES or len(tokens) == 1)]
+    if measures and all(t in MEASURE_WORDS or t in ("in", "of", "per", "and") for t in tokens):
+        return True  # "(tonnes)", "(kg per hectare)": a measure stated alone
+    words = {t for t in tokens if not t.isdigit()}
+    known = set(_PHRASE_WORDS) | {"thousand", "thousands", "million", "millions", "billion", "billions", "trillion",
+                                   "trillions", "lakh", "lakhs", "crore", "crores", "$", "€", "£", "¥", "₹", "000", "000s"}
+    if not words <= known or any(t.isdigit() and t != "000" for t in tokens):
+        return False
+    return bool(re.search(rf"(?:{_SCALE}|{_CURRENCY})", text, re.IGNORECASE))
+
+
+def is_declaration(sentence: str) -> bool:
+    """The sentence states the unit or scale of the figures it scopes, as opposed to mentioning an amount."""
+    text = _norm(sentence)
+    if not text or len(text) > 400:
+        return False
+    for inner in _BRACKETS_RE.findall(text):
+        if _is_unit_phrase(inner):
+            return True
+    if _is_unit_phrase(text):
+        return True
+    if _AMOUNT_RE.search(text):
+        return False  # "a net profit of US$412 million": an amount, not a declaration
+    labelled = _UNIT_LABEL_RE.match(text)
+    if labelled and not re.search(r"\d", labelled.group(1)) and len(labelled.group(1).split()) <= 5:
+        return True  # "Unit: tonnes (t)": the label itself declares
+    return bool(_FRAME_RE.search(text) or _LABEL_RE.search(text))
+
+
+def declared_sentences(text: str) -> list[str]:
+    """The sentences of ``text`` that declare units, each whole; other sentences of the same text are dropped."""
+    found = []
+    for sentence in _SENTENCE_RE.split(_norm(text)):
+        if is_declaration(sentence):
+            found.append(sentence.strip())
+    return found
+
+
+# --- attaching ---------------------------------------------------------------------------------------------------------
+def _page(block: dict) -> int | None:
+    for where in block.get("locators") or []:
+        if isinstance(where, dict) and where.get("page") is not None:
+            return where["page"]
+    return None
+
+
+def _item(basis: str, block: dict, sentence: str, ref: str | None = None) -> dict:
+    return {
+        "row": None, "cells": {ref or block.get("source_ref") or "text": sentence}, "basis": basis,
+        "block": ref or block.get("source_ref"), "page": _page(block), "declaration": True,
+    }
+
+
+def _window(blocks: list[dict], at: int, claimed: set[int]) -> tuple[dict | None, list[tuple[int, dict]], str]:
+    """``(heading, [(index, block)...], bounded_by)`` for the table block at ``at``, nearest block last."""
+    between: list[tuple[int, dict]] = []
+    heading = None
+    bounded = "start"
+    for j in range(at - 1, -1, -1):
+        block = blocks[j]
+        if block["kind"] == "table":
+            bounded = "table"
+            break
+        if block["kind"] == "furniture" or j in claimed:
+            continue
+        if block["kind"] == "heading":
+            heading, bounded = block, "heading"
+            break
+        between.append((j, block))
+    between.reverse()
+    return heading, between, bounded
+
+
+def attach_context(blocks: list[dict], tables: list[dict]) -> int:
+    """Attach unit declarations to ``tables`` (see the module docstring); returns how many items were attached."""
+    positions = [i for i, b in enumerate(blocks) if b["kind"] == "table"]
+    claimed: set[int] = set()
+    notes: dict[int, list[dict]] = {}
+    for i in positions:  # closing notes ("Note: amounts in thousands.") belong to the table above them
+        table = blocks[i]["table"]
+        for j in range(i + 1, len(blocks)):
+            block = blocks[j]
+            if block["kind"] == "furniture":
+                continue
+            if block["kind"] in ("paragraph", "list_item", "footnote", "caption") and _NOTE_RE.match(block.get("text") or ""):
+                claimed.add(j)
+                notes.setdefault(table, []).append(block)
+                continue
+            break
+    attached = 0
+    ambiguous: dict[int, list[dict]] = {}
+    for position, i in enumerate(positions):
+        index = blocks[i]["table"]
+        table = tables[index]
+        table["context_scope"] = "structure"  # unit context comes from the blocks above, within the boundaries
+        items: list[dict] = []
+        for block in notes.get(index, []):
+            items += [_item("note", block, s) for s in declared_sentences(block["text"])]
+        for kind, held in (("caption", blocks[i].get("captions")), ("footnote", blocks[i].get("footnotes"))):
+            for ref, text in held or []:
+                items += [_item(kind, {"source_ref": ref, "locators": blocks[i].get("locators")}, s, ref)
+                          for s in declared_sentences(text)]
+        heading, between, bounded = _window(blocks, i, claimed)
+        seen = {it["block"] for it in items}
+        if heading is not None:
+            items += [_item("heading", heading, s) for s in declared_sentences(heading.get("text") or "")
+                      if heading.get("source_ref") not in seen]
+        for place, (j, block) in enumerate(between[-MAX_PARAGRAPHS:]):
+            sentences = declared_sentences(block.get("text") or "")
+            if not sentences or block.get("source_ref") in seen:
+                continue
+            basis = "caption" if block.get("parser_label") == "caption" else "paragraph"
+            if bounded == "table" and j == between[0][0] and basis != "caption":
+                # directly after the previous table: its note or this table's lead-in, which cannot be told apart
+                previous = blocks[max(k for k in positions if k < i)]["table"]
+                entry = {"text": " ".join(sentences), "block": block.get("source_ref"), "page": _page(block),
+                         "between_tables": [previous, index],
+                         "rule": "a declaration directly after a table is attached to neither table"}
+                ambiguous.setdefault(previous, []).append(entry)
+                ambiguous.setdefault(index, []).append(entry)
+                continue
+            items += [_item(basis, block, s) for s in sentences]
+        if items:
+            table.setdefault("preamble", [])
+            table["preamble"] = [*table["preamble"], *items]
+            attached += len(items)
+    for index, entries in ambiguous.items():
+        tables[index]["context_ambiguities"] = list({e["block"]: e for e in entries}.values())
+    return attached
+
+
+def resolve_refs(document: Any, refs: Any) -> list[tuple[str, str]]:
+    """``[(reference, text)]`` for parser references (a table's captions or footnotes) that resolve to text."""
+    found = []
+    for ref in refs or []:
+        try:
+            target = ref.resolve(document)
+            text = getattr(target, "text", None)
+        except Exception:  # noqa: BLE001 - a dangling reference is no context
+            continue
+        if text:
+            found.append((getattr(ref, "cref", None) or getattr(target, "self_ref", ""), str(text)))
+    return found

@@ -40,7 +40,7 @@ from docket.services.tables.plan import (
 )
 from docket.services.tables.units import (
     Number, Unit, accounting_prefix, cell_text, common_unit, describe_row, fold, is_label_column, is_missing, parse_amount,
-    UnitInfo, missing_kind, read_number, strip_accounting_prefix, unit_columns, unit_info as _unit_info_for,
+    UnitInfo, declared_statements, missing_kind, read_number, strip_accounting_prefix, unit_columns, unit_info as _unit_info_for,
 )
 from docket.infra.parsing.values import derive_value
 
@@ -634,7 +634,7 @@ class TableEngine:
         headings = self._heading_chunks(ctx, columns, row_chunks[:MAX_CITED_PASSAGES])
         cited = list(dict.fromkeys([*row_chunks[:MAX_CITED_PASSAGES], *headings]))
         identity = ctx.record["identity"]
-        if self._unit_provenance and operands and plan.operation != "count":  # a count is not in the unit of what was counted
+        if (self._unit_provenance or declared_statements(ctx.table)) and operands and plan.operation != "count":  # a count is not in the unit of what was counted
             infos = [o.unit_info for o in operands if o.unit_info]
             if any(i["status"] == "conflict" for i in infos):
                 notes.append("the source states conflicting units for these values: " + "; ".join(sorted({c for i in infos for c in i["conflicts"]})))
@@ -661,7 +661,12 @@ class TableEngine:
     def _unit_of(self, ctx: _Context, row: dict, column: dict) -> UnitInfo:
         lines = self._table_lines.get(ctx.table["id"])
         if lines is None:
-            lines = self._table_lines[ctx.table["id"]] = self.table_context(ctx.version_id, ctx.table, {ctx.version_id})
+            # A table whose context was scoped from the document's own blocks (INT-03) reads the declarations attached to
+            # it, which stop at the previous table and the section heading; the loose text-above heuristic does not.
+            lines = self._table_lines[ctx.table["id"]] = (
+                () if ctx.table.get("context_scope") == "structure"
+                else self.table_context(ctx.version_id, ctx.table, {ctx.version_id})
+            )
         return _unit_info_for(
             ctx.table, column, row, _cell(row, column), row_lines=ctx.sheet_units(row), table_lines=lines,
             qualifiers=unit_columns(ctx.table, ctx.table["rows"]), suffix_units=self._unit_suffixes,
@@ -675,7 +680,7 @@ class TableEngine:
         cell = _cell(row, column)
         unit = None if number is None else str(number.unit)
         info = None
-        if self._unit_provenance:
+        if self._unit_provenance or declared_statements(ctx.table):
             found = self._unit_of(ctx, row, column)
             info = found.to_record()
             if found.status == "stated" and unit in (None, "no stated unit"):
