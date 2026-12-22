@@ -566,6 +566,17 @@ def ask_metadata(result: Any) -> dict:
             if isinstance(d, dict) and isinstance(d.get("name"), str) and d.get("status") in ("complete", "incomplete", "unverified"):
                 docs.append({"name": d["name"][:200], "status": d["status"]})
         meta["completeness"] = {"status": comp["status"], "documents": docs}
+    from docket.services import outcome as _outcome
+
+    meta["answer_outcome"] = _outcome.classify(result).value
+    unmet = _outcome.requirement_kinds(result)
+    if unmet:
+        meta["unmet_requirements"] = unmet
+    checks = getattr(result, "answer_checks", None)
+    if isinstance(checks, dict):
+        found = sorted({v["code"] for v in checks.get("violations") or [] if isinstance(v, dict) and isinstance(v.get("code"), str)})
+        if found:
+            meta["citation_violations"] = found
     codes: list[str] = []
     for w in getattr(result, "validation_warnings", None) or []:
         text = str(w)

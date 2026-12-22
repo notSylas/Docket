@@ -1,0 +1,199 @@
+"""INT-05: deterministic checks that an answer's citations are authorized, present, and actually hold what is claimed.
+
+Pure functions over the answer text, the cited passages and (for a table answer) the calculation record. No model reads
+anything. What these establish, and what they do not, is written down in docs/development/CONFIGURATION.md (INT-05).
+
+Codes (closed): ``citation_unauthorized`` (a cited passage is outside the authorized set or no longer resolves),
+``uncited_answer``, ``numeric_unsupported`` (a figure the answer states is in no operand, result or cited passage),
+``operand_unsupported`` (an operand's printed value is not in the passage it cites), ``citation_irrelevant`` (a cited
+passage does not contain a figure or named entity of the sentence that cites it).
+"""
+
+from __future__ import annotations
+
+import re
+from decimal import Decimal, InvalidOperation
+from typing import Any, Iterable
+
+from docket.services.query.citations import CITATION_TAG_RE
+
+UNAUTHORIZED, UNCITED = "citation_unauthorized", "uncited_answer"
+NUMERIC, OPERAND, IRRELEVANT = "numeric_unsupported", "operand_unsupported", "citation_irrelevant"
+UNKNOWN = "citation_unknown"
+
+_NUMBER = re.compile(r"(?<![\w.,])-?\d[\d,]*(?:\.\d+)?(?![\w])")
+_LIST_MARKER = re.compile(r"(?m)^\s*\d+[.)]\s")
+# lines the application writes about the source, not claims about its content
+_META_LINE = re.compile(r"^\s*(?:Note:|Not established:|Computed by Docket|Column headings|Row label as stored|Not verified|Only the first passages)", re.I)
+_CAP_RUN = re.compile(r"[A-Z][A-Za-z0-9&'-]{2,}(?:\s+[A-Z][A-Za-z0-9&'-]{2,})*")
+_QUOTED = re.compile(r"[\"“]([^\"”]{3,60})[\"”]")
+_COMMON = frozenset("the this that these those and for from with note table sheet total column columns row rows part values value count sum average "
+                    "highest lowest difference first second computed docket combined result".split())
+
+
+def _dec(text: str) -> Decimal | None:
+    try:
+        return Decimal(text.replace(",", "")).normalize()
+    except InvalidOperation:
+        return None
+
+
+def figures(text: str) -> set[Decimal]:
+    """Numbers in ``text`` as values (so 1,234.50 and 1234.5 are the same figure); number spacing undone."""
+    text = re.sub(r"(?<=\d)\s*\.\s*(?=\d)", ".", text)
+    return {d for m in _NUMBER.finditer(text) if (d := _dec(m.group(0))) is not None}
+
+
+def _norm(text: str) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", text.casefold()))
+
+
+def _body(answer: str) -> list[str]:
+    """The answer's claim lines: citation-tag-bearing text without list markers and application meta lines."""
+    return [ln for ln in _LIST_MARKER.sub(" ", answer).splitlines() if ln.strip() and not _META_LINE.match(ln)]
+
+
+def _violation(code: str, detail: str) -> dict:
+    return {"code": code, "detail": detail[:160]}
+
+
+def audit(
+    answer: str,
+    cited: Iterable[Any],
+    *,
+    allowed_version_ids: Iterable[str] | None,
+    unresolved: Iterable[str] = (),
+    question: str = "",
+    table_record: dict | None = None,
+    allowance: Iterable[str] = (),
+    abstained: bool = False,
+) -> dict:
+    """Audit one answer. ``cited``: resolved passages (``citation_label``, ``chunk_id``, ``evidence_version_id``, ``text``).
+    ``allowed_version_ids``: the evidence versions the question was authorized to read (None: no restriction was set).
+    ``unresolved``: cited chunk ids that no longer resolve. ``allowance``: extra text whose figures may appear (a compute record).
+    Returns ``{"violations": [...], "unauthorized": bool, "rejected": [chunk ids], "checked": {...}}``."""
+    cited = list(cited)
+    violations: list[dict] = []
+    rejected: list[str] = []
+    allowed = None if allowed_version_ids is None else set(allowed_version_ids)
+    # (a) every cited passage is inside the authorized set at answer time
+    for chunk in cited:
+        if allowed is not None and chunk.evidence_version_id not in allowed:
+            rejected.append(chunk.chunk_id)
+    rejected += [c for c in unresolved if c not in rejected]
+    if rejected:
+        violations.append(_violation(UNAUTHORIZED, f"{len(rejected)} cited passage(s) outside the authorized set or no longer available"))
+    checked = {"authorized": not rejected, "cited": True, "numeric_support": None, "attribution": None}
+    if abstained:
+        return {"violations": violations, "unauthorized": bool(rejected), "rejected": rejected, "checked": checked}
+    lines = _body(answer)
+    claims = " ".join(lines)
+    has_claim = bool(figures(CITATION_TAG_RE.sub(" ", claims))) or len(re.findall(r"[A-Za-z]{3,}", CITATION_TAG_RE.sub(" ", claims))) >= 5
+    # (d) a factual answer cites something
+    if has_claim and not cited:
+        violations.append(_violation(UNCITED, "the answer states facts and cites no passage"))
+        checked["cited"] = False
+    passages = {c.citation_label: c for c in cited}
+    unknown = sorted({t for t in CITATION_TAG_RE.findall(claims) if t not in passages})
+    if unknown:  # a tag that is no cited passage's label (invented, or copied from a document's own text)
+        violations.append(_violation(UNKNOWN, f"{len(unknown)} citation tag(s) match no cited passage"))
+    texts = {c.chunk_id: c.text for c in cited}
+    asked = figures(question)
+    # (b) every figure the answer states traces to an operand, a calculated result or a cited passage
+    pool: set[Decimal] = set(asked)
+    for extra in allowance:
+        pool |= figures(str(extra))
+    if table_record and table_record.get("status") == "answered":
+        pool |= _record_figures(table_record)
+        for o in _all_operands(table_record):
+            printed = (o.get("original") or "").strip()
+            chunk_texts = [texts[c] for c in o.get("chunk_ids", ()) if c in texts]
+            if printed and chunk_texts and not any(_cell_in(printed, t) for t in chunk_texts):
+                violations.append(_violation(OPERAND, f"the value {printed[:40]!r} is not in the passage cited for it"))
+    for chunk in cited:
+        pool |= figures(chunk.text)
+    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", re.sub(r"(?i)\bpages?\s+\d+", " ", ln)))}
+    stray = sorted(d for d in stated if d not in pool)
+    checked["numeric_support"] = not stray
+    if stray and not (table_record and table_record.get("status") == "answered" and not cited):
+        violations.append(_violation(NUMERIC, "figure(s) not found in any operand, result or cited passage: " + ", ".join(format(d, "f") for d in stray[:5])))
+    table_answer = bool(table_record and table_record.get("status") == "answered")
+    # (c) a cited passage holds the figures and named entities of the sentence that cites it
+    bad_attribution = False
+    for ln in lines:
+        tags = [t for t in CITATION_TAG_RE.findall(ln) if t in passages]
+        if not tags:
+            continue
+        claim = CITATION_TAG_RE.sub(" ", ln)
+        held = " ".join(passages[t].text for t in tags)
+        held_norm = _norm(held + " " + " ".join(passages[t].source_display_name for t in tags if hasattr(passages[t], "source_display_name")))
+        held_figs = figures(held)
+        derived = set(asked) | (_record_figures(table_record) if table_record else set())
+        missing = sorted(d for d in figures(claim) if d not in held_figs and d not in derived)
+        entities = set() if table_answer else _entities(claim)
+        gone = sorted(e for e in entities
+                      if _norm(e) and _norm(e) not in _COMMON and _norm(e).split()[0] not in _COMMON and _norm(e) not in held_norm)
+        if missing or gone:
+            bad_attribution = True
+            what = [*(format(d, "f") for d in missing[:3]), *gone[:3]]
+            violations.append(_violation(IRRELEVANT, f"cited passage does not contain: {', '.join(what)}"))
+    checked["attribution"] = not bad_attribution
+    return {"violations": violations, "unauthorized": bool(rejected), "rejected": rejected, "checked": checked}
+
+
+def _entities(claim: str) -> set[str]:
+    """Named things the sentence asserts: quoted strings and runs of capitalised words. A single capitalised word that only
+    starts a sentence is not a name (a sentence-initial run of two or more words is: "Acme Corp")."""
+    found = {m.group(1) for m in _QUOTED.finditer(claim)}
+    for m in _CAP_RUN.finditer(claim):
+        before = claim[:m.start()].rstrip()
+        initial = not before or before[-1] in ".!?:-*•" or before.endswith("\n")
+        if " " in m.group(0) or not initial:
+            found.add(m.group(0))
+    return found
+
+
+def _cell_in(printed: str, text: str) -> bool:
+    plain = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", text)
+    want = re.sub(r"(?<=\d),(?=\d{3}(?!\d))", "", printed)
+    if want in plain:
+        return True
+    value = figures(printed)
+    return bool(value) and value <= figures(plain) or _norm(printed) in _norm(text)
+
+
+def _all_operands(record: dict) -> list[dict]:
+    parts = record.get("parts") or []
+    out = list(record.get("operands") or [])
+    for p in parts:
+        out += p.get("operands") or []
+    return out
+
+
+def _record_figures(record: dict) -> set[Decimal]:
+    """Every figure a calculation record itself accounts for: operands (printed, number, revised), results, group values."""
+    pool: set[Decimal] = set()
+    nodes = [record, *(record.get("parts") or []), *(record.get("alternatives") or [])]
+    for node in nodes:
+        for key in ("result", "rounded", "value", "shown"):
+            if node.get(key) is not None:
+                pool |= figures(str(node[key]))
+        for g in node.get("groups") or []:
+            for key in ("value", "rounded"):
+                if g.get(key) is not None:
+                    pool |= figures(str(g[key]))
+        pool.add(Decimal(len(node.get("row_ids") or [])).normalize())
+        for f in node.get("filters") or []:
+            pool |= figures(" ".join(str(f.get(k)) for k in ("value", "values") if f.get(k)))
+        for n in node.get("notes") or []:
+            pool |= figures(str(n))
+        for o in node.get("operands") or []:
+            for key in ("original", "number"):
+                if o.get(key):
+                    pool |= figures(str(o[key]))
+            adj = o.get("adjustment") or {}
+            for key in ("original_number", "revised_number"):
+                if adj.get(key):
+                    pool |= figures(str(adj[key]))
+    pool |= figures(str(record.get("formula") or ""))
+    return pool

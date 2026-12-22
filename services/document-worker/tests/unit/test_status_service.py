@@ -416,14 +416,15 @@ def test_ask_metadata_maps_and_drops():
                              "3 of 5 files fully indexed; the other 2 are keyword-only so far.",
                              "answer contains no citations"])
     meta = st.ask_metadata(result)
-    assert meta == {"abstention_reason": "NO_EVIDENCE", "scope_file_count": 4,
+    assert meta == {"abstention_reason": "NO_EVIDENCE", "scope_file_count": 4, "answer_outcome": "complete",
                     "index_coverage": {"indexed": 3, "total": 5, "keyword_only": 2, "used_provisional": True},
                     "warning_codes": ["no_citations", "unknown_citation", "keyword_only_evidence"]}
     assert SECRET not in json.dumps(meta)
 
 
 def test_ask_metadata_absent_when_engine_did_not_set_it():
+    only = {"answer_outcome": "complete"}  # INT-05: the outcome is always reported
     assert st.ask_metadata(SimpleNamespace(abstention_reason=None, validation_warnings=[], index_coverage=None,
-                                           scope_file_count=None)) == {}
-    assert st.ask_metadata(SimpleNamespace()) == {}
-    assert st.ask_metadata(SimpleNamespace(abstention_reason="made_up")) == {}
+                                           scope_file_count=None)) == only
+    assert st.ask_metadata(SimpleNamespace()) == only
+    assert st.ask_metadata(SimpleNamespace(abstention_reason="made_up")) == only

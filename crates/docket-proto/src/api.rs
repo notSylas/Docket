@@ -129,6 +129,18 @@ pub struct AskResult {
     /// Answer-level completeness of an explicit multi-document comparison.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub completeness: Option<Box<Completeness>>,
+    /// How the question ended, in the worker's closed vocabulary (`complete`, `partial`,
+    /// `clarification_required`, `insufficient_evidence`, `unsupported_operation`,
+    /// `authorization_failure`, `cancelled`, `infrastructure_failure`). Passed through unchanged;
+    /// absent from an older worker. Only `complete` means every applicable check passed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answer_outcome: Option<String>,
+    /// Kinds (closed codes, no text) of requirements of the question that the answer does not establish.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unmet_requirements: Vec<String>,
+    /// Codes of the citation checks the answer failed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub citation_violations: Vec<String>,
 }
 
 /// Whether the answer states what each required document says about the question.
@@ -435,6 +447,20 @@ mod tests {
         let a: AskResult = serde_json::from_str(ask).unwrap();
         assert_eq!(serde_json::to_string(&a).unwrap(), ask);
         assert!(a.abstention_reason.is_none() && a.warning_codes.is_empty());
+    }
+
+    #[test]
+    fn answer_outcome_passes_through_unchanged() {
+        let a: AskResult = serde_json::from_value(json!({
+            "answer":"x","abstained":false,"answer_outcome":"partial",
+            "unmet_requirements":["period"],"citation_violations":["numeric_unsupported"]
+        }))
+        .unwrap();
+        assert_eq!(a.answer_outcome.as_deref(), Some("partial"));
+        assert_eq!(a.unmet_requirements, vec!["period".to_string()]);
+        let back = serde_json::to_value(&a).unwrap();
+        assert_eq!(back["answer_outcome"], "partial");
+        assert_eq!(back["citation_violations"][0], "numeric_unsupported");
     }
 
     #[test]

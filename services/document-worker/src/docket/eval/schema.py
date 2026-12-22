@@ -290,6 +290,9 @@ class RunRecord(BaseModel):
     # they existed. `answer_status` is a docket.services.query.trust.AnswerStatus
     # value, `abstention_reason` an AbstentionReason value.
     answer_status: str | None = None
+    # INT-05: the closed `docket.services.outcome.AnswerOutcome` value (None on older runs) and the citation audit record.
+    answer_outcome: str | None = None
+    answer_checks: dict[str, Any] | None = None
     abstention_reason: str | None = None
     claim_records: list[dict[str, Any]] | None = None
     # Exclusive wall seconds: scope_resolve, rewrite, search, resolve_evidence,

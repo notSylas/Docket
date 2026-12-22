@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from docket.eval.schema import REGEX_PREFIX, Question, RunRecord
+from docket.services.outcome import is_answered
 from docket.services.query.citations import CITATION_TAG_RE as _CITATION_TAG_RE
 from docket.services.query.prompts import ABSTENTION_PHRASE
 
@@ -109,6 +110,8 @@ def is_abstention(answer: str) -> bool:
 def record_abstained(record: RunRecord) -> bool:
     """Structured status first (`answer_status == "ABSTAINED"`), the exact
     fixed phrase as fallback so records without the field score as before."""
+    if record.answer_outcome is not None and not is_answered(record.answer_outcome):
+        return True  # INT-05: a refusal, a question back, or a failure was not an answer, whatever its text says
     return record.answer_status == "ABSTAINED" or is_abstention(record.answer)
 
 

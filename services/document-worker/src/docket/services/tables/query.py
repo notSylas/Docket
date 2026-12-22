@@ -28,7 +28,7 @@ from docket.infra.inference.gateway import InferenceError
 from docket.infra.retrieval.resolver import ResolvedEvidence
 from docket.services.tables.plan_schema import plan_json_schema
 from docket.prompts.query import TABLE_COMBINE_NOTE, TABLE_PERIOD_COMBINE_NOTE, TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
-from docket.services.tables import contract
+from docket.services.tables import contract, requirements
 from docket.services.tables.adjust import select_as_of
 from docket.services.tables.answer import render, render_alternatives, render_combined, render_limitation
 from docket.services.tables import combine as combine_module
@@ -727,8 +727,10 @@ class TableQuery(_AlternativesMixin):
         record.update(status="answered", answer_status="partial" if combined.unmet or any(r.answer_status == "partial" for r in results) else "complete", **combined.to_record())
         record["contract"] = contract.record_for(contract.COMPUTED, "executed by the table engine", numeric=True)
         unique = list({e.chunk_id: e for e in evidence}.values())
-        return TableOutcome("answered", record, render_combined(combined, units=self._period_binding), unique,
-                            document=", ".join(dict.fromkeys(r.table["document"] for r in results)))
+        outcome = TableOutcome("answered", record, render_combined(combined, units=self._period_binding), unique,
+                               document=", ".join(dict.fromkeys(r.table["document"] for r in results)))
+        requirements.qualify(outcome, question, results, [None] * len(results))
+        return outcome
 
     def run(
         self, question: str, allowed_version_ids: Iterable[str], retrieved_chunk_ids: list[str],
@@ -909,7 +911,9 @@ class TableQuery(_AlternativesMixin):
             return TableOutcome("fallback", record)
         record.update(status="answered", answer_status=result.answer_status, **result.to_record())
         record["contract"] = contract.record_for(contract.COMPUTED, "executed by the table engine", numeric=True)
-        return TableOutcome("answered", record, render(result, percents=_percent_cells(table) if self._period_binding else None, units=self._period_binding), result.evidence, document=document)
+        outcome = TableOutcome("answered", record, render(result, percents=_percent_cells(table) if self._period_binding else None, units=self._period_binding), result.evidence, document=document)
+        requirements.qualify(outcome, question, [result], [table])
+        return outcome
 
 
 _AGGREGATE_VALUE = re.compile(r"\b(?:total|totals|subtotal|all|overall|average|mean|median|other|unknown|unclassified)\b")

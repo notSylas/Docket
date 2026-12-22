@@ -252,6 +252,9 @@ class QueryResult(BaseModel):
     # AbstentionReason value when the abstention has a specific code (an empty
     # or out-of-scope boundary); None otherwise.
     abstention_reason: str | None = None
+    # INT-05 deterministic citation audit (None when it did not run): {"violations": [{"code", "detail"}], "unauthorized",
+    # "rejected": [chunk ids], "checked": {...}}. See `query.citation_audit`.
+    answer_checks: dict[str, Any] | None = None
     # Per-citation evidence-read authorization metadata derived from the
     # authoritative resolver against this question's own scope. Empty when
     # abstained, uncited, or nothing could be proven.
@@ -800,6 +803,7 @@ class QueryService:
             update["evidence_grants"] = self._citation_grants(
                 result.citations, boundary, scope_sink["ids"]
             )
+        update.update(self._audit_answer(result, update, boundary, scope_sink, original_question))
         if boundary is not None:
             update["scope_label"] = boundary.label
             update["scope_file_count"] = boundary.file_count
@@ -817,6 +821,55 @@ class QueryService:
         if getattr(getattr(self, "_settings", None), "claim_verification_shadow", False):
             final = self._with_shadow_verification(final)
         return final
+
+    def _audit_answer(
+        self, result: QueryResult, update: dict[str, Any], boundary: ResolvedScope | None,
+        scope_sink: dict[str, Any], question: str,
+    ) -> dict[str, Any]:
+        """INT-05: deterministic citation checks (`citation_audit`). A cited passage outside the authorized set, or one that
+        no longer resolves, is rejected and the answer is withdrawn; any other violation leaves the answer and records it
+        in ``answer_checks`` (the answer's outcome is then ``partial``). Never raises."""
+        from docket.infra.retrieval.authorization import permits
+        from docket.services.query import citation_audit
+
+        try:
+            if result.abstained and not result.citations:
+                return {}
+            ids = scope_sink.get("ids")
+            allowed = set(ids) if ids is not None else None
+            by_id: dict[str, ResolvedEvidence] = {}
+            for c in result.citations:
+                try:
+                    found = self._resolver.resolve_many([c.chunk_id])
+                except Exception:  # noqa: BLE001 -- a chunk that does not resolve is not citable
+                    found = []
+                if len(found) == 1:
+                    by_id[c.chunk_id] = found[0]
+            cited = [by_id[c.chunk_id] for c in result.citations if c.chunk_id in by_id]
+            unresolved = [c.chunk_id for c in result.citations if c.chunk_id not in by_id]
+            outside = {e.chunk_id for e in cited if not permits(e.evidence_version_id)
+                       or (boundary is not None and not boundary.contains(e.evidence_version_id))}
+            record = citation_audit.audit(
+                result.answer, cited, allowed_version_ids=allowed, unresolved=[*unresolved, *outside], question=question,
+                table_record=result.table_query if result.table_query and result.table_query.get("status") == "answered" else None,
+                allowance=[str(result.compute)] if result.compute else (), abstained=result.abstained,
+            )
+        except Exception:  # noqa: BLE001 -- the audit must never fail a question, but an unchecked answer is not "complete"
+            logger.warning("citation audit unavailable", exc_info=True)
+            return {"answer_checks": {"violations": [{"code": "audit_unavailable", "detail": "the citation checks could not run"}],
+                                      "unauthorized": False, "rejected": [], "checked": {}}}
+        if not record["violations"]:
+            return {"answer_checks": record}
+        if record["unauthorized"] and len(record["rejected"]) < len(result.citations):
+            # some citations are authorized: the rejected ones get no grant (see `_citation_grants`) and the answer is
+            # downgraded to partial; the answer is withdrawn only when nothing authorized supports it
+            record["unauthorized"] = False
+        if record["unauthorized"]:
+            return {
+                "answer_checks": record, "answer": ABSTENTION_PHRASE, "citations": [], "abstained": True,
+                "abstention_reason": AbstentionReason.PERMISSION_CHANGED.value, "evidence_grants": [],
+            }
+        return {"answer_checks": record}
 
     def _with_shadow_verification(self, final: QueryResult) -> QueryResult:
         """Attach the shadow claim-verification record. Any failure leaves the

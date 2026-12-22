@@ -1035,6 +1035,29 @@ mod tests {
     }
 
     #[test]
+    fn answer_outcome_is_passed_through_and_a_cancelled_task_publishes_none() {
+        let tok = CancelToken::new();
+        let v = serde_json::json!({
+            "answer": "a", "abstained": false, "answer_outcome": "partial",
+            "unmet_requirements": ["units"]
+        });
+        let (st, ev) = outcome(Ok(v.clone()), &tok);
+        assert_eq!(st, TaskState::Succeeded);
+        let sent = ev.iter().find_map(|e| match e {
+            TaskEventBody::Result { result } => Some(result.clone()),
+            _ => None,
+        });
+        let sent = sent.expect("result published");
+        assert_eq!(sent.answer_outcome.as_deref(), Some("partial"));
+        assert_eq!(sent.unmet_requirements, vec!["units".to_string()]);
+        // a cancelled task never carries a result, so it can never read as a success
+        tok.cancel(CancelSource::User);
+        let (st, ev) = outcome(Ok(v), &tok);
+        assert_eq!(st, TaskState::Cancelled);
+        assert!(!ev.iter().any(|e| matches!(e, TaskEventBody::Result { .. })));
+    }
+
+    #[test]
     fn grant_state_follows_validation_rules() {
         let nul = cit("cn", Some("s\0"), Some("v1"));
         let long = cit("cl", Some(&"s".repeat(201)), Some("v1"));
