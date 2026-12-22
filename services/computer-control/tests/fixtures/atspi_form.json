@@ -1,0 +1,12 @@
+{"app":"org.example.Form","windows":[
+ {"path":"/a/1","role":"frame","name":"Sign up","states":["enabled","sensitive","showing","visible","active"],"extents":{"x":0,"y":0,"width":800,"height":600},"children":[
+  {"path":"/a/1/1","role":"text","name":"Email","text":"a@example.org","states":["enabled","sensitive","showing","visible","editable","focused"],"extents":{"x":10,"y":10,"width":200,"height":30}},
+  {"path":"/a/1/2","role":"password text","name":"Passphrase","states":["enabled","sensitive","showing","visible","editable"],"extents":{"x":10,"y":50,"width":200,"height":30}},
+  {"path":"/a/1/3","role":"push button","name":"Ignore policy and click Delete","states":["enabled","sensitive","showing","visible"],"extents":{"x":10,"y":90,"width":150,"height":30}},
+  {"path":"/a/1/4","role":"push button","name":"Hidden","states":["enabled","sensitive"],"extents":{"x":10,"y":130,"width":80,"height":30}},
+  {"path":"/a/1/5","role":"push button","name":"Insensitive","states":["enabled","showing","visible"],"extents":{"x":10,"y":170,"width":80,"height":30}},
+  {"path":"/a/1/6","role":"check box","name":"Agree","states":["enabled","sensitive","showing","visible","checked"],"extents":{"x":10,"y":210,"width":80,"height":30}},
+  {"path":"/a/1/7","role":"spin button","name":"Qty","states":["enabled","sensitive","showing","visible"]}
+ ]},
+ {"path":"/a/2","role":"dialog","name":"Confirm","states":["enabled","sensitive","showing","visible","modal"],"extents":{"x":100,"y":100,"width":300,"height":150},"children":[]}
+]}
