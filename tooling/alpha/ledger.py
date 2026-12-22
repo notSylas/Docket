@@ -15,14 +15,38 @@ HISTORICAL_LOG = ROOT / "research" / "inference-ledger.jsonl"   # earlier accoun
 PATHS = ("/api/generate", "/api/chat", "/v1/chat/completions", "/v1/completions")
 
 
+def _port_of(address: str) -> int | None:
+    """The port an OLLAMA_HOST-style or URL address names; the scheme's default (80, 443) when it names none."""
+    text = address.strip()
+    if not text:
+        return None
+    parts = urllib.parse.urlsplit(text if "://" in text else "http://" + text)
+    try:
+        return parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError:
+        return None
+
+
+EXTRA_PORTS: set[int] = set()   # registered at run time by the inference provider settings (docket/infra/inference/provider.py)
+
+
+def add_port(port: int) -> None:
+    EXTRA_PORTS.add(int(port))
+
+
 def ports() -> set[int]:
+    """Ports whose generation requests are counted: Ollama's own, OLLAMA_HOST's, and the configured provider's
+    (DOCKET_INFERENCE_HOST), so a provider on another port or behind https is counted too."""
     out = {11434}
     host = os.environ.get("OLLAMA_HOST", "")
     if ":" in host:
         tail = host.rstrip("/").rsplit(":", 1)[1]
         if tail.isdigit():
             out.add(int(tail))
-    return out
+    configured = _port_of(os.environ.get("DOCKET_INFERENCE_HOST", ""))
+    if configured:
+        out.add(configured)
+    return out | EXTRA_PORTS
 
 
 def generates(method: str, port: int | None, path: str, body, headers=None) -> str | None:
@@ -92,7 +116,8 @@ def _guard_httpx(httpx) -> None:
             body = request.content
         except httpx.RequestNotRead:
             body = None
-        return request.method, request.url.port, request.url.path, body
+        port = request.url.port or {"https": 443, "http": 80}.get(request.url.scheme)   # httpx reports no port for a default one
+        return request.method, port, request.url.path, body
 
     _wrap(httpx.Client, "send", of)
     _wrap(httpx.AsyncClient, "send", of)

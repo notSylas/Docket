@@ -104,7 +104,7 @@ RELATED_ENV = (
     ("DOCKET_GMAIL_CLIENT", "Gmail OAuth client file (read only mail)."),
     ("DOCKET_GMAIL_ACCOUNT", "Account the Gmail connection must match."),
     ("DOCKET_TASKS", "`off` removes the task routes."),
-    ("OLLAMA_HOST", "Where the document worker finds its model server."),
+    ("OLLAMA_HOST", "Where the document worker finds its model server when inference_host is not set."),
     ("ALPHA_GEN_LOG", "Generation ledger: one line is appended before every model call."),
     ("ALPHA_GEN_CAP", "Refuses model calls once the ledger holds this many lines."),
     ("ALPHA_GEN_BY", "Label written on each ledger line."),
@@ -273,14 +273,45 @@ def build_report(settings: Settings | None = None, environ: Mapping[str, str] | 
     diagnostics += _kernel_diagnostics(env)
 
     # provider and models
-    ollama_host = env.get("OLLAMA_HOST", "") or "127.0.0.1:11434"
+    from docket.infra.inference import provider as _provider
+    from docket.infra.inference.gateway import InferenceConfigError
+
     kernel_on = env.get("DOCKET_KERNEL", "").strip() == "on"
     kernel_addr = env.get("DOCKET_KERNEL_MODEL_ADDR", "") or "127.0.0.1:11434"
-    worker_local = _is_loopback(_host_of(ollama_host))
-    if not worker_local:
+    ollama_host = values["inference_host"] or env.get("OLLAMA_HOST", "") or "127.0.0.1:11434"
+    refused: str | None = None
+    try:
+        pconf = _provider.resolve(settings, env, enforce=False)
+        worker_local, shown, p_desc = pconf.loopback, pconf.host, pconf.describe()
+    except InferenceConfigError as exc:
+        pconf, refused, shown, p_desc = None, str(exc), ollama_host, None
+        worker_local = _is_loopback(_host_of(ollama_host))
+    if refused:
+        diagnostics.append({"level": "warning", "code": "inference_provider_invalid", "setting": "inference_provider",
+                            "message": refused, "source": "docket/infra/inference/provider.py resolve()"})
+    elif not worker_local and not values["allow_remote_inference"]:
         diagnostics.append({"level": "warning", "code": "model_server_not_loopback", "setting": "OLLAMA_HOST",
-                            "message": f"The document worker sends prompts and evidence to {_host_of(ollama_host)}, which is not this machine.",
-                            "source": "docket/infra/inference/gateway.py (Ollama client reads OLLAMA_HOST)"})
+                            "message": f"The model server {_host_of(shown)} is not this machine. Docket REFUSES to send anything there "
+                                       "(every generation and embedding fails) unless DOCKET_ALLOW_REMOTE_INFERENCE=true.",
+                            "source": "docket/infra/inference/provider.py resolve()"})
+    elif not worker_local:
+        diagnostics.append({"level": "warning", "code": "remote_inference_enabled", "setting": "allow_remote_inference",
+                            "message": f"REMOTE INFERENCE IS ENABLED: documents, retrieved passages and questions leave this machine "
+                                       f"and are sent to {_host_of(shown)}"
+                                       + (" with a bearer token in clear text (http)." if p_desc and p_desc["auth"]["cleartext_to_remote"] else "."),
+                            "source": "docket/infra/inference/provider.py resolve()"})
+    if pconf is not None and pconf.auth_file_loose():
+        diagnostics.append({"level": "warning", "code": "inference_token_file_permissions", "setting": "inference_auth_file",
+                            "message": "The inference token file is readable by group or others.", "source": "docket/infra/inference/provider.py"})
+    if pconf is not None and pconf.kind == "openai_compatible" and not pconf.has_auth and not worker_local:
+        diagnostics.append({"level": "info", "code": "remote_provider_without_auth", "setting": "inference_auth_env",
+                            "message": "A remote provider is configured without a token.", "source": "docket/infra/inference/provider.py"})
+    from docket.core import portability
+
+    for finding in portability.couplings():
+        diagnostics.append({"level": finding["level"], "code": finding["code"], "setting": "environment",
+                            "message": f"{finding['message']} {finding['evidence']}. Fix: {finding['fix']}",
+                            "source": "docket/core/portability.py"})
     models = {
         "answer": values["gen_model"], "embedding": values["embed_model"],
         "query_rewrite": values["rewrite_model"] or values["gen_model"] if values["rewrite_enabled"] else None,
@@ -296,7 +327,9 @@ def build_report(settings: Settings | None = None, environ: Mapping[str, str] | 
                             "message": f"The kernel planner uses {models['kernel_planner']} and the document worker uses {values['gen_model']}.",
                             "source": "crates/docketd/src/kernel/mod.rs:136"})
     provider = {
-        "document_worker": {"kind": "ollama", "address": redact("OLLAMA_HOST", ollama_host), "loopback": worker_local},
+        "document_worker": {"kind": values["inference_provider"], "address": redact("OLLAMA_HOST", shown), "loopback": worker_local,
+                            "remote_allowed": bool(values["allow_remote_inference"]), "refused": refused,
+                            "auth": p_desc["auth"] if p_desc else None},
         "kernel": {"kind": "ollama-compatible", "address": kernel_addr, "loopback": True} if kernel_on else None,
         "leaves_machine": not worker_local,
     }
@@ -308,7 +341,7 @@ def build_report(settings: Settings | None = None, environ: Mapping[str, str] | 
     for pname, overrides in profiles().items():
         expected = {n: _coerce(defaults[n]) for n in defaults if n not in PROFILE_IGNORED}
         expected.update({k: v for k, v in overrides.items() if k in expected})
-        diff = {n: {"effective": current[n], "profile": expected[n]} for n in expected if current[n] != expected[n]}
+        diff = {n: {"effective": redact(n, current[n]), "profile": redact(n, expected[n])} for n in expected if current[n] != expected[n]}
         if not diff:
             matches.append(pname)
         if closest is None or len(diff) < len(closest["differences"]):
@@ -444,6 +477,14 @@ def render(report: Mapping[str, Any], show_all: bool = False) -> str:
     p = report["provider"]
     w(f"  provider             document worker: {p['document_worker']['kind']} at {p['document_worker']['address']}" +
       ("" if p["document_worker"]["loopback"] else "  (NOT THIS MACHINE)"))
+    dw = p["document_worker"]
+    if dw.get("auth") and dw["auth"]["configured"]:
+        w(f"                       bearer token from {dw['auth']['source']} (value never shown)")
+    if dw.get("refused"):
+        w(f"                       REFUSED: {dw['refused']}")
+    elif not dw["loopback"]:
+        w("                       !! REMOTE INFERENCE " + ("ENABLED: documents and queries leave this machine"
+                                                        if dw.get("remote_allowed") else "REFUSED until DOCKET_ALLOW_REMOTE_INFERENCE=true"))
     if p["kernel"]:
         w(f"                       kernel planner: {p['kernel']['address']}")
     w("")

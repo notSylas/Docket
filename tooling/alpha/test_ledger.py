@@ -57,3 +57,18 @@ def test_every_client_is_counted_once_and_the_cap_refuses_before_sending(tmp_pat
         client.generate(model="m", prompt="one too many")
     assert len(Stand.seen) == sent
     server.shutdown()
+
+
+def test_a_configured_provider_is_counted_on_its_own_port_and_on_default_ports(monkeypatch):
+    monkeypatch.delenv("OLLAMA_HOST", raising=False)
+    monkeypatch.setattr(ledger, "EXTRA_PORTS", set())
+    assert ledger.ports() == {11434}
+    monkeypatch.setenv("DOCKET_INFERENCE_HOST", "https://models.example.test")
+    assert 443 in ledger.ports()
+    monkeypatch.setenv("DOCKET_INFERENCE_HOST", "models.example.test:8080")
+    assert 8080 in ledger.ports()
+    monkeypatch.delenv("DOCKET_INFERENCE_HOST")
+    ledger.add_port(9123)
+    assert ledger.ports() == {11434, 9123}
+    assert ledger.generates("POST", 9123, "/v1/chat/completions", b'{"model":"m","messages":[{"role":"user","content":"x"}]}') == "m"
+    assert ledger.generates("POST", 9123, "/v1/embeddings", b'{"model":"m","input":["x"]}') is None

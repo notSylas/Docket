@@ -291,10 +291,29 @@ def _chain(*iterables: Iterable) -> Iterator:
 class OllamaGateway:
     """`InferenceGateway` backed by a local Ollama server."""
 
-    def __init__(self, gen_model: str | None = None, embed_model: str | None = None):
-        self.gen_model = gen_model or settings.gen_model
-        self.embed_model = embed_model or settings.embed_model
+    def __init__(self, gen_model: str | None = None, embed_model: str | None = None, *, config=None):
+        self._settings = config if config is not None else settings
+        self.gen_model = gen_model or self._settings.gen_model
+        self.embed_model = embed_model or self._settings.embed_model
         self._think_unsupported: set[str] = set()
+        self._clients: dict[tuple[str, str], object] = {}
+
+    def _backend(self):
+        """What makes the Ollama calls. With the default provider settings that is the `ollama` package itself (which reads
+        OLLAMA_HOST); with a configured host or token it is a client for that host carrying the Authorization header. A host
+        that is not this machine raises `InferenceConfigError` unless remote inference is allowed; nothing is sent then."""
+        from docket.infra.inference import provider
+
+        config = provider.resolve(self._settings)
+        if config.kind != "ollama":
+            raise InferenceConfigError(f"OllamaGateway cannot serve inference_provider={config.kind!r}; use make_gateway().")
+        if config.is_default:
+            return _ollama
+        headers = config.headers()
+        key = (config.host, headers.get("Authorization", ""))
+        if key not in self._clients:
+            self._clients[key] = _ollama.Client(host=config.host, headers=headers or None)
+        return self._clients[key]
 
     def _generate_response(self, *, system: str, prompt: str, **opts):
         """Raw `ollama.generate` response (dict-like) with default options
@@ -306,17 +325,18 @@ class OllamaGateway:
         # absent means this gateway's own generation model.
         model = require_model_id(opts.pop("model", None) or self.gen_model)
         options = dict(opts.get("options") or {})
-        # settings.num_ctx/num_predict are defaults, not overrides: a caller
+        # self._settings.num_ctx/num_predict are defaults, not overrides: a caller
         # that already put num_ctx/num_predict in its own `options` dict
         # (e.g. eval/judge.py's JUDGE_OPTS) wins.
-        options.setdefault("num_ctx", settings.num_ctx)
-        options.setdefault("num_predict", settings.num_predict)
+        options.setdefault("num_ctx", self._settings.num_ctx)
+        options.setdefault("num_predict", self._settings.num_predict)
         opts["options"] = options
         if opts.get("think") is not None and model in self._think_unsupported:
             opts.pop("think")
+        backend = self._backend()
         try:
             try:
-                return _ollama.generate(
+                return backend.generate(
                     model=model, system=system, prompt=prompt, **opts
                 )
             except _ollama.ResponseError as exc:
@@ -328,7 +348,7 @@ class OllamaGateway:
                 )
                 self._think_unsupported.add(model)
                 opts.pop("think")
-                return _ollama.generate(
+                return backend.generate(
                     model=model, system=system, prompt=prompt, **opts
                 )
         except Exception as exc:
@@ -344,15 +364,16 @@ class OllamaGateway:
         opts = dict(opts)
         model = require_model_id(opts.pop("model", None) or self.gen_model)
         options = dict(opts.get("options") or {})
-        options.setdefault("num_ctx", settings.num_ctx)
-        options.setdefault("num_predict", settings.num_predict)
+        options.setdefault("num_ctx", self._settings.num_ctx)
+        options.setdefault("num_predict", self._settings.num_predict)
         opts["options"] = options
         if opts.get("think") is not None and model in self._think_unsupported:
             opts.pop("think")
         think_filter = ThinkStreamFilter()
+        backend = self._backend()
 
         def open_stream(call_opts: dict):
-            it = iter(_ollama.generate(model=model, system=system, prompt=prompt, stream=True, **call_opts))
+            it = iter(backend.generate(model=model, system=system, prompt=prompt, stream=True, **call_opts))
             # The request is sent lazily; pull the first chunk here so a
             # rejected option surfaces before anything is yielded.
             first = next(it, None)
@@ -380,8 +401,10 @@ class OllamaGateway:
             raise _translate_error(exc, model) from exc
 
     def embed(self, text: str) -> list[float]:
+        require_model_id(self.embed_model, "embedding model")
+        backend = self._backend()
         try:
-            response = _ollama.embed(model=self.embed_model, input=text)
+            response = backend.embed(model=self.embed_model, input=text)
         except Exception as exc:
             raise _translate_error(exc, self.embed_model) from exc
         return response["embeddings"][0]
@@ -390,8 +413,9 @@ class OllamaGateway:
         if not texts:
             return []
         require_model_id(self.embed_model, "embedding model")
+        backend = self._backend()
         try:
-            response = _ollama.embed(model=self.embed_model, input=list(texts))
+            response = backend.embed(model=self.embed_model, input=list(texts))
         except Exception as exc:
             raise _translate_error(exc, self.embed_model) from exc
         return [list(vector) for vector in response["embeddings"]]
@@ -402,14 +426,15 @@ class OllamaGateway:
         options = dict(opts.get("options") or {})
         # Same defaulting rationale as `generate` -- a caller-supplied
         # options dict still wins.
-        options.setdefault("num_ctx", settings.num_ctx)
-        options.setdefault("num_predict", settings.num_predict)
+        options.setdefault("num_ctx", self._settings.num_ctx)
+        options.setdefault("num_predict", self._settings.num_predict)
         opts["options"] = options
+        backend = self._backend()
         try:
             # ollama's `generate` accepts `images` as a list of raw bytes (or
             # base64 strings) -- verified against the installed `ollama`
             # package's actual signature, no base64 encoding needed here.
-            response = _ollama.generate(
+            response = backend.generate(
                 model=model, prompt=prompt, images=[image_bytes], **opts
             )
         except Exception as exc:
@@ -487,3 +512,17 @@ class FakeInferenceGateway:
         if self.canned_description is not None:
             return self.canned_description
         return f"[fake description of a {len(image_bytes)}-byte image]"
+
+
+def make_gateway(config=None, **kwargs) -> InferenceGateway:
+    """The gateway for the configured provider kind (`inference_provider`). Refuses a remote host that is not allowed before
+    building anything."""
+    from docket.infra.inference import provider
+
+    active = config if config is not None else settings
+    kind = provider.resolve(active).kind
+    if kind == "openai_compatible":
+        from docket.infra.inference.openai_compat import OpenAICompatibleGateway
+
+        return OpenAICompatibleGateway(config=active, **kwargs)
+    return OllamaGateway(config=active, **kwargs)

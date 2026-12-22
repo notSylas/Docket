@@ -27,6 +27,8 @@
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
 SETTINGS="$repo/config/kernel-settings.json"
+# Worker interpreter: DOCKET_WORKER_PYTHON, else the project's own environment (tooling/launch/make-venv.sh), else the linked one.
+if [ -z "${DOCKET_WORKER_PYTHON:-}" ] && [ -x "$repo/.venv-docket/bin/python" ]; then DOCKET_WORKER_PYTHON="$repo/.venv-docket/bin/python"; fi
 PY="${DOCKET_WORKER_PYTHON:-$repo/services/document-worker/.venv-worker/bin/python}"
 REAL_LIB="${XDG_DATA_HOME:-$HOME/.local/share}/docket"
 die() { echo "kernel: $*" >&2; exit 1; }

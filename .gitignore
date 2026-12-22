@@ -16,6 +16,7 @@ archive/desktop-tauri/sidecar/.build-venv/
 archive/desktop-tauri/node_modules/
 archive/desktop-tauri/dist/
 archive/desktop-tauri/src-tauri/target/
+/.venv-docket/
 archive/desktop-tauri/src-tauri/binaries/
 services/document-worker/src/docket.egg-info/
 .pytest_cache/

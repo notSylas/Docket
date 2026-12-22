@@ -254,7 +254,9 @@ class AppContext:
 
     @cached_property
     def gateway(self) -> OllamaGateway:
-        return OllamaGateway()
+        from docket.infra.inference.gateway import make_gateway
+
+        return make_gateway(self.settings)
 
     @cached_property
     def fts_writer(self) -> FtsIndexWriter:

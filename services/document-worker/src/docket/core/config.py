@@ -70,6 +70,22 @@ class Settings(BaseSettings):
         if text.lower() in {"null", "none", "nil", "undefined", "nan"} or any(c.isspace() for c in text):
             raise ValueError(f"not a model id: {value!r}")
         return text
+    # Model provider (docket.infra.inference.provider). Local by default: a host that is not this machine is refused unless
+    # `allow_remote_inference` is on. A bearer token is never a setting: name the environment variable or the file that holds it.
+    inference_provider: str = "ollama"        # "ollama" or "openai_compatible"
+    inference_host: str = ""                  # base URL; empty means OLLAMA_HOST, then http://127.0.0.1:11434
+    inference_auth_env: str = ""              # NAME of the environment variable holding a bearer token
+    inference_auth_file: str = ""             # path of a file holding a bearer token (not together with the variable)
+    allow_remote_inference: bool = False      # required before documents and queries may go to a host that is not this machine
+
+    @field_validator("inference_provider", mode="before")
+    @classmethod
+    def _provider_kind(cls, value: object) -> object:
+        if isinstance(value, str):
+            text = value.strip().lower()
+            return text or "ollama"
+        return value
+
     # Vision-language model used to describe page images for the visual
     # retrieval index (checkpoint 2) -- pulled locally and confirmed via
     # `ollama list`. Only ever called when `visual_index_enabled` is True.

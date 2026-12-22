@@ -443,11 +443,11 @@ def process_section(started_monotonic: float, protocol: int, features: list[str]
 
 # -- models (GET /api/tags and GET /api/ps only) --
 
-def _http_get_json(url: str, timeout: float) -> dict:
+def _http_get_json(url: str, timeout: float, headers: dict[str, str] | None = None) -> dict:
     from docket.services.doctor import _NoRedirect
 
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
-    with opener.open(urllib.request.Request(url, method="GET"), timeout=timeout) as response:
+    with opener.open(urllib.request.Request(url, method="GET", headers=headers or {}), timeout=timeout) as response:
         raw = response.read(2 * 1024 * 1024 + 1)
     if len(raw) > 2 * 1024 * 1024:
         raise ValueError("response too large")
@@ -493,13 +493,31 @@ def models_section(gen_model: str, embed_model: str, host: str | None = None, *,
         return _section(state, code, ollama=reachable, answer=pair(gen_model, reachable, None, None),
                         embed=pair(embed_model, reachable, None, None))
 
-    host = host or os.environ.get("OLLAMA_HOST") or "http://127.0.0.1:11434"
-    try:
-        tags_url = local_tags_url(host)
-    except ValueError:
-        return unknown("ollama_not_local", "unavailable", "unknown")
-    base = tags_url[: -len("/api/tags")]
-    get = fetch or _http_get_json
+    headers: dict[str, str] = {}
+    configured = None
+    if host is None:
+        from docket.core.config import settings as _settings
+        from docket.infra.inference import provider
+        from docket.infra.inference.gateway import InferenceConfigError
+
+        try:
+            configured = provider.resolve(_settings)
+            if configured.kind == "ollama" and not configured.is_default:
+                headers = configured.headers()
+        except InferenceConfigError:
+            return unknown("ollama_not_local", "unavailable", "unknown")
+        if configured.kind != "ollama":
+            return unknown("provider_not_ollama", "unknown", "unknown")
+    if configured is not None and configured.remote:
+        base = configured.host    # remote inference was explicitly allowed (resolve refused it otherwise)
+    else:
+        host = host or (configured.host if configured is not None else None) or os.environ.get("OLLAMA_HOST") or "http://127.0.0.1:11434"
+        try:
+            tags_url = local_tags_url(host)
+        except ValueError:
+            return unknown("ollama_not_local", "unavailable", "unknown")
+        base = tags_url[: -len("/api/tags")]
+    get = fetch or ((lambda url, t: _http_get_json(url, t, headers)) if headers else _http_get_json)
     try:
         installed = _entries(get(base + "/api/tags", timeout))
     except ValueError:

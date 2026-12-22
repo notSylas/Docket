@@ -54,13 +54,27 @@ def check_ollama(
     timeout: float = 1.5,
     client: Any | None = None,
 ) -> HealthReport:
-    resolved = _resolve_host(host)
-    try:
-        if client is None:
-            import ollama
+    """Whether the configured provider answers and holds `required_models`. With no `host` argument the provider settings decide
+    (host, kind, bearer token, the remote-inference opt-in); a refused remote host is reported as unreachable, with the reason."""
+    config = None
+    if host is None and client is None:
+        try:
+            from docket.core.config import settings
+            from docket.infra.inference import provider
 
-            client = ollama.Client(host=resolved, timeout=timeout)
-        installed = _installed_names(client.list())
+            config = provider.resolve(settings)
+        except Exception as exc:  # noqa: BLE001 -- health checks must never raise
+            return HealthReport(reachable=False, error=(str(exc) or type(exc).__name__)[:200], host=_resolve_host(None))
+    resolved = config.host if config is not None else _resolve_host(host)
+    try:
+        if config is not None and (config.kind != "ollama" or config.has_auth):
+            installed = {_normalize(n) for n in provider.list_models(config, timeout)}
+        else:
+            if client is None:
+                import ollama
+
+                client = ollama.Client(host=resolved, timeout=timeout)
+            installed = _installed_names(client.list())
         missing = [m for m in required_models if _normalize(m) not in installed]
         return HealthReport(reachable=True, missing_models=missing, host=resolved)
     except Exception as exc:  # noqa: BLE001 -- health checks must never raise

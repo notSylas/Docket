@@ -8,11 +8,8 @@ The provider is asked for its model list (`/api/tags`), which is not a generatio
 from __future__ import annotations
 
 import importlib.util
-import json
 import os
 import sys
-import urllib.error
-import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -71,19 +68,18 @@ def ledger_state(environ: dict[str, str] | None = None) -> dict:
     }
 
 
-def _host(environ: dict[str, str]) -> str:
-    host = (environ.get("OLLAMA_HOST") or "127.0.0.1:11434").strip()
-    return host if "://" in host else f"http://{host}"
+def provider_models(host: str, timeout: float = 3.0, *, config: Any = None) -> list[str]:
+    """Model names the provider holds, from its model list (Ollama `/api/tags`, OpenAI-compatible `/v1/models`), sent with the
+    configured Authorization header; raises `OSError` when it cannot be reached or rejects the credentials."""
+    from docket.infra.inference import provider
 
+    if config is None:
+        base = provider.normalize_host(host)
+        from urllib.parse import urlsplit
 
-def provider_models(host: str, timeout: float = 3.0) -> list[str]:
-    """Model names the provider holds, from its model list; raises `OSError` when it cannot be reached."""
-    try:
-        with urllib.request.urlopen(f"{host.rstrip('/')}/api/tags", timeout=timeout) as response:  # noqa: S310 -- local provider
-            body = json.loads(response.read())
-    except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-        raise OSError(str(exc)) from exc
-    return [str(m.get("name") or m.get("model") or "") for m in body.get("models", [])]
+        config = provider.ProviderConfig(kind="ollama", host=base, loopback=provider.is_loopback_host(urlsplit(base).hostname or ""),
+                                         remote_allowed=True, explicit=False)
+    return provider.list_models(config, timeout)
 
 
 def check(settings: Any, *, probe: bool = True, environ: dict[str, str] | None = None, timeout: float = 3.0,
@@ -114,11 +110,28 @@ def check(settings: Any, *, probe: bool = True, environ: dict[str, str] | None =
         elif state["destination"] and state["canonical_destination"] and Path(state["destination"]).resolve() != Path(state["canonical_destination"]).resolve():
             report.details["ledger_note"] = "a named ledger other than the canonical one is in use"
 
-    if probe and wanted:
-        host = _host(env)
-        report.details["provider"] = host
+    from docket.infra.inference import provider
+
+    config = None
+    try:
+        config = provider.resolve(settings, env)
+    except InferenceConfigError as exc:
+        report.fail("provider_not_allowed", str(exc))
+    if config is not None:
+        report.details["provider"] = config.host
+        report.details["provider_config"] = config.describe()
+        if config.remote:
+            report.details["leaves_machine"] = provider.LEAVES_MACHINE.format(host=config.host)
+
+    if probe and wanted and config is not None:
+        host = config.host
         try:
-            held = provider_models(host, timeout)
+            if config.has_auth or config.kind != "ollama":
+                held = provider_models(host, timeout, config=config)
+            else:
+                held = provider_models(host, timeout)
+        except InferenceConfigError as exc:
+            report.fail("provider_auth_unusable", str(exc))
         except OSError as exc:
             report.fail("provider_unreachable", f"the provider at {host} could not be reached ({exc})")
         else:

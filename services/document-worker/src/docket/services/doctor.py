@@ -131,6 +131,64 @@ def structure_check(settings) -> Check:
         return Check("Document structure", "OK", "Not available.")
 
 
+def _provider_checks(settings, env, tags_fetcher) -> list[Check]:
+    """The model provider: local Ollama by default; a configured host, token or OpenAI-compatible kind is checked through
+    `infra/inference/provider.py`, and a host that is not this machine is a loud finding."""
+    from docket.infra.inference import provider
+    from docket.infra.inference.gateway import InferenceConfigError
+
+    out: list[Check] = []
+    try:
+        config = provider.resolve(settings, env)
+    except InferenceConfigError as exc:
+        return [Check("Ollama", "BLOCK", str(exc),
+                      "Use a local host, or set DOCKET_ALLOW_REMOTE_INFERENCE=true knowing documents and queries leave this machine."),
+                Check("Required models", "WARN", "Not checked while the provider is refused.", "Fix the provider setting and rerun docket doctor.")]
+    if config.remote:
+        out.append(Check("Remote inference", "WARN", provider.LEAVES_MACHINE.format(host=config.host)
+                         + " Documents, retrieved passages and questions are sent there."
+                         + (" The token is sent in clear text over http." if config.has_auth and config.host.startswith("http://") else ""),
+                         "Unset DOCKET_ALLOW_REMOTE_INFERENCE and use a local provider to keep everything on this machine."))
+    if config.auth_file_loose():
+        out.append(Check("Inference token file", "WARN", "The token file is readable by group or others.", "chmod 600 the file."))
+    try:
+        if config.is_default or (config.kind == "ollama" and not config.has_auth):
+            url = local_tags_url(config.host) if config.loopback else config.host + "/api/tags"
+            installed = _installed_names((tags_fetcher or fetch_tags)(url))
+        else:
+            names = provider.list_models(config, timeout=1.5)
+            installed = {_normalize(n) for n in names}
+        out.append(Check("Ollama" if config.kind == "ollama" else "Inference provider", "OK",
+                         "Model listing is reachable; no model was loaded."))
+        missing = [name for name in dict.fromkeys((settings.gen_model, settings.embed_model)) if _normalize(name) not in installed]
+        out.append(Check("Required models", "BLOCK" if missing else "OK",
+                         "Missing: " + ", ".join(missing) if missing else "Generation and embedding models are installed.",
+                         ("Run: " + "; ".join(f"ollama pull {name}" for name in missing) if config.kind == "ollama"
+                          else "Load the models on the provider.") if missing else ""))
+    except InferenceConfigError as exc:
+        out.append(Check("Inference provider", "BLOCK", str(exc), "Fix the token setting."))
+        out.append(Check("Required models", "WARN", "Not checked.", "Rerun docket doctor after fixing the provider."))
+    except Exception:  # noqa: BLE001
+        out.append(Check("Ollama" if config.kind == "ollama" else "Inference provider", "BLOCK",
+                         "The model listing is unavailable, or it rejected the credentials, or the address is not local.",
+                         f"Check {config.host} (OLLAMA_HOST or DOCKET_INFERENCE_HOST) and start the provider."))
+        out.append(Check("Required models", "WARN", "Not checked while the provider is unavailable.", "Restore access and rerun docket doctor."))
+    return out
+
+
+def _portability_checks() -> list[Check]:
+    """Ways the running Python environment reaches outside this checkout (a linked environment, an editable install or a
+    start-up hook pointing at another checkout). Findings, not blockers: the launchers work around them."""
+    from docket.core import portability
+
+    try:
+        findings = portability.couplings()
+    except Exception:  # noqa: BLE001 -- never a blocker
+        return []
+    return [Check("Portability: " + f["code"], "WARN", f"{f['message']} {f['evidence']}", f["fix"])
+            for f in findings if f["level"] == "warning"]
+
+
 def checks(settings, *, tags_fetcher=None, environment=None, terminal=None) -> list[Check]:
     """Never constructs AppContext, a database writer, or an inference gateway."""
     env = os.environ if environment is None else environment
@@ -150,18 +208,8 @@ def checks(settings, *, tags_fetcher=None, environment=None, terminal=None) -> l
                          "Free disk space before indexing or backing up." if status != "OK" else ""))
     except OSError:
         out.append(Check("Disk space", "BLOCK", "Free space could not be checked.", "Check the data drive is mounted and accessible."))
-    try:
-        url = local_tags_url(env.get("OLLAMA_HOST") or "http://127.0.0.1:11434")
-        installed = _installed_names((tags_fetcher or fetch_tags)(url))
-        out.append(Check("Ollama", "OK", "Local model listing is reachable; no model was loaded."))
-        missing = [name for name in dict.fromkeys((settings.gen_model, settings.embed_model)) if _normalize(name) not in installed]
-        out.append(Check("Required models", "BLOCK" if missing else "OK",
-                         "Missing: " + ", ".join(missing) if missing else "Generation and embedding models are installed.",
-                         "Run: " + "; ".join(f"ollama pull {name}" for name in missing) if missing else ""))
-    except Exception:
-        out.append(Check("Ollama", "BLOCK", "The local model listing is unavailable or OLLAMA_HOST is not local.",
-                         "Set OLLAMA_HOST=http://127.0.0.1:11434 and start ollama serve."))
-        out.append(Check("Required models", "WARN", "Not checked while Ollama is unavailable.", "Restore local Ollama access and rerun docket doctor."))
+    out.extend(_provider_checks(settings, env, tags_fetcher))
+    out.extend(_portability_checks())
     try:
         manifest = read_manifest(settings.index_manifest_path)
         if manifest is None:

@@ -3,7 +3,8 @@
 SHELL := /bin/bash
 ROOT  := $(CURDIR)
 WORKER  := services/document-worker
-PYTHON  ?= $(ROOT)/$(WORKER)/.venv/bin/python
+# The project's own environment (tooling/launch/make-venv.sh) when it exists, else the linked one.
+PYTHON  ?= $(if $(wildcard $(ROOT)/.venv-docket/bin/python),$(ROOT)/.venv-docket/bin/python,$(ROOT)/$(WORKER)/.venv/bin/python)
 # Pinned to this checkout: an installed environment may point at another one.
 export PYTHONPATH := $(ROOT)/$(WORKER)/src:$(ROOT)/tooling/alpha
 ARGS ?= --demo

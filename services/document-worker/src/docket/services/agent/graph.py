@@ -149,8 +149,12 @@ def build_agent(
     ANY allowed tool ever successfully called") -- fine for `build_agent`'s
     own generic construction tests, which use a bare/empty tool set with no
     particular tool name to require."""
+    from docket.core.config import settings as _provider_settings
+    from docket.infra.inference.provider import chat_ollama_kwargs
+
     llm = ChatOllama(
-        model=gateway_llm_model, temperature=0, num_ctx=num_ctx, num_predict=num_predict
+        model=gateway_llm_model, temperature=0, num_ctx=num_ctx, num_predict=num_predict,
+        **chat_ollama_kwargs(_provider_settings),
     )
     llm_with_tools = llm.bind_tools(list(allowed_tools.values()))
     gateway_node = make_policy_gateway(allowed_tools, max_tool_calls)
