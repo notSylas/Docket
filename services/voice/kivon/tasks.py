@@ -21,10 +21,17 @@ class Task:
         self.cond, self.cancelled = threading.Condition(), threading.Event()
         self.conn: socket.socket | None = None
         self.t0 = time.monotonic()
+        self.dropped_after_cancel = 0
         self.daemon_id: str | None = None          # the daemon task behind a document answer; its citation grants live there
 
     def emit(self, body: dict) -> None:
         with self.cond:
+            # A cancelled turn never speaks or shows a late reply: once cancellation is requested only the cancellation's own
+            # bookkeeping may follow (cancel_requested, state cancelling/cancelled).
+            if self.cancelled.is_set() and body.get("type") in ("delta", "result", "phase") or \
+                    self.cancelled.is_set() and body.get("type") == "state" and body.get("state") == "succeeded":
+                self.dropped_after_cancel += 1
+                return
             self.events.append({"task_id": self.id, "seq": len(self.events) + 1, "at_ms": int((time.monotonic() - self.t0) * 1000)} | body)
             if body.get("type") == "state":
                 self.state = body["state"]

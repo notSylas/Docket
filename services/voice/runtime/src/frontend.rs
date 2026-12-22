@@ -129,6 +129,8 @@ pub struct Listener {
     preroll: VecDeque<Vec<f32>>,
     buf: Vec<f32>,
     last_voiced: Option<Instant>,
+    /// Voiced frames of the utterance in progress (the onset frames included); short bursts are not speech.
+    voiced: u32,
 }
 
 pub enum Heard {
@@ -139,7 +141,7 @@ pub enum Heard {
 
 impl Listener {
     pub fn new(end: Endpointer, keep_all: bool) -> Self {
-        Listener { levels: Levels::default(), end, keep_all, preroll: VecDeque::new(), buf: vec![], last_voiced: None }
+        Listener { levels: Levels::default(), end, keep_all, preroll: VecDeque::new(), buf: vec![], last_voiced: None, voiced: 0 }
     }
 
     pub fn push(&mut self, f: Frame) -> Heard {
@@ -147,7 +149,11 @@ impl Listener {
         if f.prob >= self.end.cfg.end_prob {
             self.last_voiced = Some(f.captured);
         }
+        let was_speaking = self.end.speaking;
         let edge = self.end.push(f.prob);
+        if was_speaking && f.prob >= self.end.cfg.end_prob {
+            self.voiced += 1;
+        }
         if self.keep_all || self.end.speaking || edge == Some(Edge::End) {
             self.buf.extend(&f.pcm);
         } else {
@@ -158,10 +164,17 @@ impl Listener {
         }
         match edge {
             Some(Edge::Start) => {
+                self.voiced = self.end.cfg.start_frames;
                 if !self.keep_all {
                     self.buf = self.preroll.drain(..).flatten().chain(std::mem::take(&mut self.buf)).collect();
                 }
                 Heard::Started
+            }
+            Some(Edge::End) if !self.keep_all && crate::turn_policy::is_noise_burst(self.voiced) => {
+                self.buf.clear();
+                self.last_voiced = None;
+                self.voiced = 0;
+                Heard::Nothing
             }
             Some(Edge::End) => self.take().map(|(a, t)| Heard::Utterance(a, t)).unwrap_or(Heard::Nothing),
             None if self.buf.len() >= MAX_UTTERANCE => self.take().map(|(a, t)| Heard::Utterance(a, t)).unwrap_or(Heard::Nothing),
@@ -179,6 +192,7 @@ impl Listener {
     pub fn continue_from(&mut self, audio: Vec<f32>, now: Instant) {
         self.buf = audio;
         self.end.speaking = true;
+        self.voiced = crate::turn_policy::MIN_VOICED_FRAMES; // it already held speech
         self.last_voiced = Some(now);
     }
 
@@ -194,5 +208,41 @@ impl Listener {
         let at = self.last_voiced.take()?;
         self.end.speaking = false;
         (!audio.is_empty()).then_some((audio, at))
+    }
+}
+
+#[cfg(test)]
+mod listener_tests {
+    use super::*;
+    use crate::vad::EndpointCfg;
+
+    fn feed(l: &mut Listener, prob: f32, n: usize) -> Vec<&'static str> {
+        (0..n).map(|_| match l.push(Frame { pcm: vec![0.1; WINDOW], prob, captured: Instant::now(), spot: vec![] }) {
+            Heard::Nothing => "nothing", Heard::Started => "started", Heard::Utterance(..) => "utterance" }).collect()
+    }
+
+    #[test]
+    fn a_short_burst_is_rejected_and_real_speech_is_kept_with_preroll() {
+        let mut l = Listener::new(Endpointer::new(EndpointCfg::LISTEN), false);
+        feed(&mut l, 0.0, 12);
+        // 2 onset frames, one more voiced, then silence: 3 voiced frames (~96 ms) is a click, not speech.
+        let mut out = feed(&mut l, 0.9, 3);
+        out.extend(feed(&mut l, 0.0, 22));
+        assert!(out.contains(&"started") && !out.contains(&"utterance"), "{out:?}");
+        assert!(l.take().is_none());
+        // 30 voiced frames (~1 s) then silence is an utterance holding the pre-roll too.
+        let mut out = feed(&mut l, 0.0, 12);
+        out.extend(feed(&mut l, 0.9, 30));
+        out.extend(feed(&mut l, 0.0, 22));
+        assert_eq!(out.iter().filter(|x| **x == "utterance").count(), 1, "{out:?}");
+    }
+
+    #[test]
+    fn a_shortened_silence_ends_the_utterance_sooner() {
+        let mut l = Listener::new(Endpointer::new(EndpointCfg::LISTEN), false);
+        feed(&mut l, 0.9, 20);
+        l.end.cfg.end_frames = crate::turn_policy::adaptive_end_frames(22, "what is the notice period in the contract?");
+        let out = feed(&mut l, 0.0, 14);
+        assert_eq!(out.last(), Some(&"utterance"), "{out:?}");
     }
 }

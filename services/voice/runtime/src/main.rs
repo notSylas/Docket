@@ -17,6 +17,7 @@ mod pipeline;
 mod proc;
 mod session;
 mod speech_plan;
+mod turn_policy;
 mod vad;
 mod wake;
 
@@ -501,6 +502,9 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     active = Some(start_turn(&core, Input::Audio(a, t)));
                 }
                 if partials && awake && l.end.speaking {
+                    // Wait less after a finished question, longer after "um" or a trailing "and" (turn_policy, synthetic traces only).
+                    let base = if active.is_some() { EndpointCfg::BARGE_IN } else { EndpointCfg::LISTEN }.end_frames;
+                    l.end.cfg.end_frames = turn_policy::adaptive_end_frames(base, &preview.text());
                     preview.maybe(&core, l.snapshot(Preview::WINDOW));
                 }
                 if let Some(voiced) = overlap.as_mut() {
@@ -683,6 +687,10 @@ impl Preview {
         self.seen.set(0);
         self.fed.set(0);
         self.last.lock().unwrap().clear();
+    }
+
+    fn text(&self) -> String {
+        self.last.lock().unwrap().clone()
     }
 
     fn ends_open(&self) -> bool {
