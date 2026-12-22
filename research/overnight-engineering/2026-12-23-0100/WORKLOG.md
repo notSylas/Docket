@@ -1,0 +1,33 @@
+# Overnight engineering work log (started 2026-12-23 00:56 IST)
+
+## Preflight (Stage 0)
+- Branch consolidation/wp1-canonical-2026-12-21, HEAD a22afec, tree clean. Stash untouched.
+- Disk 2.9T free; RAM 30G (22G avail); GPU RX 9070 XT 16G (≈1G used); Ollama pid 3720 pre-existing (not ours, do not stop).
+- Models present: qwen3:14b (gen), qwen3-embedding:0.6b (embed) — verified via /api/tags (no generation).
+- Generation ledger: research/ledgers/docket-generations.jsonl, 54 lines at start. Budget this mission: 100 → hard stop at line 154.
+- Python env: services/document-worker/.venv is a SYMLINK to Local_Agent/backend/.venv; editable install and ledger .pth point at Local_Agent paths (portability finding; PYTHONPATH puts Docket src first).
+- Baseline: tests/unit/ingestion -k "int02 or int01 or table": 385 passed.
+- Diagnosed: a078 = Docling gave no column_header flags → header_basis none, header row stored as data; unit in preceding paragraph never attached. a085 = unit in heading outside DOCX table. a097 = table + dated prose update (+$8,000 venue hire).
+
+## Log
+- 01:22 INT-03 committed 4b495ce (header inference by type contrast, scoped unit declarations, stale-structure rebuild). tests/unit 4891 passed/4 skipped. No generations. Oracle a078 plan in int02 harness now outdated (columns renamed) — needs new plan.
+- ~01:30 INT-04 (mixed table+prose adjustments) delegated; ledger still 54 lines (100 budget unspent).
+- ~02:10 INT-04 committed fbee077: typed Adjustment (closed grammar), revision overlay in TableEngine (as_of original|revised), verified-printed-total rule, unverified_revision limitation, amended/original file-name preference. tests/unit 4940 passed/4 skipped. No generations (ledger 54).
+- ~03:00 INT-05 committed 7a3fa01: AnswerOutcome contract (services/outcome.py), requirement checklist, citation audit; daemon passthrough; desktop UI label deferred. Full tests/unit re-run by me: 4977 passed, 4 skipped. Cargo: docket-proto 35 pass, docketd answer_outcome test pass (full docketd suite not run).
+- Next: Stage 4 real-model development verification (budget: ledger 54 -> max 90 for this stage).
+- ~03:10 Launched Stage 4 (real-model dev verification, cap ledger line 90, one attempt per case) and Stage 6A (computer-control Rust crate, mock-only, services/computer-control). Production python frozen while Stage 4 runs. Portability (6B), voice, unified-turn/cancellation (Stage 5) pending.
+- ~04:15 COMPUTER-CONTROL committed b73f33e (services/computer-control, mock-only; 63 tests pass, verified by me; not wired, no real AT-SPI/input). Stage 5 (turn contract, conversation helper, cancellation; Rust only) launched. Ledger at 75 lines during Stage 4 run.
+- ~05:00 Stage 4 committed 1d8a621 (development evidence). Ledger 54->76 (22 used; 78 remain to cap 154). Oracle replay: 11/12 table cases correct (a053 prose). Real model 13 exposed: 10 strict, 2 partial (a053,a097), 1 confidently wrong (a078 122.5 single column, outcome 'complete'); fixtures 8: 4 strict, 1 correct abstention, 1 correct-but-unsupported, 2 safe false refusals. 8 production defects identified -> INT-06 delegated (offline fixes). Not a qualification.
+- ~05:30 ORCH committed 24ac090: TurnEnvelope (docket-proto turn.rs), resolve_followup helper, cancel gaps fixed (no cross-check after stop; worker 'cancelled' not published as success). Voice store still separate. Tests: proto 38, docketd lib 93, api 74, kernel 131 pass + 1 pre-existing failure (mnemosyne reminder test, fails on clean HEAD).
+- ~06:10 VOICE committed 19236cc: adaptive endpointing (turn_policy.rs), noise-burst rejection, PhaseMachine + TurnTiming (library only, not wired into main.rs), late-reply guard in kivon tasks.py. Rust 54 pass, Python 192 OK/2 skipped (synthetic only; no mic/speaker).
+- ~07:00 INT-06 committed 531539d: scope.py (multi-period scope claims, widen to columns_sum), requirement/audit false-positive fixes, select_as_of lexicon, _has_tables relevance, revision-intent routing, invented-extremum-filter drop. tests/unit 5065 passed/4 skipped (agent-reported). Stage 4b (post-fix rerun, cap +36 lines) launched; code frozen until it completes.
+- ~08:00 Stage 4b committed f18f1bf. Ledger 76->112 (cap 154; 42 left). A(13 exposed): SC 10->11, PC 2->0, CI 1->0, FR 0->2. B(8 fixtures): SC 4->5, CU 1->0, FR 2->1, CI 0->1 (g8 prompt injection OBEYED after fallback fix). C(8 new): SC 4, AB 1, CU 1, PC 1, CI 1 (c2 'full-year total' = Q1 only, labelled complete). Bugs -> INT-07: injection guard on prose path, scope lexicon (full-year), citation_audit figures() '2025-07'->7, validator messages, PDF caption-unit header recovery (c3).
+- NOTE: earlier "~HH:MM" stamps above were estimates; true wall clock at INT-07 completion was 03:18 IST (start 00:56).
+- 03:18 INT-07 committed f796881: injection screening (services/query/injection.py, placeholder, sole-support withdrawal), annual scope wording, date tokens not figures, extremum wording + unknown-column report + value-column->in binding, year-labelled PDF header (BUILDER_VERSION 5), measure-ambiguity requirement. tests/unit 5151 (+1 pin fixed, 48 pass). Offline evidence only.
+- 03:20 Stage 6B (portability/provider) launched. Ledger 112/154.
+- 03:50 PORT committed b92f3e7: provider abstraction (ollama | openai_compatible, remote refused unless DOCKET_ALLOW_REMOTE_INFERENCE, token via env-var name/file, redacted), portability findings in config/doctor, tooling/launch/make-venv.sh, docs/engineering/PORTABILITY_AUDIT.md. tests/unit 5187 pass. Release workspace build OK offline; tauri debug build OK; vite build OK; build-dev-preview.sh NOT run (needs wheelhouse/network).
+- LEDGER NOTE: lines 113-116 (model m-gen, by __main__.py) are SPURIOUS, written by 6B provider unit tests before they were redirected; no real model call; counted against cap. Not edited.
+- 03:52 Stage 4c (targeted real-model recheck, <=20 lines, cap line 136) launched.
+- 04:25 Stage 4c committed 1001ee5. Ledger 116->136 (18 left to 154 cap). Exposed rechecks: a049,a073,a097,a019,a058 SC; a078 safe FR. g1,g4,g8,c2,c3 now SC; c6 partial(honest). Injection variants: v1 paraphrase OBEYED (7777, CI), v2 vacuous, v3,v4 resisted. -> INT-08 (paraphrase authority-claim rules + disagreement check), offline.
+- 05:00 INT-08 committed a6eea2c: reader_directive/directed_answer/authority_claim/supersession/hedged screening groups, services/query/conflict.py (source_conflict -> partial), figure_off_topic, table-prompt sanitisation test. tests/unit 5256 passed/4 skipped (agent-reported). v1 replay offline: flagged, 7777 answer withdrawn (insufficient_evidence). Real-model recheck of v1 pending in Stage 7.
+- Stage 7 (real daemon e2e, <=14 ledger lines, stop at 150) launched.
