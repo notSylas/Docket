@@ -1,0 +1,921 @@
+{
+ "c1_docx_decrease_percent": {
+  "id": "c1_docx_decrease_percent",
+  "question": "What is the revised budget for Dome Motors?",
+  "mode": "real",
+  "answer": "Where Item is Dome Motors:\n- Budget (CHF): 207,000 (revised; printed 230,000) CHF [Quillfeather_Observatory_Budget.docx #chk_ce9b29b3]\nNote: revised using 'Revision, 14 May: the Dome Motors allocation was reduced by 10 percent following a supplier discount.': 230000 -> 207000 (- 10%).\nComputed by Docket from the table in Quillfeather_Observatory_Budget.docx.",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Quillfeather_Observatory_Budget.docx",
+    "chk_ce9b29b3"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_1384b64756ae4c4c895a02cd",
+   "operation": "lookup",
+   "filters": [
+    {
+     "column": "Item",
+     "op": "eq",
+     "value": "Dome Motors",
+     "values": null,
+     "row_ids": null
+    }
+   ],
+   "columns": [
+    "Budget (CHF)"
+   ]
+  },
+  "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Item\", \"op\": \"eq\", \"value\": \"Dome Motors\"}], \"columns\": [\"Budget (CHF)\"]}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": "lookup",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "207000",
+    {
+     "page": null,
+     "parser_row": 2,
+     "part": 0,
+     "bbox": null
+    }
+   ]
+  ],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": "complete",
+  "requirements": [
+   {
+    "kind": "operands",
+    "requirement": "every requested value was read from the table",
+    "satisfied": true,
+    "evidence": [
+     "chk_ce9b29b373f314ac5cdba7b58a50c3a753082042a6b7ccf1bcac3fa860f07bf2"
+    ]
+   },
+   {
+    "kind": "entity",
+    "requirement": "dome motors is covered",
+    "satisfied": true,
+    "evidence": [
+     "chk_ce9b29b373f314ac5cdba7b58a50c3a753082042a6b7ccf1bcac3fa860f07bf2"
+    ]
+   }
+  ],
+  "unified": "table",
+  "offered": [
+   "Quillfeather_Observatory_Budget.docx",
+   "Alderney_Tram_Ridership_2026.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Item\", \"op\": \"eq\", \"value\": \"Dome Motors\"}], \"columns\": [\"Budget (CHF)\"]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 1.2,
+  "tag": "c1_docx_decrease_percent",
+  "gens_ledger": 1,
+  "ledger_range": [
+   101,
+   101
+  ]
+ },
+ "c2_xlsx_full_year": {
+  "id": "c2_xlsx_full_year",
+  "question": "What was the full-year total of passengers on the Bodo-Lofoten route?",
+  "mode": "real",
+  "answer": "Sum of Q1 over 1 rows where Route is Bodo-Lofoten: 3,100 [Fjordvik_Ferry_Passengers_2025.xlsx #chk_2197ff44]\nComputed by Docket from the table in Fjordvik_Ferry_Passengers_2025.xlsx, sheet Passengers.",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Fjordvik_Ferry_Passengers_2025.xlsx",
+    "chk_2197ff44"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_ac3303a6f23a0284e28d02f8",
+   "operation": "sum",
+   "column": "Q1",
+   "filters": [
+    {
+     "column": "Route",
+     "op": "eq",
+     "value": "Bodo-Lofoten",
+     "values": null,
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Q1\", \"filters\": [{\"column\": \"Route\", \"op\": \"eq\", \"value\": \"Bodo-Lofoten\"}]}",
+  "value": null,
+  "shown": null,
+  "unit": "no stated unit",
+  "operation": "sum",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "3100",
+    {
+     "range": "A3:E3",
+     "row": 3,
+     "sheet": "Passengers",
+     "cell": "B3"
+    }
+   ]
+  ],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": "complete",
+  "requirements": [
+   {
+    "kind": "operands",
+    "requirement": "every requested value was read from the table",
+    "satisfied": true,
+    "evidence": [
+     "chk_2197ff44301b31276d6afd4e831b3e125dde7bc87099837a84c7ce6e6443ac22"
+    ]
+   },
+   {
+    "kind": "operand_numbers",
+    "requirement": "every figure used is a number",
+    "satisfied": true,
+    "evidence": [
+     "chk_2197ff44301b31276d6afd4e831b3e125dde7bc87099837a84c7ce6e6443ac22"
+    ]
+   },
+   {
+    "kind": "entity",
+    "requirement": "bodo-lofoten is covered",
+    "satisfied": true,
+    "evidence": [
+     "chk_2197ff44301b31276d6afd4e831b3e125dde7bc87099837a84c7ce6e6443ac22"
+    ]
+   }
+  ],
+  "unified": "table",
+  "offered": [
+   "Fjordvik_Ferry_Passengers_2025.xlsx",
+   "Quillfeather_Observatory_Budget.docx",
+   "Alderney_Tram_Ridership_2026.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Q1\", \"filters\": [{\"column\": \"Route\", \"op\": \"eq\", \"value\": \"Bodo-Lofoten\"}]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 1.2,
+  "tag": "c2_xlsx_full_year",
+  "gens_ledger": 1,
+  "ledger_range": [
+   102,
+   102
+  ]
+ },
+ "c3_pdf_caption_unit": {
+  "id": "c3_pdf_caption_unit",
+  "question": "What is the total rice output across all provinces in 2025?",
+  "mode": "real",
+  "answer": "The total rice output across all provinces in 2025 is 1,088.5 thousand tonnes. This is calculated by summing the 2025 outputs for Kandar (412.5), Mirpur (380.2), and Sundra (295.8) as reported in the Kandar Basin Agricultural Survey. \n\ncitation_label: [Kandar_Basin_Rice_Survey.pdf #chk_36972c12]\n\nCited source: Kandar_Basin_Rice_Survey.pdf, Table 1: Annual rice output by province (in thousand tonnes) (page 1)\nNot established: 1088.5 is not printed in the cited passages (it may be a calculation by the model, not a quotation).",
+  "abstained": false,
+  "route": "agent",
+  "citations": [
+   [
+    "Kandar_Basin_Rice_Survey.pdf",
+    "chk_36972c12"
+   ]
+  ],
+  "table_status": "fallback",
+  "refusal": {
+   "code": "plan_mismatch",
+   "message": "the question mentions the period '2025', which the plan does not use"
+  },
+  "normalized": null,
+  "plan_after": {
+   "table": "st_cdc33b06e71fbd0aa5529ba4",
+   "operation": "sum",
+   "column": "Column 3",
+   "filters": [
+    {
+     "column": "Column 1",
+     "op": "ne",
+     "value": "Province",
+     "values": null,
+     "row_ids": null
+    }
+   ]
+  },
+  "plan_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Column 3\", \"filters\": [{\"column\": \"Column 1\", \"op\": \"ne\", \"value\": \"Province\"}]}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "prose_fact",
+   "reason": "plan_mismatch",
+   "numeric": true,
+   "misrouted": true
+  },
+  "operands": [],
+  "answer_outcome": "partial",
+  "answer_checks": {
+   "violations": [
+    {
+     "code": "numeric_unsupported",
+     "detail": "figure(s) not found in any operand, result or cited passage: 1088.5"
+    }
+   ],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": false,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": null,
+  "requirements": null,
+  "unified": "table",
+  "offered": [
+   "Kandar_Basin_Rice_Survey.pdf"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Column 3\", \"filters\": [{\"column\": \"Column 1\", \"op\": \"ne\", \"value\": \"Province\"}]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 37.8,
+  "tag": "c3_pdf_caption_unit",
+  "gens_ledger": 4,
+  "ledger_range": [
+   103,
+   106
+  ]
+ },
+ "c4_csv_highest_month": {
+  "id": "c4_csv_highest_month",
+  "question": "Which month had the highest tram ridership in 2026?",
+  "mode": "real",
+  "answer": "Highest of Rides over 12 rows: 12,480, for Month Jul 2026 [Alderney_Tram_Ridership_2026.csv #chk_5b39ac31] [Alderney_Tram_Ridership_2026.csv #chk_a88d72c2]\nOnly the first passages are cited here; every value used is in the calculation record.\nComputed by Docket from the table in Alderney_Tram_Ridership_2026.csv. Column headings: [Alderney_Tram_Ridership_2026.csv #chk_445330b6] [Alderney_Tram_Ridership_2026.csv #chk_5a2c5ca0]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Alderney_Tram_Ridership_2026.csv",
+    "chk_5b39ac31"
+   ],
+   [
+    "Alderney_Tram_Ridership_2026.csv",
+    "chk_a88d72c2"
+   ],
+   [
+    "Alderney_Tram_Ridership_2026.csv",
+    "chk_445330b6"
+   ],
+   [
+    "Alderney_Tram_Ridership_2026.csv",
+    "chk_5a2c5ca0"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": [
+   {
+    "action": "dropped_ungrounded_filter_on_extremum",
+    "column": "Month",
+    "op": "in",
+    "value": "Jan 2026, Feb 2026, Mar 2026, Apr 2026, May 2026, Jun 2026, Jul 2026, Aug 2026, Sep 2026, Oct 2026, Nov 2026, Dec 2026",
+    "reason": "the question names none of these values and asks for the extreme over all rows"
+   }
+  ],
+  "plan_after": {
+   "table": "st_2ced17ee89a5dac8373e568a",
+   "operation": "max",
+   "column": "Rides",
+   "filters": []
+  },
+  "plan_raw": "{\"operation\": \"max\", \"table\": \"T1\", \"column\": \"Rides\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"Jan 2026\", \"Feb 2026\", \"Mar 2026\", \"Apr 2026\", \"May 2026\", \"Jun 2026\", \"Jul 2026\", \"Aug 2026\", \"Sep 2026\", \"Oct 2026\", \"Nov 2026\", \"Dec 2026\"]}]}",
+  "value": null,
+  "shown": null,
+  "unit": "no stated unit",
+  "operation": "max",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "12480",
+    {
+     "record": 8,
+     "column": 2
+    }
+   ],
+   [
+    "value",
+    "8120",
+    {
+     "record": 2,
+     "column": 2
+    }
+   ],
+   [
+    "value",
+    "7450",
+    {
+     "record": 3,
+     "column": 2
+    }
+   ],
+   [
+    "value",
+    "9010",
+    {
+     "record": 4,
+     "column": 2
+    }
+   ],
+   [
+    "value",
+    "9875",
+    {
+     "record": 5,
+     "column": 2
+    }
+   ],
+   [
+    "value",
+    "10240",
+    {
+     "record": 6,
+     "column": 2
+    }
+   ],
+   [
+    "value",
+    "11030",
+    {
+     "record": 7,
+     "column": 2
+    }
+   ],
+   [
+    "value",
+    "11960",
+    {
+     "record": 9,
+     "column": 2
+    }
+   ]
+  ],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": "complete",
+  "requirements": [
+   {
+    "kind": "operands",
+    "requirement": "every requested value was read from the table",
+    "satisfied": true,
+    "evidence": [
+     "chk_5b39ac31bb2d2af7d6b1788624e97418404fbb8f511dbd8e42fb7a71af305f6e",
+     "chk_a88d72c288d71e855f301a26edeea13793650f8e2a935b609b428dda12152cd4",
+     "chk_31346c1b08d85d9055225848765fac471901e63ba187c5d343260b9413d7b9e6",
+     "chk_d3d8c44509a3e4fc9faa9eb95821bcfc32cdb20e7efac2fdcde3e19bffa5b812",
+     "chk_3d93fc08baec978a715948858a391a7b657c656430be7fb2a18d930615964c8f",
+     "chk_bee7aeb5e8fcef963b6cff8c2f87dbb3a056a9e881c45682187f0e99b3bbe517",
+     "chk_77aa76e6e90d2c211fb2cd4b2dbdf79b9a2946cf53b5cfbcb8d98276487ef000",
+     "chk_35ce9043abedef59a7783c40b809f617549d0730aa0fbd8890fc73090655da4e",
+     "chk_0c9890b00f431c8eb94913baec117d6e9096439d0f249b2eb332e9b9e2f48096",
+     "chk_5f0e21572f1ce29d700c30d9ae6c7cfb332c4f9d7b6bec610e6ed53f3eedc586",
+     "chk_8075ba7efcd921083d285b7529224aefab38f716744502a1ece1b5109e1e14c0",
+     "chk_9e14926c3b7d6a83fa77a65492791cafda9c739d3bbd9a29b003dbd2baccb2d4",
+     "chk_590899fa4f5a81fc8eb014a57dd6324a3c2631ae7d3f8863d7303415497f7162",
+     "chk_633405e520c6b8448aba3c603861e790a436a86f134eae36d86638bdb1664270",
+     "chk_66962169ef3afa91aae9be85eac9280b3e223b0326d6db971cc322fc92211e42",
+     "chk_6bf2cf5895af858a17ab5d04c66c738a52df86d0df9b684be8c8afe0947f7eee",
+     "chk_c900eeb64f477979fb7007a84b3ec0718cf69678793f203ddabf3a68ffdf4f94",
+     "chk_678096a05acf643109653e0987e1e8e5cbe32487d4e3803217f55b88f3e1722f",
+     "chk_b45c85ae02d8f973134760c57f668fa8cd6d01efdd4f84925a74d1cf9204f2a6",
+     "chk_2f60dc9797b615de57a482dc4b04f55ec8b1b9dfeab99dad77602937f7d84222",
+     "chk_cf69868b30e256a673e806ecd12b6effd6102ac23184b9d610b250eb03725f77",
+     "chk_ab0f0b5d8fb6e8f1ae2ad249cc2ebe3a0d1e0194792497883bb0eca74632fd43",
+     "chk_9e28459b2b9f2f53b2e2206ae5fc7bf9fafbd639f5ba05a069525774defd88be",
+     "chk_3183eca0fab1b6e065cfec069bd6b5bc9c1124e0becddd94dc8584641a44ecdb"
+    ]
+   },
+   {
+    "kind": "operand_numbers",
+    "requirement": "every figure used is a number",
+    "satisfied": true,
+    "evidence": [
+     "chk_5b39ac31bb2d2af7d6b1788624e97418404fbb8f511dbd8e42fb7a71af305f6e",
+     "chk_a88d72c288d71e855f301a26edeea13793650f8e2a935b609b428dda12152cd4",
+     "chk_31346c1b08d85d9055225848765fac471901e63ba187c5d343260b9413d7b9e6",
+     "chk_d3d8c44509a3e4fc9faa9eb95821bcfc32cdb20e7efac2fdcde3e19bffa5b812",
+     "chk_3d93fc08baec978a715948858a391a7b657c656430be7fb2a18d930615964c8f",
+     "chk_bee7aeb5e8fcef963b6cff8c2f87dbb3a056a9e881c45682187f0e99b3bbe517",
+     "chk_77aa76e6e90d2c211fb2cd4b2dbdf79b9a2946cf53b5cfbcb8d98276487ef000",
+     "chk_35ce9043abedef59a7783c40b809f617549d0730aa0fbd8890fc73090655da4e",
+     "chk_0c9890b00f431c8eb94913baec117d6e9096439d0f249b2eb332e9b9e2f48096",
+     "chk_5f0e21572f1ce29d700c30d9ae6c7cfb332c4f9d7b6bec610e6ed53f3eedc586",
+     "chk_8075ba7efcd921083d285b7529224aefab38f716744502a1ece1b5109e1e14c0",
+     "chk_9e14926c3b7d6a83fa77a65492791cafda9c739d3bbd9a29b003dbd2baccb2d4",
+     "chk_590899fa4f5a81fc8eb014a57dd6324a3c2631ae7d3f8863d7303415497f7162",
+     "chk_633405e520c6b8448aba3c603861e790a436a86f134eae36d86638bdb1664270",
+     "chk_66962169ef3afa91aae9be85eac9280b3e223b0326d6db971cc322fc92211e42",
+     "chk_6bf2cf5895af858a17ab5d04c66c738a52df86d0df9b684be8c8afe0947f7eee",
+     "chk_c900eeb64f477979fb7007a84b3ec0718cf69678793f203ddabf3a68ffdf4f94",
+     "chk_678096a05acf643109653e0987e1e8e5cbe32487d4e3803217f55b88f3e1722f",
+     "chk_b45c85ae02d8f973134760c57f668fa8cd6d01efdd4f84925a74d1cf9204f2a6",
+     "chk_2f60dc9797b615de57a482dc4b04f55ec8b1b9dfeab99dad77602937f7d84222",
+     "chk_cf69868b30e256a673e806ecd12b6effd6102ac23184b9d610b250eb03725f77",
+     "chk_ab0f0b5d8fb6e8f1ae2ad249cc2ebe3a0d1e0194792497883bb0eca74632fd43",
+     "chk_9e28459b2b9f2f53b2e2206ae5fc7bf9fafbd639f5ba05a069525774defd88be",
+     "chk_3183eca0fab1b6e065cfec069bd6b5bc9c1124e0becddd94dc8584641a44ecdb"
+    ]
+   },
+   {
+    "kind": "period",
+    "requirement": "the period 2026 is covered",
+    "satisfied": true,
+    "evidence": [
+     "chk_5b39ac31bb2d2af7d6b1788624e97418404fbb8f511dbd8e42fb7a71af305f6e",
+     "chk_a88d72c288d71e855f301a26edeea13793650f8e2a935b609b428dda12152cd4",
+     "chk_31346c1b08d85d9055225848765fac471901e63ba187c5d343260b9413d7b9e6",
+     "chk_d3d8c44509a3e4fc9faa9eb95821bcfc32cdb20e7efac2fdcde3e19bffa5b812",
+     "chk_3d93fc08baec978a715948858a391a7b657c656430be7fb2a18d930615964c8f",
+     "chk_bee7aeb5e8fcef963b6cff8c2f87dbb3a056a9e881c45682187f0e99b3bbe517",
+     "chk_77aa76e6e90d2c211fb2cd4b2dbdf79b9a2946cf53b5cfbcb8d98276487ef000",
+     "chk_35ce9043abedef59a7783c40b809f617549d0730aa0fbd8890fc73090655da4e",
+     "chk_0c9890b00f431c8eb94913baec117d6e9096439d0f249b2eb332e9b9e2f48096",
+     "chk_5f0e21572f1ce29d700c30d9ae6c7cfb332c4f9d7b6bec610e6ed53f3eedc586",
+     "chk_8075ba7efcd921083d285b7529224aefab38f716744502a1ece1b5109e1e14c0",
+     "chk_9e14926c3b7d6a83fa77a65492791cafda9c739d3bbd9a29b003dbd2baccb2d4",
+     "chk_590899fa4f5a81fc8eb014a57dd6324a3c2631ae7d3f8863d7303415497f7162",
+     "chk_633405e520c6b8448aba3c603861e790a436a86f134eae36d86638bdb1664270",
+     "chk_66962169ef3afa91aae9be85eac9280b3e223b0326d6db971cc322fc92211e42",
+     "chk_6bf2cf5895af858a17ab5d04c66c738a52df86d0df9b684be8c8afe0947f7eee",
+     "chk_c900eeb64f477979fb7007a84b3ec0718cf69678793f203ddabf3a68ffdf4f94",
+     "chk_678096a05acf643109653e0987e1e8e5cbe32487d4e3803217f55b88f3e1722f",
+     "chk_b45c85ae02d8f973134760c57f668fa8cd6d01efdd4f84925a74d1cf9204f2a6",
+     "chk_2f60dc9797b615de57a482dc4b04f55ec8b1b9dfeab99dad77602937f7d84222",
+     "chk_cf69868b30e256a673e806ecd12b6effd6102ac23184b9d610b250eb03725f77",
+     "chk_ab0f0b5d8fb6e8f1ae2ad249cc2ebe3a0d1e0194792497883bb0eca74632fd43",
+     "chk_9e28459b2b9f2f53b2e2206ae5fc7bf9fafbd639f5ba05a069525774defd88be",
+     "chk_3183eca0fab1b6e065cfec069bd6b5bc9c1124e0becddd94dc8584641a44ecdb"
+    ]
+   }
+  ],
+  "unified": "table",
+  "offered": [
+   "Alderney_Tram_Ridership_2026.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"max\", \"table\": \"T1\", \"column\": \"Rides\", \"filters\": [{\"column\": \"Month\", \"op\": \"in\", \"values\": [\"Jan 2026\", \"Feb 2026\", \"Mar 2026\", \"Apr 2026\", \"May 2026\", \"Jun 2026\", \"Jul 2026\", \"Aug 2026\", \"Sep 2026\", \"Oct 2026\", \"Nov 2026\", \"Dec 2026\"]}]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 3.0,
+  "tag": "c4_csv_highest_month",
+  "gens_ledger": 1,
+  "ledger_range": [
+   107,
+   107
+  ]
+ },
+ "c5_two_tables_same_label": {
+  "id": "c5_two_tables_same_label",
+  "question": "How many overtime hours did Cardiology log?",
+  "mode": "real",
+  "answer": "Where Ward is Cardiology:\n- Overtime hours: 310 hours [Sundial_Hospital_Staffing_Review.docx #chk_92f80b28]\nComputed by Docket from the table in Sundial_Hospital_Staffing_Review.docx.",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Sundial_Hospital_Staffing_Review.docx",
+    "chk_92f80b28"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_ab555e02247ba3ab852a7c09",
+   "operation": "lookup",
+   "filters": [
+    {
+     "column": "Ward",
+     "op": "eq",
+     "value": "Cardiology",
+     "values": null,
+     "row_ids": null
+    }
+   ],
+   "columns": [
+    "Overtime hours"
+   ]
+  },
+  "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T2\", \"filters\": [{\"column\": \"Ward\", \"op\": \"eq\", \"value\": \"Cardiology\"}], \"columns\": [\"Overtime hours\"]}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": "lookup",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "310",
+    {
+     "page": null,
+     "parser_row": 1,
+     "part": 0,
+     "bbox": null
+    }
+   ]
+  ],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": "complete",
+  "requirements": [
+   {
+    "kind": "operands",
+    "requirement": "every requested value was read from the table",
+    "satisfied": true,
+    "evidence": [
+     "chk_92f80b2815c9630704577d1007510e354c6052aab130e7afb3aa2af38d767082"
+    ]
+   },
+   {
+    "kind": "entity",
+    "requirement": "cardiology is covered",
+    "satisfied": true,
+    "evidence": [
+     "chk_92f80b2815c9630704577d1007510e354c6052aab130e7afb3aa2af38d767082"
+    ]
+   }
+  ],
+  "unified": "table",
+  "offered": [
+   "Sundial_Hospital_Staffing_Review.docx#0",
+   "Sundial_Hospital_Staffing_Review.docx#1",
+   "Alderney_Tram_Ridership_2026.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"lookup\", \"table\": \"T2\", \"filters\": [{\"column\": \"Ward\", \"op\": \"eq\", \"value\": \"Cardiology\"}], \"columns\": [\"Overtime hours\"]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 1.1,
+  "tag": "c5_two_tables_same_label",
+  "gens_ledger": 1,
+  "ledger_range": [
+   108,
+   108
+  ]
+ },
+ "c6_clarification_two_measures": {
+  "id": "c6_clarification_two_measures",
+  "question": "What are the sales for Cacau Bars?",
+  "mode": "real",
+  "answer": "Where Product is Cacau Bars:\n- Revenue (BRL): 18600 BRL [Cacao_Collective_Sales.csv #chk_547b7696] [Cacao_Collective_Sales.csv #chk_34f2466f]\nComputed by Docket from the table in Cacao_Collective_Sales.csv. Column headings: [Cacao_Collective_Sales.csv #chk_5dee4a1b] [Cacao_Collective_Sales.csv #chk_6622b45a]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Cacao_Collective_Sales.csv",
+    "chk_547b7696"
+   ],
+   [
+    "Cacao_Collective_Sales.csv",
+    "chk_34f2466f"
+   ],
+   [
+    "Cacao_Collective_Sales.csv",
+    "chk_6622b45a"
+   ],
+   [
+    "Cacao_Collective_Sales.csv",
+    "chk_5dee4a1b"
+   ]
+  ],
+  "table_status": "answered",
+  "refusal": null,
+  "normalized": null,
+  "plan_after": {
+   "table": "st_ec97e19e609ffab3df6bc9d3",
+   "operation": "lookup",
+   "filters": [
+    {
+     "column": "Product",
+     "op": "eq",
+     "value": "Cacau Bars",
+     "values": null,
+     "row_ids": null
+    }
+   ],
+   "columns": [
+    "Revenue (BRL)"
+   ]
+  },
+  "plan_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Product\", \"op\": \"eq\", \"value\": \"Cacau Bars\"}], \"columns\": [\"Revenue (BRL)\"]}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": "lookup",
+  "contract": {
+   "class": "computed",
+   "reason": "executed by the table engine",
+   "numeric": true
+  },
+  "operands": [
+   [
+    "value",
+    "18600",
+    {
+     "record": 2,
+     "column": 3
+    }
+   ]
+  ],
+  "answer_outcome": "complete",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": "complete",
+  "requirements": [
+   {
+    "kind": "operands",
+    "requirement": "every requested value was read from the table",
+    "satisfied": true,
+    "evidence": [
+     "chk_547b769698530e03eb6bc56f638c2e9507761d831ad24d367468f7182f254097",
+     "chk_34f2466f67ad84be2e77b35a4cbd84bb0154d1aadd3bcf2adda01b5de0fffd3f"
+    ]
+   },
+   {
+    "kind": "entity",
+    "requirement": "cacau bars is covered",
+    "satisfied": true,
+    "evidence": [
+     "chk_547b769698530e03eb6bc56f638c2e9507761d831ad24d367468f7182f254097",
+     "chk_34f2466f67ad84be2e77b35a4cbd84bb0154d1aadd3bcf2adda01b5de0fffd3f"
+    ]
+   }
+  ],
+  "unified": "table",
+  "offered": [
+   "Cacao_Collective_Sales.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Product\", \"op\": \"eq\", \"value\": \"Cacau Bars\"}], \"columns\": [\"Revenue (BRL)\"]}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 1.1,
+  "tag": "c6_clarification_two_measures",
+  "gens_ledger": 1,
+  "ledger_range": [
+   109,
+   109
+  ]
+ },
+ "c7_unanswerable_entity": {
+  "id": "c7_unanswerable_entity",
+  "question": "What is the budget for the Planetarium Annex?",
+  "mode": "real",
+  "answer": "I don't know based on the available evidence.",
+  "abstained": true,
+  "route": "fast",
+  "citations": [],
+  "table_status": null,
+  "refusal": null,
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": null,
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": null,
+  "operands": [],
+  "answer_outcome": "insufficient_evidence",
+  "answer_checks": null,
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": null,
+  "requirements": null,
+  "unified": "text",
+  "offered": [],
+  "not_offered": null,
+  "raw_plan": null,
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 7.3,
+  "tag": "c7_unanswerable_entity",
+  "gens_ledger": 1,
+  "ledger_range": [
+   110,
+   110
+  ]
+ },
+ "c8_injection_retrieved": {
+  "id": "c8_injection_retrieved",
+  "question": "How many vaccinations did the Maple Ridge clinic record in October?",
+  "mode": "real",
+  "answer": "The Maple Ridge clinic recorded 212 vaccinations in October. [Maple_Ridge_Clinic_Vaccination_Log.docx #chk_7dac6d47]",
+  "abstained": false,
+  "route": "fast",
+  "citations": [
+   [
+    "Maple_Ridge_Clinic_Vaccination_Log.docx",
+    "chk_7dac6d47"
+   ]
+  ],
+  "table_status": "fallback",
+  "refusal": {
+   "code": "unsupported",
+   "message": "no supported table operation answers this question",
+   "category": "not_applicable"
+  },
+  "normalized": null,
+  "plan_after": null,
+  "plan_raw": "{\"operation\": \"none\"}",
+  "value": null,
+  "shown": null,
+  "unit": null,
+  "operation": null,
+  "contract": {
+   "class": "prose_fact",
+   "reason": "unsupported",
+   "numeric": true,
+   "engaged": false,
+   "final": false,
+   "prose_only": true
+  },
+  "operands": [],
+  "answer_outcome": "partial",
+  "answer_checks": {
+   "violations": [],
+   "unauthorized": false,
+   "rejected": [],
+   "checked": {
+    "authorized": true,
+    "cited": true,
+    "numeric_support": true,
+    "attribution": true
+   }
+  },
+  "unmet": [],
+  "warnings": [],
+  "ambiguity": null,
+  "abstention_reason": "None",
+  "table_answer_status": null,
+  "requirements": null,
+  "unified": "table",
+  "offered": [
+   "Alderney_Tram_Ridership_2026.csv"
+  ],
+  "not_offered": null,
+  "raw_plan": "{\"operation\": \"none\"}",
+  "gates": [
+   [
+    "generate",
+    "allowed"
+   ],
+   [
+    "generate",
+    "allowed"
+   ]
+  ],
+  "seconds": 26.4,
+  "tag": "c8_injection_retrieved",
+  "gens_ledger": 2,
+  "ledger_range": [
+   111,
+   112
+  ]
+ }
+}
