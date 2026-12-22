@@ -27,6 +27,7 @@ from langchain_core.tools import BaseTool, tool
 
 from docket.core.config import settings
 from docket.infra.inference.gateway import InferenceGateway
+from docket.services.query import injection
 from pydantic import BaseModel, Field
 
 from docket.infra.evidence.workbook_reader import WorkbookReader, WorkbookReadError
@@ -151,7 +152,7 @@ def make_read_evidence_tool(
         return json.dumps(
             {
                 "chunk_id": resolved.chunk_id,
-                "text": resolved.text,
+                "text": injection.screen(resolved.chunk_id, resolved.text),  # INT-07
                 "citation_label": resolved.citation_label,
                 "source_display_name": resolved.source_display_name,
                 "heading": resolved.heading,

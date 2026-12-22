@@ -113,6 +113,10 @@ def check(question: str, result, table: dict | None = None, *, other_bound: str 
         as_of = (result.revision or {}).get("as_of")
         out.append(_req("revision", "a stated later update to a figure used here was considered", as_of == "original",
                         ["update stated but not applied"]))
+    # measure: a generic word ("the sales", "the results") over several measure columns that none of the headings names
+    offered = scope.measure_ambiguity(question, plan, table)
+    if offered:
+        out.append(_req("measure", f"which measure the question means is established (the table offers {', '.join(offered)})", False, refs))
     # comparison direction
     if (hasattr(plan, "left") or result.operation == "compare") and _DIRECTION_CUE.search(question):
         established = result.operation == "difference" or result.relation in ("greater", "less", "equal")

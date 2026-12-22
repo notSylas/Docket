@@ -65,6 +65,28 @@ def _is_number(cell: dict | None) -> bool:
     return bool(derived) and derived.get("type") in ("number", "date")
 
 
+_YEAR_LABEL = re.compile(r"^(?:19|20)\d{2}(?:\s*[-/\u2013]\s*(?:19|20)?\d{2})?$")
+
+
+def _is_year_label(cell: dict | None) -> bool:
+    """A bare year or year range ("2024", "2024-25"): the way a table labels its period columns."""
+    return bool(cell) and bool(_YEAR_LABEL.match(_norm(cell.get("value"))))
+
+
+def _credible_year_header(cells: list[dict], body_rows: int) -> bool:
+    """A year-labelled first row is read as a header only with enough rows below it to be a table (three or more) and years that
+    follow one another (2023, 2024, 2025; either order) or are written as ranges; a row "Item 2024 2025" above a single data
+    row stays data (the INT-03 rule: a year is a number)."""
+    if body_rows < 3:
+        return False
+    labels = [_norm(c.get("value")) for c in cells]
+    if any(not re.fullmatch(r"(?:19|20)\d{2}", t) for t in labels):
+        return all(re.search(r"[-/\u2013]", t) for t in labels)  # all ranges ("2023-24"), else not a clean period header
+    years = [int(t) for t in labels]
+    steps = {b - a for a, b in zip(years, years[1:])}
+    return steps in ({1}, {-1}) if len(years) > 1 else True
+
+
 def infer_header_row(rows: list[dict], width: int) -> dict | None:
     """The header ``{"names": [...], "numeric_columns": [...]}`` the first of ``rows`` carries, or ``None`` unless the
     structure alone shows it is a header (see the module docstring). ``rows`` are structured rows, first row first."""
@@ -79,7 +101,8 @@ def infer_header_row(rows: list[dict], width: int) -> dict | None:
             names.append("")
             continue
         if (
-            not text or text.casefold() in _MISSING or len(text) > _MAX_HEADER_CELL or _is_number(cell)
+            not text or text.casefold() in _MISSING or len(text) > _MAX_HEADER_CELL
+            or (_is_number(cell) and not (column > 0 and _is_year_label(cell)))  # INT-07: period columns labelled by year
             or int(cell.get("column_span", 1)) >= width
         ):
             return None
@@ -91,10 +114,15 @@ def infer_header_row(rows: list[dict], width: int) -> dict | None:
     filled = [c for c in second["cells"] if _norm(c.get("value"))]
     if len(rows) >= 3 and len(filled) >= 2 and not any(_is_number(c) for c in filled):
         return None  # a second heading-like row: a multi-row header is not read
+    labelled = [first.get(c) for c in range(1, width) if _is_year_label(first.get(c))]
+    if labelled and not _credible_year_header(labelled, len(rows) - 1):
+        return None
     numeric: list[int] = []
     for column in range(width):
         cells = [_by_column(r, width).get(column) for r in rows[1:]]
         texts = [c for c in cells if c is not None and _norm(c.get("value"))]
+        if _is_year_label(first.get(column)) and texts and sum(_is_year_label(c) for c in texts) * 5 >= len(texts) * 3:
+            return None  # years above years: the first row is data, not a header
         if texts and sum(_is_number(c) for c in texts) * 5 >= len(texts) * 3:
             numeric.append(column)
     if not numeric:

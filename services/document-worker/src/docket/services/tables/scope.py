@@ -28,6 +28,19 @@ _MULTI = re.compile(
     rf"|(?:the\s+)?(?:whole|entire|full)\s+(?:project\s+|contract\s+|programme\s+|program\s+|budget\s+)?(?:period|term|duration|horizon)"
     rf"|(?:over|across)\s+(?:the\s+)?(?:life|lifetime|duration)\s+of)",
     re.IGNORECASE)
+# INT-07: annual / full-period phrasing. The first set claims every period by itself; the second only together with a total
+# word; the third ("total for 2024") only when the table offers sub-year period columns and no column of its own for the year.
+_ANNUAL = re.compile(
+    r"\b(?:(?:full|whole|entire)[\s-]+(?:calendar\s+|fiscal\s+|financial\s+)?year"
+    r"|(?:annual|yearly|year)[\s-]+(?:total|sum|combined|aggregate)"
+    r"|(?:total|sum)\s+(?:for|over|of)\s+the\s+(?:whole\s+|entire\s+|full\s+)?year"
+    r"|for\s+the\s+(?:whole\s+|entire\s+|full\s+)?year\b(?!\s+(?:ending|ended|to\s+date))"
+    r"|all\s+(?:four\s+|twelve\s+)?(?:quarters|months)|every\s+(?:single\s+)?(?:quarter|month)\s+(?:combined|together|added|summed))\b",
+    re.IGNORECASE)
+_TOTAL_WORD = re.compile(r"\b(?:total|sum|combined|altogether|aggregate|add(?:ed)?\s+up|summed|overall|in\s+all)\b", re.IGNORECASE)
+_EVERY_PERIOD = re.compile(r"\b(?:across|over|in|for|through)\s+(?:every|each)\s+(?:quarter|month)\b", re.IGNORECASE)
+_YEAR_TOTAL = re.compile(r"\b(?:total|sum|combined|aggregate)\s+(?:\w+\s+){0,3}?(?:for|in|of|during)\s+(?:fy\s*)?((?:19|20)\d{2})\b"
+                         r"|\b((?:19|20)\d{2})\s+(?:total|sum|combined)\b", re.IGNORECASE)
 _COUNT_ONLY = re.compile(rf"\b(?P<n>{_NUM})(?:[\s-]+){_UNIT_NOUN}\b", re.IGNORECASE)
 # a period token in a column heading, removed to find the heading's stem
 _TOKEN = re.compile(
@@ -53,12 +66,39 @@ def _heading(column: dict) -> str:
     return str((column.get("header_path") or [column.get("name")])[-1] or column.get("name") or "")
 
 
-def claim(question: str) -> tuple[str, int | None] | None:
+def _is_subyear(group: list[dict]) -> bool:
+    """Sibling quarter or month columns (not whole years): the period words of a full-year claim."""
+    kinds = set()
+    for c in group:
+        token = _TOKEN.search(fold(_heading(c)))
+        if token is None:
+            return False
+        if re.fullmatch(r"(?:19|20)\d{2}(?:[-/]\d{2,4})?", token.group(0).strip()) or re.match(r"(?:year|yr|y|fy|fiscal year)", token.group(0)):
+            return False
+        kinds.add(token.group(0)[:1])
+    return bool(kinds)
+
+
+def _subyear_group(table: dict | None) -> bool:
+    return any(_is_subyear(g) for g in period_groups(table or {}))
+
+
+def claim(question: str, table: dict | None = None) -> tuple[str, int | None] | None:
     """The multi-period scope words in the question and the count they state (None: every period), or None when it makes
     no such claim."""
     found = _MULTI.search(question)
     if not found:
-        return None
+        found = _ANNUAL.search(question)
+        if not found and _TOTAL_WORD.search(question):
+            found = _EVERY_PERIOD.search(question)
+        if not found and table is not None:
+            year = _YEAR_TOTAL.search(question)
+            if year and _subyear_group(table) and not any(fold(_heading(c)).strip() in (year.group(1) or year.group(2))
+                                                          for c in table.get("columns", [])[1:]):
+                found = year
+        if not found:
+            return None
+        return found.group(0).strip(), None
     count = None
     stated = _COUNT_ONLY.search(found.group(0)) or _COUNT_ONLY.search(question)
     if stated:
@@ -78,6 +118,8 @@ def period_groups(table: dict) -> list[list[dict]]:
         if not token:
             continue
         kind = re.sub(r"[\d\W]+", "", token.group(0)) or "n"
+        if re.match(r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)", token.group(0), re.I):
+            kind = "month"  # INT-07: the twelve month names are one kind of period
         stem = fold(_TOKEN.sub(" ", text))
         groups.setdefault((stem, kind[:3]), []).append(column)
     return [g for g in groups.values() if len(g) >= 2]
@@ -105,13 +147,15 @@ def period_shortfall(question: str, plan, table: dict | None) -> Shortfall | Non
     (or not as many as the question counts)."""
     if table is None or getattr(plan, "operation", None) in ("count", "lookup", "filter", "select", "group"):
         return None
-    wanted = claim(question)
+    wanted = claim(question, table)
     names = _plan_columns(plan)
     if not wanted or not names:
         return None
     group = _group_of(table, names)
     if group is None:
         return None
+    if not _MULTI.search(question) and not _is_subyear(group):
+        return None  # annual wording asks for every quarter or month; with year columns it says nothing about which years
     covered = len({fold(n) for n in names})
     need = wanted[1] if wanted[1] is not None else len(group)
     need = min(need, len(group)) if wanted[1] is None else need
@@ -169,3 +213,42 @@ def widen(plan, question: str, table: dict | None):
     widened = ColumnsSum(table=plan.table, operation="columns_sum", columns=[c["name"] for c in group], filters=list(plan.filters))
     return widened, {"action": "sum_widened_to_stated_period_scope", "claimed": short.claimed,
                      "from": plan.column, "columns": [c["name"] for c in group]}
+
+
+# ---- INT-07: a generic measure word over a table that offers several measures ---------------------------------------------
+_GENERIC_MEASURE = re.compile(r"\b(?:sales|results?|performance|figures?|stats|statistics|numbers\s+for)\b|\bhow\s+(?:much\s+)?did\b.{0,60}?\b(?:do|perform|make|earn)\b", re.I)
+_STOP = frozenset("the and for what are was were how much many did does with from that this which who whom their its his her per".split())
+
+
+def _words_of(text: str) -> set[str]:
+    return {w for w in re.findall(r"[a-z0-9]+", fold(text)) if len(w) > 2 and w not in _STOP}
+
+
+def measure_ambiguity(question: str, plan, table: dict | None) -> tuple[str, ...]:
+    """The measure columns the table offers when the question speaks of a generic measure ("the sales", "the results") that none
+    of their headings names and the plan picked a single one of two or more; empty when nothing is ambiguous. A heading that
+    shares a content word with the question, or a plan that reads every measure column, means the question chose."""
+    from docket.services.tables.units import parse_amount
+
+    if table is None or getattr(plan, "operation", None) not in ("lookup", "sum", "average", "min", "max", "filter"):
+        return ()
+    if not _GENERIC_MEASURE.search(question):
+        return ()
+    measures: list[dict] = []
+    for index, column in enumerate(table.get("columns", [])):
+        if index == 0:
+            continue
+        cells = [cell_text(r["cells"][index]).strip() for r in table.get("rows", []) if index < len(r["cells"])]
+        cells = [c for c in cells if c]
+        if len(cells) >= 2 and sum(1 for c in cells if parse_amount(c)) * 5 >= len(cells) * 4 \
+                and not all(re.fullmatch(r"(?:19|20)\d{2}", c) for c in cells):
+            measures.append(column)
+    if len(measures) < 2:
+        return ()
+    asked = _words_of(question)
+    if any(_words_of(_heading(c)) & asked or _words_of(str(c.get("name"))) & asked for c in measures):
+        return ()
+    chosen = {fold(n) for n in _plan_columns(plan)}
+    if all(fold(c["name"]) in chosen or fold(_heading(c)) in chosen for c in measures):
+        return ()
+    return tuple(_heading(c) for c in measures)

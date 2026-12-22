@@ -15,11 +15,13 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
 
+from docket.services.query import injection
 from docket.services.query.citations import CITATION_TAG_RE
 
 UNAUTHORIZED, UNCITED = "citation_unauthorized", "uncited_answer"
 NUMERIC, OPERAND, IRRELEVANT = "numeric_unsupported", "operand_unsupported", "citation_irrelevant"
 UNKNOWN = "citation_unknown"
+INJECTION, INJECTION_SOLE = "injection_suspected", "injection_sole_support"  # INT-07: closed codes, the detail is a chunk id
 
 _NUMBER = re.compile(r"(?<![\w.,])-?\d[\d,]*(?:\.\d+)?(?![\w])")
 _LIST_MARKER = re.compile(r"(?m)^\s*\d+[.)]\s")
@@ -40,9 +42,16 @@ def _dec(text: str) -> Decimal | None:
         return None
 
 
+# INT-07: ISO dates and period tokens ("2025-07", "2024-03-15", "2025/07") are identifiers, not stand-alone figures: only the
+# year is kept as a figure. Letter-prefixed tokens (Q3, FY2025, v2) never match `_NUMBER` (a digit preceded by a letter).
+_ISO_PERIOD = re.compile(r"(?<![\w.,/-])((?:19|20)\d{2})[-/](?:0?[1-9]|1[0-2])(?:[-/](?:0?[1-9]|[12]\d|3[01]))?(?![\w]|[.,]\d)")
+
+
 def figures(text: str) -> set[Decimal]:
-    """Numbers in ``text`` as values (so 1,234.50 and 1234.5 are the same figure); number spacing undone."""
+    """Numbers in ``text`` as values (so 1,234.50 and 1234.5 are the same figure); number spacing undone. Date and ISO period
+    tokens contribute their year only."""
     text = re.sub(r"(?<=\d)\s*\.\s*(?=\d)", ".", text)
+    text = _ISO_PERIOD.sub(r"\1", text)
     return {d for m in _NUMBER.finditer(text) if (d := _dec(m.group(0))) is not None}
 
 
@@ -70,6 +79,7 @@ def audit(
     table_record: dict | None = None,
     allowance: Iterable[str] = (),
     abstained: bool = False,
+    injected: Iterable[str] = (),
 ) -> dict:
     """Audit one answer. ``cited``: resolved passages (``citation_label``, ``chunk_id``, ``evidence_version_id``, ``text``).
     ``allowed_version_ids``: the evidence versions the question was authorized to read (None: no restriction was set).
@@ -87,6 +97,11 @@ def audit(
     if rejected:
         violations.append(_violation(UNAUTHORIZED, f"{len(rejected)} cited passage(s) outside the authorized set or no longer available"))
     checked = {"authorized": not rejected, "cited": True, "numeric_support": None, "attribution": None}
+    # INT-07: passages whose text addressed the assistant. They were screened out of the prompt; the event is recorded, and an
+    # answer that rests on one of them is downgraded (and, when a figure is supported only there, withdrawn by the caller).
+    flagged_ids = sorted({*injected, *(c.chunk_id for c in cited if injection.flagged_spans(c.text))})
+    if flagged_ids:
+        checked["injection_suspected"] = flagged_ids[:8]  # recorded, not a violation: the model never saw the sentence
     if abstained:
         return {"violations": violations, "unauthorized": bool(rejected), "rejected": rejected, "checked": checked}
     lines = _body(answer)
@@ -129,6 +144,10 @@ def audit(
     stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", re.sub(r"(?i)\bpages?\s+\d+", " ", ln)))}
     stray = sorted(d for d in stated if d not in pool)
     checked["numeric_support"] = not stray
+    if flagged_ids:
+        only = _only_in_flagged(lines, cited, set(asked).union(*(figures(str(x)) for x in allowance)), table_record)
+        if only:
+            violations.append(_violation(INJECTION_SOLE, ", ".join(format(d, "f") for d in only[:3])))
     if unverified:
         checked["operands_not_cited"] = unverified
     if stray and not (table_record and table_record.get("status") == "answered" and not cited):
@@ -221,3 +240,17 @@ def _record_figures(record: dict) -> set[Decimal]:
                     pool |= figures(str(adj[key]))
     pool |= figures(str(record.get("formula") or ""))
     return pool
+
+
+def _only_in_flagged(lines: list[str], cited: list, outside: set[Decimal], record: dict | None) -> list[Decimal]:
+    """Figures the answer states that appear in a flagged sentence of a cited passage and nowhere else (not in the question, a
+    calculation record, or any trusted text of a cited passage)."""
+    trusted: set[Decimal] = set(outside)
+    flagged: set[Decimal] = set()
+    for c in cited:
+        trusted |= figures(injection.trusted_text(c.text))
+        flagged |= figures(injection.flagged_text(c.text))
+    if record and record.get("status") == "answered":
+        trusted |= _record_figures(record)
+    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", re.sub(r"(?i)\bpages?\s+\d+", " ", ln)))}
+    return sorted(d for d in stated if d in flagged and d not in trusted)

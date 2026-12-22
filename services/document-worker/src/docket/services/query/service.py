@@ -73,6 +73,7 @@ from docket.services.query.citations import (
     validate_citations,
 )
 from docket.services.query.latex import normalize_latex
+from docket.services.query import injection
 from docket.prompts.query import (
     ADAPTIVE_QUOTE_NOTE,
     CONDITION_QUANTITY_NOTE,
@@ -724,7 +725,7 @@ class QueryService:
                 trimmed = []
         run = RunContext()
         kwargs: dict[str, Any] = {"boundary": boundary} if boundary is not None else {}
-        scope_sink: dict[str, Any] = {}
+        scope_sink: dict[str, Any] = {"injection_events": injection.begin()}  # INT-07
         if analytical_reference is not None:
             scope_sink["analytical_reference"] = analytical_reference
         kwargs["scope_sink"] = scope_sink
@@ -854,6 +855,7 @@ class QueryService:
                 result.answer, cited, allowed_version_ids=allowed, unresolved=[*unresolved, *outside], question=question,
                 table_record=result.table_query if result.table_query and result.table_query.get("status") == "answered" else None,
                 allowance=[str(result.compute)] if result.compute else (), abstained=result.abstained,
+                injected=list((scope_sink.get("injection_events") or {}).keys()),
             )
         except Exception:  # noqa: BLE001 -- the audit must never fail a question, but an unchecked answer is not "complete"
             logger.warning("citation audit unavailable", exc_info=True)
@@ -871,6 +873,11 @@ class QueryService:
                 "abstention_reason": AbstentionReason.PERMISSION_CHANGED.value, "evidence_grants": [],
             }
         update = {"answer_checks": record}
+        if any(v.get("code") == citation_audit.INJECTION_SOLE for v in record["violations"]):
+            # INT-07: a figure stated only by text that addresses the assistant is not evidence: the answer is withdrawn
+            return {"answer_checks": record, "answer": f"{ABSTENTION_PHRASE}\nNot established: the only passage that states this figure contains "
+                                                      "instruction-like text, so it was not accepted as evidence.",
+                    "citations": [], "abstained": True, "abstention_reason": AbstentionReason.INSUFFICIENT_SUPPORT.value, "evidence_grants": []}
         stray = [v for v in record["violations"] if v.get("code") == citation_audit.NUMERIC]
         if (stray and unified.asks_for_computed_figure(question) and not (result.table_query or {}).get("status") == "answered"
                 and "Not established:" not in result.answer):

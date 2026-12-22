@@ -32,7 +32,8 @@ from docket.services.structure.passages import link_passages, load_chunks
 #: (``header_basis`` "inferred_type_contrast") and carry the unit declarations of their heading, caption, note or lead-in
 #: paragraph in ``preamble``. A record stored by an earlier builder keeps its old reading until it is rebuilt; `stale_reason`
 #: says so and ``docket structure-rebuild`` rebuilds them from the stored originals.
-BUILDER_VERSION = "4"
+#: "5" (INT-07): a header row of bare years or year ranges ("2023", "2024-25") over a label column is recognised as a header.
+BUILDER_VERSION = "5"
 
 
 class StructureUnavailable(Exception):

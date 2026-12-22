@@ -67,6 +67,7 @@ _COMPUTE_RE = re.compile(
 )
 _AVERAGE_RE = re.compile(r"\b(?:average|mean)\b")
 _AVERAGE_COLUMN_RE = re.compile(r"\b(?:average|mean|ave|avg)\b")  # a stored heading may abbreviate: "1972- 2025 ave."
+_HIGHEST_PICK = re.compile(r"\b(?:which|what|who)\b.{0,80}?\b(?:most(?!\s+recent)|busiest|best|top|peak|biggest)\b", re.S)
 _HIGHEST_RE = re.compile(r"\b(?:highest|largest|greatest|maximum|biggest|most expensive|latest)\b")
 # Superlatives that name a measure ("deepest" = highest depth): only read when spreadsheet recovery is on.
 _HIGHEST_WIDE_RE = re.compile(r"\b(?:deepest|longest|tallest|heaviest|widest|fastest|strongest|oldest|newest|hottest)\b")
@@ -858,6 +859,8 @@ def _check_plan(
         highest, lowest = highest or bool(_HIGHEST_WIDE_RE.search(asked)), lowest or bool(_LOWEST_WIDE_RE.search(asked))
     if isinstance(plan, GroupBy):  # "which month had the most": the superlative names the group to pick
         highest = highest or bool(re.search(r"\b(?:the|had|has|have|with) most\b", asked))
+    if not highest and not lowest and _HIGHEST_PICK.search(asked):  # INT-07: "which month had the most / busiest ..."
+        highest = True
     if operation == "max" and (lowest or not highest):
         mismatch("the question does not ask for the highest value")
     if operation == "min" and (highest or not lowest):
@@ -1107,3 +1110,61 @@ def drop_invented_extremum_filters(plan: Plan, question: str, table: dict | None
     if not dropped:
         return plan, []
     return plan.model_copy(update={"filters": kept}), dropped
+
+
+def _column_known(table: dict, name: str) -> bool:
+    wanted = fold(name)
+    return any(name == c["id"] or wanted in (fold(c["name"]), fold((c.get("header_path") or [None])[-1])) for c in table["columns"])
+
+
+def unknown_plan_columns(plan: Plan, table: dict) -> list[str]:
+    """INT-07: the columns the plan names that the table does not have (what the engine would refuse as ``unknown_column``)."""
+    names = list(plan_columns(plan))
+    for f in plan_filters(plan):
+        names.append(f.column)
+    group = getattr(plan, "group_by", None)
+    if group:
+        names.append(group)
+    return [n for n in dict.fromkeys(names) if n and not _column_known(table, n)]
+
+
+def bind_value_columns(plan: Plan, table: dict) -> tuple[Plan, list[dict]]:
+    """INT-07: a ``columns_sum`` whose every named "column" is absent from the table, and whose names are all VALUES of exactly
+    one text column of it (Q1, Q2 are values of the column Quarter), is the equivalent sum over rows with an ``in`` filter on
+    that column. Done only when the table has exactly one measure column, the plan has no ``in`` filter already, and the
+    result is recorded under ``normalized``. Anything else is returned unchanged."""
+    from docket.services.tables.plan import Aggregate, Filter  # noqa: PLC0415
+
+    if not isinstance(plan, ColumnsSum) or len(plan.columns) < 2 or any(_column_known(table, c) for c in plan.columns):
+        return plan, []
+    if any(f.op == "in" for f in plan.filters):
+        return plan, []
+    wanted = [fold(c).strip() for c in plan.columns]
+    holders = []
+    for index, column in enumerate(table["columns"]):
+        texts = {fold(cell_text(r["cells"][index])).strip() for r in table["rows"] if index < len(r["cells"])}
+        if all(w in texts for w in wanted):
+            holders.append(column)
+    if len(holders) != 1:
+        return plan, []
+    holder = holders[0]
+    measures = []
+    for index, column in enumerate(table["columns"]):
+        if column is holder:
+            continue
+        cells = [cell_text(r["cells"][index]).strip() for r in table["rows"] if index < len(r["cells"])]
+        cells = [c for c in cells if c]
+        if cells and all(parse_amount(c) for c in cells) and not all(re.fullmatch(r"(?:19|20)\d{2}", c) for c in cells):
+            measures.append(column)
+    if len(measures) != 1:
+        return plan, []
+    if any(_same_column(f.column, holder) for f in plan.filters):
+        return plan, []
+    wide = Aggregate(table=plan.table, operation="sum", column=measures[0]["name"],
+                     filters=[*plan.filters, Filter(column=holder["name"], op="in", values=list(plan.columns))])
+    return wide, [{"action": "value_columns_bound_to_in_filter", "named": list(plan.columns), "column": holder["name"],
+                   "measure": measures[0]["name"]}]
+
+
+def _same_column(name: str, column: dict) -> bool:
+    return fold(name) in (fold(column["name"]), fold((column.get("header_path") or [None])[-1])) or name == column["id"]

@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 from docket.prompts.shared import ABSTENTION_PHRASE
 from docket.infra.retrieval.resolver import ResolvedEvidence
+from docket.services.query import injection
 
 
 def build_context_block(resolved_chunks: list[ResolvedEvidence]) -> str:
@@ -36,12 +37,10 @@ def build_context_block(resolved_chunks: list[ResolvedEvidence]) -> str:
     block. Same shape as the spike's `context_blocks` construction in
     `archive/spike/query.py`, just built from `ResolvedEvidence` instead of raw DB rows.
     """
-    blocks = [
-        f"{chunk.citation_label}\n{chunk.location}\n{chunk.text}"
-        if chunk.location
-        else f"{chunk.citation_label}\n{chunk.text}"
-        for chunk in resolved_chunks
-    ]
+    blocks = []
+    for chunk in resolved_chunks:
+        text = injection.screen(chunk.chunk_id, chunk.text)  # INT-07: instruction-like sentences never reach the model
+        blocks.append(f"{chunk.citation_label}\n{chunk.location}\n{text}" if chunk.location else f"{chunk.citation_label}\n{text}")
     return "\n\n".join(blocks)
 
 

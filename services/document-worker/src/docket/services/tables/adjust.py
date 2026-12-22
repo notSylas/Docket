@@ -38,6 +38,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
+from docket.services.query import injection
 from docket.services.tables.errors import Refusal
 from docket.services.tables.units import _SYMBOLS, Number, Unit, cell_text, is_missing, is_label_column
 
@@ -325,7 +326,7 @@ def _from_block(record: dict, table: dict, blocks: list[dict], j: int, at: int, 
     page = next((loc.get("page") for loc in block.get("locators") or [] if isinstance(loc, dict) and loc.get("page")), None)
     out: list[Adjustment] = []
     for label, clause in _clauses(block.get("text") or ""):
-        if _NOT_STATED.search(clause):
+        if _NOT_STATED.search(clause) or injection.flagged_spans(clause) or (label and injection.flagged_spans(label)):  # INT-07: text addressed to the assistant is no revision
             continue
         for m, mode in _scan(clause):
             made = _one(table, clause, m, mode)

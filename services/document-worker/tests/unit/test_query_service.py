@@ -1056,7 +1056,7 @@ def test_budget_keeps_at_least_one_chunk() -> None:
 
 def test_budget_counts_history_tokens() -> None:
     chunks = [_chunk(i) for i in range(4)]
-    service = _budget_service(num_ctx=600)
+    service = _budget_service(num_ctx=700)
     included_no_history = service._fit_prompt("q?", None, chunks)[2]
     history = [ConversationTurn(question="q " * 300, answer="a " * 300)]
     included_history = service._fit_prompt("q?", history, chunks)[2]

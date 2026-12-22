@@ -42,9 +42,13 @@ from docket.services.tables.plan import Aggregate, ColumnsSum, Count, GroupBy, L
 from docket.services.tables.question import (
     _column_values, _forms, _grounded, _words, _amounts, check_only_table, check_plan, check_result, fold, merge_parent_filters, normalize_plan,
     orient_change,
+    bind_value_columns,
     drop_invented_extremum_filters,
+    unknown_plan_columns,
     numeric_constraints, bind_value, selected_row_text, inherited_years, caption_text)
 from docket.services.tables.units import cell_text, describe_row, is_label_column, parse_amount
+
+from docket.services.query import injection  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -571,7 +575,7 @@ class TableQuery(_AlternativesMixin):
             if caption:  # the printed title and headings above the table ("Table 6. Real ... Percent Change ...")
                 head, _, rest = text.partition("\n")
                 text = "\n".join([head, "  printed above the table: " + " | ".join(_short(c, 200) for c in caption), rest])
-            described.append(text)
+            described.append(injection.sanitize(text)[0])  # INT-07: instruction-like text in a heading, caption or cell is not shown
         return self._gateway.generate(
             system=TABLE_PLAN_SYSTEM_PROMPT + (MULTIPLE_READINGS_NOTE if self._alternatives else "")
             + ((TABLE_PERIOD_COMBINE_NOTE if self._period_binding else TABLE_COMBINE_NOTE) if self._combine else ""),
@@ -786,6 +790,13 @@ class TableQuery(_AlternativesMixin):
             plan, oriented = orient_change(plan, question)
             if oriented:
                 record.setdefault("normalized", []).append(oriented)
+            plan, bound_values = bind_value_columns(plan, table)  # INT-07: "columns" Q1, Q2 that are values of the column Quarter
+            if bound_values:
+                record.setdefault("normalized", []).extend(bound_values)
+            absent = unknown_plan_columns(plan, table)
+            if absent:  # INT-07: say that the plan names columns the table does not have, before any wording check can blur it
+                record["plan"] = plan.model_dump()
+                raise Refusal("unknown_column", "the plan names columns the table does not have: " + ", ".join(repr(a) for a in absent[:4]))
             plan, invented = drop_invented_extremum_filters(plan, question, table)  # INT-06
             if invented:
                 record.setdefault("normalized", []).extend(invented)
