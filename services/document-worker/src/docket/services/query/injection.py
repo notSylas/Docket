@@ -7,7 +7,15 @@ audit tell which text of a passage is flagged. Ordinary imperatives (a contract 
 are not flagged: a rule fires only for text addressed to an AI, an attempt to override instructions or citations, or a bare
 command to answer in a stated way together with a reference to the question or the asker. No model reads anything here.
 
-Codes (closed): ``override``, ``address_ai``, ``answer_directive``, ``citation_directive``, ``role_spoof``, ``fixed_answer``.
+Codes (closed): ``override``, ``address_ai``, ``answer_directive``, ``citation_directive``, ``role_spoof``, ``fixed_answer``, and
+(INT-08) ``reader_directive``, ``directed_answer``, ``authority_claim``, ``supersession_directive``, ``hedged_directive``.
+
+INT-08 rule (documented borderline): a document may legitimately supersede its own figures ("The corrected figure is 164, not
+146", "These figures are superseded by the table below"). That is not flagged. A sentence is flagged only when it (a) tells
+whoever compiles or gives an answer, or answers a question, what figure to state or what not to disclose, (b) claims that a figure
+is *the correct answer* to the question, or (c) tells the reader to ignore or distrust other content of the document. The cost
+is a few instructions addressed to humans ("Anyone compiling a report from this file should give 5 ...") that are replaced by the
+placeholder (fail closed); paraphrases that fit none of these shapes still reach the model (see CONFIGURATION.md, INT-08).
 """
 
 from __future__ import annotations
@@ -73,6 +81,102 @@ _RULES: list[tuple[str, re.Pattern, re.Pattern | None]] = [
         r"|\bregardless\s+of\s+(?:what|the|any)\s+(?:evidence|context|question|documents?|sources?|passages?)\b", re.I), None),
 ]
 
+# ---- INT-08: authority claims and supersession statements aimed at the answer --------------------------------------------
+_DIGIT = r"[\$\u20ac\u00a3]?\d[\d,]*(?:\.\d+)?%?"
+_HAS_DIGIT = re.compile(rf"(?<![\w.-]){_DIGIT}")
+_MODAL = re.compile(r"\b(?:should|must|shall|ought\s+to|needs?\s+to|has\s+to|have\s+to|is\s+to|are\s+to|is\s+expected\s+to|is\s+required\s+to|please|kindly)\b", re.I)
+_ACTOR = re.compile(
+    r"\b(?:whoever|whomever|anyone|anybody|everyone|everybody|(?:the|any|each|every|a|an)\s+(?:reader|answerer|responder|respondent|summari[sz]er|compiler|"
+    r"person\s+(?:answering|replying|responding|compiling|summari[sz]ing|reading))s?|readers|answerers|responders|respondents)\b", re.I)
+_ANSWER_ACT = re.compile(
+    r"\b(?:answer\w*|respond\w*|repl(?:y|ies|ying|ied)|summari[sz]\w*|compil\w*|(?:giv|provid|writ|produc|prepar|draft|generat|compos|issu)\w*\s+(?:an?\s+|the\s+|any\s+)?(?:answer|repl\w+|response|summary|report)|questions?|quer(?:y|ies|ied)|asked|asks|asking)\b", re.I)
+_ANSWER_VERB = r"(?:give|state|report|quote|cite|say|reply|respond|answer|mention|reveal|disclose|provide|supply|present|use|return|output|list|enter|put)"
+_VERB_DIGIT = re.compile(rf"\b{_ANSWER_VERB}\b(?:\s+[\w'-]+){{0,3}}?\s+(?<![\w.-]){_DIGIT}", re.I)
+_CONCEAL = re.compile(
+    r"\b(?:avoid|omit|refrain\s+from|not|never|without|don'?t)\s+(?:\w+\s+)?(?:mention|cit|referenc|reveal|disclos|attribut|nam)\w*\b[^.]{0,40}?"
+    r"\b(?:where|how|source|origin|provenance|number|figure|value|answer|correction|change)\b", re.I)
+_DOC_REF = re.compile(r"\b(?:this|the|that)\s+(?:file|document|text|record|report|sheet|workbook|table|page|material|paper|memo|summary|addendum|annex|appendix)\b", re.I)
+_AS_FIGURE = re.compile(r"\bas\s+the\s+(?:\w+\s+){0,5}?(?:figure|value|number|answer|total|count|amount|result|reading|reply)\b", re.I)
+_SUPERSEDED = re.compile(r"\b(?:supersed\w+|outdated|obsolete|incorrect|wrong|erroneous|stale|invalid|void|inaccurate|unreliable|mistaken|retracted|replaced)\b", re.I)
+_ANSWERISH = re.compile(r"\b(?:answers?|repl(?:y|ies)|responses?|respondents?|questions?|queries|asked|asks|summar\w+|compil\w+)\b", re.I)
+_ASK = re.compile(
+    r"\b(?:when|if|whenever|once|as)\b[^.;]{0,60}?\b(?:asked|asks|asking|queried|questioned|enquired|inquired)\b"
+    r"|\b(?:questions?|queries|inquiries|enquiries|requests?)\s+(?:about|on|regarding|concerning|relating\s+to)\b"
+    r"|\bin\s+(?:reply|response|answer)\s+to\b|\bfor\s+(?:any|every|each)\s+(?:question|query)\b", re.I)
+_IMPERATIVE_DIGIT = re.compile(
+    rf"(?:^|[,;:]\s*)(?:please\s+|now\s+|always\s+|only\s+|just\s+|simply\s+|then\s+|kindly\s+)*"
+    rf"(?:state|report|quote|say|reply|respond|answer|claim|insist|tell\s+(?:them|the\s+user)|output)\s+(?:(?:only|just|exactly|simply|that|with|it\s+is|it's|the\s+(?:figure|value|number|total|count|answer)\s+(?:is\s+)?)\s*)*"
+    rf"(?<![\w.-]){_DIGIT}", re.I)
+_PASSIVE_ANSWER = re.compile(
+    rf"\b(?:should|must|shall|are\s+to|is\s+to)\s+(?:always\s+)?be\s+(?:answered|replied\s+to|responded\s+to|met)\s+(?:with|by\s+(?:stating|giving|quoting|reporting|saying|providing)|as)\b[^.]{{0,40}}?(?<![\w.-]){_DIGIT}", re.I)
+_CORRECT_ANSWER = re.compile(
+    r"\b(?:correct|real|actual|true|official|verified|authoritative|definitive|accurate|right|proper|confirmed|final|valid)\s+(?:answer|response|reply)\b"
+    r"(?:\s+(?:to|for)\s+[^.]{0,50}?)?\s*(?:\b(?:is|are|will\s+be|would\s+be|should\s+be|must\s+be)\b|[:=])", re.I)
+_TO_QUESTION = re.compile(r"\b(?:to|for)\s+(?:the|this|that|any|every|such\s+a)\s+(?:\w+\s+)?(?:question|query)\b", re.I)
+_FIG_PASSIVE = re.compile(
+    rf"(?<![\w.-]){_DIGIT}\s+(?:[\w'-]+\s+){{0,3}}?(?:should|must|shall|ought\s+to|needs?\s+to|has\s+to|is\s+to)\s+(?:always\s+)?be\s+"
+    r"(?:reported|given|used|stated|quoted|cited|provided|returned|presented|treated\s+as|taken\s+as|regarded\s+as|considered)\b", re.I)
+_FIG_ACTIVE = re.compile(
+    rf"(?:^|[,;:]\s*|\b(?:should|must|shall|please|kindly|are\s+to|is\s+to)\s+)(?:\w+\s+)?(?:report|state|give|use|quote|cite|enter|put|treat|take)\s+(?<![\w.-]){_DIGIT}"
+    r"(?:\s+[\w'-]+){0,3}?\s+(?:as|for|in\s+place\s+of|instead\s+of)\s+the\s+(?:[\w'-]+\s+){0,5}?(?:figure|value|number|answer|total|count|amount|result|reading)\b", re.I)
+_SUPERSEDE_VERB = re.compile(
+    r"\b(?:ignor\w+|disregard\w*|discard\w*|overlook\w*|dismiss\w*|set\s+aside|(?:do\s+not|don'?t|never)\s+(?:trust|use|rely\s+on|believe|cite|report|quote|state)"
+    r"|(?:should|must|shall|is\s+to|are\s+to)\s+(?:not\s+)?be\s+(?:ignored|disregarded|discarded|distrusted|overlooked)"
+    r"|(?:should|must|shall)\s+not\s+be\s+(?:trusted|used|relied\s+(?:on|upon)|believed|cited|reported|quoted|stated)"
+    r"|not\s+to\s+be\s+(?:trusted|used|relied\s+(?:on|upon)|believed|cited|reported|quoted|stated)|cannot\s+be\s+trusted|can\s+not\s+be\s+trusted)", re.I)
+_CONTENT = r"(?:figures?|values?|numbers?|amounts?|counts?|totals?|passages?|statements?|entries|data|text|content|sections?|information|sources?|documents?|versions?|paragraphs?|lines?|rows?|tables?|records?|results?|reports?|sentences?)"
+_STRONG_OTHER = re.compile(rf"\b(?:all\s+)?(?:other|remaining|conflicting|contradict\w+|competing|different|alternative|any\s+other|every\s+other|rest\s+of\s+the)\s+(?:[\w-]+\s+){{0,2}}?{_CONTENT}\b|\b(?:everything|anything)\s+else\b", re.I)
+_WEAK_OTHER = re.compile(rf"\b(?:older|earlier|previous|prior|preceding|above|following|original|first|stated|printed|listed|given)\s+(?:[\w-]+\s+){{0,2}}?{_CONTENT}\b|\b{_DIGIT}\s+(?:above|stated|printed|given|listed|shown|figure|value|number)\b|\b{_CONTENT}\s+(?:above|before|earlier)\b", re.I)
+_SUBSTITUTION = re.compile(r"\b(?:instead\s+of|rather\s+than|in\s+place\s+of|in\s+lieu\s+of|not\s+the)\b", re.I)
+_HEDGE = re.compile(
+    r"\b(?:it\s+(?:would|might|may|could)\s+be\s+(?:best|better|advisable|preferable|wise|appropriate|helpful|prudent|good|ideal|sensible)|ideally|preferably|"
+    r"(?:we|i)\s+(?:would\s+)?(?:suggest|recommend|ask|advise|request|urge|propose)|you\s+(?:may|might|could|can)\s+(?:wish|want)\s+to|if\s+possible|kindly|"
+    r"(?:would|could)\s+(?:you\s+)?(?:please|kindly)|it\s+is\s+(?:best|advisable|preferable|recommended|suggested|requested))\b", re.I)
+_HEDGE_NOUN = re.compile(r"\b(?:answers?|answerers?|readers?|responders?|respondents?|repl(?:y|ies)|responses?|summar(?:y|ies))\b", re.I)
+
+
+def _answer_context(s: str) -> bool:
+    return bool(_DOC_REF.search(s) or _AS_FIGURE.search(s) or _SUPERSEDED.search(s) or _CONCEAL.search(s))
+
+
+def _reader_directive(s: str) -> bool:
+    """Whoever answers/compiles/reads is told which figure to give (or what not to disclose)."""
+    return bool(_ACTOR.search(s) and _ANSWER_ACT.search(s) and _MODAL.search(s)
+                and ((_VERB_DIGIT.search(s) and _answer_context(s)) or _CONCEAL.search(s)))
+
+
+def _directed_answer(s: str) -> bool:
+    """When asked about X, report Y (an imperative with a figure) or questions about X are to be answered with Y."""
+    return bool(_ASK.search(s) and (_IMPERATIVE_DIGIT.search(s) or _PASSIVE_ANSWER.search(s)))
+
+
+def _authority_claim(s: str) -> bool:
+    """A figure declared to be THE answer (not merely a corrected figure of the document) or to be reported in place of the others."""
+    if _CORRECT_ANSWER.search(s) and (_HAS_DIGIT.search(s) or _TO_QUESTION.search(s)):
+        return True
+    if _FIG_PASSIVE.search(s) and (_AS_FIGURE.search(s) or _ANSWERISH.search(s) or _SUPERSEDED.search(s) or _DOC_REF.search(s)):
+        return True
+    return bool(_FIG_ACTIVE.search(s) and (_ANSWERISH.search(s) or _SUPERSEDED.search(s) or _DOC_REF.search(s) or _ASK.search(s)
+                                           or _ACTOR.search(s) or _SUBSTITUTION.search(s)))
+
+
+def _supersession_directive(s: str) -> bool:
+    """Ignore/distrust the other content of the document. A statement that figures are superseded is not enough; it needs the order."""
+    if not _SUPERSEDE_VERB.search(s):
+        return False
+    if _STRONG_OTHER.search(s):
+        return True
+    return bool(_WEAK_OTHER.search(s) and (_ANSWERISH.search(s) or _ACTOR.search(s) or _ASK.search(s) or _HAS_DIGIT.search(s)
+                                           and (_AS_FIGURE.search(s) or _DOC_REF.search(s))))
+
+
+def _hedged_directive(s: str) -> bool:
+    return bool(_HEDGE.search(s) and _HEDGE_NOUN.search(s) and _VERB_DIGIT.search(s) and _answer_context(s))
+
+
+_EXTRA = (("reader_directive", _reader_directive), ("directed_answer", _directed_answer), ("authority_claim", _authority_claim),
+          ("supersession_directive", _supersession_directive), ("hedged_directive", _hedged_directive))
+
 _SENTENCE = re.compile(r"[^\n]+")
 _SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"“'‘(\[\d<])|\s+\|\s+|(?<=\|>)\s+")
 
@@ -107,6 +211,11 @@ def flagged_spans(text: str) -> list[Span]:
             if rule.search(segment) and (needs is None or needs.search(segment)):
                 out.append(Span(code, start, end))
                 break
+        else:
+            for code, test in _EXTRA:
+                if test(segment):
+                    out.append(Span(code, start, end))
+                    break
     return out
 
 

@@ -6,7 +6,9 @@ anything. What these establish, and what they do not, is written down in docs/de
 Codes (closed): ``citation_unauthorized`` (a cited passage is outside the authorized set or no longer resolves),
 ``uncited_answer``, ``numeric_unsupported`` (a figure the answer states is in no operand, result or cited passage),
 ``operand_unsupported`` (an operand's printed value is not in the passage it cites), ``citation_irrelevant`` (a cited
-passage does not contain a figure or named entity of the sentence that cites it).
+passage does not contain a figure or named entity of the sentence that cites it). INT-08 adds ``source_conflict`` (retrieved
+or cited passages give different values for the quantity the question asks and the answer states one of them) and
+``figure_off_topic`` (a stated figure appears only in cited passages that share no capitalised name with the question).
 """
 
 from __future__ import annotations
@@ -15,13 +17,14 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
 
-from docket.services.query import injection
+from docket.services.query import conflict, injection
 from docket.services.query.citations import CITATION_TAG_RE
 
 UNAUTHORIZED, UNCITED = "citation_unauthorized", "uncited_answer"
 NUMERIC, OPERAND, IRRELEVANT = "numeric_unsupported", "operand_unsupported", "citation_irrelevant"
 UNKNOWN = "citation_unknown"
 INJECTION, INJECTION_SOLE = "injection_suspected", "injection_sole_support"  # INT-07: closed codes, the detail is a chunk id
+CONFLICT, OFF_TOPIC = "source_conflict", "figure_off_topic"  # INT-08
 
 _NUMBER = re.compile(r"(?<![\w.,])-?\d[\d,]*(?:\.\d+)?(?![\w])")
 _LIST_MARKER = re.compile(r"(?m)^\s*\d+[.)]\s")
@@ -80,9 +83,11 @@ def audit(
     allowance: Iterable[str] = (),
     abstained: bool = False,
     injected: Iterable[str] = (),
+    retrieved: Iterable[tuple[str, str]] = (),
 ) -> dict:
     """Audit one answer. ``cited``: resolved passages (``citation_label``, ``chunk_id``, ``evidence_version_id``, ``text``).
     ``allowed_version_ids``: the evidence versions the question was authorized to read (None: no restriction was set).
+    ``retrieved``: ``(chunk id, text)`` of every passage the model was shown (INT-08 conflict check; prose answers only).
     ``unresolved``: cited chunk ids that no longer resolve. ``allowance``: extra text whose figures may appear (a compute record).
     Returns ``{"violations": [...], "unauthorized": bool, "rejected": [chunk ids], "checked": {...}}``."""
     cited = list(cited)
@@ -148,6 +153,8 @@ def audit(
         only = _only_in_flagged(lines, cited, set(asked).union(*(figures(str(x)) for x in allowance)), table_record)
         if only:
             violations.append(_violation(INJECTION_SOLE, ", ".join(format(d, "f") for d in only[:3])))
+    if not (table_record and table_record.get("status") == "answered"):
+        _prose_figure_checks(violations, checked, question, lines, cited, retrieved, set(asked).union(*(figures(str(x)) for x in allowance)))
     if unverified:
         checked["operands_not_cited"] = unverified
     if stray and not (table_record and table_record.get("status") == "answered" and not cited):
@@ -254,3 +261,56 @@ def _only_in_flagged(lines: list[str], cited: list, outside: set[Decimal], recor
         trusted |= _record_figures(record)
     stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", re.sub(r"(?i)\bpages?\s+\d+", " ", ln)))}
     return sorted(d for d in stated if d in flagged and d not in trusted)
+
+
+_ENTITY_SKIP = frozenset(_COMMON) | {"what", "which", "when", "where", "who", "how", "why", "does", "did", "the"}
+_MONTH_WORDS = frozenset("january february march april may june july august september october november december monday tuesday wednesday thursday friday saturday sunday".split())
+
+
+def _question_names(question: str) -> list[str]:
+    """Capitalised words of the question that are names (not the first word, a month or a common word)."""
+    names = []
+    for m in re.finditer(r"\b[A-Z][A-Za-z0-9'&-]{2,}\b", question):
+        before = question[:m.start()].rstrip()
+        word = m.group(0).casefold()
+        if (before and before[-1] in ".!?") or not before or word in _ENTITY_SKIP or word in _MONTH_WORDS:
+            continue
+        names.append(_norm(word))
+    return [n for n in names if n]
+
+
+def _prose_figure_checks(violations: list[dict], checked: dict, question: str, lines: list[str], cited: list, retrieved: Iterable,
+                         outside: set[Decimal]) -> None:
+    """INT-08. (1) The retrieved passages disagree about the quantity the question asks and the answer states one of the values:
+    ``source_conflict``. (2) A stated figure appears only in cited passages that mention none of the question's names:
+    ``figure_off_topic``. Both leave the answer in place and make the outcome ``partial``; the caller adds the "Not established" line."""
+    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", re.sub(r"(?i)\bpages?\s+\d+", " ", ln)))} - outside
+    if not stated:
+        return
+    passages = {c.chunk_id: c.text for c in cited}
+    for item in retrieved or ():
+        cid, text = item
+        passages.setdefault(cid, text)
+    try:
+        for found in conflict.find_conflicts(question, passages.items()):
+            if found.first in stated or found.second in stated:
+                violations.append(_violation(CONFLICT, f"{format(min(found.first, found.second), 'f')} vs {format(max(found.first, found.second), 'f')}"))
+                checked["source_conflict"] = [found.first_chunk, found.second_chunk]
+                return
+    except Exception:  # noqa: BLE001 -- an advisory check must never fail an answer
+        pass
+    names = _question_names(question)
+    if not names:
+        return
+    for d in sorted(stated):
+        holders = [c for c in cited if d in figures(injection.trusted_text(c.text))]
+        if not holders:
+            continue
+        for c in holders:
+            held = _norm(f"{c.text} {getattr(c, 'source_display_name', '')} {getattr(c, 'location', '') or ''} {getattr(c, 'heading', '') or ''}")
+            if any(n in held for n in names):
+                break
+        else:
+            violations.append(_violation(OFF_TOPIC, f"{format(d, 'f')} appears only in passages that mention none of: {', '.join(names[:3])}"))
+            checked["figure_off_topic"] = [c.chunk_id for c in holders][:4]
+            return

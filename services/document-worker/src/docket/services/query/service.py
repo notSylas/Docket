@@ -856,6 +856,7 @@ class QueryService:
                 table_record=result.table_query if result.table_query and result.table_query.get("status") == "answered" else None,
                 allowance=[str(result.compute)] if result.compute else (), abstained=result.abstained,
                 injected=list((scope_sink.get("injection_events") or {}).keys()),
+                retrieved=scope_sink.get("retrieved_passages") or (),
             )
         except Exception:  # noqa: BLE001 -- the audit must never fail a question, but an unchecked answer is not "complete"
             logger.warning("citation audit unavailable", exc_info=True)
@@ -878,6 +879,13 @@ class QueryService:
             return {"answer_checks": record, "answer": f"{ABSTENTION_PHRASE}\nNot established: the only passage that states this figure contains "
                                                       "instruction-like text, so it was not accepted as evidence.",
                     "citations": [], "abstained": True, "abstention_reason": AbstentionReason.INSUFFICIENT_SUPPORT.value, "evidence_grants": []}
+        disagree = next((v for v in record["violations"] if v.get("code") in (citation_audit.CONFLICT, citation_audit.OFF_TOPIC)), None)
+        if disagree is not None and "Not established:" not in result.answer:
+            # INT-08: a figure the sources disagree about, or that only an unrelated passage holds, is never given as a plain answer
+            update["answer"] = (f"{result.answer}\nNot established: the sources disagree ({disagree['detail']}); the figure above is not confirmed."
+                                if disagree["code"] == citation_audit.CONFLICT else
+                                f"{result.answer}\nNot established: the figure above appears only in a passage unrelated to the question "
+                                f"({disagree['detail']}).")
         stray = [v for v in record["violations"] if v.get("code") == citation_audit.NUMERIC]
         if (stray and unified.asks_for_computed_figure(question) and not (result.table_query or {}).get("status") == "answered"
                 and "Not established:" not in result.answer):
@@ -1956,6 +1964,8 @@ class QueryService:
                 question, standalone, system, resolved, ambiguity is not None
             )
 
+        if scope_sink is not None:
+            scope_sink["retrieved_passages"] = [(r.chunk_id, r.text) for r in resolved]  # INT-08: the conflict check reads what the model saw
         with phase("generation"):
             if named.damaged:
                 answer = table_rows.unreadable_answer(named)
