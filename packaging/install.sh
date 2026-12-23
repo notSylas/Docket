@@ -26,22 +26,7 @@ mkdir -p "$PREFIX"/{bin,lib,share,docs,models,voice}
 "$PREFIX/venv/bin/pip" check
 # Make the environment movable: console scripts get a shebang that does not name this folder (the launchers do not use them
 # either; they run `python -m docket`). pyvenv.cfg only names the system Python, so nothing else carries the prefix.
-"$PREFIX/venv/bin/python" -I - "$PREFIX/venv/bin" <<'PYS'
-import os, re, sys
-d = sys.argv[1]
-for name in os.listdir(d):
-    p = os.path.join(d, name)
-    if os.path.islink(p) or not os.path.isfile(p): continue
-    with open(p, "rb") as f: head = f.read(2)
-    if head != b"#!": continue
-    data = open(p, "rb").read()
-    first, _, rest = data.partition(b"\n")
-    if re.search(rb"/venv/bin/python[0-9.]*$", first.rstrip()):
-        new = b"#!/bin/sh\n'''exec' \"$(dirname \"$(readlink -f \"$0\")\")/python\" \"$0\" \"$@\"\n' '''\n" + rest
-        mode = os.stat(p).st_mode
-        with open(p, "wb") as f: f.write(new)
-        os.chmod(p, mode)
-PYS
+"$PREFIX/venv/bin/python" -I "$HERE/relocate-venv.py" "$PREFIX/venv/bin"
 # OCR models into the environment so nothing is fetched from the network on first use.
 if [ -n "$(ls -A "$HERE/models/rapidocr" 2>/dev/null)" ]; then
   OCRDIR="$("$PREFIX/venv/bin/python" -c 'import rapidocr, os; print(os.path.join(os.path.dirname(rapidocr.__file__), "models"))')"

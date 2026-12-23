@@ -5,7 +5,7 @@ export LIBGL_ALWAYS_SOFTWARE=1 NO_AT_BRIDGE=1 WEBKIT_DISABLE_COMPOSITING_MODE=1
 SOCK=$W/run/docket/docketd.sock; C="curl -sS --unix-socket $SOCK"; DISP=:99
 pass() { echo "PASS $1"; }; fail() { echo "FAIL $1${2:+: $2}"; }; info() { echo "INFO $1"; }
 check() { local n="$1"; shift; if "$@" >/dev/null 2>&1; then pass "$n"; else fail "$n"; fi; }
-now() { date +%s.%N; }; since() { echo "$(now) - $1" | bc | cut -c1-5; }
+now() { date +%s.%N; }; since() { awk -v a="$(now)" -v b="$1" 'BEGIN{printf "%.1f", a-b}'; }
 leftover() { ps -eo pid,args | grep -E '(^| |/)(docketd|docket-kivon|docket-app|docket-daemon|docket-desktop)( |$)|docket worker|-m docket|docket import' | grep -v -E 'grep|inner.sh' ; }
 wait_gone() { for _ in $(seq "${1:-100}"); do kill -0 "$2" 2>/dev/null || return 0; sleep 0.1; done; return 1; }
 wait_status() { for _ in $(seq 600); do $C http://localhost/v1/status 2>/dev/null | grep -q '"state":"up"' && return 0; sleep 0.1; done; return 1; }

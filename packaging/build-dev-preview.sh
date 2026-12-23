@@ -66,7 +66,7 @@ python3 "$ROOT/packaging/verify-wheelhouse.py" "$LOCK" "$STAGE/wheelhouse"
 "$PIP" install --dry-run --ignore-installed --no-index --only-binary=:all: \
   --find-links "$STAGE/wheelhouse" -r "$LOCK" docket > "$STAGE/dependency-resolution.txt"
 cp "$LOCK" "$STAGE/requirements-lock.txt"
-cp "$ROOT/packaging/install.sh" "$ROOT/packaging/uninstall.sh" "$ROOT/packaging/README-INSTALL.md" \
+cp "$ROOT/packaging/install.sh" "$ROOT/packaging/uninstall.sh" "$ROOT/packaging/relocate-venv.py" "$ROOT/packaging/README-INSTALL.md" \
    "$ROOT/packaging/KNOWN-LIMITATIONS.md" "$STAGE/"
 cp -a "$ROOT"/packaging/launcher/. "$STAGE/launcher/"
 cp "$ROOT"/packaging/docs/*.md "$STAGE/docs/"
