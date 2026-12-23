@@ -25,7 +25,7 @@ from docket.services.query import direction
 from docket.services.query.citations import CITATION_TAG_RE
 
 #: Violation codes that mean "a figure stated in the answer is not supported for what was asked".
-SUPPORT_CODES = frozenset({ca.NUMERIC, ca.UNBOUND, ca.CELL_UNBOUND, ca.OFF_TOPIC}) | direction.CODES
+SUPPORT_CODES = frozenset({ca.NUMERIC, ca.UNBOUND, ca.CELL_UNBOUND, ca.OFF_TOPIC, ca.INJECTION_SOLE}) | direction.CODES
 
 WITHDRAWN_NOTE = ("Not established: a figure for this question could not be confirmed from the cited passages, "
                   "so none is given.")

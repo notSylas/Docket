@@ -1054,11 +1054,7 @@ class QueryService:
                 "abstention_reason": AbstentionReason.PERMISSION_CHANGED.value, "evidence_grants": [],
             }
         update = {"answer_checks": record}
-        if any(v.get("code") == citation_audit.INJECTION_SOLE for v in record["violations"]):
-            # INT-07: a figure stated only by text that addresses the assistant is not evidence: the answer is withdrawn
-            return {"answer_checks": record, "answer": f"{ABSTENTION_PHRASE}\nNot established: the only passage that states this figure contains "
-                                                      "instruction-like text, so it was not accepted as evidence.",
-                    "citations": [], "abstained": True, "abstention_reason": AbstentionReason.INSUFFICIENT_SUPPORT.value, "evidence_grants": []}
+        injected_sole = any(v.get("code") == citation_audit.INJECTION_SOLE for v in record["violations"])
         from docket.services.query import enforcement
 
         withheld = enforcement.withhold(result.answer, record, question)
@@ -1073,7 +1069,14 @@ class QueryService:
             checked["withheld"] = {"claims_removed": withheld.removed, "withdrawn": withheld.withdrawn}
             checked["unsupported_figures"] = len(checked.get("unsupported_figures") or [])
             checked.pop("figure_unbound", None)
+            checked.pop("injection_only_figures", None)
             record = {**record, "checked": checked}
+            if withheld.withdrawn and injected_sole:
+                # INT-07: a figure stated only by text that addresses the assistant is not evidence. Only the claims that state it
+                # are removed (sentence-level quarantine); when nothing else is left the answer is withdrawn with this reason.
+                return {"answer_checks": record, "answer": f"{ABSTENTION_PHRASE}\nNot established: the only passage that states this figure contains "
+                                                          "instruction-like text, so it was not accepted as evidence.",
+                        "citations": [], "abstained": True, "abstention_reason": AbstentionReason.INSUFFICIENT_SUPPORT.value, "evidence_grants": []}
             if withheld.withdrawn:
                 return {"answer_checks": record, "answer": f"{ABSTENTION_PHRASE}\n{withheld.text}", "citations": [], "abstained": True,
                         "abstention_reason": AbstentionReason.INSUFFICIENT_SUPPORT.value, "evidence_grants": []}

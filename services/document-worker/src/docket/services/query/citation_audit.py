@@ -214,6 +214,7 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
         only = _only_in_flagged(lines, cited, set(asked).union(*(figures(str(x)) for x in allowance)), table_record)
         if only:
             violations.append(_violation(INJECTION_SOLE, ", ".join(format(d, "f") for d in only[:3])))
+            checked["injection_only_figures"] = [format(d, "f") for d in only]  # all of them: the claims that state them are removed one by one
     _directed_figure_check(violations, checked, question, lines, cited, retrieved, set(asked).union(*(figures(str(x)) for x in allowance)), table_record)
     if binding:
         _binding_check(violations, checked, question, lines, cited, retrieved, set(asked).union(*(figures(str(x)) for x in allowance)), table_record)
@@ -275,6 +276,8 @@ def _unsupported_figures(violations: list[dict], checked: dict, stray: Iterable[
     codes = {v["code"] for v in violations}
     if NUMERIC in codes:
         out |= {format(d, "f") for d in stray}
+    if INJECTION_SOLE in codes:  # sentence-level quarantine: only the claims stating these figures go, not the whole answer
+        out |= set(checked.get("injection_only_figures") or ())
     if UNBOUND in codes:
         out |= set(checked.get("figure_unbound") or ())
     if codes & direction.CODES:
