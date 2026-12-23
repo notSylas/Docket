@@ -13,7 +13,7 @@ if [ "$WITH_MODELS" = 1 ]; then
   RAPIDOCR_MODELS="${RAPIDOCR_MODELS:?set RAPIDOCR_MODELS to a rapidocr/models directory that already holds the OCR models (or WITH_MODELS=0)}"
 fi
 SHA="$(git -C "$ROOT" rev-parse --short=12 HEAD)"
-if [ -n "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ]; then echo "error: tracked files are modified; commit first." >&2; exit 1; fi
+if [ -n "$(git -C "$ROOT" status --porcelain --untracked-files=no -- crates apps/desktop-legacy services/document-worker packaging Cargo.toml Cargo.lock)" ]; then echo "error: tracked files that go into the package are modified; commit first." >&2; exit 1; fi
 LOCK="${LOCK:-$ROOT/packaging/requirements-lock.txt}"
 EXTRA_WHEELS="${EXTRA_WHEELS:-}"   # optional directory of wheels to add (for example CPU-only torch)
 NAME="${NAME_PREFIX:-docket-dev-preview}-0.1.0+$SHA-linux-x86_64"
