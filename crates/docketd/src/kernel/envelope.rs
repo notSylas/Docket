@@ -116,6 +116,15 @@ pub fn note_replacements(f: &mut FollowUp, fresh: &[super::store::Evidence]) {
     }
 }
 
+/// A reference dropped because its document is outside the client's selection keeps its action and reason, and loses the
+/// document's name and version: those identify a document the client was not given.
+pub fn redact_out_of_scope(f: &mut FollowUp) {
+    for d in f.dropped.iter_mut().filter(|d| d.reason == DropReason::VersionNotInScope) {
+        d.name.clear();
+        d.version_id.clear();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

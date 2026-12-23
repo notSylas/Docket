@@ -18,6 +18,7 @@ mod ascension;
 mod mnemosyne;
 mod renaissance;
 mod followup;
+mod authz;
 
 const T: Duration = Duration::from_secs(20);
 

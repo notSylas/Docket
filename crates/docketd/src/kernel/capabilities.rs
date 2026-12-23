@@ -165,7 +165,7 @@ impl Run<'_> {
             "recommendation" => Objective::Recommendation,
             _ => Objective::Observations,
         };
-        let Ok(inventory) = self.k.inventory().await else {
+        let Ok(inventory) = self.inventory().await else {
             return self.end(turn, Status::Failed, "I couldn't read the library just now.");
         };
         // The documents the last document answer rested on: what "here" means, and what "next" moves past.
@@ -426,7 +426,7 @@ impl Run<'_> {
     }
 
     async fn compare(&mut self, _req: &TurnRequest, turn: &mut Turn, mb: &Mailbox, thread: &Thread<'_>, document: Option<&str>, mut recorded: BTreeMap<String, Arg>) {
-        let Ok(inventory) = self.k.inventory().await else {
+        let Ok(inventory) = self.inventory().await else {
             return self.end(turn, Status::Failed, "I couldn't read the library just now.");
         };
         let named = inventory.iter().find(|(_, n)| provenance::names_document(&turn.original, n)

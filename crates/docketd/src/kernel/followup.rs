@@ -238,7 +238,7 @@ fn dedup_evidence(list: &mut Vec<Evidence>) {
 impl Run<'_> {
     /// The library documents this turn may use: the client's own selection bounds them.
     async fn scoped_library(&self, req: &TurnRequest) -> Result<Vec<Doc>, ()> {
-        let all = self.k.library().await?;
+        let all = self.library().await?;
         Ok(all.into_iter()
             .filter(|d| req.documents.is_empty() || req.documents.contains(&d.document_id))
             .filter(|d| req.source_id.as_ref().is_none_or(|s| *s == d.source_id))
@@ -251,7 +251,7 @@ impl Run<'_> {
             let th = t.thread.as_ref()?;
             th.pin.as_ref().map(|p| (p.0.clone(), t.action.as_ref().map_or_else(|| t.id.clone(), |a| a.id.clone())))
         })?;
-        let docs = self.k.inventory().await.ok()?;
+        let docs = self.inventory().await.ok()?;
         docs.into_iter().find(|(d, _)| *d == id).map(|(id, name)| (id, name, action))
     }
 

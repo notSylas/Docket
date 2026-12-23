@@ -14,12 +14,18 @@ def flag(name):
     return os.path.exists(os.path.join(STATE, name))
 
 
+SECRET_DOCS = [("doc_scada", "ZZ-SECRET-MARKER-7741-SCADA-export.xlsx"), ("doc_sales_zz", "Kiln-Sales_ZZ-SECRET-MARKER-7741_Draft.xlsx")]
+
+
 def docs():
     # Two authorised versions of one report: the original and the revised file, both in the library.
-    return DOCS + [("doc_sales_rev", "Kiln-Sales_Revised.xlsx")] if flag("two_versions") else DOCS
+    out = DOCS + [("doc_sales_rev", "Kiln-Sales_Revised.xlsx")] if flag("two_versions") else DOCS
+    # Documents the test client never selects: their names carry a marker that must reach no model request and no reply.
+    return out + SECRET_DOCS if flag("secret") else out
 
 
-VERSIONS = {"doc_sales": ("v_sales_orig", {"march": "12,400", "april": "15,150"}),
+VERSIONS = {"doc_sales_zz": ("v_sales_zz", {"march": "1,111", "april": "2,222"}),
+            "doc_sales": ("v_sales_orig", {"march": "12,400", "april": "15,150"}),
             "doc_sales_rev": ("v_sales_rev", {"march": "12,900", "april": "14,950"})}
 
 
@@ -37,7 +43,10 @@ def answer_versions(q, scope):
     """With two versions in the library the engine answers only when the question names one; otherwise it asks."""
     chosen = [d for d in (scope or {}).get("documents") or [] if d in VERSIONS]
     if len(chosen) != 1:
-        return {"answer": "More than one table could answer this (also Kiln-Sales_Revised.xlsx); name the file or sheet. No figure is given.",
+        # The engine names only candidates inside the scope it was given.
+        allowed = (scope or {}).get("documents")
+        rivals = [n for d, n in docs() if d in VERSIONS and d != "doc_sales" and (not allowed or d in allowed)]
+        return {"answer": "More than one table could answer this (also %s); name the file or sheet. No figure is given." % ", ".join(rivals),
                 "abstained": True, "citations": [], "timings": {"total_s": 0.01}, "answer_outcome": "clarification_required"}
     version, figures = VERSIONS[chosen[0]]
     name = dict(docs())[chosen[0]]
@@ -51,12 +60,16 @@ def answer_versions(q, scope):
             "answer_outcome": "insufficient_evidence"}
 
 
-def answer(q):
+def answer(q, scope=None):
     q = q.lower()
+    chosen = (scope or {}).get("documents")
+    if "scada" in q and chosen and "doc_scada" not in chosen:
+        return {"answer": "I don't know based on the available evidence.", "abstained": True, "citations": [], "timings": {"total_s": 0.01}}
     # The revised report: same name, new version, different figures.
     revised = flag("revised")
     for words, text, name in [(("expenditure", "march"), "Expenditure in March was %s rupees." % ("8,500" if revised else "8,000"), "Kiln-Sales.xlsx"),
                               (("expenditure", "april"), "Expenditure in April was %s rupees." % ("6,000" if revised else "6,500"), "Kiln-Sales.xlsx"),
+                              (("scada",), "The SCADA reading was 77 units.", "ZZ-SECRET-MARKER-7741-SCADA-export.xlsx"),
                               (("january",), "Revenue in January was 15,200 rupees.", "Kiln-Sales.xlsx"),
                               (("february",), "Revenue in February was 14,100 rupees.", "Kiln-Sales.xlsx"),
                               (("dollar",), "The imported clay cost $90.", "Kiln-Sales.xlsx"),
@@ -140,6 +153,6 @@ for line in sys.stdin:
             send({"jsonrpc": "2.0", "id": i, "error": {"code": -32000, "message": "engine failure"}})
         else:
             count_generation()
-            send({"jsonrpc": "2.0", "id": i, "result": answer_versions(q, params.get("scope")) if flag("two_versions") else answer(q)})
+            send({"jsonrpc": "2.0", "id": i, "result": answer_versions(q, params.get("scope")) if flag("two_versions") else answer(q, params.get("scope"))})
     else:
         send({"jsonrpc": "2.0", "id": i, "error": {"code": -32601, "message": "method not found"}})

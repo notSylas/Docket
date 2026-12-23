@@ -252,7 +252,7 @@ impl Run<'_> {
                 s.insert("drafted_reply".into(), json!(clip(a.args.get("body").map_or("", |b| b.value.as_str()), 300)));
             }
         }
-        s.insert("documents".into(), json!(self.k.titles().await));
+        s.insert("documents".into(), json!(self.titles().await));
         // Only what this message is about, and the preferences; never the whole store, and never another session's.
         let now = self.k.clock.now();
         let (facts, meant) = self.recalled(&turn.original);

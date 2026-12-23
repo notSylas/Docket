@@ -221,7 +221,7 @@ def test_named_file_outside_scope_explains_and_does_not_widen(fx, monkeypatch) -
             scope=QueryScope.for_folder("/w/docs"),
         )
         assert result.abstained and "outside the selected folder" in result.answer
-        assert result.scoped_to == ["Gamma-Memo.docx"]
+        assert result.scoped_to is None  # WP-4: the canonical name of a file outside the selection is never returned
     assert spy.calls == []
     assert gw.generate_calls == []
 

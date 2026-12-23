@@ -1744,7 +1744,7 @@ class QueryService:
             return self._abstain_for_scope(
                 question, QueryMode.FAST, boundary, self._outside_message(boundary),
                 AbstentionReason.NO_EVIDENCE.value,
-                standalone=standalone, scoped_to=scoped_to,
+                standalone=standalone, scoped_to=None,  # the canonical name of a file outside the selection is never returned
                 warning="the named file is outside the selected scope",
             )
         required = self._required_groups(signals, boundary)
@@ -2978,7 +2978,7 @@ class QueryService:
             return self._abstain_for_scope(
                 question, QueryMode.AGENT, boundary, self._outside_message(boundary),
                 AbstentionReason.NO_EVIDENCE.value,
-                standalone=standalone, scoped_to=scoped_to,
+                standalone=standalone, scoped_to=None,  # the canonical name of a file outside the selection is never returned
                 warning="the named file is outside the selected scope",
             )
         required = self._required_groups(signals, boundary)

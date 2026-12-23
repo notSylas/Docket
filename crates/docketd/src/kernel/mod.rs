@@ -221,7 +221,7 @@ pub struct Kernel {
     ask_timeout: Duration,
     active: Mutex<HashMap<String, Vec<Arc<Active>>>>,
     /// Document names last listed, for when the engine is too busy to list them again.
-    titles: Mutex<Vec<String>>,
+    titles: Mutex<Vec<(String, String, String)>>,
     /// What each running turn's follow-up may still lean on, resolved from the conversation store when the turn began.
     followups: Mutex<HashMap<String, docket_proto::turn::FollowUp>>,
     boot: u64,
@@ -607,7 +607,7 @@ impl Kernel {
             let _ = self.store.set_current(&session, &conv);
         }
         self.store.journal("turn_accepted", json!({"conversation": conv, "turn": turn.id, "channel": turn.channel}));
-        let mut run = Run { k: &self, active: &active, conv: conv.clone(), session: session.clone(), events: vec!["turn_accepted".into()], calls: 0, progress, background: false, chosen: None, reading: Default::default(), near: vec![] };
+        let mut run = Run { k: &self, active: &active, conv: conv.clone(), session: session.clone(), events: vec!["turn_accepted".into()], calls: 0, progress, background: false, chosen: None, reading: Default::default(), near: vec![], authz: Authz::of(&req) };
         let disconnects = self.mail.disconnects();
         run.send("turn_accepted", json!({"conversation_id": conv, "turn_id": turn.id}));
         if saved.is_ok() {
@@ -691,6 +691,8 @@ impl Kernel {
         envelope.outcome = turn.outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse);
         let mut followup = lock(&self.followups).remove(&turn.id).unwrap_or_default();
         envelope::note_replacements(&mut followup, turn.action.as_ref().map(|a| a.evidence.as_slice()).unwrap_or_default());
+        // What stays out of scope is recorded by the action that leaned on it, never by the name or version of a document the client did not select.
+        envelope::redact_out_of_scope(&mut followup);
         if let Some(stored) = self.store.load(&conv) {
             followup.superseded = envelope::superseded_by(&stored.turns, &turn.id);
         }
@@ -860,6 +862,8 @@ impl Kernel {
             .filter(|t| !t.unpublished && !t.revoked && t.status != Status::Running)
             .filter(|t| t.action.as_ref().is_none_or(|a| !unsure.contains(&a.id) && !a.derived_from.iter().any(|d| unsure.contains(d))))
             .filter(|t| t.action.as_ref().is_none_or(|a| !barred.contains(&a.id)))
+            // Nothing an earlier turn said about a document outside the client's selection reaches the planner.
+            .filter(|t| t.action.as_ref().is_none_or(|a| a.evidence.iter().all(|e| allowed.is_none_or(|names| e.version_id.starts_with("mail:") || e.version_id.starts_with("web:") || names.contains(&e.name)))))
             // A scope switch replaced these: the figures of the version the user left are never carried forward.
             .filter(|t| t.thread.as_ref().is_none_or(|th| th.superseded_by.is_none()))
             .collect();
@@ -867,14 +871,18 @@ impl Kernel {
     }
 
     /// Document names for the planner. It never holds a turn up: a busy engine means the last list is used.
-    async fn titles(&self) -> Vec<String> {
+    /// The cache holds identities with their source so that the client's selection is applied on every read.
+    async fn titles(&self, authz: &Authz) -> Vec<String> {
         // The wait is bounded here: a call queued behind a long question has not started its own timeout yet.
-        let call = self.worker.call("documents.list", json!({"limit": 30}), CallOpts::soft(self.call_timeout));
+        let limit = if authz.selected() { 500 } else { 30 };
+        let call = self.worker.call("documents.list", json!({"limit": limit}), CallOpts::soft(self.call_timeout));
         let got = tokio::time::timeout(Duration::from_millis(300), call).await;
         if let Some(d) = got.ok().and_then(Result::ok).and_then(|v| serde_json::from_value::<DocumentsResponse>(v).ok()) {
-            *lock(&self.titles) = d.documents.into_iter().filter(|d| d.status == DocumentStatus::Ready).map(|d| d.name).collect();
+            *lock(&self.titles) = d.documents.into_iter().filter(|d| d.status == DocumentStatus::Ready).map(|d| (d.document_id, d.source_id, d.name)).collect();
         }
-        lock(&self.titles).clone()
+        lock(&self.titles).iter()
+            .filter(|(id, src, _)| (authz.documents.is_empty() || authz.documents.contains(id)) && authz.source.as_ref().is_none_or(|s| s == src))
+            .map(|t| t.2.clone()).collect()
     }
 
     /// The documents that can be asked about now, as the worker lists them.
@@ -890,11 +898,6 @@ impl Kernel {
         let v = got.map_err(|_| ())?;
         let d: DocumentsResponse = serde_json::from_value(v).map_err(|_| ())?;
         Ok(d.documents.into_iter().filter(|d| d.status == DocumentStatus::Ready).collect())
-    }
-
-    /// Names and ids of the documents that can be asked about now.
-    async fn inventory(&self) -> Result<Vec<(String, String)>, ()> {
-        Ok(self.library().await?.into_iter().map(|d| (d.document_id, d.name)).collect())
     }
 }
 
@@ -932,6 +935,45 @@ struct Run<'a> {
     reading: cognition::Reading,
     /// Saved records close in meaning to this request, for when its words find none.
     near: Vec<memory::Record>,
+    /// The client's own selection: bounds every library listing, name and candidate this turn may use.
+    authz: Authz,
+}
+
+/// The documents a turn is authorized to see. Empty means the whole library, still limited to what the worker lists as ready.
+#[derive(Default, Clone)]
+pub(super) struct Authz {
+    documents: Vec<String>,
+    source: Option<String>,
+}
+
+impl Authz {
+    fn of(req: &TurnRequest) -> Self {
+        Authz { documents: req.documents.clone(), source: req.source_id.clone() }
+    }
+
+    pub(super) fn selected(&self) -> bool {
+        !self.documents.is_empty() || self.source.is_some()
+    }
+
+    fn permits(&self, d: &docket_proto::documents::DocumentInfo) -> bool {
+        (self.documents.is_empty() || self.documents.contains(&d.document_id)) && self.source.as_ref().is_none_or(|s| *s == d.source_id)
+    }
+}
+
+impl Run<'_> {
+    /// The documents this turn is authorized to use. Authorization is applied here, before any name leaves this function.
+    pub(super) async fn library(&self) -> Result<Vec<docket_proto::documents::DocumentInfo>, ()> {
+        Ok(self.k.library().await?.into_iter().filter(|d| self.authz.permits(d)).collect())
+    }
+
+    pub(super) async fn inventory(&self) -> Result<Vec<(String, String)>, ()> {
+        Ok(self.library().await?.into_iter().map(|d| (d.document_id, d.name)).collect())
+    }
+
+    /// Document names for the planner, authorized only.
+    pub(super) async fn titles(&self) -> Vec<String> {
+        self.k.titles(&self.authz).await
+    }
 }
 
 impl Run<'_> {
@@ -1070,8 +1112,8 @@ impl Run<'_> {
         }
         self.send("resolving", json!({}));
         // A client's own selection of documents bounds what earlier evidence may be carried into this turn.
-        let allowed = if req.documents.is_empty() { None } else {
-            Some(self.k.inventory().await.map(|d| d.into_iter().filter(|(id, _)| req.documents.contains(id)).map(|(_, n)| n).collect()).unwrap_or_default())
+        let allowed = if !self.authz.selected() { None } else {
+            Some(self.inventory().await.map(|d| d.into_iter().map(|(_, n)| n).collect()).unwrap_or_default())
         };
         let context = self.k.context_scoped(&self.conv, &self.session, Some(&turn.id), allowed.as_ref()).await;
         lock(&self.k.followups).insert(turn.id.clone(), context.followup.clone());
@@ -1140,7 +1182,7 @@ impl Run<'_> {
         let writes = self.k.actions.is_some();
         let listed: Vec<Value> = tools::REGISTRY.iter().filter(|t| tools::enabled(t.id, mail, web, writes)).map(|t| json!({"name": t.id, "arguments": t.input.iter().map(|(n, r)| format!("{n}{}", if *r { "" } else { " (optional)" })).collect::<Vec<_>>()})).collect();
         let mut state = context.state();
-        state["library_documents"] = json!(self.k.titles().await);
+        state["library_documents"] = json!(self.titles().await);
         if writes {
             state["changes"] = json!("mail.send, mail.save_draft, portal.update and portal.submit_form only prepare a change that the user approves on screen. Use one only when the user asks for that change. Never say a change was made.");
         }
@@ -1265,7 +1307,7 @@ impl Run<'_> {
 
     /// The one library document whose whole name (two words or more) the request says.
     async fn named_in(&self, said: &str) -> Option<String> {
-        let docs = self.k.inventory().await.ok()?;
+        let docs = self.inventory().await.ok()?;
         let mut named = docs.into_iter().filter(|(_, n)| provenance::name_words(n).len() > 1 && provenance::names_document(said, n));
         match (named.next(), named.next()) {
             (Some((_, name)), None) => Some(name),
@@ -1432,7 +1474,7 @@ impl Run<'_> {
         if !self.dispatch(turn, "documents.list", BTreeMap::new()) {
             return;
         }
-        let Ok(docs) = self.k.inventory().await else {
+        let Ok(docs) = self.inventory().await else {
             return self.finish(turn, Status::Failed, "I couldn't read the library just now.");
         };
         let mut names: Vec<String> = docs.into_iter().map(|d| d.1).collect();
@@ -1600,7 +1642,7 @@ impl Run<'_> {
         if scope.source_id.is_some() || scope.documents.is_some() {
             recorded.insert("scope".into(), Arg::new("selected in the client", Origin::Config));
         } else if let Some(named) = args.get("document") {
-            let Ok(docs) = self.k.inventory().await else {
+            let Ok(docs) = self.inventory().await else {
                 return self.end(turn, Status::Failed, "I couldn't read the library just now, so I haven't run that.");
             };
             let wanted = provenance::name_words(named);
