@@ -73,7 +73,12 @@ def table_intent(question: str) -> bool:
     return bool(_OPERATION_RE.search(question) or _ID_RE.search(question))
 
 
-_QUANTITY_RE = re.compile(r"\bhow much\b|\bthe (?:most|least|fewest|greatest|largest|smallest)\b", re.IGNORECASE)
+# "What did <a stored row> cost in September?" asks for an amount without naming an operation: the amount nouns/verbs below
+# make it a quantity question (still routed to the tables only when a stored table holds an entity the question names).
+_QUANTITY_RE = re.compile(
+    r"\bhow much\b|\bthe (?:most|least|fewest|greatest|largest|smallest)\b"
+    r"|\bwhat\s+(?:was|were|is|are|did|does|do|will)\b[^?]{0,90}?\b(?:cost|costs|spen[dt]|spending|expenditure|revenue|income|budget(?:ed)?|earn(?:ed|ings)?|price|fees?)\b",
+    re.IGNORECASE)
 _MAX_EVIDENCE_CELLS = 20000
 _GENERIC_HEADINGS = frozenset({"total", "amount", "value", "number", "count", "names", "period", "category", "description", "column"})
 

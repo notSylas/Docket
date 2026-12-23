@@ -41,6 +41,7 @@ from docket.services.tables.entities import requested_entity
 from docket.services.tables.engine import TableEngine
 from docket.services.tables.errors import Refusal
 from docket.services.tables import periods
+from docket.services.tables import period_scope
 from docket.services.tables.relevance import heading_terms, phrase_bonus, rank_scores, table_terms, table_texts
 from docket.services.tables.plan import Aggregate, ColumnsSum, Count, GroupBy, Lookup, Pairwise, RowAggregate, Select, parse_plan, plan_columns, plan_filters
 from docket.services.tables.question import (
@@ -927,6 +928,21 @@ class TableQuery(_AlternativesMixin):
                 else:
                     plan = wide
                     record.setdefault("normalized", []).append(widened)
+                    record["plan"] = plan.model_dump()
+            span = period_scope.resolve(question, table, table_record)  # a multi-month period is read as ALL its months, or refused
+            if span is not None and period_scope.touches_months(plan, table):
+                record["period_scope"] = span.record()
+                if span.problem:
+                    raise Refusal(span.code or "incomplete_data", span.problem)
+                plan, spanned, short = period_scope.adjust(plan, span, table)
+                if short:
+                    raise Refusal("incomplete_data", short)
+                if spanned is not None:
+                    check_plan(plan, question, table_record, table, wide_superlatives=self._wide_superlatives,
+                               context=self._context(chosen[0], table, allowed), heading_min_run=self._heading_min_run,
+                               source_grounding=self._source_grounding, relaxed=self._recovery, bindings=[],
+                               period_binding=self._period_binding, temporal_normalization=self._temporal_normalization)
+                    record.setdefault("normalized", []).append(spanned)
                     record["plan"] = plan.model_dump()
             bound: list = []
             check_plan(plan, question, table_record, table, wide_superlatives=self._wide_superlatives,
