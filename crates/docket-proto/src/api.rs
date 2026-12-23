@@ -141,6 +141,10 @@ pub struct AskResult {
     /// Codes of the citation checks the answer failed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub citation_violations: Vec<String>,
+    /// Development diagnostic trace, passed through unchanged from the worker. Present only when the
+    /// worker produced one (opt-in: `DOCKET_DIAG_TRACE=1` or the `diagnostics` request flag); never inferred.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub diagnostic_trace: Option<serde_json::Value>,
 }
 
 /// Whether the answer states what each required document says about the question.
@@ -358,6 +362,17 @@ mod tests {
         };
         let s = serde_json::to_string(&r).unwrap();
         assert_eq!(serde_json::from_str::<AskResult>(&s).unwrap(), r);
+    }
+
+    #[test]
+    fn diagnostic_trace_passes_through_and_is_omitted_when_absent() {
+        let none: AskResult = serde_json::from_value(json!({"answer":"a","abstained":false})).unwrap();
+        assert!(none.diagnostic_trace.is_none());
+        assert!(!serde_json::to_string(&none).unwrap().contains("diagnostic_trace"));
+        let with: AskResult = serde_json::from_value(json!({"answer":"a","abstained":false,"diagnostic_trace":{"v":1,"x":[1,2]}})).unwrap();
+        assert_eq!(with.diagnostic_trace, Some(json!({"v":1,"x":[1,2]})));
+        let back: AskResult = serde_json::from_str(&serde_json::to_string(&with).unwrap()).unwrap();
+        assert_eq!(back, with);
     }
 
     #[test]
