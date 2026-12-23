@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { STATUS_WORDS, type Turn } from '../state/store.ts';
+import { statusLabel, type Turn } from '../state/store.ts';
 import type { ActionView, Proposal } from '../ipc/contract.ts';
 import { ProposalCard } from './ProposalCard.tsx';
 import { ActionPreview } from './ActionPreview.tsx';
@@ -24,7 +24,7 @@ export function ConversationWorkspace({ turns, actions, proposals, confirmation,
             ))}</div>
           )}
           {t.done && t.grounding === 'model' && t.status === 'answered' && <div className="status">General answer from the model, not checked against your documents.</div>}
-          {t.done && STATUS_WORDS[t.status] !== '' && <div className="status">{STATUS_WORDS[t.status] ?? t.status}</div>}
+          {statusLabel(t) !== '' && <div className={`status outcome-${t.outcome ?? 'none'}`} role="status" data-outcome={t.outcome ?? ''}>{statusLabel(t)}</div>}
         </article>
       ))}
       {actions.length > 0 && <div className="section"><div className="section-title">Actions in this conversation</div>{actions.map(a => <ActionPreview key={a.id} action={a} confirmation={confirmation} />)}</div>}

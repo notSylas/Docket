@@ -3,6 +3,8 @@ export interface Citation { label: string; source_display_name: string; chunk_id
 export interface TurnRecord {
   id: string; request_id: string; original: string; status: string; answer: string; grounding: string;
   citations?: Citation[]; action?: { task_id?: string | null } | null; revoked?: boolean;
+  /** The daemon's closed answer status: complete, partial, clarification_required, insufficient_evidence, unsupported_operation, authorization_failure, cancelled, infrastructure_failure. */
+  outcome?: string | null;
 }
 export type TurnEvent =
   | { event: 'turn_accepted'; conversation_id?: string; turn_id?: string }

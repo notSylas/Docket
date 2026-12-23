@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initial, reduce, orbState, tidy, type State } from '../src/state/store.ts';
+import { initial, reduce, orbState, tidy, statusLabel, type State } from '../src/state/store.ts';
 
 const record = (status: string, answer: string) => ({ id: 't', request_id: 'r1', original: 'q', status, answer, grounding: 'model' });
 const asked = (): State => reduce(initial, { type: 'asked', requestId: 'r1', question: 'q' });
@@ -39,4 +39,37 @@ test('a removed source leaves no answer or citation, and chunk ids are not shown
   assert.match(s.turns[0].answer, /removed/);
   assert.equal(s.turns[0].citations.length, 0);
   assert.equal(tidy('18 days. [Staff.pdf #chk_afa00c15]'), '18 days. [Staff.pdf]');
+});
+
+test('every closed answer status has a label and only a complete answered turn reads as complete', () => {
+  const shown = (status: string, outcome: string | null, grounding = 'documents') =>
+    statusLabel({ status, outcome, grounding, done: true });
+  for (const o of ['partial', 'clarification_required', 'insufficient_evidence', 'unsupported_operation', 'authorization_failure', 'cancelled', 'infrastructure_failure']) {
+    const label = shown(o === 'cancelled' ? 'cancelled' : 'answered', o);
+    assert.ok(label !== '' && !/^Complete/.test(label), `${o}: ${label}`);
+  }
+  assert.equal(shown('answered', 'complete'), 'Complete.');
+  // A calculation that was not executed (clarification, abstention, failure) is never labelled complete,
+  // even if a stale or wrong outcome arrived with it.
+  for (const s of ['needs_clarification', 'abstained', 'failed', 'cancelled', 'denied', 'superseded', 'busy', 'budget_exhausted']) {
+    assert.ok(!/^Complete/.test(shown(s, 'complete')), s);
+    assert.ok(!/^Complete/.test(shown(s, null)), s);
+    assert.notEqual(shown(s, null), '', s);
+  }
+  assert.equal(shown('answered', null), 'Status not recorded.');
+  assert.equal(shown('answered', null, 'model'), '');
+  assert.equal(statusLabel({ status: 'running', outcome: null, grounding: '', done: false }), '');
+});
+
+test('the status travels from the daemon reply into the shown turn, and a cancel or failure sets its own', () => {
+  let s = asked();
+  s = reduce(s, { type: 'event', requestId: 'r1', event: { event: 'result', turn: { ...record('answered', 'about 1,500'), grounding: 'documents', outcome: 'partial' } } });
+  assert.equal(s.turns[0].outcome, 'partial');
+  assert.match(statusLabel(s.turns[0]), /^Partial/);
+  s = reduce(initial, { type: 'loaded', conversation: 'c', turns: [{ ...record('answered', 'x'), grounding: 'documents', outcome: 'unsupported_operation' }] });
+  assert.match(statusLabel(s.turns[0]), /nothing was calculated/);
+  s = reduce(asked(), { type: 'cancelled', requestId: 'r1' });
+  assert.equal(s.turns[0].outcome, 'cancelled');
+  s = reduce(asked(), { type: 'failed', requestId: 'r1', message: 'x' });
+  assert.equal(s.turns[0].outcome, 'infrastructure_failure');
 });
