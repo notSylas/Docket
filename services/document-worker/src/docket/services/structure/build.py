@@ -25,6 +25,7 @@ from docket.infra.parsing.structure import SCHEMA, SCHEMA_VERSION
 from docket.infra.parsing.structure_tabular import extract_csv, extract_workbook
 from docket.infra.parsing.text_family import ParsedText, TextFamilyParser
 from docket.infra.parsing.xlsx_wrapper import ParsedWorkbook, XlsxParser
+from docket.infra.retrieval.authorization import permits
 from docket.services.structure.passages import link_passages, load_chunks
 
 #: Bumped when the same file would produce a different record.
@@ -137,6 +138,10 @@ def build_for_version(
 ) -> dict:
     """Explicitly build the record for an indexed version from the exact bytes
     that were indexed (the stored original, or the unchanged referenced file)."""
+    if not permits(evidence_version_id):
+        # Chunk loading honours the caller's evidence scope; building outside it would store a record whose
+        # passages are all unlinked (coverage 0) over a good one.
+        raise StructureUnavailable("this document version is outside the current evidence scope")
     with session_factory() as session:
         version = session.get(EvidenceVersion, evidence_version_id)
         source = session.get(Source, version.source_id) if version else None
