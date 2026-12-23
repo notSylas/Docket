@@ -72,6 +72,12 @@ def classify(result: Any) -> AnswerOutcome:
         return AnswerOutcome.INSUFFICIENT_EVIDENCE
     if getattr(result, "ambiguity", None):
         return AnswerOutcome.CLARIFICATION_REQUIRED
+    from docket.services.query.table_rows import is_guard_answer
+
+    if is_guard_answer(getattr(result, "answer", None)):
+        # The named-row guard's own reply ("I could not give a reliable answer from this table. This is the row as read ...")
+        # quotes a stored row; it does not answer the question, so it is never a complete (or partial) answer.
+        return AnswerOutcome.INSUFFICIENT_EVIDENCE
     if table.get("status") == "answered":
         status = table.get("answer_status")
         if status == "insufficient_evidence":

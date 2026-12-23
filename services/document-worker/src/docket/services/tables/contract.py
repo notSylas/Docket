@@ -96,12 +96,27 @@ def _content_words(text: str) -> set[str]:
     return {w for w in _WORD_RE.findall(fold(text)) if len(w) >= 3 and w not in _NOT_ABOUT_A_TABLE}
 
 
-def engages(question: str, table: dict) -> bool:
-    """Does the question refer to this table: a heading word, a table number, a row label or a cell text?"""
+def _identity_words(record: dict | None) -> set[str]:
+    """The words of the document's own file name ("hx400_pump_maintenance_manual", "harlow_airport_operations_report_2024"), also with
+    punctuation removed ("hx400"): what names the DOCUMENT, which every one of its tables shares."""
+    if not record:
+        return set()
+    stem = str(record["identity"]["file_name"]).rsplit(".", 1)[0].casefold()
+    words = {w for w in re.split(r"[^a-z0-9]+", stem) if len(w) >= 3}
+    return words | {re.sub(r"[^a-z0-9]", "", w) for w in words}
+
+
+def engages(question: str, table: dict, record: dict | None = None) -> bool:
+    """Does the question refer to this table: a heading word, a table number, a row label or a cell text? With `record`, a word that
+    only names the DOCUMENT (the model code or the organisation in its file name, repeated in a heading) does not count: a question
+    about "the HX-400 pump's runways" shares "HX-400" with a column heading and still asks about nothing the table holds."""
     asked = fold(question)
     if _TABLE_REF_RE.search(asked):
         return True
     asked_words = _content_words(question)
+    if record is not None:
+        named = _identity_words(record)
+        asked_words = {w for w in asked_words if w not in named and re.sub(r"[^a-z0-9]", "", w) not in named}
     for column in table["columns"]:
         heading = " ".join([column["name"], *(column.get("header_path") or [])])
         # A heading that is a whole sentence is text the parser took for a header, not a column name: it engages only
@@ -118,12 +133,13 @@ def engages(question: str, table: dict) -> bool:
     return False
 
 
-def misrouted(refusal: Refusal, question: str, offered: list[tuple[str, dict, dict]]) -> bool:
-    """True when this refusal means the question was never a calculation over table cells (see the docstring)."""
+def misrouted(refusal: Refusal, question: str, offered: list[tuple[str, dict, dict]], *, identity_aware: bool = False) -> bool:
+    """True when this refusal means the question was never a calculation over table cells (see the docstring). `identity_aware`: a
+    word of the document's own file name does not engage a table (see `engages`)."""
     return (
         refusal.code in _ROUTING_CODES and bool(offered)
         and all(record["kind"] == "document" for _, record, _ in offered)
-        and not any(engages(question, table) for _, _, table in offered)
+        and not any(engages(question, table, record if identity_aware else None) for _, record, table in offered)
     )
 
 

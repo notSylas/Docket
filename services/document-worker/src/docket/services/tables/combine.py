@@ -233,7 +233,8 @@ def _part_of_whole(part: OperationResult, whole: OperationResult) -> bool:
     return bool(part.operands) and cells(part) <= cells(whole)
 
 
-def combine_results(kind: str, question: str, parts: list[OperationResult], *, physical: bool = False) -> Combined:
+def combine_results(kind: str, question: str, parts: list[OperationResult], *, physical: bool = False,
+                    part_of_whole: str | None = None) -> Combined:
     out = Combined(kind, parts)
     if kind == "report":
         return out
@@ -255,7 +256,9 @@ def combine_results(kind: str, question: str, parts: list[OperationResult], *, p
     if note:
         out.notes.append(note)
     x, y = a * fa, b * fb  # both in one unit (base units when the sources' scales differed)
-    if kind == "percent_of" and (not _part_of_whole(*parts) or y <= 0 or x < 0 or x > y):
+    if kind == "percent_of" and part_of_whole and y > 0 and 0 <= x <= y:
+        out.notes.append("Part of the whole, shown by the table's own figures: " + part_of_whole + ".")
+    elif kind == "percent_of" and (not _part_of_whole(*parts) or y <= 0 or x < 0 or x > y):
         out.kind = "report"
         out.notes.append("The percentage was not computed: a valid source-backed part-to-whole relationship is not established.")
         out.unmet = ("incomplete_data", "a valid source-backed part-to-whole relationship is not established")

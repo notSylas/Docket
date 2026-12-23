@@ -156,8 +156,42 @@ def _text_centred_in(self, page_number: int, box: dict) -> str:
 PageText.text_centred_in = _text_centred_in  # type: ignore[attr-defined]
 
 
+_DASH_MAP = str.maketrans({"\u2014": "-", "\u2013": "-", "\u2212": "-", "\u2012": "-", "\u2010": "-", "\u2011": "-"})
+_STRAY_EDGE = ",.;:'\"`|"
+_CLIP_WIDEN = 4.0  # points: how far a clipped cell box may be read past its right/left edge to finish a word the box cut in two
+
+
 def _squeezed(text: str) -> str:
-    return "".join(text.replace("­", "").replace("￾", "").split())
+    """The text without spacing or soft hyphens, every dash character read as one hyphen: the page prints an en dash where the
+    stored cell has " - ", and the extraction may drop or add the spaces around it."""
+    return "".join(text.replace("­", "").replace("￾", "").translate(_DASH_MAP).split())
+
+
+def _agrees(seen: str, value: str) -> bool:
+    return _squeezed(seen) == _squeezed(value)
+
+
+def _cell_agrees(pages: "PageText", page: int, bbox: dict, value: str) -> bool:
+    """Whether the page shows ``value`` in the cell's box. Three honest reasons for a first disagreement are reconciled, and nothing
+    else is: (1) a punctuation mark of the neighbouring cell at the box edge (",5,403" for "5,403"); (2) a parser box that stops a
+    character or two short of its own text ("Safeguardin" for "Safeguarding"): the box is read again a few points wider and must
+    then show EXACTLY the stored text; (3) dash spelling. A cell whose text really differs from the page (a changed digit, a
+    different word) still disagrees under all three."""
+    seen = pages.text_centred_in(page, bbox)
+    if _agrees(seen, value):
+        return True
+    squeezed = _squeezed(seen)
+    stripped = squeezed.strip(_STRAY_EDGE)
+    target = _squeezed(value)
+    if stripped and stripped != squeezed and stripped == target and target == target.strip(_STRAY_EDGE):
+        return True  # stray edge punctuation only, and the stored value itself carries none
+    if squeezed and (target.startswith(squeezed) or target.endswith(squeezed)) and len(target) - len(squeezed) <= 12:
+        reach = min(_CLIP_WIDEN + 3.0 * (len(target) - len(squeezed)), 6 * _CLIP_WIDEN)  # about one character width per missing character
+        wide = dict(bbox)
+        wide["l"], wide["r"] = bbox["l"] - reach, bbox["r"] + reach
+        if _agrees(pages.text_centred_in(page, wide), value):
+            return True
+    return False
 
 
 def page_disagrees(pages: PageText, row: dict) -> str | None:
@@ -171,8 +205,7 @@ def page_disagrees(pages: PageText, row: dict) -> str | None:
                 continue
             if not where.get("bbox") or not where.get("page"):
                 return f"a value has no position on the page ({value!r})"
-            seen = pages.text_centred_in(where["page"], where["bbox"])
-            if _squeezed(seen) != _squeezed(str(value)):
+            if not _cell_agrees(pages, where["page"], where["bbox"], str(value)):
                 return f"the page does not show {value!r} where the table has it"
     return None
 

@@ -42,7 +42,14 @@ _NUMBERISH = re.compile(r"[\w.%/-]*\d[\w.%/-]*")
 # dates a fact ("in 2022"); it picks out a table row only when the question is about a table.
 _YEAR = re.compile(r"(?:19|20)\d\d")
 _YEAR_WORD = re.compile(r"(?<![\d.,])(?:19|20)\d\d(?![\d.,]\d)")
+# A fiscal/half/quarter/calendar period label ("FY2023", "H1 2024", "Q3-24", "2024/25"): it dates a column or a table, it is never the
+# name of a row, and a row that holds one only in its column headings is not the row the question names.
+_PERIOD_LABEL = re.compile(r"(?<![\w])(?:(?:FY|CY|H[12]|Q[1-4])[-\s]?(?:\d{2}|\d{4})(?:[-/]\d{2,4})?|(?:19|20)\d{2}[-/](?:\d{2}|\d{4}))(?![\w])", re.IGNORECASE)
 _TABLE_CUE = re.compile(r"\b(?:tables?|rows?|columns?|schedules?|tabulated|spreadsheets?)\b", re.IGNORECASE)
+
+
+# What the guard's own replies begin with: they quote a stored row and are never a finished answer to the question.
+GUARD_PREFIXES = ("I can't give reliable values for", "I could not give a reliable answer from this table")
 
 
 @dataclass(frozen=True)
@@ -125,12 +132,28 @@ def _year_heading_row(row: Row) -> bool:
     return sum(len(_YEAR_WORD.findall(cell)) for cell in row.cells) >= 2
 
 
+def _heading_like(row: Row) -> bool:
+    """A row of words only: once its period labels and years are set aside no digit is left in any cell. A table's repeated
+    heading rows ("Region | FY2023 half-year | FY2023") have this shape; a data row has a figure or an identifier."""
+    if len(row.cells) < 2 or not any(row.cells):
+        return False
+    text = _PERIOD_LABEL.sub(" ", " ".join(row.cells))
+    return not re.search(r"\d", _YEAR_WORD.sub(" ", text)) and bool(_PERIOD_LABEL.search(" ".join(row.cells)) or _YEAR.search(" ".join(row.cells)))
+
+
+def is_guard_answer(text: str | None) -> bool:
+    """An answer this module wrote itself when it could not stand behind a reply (see `quoted_answer`, `unreadable_answer`)."""
+    return bool(text) and text.lstrip().startswith(GUARD_PREFIXES)
+
+
 def _names(question: str, row: Row, *, years_need_table: bool = False) -> list[str]:
     """What in the question picks out this row: an identifier standing in any of
     its cells; or the whole of its first cell, when the question also mentions
     one of the table's column headings ("the headcount at Brenmoor"). A name
     alone is not enough: contracts mention parties that also fill table cells."""
-    asked = {m.group(0).casefold(): m.group(0) for m in _IDENTIFIER.finditer(question)}
+    asked = {m.group(0).casefold(): m.group(0) for m in _IDENTIFIER.finditer(question) if not _PERIOD_LABEL.fullmatch(m.group(0))}
+    if _heading_like(row):
+        return []  # a column-heading row (a repeated table head) holds no figure to answer from; it names nothing
     # Years do not name a row when the question is not about a table, nor ever a column-heading row (a question that
     # names its table still does not ask for the heading row).
     skip_years = years_need_table and (not _TABLE_CUE.search(question) or _year_heading_row(row))

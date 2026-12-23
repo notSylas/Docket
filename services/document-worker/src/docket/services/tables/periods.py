@@ -147,27 +147,47 @@ def _period_cell(text: str) -> tuple[str, int, int | None] | None:
     return None
 
 
-def period_column(table: dict) -> tuple[str, set[int], set[int]] | None:
-    """The one column whose every non-blank cell is a month, quarter or ISO month: `(kind, numbers present, years named)`."""
+def period_column(table: dict, ignore_totals: bool = False) -> tuple[str, set[int], set[int]] | None:
+    """The one column whose every non-blank cell is a month, quarter or ISO month: `(kind, numbers present, years named)`.
+    With `ignore_totals`, a printed total line of the column ("Full year 2024", "Total") is not counted against it."""
     found = []
     for column in table.get("columns", []):
         cells = [cell_text(c).strip() for row in table["rows"] for c in row["cells"] if c["column_id"] == column["id"]]
-        cells = [c for c in cells if c]
+        cells = [c for c in cells if c and not (ignore_totals and _PRINTED_TOTAL_LABEL.fullmatch(c))]
         parsed = [_period_cell(c) for c in cells]
         if cells and all(parsed) and len({p[0] for p in parsed}) == 1:
             found.append((parsed[0][0], {p[1] for p in parsed}, {p[2] for p in parsed if p[2]}))
     return found[0] if len(found) == 1 else None
 
 
+_PRINTED_TOTAL_LABEL = re.compile(r"(?:grand\s+|sub\s*)?totals?\b.*|(?:full|whole)[\s-]+year\b.*|year[\s-]+total|annual\s+total|all\b.*|overall|combined", re.I)
+
+
+def caption_years(table: dict) -> set[str]:
+    """The calendar year(s) the table's own printed caption names ("Table 1: Passengers by terminal and month, 2024 (thousand
+    passengers)"), from the caption lines the caller attached as ``table["caption_lines"]``; only a line that is a numbered table
+    caption counts, so a year in the title of the whole report or in a neighbouring paragraph is not read as this table's."""
+    years: set[str] = set()
+    for line in table.get("caption_lines") or ():
+        if re.match(r"\s*table\s+[a-z]?\d", str(line), re.I) and "|" not in str(line):
+            years |= set(_CALENDAR.findall(str(line)))
+    return years
+
+
 def coverage_year(record: dict, table: dict) -> set[str]:
     """The calendar year a file named for exactly one year covers, only when the table proves it: a period column that is
     complete (twelve months or four quarters), names no other year, and no fiscal wording anywhere in the file. A year in a
-    file name alone proves nothing about the rows; a fiscal or partial table gets no year from its name."""
+    file name alone proves nothing about the rows; a fiscal or partial table gets no year from its name. A table whose own
+    numbered caption names exactly one year ("... by terminal and month, 2024") gets that year in the same way, and the
+    printed total line of its period column ("Full year 2024") is not a period row that spoils the column's completeness."""
     named = f"{record['identity']['file_name']} {table.get('sheet') or ''}".casefold().replace("_", " ")
     years = set(_CALENDAR.findall(named))
+    caption = caption_years(table)
+    if len(years) != 1 and len(caption) == 1:
+        years, named = caption, " ".join(str(x) for x in table.get("caption_lines") or ()).casefold()
     if len(years) != 1 or _FISCAL.search(named) or re.search(r"(?<![a-z])(?:fiscal|fy\s*'?\d)", named):
         return set()
-    column = period_column(table)
+    column = period_column(table, ignore_totals=bool(caption))
     if column is None:
         return set()
     kind, present, named_years = column
@@ -308,6 +328,23 @@ def period_key(record: dict, table: dict, values: list[str]) -> tuple[int, int] 
     start = _fiscal_start(record)
     months = [(start - 1 + 3 * (int(quarter[1]) - 1)) % 12 + 1] if quarter and start else _months(values[0])
     return (int(next(iter(years))), months[0]) if len(months) == 1 else None
+
+
+_COLUMN_PERIOD = re.compile(r"(?<![a-z0-9])(?:q([1-4])|h([12]))\s*[-/ ]?\s*((?:19|20)\d{2})(?!\d)|(?<![a-z0-9])((?:19|20)\d{2})\s*[-/ ]?\s*(?:q([1-4])|h([12]))(?![a-z0-9])", re.I)
+
+
+def column_period_key(column_name: str) -> tuple[int, int] | None:
+    """(year, ordinal) of a figure column headed by one quarter or half-year ("Q2 2025", "2025 / Q1", "H1 2024"), for putting two
+    figures of one row in time order. The ordinal is the quarter's last month (3, 6, 9, 12) or the half's (6, 12), so quarters and
+    halves of one year compare as periods; a mix of a quarter and a half cannot be told apart and gives None. A heading that is
+    anything else (a bare year, a month, a name) gives None here: `period_key` handles those from row labels."""
+    found = _COLUMN_PERIOD.search(" ".join(str(column_name).split()))
+    if not found:
+        return None
+    quarter, half, year = (found[1], found[2], found[3]) if found[3] else (found[5], found[6], found[4])
+    if quarter:
+        return int(year), 3 * int(quarter)
+    return int(year), 6 * int(half)
 
 
 # ---- temporal binding: a plan's period value against the period the question asks for -----------------------------------

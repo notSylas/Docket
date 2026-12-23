@@ -212,6 +212,7 @@ def test_generation_refusal_is_typed_and_never_an_infrastructure_fault():
 
 def test_table_path_does_not_swallow_a_refused_generation():
     tq = query.TableQuery.__new__(query.TableQuery)
+    tq._recovery = tq._temporal_normalization = False
     tq._engine = SimpleNamespace(records=lambda allowed: {})
     tq.candidates = lambda *a, **k: [("v", record("plant.csv"), table([["Delta Works", 1]], ("Site", "Amount")))]
 

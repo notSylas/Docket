@@ -425,7 +425,20 @@ class TableEngine:
                 above.insert(0, tail[tail.find(" ") + 1:].lstrip("# ").strip())
                 break
             above.insert(0, text.lstrip("# ").strip())
-        return tuple(dict.fromkeys([*above, *lines]))[:12]
+        # the caption/lead-in lines printed in the table's own passage before its first row ("**Table 2: Turbine availability ...**"):
+        # the stored context can carry only the NEIGHBOURING passage's tail (a table whose caption is the first line of its passage)
+        own: list[str] = []
+        for chunk in chunks:
+            if chunk.chunk_id in wanted:
+                for raw in chunk.text.split("\n"):
+                    if raw.lstrip().startswith("|"):
+                        break
+                    line = " ".join(raw.replace("**", " ").lstrip("# ").split())
+                    if line and len(line) <= 300 and not line.startswith("Sheet:"):
+                        own.append(line)
+                break
+        merged = [x for x in dict.fromkeys([*own, *above, *lines]) if not x.lstrip().startswith("|")]
+        return tuple(merged)[:12]
 
     def execute(
         self, plan: Plan | dict | str, allowed_version_ids: Iterable[str], *,

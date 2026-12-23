@@ -20,6 +20,7 @@ _STOP = frozenset(
     "table tables data figure number total".split()
 )
 _WORD = re.compile(r"[a-z0-9]+")
+_SHEET_TITLE = re.compile(r"\bTable\s+\d+[A-Za-z]?\s*[:.]\s*([^:|]{3,160})")
 
 
 def _terms(text: str) -> set[str]:
@@ -63,6 +64,60 @@ def table_terms(table: dict, captions: tuple[str, ...] = (), *, label_limit: int
         if seen >= label_limit:
             break
     return words
+
+
+def _stem_key(word: str) -> str:
+    """A coarse stem so that "generate"/"generation"/"generated" and "availability"/"available" meet: the first six letters of a word of seven or more."""
+    return word[:6] if len(word) >= 7 else word
+
+
+def caption_stems(table: dict, captions: tuple[str, ...] = ()) -> set[str]:
+    """The stems of the table's printed caption and heading lines and sheet name: what the table says it is about."""
+    words: set[str] = _terms(table.get("sheet") or "")
+    for line in captions:
+        if line.startswith("Sheet:"):  # a spreadsheet chunk: "Sheet: S | Row: 2 Table 1: Units produced by line, Jan to Jun 2025: Unit: units"
+            found = _SHEET_TITLE.search(line)
+            if found:
+                words |= _terms(found.group(1))
+        elif "|" not in line:  # a line holding table cells is the neighbour table's tail, not a caption
+            words |= _terms(line)
+    return {_stem_key(w) for w in words}
+
+
+def heading_stems(table: dict) -> set[str]:
+    """The stems of the table's column headings (never its row labels, which tables of one subject share)."""
+    words: set[str] = set()
+    for column in table.get("columns") or []:
+        words |= _terms(column.get("name") or "")
+        for part in column.get("header_path") or []:
+            words |= _terms(part)
+    return {_stem_key(w) for w in words}
+
+
+def measure_stems(table: dict, captions: tuple[str, ...] = ()) -> tuple[set[str], set[str]]:
+    """(caption stems, heading stems): what a table says it measures, from its title and from its column headings."""
+    return caption_stems(table, captions), heading_stems(table)
+
+
+def question_stems(question: str) -> set[str]:
+    return {_stem_key(w) for w in _terms(question)}
+
+
+def _decides(asked: set[str], mine: set[str], other: set[str]) -> int:
+    only_mine, only_other = (asked & mine) - other, (asked & other) - mine
+    if only_mine and not only_other:
+        return 1
+    if only_other and not only_mine:
+        return -1
+    return 0
+
+
+def discriminates(question: str, mine: tuple[set[str], set[str]], other: tuple[set[str], set[str]]) -> int:
+    """+1 when the question's own words tell this table from the other, -1 when they point to the other, 0 when they do not decide.
+    The printed caption speaks first (a title says what the table is about); column headings decide only when the captions
+    do not. A side carrying question words the other lacks, while the other carries none this one lacks, is the better fit."""
+    asked = question_stems(question)
+    return _decides(asked, mine[0], other[0]) or _decides(asked, mine[1], other[1])
 
 
 def _plain(text: str) -> str:
@@ -123,4 +178,4 @@ def rank_scores(question: str, tables: list[set[str]], headings: list[set[str]] 
     ]
 
 
-__all__ = ["heading_terms", "phrase_bonus", "rank_scores", "table_terms", "table_texts"]
+__all__ = ["discriminates", "measure_stems", "question_stems", "heading_terms", "phrase_bonus", "rank_scores", "table_terms", "table_texts"]

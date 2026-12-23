@@ -32,6 +32,9 @@ from docket.services.tables import contract, requirements, scope
 from docket.services.tables.adjust import select_as_of
 from docket.services.tables.answer import render, render_alternatives, render_combined, render_limitation
 from docket.services.tables import combine as combine_module
+from docket.services.tables import totals as totals_module
+from docket.services.tables import labels as labels_module
+from docket.services.tables import rounding as rounding_module
 from docket.services.tables.derive import percent_note
 from docket.services.tables.entities import requested_entity
 from docket.services.tables.engine import TableEngine
@@ -588,6 +591,20 @@ class TableQuery(_AlternativesMixin):
         reader = getattr(self._engine, "table_context", None)
         return tuple(reader(version_id, table, allowed)) if reader else ()
 
+    @staticmethod
+    def _structural_part_of_whole(kind: str, results: list, chosen_parts: list) -> str | None:
+        """For a "percent of": the table's own arithmetic proof that the first figure is part of the second (see
+        `totals.part_of_printed_total`); only when both figures are single cells of one column of one table."""
+        if kind != "percent_of" or len(results) != 2 or len({c[2]["id"] for c in chosen_parts}) != 1:
+            return None
+        a, b = results
+        if a.operation != "lookup" or b.operation != "lookup" or len(a.operands) != 1 or len(b.operands) != 1:
+            return None
+        oa, ob = a.operands[0], b.operands[0]
+        if oa.column_id != ob.column_id or a.verification != "verified" or b.verification != "verified":
+            return None
+        return totals_module.part_of_printed_total(chosen_parts[0][2], oa.row_id, ob.row_id, oa.column_id)
+
     def _run_combine(self, question, data, candidates, records, allowed, name_hints, record) -> "TableOutcome":
         """The planner's `combine` plan: validate each part against its own table, run each on the engine, combine."""
         kind = str(data.get("combine"))
@@ -608,9 +625,14 @@ class TableQuery(_AlternativesMixin):
             if plan.operation not in ("lookup", "sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "count",
                                       "difference", "columns_sum") and not (plan.operation == "group" and plan.pick != "all"):
                 raise Refusal("unsupported", "each part of a combined calculation must resolve to one figure")
-            from docket.services.tables.question import check_operation_intent
+            from docket.services.tables.question import check_operation_intent, operation_intent
 
-            check_operation_intent(plan, question)
+            # A part is one figure of a composed calculation: "how many more passengers in the busiest month than the quietest" is a
+            # count-shaped question whose parts are a maximum and a minimum. Only an aggregate the question does not ask for at all (an
+            # average for a total, a total for an average) is still refused on a part.
+            if not (self._recovery and kind in ("difference", "compare", "ratio", "percent_of", "percent_change")
+                    and operation_intent(question) in ("count", "high", "low")):
+                check_operation_intent(plan, question)
             plan, normalized = normalize_plan(plan, question, chosen[2])
             if self._recovery or self._period_binding:
                 plan = rebind_row_filters(plan, chosen[2])
@@ -624,6 +646,7 @@ class TableQuery(_AlternativesMixin):
             raise Refusal("unsupported", "two parts of the combined plan are the same operation")
         asked, asked_words, amounts = fold(question), _words(question), _amounts(question)
         names, headers, filters = [], [], []
+        consumed_numbers: set = set()
         for plan, (version_id, table_record, table) in zip(parts, chosen_parts):
             from docket.services.tables.entities import check_entity_plan
             from docket.services.tables.question import _names, _header_text  # noqa: PLC0415 -- same module family
@@ -658,6 +681,7 @@ class TableQuery(_AlternativesMixin):
                             raise Refusal("plan_mismatch", f"the filter value {text!r} is not in the question",
                                           ungrounded=[f.column, text, f.op])
                         record.setdefault("bindings", []).append(bound.to_record())
+                        consumed_numbers.update(bound.numbers)
             names += _names(table_record, table)
             headers.append(_header_text(plan, table))
             filters += plan_filters(plan)
@@ -679,7 +703,7 @@ class TableQuery(_AlternativesMixin):
                 if periods.pair_conflict(question, r, t, values):
                     raise Refusal("plan_mismatch", "a part reads another year's month than the one asked")
         numeric_constraints(question, names, " | ".join(headers), filters, names_text, context, relaxed=True, row_text=row_text,
-                            inherited=inherited, row_years=frozenset(row_years))
+                            inherited=inherited, row_years=frozenset(row_years), consumed=frozenset(consumed_numbers))
         part_tables = {c[2]["id"] for c in chosen_parts}
         results, evidence = [], []
         for plan, chosen in zip(parts, chosen_parts):
@@ -690,8 +714,16 @@ class TableQuery(_AlternativesMixin):
                 rivals = {t["id"] for _, _, t in getattr(refusal, "rival_tables", [])}
                 if refusal.code != "ambiguous_table" or not rivals or not rivals <= part_tables:
                     raise  # a rival that is not one of the other parts' own tables is a real ambiguity
-            result = self._engine.execute(plan, allowed, records=records, figures=True,
+            run_plan, set_aside = (totals_module.exclude(plan, chosen[2]) if self._recovery else (plan, []))
+            if self._recovery:
+                run_plan, relabelled = labels_module.resolve(run_plan, chosen[2], chosen[1])
+                if relabelled or set_aside:
+                    record.setdefault("normalized", []).extend([*set_aside, *relabelled])
+            result = self._engine.execute(run_plan, allowed, records=records, figures=True,
                                           **({"as_of": found} if (found := select_as_of(question)) else {}))
+            if set_aside:
+                result.notes.append("Set aside the printed total line(s) " + ", ".join(repr(x["row"]) for x in set_aside)
+                                    + " so that nothing is counted twice.")
             siblings = " | ".join(fold(t) for other in parts if other is not plan for f in plan_filters(other) for t in f.texts)
             check_result(result, question, chosen[1], chosen[2], absence_guard=self._alternatives, also_used=siblings)
             results.append(result)
@@ -705,6 +737,13 @@ class TableQuery(_AlternativesMixin):
         if kind == "percent_change":  # the base is the period the question names first; else the earlier one, from the files
             keys = [periods.period_key(r, t, [x for f in plan_filters(p) if f.op == "eq" for x in f.texts])
                     for p, (_, r, t) in zip(parts, chosen_parts)]
+            if None in keys and self._recovery:
+                # the two figures are one row's columns for two periods ("Q1 2025", "Q2 2025"): the headings order them in time
+                same_row = len({json.dumps([f.model_dump(exclude_none=True) for f in plan_filters(p)], sort_keys=True) for p in parts}) == 1
+                columns = [list(getattr(p, "columns", None) or [getattr(p, "column", "")]) for p in parts]
+                by_heading = [periods.column_period_key(c[0]) if len(c) == 1 else None for c in columns]
+                if same_row and None not in by_heading and len({c[0] for c in columns}) == 2:
+                    keys = by_heading
             if len(parts) != 2 or None in keys or keys[0] == keys[1]:
                 raise Refusal("unsupported", "which figure comes first in time is not established")
             if (keys[0][1] == 0) != (keys[1][1] == 0):
@@ -724,7 +763,10 @@ class TableQuery(_AlternativesMixin):
             else:
                 raise Refusal("incomplete_data", "the proposed report does not perform the requested sum")
         else:
-            combined = combine_module.combine_results(kind, question, results, physical=self._physical_units)
+            proof = self._structural_part_of_whole(kind, results, chosen_parts) if self._recovery else None
+            combined = combine_module.combine_results(kind, question, results, physical=self._physical_units, part_of_whole=proof)
+            if self._recovery:
+                rounding_module.apply_combined(combined, question)
             if combined.unmet:  # asked for and not computed: the answer states it, and the record says the figure is absent
                 combined.notes.append("No combined figure was computed.")
         derived = combine_module.percent_of_difference(question, parts, combined)
@@ -770,6 +812,9 @@ class TableQuery(_AlternativesMixin):
         if not candidates:
             return TableOutcome("not_applicable")
         record: dict = {"tables_offered": [t["id"] for _, _, t in candidates]}
+        if self._recovery or self._temporal_normalization:
+            for version_id, _record, offered in candidates:  # a table's own numbered caption can establish its year (`periods.caption_years`)
+                offered.setdefault("caption_lines", tuple(self._context(version_id, offered, allowed)))
         document = None
         plan = None
         table = None
@@ -861,14 +906,25 @@ class TableQuery(_AlternativesMixin):
             check_only_table(plan, question, chosen, records, frozenset(name_hints),
                              captions=lambda v, t: self._context(v, t, allowed), period_binding=self._period_binding)
             as_of = {"as_of": found} if (found := select_as_of(question)) else {}  # only when the question asks for a version
-            result = self._engine.execute(plan, allowed, records=records, **as_of)
+            run_plan, set_aside = (totals_module.exclude(plan, table) if self._recovery else (plan, []))
+            if self._recovery:
+                run_plan, relabelled = labels_module.resolve(run_plan, table, table_record)
+                if relabelled:
+                    record.setdefault("normalized", []).extend(relabelled)
+            if set_aside:  # the plan reads every row and the table prints its own total: the total is not one of the rows asked about
+                record.setdefault("normalized", []).extend(set_aside)
+            result = self._engine.execute(run_plan, allowed, records=records, **as_of)
+            if set_aside:
+                result.notes.append("Set aside the printed total line(s) " + ", ".join(repr(x["row"]) for x in set_aside)
+                                    + " so that nothing is counted twice; the figure is computed from the other rows.")
             if self._period_binding and result.operation == "lookup":
                 try:  # read the cells as figures so that the answer states their unit; a cell that is no figure stays as printed
-                    result = self._engine.execute(plan, allowed, records=records, figures=True, **as_of)
+                    result = self._engine.execute(run_plan, allowed, records=records, figures=True, **as_of)
                 except Refusal:
                     pass
             check_result(result, question, table_record, table, absence_guard=self._alternatives)
             if self._recovery:
+                result = rounding_module.apply_result(result, question)
                 derived = percent_note(result, question)
                 if derived:
                     result.notes.append(derived)
@@ -919,7 +975,7 @@ class TableQuery(_AlternativesMixin):
             cls = contract.classify(refusal.code)
             if not refusal.is_limitation and not numeric:
                 cls = contract.PROSE_FACT
-            if self._numeric_contract and numeric and contract.misrouted(refusal, question, candidates):
+            if self._numeric_contract and numeric and contract.misrouted(refusal, question, candidates, identity_aware=self._recovery):
                 # Wrong routing, not a failed calculation: no offered table is what the question is about, so the
                 # ordinary text path answers it (with its own citation checks); no table figure is claimed.
                 record["contract"] = contract.record_for(
@@ -929,7 +985,7 @@ class TableQuery(_AlternativesMixin):
             record["contract"] = contract.record_for(cls, refusal.code, numeric=numeric)
             if refusal.code == "unsupported":
                 # whether any offered table is what the question is about; the caller may answer from prose if not
-                record["contract"]["engaged"] = any(contract.engages(question, t) for _, _, t in candidates)
+                record["contract"]["engaged"] = any(contract.engages(question, t, r if self._recovery else None) for _, r, t in candidates)
             record.update(status="limitation" if refusal.is_limitation else "fallback",
                           refusal=refusal.to_record())
             if refusal.is_limitation:

@@ -319,14 +319,15 @@ def test_a_damaged_year_row_is_ignored_for_a_prose_question_but_still_terminal_f
 
 
 def test_prose_answer_is_not_refused_when_an_unrelated_table_holds_the_year(ask):
-    prose = "Revenue rose to 99.9 in 2021 [T]."  # a number that is not in the table: fine either way
+    prose = "Revenue rose to 99.9 in 2021 [T]."  # a number that is not in the table: withdrawn (WP-2), never a refusal from the row guard
     shared = "Revenue in 2021 was 1000 units, as in the 2022 row [T]."  # 1000 is in another row of the table
     flag_off, _, label = ask(PROSE_Q, [shared, shared], text=YEARS)
     assert flag_off.answer.startswith("I could not give a reliable answer from this table")
     result, gateway, _ = ask(PROSE_Q, [shared], text=YEARS, years_need_table=True)
-    assert result.answer == shared.replace("[T]", label) and len(gateway.generate_calls) == 1
+    assert result.answer.startswith(shared.replace("[T]", label)) and len(gateway.generate_calls) == 1  # a note may follow (WP-2 selection check)
     assert "Rows named in the question" not in gateway.generate_calls[0]["prompt"]
-    assert ask(PROSE_Q, [prose], text=YEARS, years_need_table=True)[0].answer.startswith("Revenue rose")
+    # WP-2: 99.9 is in no passage, so a looked-up figure like it is withdrawn rather than kept
+    assert ask(PROSE_Q, [prose], text=YEARS, years_need_table=True)[0].abstained
 
 
 def test_a_question_that_depends_on_the_table_is_still_checked(ask):
@@ -351,7 +352,7 @@ SERIES_Q = "How many institutions failed in 2019 according to Table I-A?"
 def test_a_year_in_a_column_heading_row_is_not_a_named_row_when_the_flag_is_on():
     chunks = [_chunk("|  | 2023 | 2022 | 2021 | 2020 | 2019 |\n|---|---|---|---|---|---|\n" + "\n".join(
         f"| Measure {n} | {n}.1 | {n}.2 | {n}.3 | {n}.4 | {n}.5 |" for n in range(1, 9)))]
-    assert table_rows.named_rows(SERIES_Q, chunks).rows  # default: the heading row is named by "2019" (the false refusal)
+    assert not table_rows.named_rows(SERIES_Q, chunks).rows  # a heading row of years is never a named row (it was the false refusal)
     assert not table_rows.named_rows(SERIES_Q, chunks, years_need_table=True).rows
 
 

@@ -37,6 +37,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from docket.services.tables import periods
+from docket.services.tables.relevance import discriminates, measure_stems
 from docket.services.tables.derive import percent_base
 from docket.services.tables.entities import check_entity_plan, check_entity_result
 from docket.services.tables.engine import _SUBPART_MARK, OperationResult
@@ -307,6 +308,45 @@ def _average_measure_named(asked_words: list[str], measures: list[str]) -> bool:
             if marks & set(tokens) and any(_forms(follow) & _forms(t) for t in tokens if t not in marks):
                 return True
     return False
+
+
+_AVERAGE_OPERATION_CUE = re.compile(
+    r"\b(?:on average|averaged|averaging|(?:average|mean) (?:of|across|over|per|for each|for all|between)|the mean of|average and|averages)\b")
+
+
+def _average_modifies_measure(asked: str, asked_words: list[str], operation: str, table: dict, record: dict,
+                              context: tuple[str, ...], plan: Plan | None = None) -> bool:
+    """"Hotel Sierra's average room occupancy in Q3" is a stored figure that the source itself calls an average, or a rate (a percentage)
+    that is an average by nature; "average" there names the measure, not an operation to perform. It is a measure word only when the
+    plan READS stored figures (lookup/filter, never a computed aggregate), nothing in the question asks for averaging ("on average",
+    "average of/across/over/per"), the words that follow "average" name something the table prints (a column heading, its
+    caption or heading lines, its sheet, its file name), AND either the printed text itself puts "average"/"mean" next to that
+    measure, or the figures read are percentages. A plain amount read for "the average revenue" is NOT accepted: one month's
+    figure is not an average, so such a plan is still refused."""
+    if operation not in ("lookup", "filter") or _AVERAGE_OPERATION_CUE.search(asked):
+        return False
+    follow: list[str] = []
+    for index, word in enumerate(asked_words):
+        if word in ("average", "mean"):
+            follow += [w for w in asked_words[index + 1:index + 4] if w not in _FUNCTION_WORDS][:2]
+    follow = [f for f in follow if len(f) >= 4]
+    if not follow:
+        return False
+    texts = [*(c["name"] for c in table["columns"]), *(p for c in table["columns"] for p in (c.get("header_path") or [])),
+             *context, table.get("sheet") or "", Path(record["identity"]["file_name"]).stem.replace("_", " ")]
+    printed: set[str] = set()
+    for text in texts:
+        for w in _words(str(text)):
+            printed |= _forms(w)
+    if not any(_forms(f) & printed for f in follow):
+        return False
+    joined = fold(" | ".join(str(t) for t in texts))
+    if any(re.search(rf"\b(?:average|mean|avg)\b\W+(?:\w+\W+){{0,3}}{re.escape(f)}", joined) for f in follow):
+        return True
+    names = {fold(c) for c in (getattr(plan, "columns", None) or [getattr(plan, "column", None)]) if c}
+    ids = {c["id"] for c in table["columns"] if fold(c["name"]) in names or fold((c.get("header_path") or [""])[-1]) in names}
+    cells = [cell_text(c).strip() for r in table["rows"] for c in r["cells"] if c["column_id"] in ids and cell_text(c).strip()]
+    return bool(cells) and all(t.endswith("%") for t in cells)
 
 
 def _measure_columns(plan: Plan) -> list[str]:
@@ -599,12 +639,13 @@ _CODE_TOKEN_RE = re.compile(r"^[A-Za-z]{1,6}[-/_](\d+)$")
 def numeric_constraints(
     question: str, names: list[str], headers: str, filters: list, names_text: str, context_text: str = "",
     relaxed: bool = False, row_text: str = "", inherited: str = "", row_years: frozenset[str] = frozenset(),
+    consumed: frozenset = frozenset(),
 ) -> None:
     """Every number the question states, judged by its role, is carried by the plan's filters, the chosen columns'
     headings, the file or sheet name or (for the day of a month) the table's own printed caption.
     Raises `Refusal("plan_mismatch" | "unsupported")`. `filters` and `headers` may be the union over several parts."""
     used = [fold(t) for f in filters for t in f.texts]
-    used_amounts = {p[0] for p in (parse_amount(t) for f in filters for t in f.texts) if p}
+    used_amounts = {p[0] for p in (parse_amount(t) for f in filters for t in f.texts) if p} | set(consumed)
     filters_text = " | ".join(used)
 
     def mismatch(message: str) -> None:
@@ -795,6 +836,7 @@ def _check_plan(
         if not stored or _COMPUTE_RE.search(asked):
             raise Refusal("unsupported", "the question asks for a calculation that is not supported")
     amounts = _amounts(question)
+    consumed_numbers: set = set()
     for item in filters:
         if period_binding and item.op == "in" and periods.month_list_incomplete(item.texts, question):
             mismatch("the months listed are not exactly the months asked for", ungrounded=[item.column, ",".join(item.texts), item.op])
@@ -819,6 +861,7 @@ def _check_plan(
                     mismatch(f"the filter value {text!r} is not in the question", ungrounded=[item.column, text, item.op])
                 if bindings is not None:
                     bindings.append(bound.to_record())
+                consumed_numbers.update(bound.numbers)
             for candidate in dict.fromkeys([value, fold(text.split(" / ")[-1].strip(" :"))]):
                 hit = False
                 for words, expected in _DIRECTIONS:
@@ -840,7 +883,8 @@ def _check_plan(
                         row_text=selected_row_text(plan, table) if relaxed else "",
                         inherited=inherited_years(plan, table) if relaxed else "",
                         row_years=frozenset(periods.period_years(record, table, [t for f in filters if f.op in ("eq", "in")
-                                                                                for t in f.texts])) if period_binding else frozenset())
+                                                                                for t in f.texts])) if period_binding else frozenset(),
+                        consumed=frozenset(consumed_numbers))
     both = [m.span() for m in _BOTH_SIDES_RE.finditer(asked)] if relaxed else []
     negations = [m for m in _NEGATION_RE.finditer(asked)
                  if not any(a <= m.start() < b for a, b in both)
@@ -850,7 +894,7 @@ def _check_plan(
     columns = " ".join(fold(c) for c in plan_columns(plan))
     if _AVERAGE_RE.search(asked) and operation != "average" and not _AVERAGE_COLUMN_RE.search(columns) and not (
         source_grounding and operation != "sum" and _average_measure_named(asked_words, _measure_columns(plan))
-    ):
+    ) and not (relaxed and _average_modifies_measure(asked, asked_words, operation, table, record, context, plan)):
         mismatch("the question asks for an average")
     if operation == "average" and not _AVERAGE_RE.search(asked):
         mismatch("the question does not ask for an average")
@@ -902,6 +946,14 @@ def check_result(result: OperationResult, question: str, record: dict, table: di
         chosen = set(result.row_ids)
         if chosen & totals and chosen - totals:
             raise Refusal("plan_mismatch", "the rows include a printed total as well as the rows it totals; adding them would count them twice")
+    if result.operation.removeprefix("row_") in ("sum", "average", "max", "min") and len(result.row_ids) > 2:
+        from docket.services.tables import totals as _totals
+
+        found = {r["id"] for r, _why in _totals.printed_totals(table, plan_columns(result.plan))}
+        chosen = set(result.row_ids)
+        if chosen & found and chosen - found:
+            raise Refusal("plan_mismatch", "the rows include a printed total as well as the rows it totals; "
+                                           "counting them together would double count (or make the total the extreme)")
     asked = fold(question)
     stated = {code for word, code in _CURRENCY_WORDS.items()
               if (word in asked if not word.isalpha() else _contains(asked, word))}
@@ -1010,6 +1062,11 @@ def check_only_table(
                 if periods.scenario_conflicts(question, other_record, other) or (years and asked_for and not years <= asked_for):
                     continue
             if could_answer(other) and named(other_record, other, other_version) >= mine:
+                if captions is not None and discriminates(
+                        question, measure_stems(table, captions(version_id, table)), measure_stems(other, captions(other_version, other))) > 0:
+                    # the question's own words (its measure) are in this table's caption/headings and not in the rival's: the rival is not
+                    # equally meant. When the words do not decide, or point the other way, the ambiguity stands.
+                    continue
                 rivals.append(other_record["identity"]["file_name"]
                               + (f" ({other['sheet']})" if other.get("sheet") else ""))
                 rival_tables.append((other_version, other_record, other))

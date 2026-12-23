@@ -103,6 +103,17 @@ def measure_tokens(part: str) -> set[str]:
     return {w for w in tokens if w in _MEASURES and (w not in _PAREN_ONLY or (len(tokens) == 1 and w == whole))}
 
 
+_PERIOD_LABEL_END = re.compile(
+    r"(?:\bq[1-4]|\bh[12]|\bfy\s*'?\d{2,4}|(?<![\d.])(?:19|20)\d{2}|\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?)\s*$", re.I)
+
+
+def _period_labelled(header: str) -> bool:
+    """The column's own (last) heading is a period label ("Apr", "Q2", "H1", "2024", "FY2023"), under a parent that names what the
+    periods are ("Month (financial year 2024/25: April 2024 to March 2025)"): the column's figures are per period, and the words
+    "month"/"year" in the parent describe the columns, not the unit of the values."""
+    return len(header.split()) > 1 and bool(_PERIOD_LABEL_END.search(header.strip()))
+
+
 def _header_units(header: str) -> tuple[set[str], set[str], set[str], bool]:
     currencies = set(_CODE_RE.findall(header))
     currencies |= {code for symbol, code in _SYMBOLS.items() if symbol in header}
@@ -124,6 +135,8 @@ def _header_units(header: str) -> tuple[set[str], set[str], set[str], bool]:
         # "Year 1", "Week 12", "Day 3": a numbered period is a label, not the unit of the values below it
         and not (w in _PERIOD_WORDS and any(words[j].isdigit() for j in (i - 1, i + 1) if 0 <= j < len(words)))
     }
+    if _period_labelled(header):
+        measures -= _PERIOD_WORDS  # a heading group that says which periods the columns are ("Month (...) / Apr") is not a unit
     return currencies, scales, measures, "%" in header or "percent" in header.lower()
 
 
@@ -240,7 +253,7 @@ def read_number(
             scales = scales or (set() if heading_states_whole_units(header, table, column) else stated_scale)
             # the measure a sheet prints in parentheses above its headings: "(Thousand Megawatthours)"
             measures = set().union(*(measure_tokens(part) for part in _PAREN_RE.findall(" ".join(sheet_units))), set())
-    declared = declared_statements(table)
+    declared = declared_statements(table, column)
     if declared and not percent and not measures:
         # what the document says above the table fills in what the column heading and the cell leave out
         for label, found in (("currency", currencies), ("scale", scales)):
@@ -406,8 +419,46 @@ def declaration_statements(sentence: str, origin: str) -> list[dict]:
     percent = bool(re.search(r"\bin\s+(?:percent|%|per cent)", work, re.I))
     if not (currencies or scales or measures or percent):
         return []
-    return [{"scope": "table", "origin": origin, "text": " ".join(sentence.split())[:200], "currency": sorted(currencies),
-             "scale": sorted(scales), "measure": sorted(measures), "percent": percent}]
+    found = {"scope": "table", "origin": origin, "text": " ".join(sentence.split())[:200], "currency": sorted(currencies),
+             "scale": sorted(scales), "measure": sorted(measures), "percent": percent}
+    qualifier = _qualified_clause(work)
+    if qualifier and (currencies or scales):
+        found["applies_to"] = qualifier  # "(points; prices in GBP thousands)": the money statement is about the prices only
+    return [found]
+
+
+_CLAUSE_IN = re.compile(r"^\s*([a-z][a-z' -]*?)\s+(?:in|are in|stated in)\s+(.+?)\s*$", re.I)
+_QUALIFIER_STOP = frozenset("all the any figures figure amounts amount values value data numbers number are is".split())
+
+
+def _qualified_clause(text: str) -> list[str]:
+    """The nouns a parenthetical unit clause is about, for a MIXED caption: "(points; prices in GBP thousands)" has two clauses, and
+    the one that states the currency and scale ("prices in GBP thousands") qualifies its subject ("prices"), so it is not a statement
+    about the score columns. [] when the caption has one clause, or the currency clause names no subject ("in GBP thousands",
+    "all amounts in GBP thousands")."""
+    for inner in _PAREN_RE.findall(text):
+        clauses = [c for c in re.split(r"[;]", inner) if c.strip()]
+        if len(clauses) < 2:
+            continue
+        for clause in clauses:
+            currencies, scales = parse_unit_text(clause)
+            found = _CLAUSE_IN.match(clause)
+            if (currencies or scales) and found:
+                nouns = [w for w in re.findall(r"[a-z]+", found.group(1).lower()) if w not in _QUALIFIER_STOP]
+                if nouns:
+                    return [n[:-1] if len(n) > 3 and n.endswith("s") else n for n in nouns]
+    return []
+
+
+def applies_to_column(statement: dict, column: dict | None) -> bool:
+    """Whether a table-level statement may be applied to this column. A statement scoped to named subjects ("prices") is applied only
+    to a column whose own heading names one of them; every other statement applies to all columns, as before."""
+    scope = statement.get("applies_to")
+    if not scope or column is None:
+        return True
+    heading = " ".join([str(column.get("name") or ""), *(column.get("header_path") or [])]).lower()
+    words = {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in re.findall(r"[a-z]+", heading)}
+    return any(n in words for n in scope)
 
 
 def declared_origin(item: dict) -> str:
@@ -418,16 +469,17 @@ def declared_origin(item: dict) -> str:
             "footnote": "table footnote", "note": "note below the table"}.get(basis, basis) + (f" ({where})" if where else "")
 
 
-def declared_statements(table: dict) -> list[dict]:
+def declared_statements(table: dict, column: dict | None = None) -> list[dict]:
     """The statements made by the unit declarations a document parser attached to ``table`` (``preamble`` items marked
-    ``declaration``). Spreadsheet preambles are read elsewhere and are not repeated here."""
+    ``declaration``). Spreadsheet preambles are read elsewhere and are not repeated here. With ``column``, a statement that is about
+    named subjects only ("prices in GBP thousands") is left out for a column of another subject (a score, a count)."""
     found: list[dict] = []
     for item in table.get("preamble") or []:
         if isinstance(item, dict) and item.get("declaration"):
             for text in (item.get("cells") or {}).values():
                 if isinstance(text, str):
                     found += declaration_statements(text, declared_origin(item))
-    return found
+    return [x for x in found if applies_to_column(x, column)]
 
 
 # A snake_case suffix that is a unit abbreviation the plain heading reader does not take ("_pct", "_g"). It is read only
@@ -487,7 +539,7 @@ def unit_info(
         for coord, text in ((item.get("cells") or {}) if isinstance(item, dict) else {}).items():
             if isinstance(text, str):
                 sources += [{**s, "origin": f"sheet preamble {coord}"} for s in _statements(text, "table", "", table_level=True)]
-    sources += declared_statements(table)
+    sources += declared_statements(table, column)
     if heading_states_whole_units(" ".join(column.get("header_path") or []), table, column):
         # the column's own unit word outranks the table-wide scale note: that note is kept out of this column's unit
         sources = [{**x, "scale": []} if x["scope"] == "table" and x["scale"] else x for x in sources]

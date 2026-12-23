@@ -12,7 +12,11 @@ note number whose bare label the question names, when no other row carries that 
 content word of the stored label is in the question, in any order), `section_member` (a row inside a section whose
 heading the question names), `unqualified_block` (one of several blocks sharing a label, chosen because its heading is
 covered by the question and the other headings carry qualifiers the question lacks), `year_month_keys` (a column of
-YYYYMM keys filtered by every month of the year the question states).
+YYYYMM keys filtered by every month of the year the question states), `aggregate_row` (a stored total/subtotal row such as
+"Subtotal - Europe" or "Total council" whose remaining words the question names, when it asks for a total), `numeric_band`
+(a stored band label such as "6 to 9 years of service" or "Availability below 99.5% but at least 99.0%" that is the ONLY
+one containing the number the question states), `parenthetical_name` ("Line A (Assembly)" when the question names the
+parenthetical word and no other row shares it) and `initialism` ("Gdansk DC" for "Gdansk distribution centre").
 
 Nothing here weakens entity, period or measure checks: those run on the plan separately and unchanged.
 """
@@ -31,6 +35,7 @@ class Binding:
     value: str
     rule: str
     source: str
+    numbers: tuple = ()  # numbers of the question this binding consumed (a band label stands for the figure that falls in it)
 
     def to_record(self) -> dict:
         return {"column": self.column, "value": self.value, "rule": self.rule, "source": self.source}
@@ -127,6 +132,156 @@ def _content(words: list[str]) -> list[str]:
     return [w for w in words if w not in _FUNCTION]
 
 
+# ----------------------------------------------------------------------------------------------------------------------
+# Structure-derived labels: row/band/subtotal/abbreviation names that the table itself states and the question references by
+# words, a number, or an abbreviation. Each helper binds only a label that is stored in the column, and only when it is the
+# one and only label the rule selects; otherwise nothing is bound and the plan is refused as before.
+
+_NUMBER_WORDS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+                 "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
+                 "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50}
+_NUM = r"-?\d[\d,]*(?:\.\d+)?"
+_BAND_NOISE = frozenset({"below", "under", "less", "than", "but", "at", "least", "over", "more", "above", "up", "to", "or", "and",
+                         "from", "between", "greater", "fewer", "up", "upto", "inclusive", "exclusive", "not", "exceeding"})
+_MONTHS_RE = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+
+
+def _to_number(text: str):
+    from decimal import Decimal, InvalidOperation
+
+    try:
+        return Decimal(text.replace(",", ""))
+    except InvalidOperation:
+        return None
+
+
+def parse_band(label: str):
+    """The numeric interval a band label states, as (low, low_inclusive, high, high_inclusive) with None for an open end; None
+    when the label is not a band. Recognised forms (case-folded): "A to B", "A-B", "below B but at least A", "under B", "B or more",
+    "over A", "more than A", "at least A", "up to B", "A and over"."""
+    t = " ".join(fold(label).replace("\u2013", "-").replace("\u2014", "-").split())
+    n = lambda x: _to_number(x)  # noqa: E731
+    patterns = (
+        (rf"\b(?:below|under|less than|fewer than)\s+(?:\w+\s+)?({_NUM})\s*%?\s*\w*\s*but\s+(?:at least|not below|from)\s+({_NUM})", lambda a, b: (n(b), True, n(a), False)),
+        (rf"\b(?:at least|from)\s+({_NUM})\b.*?\b(?:but\s+)?(?:below|under|less than)\s+({_NUM})", lambda a, b: (n(a), True, n(b), False)),
+        (rf"(?<![\w.])({_NUM})\s*(?:%|\w+)?\s*(?:to|-)\s*({_NUM})(?![\w])", lambda a, b: (n(a), True, n(b), True)),
+        (rf"\b(?:below|under|less than|fewer than)\s+({_NUM})", lambda a: (None, False, n(a), False)),
+        (rf"\b(?:up to|not more than|at most)\s+({_NUM})", lambda a: (None, False, n(a), True)),
+        (rf"({_NUM})\s*(?:\+|or more|and over|and above|or over|or above)", lambda a: (n(a), True, None, False)),
+        (rf"\b(?:over|more than|above|greater than|exceeding)\s+({_NUM})", lambda a: (n(a), False, None, False)),
+        (rf"\bat least\s+({_NUM})", lambda a: (n(a), True, None, False)),
+    )
+    for rx, build in patterns:
+        m = re.search(rx, t)
+        if m:
+            out = build(*m.groups())
+            if out[0] is None and out[2] is None:
+                return None
+            return out
+    return None
+
+
+def _in_band(band, x) -> bool:
+    lo, lo_in, hi, hi_in = band
+    if lo is not None and (x < lo or (x == lo and not lo_in)):
+        return False
+    if hi is not None and (x > hi or (x == hi and not hi_in)):
+        return False
+    return True
+
+
+def _question_numbers(question: str, edge_max) -> list:
+    """The numbers a question states (digits or number words). A four-digit year or a day of a date is not a measurement when the
+    band edges are small, so it is left out."""
+    from decimal import Decimal
+
+    found = []
+    text = fold(question)
+    for m in re.finditer(rf"(?<![\w.])({_NUM})(?![\w])", text):
+        value = _to_number(m.group(1))
+        if value is None:
+            continue
+        tail = text[m.end(): m.end() + 12]
+        head = text[max(0, m.start() - 12): m.start()]
+        if re.match(rf"\s*{_MONTHS_RE}\b", tail) or re.search(rf"{_MONTHS_RE}\s*$", head):
+            continue  # a day of a date
+        if value == value.to_integral_value() and 1900 <= value <= 2100 and edge_max < 1000:
+            continue
+        found.append(value)
+    for w in re.findall(r"[a-z]+", text):
+        if w in _NUMBER_WORDS:
+            found.append(Decimal(_NUMBER_WORDS[w]))
+    return found
+
+
+def _numeric_band(value: str, column: str, question: str, stored: dict, asked: list[str], needed) -> "Binding | None":
+    band = parse_band(value)
+    if band is None:
+        return None
+    bands = {k: parse_band(k) for k in stored}
+    if sum(b is not None for b in bands.values()) < 2 or any(b is None for b in bands.values()):
+        return None  # every label of the column must be a band: the column is a partition by number
+    edges = [x for b in bands.values() for x in (b[0], b[2]) if x is not None]
+    candidates = _question_numbers(question, max((abs(x) for x in edges), default=0))
+    if not candidates:
+        return None
+    hits = {k for k, b in bands.items() for x in candidates if _in_band(b, x)}
+    if hits != {" ".join(value.split()).casefold()}:
+        return None  # the question's numbers fall in no band, or in several: not decidable from the words
+    context = [w for w in _content(_words(re.sub(_NUM, " ", value))) if w not in _BAND_NOISE]
+    if context and not any(_stem(w) == _stem(a) for w in context for a in asked):
+        return None  # the band must also be about what the question talks about ("years", "availability")
+    used = tuple(x for x in candidates if _in_band(band, x))
+    return Binding(column, value, "numeric_band",
+                   f"the question states a number that lies in the stored band '{value}', the only band of column '{column}' containing it",
+                   used)
+
+
+def _aggregate_row(value: str, column: str, question: str, asked: list[str], asked_raw: list[str]) -> "Binding | None":
+    words = _words(_last(value))
+    head = [w for w in words if w in _AGGREGATE or w in {"grand"}]
+    if not words or words[0] not in {"total", "subtotal", "grand"} or not head:
+        return None
+    if not any(a in _AGGREGATE_CUES for a in asked_raw):
+        return None
+    core = _content([w for w in words if w not in _AGGREGATE and w != "grand"])
+    if not core or not all(any(_stem(w) == _stem(a) for a in asked) for w in core):
+        return None
+    return Binding(column, value, "aggregate_row",
+                   f"'{value}' is the stored total row for '{' '.join(core)}', which the question names while asking for a total")
+
+
+def _parenthetical_name(value: str, column: str, question: str, stored: dict, asked: list[str]) -> "Binding | None":
+    m = re.fullmatch(r"(.*?)\s*\(([^()]+)\)\s*", " ".join(value.split()))
+    if not m:
+        return None
+    inner = _content(_words(m.group(2)))
+    if not inner or any(re.search(r"\d", w) for w in inner) or not all(any(_stem(w) == _stem(a) for a in asked) for w in inner):
+        return None
+    others = [k for k in stored if k != " ".join(value.split()).casefold() and re.search(rf"\(\s*{re.escape(' '.join(inner))}\s*\)", k)]
+    if others:
+        return None
+    return Binding(column, value, "parenthetical_name",
+                   f"the question names '{' '.join(inner)}', the parenthetical name of the stored label '{value}'; no other row has it")
+
+
+def _initialism(value: str, column: str, question: str, stored: dict, asked: list[str]) -> "Binding | None":
+    parts = " ".join(value.split()).split(" ")
+    if len(parts) < 2:
+        return None
+    short = parts[-1]
+    if not (2 <= len(short) <= 4 and short.isalpha() and short.isupper()):
+        return None
+    lead = _content(_words(" ".join(parts[:-1])))
+    if not lead or not all(any(_stem(w) == _stem(a) for a in asked) for w in lead):
+        return None
+    letters = short.casefold()
+    for start in range(len(asked) - len(letters) + 1):
+        if all(asked[start + j][:1] == letters[j] for j in range(len(letters))) and not any(asked[start + j] in _FUNCTION for j in range(len(letters))):
+            return Binding(column, value, "initialism", f"'{short}' abbreviates '{' '.join(asked[start:start + len(letters)])}', which the question writes out")
+    return None
+
+
 def justify(value: str, column: str, question: str, table: dict, *, op: str = "eq", siblings: tuple[str, ...] = (),
             needed: tuple[str, ...] = ()) -> Binding | None:
     """The binding that supports `value` for `column`, or None. `siblings`: the other values of the same `in` filter. `needed`: the
@@ -176,6 +331,14 @@ def justify(value: str, column: str, question: str, table: dict, *, op: str = "e
         if not bare_rows and len(siblings_with_number) == 1:
             return Binding(column, value, "footnote_marker",
                            f"stored label '{value}' is '{m.group(1)}' with note number {m.group(2)}; no other row carries that label")
+
+    # structure-derived labels ----------------------------------------------------------------------------------------
+    for found in (_numeric_band(value, column, question, stored, asked_canon, needed),
+                  _aggregate_row(value, column, question, asked_canon, asked),
+                  _parenthetical_name(value, column, question, stored, asked_canon),
+                  _initialism(value, column, question, stored, asked_canon)):
+        if found is not None:
+            return found
 
     # content words ---------------------------------------------------------------------------------------------------
     words = _words(_last(value))
