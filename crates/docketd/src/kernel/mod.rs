@@ -1147,7 +1147,7 @@ impl Run<'_> {
         // The page is offered to the planner only while the conversation is in the browser.
         if context.turns.iter().rev().find_map(|t| t.action.as_ref()).is_some_and(|a| a.tool.starts_with("browser.")) {
             if let Some(o) = self.k.web.as_ref().and_then(|w| w.last(&self.session)) {
-                state["browser_page_untrusted"] = json!({"title": o.title, "links": o.elements.iter().filter(|e| e.context != "navigation").map(|e| e.name.as_str()).take(20).collect::<Vec<_>>()});
+                state["browser_page_untrusted"] = json!({"title": provenance::untrusted(&o.title, 120), "links": o.elements.iter().filter(|e| e.context != "navigation").map(|e| provenance::untrusted(&e.name, 80)).take(20).collect::<Vec<_>>()});
             }
         }
         let system = adapter::system_prompt(&Value::Array(listed), &state, mail, web, turn.channel == "voice");

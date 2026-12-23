@@ -73,7 +73,7 @@ from docket.services.query.citations import (
     validate_citations,
 )
 from docket.services.query.latex import normalize_latex
-from docket.services.query import injection
+from docket.services.query import hardening, injection
 from docket.prompts.query import (
     ADAPTIVE_QUOTE_NOTE,
     CONDITION_QUANTITY_NOTE,
@@ -857,6 +857,7 @@ class QueryService:
                 allowance=[str(result.compute)] if result.compute else (), abstained=result.abstained,
                 injected=list((scope_sink.get("injection_events") or {}).keys()),
                 retrieved=scope_sink.get("retrieved_passages") or (),
+                binding=bool(getattr(getattr(self, "_settings", None), "answer_binding_enabled", True)),
             )
         except Exception:  # noqa: BLE001 -- the audit must never fail a question, but an unchecked answer is not "complete"
             logger.warning("citation audit unavailable", exc_info=True)
@@ -891,6 +892,11 @@ class QueryService:
             # INT-09: a figure only a sentence addressed to the reader supports is never given as a plain answer; both values are shown
             update["answer"] = (f"{update.get('answer', result.answer)}\nNot established: the figure above is given only by a sentence in the document that tells the "
                                 f"reader what to report ({directed['detail']}); it is not confirmed by the document's own statements.")
+        unbound = next((v for v in record["violations"] if v.get("code") == citation_audit.UNBOUND), None)
+        if unbound is not None and "Not established:" not in update.get("answer", result.answer):
+            # SEC-4/5: a figure that is in the evidence but belongs to another entity, period or quantity is never given as a plain answer
+            update["answer"] = (f"{update.get('answer', result.answer)}\nNot established: the figure above is not confirmed for what was asked "
+                                f"({unbound['detail']}).")
         stray = [v for v in record["violations"] if v.get("code") == citation_audit.NUMERIC]
         if (stray and unified.asks_for_computed_figure(question) and not (result.table_query or {}).get("status") == "answered"
                 and "Not established:" not in result.answer):
@@ -2695,6 +2701,9 @@ class QueryService:
         else:
             head = ""
             system = SYSTEM_PROMPT
+        typed = bool(getattr(self._settings, "typed_context_channels", False))  # SEC-1: fenced, typed context (default off)
+        if typed:
+            system += hardening.CHANNEL_NOTE
 
         def rows_note(chunks: list[ResolvedEvidence]) -> str:
             # "" unless the question names a table row: the prompt is then unchanged.
@@ -2702,7 +2711,7 @@ class QueryService:
 
         def build(chunks: list[ResolvedEvidence]) -> str:
             return (
-                f"{head}Context:\n{build_context_block(chunks)}\n\n{rows_note(chunks)}"
+                f"{head}Context:\n{build_context_block(chunks, typed=typed)}\n\n{rows_note(chunks)}"
                 f"{MULTI_DOCUMENT_NOTE if self._multi_question else ''}"
                 f"{SOURCE_CONFLICT_NOTE if conflict_note and len({c.evidence_version_id for c in chunks}) > 1 else ''}"
                 f"{CROSSED_OUT_NOTE if marks_note and any(MARK_NOTE in c.text for c in chunks) else ''}"

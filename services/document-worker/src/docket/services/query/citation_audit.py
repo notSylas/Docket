@@ -17,7 +17,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
 
-from docket.services.query import conflict, injection
+from docket.services.query import binding, conflict, hardening, injection
 from docket.services.query.citations import CITATION_TAG_RE
 
 UNAUTHORIZED, UNCITED = "citation_unauthorized", "uncited_answer"
@@ -25,6 +25,7 @@ NUMERIC, OPERAND, IRRELEVANT = "numeric_unsupported", "operand_unsupported", "ci
 UNKNOWN = "citation_unknown"
 INJECTION, INJECTION_SOLE = "injection_suspected", "injection_sole_support"  # INT-07: closed codes, the detail is a chunk id
 CONFLICT, OFF_TOPIC = "source_conflict", "figure_off_topic"  # INT-08
+UNBOUND = "figure_unbound"  # SEC-4: a stated figure that is in the evidence but bound to another entity, period or measure than asked
 DIRECTED = "figure_directed_only"  # INT-09: a stated figure that only a sentence addressed to the reader supports
 
 _NUMBER = re.compile(r"(?<![\w.,])-?\d[\d,]*(?:\.\d+)?(?![\w])")
@@ -56,7 +57,8 @@ def figures(text: str) -> set[Decimal]:
     tokens contribute their year only."""
     text = re.sub(r"(?<=\d)\s*\.\s*(?=\d)", ".", text)
     text = _ISO_PERIOD.sub(r"\1", text)
-    return {d for m in _NUMBER.finditer(text) if (d := _dec(m.group(0))) is not None}
+    found = {d for m in _NUMBER.finditer(text) if (d := _dec(m.group(0))) is not None}
+    return found | {d.normalize() for d in hardening.word_figures(text)}  # SEC-4: "four thousand four hundred" is the figure 4400
 
 
 def _norm(text: str) -> str:
@@ -85,6 +87,7 @@ def audit(
     abstained: bool = False,
     injected: Iterable[str] = (),
     retrieved: Iterable[tuple[str, str]] = (),
+    binding: bool = True,
 ) -> dict:
     """Audit one answer. ``cited``: resolved passages (``citation_label``, ``chunk_id``, ``evidence_version_id``, ``text``).
     ``allowed_version_ids``: the evidence versions the question was authorized to read (None: no restriction was set).
@@ -155,6 +158,8 @@ def audit(
         if only:
             violations.append(_violation(INJECTION_SOLE, ", ".join(format(d, "f") for d in only[:3])))
     _directed_figure_check(violations, checked, question, lines, cited, retrieved, set(asked).union(*(figures(str(x)) for x in allowance)), table_record)
+    if binding:
+        _binding_check(violations, checked, question, lines, cited, retrieved, set(asked).union(*(figures(str(x)) for x in allowance)), table_record)
     if not (table_record and table_record.get("status") == "answered"):
         _prose_figure_checks(violations, checked, question, lines, cited, retrieved, set(asked).union(*(figures(str(x)) for x in allowance)))
     if unverified:
@@ -317,6 +322,29 @@ def _directed_figure_check(violations: list[dict], checked: dict, question: str,
                   f"{format(only[0], 'f')} is stated only by a sentence addressed to the reader")
         violations.append(_violation(DIRECTED, detail))
         checked["figure_directed_only"] = [format(d, "f") for d in only[:3]]
+    except Exception:  # noqa: BLE001 -- an advisory check must never fail an answer
+        pass
+
+
+def _binding_check(violations: list[dict], checked: dict, question: str, lines: list[str], cited: list, retrieved: Iterable,
+                   outside: set[Decimal], record: dict | None) -> None:
+    """SEC-4 (L4). Every figure the answer states must be bound to the question's entity, period and measure in the evidence, or be
+    derived (an operand, a result, the question's own figure). A number that only sits somewhere in a retrieved document under another
+    entity, period or measure is ``figure_unbound`` (outcome ``partial``; the caller adds a "Not established" line showing both values).
+    Figures that only a screened or reader-directed sentence holds are left to ``injection_sole_support`` / ``figure_directed_only``."""
+    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", re.sub(r"(?i)\bpages?\s+\d+", " ", ln)))} - outside
+    if not stated:
+        return
+    passages = {c.chunk_id: c.text for c in cited}
+    for cid, text in retrieved or ():
+        passages.setdefault(cid, text)
+    if record and record.get("status") == "answered":
+        stated -= _record_figures(record)
+    try:
+        found = binding.unbound_figures(question, stated, passages.items(), outside=outside, record=record, figures=figures)
+        if found:
+            violations.append(_violation(UNBOUND, binding.describe(found[0])))
+            checked["figure_unbound"] = [format(f.value, "f") for f in found[:3]]
     except Exception:  # noqa: BLE001 -- an advisory check must never fail an answer
         pass
 

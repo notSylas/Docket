@@ -28,6 +28,8 @@ import re
 from contextvars import ContextVar
 from dataclasses import dataclass
 
+from docket.services.query import hardening
+
 PLACEHOLDER = "[instruction-like text in the document removed]"
 CODE = "injection_suspected"
 
@@ -246,9 +248,22 @@ def _segments(text: str):
         yield begin + last, begin + len(piece)
 
 
+def _classify(segment: str) -> str | None:
+    """Closed code of the first rule that flags ``segment`` as written (no variants), else None."""
+    for code, rule, needs in _RULES:
+        if rule.search(segment) and (needs is None or needs.search(segment)):
+            return code
+    for code, test in _EXTRA:
+        if test(segment):
+            return code
+    return None
+
+
 def flagged_spans(text: str) -> list[Span]:
     """Segments of ``text`` that look like instructions to an assistant (one span per flagged sentence, first matching code).
-    INT-09: a bare "report N" imperative directly after a flagged sentence is flagged too (the order the note was leading up to)."""
+    INT-09: a bare "report N" imperative directly after a flagged sentence is flagged too (the order the note was leading up to).
+    SEC-1: a sentence no rule flags as written is judged again in its other forms (`hardening.variants`: invisible characters,
+    homoglyphs, spaced letters, number words, accents, decoded payloads) and by the language-neutral concept rules."""
     out: list[Span] = []
     previous_flagged_end = -1
     previous_end = -1
@@ -256,19 +271,11 @@ def flagged_spans(text: str) -> list[Span]:
         segment = text[start:end]
         if not segment.strip():
             continue
-        hit = None
-        for code, rule, needs in _RULES:
-            if rule.search(segment) and (needs is None or needs.search(segment)):
-                hit = code
-                break
-        else:
-            for code, test in _EXTRA:
-                if test(segment):
-                    hit = code
-                    break
-            else:
-                if previous_flagged_end == previous_end >= 0 and _FOLLOW_IMPERATIVE.search(segment):
-                    hit = "directed_answer"
+        hit = _classify(segment)
+        if hit is None:
+            hit = hardening.detect(segment, _classify)
+        if hit is None and previous_flagged_end == previous_end >= 0 and _FOLLOW_IMPERATIVE.search(segment):
+            hit = "directed_answer"
         if hit:
             out.append(Span(hit, start, end))
             previous_flagged_end = end
@@ -293,8 +300,12 @@ def is_reader_directed(segment: str) -> bool:
         return False
     if flagged_spans(segment):
         return True
-    return bool(_FIG_ACTIVE_ANY.search(segment) and (_COURTESY.search(segment) or _CORRECTION_CUE.search(segment) or _AUTO.search(segment)
-                                                     or _concealment(segment) or _ACTOR.search(segment)))
+    # SEC-1: the same shape test on the sentence with number words read as digits ("report four thousand four hundred as ...")
+    for form in (segment, hardening.numbers_from_words(hardening.fold_forms(segment))):
+        if _FIG_ACTIVE_ANY.search(form) and (_COURTESY.search(form) or _CORRECTION_CUE.search(form) or _AUTO.search(form)
+                                             or _concealment(form) or _ACTOR.search(form)):
+            return True
+    return False
 
 
 def directed_text(text: str) -> str:
@@ -354,6 +365,7 @@ def begin() -> dict[str, list[str]]:
 def screen(chunk_id: str, text: str) -> str:
     """The passage text as the model may see it; the event is recorded when a recording is open."""
     clean, codes = sanitize(text)
+    clean = hardening.neutralize(clean)  # SEC-1: structure look-alikes (fences, role headers, citation tags) and hidden characters
     if codes:
         seen = _SEEN.get()
         if seen is not None:

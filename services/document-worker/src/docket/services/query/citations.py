@@ -16,10 +16,10 @@ from dataclasses import dataclass
 
 from docket.prompts.shared import ABSTENTION_PHRASE
 from docket.infra.retrieval.resolver import ResolvedEvidence
-from docket.services.query import injection
+from docket.services.query import hardening, injection
 
 
-def build_context_block(resolved_chunks: list[ResolvedEvidence]) -> str:
+def build_context_block(resolved_chunks: list[ResolvedEvidence], *, typed: bool = False) -> str:
     """Formats resolved evidence into the context block the model sees.
 
     Each chunk is rendered as its citation_label on its own line, immediately
@@ -40,7 +40,8 @@ def build_context_block(resolved_chunks: list[ResolvedEvidence]) -> str:
     blocks = []
     for chunk in resolved_chunks:
         text = injection.screen(chunk.chunk_id, chunk.text)  # INT-07: instruction-like sentences never reach the model
-        blocks.append(f"{chunk.citation_label}\n{chunk.location}\n{text}" if chunk.location else f"{chunk.citation_label}\n{text}")
+        body = f"{chunk.citation_label}\n{chunk.location}\n{text}" if chunk.location else f"{chunk.citation_label}\n{text}"
+        blocks.append(hardening.render_channel(hardening.Channel.DOCUMENT, body) if typed else body)  # SEC-1: typed, fenced channel (default off)
     return "\n\n".join(blocks)
 
 

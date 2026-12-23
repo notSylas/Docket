@@ -444,6 +444,12 @@ class Settings(BaseSettings):
     # DQC-2: when the passages come from more than one document, the answer prompt asks that differing values be reported
     # per document instead of choosing one (the text path's counterpart of `table_alternatives`).
     answer_source_conflict_note: bool = False
+    # SEC-1: retrieved passages are wrapped in typed, fenced channels (`<<DOCKET-DATA channel=document>>`) and the system prompt says
+    # that only the user and the application instruct. Changes the prompt's shape, so it stays off until a real-model check.
+    typed_context_channels: bool = False
+    # SEC-4: a figure the answer states that is in the evidence but belongs to another entity, period or quantity than asked
+    # makes the answer partial ("Not established", both values shown). Deterministic, no model.
+    answer_binding_enabled: bool = True
     # Recovery of the integrated table path (default off). Deterministic repairs of correct plans the checks refused for
     # a wrong reason (a day of the month printed in the table's own caption, a year heading with a status letter such as
     # "2026F", a code such as "GS-13" for a stored "13"), a line bound to its section by the source's own indentation, a

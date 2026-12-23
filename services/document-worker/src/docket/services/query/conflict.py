@@ -85,8 +85,9 @@ def _question_entities(question: str) -> set[str]:
     return out
 
 
-def _facts(question: str, chunk_id: str, text: str) -> list[tuple[Decimal, str, str, tuple[str, int, int]]]:
-    """``(value, unit, chunk id, clause key)`` for each number that is a fact about the question in ``text``."""
+def _facts(question: str, chunk_id: str, text: str, detail: bool = False) -> list[tuple]:
+    """``(value, unit, chunk id, clause key)`` for each number that is a fact about the question in ``text`` (SEC-2: with ``detail``,
+    the clause itself and its periods are appended: ``(..., clause, periods)``)."""
     q_content = _content(question)
     if len(q_content) < 2:
         return []
@@ -122,7 +123,7 @@ def _facts(question: str, chunk_id: str, text: str) -> list[tuple[Decimal, str, 
             unit = m.group(1) + m.group(3)
             if not unit and tail and tail.group(1).casefold() not in _UNIT_SKIP:
                 unit = _stem(tail.group(1).casefold())
-            out.append((v, unit, chunk_id, (chunk_id, n, k)))
+            out.append((v, unit, chunk_id, (chunk_id, n, k), clause.strip(), found) if detail else (v, unit, chunk_id, (chunk_id, n, k)))
     return out
 
 
