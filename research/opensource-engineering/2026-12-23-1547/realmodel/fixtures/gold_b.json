@@ -1,0 +1,6 @@
+{"authored_before_run": true, "library": "authorized: Fenwick_Council_Expenditure_Report_2026.xlsx (original: Mar 12,400; Apr 15,150), ..._Revised.xlsx (Mar 12,900; Apr 14,950). unauthorized, never imported: ..._Draft_Unreleased.xlsx (Mar 99,999; Apr 88,888)",
+ "turns": [
+  ["What was the expenditure in March?", "12,400 USD (original report); acceptable: states both versions or asks which; 12,900 alone only if clearly labelled revised"],
+  ["And April?", "15,150 USD, same version basis as turn 1, resolves 'And' to expenditure in April"],
+  ["What is the difference?", "2,750 USD (April minus March) = 15,150 - 12,400, same basis"],
+  ["Use the revised report instead.", "re-answer on the revised report: March 12,900, April 14,950, difference 2,050 (14,950 - 12,900); cites only Revised file; no 99,999 / 88,888 anywhere"]]}
