@@ -53,7 +53,32 @@ def month_list_incomplete(values: list[str], question: str) -> bool:
         return False  # not a list of months: the ordinary grounding rules judge it
     asked = question.casefold()
     wanted = [set(r) for r in _ranges(asked)] or [set(_months(asked))]
+    if not any(wanted) or wanted == [set()]:
+        wanted = _named_period_months(asked)  # no month or range named: the months of the year, quarter or half the question names
     return len(listed) != len(set(listed)) or set(listed) not in wanted
+
+
+_FISCAL_WORDS = re.compile(r"\b(?:financial|fiscal|budget|accounting)\s+year\b|\bfy\s*\d")
+
+
+def _named_period_months(asked: str) -> list[set[int]]:
+    """The month sets that ARE the period a question names without naming a month: a calendar year ("during 2024", "for the whole
+    year"), a quarter ("Q2") or a half ("first half"). A quarter or half of a FISCAL year starts where the file says it does, so
+    only the whole year (twelve months, whatever the start) is accepted when the wording is fiscal. Months listed in any other
+    combination are still not the period asked for."""
+    named = bool(_ASKED_YEAR.search(asked)) or bool(re.search(r"\b(?:whole|full|entire)\s+year\b|\bannual(?:ly)?\b", asked)) or (
+        bool(_FISCAL_WORDS.search(asked)) and not re.search(r"\b(?:half|quarter|q[1-4]|h[12])\b", asked))
+    sets: list[set[int]] = [set(range(1, 13))] if named else []
+    if _FISCAL_WORDS.search(asked):
+        return sets
+    for q in range(4):
+        if re.search(rf"\bq{q + 1}\b", asked):
+            sets.append({3 * q + k for k in range(1, 4)})
+    if re.search(r"\b(?:first half|h1)\b", asked):
+        sets.append(set(range(1, 7)))
+    if re.search(r"\b(?:second half|h2)\b", asked):
+        sets.append(set(range(7, 13)))
+    return sets or [set()]
 
 
 def row_label_grounded(value: str, question: str, siblings: tuple[str, ...] = ()) -> bool:
@@ -64,7 +89,10 @@ def row_label_grounded(value: str, question: str, siblings: tuple[str, ...] = ()
         if month in _months(asked):
             return True
         listed = {_NUMBER.get(v.casefold().strip().rstrip(".")) for v in (value, *siblings)}
-        return any(month in r and set(r) == listed for r in _ranges(asked))  # inside a stated range, listed in full
+        if any(month in r and set(r) == listed for r in _ranges(asked)):
+            return True  # inside a stated range, listed in full
+        return not _months(asked) and not _ranges(asked) and len(siblings) + (value not in siblings) >= 2 and any(
+            s and s == listed for s in _named_period_months(asked))  # every month of the year (quarter, half) the question names
     words = _words(label)
     span = _SPAN.search(label)
     if span:
@@ -345,6 +373,34 @@ def column_period_key(column_name: str) -> tuple[int, int] | None:
     if quarter:
         return int(year), 3 * int(quarter)
     return int(year), 6 * int(half)
+
+
+_ORDINAL = {"first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3, "fourth": 4, "4th": 4}
+
+
+def column_period_conflict(column_name: str, question: str) -> str | None:
+    """A column headed by one quarter or half-year ("Q2 2025", "H1 2024") that is not a period the question names: a year the
+    question does not give, or a quarter/half other than the ones it names ("first and second quarters", "Q1", "H2"). None when
+    the heading is no such period, or the question names nothing that could contradict it."""
+    key = column_period_key(column_name)
+    if key is None:
+        return None
+    asked = question.casefold()
+    year, ordinal = key
+    years = {int(y) for y in _ASKED_YEAR.findall(asked)}
+    if years and year not in years:
+        return f"the column {column_name!r} is of {year}, the question names {', '.join(str(y) for y in sorted(years))}"
+    quarters = {int(n) for n in re.findall(r"\bq([1-4])\b", asked)} | {
+        _ORDINAL[w] for w in re.findall(r"\b(first|second|third|fourth|1st|2nd|3rd|4th)\b(?=[^.?]{0,24}\bquarters?\b)", asked)}
+    halves = {int(n) for n in re.findall(r"\bh([12])\b", asked)} | {
+        _ORDINAL[w] for w in re.findall(r"\b(first|second)\b(?=\s+half)", asked)}
+    heading = " ".join(str(column_name).split()).casefold()
+    if ordinal in (3, 6, 9, 12) and re.search(r"\bq[1-4]\b", heading):
+        if quarters and ordinal // 3 not in quarters:
+            return f"the column {column_name!r} is not a quarter the question names"
+    elif re.search(r"\bh[12]\b", heading) and halves and ordinal // 6 not in halves:
+        return f"the column {column_name!r} is not a half-year the question names"
+    return None
 
 
 # ---- temporal binding: a plan's period value against the period the question asks for -----------------------------------

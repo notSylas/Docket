@@ -27,10 +27,11 @@ from dataclasses import dataclass, field
 from docket.infra.inference.gateway import InferenceError
 from docket.infra.retrieval.resolver import ResolvedEvidence
 from docket.services.tables.plan_schema import plan_json_schema
-from docket.prompts.query import TABLE_COMBINE_NOTE, TABLE_PERIOD_COMBINE_NOTE, TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
+from docket.prompts.query import TABLE_COMBINE_NOTE, TABLE_PLAN_NONE_RULE_COMBINE, TABLE_PERIOD_COMBINE_NOTE, TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
 from docket.services.tables import contract, requirements, scope
 from docket.services.tables.adjust import select_as_of
 from docket.services.tables.answer import render, render_alternatives, render_combined, render_limitation
+from docket.services.tables import agreement
 from docket.services.tables import combine as combine_module
 from docket.services.tables import totals as totals_module
 from docket.services.tables import labels as labels_module
@@ -306,6 +307,24 @@ def describe(alias: str, record: dict, table: dict, question: str = "", *, expos
     return "\n".join(lines)
 
 
+def _with_combine_rule(prompt: str) -> str:
+    """The base prompt's last rule sends ratios, percentages and several calculations to "none"; where `combine` is offered
+    (recovery), those are planned as a combine and only what no operation can express stays "none"."""
+    head, sep, _ = prompt.rpartition('- Use {"operation": "none"} for ratios')
+    return head + TABLE_PLAN_NONE_RULE_COMBINE if sep else prompt
+
+
+def _column_names(candidates) -> list[str]:
+    """Every column name the planner is shown for the offered tables, exactly as listed (the typed candidate set)."""
+    names: list[str] = []
+    for _, _, table in candidates:
+        for column in table["columns"][:_MAX_NAMED_COLUMNS]:
+            name = " ".join(str(column["name"]).split())
+            if name and name not in names and injection.sanitize(name)[0] == name:
+                names.append(name)
+    return names
+
+
 def _plan_schema(tables: int) -> dict:
     flt = {
         "type": "object",
@@ -566,7 +585,8 @@ class TableQuery(_AlternativesMixin):
             "think": False,
             # the operation, the table label and the filter operator can only be ones that exist (Ollama enforces it)
             "format": (plan_json_schema(len(candidates), combine=self._combine, period_combines=self._period_binding,
-                                       operations=_offered_operations(question)) if self._typed_schema or self._combine
+                                       operations=_offered_operations(question),
+                                       columns=_column_names(candidates) if self._recovery and self._typed_schema else None) if self._typed_schema or self._combine
                        else _plan_schema(len(candidates))),
         }
         if self._model:
@@ -581,7 +601,7 @@ class TableQuery(_AlternativesMixin):
                 text = "\n".join([head, "  printed above the table: " + " | ".join(_short(c, 200) for c in caption), rest])
             described.append(injection.sanitize(text)[0])  # INT-07: instruction-like text in a heading, caption or cell is not shown
         return self._gateway.generate(
-            system=TABLE_PLAN_SYSTEM_PROMPT + (MULTIPLE_READINGS_NOTE if self._alternatives else "")
+            system=(_with_combine_rule(TABLE_PLAN_SYSTEM_PROMPT) if self._combine and self._recovery else TABLE_PLAN_SYSTEM_PROMPT) + (MULTIPLE_READINGS_NOTE if self._alternatives else "")
             + ((TABLE_PERIOD_COMBINE_NOTE if self._period_binding else TABLE_COMBINE_NOTE) if self._combine else ""),
             prompt=table_plan_prompt(question, described) + (retry_feedback(feedback) if feedback else ""), **options
         ) or ""
@@ -658,6 +678,11 @@ class TableQuery(_AlternativesMixin):
                 from docket.services.tables.temporal import validate_source_year
 
                 validate_source_year(question, table_record, table, [v for f in plan_filters(plan) for v in f.texts])
+            if self._period_binding:
+                for named in plan_columns(plan):
+                    why = periods.column_period_conflict(named, question)
+                    if why:
+                        raise Refusal("plan_mismatch", why)
             for f in plan_filters(plan):
                 if self._period_binding and f.op == "in" and periods.month_list_incomplete(f.texts, question):
                     raise Refusal("plan_mismatch", "the months listed are not exactly the months asked for")
@@ -826,6 +851,13 @@ class TableQuery(_AlternativesMixin):
             record["plan_raw"] = raw[:_RAW_LIMIT]
             data = _json(raw)
             chosen = None
+            if self._combine and self._period_binding:
+                # the planner wrote the nearer operation (a difference) for a question whose words ask for a percentage change:
+                # the typed combine plan of the same two cells is run instead (otherwise `check_plan` refuses the mismatch)
+                repaired, note = agreement.repair(data, question)
+                if repaired is not None:
+                    record.setdefault("normalized", []).append(note)
+                    data = repaired
             if self._combine and isinstance(data, dict) and data.get("operation") == "combine":
                 same = {json.dumps(x, sort_keys=True, default=str) for x in data.get("parts") or []}
                 if len(same) == 1 and isinstance(data["parts"][0], dict):

@@ -77,7 +77,8 @@ def _swap_filters(node, form):
     return node
 
 
-def plan_json_schema(tables: int, *, combine: bool = False, period_combines: bool = False, operations: frozenset[str] | None = None) -> dict:
+def plan_json_schema(tables: int, *, combine: bool = False, period_combines: bool = False, operations: frozenset[str] | None = None,
+                     columns: list[str] | None = None) -> dict:
     """The schema for one planner call that offers tables T1..T{tables}. With `combine`, one more form is allowed:
     two or three ordinary single-table plans (`parts`) plus how their figures are combined (see `combine.py`).
     `operations`: when given, only these single-table operations may be written (the others are not offered), which is
@@ -114,4 +115,24 @@ def plan_json_schema(tables: int, *, combine: bool = False, period_combines: boo
             "properties": {"operation": {"enum": ["combine"]}, "combine": {"enum": kinds},
                            "parts": {"type": "array", "items": part, "minItems": 2, "maxItems": MAX_PARTS}},
             "required": ["operation", "combine", "parts"], "additionalProperties": False}]
-    return {"oneOf": [*branches, none]}
+    schema = {"oneOf": [*branches, none]}
+    return _enumerate_columns(schema, columns) if columns else schema
+
+
+def _enumerate_columns(node, names: list[str]):
+    """Typed candidate set: a column the planner writes (a figure column, a filter column, a grouping column) can only be one of
+    the names the offered tables list, so a row value written as a column ("Frozen meals" for a row of a product table) or an
+    invented heading cannot be decoded. Row VALUES stay free text (they are grounded in the question by the validators)."""
+    if isinstance(node, dict):
+        out = {}
+        for key, value in node.items():
+            if key in ("column", "group_by") and isinstance(value, dict) and value.get("type") == "string":
+                out[key] = {"enum": list(names)}
+            elif key == "columns" and isinstance(value, dict) and value.get("type") == "array":
+                out[key] = {**value, "items": {"enum": list(names)}}
+            else:
+                out[key] = _enumerate_columns(value, names)
+        return out
+    if isinstance(node, list):
+        return [_enumerate_columns(v, names) for v in node]
+    return node

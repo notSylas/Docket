@@ -335,13 +335,21 @@ group first; max or min when each row is already one group. Never lookup for a h
 calculations, anything needing two tables, or if these tables do not hold the answer.
 """
 
+# with `table_combine`, ratios, percentages and several calculations ARE plannable (as a combine); only the rest is "none"
+TABLE_PLAN_NONE_RULE_COMBINE = (
+    '- A percentage change, a percentage of a total, a ratio, a gap (highest minus lowest) or a comparison of two figures is NOT "none": '
+    'write one "combine" plan (below) whose parts are single-figure operations. A question for the percentage change of a figure is a '
+    '"percent_change" combine, never a "difference". Use {"operation": "none"} only for a calculation no operation here can express '
+    '(for example a figure that is written in prose, not in a table) or if these tables do not hold the answer.\n')
+
 
 TABLE_COMBINE_NOTE = """
 Two or three figures that live in DIFFERENT tables (or documents) can be asked for together. Then reply with:
 {"operation": "combine", "combine": "<how>", "parts": [<one complete single-table operation as above, with its own "table">, ...]}
 where "<how>" is one of: "difference" (first minus second), "ratio" (first divided by second: "how many times larger"), \
-"percent_of" (first as a percentage of second), "compare" (which is larger and by how much), "report" (just give each figure).
-Each part must be an operation that returns exactly ONE figure (a lookup of one column of one row, or a sum, average, \
+"percent_of" (first as a percentage of second, also a margin: "net income as a percentage of revenue"), "compare" (which is larger and by how much), "report" (just give each figure).
+A "gap" or "spread" between the highest and the lowest is a "difference" combine of a "max" part and a "min" part. A comparison of a filtered \
+total with another is a "compare" combine of two "sum" parts, each with its own filters. Each part must be an operation that returns exactly ONE figure (a lookup of one column of one row, or a sum, average, \
 min, max, row_sum, row_max). Put the figure the question names first at the front, and give every part its own filters from the question. \
 Use "combine" only when the question needs figures from more than one table; otherwise use the single operations. \
 When the question asks for several figures from ONE table and they share the same row conditions, use "filter" or \

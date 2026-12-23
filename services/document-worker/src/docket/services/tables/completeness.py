@@ -5,6 +5,20 @@ from docket.services.tables.units import cell_text, parse_amount
 def _phrase(text):
     return ' '.join(re.findall(r'[a-z0-9]+',text.casefold()))
 
+# A model or variant code ("HX-400", "K-05", "M16"): it names one of several things a table compares, not a measure.
+_IDENTIFIER = re.compile(r"^[A-Za-z]{1,4}-?\d{1,5}[A-Za-z]{0,2}$")
+_PERIODISH = re.compile(r"^(?:q[1-4]|h[12]|fy\d{2,4}|ytd)$", re.I)
+
+
+def _lead(name):
+    return _phrase(re.sub(r'\([^)]*\)', '', str(name).split(' / ')[0]))
+
+
+def _identifier_column(name):
+    base = re.sub(r'\([^)]*\)', '', str(name)).strip()
+    return bool(_IDENTIFIER.match(base)) and not _PERIODISH.match(base)
+
+
 def missing_measures(question, records, part_records, groups):
     # Document identity is not a requested measure (Cost in Revenue-2025.csv).
     for record in records.values():
@@ -14,11 +28,20 @@ def missing_measures(question, records, part_records, groups):
     asked=' '+_phrase(question)+' '
     operands=[(p.get('table',{}).get('evidence_version_id'),o) for p in part_records for o in p.get('operands',[])]
     gaps=[]
+    # Tables the answer actually read (when the records say which): another table of the same document that happens to hold a
+    # column the question's words match (a variant code, or the continuation of the table that was read) is not a measure
+    # that was asked for and left out.
+    used_tables={p.get('table',{}).get('table_id') for p in part_records} - {None}
+    used_leads={_lead(c['name']) for v in {v for v,_ in operands} for t in records.get(v,{}).get('tables',[])
+                if t.get('id') in used_tables for c in t['columns']}
     # Only the source groups the request actually identified, not unrelated library columns.
     for group in groups:
         for version in group:
             for table in records.get(version,{}).get('tables',[]):
+                other = bool(used_tables) and table.get('id') not in used_tables
                 for column in table['columns']:
+                    if other and (_lead(column['name']) in used_leads or _identifier_column(column['name'])):
+                        continue
                     base=re.sub(r'\([^)]*\)','',column['name']).strip()
                     column_asked = asked
                     if _phrase(base) in ('year', 'month', 'quarter', 'day'):

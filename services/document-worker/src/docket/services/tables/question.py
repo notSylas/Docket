@@ -780,6 +780,9 @@ def check_plan(plan: Plan, question: str, record: dict, table: dict, **options) 
     _check_plan(plan, question, record, table, **options)
     check_operation_intent(plan, question)
     check_change_direction(plan, question)
+    from docket.services.tables import agreement
+
+    agreement.check(plan, question, table, context=tuple(options.get("context") or ()))
 
 
 def _check_plan(

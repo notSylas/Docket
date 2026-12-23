@@ -17,6 +17,8 @@ _WORD = re.compile(r"[a-z0-9]+(?:[.,][0-9]+)*")
 _STOP = frozenset("""a an and are as at be by did do does for from how in is it its of on or the to was were what which who whom
 when where why with total much many me us our my your their this that these those per""".split())
 _MAX_CANDIDATES = 6
+# a word that turns a row label into another measure: "net assets" is not the row "Assets"
+_QUALIFIERS = frozenset("net gross adjusted underlying free average avg median pre post".split())
 
 
 def _words(text: str) -> list[str]:
@@ -78,7 +80,8 @@ def _value_for(row: dict[str, Any], question: set[str]) -> str | None:
 def check(question: str, answer: str, cited: Iterable[Any]) -> dict[str, Any] | None:
     """`None` when the question's label names one referent (or the question names its group); otherwise
     `{"label", "candidates": [{"parent", "value"}]}`. `cited` items carry `.text` and `.source_display_name`."""
-    q = set(_words(question))
+    qwords = _words(question)
+    q = set(qwords)
     answer_words = set(_words(answer))
     if not q:
         return None
@@ -87,7 +90,7 @@ def check(question: str, answer: str, cited: Iterable[Any]) -> dict[str, Any] | 
         matches: dict[tuple[str, ...], list[dict[str, Any]]] = {}
         for row in _rows(text):
             label = _key(_words(row["label"]))
-            if label and set(label) <= q:
+            if label and set(label) <= q and not _qualified(label, qwords):
                 matches.setdefault(label, []).append(row)
         for label, rows in matches.items():
             parents: dict[str, dict[str, Any]] = {}
@@ -103,8 +106,22 @@ def check(question: str, answer: str, cited: Iterable[Any]) -> dict[str, Any] | 
             if len(said) >= 2:
                 continue  # the answer already gives each reading
             candidates = [{"parent": r["parent"], "value": _value_for(r, q)} for r in list(parents.values())[:_MAX_CANDIDATES]]
+            if sum(c["value"] is not None for c in candidates) == 1 and any(_value_for(r, q) is not None for r in rows) and all(
+                    _asks_column(r, q) for r in list(parents.values())[:1]):
+                continue  # only one candidate carries the measure the question names: nothing is left to choose between
             return {"label": rows[0]["label"], "candidates": candidates}
     return None
+
+
+def _qualified(label: tuple[str, ...], qwords: list[str]) -> bool:
+    """The question puts a measure-changing word directly before the label's words ("net" + "assets")."""
+    n = len(label)
+    kept = [w for w in qwords if w not in _STOP]
+    return any(kept[i - 1] in _QUALIFIERS and tuple(kept[i:i + n]) == label for i in range(1, len(kept) - n + 1))
+
+
+def _asks_column(row: dict[str, Any], question: set[str]) -> bool:
+    return any(w in question for head in row["header"][1:] for w in _words(head) if w not in _STOP)
 
 
 def clarification(found: dict[str, Any]) -> str:
