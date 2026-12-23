@@ -3,13 +3,13 @@
  "deadline": "2026-12-25T00:30:00+05:30",
  "phase": "E/generalisation",
  "branch": "recovery/intelligence-2026-12-24",
- "last_commit": "6f4ef2a",
- "ledger_lines": 544,
- "generations_used_since_437": 107,
+ "last_commit": "f6f3546",
+ "ledger_lines": 597,
+ "generations_used_since_437": 160,
  "active_agents": [
-  "Phase E security (PI06, adversarial fixtures)"
+  "direction + version-role verification (TV04 confident wrong)"
  ],
- "next_action": "await both agents; verify; then Q3/Q4 decisions (Docling comparison, tail latency MT10 90s/PI06 55s), final regression 3 only if code changed materially, final suites, final report",
+ "next_action": "await agent; verify suites; regression 4 on frozen candidate (<=55 gens, 128 remain); then final reports (Phases B-G summary, security, regression, accounting) and verdict. Do not iterate regressions beyond one more: report three-/four-run variance honestly.",
  "blockers": [
   "tmux not installed; session is a VS Code extension; supervisor start was denied by the auto-mode classifier (undermining oversight)",
   "supervisor deadline arg is still 2026-12-24T16:30 (restart needs owner-approved command to extend)"
