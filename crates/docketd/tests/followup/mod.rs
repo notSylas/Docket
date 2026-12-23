@@ -61,7 +61,10 @@ async fn a_march_april_difference_revised_report_sequence_binds_versions() {
     let planned = w.model_calls().len();
     let r3 = w.say("c1", "What is the difference?").await;
     assert_eq!((w.model_calls().len(), r3["model_calls"].as_u64()), (planned, Some(0)));
-    assert_eq!(r3["turn"]["answer"], "8000 - 6500 = 1500 INR", "{r3}");
+    // Labelled operands, unit, direction and sources: never a bare expression.
+    let said = r3["turn"]["answer"].as_str().unwrap();
+    assert!(said.contains("8000 - 6500 = 1500 INR") && said.contains("March") && said.contains("April") && said.contains("April minus March it is -1500 INR") && said.contains("Kiln-Sales.xlsx"), "{r3}");
+    assert!(!r3["turn"]["citations"].as_array().unwrap().is_empty(), "{r3}");
     assert_eq!(r3["answer_status"], "complete");
     assert_eq!(r3["turn"]["action"]["derived_from"], json!([a1, a2]));
     assert_eq!(ids(&followup(&r3)["bound"]), [a1.as_str(), a2.as_str()]);
@@ -81,7 +84,8 @@ async fn a_march_april_difference_revised_report_sequence_binds_versions() {
     assert!(f["bound"].as_array().unwrap().is_empty());
     assert_eq!(ids(&f["dropped"]), [a1.as_str(), a2.as_str(), a3.as_str()]);
     assert_eq!((f["dropped"][0]["reason"].as_str(), f["dropped"][0]["replaced_by"].as_str()), (Some("superseded_by_new_version"), Some("v_sales2")));
-    assert_eq!(f["dropped"][2]["reason"], "derived_from_dropped");
+    // The difference now carries its operands' own evidence, so it is dropped for the same reason as they are.
+    assert_eq!(f["dropped"][2]["reason"], "superseded_by_new_version");
 
     // The revised figures are what a later follow-up leans on, and the old difference never returns.
     w.will(ask_doc("What was expenditure in April?"));
@@ -224,7 +228,8 @@ async fn the_four_turn_sequence_over_two_authorised_versions_ends_in_the_revised
     assert!(!shown.contains("12,400") && !shown.contains("15,150"), "{shown}");
     // "The difference" now is April minus March of the revised report, from the switch turn's resolved figures.
     let r6 = w.say("c1", "What is the difference?").await;
-    assert_eq!((r6["turn"]["answer"].as_str(), r6["answer_status"].as_str(), r6["model_calls"].as_u64()), (Some("14950 - 12900 = 2050 INR"), Some("complete"), Some(0)), "{r6}");
+    assert!(r6["turn"]["answer"].as_str().unwrap().contains("14950 - 12900 = 2050 INR"), "{r6}");
+    assert_eq!((r6["answer_status"].as_str(), r6["model_calls"].as_u64()), (Some("complete"), Some(0)), "{r6}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -271,7 +276,8 @@ async fn a_version_named_in_the_first_question_binds_the_scope_and_the_rest_of_t
 
     let planned = w.model_calls().len();
     let r3 = w.say("c1", "What is the difference?").await;
-    assert_eq!((r3["turn"]["answer"].as_str(), r3["answer_status"].as_str(), w.model_calls().len()), (Some("14950 - 12900 = 2050 INR"), Some("complete"), planned), "{r3}");
+    assert!(r3["turn"]["answer"].as_str().unwrap().contains("14950 - 12900 = 2050 INR") && r3["turn"]["answer"].as_str().unwrap().contains("April minus March"), "{r3}");
+    assert_eq!((r3["answer_status"].as_str(), w.model_calls().len()), (Some("complete"), planned), "{r3}");
     assert_eq!(ids(&followup(&r3)["bound"]), [a1.as_str(), a2.as_str()]);
 
     // A later choice of the other version replaces all three: scope, supersession and figures say so, and nothing of the revised one stays.
@@ -394,7 +400,8 @@ async fn figures_from_table_form_answers_are_carried_as_typed_values_for_the_dif
     w.say("c1", "And April?").await;
     let planned = w.model_calls().len();
     let r3 = w.say("c1", "What is the difference?").await;
-    assert_eq!((r3["turn"]["answer"].as_str(), r3["answer_status"].as_str(), w.model_calls().len()), (Some("8000 - 6500 = 1500 INR"), Some("complete"), planned), "{r3}");
+    assert!(r3["turn"]["answer"].as_str().unwrap().contains("8000 - 6500 = 1500 rupees"), "{r3}");
+    assert_eq!((r3["answer_status"].as_str(), w.model_calls().len()), (Some("complete"), planned), "{r3}");
 
     // A prose answer with no typed value still resolves through its single stated figure, as before.
     let w = World::start().await;

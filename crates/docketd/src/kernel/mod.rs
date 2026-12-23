@@ -43,6 +43,7 @@ pub mod computer;
 pub mod visual;
 mod fsafe;
 mod followup;
+mod compare;
 mod referent;
 pub mod workspace;
 mod workspace_turn;
@@ -310,6 +311,9 @@ struct Context {
     /// Only the user's own words: neither their answers nor their evidence. They keep "and April?" meaningful after "use the
     /// revised report instead" without carrying any stale figure.
     lapsed: Vec<(String, String)>,
+    /// Published, complete turns that a scope switch replaced, after every authorization filter that applies to `turns`. They are
+    /// never context for a question; only a change between the version the user left and the one they chose reads them.
+    replaced: Vec<Turn>,
 }
 
 impl Context {
@@ -807,7 +811,7 @@ impl Kernel {
     /// As `context`; `allowed` is the set of document names the client's own selection permits. Evidence from any other
     /// document is not carried into the turn (it is neither revoked nor shown), and says so in the follow-up record.
     async fn context_scoped(&self, conv: &str, session: &str, before: Option<&str>, allowed: Option<&std::collections::HashSet<String>>) -> Context {
-        let Some(c) = self.store.load(conv) else { return Context { turns: vec![], followup: Default::default(), lapsed: vec![] } };
+        let Some(c) = self.store.load(conv) else { return Context { turns: vec![], followup: Default::default(), lapsed: vec![], replaced: vec![] } };
         let mut seen: HashMap<String, Option<bool>> = HashMap::new();
         let mut gone = vec![];
         let mut unsure = vec![];
@@ -864,17 +868,17 @@ impl Kernel {
             .filter(|t| !t.unpublished && !t.original.is_empty() && matches!(t.status, Status::Answered | Status::Abstained)
                 && (t.revoked || t.action.as_ref().is_some_and(|a| barred.contains(&a.id) || gone.contains(&a.id))))
             .map(|t| (t.id.clone(), t.original.clone())).collect();
-        let turns = c.turns.into_iter()
+        let turns: Vec<Turn> = c.turns.into_iter()
             .take_while(|t| Some(t.id.as_str()) != before)
             .filter(|t| !t.unpublished && !t.revoked && t.status != Status::Running)
             .filter(|t| t.action.as_ref().is_none_or(|a| !unsure.contains(&a.id) && !a.derived_from.iter().any(|d| unsure.contains(d))))
             .filter(|t| t.action.as_ref().is_none_or(|a| !barred.contains(&a.id)))
             // Nothing an earlier turn said about a document outside the client's selection reaches the planner.
             .filter(|t| t.action.as_ref().is_none_or(|a| a.evidence.iter().all(|e| allowed.is_none_or(|names| e.version_id.starts_with("mail:") || e.version_id.starts_with("web:") || names.contains(&e.name)))))
-            // A scope switch replaced these: the figures of the version the user left are never carried forward.
-            .filter(|t| t.thread.as_ref().is_none_or(|th| th.superseded_by.is_none()))
             .collect();
-        Context { turns, followup, lapsed }
+        // A scope switch replaced these: the figures of the version the user left are never carried forward as context.
+        let (turns, replaced): (Vec<Turn>, Vec<Turn>) = turns.into_iter().partition(|t| t.thread.as_ref().is_none_or(|th| th.superseded_by.is_none()));
+        Context { turns, followup, lapsed, replaced }
     }
 
     /// Document names for the planner. It never holds a turn up: a busy engine means the last list is used.
@@ -1652,6 +1656,35 @@ impl Run<'_> {
                     return self.end(turn, Status::NeedsClarification, &say);
                 }
                 referent::Resolution::Untouched => {}
+            }
+        }
+        // "That quarter" / "that year": the period the thread resolved, by code. One candidate is substituted; several, or none,
+        // are asked about. The engine is never given a period word to read for itself (it would compute for every period).
+        if let Some(kind) = compare::deictic_period(&turn.original) {
+            let facts: Vec<(&Turn, &store::Fact)> = context.turns.iter()
+                .flat_map(|t| t.thread.iter().filter(|x| x.kind != "difference").flat_map(move |x| x.facts.iter().map(move |f| (t, f))))
+                .filter(|(t, f)| followup::usable(t, f)).collect();
+            let questions: Vec<String> = facts.iter().map(|(_, f)| f.question.clone()).collect();
+            match compare::period_of(&questions, kind) {
+                compare::Period::One(period) => {
+                    let action = facts.iter().rev().find(|(_, f)| compare::period_of(std::slice::from_ref(&f.question), kind) != compare::Period::None)
+                        .and_then(|(t, _)| t.action.as_ref().map(|a| a.id.clone()));
+                    turn.notes.push(format!("\"that {kind}\" was read from the earlier question in this conversation: {period}"));
+                    question = compare::substitute(&question, kind, &period);
+                    if let Some(a) = action {
+                        turn.refers_to = vec![a.clone()];
+                        resolved = Some(a);
+                    }
+                }
+                other => {
+                    let say = match other {
+                        compare::Period::Several(list) => format!("More than one {kind} has come up in this conversation ({}). Which {kind} do you mean?", list.join(", ")),
+                        _ => format!("I can't tell which {kind} you mean: no earlier answer in this conversation resolved one. Which {kind}?"),
+                    };
+                    turn.notes.push(format!("\"that {kind}\" could not be told, so nothing was asked of the documents"));
+                    turn.outcome = Some("clarification_required".into());
+                    return self.end(turn, Status::NeedsClarification, &say);
+                }
             }
         }
         let asked_before = context.pending().map(|p| p.original.clone()).unwrap_or_default();

@@ -19,6 +19,7 @@ mod mnemosyne;
 mod renaissance;
 mod followup;
 mod conversation;
+mod comparison;
 mod authz;
 
 const T: Duration = Duration::from_secs(20);

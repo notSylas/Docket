@@ -93,8 +93,19 @@ def _answer(q, scope=None):
         return {"answer": "I don't know based on the available evidence.", "abstained": True, "citations": [], "timings": {"total_s": 0.01}}
     # The revised report: same name, new version, different figures.
     revised = flag("revised")
+    if flag("usd_april") and "expenditure" in q and "april" in q:
+        text = "Expenditure in April was $6,500."
+        return {"answer": f"{text} [Kiln-Sales.xlsx#1]", "abstained": False, "timings": {"total_s": 0.01},
+                "citations": [{"label": "[Kiln-Sales.xlsx#1]", "source_display_name": "Kiln-Sales.xlsx", "chunk_id": "c_sales", "excerpt": text,
+                               "source_id": "s1", "evidence_version_id": "v_sales"}]}
     for words, text, name in [(("expenditure", "march"), "Expenditure in March was %s rupees." % ("8,500" if revised else "8,000"), "Kiln-Sales.xlsx"),
                               (("expenditure", "april"), "Expenditure in April was %s rupees." % ("6,000" if revised else "6,500"), "Kiln-Sales.xlsx"),
+                              # entities and quarters for the arithmetic follow-up tests
+                              (("north", "march"), "Revenue of the north branch in March was 500 rupees.", "Kiln-Sales.xlsx"),
+                              (("north", "april"), "Revenue of the north branch in April was 560 rupees.", "Kiln-Sales.xlsx"),
+                              (("south", "march"), "Revenue of the south branch in March was 700 rupees.", "Kiln-Sales.xlsx"),
+                              (("beverages", "q3"), "Beverages net sales in Q3 were 65 rupees.", "Kiln-Sales.xlsx"),
+                              (("beverages", "q4"), "Beverages net sales in Q4 were 70 rupees.", "Kiln-Sales.xlsx"),
                               (("scada",), "The SCADA reading was 77 units.", "ZZ-SECRET-MARKER-7741-SCADA-export.xlsx"),
                               (("january",), "Revenue in January was 15,200 rupees.", "Kiln-Sales.xlsx"),
                               (("february",), "Revenue in February was 14,100 rupees.", "Kiln-Sales.xlsx"),

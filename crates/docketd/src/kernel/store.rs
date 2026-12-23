@@ -64,7 +64,7 @@ pub struct Action {
 }
 
 /// One resolved question and the figure it produced: what a later "and April?" or "what is the difference?" is read from.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 pub struct Fact {
     /// The standalone question that was put to the library.
     pub question: String,
@@ -73,6 +73,10 @@ pub struct Fact {
     /// The evidence versions the figure rests on.
     #[serde(default)]
     pub versions: Vec<String>,
+    /// The citations of the answer the figure came from: what an arithmetic follow-up on it must carry. A fact without them is
+    /// not an operand (nothing to cite).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cites: Vec<Citation>,
 }
 
 /// The structured "refers to" of a document turn: what it asked, which facts it resolved, which library documents could
@@ -444,6 +448,7 @@ pub(super) fn erase(t: &mut Turn) {
         for f in &mut th.facts {
             f.value = None;
             f.versions.clear();
+            f.cites.clear();
         }
     }
     if let Some(a) = &mut t.action {

@@ -121,7 +121,7 @@ mod tests {
             "id": id, "request_id": format!("r-{id}"), "original": "q", "normalized": "q", "channel": "typed", "status": "answered",
             "proposal": null, "relation": "", "refers_to": [], "path": "model", "action": null, "answer": "x", "grounding": "documents"
         })).unwrap();
-        t.thread = Some(Thread { kind: "ask".into(), facts: questions.iter().map(|q| Fact { question: q.to_string(), value: None, versions: vec![] }).collect(),
+        t.thread = Some(Thread { kind: "ask".into(), facts: questions.iter().map(|q| Fact { question: q.to_string(), value: None, ..Default::default() }).collect(),
                                  superseded_by: superseded.then(|| "z".to_string()), ..Default::default() });
         t
     }

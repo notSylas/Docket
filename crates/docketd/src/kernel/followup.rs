@@ -8,6 +8,7 @@
 //! * An ambiguity between versions is remembered on the turn that met it. A reply that names the version resolves it; a
 //!   reply that does not leaves the safe abstention in place. The kernel never picks a version by policy.
 
+use super::compare::{self, Op, Why};
 use super::provenance::{self, Value as Figure};
 use super::store::{Fact, Thread};
 use super::{clip, Asked, Context, Evidence, Ran, Run, Status, Turn, TurnRequest, CONTEXT_CHARS};
@@ -62,6 +63,8 @@ pub fn families(docs: &[Doc]) -> Vec<Vec<Doc>> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Move {
     Difference,
+    /// "By how much did it change?", "What is the percentage change?": the change between two resolved figures, with its direction stated.
+    Change,
     /// "Use the revised report instead."
     Switch,
     /// A bare reply that names a version ("the revised one"): meaningful only while a version question is open.
@@ -77,6 +80,9 @@ fn selects(w: &[String]) -> bool {
 }
 
 pub fn classify(said: &str) -> Option<Move> {
+    if super::compare::is_change(said) {
+        return Some(Move::Change);
+    }
     let w = leading(said);
     let first = w.first()?;
     if QUESTION.contains(&first.as_str()) && !said.to_lowercase().contains("difference") {
@@ -163,15 +169,6 @@ pub fn resolved_figure(r: &AskResult) -> Option<Figure> {
         Some(v) if v.number.parse::<f64>().is_ok() => Some(Figure { number: v.number.clone(), unit: v.unit.clone() }),
         _ => single_figure(&r.answer),
     }
-}
-
-/// `larger - smaller` for two figures in the same unit.
-pub fn difference(a: &Figure, b: &Figure) -> Option<String> {
-    if a.unit != b.unit {
-        return None;
-    }
-    let (x, y): (f64, f64) = (a.number.parse().ok()?, b.number.parse().ok()?);
-    Some(if x >= y { format!("{} - {}", a.number, b.number) } else { format!("{} - {}", b.number, a.number) })
 }
 
 /// What the earlier thread asks to have asked again.
@@ -289,7 +286,7 @@ impl Run<'_> {
         docs.sort();
         docs.dedup();
         turn.thread = Some(Thread {
-            kind: "ask".into(), facts: vec![Fact { question: question.to_string(), value, versions }], pending, pin: pinned, docs,
+            kind: "ask".into(), facts: vec![Fact { question: question.to_string(), value, versions, cites: if answered && complete { r.citations.clone() } else { vec![] } }], pending, pin: pinned, docs,
             difference: false, superseded_by: None,
         });
     }
@@ -317,7 +314,7 @@ impl Run<'_> {
         turn.outcome = Some("clarification_required".into());
         turn.grounding = "none".into();
         let cands: Vec<Doc> = pending.iter().map(|(id, name)| Doc { id: id.clone(), name: name.clone() }).collect();
-        turn.thread = Some(Thread { kind: "ask".into(), facts: vec![Fact { question: question.to_string(), value: None, versions: vec![] }], pending, pin: None, docs: vec![], difference: false, superseded_by: None });
+        turn.thread = Some(Thread { kind: "ask".into(), facts: vec![Fact { question: question.to_string(), value: None, ..Default::default() }], pending, pin: None, docs: vec![], difference: false, superseded_by: None });
         let say = format!("More than one version could answer ({}), so no figure has been given. Tell me which version to use.", names(&cands));
         self.end(turn, Status::NeedsClarification, &say);
         true
@@ -327,25 +324,40 @@ impl Run<'_> {
         let Some(m) = classify(&turn.normalized) else { return false };
         match m {
             Move::Difference => self.difference_turn(turn, context),
+            Move::Change => self.compare_turn(turn, context, super::compare::Op::Change),
             Move::Switch | Move::Pick => self.switch_turn(req, turn, context, m).await,
         }
     }
 
-    /// The difference of the two figures the conversation resolved last, or a precise request for what is missing.
     fn difference_turn(&mut self, turn: &mut Turn, context: &Context) -> bool {
-        let facts: Vec<(&Turn, &Fact)> = context.turns.iter().filter(|t| t.status != Status::Failed)
-            .flat_map(|t| t.thread.iter().filter(|x| x.kind != "difference").flat_map(move |x| x.facts.iter().map(move |f| (t, f)))).collect();
-        // The two newest questions (distinct), oldest first.
+        self.compare_turn(turn, context, Op::Difference)
+    }
+
+    /// The difference or change of the two figures the conversation resolved last, or a precise request for what is missing.
+    /// Operands must be usable (a complete, published, un-revoked answer), cited, in one unit, and the same measure of the same
+    /// entity; they differ in the period or (for a change) the document version. The answer names both operands, their unit and
+    /// sources, and says which way the subtraction goes.
+    fn compare_turn(&mut self, turn: &mut Turn, context: &Context, op: Op) -> bool {
+        let across = op == Op::Change;
+        let mut pool: Vec<&Turn> = context.turns.iter().collect();
+        if across {
+            pool.extend(context.replaced.iter());
+            pool.sort_by_key(|t| t.at_ms);
+        }
+        let facts: Vec<(&Turn, &Fact)> = pool.iter().filter(|t| t.status != Status::Failed)
+            .flat_map(|t| t.thread.iter().filter(|x| x.kind != "difference").flat_map(move |x| x.facts.iter().map(move |f| (*t, f)))).collect();
+        // The two newest distinct figures (a figure is its question, and for a change also the version it rests on), oldest first.
+        let key = |f: &Fact| { let mut v = f.versions.clone(); v.sort(); v.dedup(); (f.question.clone(), if across { v } else { vec![] }) };
         let mut recent: Vec<(&Turn, &Fact)> = vec![];
         for (t, f) in facts.iter().rev() {
-            if !recent.iter().any(|(_, g)| g.question == f.question) {
+            if !recent.iter().any(|(_, g)| key(g) == key(f)) {
                 recent.push((*t, *f));
             }
             if recent.len() == 2 {
                 break;
             }
         }
-        if recent.is_empty() {
+        if recent.is_empty() || (across && recent.len() < 2) {
             return false;
         }
         recent.reverse();
@@ -358,36 +370,65 @@ impl Run<'_> {
             turn.status = Status::NeedsClarification;
         };
         let kept: Vec<Fact> = recent.iter().map(|(_, f)| (*f).clone()).collect();
+        let noun = if across { "change" } else { "difference" };
         if recent.len() < 2 || recent.iter().any(|(t, f)| !usable(t, f)) {
             let say = if pending.is_empty() {
-                format!("I can't give a difference yet: {} of the two figures it needs {} resolved so far. Which figures do you mean?",
+                format!("I can't give a {noun} yet: {} of the two figures it needs {} resolved so far. Which figures do you mean?",
                         if recent.len() < 2 { "only one" } else { "not both" }, if recent.len() < 2 { "has been" } else { "have been" })
             } else {
                 let cands: Vec<Doc> = pending.iter().map(|(id, name)| Doc { id: id.clone(), name: name.clone() }).collect();
-                format!("I can't give a difference yet: more than one version could answer ({}), so no figure has been given. Tell me which version to use.", names(&cands))
+                format!("I can't give a {noun} yet: more than one version could answer ({}), so no figure has been given. Tell me which version to use.", names(&cands))
             };
-            turn.notes.push("a difference was asked for before two figures were resolved".into());
+            turn.notes.push(format!("a {noun} was asked for before two usable figures were resolved"));
             open(turn, say, kept, pending);
             return true;
         }
-        // Figures that rest on different versions are not compared.
-        let versions = |f: &Fact| { let mut v = f.versions.clone(); v.sort(); v.dedup(); v };
         let (a, b) = (recent[0].1, recent[1].1);
-        if !versions(a).is_empty() && !versions(b).is_empty() && versions(a) != versions(b) {
-            turn.notes.push("the two figures rest on different versions".into());
-            open(turn, "Those two figures come from different versions of the document, so I haven't compared them. Which version do you want both from?".into(), kept, pending);
+        if let Err(why) = compare::comparable(a, b, across) {
+            let note = format!("the two figures were not compared: {why:?}");
+            let say = match why {
+                Why::NoSource => format!("I can't give a {noun}: one of the two figures has no cited source, so I haven't used it. Which figures do you mean?"),
+                Why::Unit(x, y) => format!("Those two figures are not in the same unit ({x} and {y}), so I haven't compared them."),
+                Why::Measure => format!("Those two figures answer different questions (\"{}\" and \"{}\"), so they are not the same measure of the same thing and I haven't compared them. Which two figures do you mean?",
+                                        clip(&a.question, 90), clip(&b.question, 90)),
+                Why::Nothing => format!("Those two figures are the same measure for the same period and version, so there is nothing to compare. Which {} do you mean?", if across { "change" } else { "two figures" }),
+                Why::BothVersionAndPeriod => "Those two figures differ in both the period and the document version, so a comparison would mix two things. Which version do you want both from?".into(),
+                Why::Versions => "Those two figures come from different versions of the document, so I haven't compared them. Which version do you want both from?".into(),
+            };
+            turn.notes.push(note);
+            open(turn, say, kept, pending);
             return true;
         }
-        let (Some(x), Some(y)) = (a.value.clone(), b.value.clone()) else { return false };
+        let Some(said) = compare::render(op, compare::wants_percent(&turn.original), a, b) else { return false };
         debug_assert!(usable(recent[0].0, a) && usable(recent[1].0, b));
-        let Some(expression) = difference(&x, &y) else {
-            turn.notes.push("the two figures are in different units".into());
-            open(turn, "Those two figures are not in the same unit, so I haven't compared them.".into(), kept, pending);
+        let act = |t: &Turn| t.action.as_ref().map_or_else(|| t.id.clone(), |x| x.id.clone());
+        let (ida, idb) = (act(recent[0].0), act(recent[1].0));
+        let origin = |n: &str| Origin::ToolResult { action: if a.value.as_ref().is_some_and(|v| v.number == n) { ida.clone() } else { idb.clone() } };
+        let parts: Vec<(String, Origin)> = provenance::figures(&said.expression).into_iter().map(|v| { let o = origin(&v.number); (v.number, o) }).collect();
+        let mut derived = vec![ida, idb];
+        derived.dedup();
+        turn.notes.push(format!("the {noun} of the two figures resolved earlier in this conversation; direction stated"));
+        turn.refers_to = derived.clone();
+        let args = BTreeMap::from([("expression".to_string(), Arg { value: said.expression.clone(), origin: Origin::ModelProposed, parts })]);
+        if !self.dispatch(turn, "calculator", args) {
             return true;
-        };
-        turn.notes.push("the difference of the two figures resolved earlier in this conversation".into());
-        self.calculate(turn, context, &expression);
+        }
+        let mut cites: Vec<docket_proto::api::Citation> = vec![];
+        for c in a.cites.iter().chain(b.cites.iter()) {
+            if !cites.iter().any(|x| x.chunk_id == c.chunk_id && x.evidence_version_id == c.evidence_version_id) {
+                cites.push(c.clone());
+            }
+        }
+        if let Some(act) = &mut turn.action {
+            act.values = said.values.clone();
+            act.derived_from = derived;
+            act.evidence = cites.iter().filter_map(|c| c.evidence_version_id.as_ref().map(|v| Evidence {
+                chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), name: c.source_display_name.clone() })).collect();
+        }
+        turn.citations = cites;
+        turn.grounding = "computed".into();
         turn.thread = Some(Thread { kind: "difference".into(), facts: kept, pending: vec![], pin: None, docs: vec![], difference: true, superseded_by: None });
+        self.finish(turn, Status::Answered, &said.text);
         true
     }
 
@@ -502,18 +543,15 @@ impl Run<'_> {
             }
             outcomes.push(r.answer_outcome.clone().unwrap_or_else(|| if ok { "complete".into() } else { "insufficient_evidence".into() }));
             lines.push(r.answer.clone());
-            facts.push(Fact { question: q.clone(), value, versions });
+            facts.push(Fact { question: q.clone(), cites: if value.is_some() { r.citations.clone() } else { vec![] }, value, versions });
         }
         // A difference that was asked for is computed again, by code, from the figures this version gave.
-        let figures: Vec<Figure> = facts.iter().filter_map(|f| f.value.clone()).collect();
-        if chain.difference && figures.len() >= 2 && facts.iter().all(|f| f.value.is_some()) {
-            let n = figures.len();
-            if let Some(expression) = difference(&figures[n - 2], &figures[n - 1]) {
-                if let Ok(v) = super::tools::evaluate(&expression) {
-                    let unit = figures[n - 1].unit.clone();
-                    let shown = format!("{}{}", v.show(), unit.as_deref().map(|u| format!(" {u}")).unwrap_or_default());
-                    lines.push(format!("The difference is {expression} = {shown}."));
-                    values.push(Figure { number: v.show(), unit });
+        if chain.difference && facts.len() >= 2 && facts.iter().all(|f| f.value.is_some()) {
+            let (x, y) = (&facts[facts.len() - 2], &facts[facts.len() - 1]);
+            if compare::comparable(x, y, false).is_ok() {
+                if let Some(said) = compare::render(Op::Difference, false, x, y) {
+                    lines.push(said.text);
+                    values.extend(said.values);
                 }
             }
         }
@@ -597,8 +635,6 @@ mod tests {
     #[test]
     fn the_difference_is_computed_in_one_unit_only_and_a_single_figure_is_resolved_or_none() {
         let f = |n: &str, u: Option<&str>| Figure { number: n.into(), unit: u.map(String::from) };
-        assert_eq!(difference(&f("12900", Some("INR")), &f("14950", Some("INR"))).as_deref(), Some("14950 - 12900"));
-        assert_eq!(difference(&f("1", Some("INR")), &f("2", None)), None);
         assert_eq!(single_figure("Expenditure in March was 12,900 rupees. [Kiln-Sales.xlsx#1]"), Some(f("12900", Some("INR"))));
         assert_eq!(single_figure("12 items cost 400 rupees"), Some(f("400", Some("INR"))));
         assert_eq!(single_figure("12 items and 13 pieces"), None);
@@ -611,7 +647,7 @@ mod tests {
         })).unwrap();
         t.status = status;
         t.outcome = outcome.map(String::from);
-        let f = Fact { question: "q".into(), value: value.then(|| Figure { number: "211".into(), unit: None }), versions: vec![] };
+        let f = Fact { question: "q".into(), value: value.then(|| Figure { number: "211".into(), unit: None }), ..Default::default() };
         (t, f)
     }
 
