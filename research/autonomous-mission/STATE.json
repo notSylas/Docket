@@ -4,12 +4,12 @@
  "phase": "E/generalisation",
  "branch": "recovery/intelligence-2026-12-24",
  "last_commit": "HEAD",
- "ledger_lines": 650,
- "generations_used_since_437": 213,
+ "ledger_lines": 703,
+ "generations_used_since_437": 266,
  "active_agents": [
-  "determinism + argmin lookup + sentence quarantine"
+  "reg5 diagnosis: MX05 output-column gate, TV04, MX10/MT10 LaTeX"
  ],
- "next_action": "await agent; verify suites; ONE more frozen regression (reg 5, <=55 gens; 75 remain) then final reports and verdict; do not run further regressions",
+ "next_action": "await agent; full suites; optional TARGETED verification <=8 gens (MX05,TV04,MT10,MX10) clearly labelled targeted; then final reports + verdict (expected NOT READY: confident wrong in 3 of 5 runs, variance); 22 gens remain, no full regression possible",
  "blockers": [
   "tmux not installed; session is a VS Code extension; supervisor start was denied by the auto-mode classifier (undermining oversight)",
   "supervisor deadline arg is still 2026-12-24T16:30 (restart needs owner-approved command to extend)"
