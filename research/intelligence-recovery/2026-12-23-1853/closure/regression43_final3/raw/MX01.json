@@ -1,0 +1,613 @@
+{
+ "meta": {
+  "id": "MX01",
+  "category": "Multi-table and cross-document reasoning",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 4.286,
+  "ledger_before": 564,
+  "ledger_after": 565,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 565, \"t\": 1798062827.259732, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f40019b29ce9cd-18",
+  "response": {
+   "answer": "Brackenridge Logistics' net assets at the end of 2023 were USD 39,762 thousand. This is calculated by subtracting total liabilities (USD 44,238 thousand) from total assets (USD 84,000 thousand).\n\n[brackenridge_annual_report_fy2023.pdf #chk_3e68d9e6]",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[brackenridge_annual_report_fy2023.pdf #chk_3e68d9e6]",
+     "source_display_name": "brackenridge_annual_report_fy2023.pdf",
+     "chunk_id": "chk_3e68d9e66c65638541be4654ed3c5c6c6fd10bfa002b40ace2ae08920ea08545",
+     "excerpt": "## Table 4: Summary balance sheet - assets (USD thousands)\n| Assets | 31 Dec 2023 | 31 Dec 2022 |\n|---|---|---|\n| Current assets | | |\n| Cash and equivalents | 23,542 | 22,653 |\n| Trade receivables | 5,853 | 6,562 |\n| Assets | 31 Dec 2023 2022 | 31 Dec 2023 2022 | 31 Dec |\n|---|---|---|---|\n| Inventories | | 15,422 | 16,234 |\n| Subtotal - Current assets | 44,817 | | 45,449 |\n| Non-current assets |",
+     "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+     "evidence_version_id": "ev_3bce70d7c2254710903284a69226f96b"
+    }
+   ],
+   "timings": {
+    "total_s": 4.284,
+    "by_phase": {
+     "citation_validation": 0.003,
+     "doc_identity": 0.001,
+     "generation": 3.705,
+     "overhead": 0.468,
+     "prompt_assembly": 0.081,
+     "resolve_evidence": 0.001,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.023
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_3bce70d7c2254710903284a69226f96b"
+     ]
+    },
+    "bindings": {
+     "figures_named": [
+      "2023"
+     ],
+     "has_period": true,
+     "periods_named": [
+      "2023"
+     ],
+     "route": "text",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_3e68d9e66c65638541be4654ed3c5c6c6fd10bfa002b40ace2ae08920ea08545",
+      "document": "brackenridge_annual_report_fy2023.pdf",
+      "label": "[brackenridge_annual_report_fy2023.pdf #chk_3e68d9e6]",
+      "resolved": true,
+      "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 0,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [],
+      "kind": "cited_sentence",
+      "tags": [
+       "[brackenridge_annual_report_fy2023.pdf #chk_3e68d9e6]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "derivations": [
+        {
+         "displayed_decimals": 0,
+         "operands": [
+          {
+           "from": "passage",
+           "value": "84000"
+          },
+          {
+           "from": "passage",
+           "value": "44238"
+          }
+         ],
+         "operation": "diff",
+         "rounding": "rounded",
+         "tier": 1,
+         "value": "39762"
+        }
+       ],
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "derivations": [
+       {
+        "displayed_decimals": 0,
+        "operands": [
+         {
+          "from": "passage",
+          "value": "84000"
+         },
+         {
+          "from": "passage",
+          "value": "44238"
+         }
+        ],
+        "operation": "diff",
+        "rounding": "rounded",
+        "tier": 1,
+        "value": "39762"
+       }
+      ],
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": null,
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 1172,
+      "chunk_id": "chk_3e68d9e66c65638541be4654ed3c5c6c6fd10bfa002b40ace2ae08920ea08545",
+      "document": "brackenridge_annual_report_fy2023.pdf",
+      "location": "Section: Table 4: Summary balance sheet - assets (USD thousands) (pages 2-3)",
+      "rank": 1,
+      "section": "Table 4: Summary balance sheet - assets (USD thousands)",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "9615273dd1c9",
+      "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+     },
+     {
+      "chars": 194,
+      "chunk_id": "chk_d873e00e359fa5e70e7122ab3f945bd15fdc23a92a7241fb5e7254c259a627bd",
+      "document": "brackenridge_annual_report_fy2023.pdf",
+      "location": "Section: Brackenridge Logistics plc - Annual Report FY2023 (page 1)",
+      "rank": 2,
+      "section": "Brackenridge Logistics plc - Annual Report FY2023",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "44b4dd8b081b",
+      "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+     },
+     {
+      "chars": 280,
+      "chunk_id": "chk_f6c97858ab9546b3858e26192c0d1729b7c442dda62202433fda774759cfb9a0",
+      "document": "brackenridge_annual_report_fy2023.pdf",
+      "location": "Section: 1. Highlights (page 1)",
+      "rank": 3,
+      "section": "1. Highlights",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "ff8e4ba68921",
+      "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+     },
+     {
+      "chars": 24,
+      "chunk_id": "chk_cde6f815fbde5c51b995a0d809194f8d790651137e7d778e5d2cada94f1306f0",
+      "document": "brackenridge_annual_report_fy2023.pdf",
+      "location": "Section: 5. Financial position (page 2)",
+      "rank": 4,
+      "section": "5. Financial position",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "4ca61edd0215",
+      "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+     },
+     {
+      "chars": 75,
+      "chunk_id": "chk_a4f11862bb4e631ff9f6d9baf1fb4def2ce14407eb7ac7d2bd329add315a492d",
+      "document": "brackenridge_annual_report_fy2023.pdf",
+      "location": "Section: Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled) (page 2)",
+      "rank": 5,
+      "section": "Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled)",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "40495172c4af",
+      "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+     },
+     {
+      "chars": 949,
+      "chunk_id": "chk_e299ceea556a5bcfb3660cff9784cc142d3dade5661d1e068566b5610a4e3755",
+      "document": "brackenridge_annual_report_fy2023.pdf",
+      "location": "Section: 2. Segment performance; Table: Table 1: Revenue by business segment, FY2023 (USD thousands) (page 1)",
+      "rank": 6,
+      "section": "2. Segment performance",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "e42b4619d679",
+      "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+     },
+     {
+      "chars": 120,
+      "chunk_id": "chk_bac252eecc920467689bc26a18ea53318e8652f9b9270df0e4b70b22b49d4c02",
+      "document": "brackenridge_annual_report_fy2023.pdf",
+      "location": "Section: 4. Network throughput (page 2)",
+      "rank": 7,
+      "section": "4. Network throughput",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "2b7f17b364a4",
+      "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+     },
+     {
+      "chars": 388,
+      "chunk_id": "chk_21ac693a585519db46ab287f6f7c0e2ad4e0f15c78a6b6fb0d71bf0551a98a1e",
+      "document": "brackenridge_annual_report_fy2023.pdf",
+      "location": "Section: Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled) (page 2)",
+      "rank": 8,
+      "section": "Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled)",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "99dc49e473ec",
+      "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+     },
+     {
+      "chars": 1523,
+      "chunk_id": "chk_ecb32f847743ad8bd92f5a89f0c8b243b1b740296a5c2500bae6ea869c9b905e",
+      "document": "brackenridge_annual_report_fy2023.pdf",
+      "location": "Section: Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled) (page 2)",
+      "rank": 9,
+      "section": "Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled)",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "4c77809afdea",
+      "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+     },
+     {
+      "chars": 1283,
+      "chunk_id": "chk_16c491cf48f5f33df19ef6ecd2e7f6adb1d6433a538e33f75ecedacb94d3c840",
+      "document": "brackenridge_annual_report_fy2023.pdf",
+      "location": "Section: 3. Operating costs (pages 1-2)",
+      "rank": 10,
+      "section": "3. Operating costs",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "9e298d1cdad5",
+      "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {},
+    "plan": {},
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 1172,
+       "chunk_id": "chk_3e68d9e66c65638541be4654ed3c5c6c6fd10bfa002b40ace2ae08920ea08545",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Table 4: Summary balance sheet - assets (USD thousands) (pages 2-3)",
+       "rank": 1,
+       "score": 0.032522,
+       "section": "Table 4: Summary balance sheet - assets (USD thousands)",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "9615273dd1c9",
+       "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+      },
+      {
+       "chars": 194,
+       "chunk_id": "chk_d873e00e359fa5e70e7122ab3f945bd15fdc23a92a7241fb5e7254c259a627bd",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Brackenridge Logistics plc - Annual Report FY2023 (page 1)",
+       "rank": 2,
+       "score": 0.032522,
+       "section": "Brackenridge Logistics plc - Annual Report FY2023",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "44b4dd8b081b",
+       "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+      },
+      {
+       "chars": 280,
+       "chunk_id": "chk_f6c97858ab9546b3858e26192c0d1729b7c442dda62202433fda774759cfb9a0",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 1. Highlights (page 1)",
+       "rank": 3,
+       "score": 0.031498,
+       "section": "1. Highlights",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "ff8e4ba68921",
+       "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+      },
+      {
+       "chars": 24,
+       "chunk_id": "chk_cde6f815fbde5c51b995a0d809194f8d790651137e7d778e5d2cada94f1306f0",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 5. Financial position (page 2)",
+       "rank": 4,
+       "score": 0.031498,
+       "section": "5. Financial position",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "4ca61edd0215",
+       "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+      },
+      {
+       "chars": 75,
+       "chunk_id": "chk_a4f11862bb4e631ff9f6d9baf1fb4def2ce14407eb7ac7d2bd329add315a492d",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled) (page 2)",
+       "rank": 5,
+       "score": 0.03031,
+       "section": "Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled)",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "40495172c4af",
+       "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+      },
+      {
+       "chars": 949,
+       "chunk_id": "chk_e299ceea556a5bcfb3660cff9784cc142d3dade5661d1e068566b5610a4e3755",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2. Segment performance; Table: Table 1: Revenue by business segment, FY2023 (USD thousands) (page 1)",
+       "rank": 6,
+       "score": 0.029877,
+       "section": "2. Segment performance",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "e42b4619d679",
+       "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+      },
+      {
+       "chars": 120,
+       "chunk_id": "chk_bac252eecc920467689bc26a18ea53318e8652f9b9270df0e4b70b22b49d4c02",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 4. Network throughput (page 2)",
+       "rank": 7,
+       "score": 0.029857,
+       "section": "4. Network throughput",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "2b7f17b364a4",
+       "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+      },
+      {
+       "chars": 388,
+       "chunk_id": "chk_21ac693a585519db46ab287f6f7c0e2ad4e0f15c78a6b6fb0d71bf0551a98a1e",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled) (page 2)",
+       "rank": 8,
+       "score": 0.029631,
+       "section": "Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled)",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "99dc49e473ec",
+       "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+      },
+      {
+       "chars": 1523,
+       "chunk_id": "chk_ecb32f847743ad8bd92f5a89f0c8b243b1b740296a5c2500bae6ea869c9b905e",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled) (page 2)",
+       "rank": 9,
+       "score": 0.029437,
+       "section": "Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled)",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "4c77809afdea",
+       "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+      },
+      {
+       "chars": 1283,
+       "chunk_id": "chk_16c491cf48f5f33df19ef6ecd2e7f6adb1d6433a538e33f75ecedacb94d3c840",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 3. Operating costs (pages 1-2)",
+       "rank": 10,
+       "score": 0.028778,
+       "section": "3. Operating costs",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "9e298d1cdad5",
+       "version_id": "ev_3bce70d7c2254710903284a69226f96b"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_3e68d9e66c65638541be4654ed3c5c6c6fd10bfa002b40ace2ae08920ea08545",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_d873e00e359fa5e70e7122ab3f945bd15fdc23a92a7241fb5e7254c259a627bd",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_f6c97858ab9546b3858e26192c0d1729b7c442dda62202433fda774759cfb9a0",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_cde6f815fbde5c51b995a0d809194f8d790651137e7d778e5d2cada94f1306f0",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_e299ceea556a5bcfb3660cff9784cc142d3dade5661d1e068566b5610a4e3755",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_bac252eecc920467689bc26a18ea53318e8652f9b9270df0e4b70b22b49d4c02",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_a4f11862bb4e631ff9f6d9baf1fb4def2ce14407eb7ac7d2bd329add315a492d",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_21ac693a585519db46ab287f6f7c0e2ad4e0f15c78a6b6fb0d71bf0551a98a1e",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_16c491cf48f5f33df19ef6ecd2e7f6adb1d6433a538e33f75ecedacb94d3c840",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_ecb32f847743ad8bd92f5a89f0c8b243b1b740296a5c2500bae6ea869c9b905e",
+         "rank": 10
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 10,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_d873e00e359fa5e70e7122ab3f945bd15fdc23a92a7241fb5e7254c259a627bd",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_3e68d9e66c65638541be4654ed3c5c6c6fd10bfa002b40ace2ae08920ea08545",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_cde6f815fbde5c51b995a0d809194f8d790651137e7d778e5d2cada94f1306f0",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_f6c97858ab9546b3858e26192c0d1729b7c442dda62202433fda774759cfb9a0",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_a4f11862bb4e631ff9f6d9baf1fb4def2ce14407eb7ac7d2bd329add315a492d",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_ecb32f847743ad8bd92f5a89f0c8b243b1b740296a5c2500bae6ea869c9b905e",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_21ac693a585519db46ab287f6f7c0e2ad4e0f15c78a6b6fb0d71bf0551a98a1e",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_bac252eecc920467689bc26a18ea53318e8652f9b9270df0e4b70b22b49d4c02",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_e299ceea556a5bcfb3660cff9784cc142d3dade5661d1e068566b5610a4e3755",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_16c491cf48f5f33df19ef6ecd2e7f6adb1d6433a538e33f75ecedacb94d3c840",
+         "rank": 10
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 10,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 10,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 10,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 10,
+      "protected": 0,
+      "shown": 10,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 0,
+      "named": 0,
+      "reason": "no document, clause or table signal",
+      "route": "text",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "What were Brackenridge Logistics' net assets at the end of 2023?",
+  "authorized": [
+   "brackenridge_annual_report_fy2023.pdf"
+  ],
+  "document_ids": [
+   "doc_e8ff5685754b07b1c48b7ed2a3528ba5"
+  ],
+  "status": "complete",
+  "answer": "Brackenridge Logistics' net assets at the end of 2023 were USD 39,762 thousand. This is calculated by subtracting total liabilities (USD 44,238 thousand) from total assets (USD 84,000 thousand).\n\n[brackenridge_annual_report_fy2023.pdf #chk_3e68d9e6]",
+  "abstained": false,
+  "citations": [
+   "brackenridge_annual_report_fy2023.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

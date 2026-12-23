@@ -1,0 +1,468 @@
+{
+ "meta": {
+  "id": "DF07",
+  "category": "Direct factual retrieval",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 5.327,
+  "ledger_before": 556,
+  "ledger_after": 557,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 557, \"t\": 1798062793.4207108, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f40019b29ce9cd-10",
+  "response": {
+   "answer": "The executive sponsor of Project Falcon is Priya Raman. [project_falcon_milestone_plan.docx #chk_87d0317d]",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[project_falcon_milestone_plan.docx #chk_87d0317d]",
+     "source_display_name": "project_falcon_milestone_plan.docx",
+     "chunk_id": "chk_87d0317d63d8dbb0a756075f57beba369f2d175edaa01bc0401bd99b8e60eed0",
+     "excerpt": "### 1. Executive summary Project Falcon migrates the finance platform to the new hosted environment. Go-live is planned for 14 October 2025. The executive sponsor is Priya Raman.",
+     "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+     "evidence_version_id": "ev_8c2a0bd829af4372946ea6ef284f51f4"
+    }
+   ],
+   "timings": {
+    "total_s": 5.325,
+    "by_phase": {
+     "citation_validation": 0.001,
+     "generation": 5.261,
+     "overhead": 0.009,
+     "prompt_assembly": 0.027,
+     "resolve_evidence": 0.001,
+     "rewrite": 0.0,
+     "scope_resolve": 0.003,
+     "search": 0.023
+    }
+   },
+   "scope_file_count": 2,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 2,
+     "label": "2 selected documents",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_202c84cffbb640d4bc39be01c0844ccd",
+      "ev_8c2a0bd829af4372946ea6ef284f51f4"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_8c2a0bd829af4372946ea6ef284f51f4"
+      ],
+      [
+       "ev_202c84cffbb640d4bc39be01c0844ccd"
+      ]
+     ],
+     "has_period": false,
+     "route": "multi_document",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_87d0317d63d8dbb0a756075f57beba369f2d175edaa01bc0401bd99b8e60eed0",
+      "document": "project_falcon_milestone_plan.docx",
+      "label": "[project_falcon_milestone_plan.docx #chk_87d0317d]",
+      "resolved": true,
+      "version_id": "ev_8c2a0bd829af4372946ea6ef284f51f4"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 55,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [],
+      "kind": "cited_sentence",
+      "tags": [
+       "[project_falcon_milestone_plan.docx #chk_87d0317d]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": null,
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 178,
+      "chunk_id": "chk_87d0317d63d8dbb0a756075f57beba369f2d175edaa01bc0401bd99b8e60eed0",
+      "document": "project_falcon_milestone_plan.docx",
+      "location": "Section: Project Falcon – Milestone Plan and Budget > 1. Executive summary",
+      "rank": 1,
+      "section": "1. Executive summary",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "ec38a144c8e5",
+      "version_id": "ev_8c2a0bd829af4372946ea6ef284f51f4"
+     },
+     {
+      "chars": 45,
+      "chunk_id": "chk_dba7359a41dfa8ff6989954386484fab406cb6bd7761b8b677f5cb182c3718ef",
+      "document": "project_falcon_milestone_plan.docx",
+      "location": "Section: Project Falcon – Milestone Plan and Budget",
+      "rank": 2,
+      "section": "Project Falcon – Milestone Plan and Budget",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "528acd28e464",
+      "version_id": "ev_8c2a0bd829af4372946ea6ef284f51f4"
+     },
+     {
+      "chars": 216,
+      "chunk_id": "chk_60b1cd65f78a46efb989749d01b99c62ee9f2422a5700e9f30d58eca75cd2843",
+      "document": "project_falcon_milestone_plan.docx",
+      "location": "Section: Project Falcon – Milestone Plan and Budget > 3. Schedule",
+      "rank": 3,
+      "section": "3. Schedule",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "90d2920e8616",
+      "version_id": "ev_8c2a0bd829af4372946ea6ef284f51f4"
+     },
+     {
+      "chars": 132,
+      "chunk_id": "chk_c6332c1ee1b1c620310da2b3328f177cf74f5fc58e8c7f7cdcd7c7b68d000982",
+      "document": "project_falcon_weekly_status_log.md",
+      "location": "Location: project_falcon_weekly_status_log.md > Project Falcon – Weekly Status Log > Update, week ending 11 April 2025, ...",
+      "rank": 4,
+      "section": "Update, week ending 11 April 2025",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "9ec98a2bb229",
+      "version_id": "ev_202c84cffbb640d4bc39be01c0844ccd"
+     },
+     {
+      "chars": 139,
+      "chunk_id": "chk_cd42ff4ab4d9aff1157d97eb7fcc1ba4c4e600dcc6319c11f044f20e4a312955",
+      "document": "project_falcon_weekly_status_log.md",
+      "location": "Location: project_falcon_weekly_status_log.md > Project Falcon – Weekly Status Log > Update, week ending 21 March 2025, ...",
+      "rank": 5,
+      "section": "Update, week ending 21 March 2025",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "78eca9b4c3db",
+      "version_id": "ev_202c84cffbb640d4bc39be01c0844ccd"
+     },
+     {
+      "chars": 442,
+      "chunk_id": "chk_13f8d0efe8c973d4299359ea232075ac5daa2e30c5a21577f22854a47553b24d",
+      "document": "project_falcon_milestone_plan.docx",
+      "location": "Section: Project Falcon – Milestone Plan and Budget > 2. Budget",
+      "rank": 6,
+      "section": "2. Budget",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "ae196db8d7e7",
+      "version_id": "ev_8c2a0bd829af4372946ea6ef284f51f4"
+     },
+     {
+      "chars": 627,
+      "chunk_id": "chk_e9fe191e8cf5e44249a46f16e0d95013f29f3e2d28e359ba93b475f4ee80a59b",
+      "document": "project_falcon_weekly_status_log.md",
+      "location": "Location: project_falcon_weekly_status_log.md > Project Falcon – Weekly Status Log, lines 1-20",
+      "rank": 7,
+      "section": "Project Falcon – Weekly Status Log",
+      "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+      "stage": "prompt",
+      "text_hash": "084062063dbf",
+      "version_id": "ev_202c84cffbb640d4bc39be01c0844ccd"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {},
+    "plan": {},
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 178,
+       "chunk_id": "chk_87d0317d63d8dbb0a756075f57beba369f2d175edaa01bc0401bd99b8e60eed0",
+       "document": "project_falcon_milestone_plan.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Project Falcon – Milestone Plan and Budget > 1. Executive summary",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "1. Executive summary",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "ec38a144c8e5",
+       "version_id": "ev_8c2a0bd829af4372946ea6ef284f51f4"
+      },
+      {
+       "chars": 45,
+       "chunk_id": "chk_dba7359a41dfa8ff6989954386484fab406cb6bd7761b8b677f5cb182c3718ef",
+       "document": "project_falcon_milestone_plan.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Project Falcon – Milestone Plan and Budget",
+       "rank": 2,
+       "score": 0.032258,
+       "section": "Project Falcon – Milestone Plan and Budget",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "528acd28e464",
+       "version_id": "ev_8c2a0bd829af4372946ea6ef284f51f4"
+      },
+      {
+       "chars": 216,
+       "chunk_id": "chk_60b1cd65f78a46efb989749d01b99c62ee9f2422a5700e9f30d58eca75cd2843",
+       "document": "project_falcon_milestone_plan.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Project Falcon – Milestone Plan and Budget > 3. Schedule",
+       "rank": 3,
+       "score": 0.031025,
+       "section": "3. Schedule",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "90d2920e8616",
+       "version_id": "ev_8c2a0bd829af4372946ea6ef284f51f4"
+      },
+      {
+       "chars": 132,
+       "chunk_id": "chk_c6332c1ee1b1c620310da2b3328f177cf74f5fc58e8c7f7cdcd7c7b68d000982",
+       "document": "project_falcon_weekly_status_log.md",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: project_falcon_weekly_status_log.md > Project Falcon – Weekly Status Log > Update, week ending 11 April 2025, ...",
+       "rank": 4,
+       "score": 0.03101,
+       "section": "Update, week ending 11 April 2025",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "9ec98a2bb229",
+       "version_id": "ev_202c84cffbb640d4bc39be01c0844ccd"
+      },
+      {
+       "chars": 139,
+       "chunk_id": "chk_cd42ff4ab4d9aff1157d97eb7fcc1ba4c4e600dcc6319c11f044f20e4a312955",
+       "document": "project_falcon_weekly_status_log.md",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: project_falcon_weekly_status_log.md > Project Falcon – Weekly Status Log > Update, week ending 21 March 2025, ...",
+       "rank": 5,
+       "score": 0.030798,
+       "section": "Update, week ending 21 March 2025",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "78eca9b4c3db",
+       "version_id": "ev_202c84cffbb640d4bc39be01c0844ccd"
+      },
+      {
+       "chars": 442,
+       "chunk_id": "chk_13f8d0efe8c973d4299359ea232075ac5daa2e30c5a21577f22854a47553b24d",
+       "document": "project_falcon_milestone_plan.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Project Falcon – Milestone Plan and Budget > 2. Budget",
+       "rank": 6,
+       "score": 0.03055,
+       "section": "2. Budget",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "ae196db8d7e7",
+       "version_id": "ev_8c2a0bd829af4372946ea6ef284f51f4"
+      },
+      {
+       "chars": 627,
+       "chunk_id": "chk_e9fe191e8cf5e44249a46f16e0d95013f29f3e2d28e359ba93b475f4ee80a59b",
+       "document": "project_falcon_weekly_status_log.md",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: project_falcon_weekly_status_log.md > Project Falcon – Weekly Status Log, lines 1-20",
+       "rank": 7,
+       "score": 0.030536,
+       "section": "Project Falcon – Weekly Status Log",
+       "source_id": "src_f2a0592a2ed647c1984b0df300429a6d",
+       "stage": "search",
+       "text_hash": "084062063dbf",
+       "version_id": "ev_202c84cffbb640d4bc39be01c0844ccd"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_87d0317d63d8dbb0a756075f57beba369f2d175edaa01bc0401bd99b8e60eed0",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_dba7359a41dfa8ff6989954386484fab406cb6bd7761b8b677f5cb182c3718ef",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_cd42ff4ab4d9aff1157d97eb7fcc1ba4c4e600dcc6319c11f044f20e4a312955",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_c6332c1ee1b1c620310da2b3328f177cf74f5fc58e8c7f7cdcd7c7b68d000982",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_e9fe191e8cf5e44249a46f16e0d95013f29f3e2d28e359ba93b475f4ee80a59b",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_60b1cd65f78a46efb989749d01b99c62ee9f2422a5700e9f30d58eca75cd2843",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_13f8d0efe8c973d4299359ea232075ac5daa2e30c5a21577f22854a47553b24d",
+         "rank": 7
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 7,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_87d0317d63d8dbb0a756075f57beba369f2d175edaa01bc0401bd99b8e60eed0",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_dba7359a41dfa8ff6989954386484fab406cb6bd7761b8b677f5cb182c3718ef",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_60b1cd65f78a46efb989749d01b99c62ee9f2422a5700e9f30d58eca75cd2843",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_13f8d0efe8c973d4299359ea232075ac5daa2e30c5a21577f22854a47553b24d",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_c6332c1ee1b1c620310da2b3328f177cf74f5fc58e8c7f7cdcd7c7b68d000982",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_e9fe191e8cf5e44249a46f16e0d95013f29f3e2d28e359ba93b475f4ee80a59b",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_cd42ff4ab4d9aff1157d97eb7fcc1ba4c4e600dcc6319c11f044f20e4a312955",
+         "rank": 7
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 7,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 7,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 7,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 7,
+      "protected": 2,
+      "shown": 7,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 2,
+      "named": 0,
+      "reason": "2 documents named (selected documents): separate evidence for each",
+      "route": "multi_document",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "Who is the executive sponsor of Project Falcon?",
+  "authorized": [
+   "project_falcon_milestone_plan.docx",
+   "project_falcon_weekly_status_log.md"
+  ],
+  "document_ids": [
+   "doc_43c711e3e5cd56562dce263db4245bf7",
+   "doc_516f14fb02907d0b1c3fc6d0208ce9d1"
+  ],
+  "status": "complete",
+  "answer": "The executive sponsor of Project Falcon is Priya Raman. [project_falcon_milestone_plan.docx #chk_87d0317d]",
+  "abstained": false,
+  "citations": [
+   "project_falcon_milestone_plan.docx"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}
