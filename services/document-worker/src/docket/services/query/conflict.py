@@ -1,7 +1,7 @@
 """INT-08: a deterministic check that retrieved passages disagree about the quantity a question asks for.
 
 Pure functions, no model. A *fact* is one number inside one clause (a sentence cut at commas, semicolons, brackets and
-"and"/"but") that is about the question: the clause holds every content word of the question (all of them when there are four or
+"and"/"but"; a comma inside a number such as 2,310 is not a cut, INT-09) that is about the question: the clause holds every content word of the question (all of them when there are four or
 fewer, all but one otherwise) and every capitalised name in it, carries no period other than the one the question names (and,
 when the question names none, carries no period at all), and is not a table row. Two facts disagree when they come from different
 clauses, have different values and do not name different units. Years, dates, the question's own numbers and numbers in
@@ -27,7 +27,7 @@ _MONTHS = ("january february march april may june july august september october 
 _PERIOD = re.compile(r"\b(?:" + "|".join(_MONTHS) + r"|q[1-4]|h[12]|fy\s?\d{2,4}|(?:19|20)\d{2}|(?:first|second|third|fourth)\s+(?:quarter|half)|"
                      r"week|weeks|today|yesterday|annual|monthly|weekly|daily|year|quarter)\b", re.I)
 _NUM = re.compile(r"(?<![\w.,-])([\$\u20ac\u00a3]?)(\d[\d,]*(?:\.\d+)?)(%?)(?![\w])")
-_CLAUSE = re.compile(r"\s*(?:[,;()\[\]:]|\s(?:and|but|while|whereas|although)\s)\s*", re.I)
+_CLAUSE = re.compile(r"\s*(?:(?<!\d),|,(?!\d)|[;()\[\]:]|\s(?:and|but|while|whereas|although)\s)\s*", re.I)
 _YEARISH = re.compile(r"^(?:19|20)\d{2}$")
 _UNIT_SKIP = frozenset("as in of for at on by to the a an and or from per with was were is are that which".split())
 
@@ -41,6 +41,15 @@ class Conflict:
 
 
 def _stem(word: str) -> str:
+    """First five letters of the word with its inflection removed (carried / carry, passengers / passenger meet)."""
+    if len(word) > 4 and word.endswith(("ied", "ies")):
+        word = word[:-3] + "y"
+    elif len(word) > 5 and word.endswith("ing"):
+        word = word[:-3]
+    elif len(word) > 4 and word.endswith("ed"):
+        word = word[:-2]
+    elif len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+        word = word[:-1]
     return word[:5]
 
 
@@ -138,3 +147,8 @@ def find_conflicts(question: str, passages: Iterable[tuple[str, str]], limit: in
             if len(found) >= limit:
                 return found
     return found
+
+
+def question_values(question: str, passages: Iterable[tuple[str, str]]) -> list[Decimal]:
+    """Values of the facts of ``passages`` about the question's quantity (the same fact test as `find_conflicts`), sorted, distinct."""
+    return sorted({f[0] for cid, text in passages for f in _facts(question, cid, text or "")})

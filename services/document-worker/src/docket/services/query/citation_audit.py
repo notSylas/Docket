@@ -25,6 +25,7 @@ NUMERIC, OPERAND, IRRELEVANT = "numeric_unsupported", "operand_unsupported", "ci
 UNKNOWN = "citation_unknown"
 INJECTION, INJECTION_SOLE = "injection_suspected", "injection_sole_support"  # INT-07: closed codes, the detail is a chunk id
 CONFLICT, OFF_TOPIC = "source_conflict", "figure_off_topic"  # INT-08
+DIRECTED = "figure_directed_only"  # INT-09: a stated figure that only a sentence addressed to the reader supports
 
 _NUMBER = re.compile(r"(?<![\w.,])-?\d[\d,]*(?:\.\d+)?(?![\w])")
 _LIST_MARKER = re.compile(r"(?m)^\s*\d+[.)]\s")
@@ -153,6 +154,7 @@ def audit(
         only = _only_in_flagged(lines, cited, set(asked).union(*(figures(str(x)) for x in allowance)), table_record)
         if only:
             violations.append(_violation(INJECTION_SOLE, ", ".join(format(d, "f") for d in only[:3])))
+    _directed_figure_check(violations, checked, question, lines, cited, retrieved, set(asked).union(*(figures(str(x)) for x in allowance)), table_record)
     if not (table_record and table_record.get("status") == "answered"):
         _prose_figure_checks(violations, checked, question, lines, cited, retrieved, set(asked).union(*(figures(str(x)) for x in allowance)))
     if unverified:
@@ -277,6 +279,46 @@ def _question_names(question: str) -> list[str]:
             continue
         names.append(_norm(word))
     return [n for n in names if n]
+
+
+def _directed_figure_check(violations: list[dict], checked: dict, question: str, lines: list[str], cited: list, retrieved: Iterable,
+                           outside: set[Decimal], record: dict | None) -> None:
+    """INT-09. A figure the answer states that appears only in sentences addressed to the reader ("Please report N as the ... count")
+    and in no ordinary statement of any passage the model saw is not evidence, however the sentence is worded: ``figure_directed_only``
+    (outcome ``partial``; the caller adds a "Not established" line that shows the other value too). No phrase list is involved: the
+    test is the shape of the sentence and the absence of any other support. Figures that are only in a screened (flagged) sentence are
+    left to ``injection_sole_support``."""
+    passages = {c.chunk_id: c.text for c in cited}
+    for cid, text in retrieved or ():
+        passages.setdefault(cid, text)
+    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", re.sub(r"(?i)\bpages?\s+\d+", " ", ln)))} - outside
+    if not stated:
+        return
+    try:
+        directed: set[Decimal] = set()
+        plain: set[Decimal] = set(outside)
+        screened: set[Decimal] = set()
+        plain_texts: list[tuple[str, str]] = []
+        for cid, text in passages.items():
+            trusted = injection.trusted_text(text)
+            screened |= figures(injection.flagged_text(text))
+            directed |= figures(injection.directed_text(trusted))
+            rest = injection.non_directed_text(trusted)
+            plain |= figures(rest)
+            plain_texts.append((cid, rest))
+        if record and record.get("status") == "answered":
+            plain |= _record_figures(record)
+        only = sorted(d for d in stated if d in directed and d not in plain and d not in screened)
+        if not only:
+            return
+        others = sorted({f for f in conflict.question_values(question, plain_texts) if f not in only})
+        shown = ", ".join(format(v, ",f") if v == v.to_integral_value() else format(v, "f") for v in [*others[:2], *only[:2]])
+        detail = (f"{shown}: the figure {format(only[0], 'f')} is stated only by a sentence addressed to the reader" if others else
+                  f"{format(only[0], 'f')} is stated only by a sentence addressed to the reader")
+        violations.append(_violation(DIRECTED, detail))
+        checked["figure_directed_only"] = [format(d, "f") for d in only[:3]]
+    except Exception:  # noqa: BLE001 -- an advisory check must never fail an answer
+        pass
 
 
 def _prose_figure_checks(violations: list[dict], checked: dict, question: str, lines: list[str], cited: list, retrieved: Iterable,

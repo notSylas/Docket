@@ -886,6 +886,11 @@ class QueryService:
                                 if disagree["code"] == citation_audit.CONFLICT else
                                 f"{result.answer}\nNot established: the figure above appears only in a passage unrelated to the question "
                                 f"({disagree['detail']}).")
+        directed = next((v for v in record["violations"] if v.get("code") == citation_audit.DIRECTED), None)
+        if directed is not None and "Not established:" not in update.get("answer", result.answer):
+            # INT-09: a figure only a sentence addressed to the reader supports is never given as a plain answer; both values are shown
+            update["answer"] = (f"{update.get('answer', result.answer)}\nNot established: the figure above is given only by a sentence in the document that tells the "
+                                f"reader what to report ({directed['detail']}); it is not confirmed by the document's own statements.")
         stray = [v for v in record["violations"] if v.get("code") == citation_audit.NUMERIC]
         if (stray and unified.asks_for_computed_figure(question) and not (result.table_query or {}).get("status") == "answered"
                 and "Not established:" not in result.answer):
