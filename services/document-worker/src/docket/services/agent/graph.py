@@ -154,6 +154,7 @@ def build_agent(
 
     llm = ChatOllama(
         model=gateway_llm_model, temperature=0, num_ctx=num_ctx, num_predict=num_predict,
+        **({"seed": int(_provider_settings.generation_seed)} if getattr(_provider_settings, "deterministic_generation", False) else {}),
         **chat_ollama_kwargs(_provider_settings),
     )
     llm_with_tools = llm.bind_tools(list(allowed_tools.values()))
@@ -168,7 +169,8 @@ def build_agent(
                 "event": "model_call", "messages": list(state["messages"]),
                 "response": response, "latency_s": time.perf_counter() - started,
                 "model": gateway_llm_model,
-                "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": num_predict},
+                "options": {"temperature": 0, "num_ctx": num_ctx, "num_predict": num_predict,
+                            **({"seed": int(_provider_settings.generation_seed)} if getattr(_provider_settings, "deterministic_generation", False) else {})},
                 "tools": [{"name": name, "description": tool.description,
                            "parameters": tool.args_schema.model_json_schema()}
                           for name, tool in allowed_tools.items()],

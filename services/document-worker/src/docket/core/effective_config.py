@@ -175,6 +175,11 @@ RULES: list[Rule] = [
          "candidate_engine_enabled replaces the model-proposed plan; the planner-only settings (typed schema, source grounding, repeated "
          "labels, alternatives, recovery, combine, source-bound, period binding, table_query_*) are not passed to it.",
          "services/query/service.py:1197-1252", PLANNER_ONLY),
+    Rule("answer_temperature_overridden", "info", "answer_temperature",
+         lambda v: v["deterministic_generation"],
+         "With deterministic_generation on (the default) grounded answers are generated at temperature 0 with generation_seed; "
+         "answer_temperature is used only when deterministic_generation is off.",
+         "core/sampling.py:sampling", ("deterministic_generation", "generation_seed")),
     Rule("rewrite_off", "warning", "rewrite_model",
          lambda v: v["rewrite_model"] and not v["rewrite_enabled"],
          "rewrite_model is used only when rewrite_enabled is on (and the question has history).",

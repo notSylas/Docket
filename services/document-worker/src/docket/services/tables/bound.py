@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 import hashlib
+from docket.core.sampling import sampling
 import json
 import re
 
@@ -283,7 +284,7 @@ def run(engine, gateway, records, question, ranked_ids, settings):
     if len(prompt) > (settings.num_ctx - settings.answer_token_reserve) * 3:
         raise Refusal("unresolved_selection", "the relevant schema exceeds the planning context budget")
     raw = gateway.generate(system=SYSTEM, prompt=prompt, think=False, format=plan_schema(cat),
-                           options={"temperature": 0.0, "num_predict": settings.table_query_num_predict})
+                           options={**sampling(settings, temperature=0.0), "num_predict": settings.table_query_num_predict})
     try:
         proposal = json.loads(raw)
     except (ValueError, TypeError):

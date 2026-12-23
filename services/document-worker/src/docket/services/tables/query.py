@@ -487,7 +487,8 @@ class TableQuery(_AlternativesMixin):
                  single_word_heading: bool = False, typed_schema: bool = False, source_grounding: bool = False,
                  alternatives: bool = False, recovery: bool = False, combine: bool = False, source_bound: bool = False,
                  period_binding: bool = False, temporal_normalization: bool = False, physical_units: bool = False,
-                 semantic_recovery: bool = False, validator_retry: bool = False):
+                 semantic_recovery: bool = False, validator_retry: bool = False, seed: int | None = None):
+        self._seed = seed  # fixed sampling seed for the plan call (None = unseeded, the earlier behaviour)
         self._validator_retry = validator_retry  # ONE corrective re-plan after a refusal of the plan's ungrounded filter values (see `run`)
         self._temporal_normalization = temporal_normalization
         self._physical_units = physical_units
@@ -582,7 +583,7 @@ class TableQuery(_AlternativesMixin):
 
     def _plan_call(self, question: str, candidates: list[tuple[str, dict, dict]], feedback: str | None = None) -> str:
         options: dict = {
-            "options": {"temperature": 0.0, "num_predict": self._num_predict},
+            "options": {"temperature": 0.0, **({"seed": self._seed} if self._seed is not None else {}), "num_predict": self._num_predict},
             "think": False,
             # the operation, the table label and the filter operator can only be ones that exist (Ollama enforces it)
             "format": (plan_json_schema(len(candidates), combine=self._combine, period_combines=self._period_binding,

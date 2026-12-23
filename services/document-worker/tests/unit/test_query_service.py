@@ -1005,12 +1005,26 @@ def test_fast_path_and_repair_pass_explicit_sampling(
 
     assert len(gateway.generate_calls) == 2  # answer + citation repair
     for call in gateway.generate_calls:
-        # Qwen3's recommended thinking-mode temperature; greedy decoding (0)
-        # measured worse on the public gold set (see core/config.py).
-        assert call["options"] == {"temperature": 0.6}
+        # Grounded answer synthesis is deterministic by default (temperature 0, fixed seed): the sampled 0.6 flipped
+        # items between frozen regressions. DOCKET_DETERMINISTIC_GENERATION=false restores 0.6 (test below).
+        assert call["options"] == {"temperature": 0.0, "seed": 7}
         # Thinking stays on by default: turning it off measurably lost correct
         # answers on the public gold set (see `answer_think` in core/config.py).
         assert call["think"] is True
+
+
+def test_escape_hatch_restores_the_sampled_answer_options(
+    migrated_sqlite_engine: Engine, tmp_path: Path, built: dict
+) -> None:
+    from docket.core.config import Settings
+
+    gateway = FakeInferenceGateway(canned_response="no citation here")
+    table = _index_chunk(migrated_sqlite_engine, tmp_path, gateway, built)
+    service = _service(migrated_sqlite_engine, table, gateway, built, settings=Settings(deterministic_generation=False))
+    service.ask(CHUNK_TEXT, mode=QueryMode.FAST)
+    assert gateway.generate_calls
+    for call in gateway.generate_calls:
+        assert call["options"] == {"temperature": 0.6}  # the earlier behaviour exactly: sampled, unseeded
 
 
 def _chunk(n: int, words: int = 100) -> ResolvedEvidence:
@@ -1265,6 +1279,7 @@ def test_rewrite_sampling_and_model_override(migrated_sqlite_engine, tmp_path, b
     assert call["think"] is Settings().rewrite_think
     assert call["options"] == {
         "temperature": Settings().rewrite_temperature,
+        "seed": Settings().generation_seed,
         "num_predict": Settings().rewrite_num_predict,
     }
     assert "model" not in call  # None -> the generation model
@@ -1281,7 +1296,7 @@ def test_rewrite_sampling_and_model_override(migrated_sqlite_engine, tmp_path, b
     (call,) = _rewrite_calls(gateway)
     assert call["model"] == "qwen3:8b"
     assert call["think"] is True
-    assert call["options"] == {"temperature": 0.6, "num_predict": 999}
+    assert call["options"] == {"temperature": 0.6, "seed": 7, "num_predict": 999}
     # The answering call carries no rewrite settings.
     assert all("model" not in c for c in _answer_calls(gateway))
 

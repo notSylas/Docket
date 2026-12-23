@@ -54,3 +54,15 @@ def test_retrieval_defaults_pool30_send12_and_env_override(monkeypatch) -> None:
     monkeypatch.setenv("DOCKET_DEFAULT_TOP_K", "6")
     assert Settings().retrieval_pool_k == 20
     assert Settings().default_top_k == 6
+
+
+def test_deterministic_generation_defaults_and_env(monkeypatch) -> None:
+    monkeypatch.delenv("DOCKET_DETERMINISTIC_GENERATION", raising=False)
+    monkeypatch.delenv("DOCKET_GENERATION_SEED", raising=False)
+    settings = Settings()
+    assert settings.deterministic_generation is True and settings.generation_seed == 7
+    assert settings.answer_temperature == 0.6  # still the value the escape hatch restores
+    monkeypatch.setenv("DOCKET_DETERMINISTIC_GENERATION", "false")
+    monkeypatch.setenv("DOCKET_GENERATION_SEED", "11")
+    settings = Settings()
+    assert settings.deterministic_generation is False and settings.generation_seed == 11

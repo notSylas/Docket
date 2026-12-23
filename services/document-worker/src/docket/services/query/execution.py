@@ -14,6 +14,7 @@ import re
 
 from sqlalchemy import text
 
+from docket.core.sampling import sampling
 from docket.core.db.engine import get_session_factory
 from docket.infra.evidence.store import ContentAddressedStore
 from docket.services.query import unified
@@ -281,7 +282,7 @@ def run(service, question, mode=None, history=None, scope=None):
                 "complete": {"type": "boolean"}}, "required": ["evidence", "complete"], "additionalProperties": False}
             raw = service._gateway.generate(system=PROSE_SYSTEM, prompt=prompt, format=support_schema,
                                             think=service._settings.answer_think,
-                                            options={"temperature": service._settings.answer_temperature,
+                                            options={**sampling(service._settings),
                                                      "num_predict": service._settings.num_predict})
         data = json.loads(raw)
         if not isinstance(data, dict) or set(data) != {"evidence", "complete"} or data["complete"] is not True:

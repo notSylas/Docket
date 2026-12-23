@@ -32,6 +32,8 @@
   "num_ctx": 8192,
   "num_predict": 4096,
   "answer_temperature": 0.6,
+  "deterministic_generation": true,
+  "generation_seed": 7,
   "answer_think": true,
   "adaptive_thinking_enabled": true,
   "rewrite_enabled": true,

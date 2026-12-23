@@ -24,6 +24,7 @@ from typing import Any
 
 from sqlalchemy import text as sql
 
+from docket.core.sampling import sampling
 from docket.core.db.engine import get_session_factory
 from docket.infra.evidence.store import ContentAddressedStore
 from docket.infra.evidence.structure_store import load_structure
@@ -264,7 +265,7 @@ class IntentExecutor:
         past = f"Conversation so far:\n{format_history_block(history)}\n\n" if history else ""
         prompt = f"Documents:\n{lines}\n\n{INTENT_RULES}\n\n{past}Question: {question}\nJSON:"
         KIND.set("intent")
-        raw = self._gw.generate(system=INTENT_SYSTEM, prompt=prompt, options={"temperature": 0.0, "num_predict": 256},
+        raw = self._gw.generate(system=INTENT_SYSTEM, prompt=prompt, options={**sampling(self._s._settings, temperature=0.0), "num_predict": 256},
                                 think=False, format="json")
         return repair_intent(raw or "", catalog, question)
 
@@ -319,6 +320,7 @@ class IntentExecutor:
                 s._gateway, model=st.table_query_model, num_predict=st.table_query_num_predict,
                 max_tables=st.table_query_max_tables, wide_superlatives=recovery,
                 refuse_unmatched_filters=False, numeric_contract=False,  # only data-damage limitations are terminal
+                seed=sampling(st, temperature=0.0).get("seed"),
             ).run(question, chosen, [r.chunk_id for r in ranked], chosen)
         except Exception as exc:  # noqa: BLE001 -- budget errors must still stop the run
             if isinstance(exc, BudgetExceeded):

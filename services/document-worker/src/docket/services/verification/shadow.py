@@ -48,6 +48,7 @@ def shadow_verify(
     model: str | None = None,
     budget_s: float = 30.0,
     semantic_verifier: SemanticVerifier | None = None,
+    seed: int | None = None,
 ) -> dict[str, Any] | None:
     """``cited`` is ``(citation_label, chunk_id)`` for each final citation.
     Returns ``AnswerVerification.to_record()`` or None on any failure."""
@@ -65,7 +66,7 @@ def shadow_verify(
         ]
         verifier = semantic_verifier
         if verifier is None and semantic and gateway is not None:
-            verifier = LlmSemanticVerifier(gateway, model=model)
+            verifier = LlmSemanticVerifier(gateway, model=model, seed=seed)
         if verifier is not None:
             verifier = _Deadline(verifier, budget_s)
         record = verify_answer(answer, evidence, calculation=table_record, semantic=verifier).to_record()

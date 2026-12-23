@@ -220,6 +220,15 @@ class Settings(BaseSettings):
     # Thinking tokens count against `num_predict`, so keep it generous. Passed
     # per call; other `generate` callers are unaffected.
     answer_temperature: float = 0.6
+    # DETERMINISM (default on). Grounded answer synthesis and every evidence-plan call (table plan, compute plan, intent,
+    # semantic verification, follow-up rewrite) run at temperature 0 with a fixed seed, so a question over the same evidence
+    # gives the same text on the same model build. Four frozen regressions of 45 items showed the temperature-0.6 synthesis
+    # route flipping items between runs (and once producing a confident wrong figure); a flipped item cannot be qualified.
+    # While on, `answer_temperature` is ignored (it is still the value used when this is off). The earlier measurement that
+    # favoured 0.6 (strict 31/33 vs 29/33) was one run of a sampled setting and is within that run-to-run noise.
+    # DOCKET_DETERMINISTIC_GENERATION=false restores the old sampling exactly (answer_temperature, no seed).
+    deterministic_generation: bool = True
+    generation_seed: int = 7
     answer_think: bool = True
     # QUALIFICATION POLICY, DEFAULT ON (env DOCKET_ADAPTIVE_THINKING_ENABLED=false turns it off). Fast-path answers
     # to questions that meet the frozen eligibility rules (`docket.services.query.adaptive`) are generated with

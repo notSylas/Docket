@@ -124,7 +124,8 @@ def parse_response(raw: str, evidence: Sequence[EvidenceItem]) -> SemanticResult
 class LlmSemanticVerifier:
     """Semantic verifier over the existing inference gateway (`generate`)."""
 
-    def __init__(self, gateway, *, model: str | None = None, num_predict: int = 256):
+    def __init__(self, gateway, *, model: str | None = None, num_predict: int = 256, seed: int | None = None):
+        self._seed = seed
         self._gateway = gateway
         self._model = model
         self._num_predict = num_predict
@@ -133,7 +134,7 @@ class LlmSemanticVerifier:
         if not evidence:
             return SemanticResult(Verdict.INSUFFICIENT, reason="no evidence to check the claim against")
         prompt, shown = build_prompt(claim, evidence)
-        opts: dict = {"options": {"temperature": 0.0, "num_predict": self._num_predict}, "think": False, "format": "json"}
+        opts: dict = {"options": {"temperature": 0.0, **({"seed": self._seed} if self._seed is not None else {}), "num_predict": self._num_predict}, "think": False, "format": "json"}
         if self._model:
             opts["model"] = self._model
         try:

@@ -23,6 +23,7 @@ either:
 from __future__ import annotations
 
 import json
+from docket.core.sampling import sampling
 from contextvars import ContextVar
 import logging
 import re
@@ -1159,6 +1160,7 @@ class QueryService:
                 gateway=self._gateway, semantic=self._settings.claim_verification_semantic,
                 model=self._settings.claim_verification_model,
                 budget_s=self._settings.claim_verification_budget_s,
+                seed=sampling(self._settings, temperature=0.0).get("seed"),
             )
             return final if record is None else final.model_copy(update={"claim_verification": record})
         except Exception:  # noqa: BLE001 -- advisory only
@@ -1621,6 +1623,7 @@ class QueryService:
                     physical_units=bool(getattr(self._settings, "physical_units_enabled", False)),
                     semantic_recovery=bool(getattr(self._settings, "semantic_recovery_enabled", False)),
                     validator_retry=bool(getattr(self._settings, "table_validator_retry", False)),
+                    seed=sampling(self._settings, temperature=0.0).get("seed"),
                 ).run(question, allowed, [r.chunk_id for r in ranked], named_ids, hints)
             if getattr(self._settings, "semantic_recovery_enabled", False) and outcome.status == "answered":
                 # A named document is required, not an optional relevance hint. Every group
@@ -2820,7 +2823,7 @@ class QueryService:
         """The one short, deterministic planning call (same style as the
         follow-up rewrite: thinking off, temperature 0, bounded output)."""
         opts: dict[str, Any] = {
-            "options": {"temperature": 0.0, "num_predict": self._settings.compute_num_predict},
+            "options": {**sampling(self._settings, temperature=0.0), "num_predict": self._settings.compute_num_predict},
             "think": False,
             "format": "json",
         }
@@ -2862,7 +2865,7 @@ class QueryService:
         ]
         opts: dict[str, Any] = {
             "options": {
-                "temperature": self._settings.rewrite_temperature,
+                **sampling(self._settings, temperature=self._settings.rewrite_temperature),
                 "num_predict": self._settings.rewrite_num_predict,
             },
             "think": self._settings.rewrite_think,
@@ -2928,7 +2931,7 @@ class QueryService:
     def _answer_opts(self) -> dict[str, Any]:
         """Sampling for the answering path (fast path and citation repair)."""
         return {
-            "options": {"temperature": self._settings.answer_temperature},
+            "options": sampling(self._settings),
             "think": (
                 override if (override := adaptive.THINK_OVERRIDE.get()) is not None
                 else self._settings.answer_think
