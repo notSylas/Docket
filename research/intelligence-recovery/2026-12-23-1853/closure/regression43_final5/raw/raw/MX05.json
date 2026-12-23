@@ -1,0 +1,379 @@
+{
+ "meta": {
+  "id": "MX05",
+  "category": "Multi-table and cross-document reasoning",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 1.101,
+  "ledger_before": 653,
+  "ledger_after": 654,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 654, \"t\": 1798068067.2348714, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f404ecb856e52b-4",
+  "response": {
+   "answer": "Store Derby has the lowest Growth: -2.3% [solstice_retail_store_sales_2024.docx #chk_385a7371]\n- Store of Store Derby: Derby [solstice_retail_store_sales_2024.docx #chk_385a7371]\nNote: lowest Growth of 24 rows: -2.3.\nComputed by Docket from the table in solstice_retail_store_sales_2024.docx.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[solstice_retail_store_sales_2024.docx #chk_385a7371]",
+     "source_display_name": "solstice_retail_store_sales_2024.docx",
+     "chunk_id": "chk_385a73710c80f7e1d7455f3b92c0414fc4513d88ccc1efce1b8898e348708573",
+     "excerpt": "### Like-for-like performance\n**Table 2: Like-for-like sales growth by store, 2024 versus 2023 (percent)**\n| **Store** | **Growth** |\n|---|---|\n| Aberdeen | 4.7% |\n| Carlisle | 3.1% |\n| Durham | 9.5% |\n| Edinburgh | 7.7% |\n| Glasgow | 2.3% |\n| Hull | 2.0% |\n| Inverness | -0.9% |\n| Leeds | 2.8% |\n| Birmingham | 5.9% |\n| Coventry | 6.3% |\n| Derby | -2.3% |\n| Leicester | 6.0% |\n| Lincoln | 1.2% |\n| N",
+     "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+     "evidence_version_id": "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+    }
+   ],
+   "timings": {
+    "total_s": 1.099,
+    "by_phase": {
+     "citation_validation": 0.0,
+     "compute": 1.064,
+     "doc_identity": 0.0,
+     "generation": 0.0,
+     "overhead": 0.032,
+     "prompt_assembly": 0.0,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.0
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+      ]
+     ],
+     "figures_named": [
+      "2024"
+     ],
+     "periods_named": [
+      "2024"
+     ],
+     "route": "table"
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": true,
+      "stage": "table_engine",
+      "table_id": "st_3a63f61eaa07ca7f80fbe84a"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_d0f0e8015bdd2af7dd77e47c"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_385a73710c80f7e1d7455f3b92c0414fc4513d88ccc1efce1b8898e348708573",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "label": "[solstice_retail_store_sales_2024.docx #chk_385a7371]",
+      "resolved": true,
+      "version_id": "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 40,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "-2.3"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[solstice_retail_store_sales_2024.docx #chk_385a7371]"
+      ]
+     },
+     {
+      "attributed": true,
+      "chars": 29,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [],
+      "kind": "cited_sentence",
+      "tags": [
+       "[solstice_retail_store_sales_2024.docx #chk_385a7371]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": "answered",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [],
+    "excerpts_included": false,
+    "execution": {
+     "answer_status": "complete",
+     "operands": [
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_385a73710c80f7e1d7455f3b92c0414fc4513d88ccc1efce1b8898e348708573"
+       ],
+       "column": "Growth",
+       "column_id": "sc_1c4377cabdba3ef811d9c49c",
+       "locator": {
+        "bbox": null,
+        "page": null,
+        "parser_row": 11,
+        "part": 0
+       },
+       "number": "-2.3",
+       "original": "-2.3%",
+       "role": "ranked",
+       "row_id": "sr_5147899439e44fd7e371e61b",
+       "unit": "%",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_385a73710c80f7e1d7455f3b92c0414fc4513d88ccc1efce1b8898e348708573"
+       ],
+       "column": "Store",
+       "column_id": "sc_d5f219536d78c2dba366f24c",
+       "locator": {
+        "bbox": null,
+        "page": null,
+        "parser_row": 11,
+        "part": 0
+       },
+       "number": null,
+       "original": "Derby",
+       "role": "value",
+       "row_id": "sr_5147899439e44fd7e371e61b",
+       "unit": null,
+       "unit_info": null
+      }
+     ],
+     "requirements": [
+      {
+       "evidence": [
+        "chk_385a73710c80f7e1d7455f3b92c0414fc4513d88ccc1efce1b8898e348708573"
+       ],
+       "kind": "operands",
+       "requirement": "every requested value was read from the table",
+       "satisfied": true
+      },
+      {
+       "evidence": [
+        "chk_385a73710c80f7e1d7455f3b92c0414fc4513d88ccc1efce1b8898e348708573"
+       ],
+       "kind": "period",
+       "requirement": "the period 2024 is covered",
+       "satisfied": true
+      }
+     ],
+     "result": "-2.3",
+     "status": "answered",
+     "verification": "verified"
+    },
+    "plan": {
+     "contract": {
+      "class": "computed",
+      "numeric": true,
+      "reason": "executed by the table engine"
+     },
+     "proposed_raw": "{\"operation\": \"extremum_lookup\", \"table\": \"T1\", \"pick\": \"min\", \"by\": \"Growth\", \"columns\": [\"Store\"], \"filters\": []}",
+     "validated": {
+      "by": "Growth",
+      "columns": [
+       "Store"
+      ],
+      "filters": [],
+      "operation": "extremum_lookup",
+      "pick": "min",
+      "table": "st_3a63f61eaa07ca7f80fbe84a"
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 687,
+       "chunk_id": "chk_385a73710c80f7e1d7455f3b92c0414fc4513d88ccc1efce1b8898e348708573",
+       "document": "solstice_retail_store_sales_2024.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Solstice Retail plc – Store Sales Review 2024 > Like-for-like performance",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "Like-for-like performance",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "table_search",
+       "text_hash": "4f4433fe1f04",
+       "version_id": "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+      },
+      {
+       "chars": 148,
+       "chunk_id": "chk_06d919cf1c558415db1972298e2e0643faee2da510c7a4f30ae3721802acc1c2",
+       "document": "solstice_retail_store_sales_2024.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Solstice Retail plc – Store Sales Review 2024",
+       "rank": 2,
+       "score": 0.032258,
+       "section": "Solstice Retail plc – Store Sales Review 2024",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "table_search",
+       "text_hash": "8df2a4707b14",
+       "version_id": "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+      },
+      {
+       "chars": 1315,
+       "chunk_id": "chk_16c1b6a9a20c0e85a125efdcd957ee55bc215c67e149430653ca024ee64d915d",
+       "document": "solstice_retail_store_sales_2024.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Solstice Retail plc – Store Sales Review 2024 > Sales by store",
+       "rank": 3,
+       "score": 0.031746,
+       "section": "Sales by store",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "table_search",
+       "text_hash": "c3c3d9dae6e6",
+       "version_id": "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_385a73710c80f7e1d7455f3b92c0414fc4513d88ccc1efce1b8898e348708573",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_06d919cf1c558415db1972298e2e0643faee2da510c7a4f30ae3721802acc1c2",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_16c1b6a9a20c0e85a125efdcd957ee55bc215c67e149430653ca024ee64d915d",
+         "rank": 3
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 3,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_385a73710c80f7e1d7455f3b92c0414fc4513d88ccc1efce1b8898e348708573",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_06d919cf1c558415db1972298e2e0643faee2da510c7a4f30ae3721802acc1c2",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_16c1b6a9a20c0e85a125efdcd957ee55bc215c67e149430653ca024ee64d915d",
+         "rank": 3
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 3,
+       "stage": "table_search"
+      }
+     ],
+     "params": {
+      "table_search": {
+       "pool_k": 30,
+       "returned": 3,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "documents": 1,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   },
+   "resolved_value": {
+    "number": "-2.3",
+    "unit": "%"
+   }
+  },
+  "question": "What were the full-year 2024 sales of the store with the weakest like-for-like growth?",
+  "authorized": [
+   "solstice_retail_store_sales_2024.docx"
+  ],
+  "document_ids": [
+   "doc_17476d61c78a0f3db97b0ee651406a1a"
+  ],
+  "status": "complete",
+  "answer": "Store Derby has the lowest Growth: -2.3% [solstice_retail_store_sales_2024.docx #chk_385a7371]\n- Store of Store Derby: Derby [solstice_retail_store_sales_2024.docx #chk_385a7371]\nNote: lowest Growth of 24 rows: -2.3.\nComputed by Docket from the table in solstice_retail_store_sales_2024.docx.",
+  "abstained": false,
+  "citations": [
+   "solstice_retail_store_sales_2024.docx"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

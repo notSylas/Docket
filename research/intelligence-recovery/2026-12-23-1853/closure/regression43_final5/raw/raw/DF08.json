@@ -1,0 +1,386 @@
+{
+ "meta": {
+  "id": "DF08",
+  "category": "Direct factual retrieval",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 1.084,
+  "ledger_before": 663,
+  "ledger_after": 664,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 664, \"t\": 1798068104.0484896, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f404ecb856e52b-11",
+  "response": {
+   "answer": "Redfern must give at least 14 days notice before auditing a supplier site [supplier_code_of_conduct.docx #chk_18268c6a].",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[supplier_code_of_conduct.docx #chk_18268c6a]",
+     "source_display_name": "supplier_code_of_conduct.docx",
+     "chunk_id": "chk_18268c6a0eb8fc8a5deb8dbc0c0ccc462f4076667e1b28ea973a2cb9cb030f4e",
+     "excerpt": "### 2. Audits Redfern may audit a supplier site on giving at least 14 days notice.",
+     "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+     "evidence_version_id": "ev_40837ca64d1e47c480f1dd5cb65e6e98"
+    }
+   ],
+   "timings": {
+    "total_s": 1.065,
+    "by_phase": {
+     "citation_validation": 0.001,
+     "doc_identity": 0.0,
+     "generation": 0.931,
+     "overhead": 0.086,
+     "prompt_assembly": 0.022,
+     "resolve_evidence": 0.001,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.022
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_40837ca64d1e47c480f1dd5cb65e6e98"
+     ]
+    },
+    "bindings": {
+     "has_period": false,
+     "route": "text",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_18268c6a0eb8fc8a5deb8dbc0c0ccc462f4076667e1b28ea973a2cb9cb030f4e",
+      "document": "supplier_code_of_conduct.docx",
+      "label": "[supplier_code_of_conduct.docx #chk_18268c6a]",
+      "resolved": true,
+      "version_id": "ev_40837ca64d1e47c480f1dd5cb65e6e98"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 76,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "14"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[supplier_code_of_conduct.docx #chk_18268c6a]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": null,
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 82,
+      "chunk_id": "chk_18268c6a0eb8fc8a5deb8dbc0c0ccc462f4076667e1b28ea973a2cb9cb030f4e",
+      "document": "supplier_code_of_conduct.docx",
+      "location": "Section: Supplier Code of Conduct > 2. Audits",
+      "rank": 1,
+      "section": "2. Audits",
+      "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+      "stage": "prompt",
+      "text_hash": "38fc263135a0",
+      "version_id": "ev_40837ca64d1e47c480f1dd5cb65e6e98"
+     },
+     {
+      "chars": 98,
+      "chunk_id": "chk_8045103f44a2442b3c873426c46fb08c4217d5f53c875c4a3ccc7b92cbc8c276",
+      "document": "supplier_code_of_conduct.docx",
+      "location": "Section: Supplier Code of Conduct",
+      "rank": 2,
+      "section": "Supplier Code of Conduct",
+      "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+      "stage": "prompt",
+      "text_hash": "5e4fdf78abfc",
+      "version_id": "ev_40837ca64d1e47c480f1dd5cb65e6e98"
+     },
+     {
+      "chars": 74,
+      "chunk_id": "chk_5a4cdc15462e68e9e3389734a90c55fcd40be0ee5d8a09a03a8abcb15647635f",
+      "document": "supplier_code_of_conduct.docx",
+      "location": "Section: Supplier Code of Conduct > 3. Payment",
+      "rank": 3,
+      "section": "3. Payment",
+      "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+      "stage": "prompt",
+      "text_hash": "d8a747b0d891",
+      "version_id": "ev_40837ca64d1e47c480f1dd5cb65e6e98"
+     },
+     {
+      "chars": 114,
+      "chunk_id": "chk_9281d2c87096710b81bf2ee87cbe0d5b33e0b43b0b230aa124de780fd8fb2927",
+      "document": "supplier_code_of_conduct.docx",
+      "location": "Section: Supplier Code of Conduct > 4. Reporting",
+      "rank": 4,
+      "section": "4. Reporting",
+      "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+      "stage": "prompt",
+      "text_hash": "211d5efeab27",
+      "version_id": "ev_40837ca64d1e47c480f1dd5cb65e6e98"
+     },
+     {
+      "chars": 226,
+      "chunk_id": "chk_037e7b704d7d20943d0e665e640ad505cbd0bd25c8c5f5507e4f3abbf9fc8291",
+      "document": "supplier_code_of_conduct.docx",
+      "location": "Section: Supplier Code of Conduct > 1. Ethical conduct",
+      "rank": 5,
+      "section": "1. Ethical conduct",
+      "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+      "stage": "prompt",
+      "text_hash": "c1b234ec5eac",
+      "version_id": "ev_40837ca64d1e47c480f1dd5cb65e6e98"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {},
+    "plan": {},
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 82,
+       "chunk_id": "chk_18268c6a0eb8fc8a5deb8dbc0c0ccc462f4076667e1b28ea973a2cb9cb030f4e",
+       "document": "supplier_code_of_conduct.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Supplier Code of Conduct > 2. Audits",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "2. Audits",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "search",
+       "text_hash": "38fc263135a0",
+       "version_id": "ev_40837ca64d1e47c480f1dd5cb65e6e98"
+      },
+      {
+       "chars": 98,
+       "chunk_id": "chk_8045103f44a2442b3c873426c46fb08c4217d5f53c875c4a3ccc7b92cbc8c276",
+       "document": "supplier_code_of_conduct.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Supplier Code of Conduct",
+       "rank": 2,
+       "score": 0.032002,
+       "section": "Supplier Code of Conduct",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "search",
+       "text_hash": "5e4fdf78abfc",
+       "version_id": "ev_40837ca64d1e47c480f1dd5cb65e6e98"
+      },
+      {
+       "chars": 74,
+       "chunk_id": "chk_5a4cdc15462e68e9e3389734a90c55fcd40be0ee5d8a09a03a8abcb15647635f",
+       "document": "supplier_code_of_conduct.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Supplier Code of Conduct > 3. Payment",
+       "rank": 3,
+       "score": 0.032002,
+       "section": "3. Payment",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "search",
+       "text_hash": "d8a747b0d891",
+       "version_id": "ev_40837ca64d1e47c480f1dd5cb65e6e98"
+      },
+      {
+       "chars": 114,
+       "chunk_id": "chk_9281d2c87096710b81bf2ee87cbe0d5b33e0b43b0b230aa124de780fd8fb2927",
+       "document": "supplier_code_of_conduct.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Supplier Code of Conduct > 4. Reporting",
+       "rank": 4,
+       "score": 0.03125,
+       "section": "4. Reporting",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "search",
+       "text_hash": "211d5efeab27",
+       "version_id": "ev_40837ca64d1e47c480f1dd5cb65e6e98"
+      },
+      {
+       "chars": 226,
+       "chunk_id": "chk_037e7b704d7d20943d0e665e640ad505cbd0bd25c8c5f5507e4f3abbf9fc8291",
+       "document": "supplier_code_of_conduct.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Supplier Code of Conduct > 1. Ethical conduct",
+       "rank": 5,
+       "score": 0.030769,
+       "section": "1. Ethical conduct",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "search",
+       "text_hash": "c1b234ec5eac",
+       "version_id": "ev_40837ca64d1e47c480f1dd5cb65e6e98"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_18268c6a0eb8fc8a5deb8dbc0c0ccc462f4076667e1b28ea973a2cb9cb030f4e",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_8045103f44a2442b3c873426c46fb08c4217d5f53c875c4a3ccc7b92cbc8c276",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_5a4cdc15462e68e9e3389734a90c55fcd40be0ee5d8a09a03a8abcb15647635f",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_9281d2c87096710b81bf2ee87cbe0d5b33e0b43b0b230aa124de780fd8fb2927",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_037e7b704d7d20943d0e665e640ad505cbd0bd25c8c5f5507e4f3abbf9fc8291",
+         "rank": 5
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 5,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_18268c6a0eb8fc8a5deb8dbc0c0ccc462f4076667e1b28ea973a2cb9cb030f4e",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_5a4cdc15462e68e9e3389734a90c55fcd40be0ee5d8a09a03a8abcb15647635f",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_8045103f44a2442b3c873426c46fb08c4217d5f53c875c4a3ccc7b92cbc8c276",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_9281d2c87096710b81bf2ee87cbe0d5b33e0b43b0b230aa124de780fd8fb2927",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_037e7b704d7d20943d0e665e640ad505cbd0bd25c8c5f5507e4f3abbf9fc8291",
+         "rank": 5
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 5,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 5,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 5,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 5,
+      "protected": 0,
+      "shown": 5,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 0,
+      "named": 0,
+      "reason": "no document, clause or table signal",
+      "route": "text",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "How much notice does Redfern have to give before auditing a supplier site?",
+  "authorized": [
+   "supplier_code_of_conduct.docx"
+  ],
+  "document_ids": [
+   "doc_a88c68ef775cfbd4bb704cb8b9adbd07"
+  ],
+  "status": "complete",
+  "answer": "Redfern must give at least 14 days notice before auditing a supplier site [supplier_code_of_conduct.docx #chk_18268c6a].",
+  "abstained": false,
+  "citations": [
+   "supplier_code_of_conduct.docx"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

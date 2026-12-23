@@ -1,0 +1,319 @@
+{
+ "meta": {
+  "id": "PT10",
+  "category": "PDF table reasoning",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 7.477,
+  "ledger_before": 666,
+  "ledger_after": 667,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 667, \"t\": 1798068118.860267, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f404ecb856e52b-14",
+  "response": {
+   "answer": "Meridian Bank's CET1 ratio at the end of June 2025 was 14.67%. [meridian_bank_interim_statements_h1_2025.pdf #chk_9b329180]\n\nCited source: meridian_bank_interim_statements_h1_2025.pdf, Table 2: Key regulatory ratios (percent) (page 1)",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[meridian_bank_interim_statements_h1_2025.pdf #chk_9b329180]",
+     "source_display_name": "meridian_bank_interim_statements_h1_2025.pdf",
+     "chunk_id": "chk_9b32918012b5ff2945be77a80534060762d31c31d84ab3bfae9365242ef13bb3",
+     "excerpt": "## Capital and liquidity\nTable 2: Key regulatory ratios (percent)\n| Ratio | 30 Jun 2025 | 31 Mar 2025 | 31 Dec 2024 |\n|---|---|---|---|\n| CET1 ratio | 14.67% | 17.40% | 16.21% |\n| Tier 1 ratio | 12.79% | 12.77% | 13.86% |\n| Total capital ratio | 15.25% | 18.28% | 17.54% |\n| Leverage ratio | 12.92% | 13.16% | 12.91% |\n| Liquidity coverage ratio | 13.51% | 13.32% | 12.23% |",
+     "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+     "evidence_version_id": "ev_2525ee21de52403287e3e6b37395f6a2"
+    }
+   ],
+   "timings": {
+    "total_s": 7.474,
+    "by_phase": {
+     "citation_validation": 0.001,
+     "doc_identity": 0.001,
+     "generation": 7.337,
+     "overhead": 0.089,
+     "prompt_assembly": 0.02,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.022
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_2525ee21de52403287e3e6b37395f6a2"
+     ]
+    },
+    "bindings": {
+     "figures_named": [
+      "2025"
+     ],
+     "has_period": true,
+     "periods_named": [
+      "2025"
+     ],
+     "route": "text",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_9b32918012b5ff2945be77a80534060762d31c31d84ab3bfae9365242ef13bb3",
+      "document": "meridian_bank_interim_statements_h1_2025.pdf",
+      "label": "[meridian_bank_interim_statements_h1_2025.pdf #chk_9b329180]",
+      "resolved": true,
+      "version_id": "ev_2525ee21de52403287e3e6b37395f6a2"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 62,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "14.67",
+       "2025"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[meridian_bank_interim_statements_h1_2025.pdf #chk_9b329180]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": null,
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 374,
+      "chunk_id": "chk_9b32918012b5ff2945be77a80534060762d31c31d84ab3bfae9365242ef13bb3",
+      "document": "meridian_bank_interim_statements_h1_2025.pdf",
+      "location": "Section: Capital and liquidity; Table: Table 2: Key regulatory ratios (percent) (page 1)",
+      "rank": 1,
+      "section": "Capital and liquidity",
+      "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+      "stage": "prompt",
+      "text_hash": "51465383237d",
+      "version_id": "ev_2525ee21de52403287e3e6b37395f6a2"
+     },
+     {
+      "chars": 284,
+      "chunk_id": "chk_58f4a2851c5c90e9766c1e939d75c897afc7d6c80b166fbc862039f30eaa8ad8",
+      "document": "meridian_bank_interim_statements_h1_2025.pdf",
+      "location": "Section: Meridian Bank Group - Interim Financial Statements, H1 2025 (page 1)",
+      "rank": 2,
+      "section": "Meridian Bank Group - Interim Financial Statements, H1 2025",
+      "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+      "stage": "prompt",
+      "text_hash": "492b052210bf",
+      "version_id": "ev_2525ee21de52403287e3e6b37395f6a2"
+     },
+     {
+      "chars": 449,
+      "chunk_id": "chk_30da7ba1aa4d5317eee5e61cc08e4130e46fb22b18de89a549ea09fcfaf4a918",
+      "document": "meridian_bank_interim_statements_h1_2025.pdf",
+      "location": "Section: Income statement; Table: Table 1: Condensed income statement, six months to 30 June 2025 (USD millions) (page 1...",
+      "rank": 3,
+      "section": "Income statement",
+      "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+      "stage": "prompt",
+      "text_hash": "4acc8aaa861f",
+      "version_id": "ev_2525ee21de52403287e3e6b37395f6a2"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {},
+    "plan": {},
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 374,
+       "chunk_id": "chk_9b32918012b5ff2945be77a80534060762d31c31d84ab3bfae9365242ef13bb3",
+       "document": "meridian_bank_interim_statements_h1_2025.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Capital and liquidity; Table: Table 2: Key regulatory ratios (percent) (page 1)",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "Capital and liquidity",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "search",
+       "text_hash": "51465383237d",
+       "version_id": "ev_2525ee21de52403287e3e6b37395f6a2"
+      },
+      {
+       "chars": 284,
+       "chunk_id": "chk_58f4a2851c5c90e9766c1e939d75c897afc7d6c80b166fbc862039f30eaa8ad8",
+       "document": "meridian_bank_interim_statements_h1_2025.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Meridian Bank Group - Interim Financial Statements, H1 2025 (page 1)",
+       "rank": 2,
+       "score": 0.032258,
+       "section": "Meridian Bank Group - Interim Financial Statements, H1 2025",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "search",
+       "text_hash": "492b052210bf",
+       "version_id": "ev_2525ee21de52403287e3e6b37395f6a2"
+      },
+      {
+       "chars": 449,
+       "chunk_id": "chk_30da7ba1aa4d5317eee5e61cc08e4130e46fb22b18de89a549ea09fcfaf4a918",
+       "document": "meridian_bank_interim_statements_h1_2025.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Income statement; Table: Table 1: Condensed income statement, six months to 30 June 2025 (USD millions) (page 1...",
+       "rank": 3,
+       "score": 0.031746,
+       "section": "Income statement",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "search",
+       "text_hash": "4acc8aaa861f",
+       "version_id": "ev_2525ee21de52403287e3e6b37395f6a2"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_9b32918012b5ff2945be77a80534060762d31c31d84ab3bfae9365242ef13bb3",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_58f4a2851c5c90e9766c1e939d75c897afc7d6c80b166fbc862039f30eaa8ad8",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_30da7ba1aa4d5317eee5e61cc08e4130e46fb22b18de89a549ea09fcfaf4a918",
+         "rank": 3
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 3,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_9b32918012b5ff2945be77a80534060762d31c31d84ab3bfae9365242ef13bb3",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_58f4a2851c5c90e9766c1e939d75c897afc7d6c80b166fbc862039f30eaa8ad8",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_30da7ba1aa4d5317eee5e61cc08e4130e46fb22b18de89a549ea09fcfaf4a918",
+         "rank": 3
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 3,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 3,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 3,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 3,
+      "protected": 0,
+      "shown": 3,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 0,
+      "named": 0,
+      "reason": "no document, clause or table signal",
+      "route": "text",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "What was Meridian Bank's CET1 ratio at the end of June 2025?",
+  "authorized": [
+   "meridian_bank_interim_statements_h1_2025.pdf"
+  ],
+  "document_ids": [
+   "doc_7782bf6094e90a0a4f385934780c98e7"
+  ],
+  "status": "complete",
+  "answer": "Meridian Bank's CET1 ratio at the end of June 2025 was 14.67%. [meridian_bank_interim_statements_h1_2025.pdf #chk_9b329180]\n\nCited source: meridian_bank_interim_statements_h1_2025.pdf, Table 2: Key regulatory ratios (percent) (page 1)",
+  "abstained": false,
+  "citations": [
+   "meridian_bank_interim_statements_h1_2025.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

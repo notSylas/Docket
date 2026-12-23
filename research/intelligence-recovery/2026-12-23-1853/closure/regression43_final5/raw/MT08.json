@@ -1,0 +1,982 @@
+{
+ "meta": {
+  "id": "MT08",
+  "category": "Multi-turn conversational reasoning",
+  "conversation": "cv3",
+  "turn": 2
+ },
+ "out": {
+  "kind": "turn",
+  "http": 200,
+  "wall_s": 4.302,
+  "ledger_before": 659,
+  "ledger_after": 661,
+  "generations": 2,
+  "ledger_lines": [
+   "{\"by\":\"kernel\",\"model\":\"qwen3:14b\",\"n\":660,\"t\":1798068091.976431}",
+   "{\"n\": 661, \"t\": 1798068094.4535615, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": null,
+  "response": {
+   "answer_status": "complete",
+   "conversation_id": "235ddd69b2a74055be6a2f7803591b21",
+   "elapsed_ms": 4301,
+   "envelope": {
+    "cancel_id": "6b94be3017b241029f6a9ef7b05f4600",
+    "capability": "documents.ask",
+    "context": {
+     "conversation_id": "235ddd69b2a74055be6a2f7803591b21",
+     "store": "kernel"
+    },
+    "followup": {
+     "bound": [
+      {
+       "action_id": "a-18f404ecb85717ee-7",
+       "name": "alderton_council_budget_expenditure_2024_25.pdf",
+       "version_id": "ev_385abf1f99da4a568a4c68f73a021242"
+      }
+     ],
+     "dropped": []
+    },
+    "generations": {
+     "calls_used": 2
+    },
+    "input": "And what was the total for the first half of the financial year?",
+    "outcome": "complete",
+    "scope": {
+     "document_ids": [
+      "doc_125eb2c26df82bdaf3f474b4453ae471"
+     ]
+    },
+    "session_id": "local",
+    "state": "finished",
+    "tool_results": [
+     {
+      "action_id": "a-18f404ecb85717ee-9",
+      "status": "answered",
+      "tool": "documents.ask"
+     }
+    ],
+    "turn_id": "tr-18f404ecb85717ee-8",
+    "v": 1
+   },
+   "events": [
+    "turn_accepted",
+    "proposal",
+    "action_started",
+    "action_finished"
+   ],
+   "model_calls": 2,
+   "notices": [],
+   "turn": {
+    "action": {
+     "args": {
+      "question": {
+       "origin": {
+        "from": "model_proposed"
+       },
+       "value": "What was the total cost of Parks and open spaces for the first half of the financial year?"
+      },
+      "scope": {
+       "origin": {
+        "from": "config"
+       },
+       "value": "selected in the client"
+      }
+     },
+     "derived_from": [],
+     "evidence": [
+      {
+       "chunk_id": "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3",
+       "name": "alderton_council_budget_expenditure_2024_25.pdf",
+       "version_id": "ev_385abf1f99da4a568a4c68f73a021242"
+      }
+     ],
+     "id": "a-18f404ecb85717ee-9",
+     "status": "answered",
+     "task_id": "t-18f404ecb856e52b-8",
+     "tool": "documents.ask",
+     "values": [
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "25",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "2025",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "25",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "2025",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "25",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "2025",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "25",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "2025",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "25",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "2025",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "25",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "2025",
+       "unit": null
+      },
+      {
+       "number": "1",
+       "unit": null
+      },
+      {
+       "number": "1545",
+       "unit": "GBP"
+      },
+      {
+       "number": "1",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "25",
+       "unit": null
+      },
+      {
+       "number": "8",
+       "unit": null
+      },
+      {
+       "number": "1",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "25",
+       "unit": null
+      }
+     ],
+     "version": 1
+    },
+    "answer": "Sum of Month (financial year 2024/25: April 2024 to March 2025) / Apr, Month (financial year 2024/25: April 2024 to March 2025) / May, Month (financial year 2024/25: April 2024 to March 2025) / Jun, Month (financial year 2024/25: April 2024 to March 2025) / Jul, Month (financial year 2024/25: April 2024 to March 2025) / Aug, Month (financial year 2024/25: April 2024 to March 2025) / Sep over 1 rows where Directorate / service is Parks and open spaces: 1,545 GBP thousands [alderton_council_budget_expenditure_2024_25.pdf #chk_236a5ba9]\nNote: unit GBP thousands stated in the source as 'Table 1: Net revenue expenditure by service and month, 2024/25 (GBP thousands)' (table: preceding paragraph (#/texts/8, page 1)).\nComputed by Docket from the table in alderton_council_budget_expenditure_2024_25.pdf.",
+    "at_ms": 1798068091971,
+    "channel": "typed",
+    "citations": [
+     {
+      "chunk_id": "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3",
+      "evidence_version_id": "ev_385abf1f99da4a568a4c68f73a021242",
+      "excerpt": "| Subtotal - Adult Social Care | 2,784 | 2,938 | 2,880 | 2,811 | 2,872 | 2,839 | 3,108 | 2,932 | 2,639 | 2,933 | 2,723 | 2,882 | 34,341 |\n| Children's Services | | | | | | | | | | | | | |\n| Fostering | 273 | 316 | 330 | 301 | 272 | 330 | 299 | 295 | 282 | 319 | 275 | 261 | 3,553 |\n| Early help | 377 | 359 | 355 | 423 | 368 | 443 | 417 | 440 | 419 | 346 | 436 | 343 | 4,726 |\n| Schools support | 488",
+      "label": "[alderton_council_budget_expenditure_2024_25.pdf #chk_236a5ba9]",
+      "source_display_name": "alderton_council_budget_expenditure_2024_25.pdf",
+      "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443"
+     }
+    ],
+    "diagnostic_trace": {
+     "authorized_scope": {
+      "count": 1,
+      "label": "1 selected document",
+      "unrestricted": false,
+      "version_ids": [
+       "ev_385abf1f99da4a568a4c68f73a021242"
+      ]
+     },
+     "bindings": {
+      "documents_resolved": [
+       [
+        "ev_385abf1f99da4a568a4c68f73a021242"
+       ]
+      ],
+      "route": "table"
+     },
+     "candidate_documents": [],
+     "candidate_tables": [
+      {
+       "chosen": true,
+       "stage": "table_engine",
+       "table_id": "st_1c44f4fd8d347d92ac6256d0"
+      },
+      {
+       "chosen": false,
+       "stage": "table_engine",
+       "table_id": "st_52025ffca38fedcf2de08266"
+      }
+     ],
+     "caps": {
+      "max_bytes": 96000,
+      "max_list": 64
+     },
+     "citations": [
+      {
+       "authorized": true,
+       "chunk_id": "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "label": "[alderton_council_budget_expenditure_2024_25.pdf #chk_236a5ba9]",
+       "resolved": true,
+       "version_id": "ev_385abf1f99da4a568a4c68f73a021242"
+      }
+     ],
+     "claims": [
+      {
+       "attributed": true,
+       "chars": 475,
+       "entities_missing_from_cited": [],
+       "figures_missing_from_cited": [],
+       "figures_stated": [
+        "1",
+        "25",
+        "1545",
+        "2024",
+        "2025"
+       ],
+       "kind": "cited_sentence",
+       "tags": [
+        "[alderton_council_budget_expenditure_2024_25.pdf #chk_236a5ba9]"
+       ]
+      },
+      {
+       "checked": {
+        "attribution": true,
+        "authorized": true,
+        "cited": true,
+        "numeric_support": true
+       },
+       "kind": "audit_summary",
+       "rejected_count": 0,
+       "unauthorized": false
+      }
+     ],
+     "decision": {
+      "abstained": false,
+      "abstention_reason": null,
+      "answer_outcome": "complete",
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "completeness": null,
+      "mode": "fast",
+      "table_status": "answered",
+      "unauthorized": false,
+      "unmet_requirements": [],
+      "violation_codes": [],
+      "warnings": []
+     },
+     "evidence_rejected": [],
+     "evidence_selected": [],
+     "excerpts_included": false,
+     "execution": {
+      "answer_status": "complete",
+      "operands": [
+       {
+        "adjustment": null,
+        "chunk_ids": [
+         "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3"
+        ],
+        "column": "Month (financial year 2024/25: April 2024 to March 2025) / Apr",
+        "column_id": "sc_c9d5bfa896c37cdd399b21c2",
+        "locator": {
+         "bbox": {
+          "b": 438.83,
+          "l": 220.75,
+          "origin": "TOPLEFT",
+          "r": 238.34,
+          "t": 431.22
+         },
+         "page": 1,
+         "parser_row": 21,
+         "part": 0
+        },
+        "number": "232",
+        "original": "232",
+        "role": "value",
+        "row_id": "sr_4d381f93cfea51dbf71569dd",
+        "unit": "GBP thousands",
+        "unit_info": {
+         "conflicts": [],
+         "sources": [
+          {
+           "currency": [
+            "GBP"
+           ],
+           "measure": [],
+           "origin": "preceding paragraph (#/texts/8, page 1)",
+           "percent": false,
+           "scale": [
+            "thousands"
+           ],
+           "scope": "table",
+           "text": "Table 1: Net revenue expenditure by service and month, 2024/25 (GBP thousands)"
+          }
+         ],
+         "status": "stated",
+         "unit": "GBP thousands"
+        }
+       },
+       {
+        "adjustment": null,
+        "chunk_ids": [
+         "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3"
+        ],
+        "column": "Month (financial year 2024/25: April 2024 to March 2025) / May",
+        "column_id": "sc_df2e35292bc99801e998e8b5",
+        "locator": {
+         "bbox": {
+          "b": 438.84,
+          "l": 268.77,
+          "origin": "TOPLEFT",
+          "r": 285.58,
+          "t": 431.15
+         },
+         "page": 1,
+         "parser_row": 21,
+         "part": 0
+        },
+        "number": "263",
+        "original": "263",
+        "role": "value",
+        "row_id": "sr_4d381f93cfea51dbf71569dd",
+        "unit": "GBP thousands",
+        "unit_info": {
+         "conflicts": [],
+         "sources": [
+          {
+           "currency": [
+            "GBP"
+           ],
+           "measure": [],
+           "origin": "preceding paragraph (#/texts/8, page 1)",
+           "percent": false,
+           "scale": [
+            "thousands"
+           ],
+           "scope": "table",
+           "text": "Table 1: Net revenue expenditure by service and month, 2024/25 (GBP thousands)"
+          }
+         ],
+         "status": "stated",
+         "unit": "GBP thousands"
+        }
+       },
+       {
+        "adjustment": null,
+        "chunk_ids": [
+         "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3"
+        ],
+        "column": "Month (financial year 2024/25: April 2024 to March 2025) / Jun",
+        "column_id": "sc_dada72f60b274ed94b9dd892",
+        "locator": {
+         "bbox": {
+          "b": 438.84,
+          "l": 311.85,
+          "origin": "TOPLEFT",
+          "r": 332.49,
+          "t": 431.14
+         },
+         "page": 1,
+         "parser_row": 21,
+         "part": 0
+        },
+        "number": "279",
+        "original": "279",
+        "role": "value",
+        "row_id": "sr_4d381f93cfea51dbf71569dd",
+        "unit": "GBP thousands",
+        "unit_info": {
+         "conflicts": [],
+         "sources": [
+          {
+           "currency": [
+            "GBP"
+           ],
+           "measure": [],
+           "origin": "preceding paragraph (#/texts/8, page 1)",
+           "percent": false,
+           "scale": [
+            "thousands"
+           ],
+           "scope": "table",
+           "text": "Table 1: Net revenue expenditure by service and month, 2024/25 (GBP thousands)"
+          }
+         ],
+         "status": "stated",
+         "unit": "GBP thousands"
+        }
+       },
+       {
+        "adjustment": null,
+        "chunk_ids": [
+         "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3"
+        ],
+        "column": "Month (financial year 2024/25: April 2024 to March 2025) / Jul",
+        "column_id": "sc_76f06991623369b701eab6a3",
+        "locator": {
+         "bbox": {
+          "b": 438.72,
+          "l": 357.73,
+          "origin": "TOPLEFT",
+          "r": 378.22,
+          "t": 430.98
+         },
+         "page": 1,
+         "parser_row": 21,
+         "part": 0
+        },
+        "number": "243",
+        "original": "243",
+        "role": "value",
+        "row_id": "sr_4d381f93cfea51dbf71569dd",
+        "unit": "GBP thousands",
+        "unit_info": {
+         "conflicts": [],
+         "sources": [
+          {
+           "currency": [
+            "GBP"
+           ],
+           "measure": [],
+           "origin": "preceding paragraph (#/texts/8, page 1)",
+           "percent": false,
+           "scale": [
+            "thousands"
+           ],
+           "scope": "table",
+           "text": "Table 1: Net revenue expenditure by service and month, 2024/25 (GBP thousands)"
+          }
+         ],
+         "status": "stated",
+         "unit": "GBP thousands"
+        }
+       },
+       {
+        "adjustment": null,
+        "chunk_ids": [
+         "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3"
+        ],
+        "column": "Month (financial year 2024/25: April 2024 to March 2025) / Aug",
+        "column_id": "sc_d767fd386c1ff9b91db54968",
+        "locator": {
+         "bbox": {
+          "b": 438.84,
+          "l": 404.31,
+          "origin": "TOPLEFT",
+          "r": 422.89,
+          "t": 431.29
+         },
+         "page": 1,
+         "parser_row": 21,
+         "part": 0
+        },
+        "number": "273",
+        "original": "273",
+        "role": "value",
+        "row_id": "sr_4d381f93cfea51dbf71569dd",
+        "unit": "GBP thousands",
+        "unit_info": {
+         "conflicts": [],
+         "sources": [
+          {
+           "currency": [
+            "GBP"
+           ],
+           "measure": [],
+           "origin": "preceding paragraph (#/texts/8, page 1)",
+           "percent": false,
+           "scale": [
+            "thousands"
+           ],
+           "scope": "table",
+           "text": "Table 1: Net revenue expenditure by service and month, 2024/25 (GBP thousands)"
+          }
+         ],
+         "status": "stated",
+         "unit": "GBP thousands"
+        }
+       },
+       {
+        "adjustment": null,
+        "chunk_ids": [
+         "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3"
+        ],
+        "column": "Month (financial year 2024/25: April 2024 to March 2025) / Sep",
+        "column_id": "sc_6e9002df6c49154aacc2144b",
+        "locator": {
+         "bbox": {
+          "b": 438.77,
+          "l": 452.9,
+          "origin": "TOPLEFT",
+          "r": 471.27,
+          "t": 431.1
+         },
+         "page": 1,
+         "parser_row": 21,
+         "part": 0
+        },
+        "number": "255",
+        "original": "255",
+        "role": "value",
+        "row_id": "sr_4d381f93cfea51dbf71569dd",
+        "unit": "GBP thousands",
+        "unit_info": {
+         "conflicts": [],
+         "sources": [
+          {
+           "currency": [
+            "GBP"
+           ],
+           "measure": [],
+           "origin": "preceding paragraph (#/texts/8, page 1)",
+           "percent": false,
+           "scale": [
+            "thousands"
+           ],
+           "scope": "table",
+           "text": "Table 1: Net revenue expenditure by service and month, 2024/25 (GBP thousands)"
+          }
+         ],
+         "status": "stated",
+         "unit": "GBP thousands"
+        }
+       }
+      ],
+      "requirements": [
+       {
+        "evidence": [
+         "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3"
+        ],
+        "kind": "operands",
+        "requirement": "every requested value was read from the table",
+        "satisfied": true
+       },
+       {
+        "evidence": [
+         "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3"
+        ],
+        "kind": "entity",
+        "requirement": "parks and open spaces is covered",
+        "satisfied": true
+       }
+      ],
+      "result": "1545",
+      "status": "answered",
+      "verification": "verified"
+     },
+     "plan": {
+      "contract": {
+       "class": "computed",
+       "numeric": true,
+       "reason": "executed by the table engine"
+      },
+      "normalized": [
+       {
+        "action": "sum_set_to_stated_period",
+        "columns": [
+         "Month (financial year 2024/25: April 2024 to March 2025) / Apr",
+         "Month (financial year 2024/25: April 2024 to March 2025) / May",
+         "Month (financial year 2024/25: April 2024 to March 2025) / Jun",
+         "Month (financial year 2024/25: April 2024 to March 2025) / Jul",
+         "Month (financial year 2024/25: April 2024 to March 2025) / Aug",
+         "Month (financial year 2024/25: April 2024 to March 2025) / Sep"
+        ],
+        "expression": "first half",
+        "from": [
+         "Month (financial year 2024/25: April 2024 to March 2025) / Apr"
+        ]
+       }
+      ],
+      "proposed_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Month (financial year 2024/25: April 2024 to March 2025) / Apr\", \"filters\": [{\"column\": \"Directorate / service\", \"op\": \"eq\", \"value\": \"Parks and open spaces\"}]}",
+      "validated": {
+       "columns": [
+        "Month (financial year 2024/25: April 2024 to March 2025) / Apr",
+        "Month (financial year 2024/25: April 2024 to March 2025) / May",
+        "Month (financial year 2024/25: April 2024 to March 2025) / Jun",
+        "Month (financial year 2024/25: April 2024 to March 2025) / Jul",
+        "Month (financial year 2024/25: April 2024 to March 2025) / Aug",
+        "Month (financial year 2024/25: April 2024 to March 2025) / Sep"
+       ],
+       "filters": [
+        {
+         "column": "Directorate / service",
+         "op": "eq",
+         "row_ids": null,
+         "value": "Parks and open spaces",
+         "values": null
+        }
+       ],
+       "operation": "columns_sum",
+       "table": "st_1c44f4fd8d347d92ac6256d0"
+      }
+     },
+     "retrieval": {
+      "fused": [
+       {
+        "chars": 1348,
+        "chunk_id": "chk_787362ec6a442b343d36102d5591eade5b2a9c8acd392ecfbd035b103a5a2858",
+        "document": "alderton_council_budget_expenditure_2024_25.pdf",
+        "legs": [
+         "fts#q0",
+         "vector#q0"
+        ],
+        "location": "Section: 2. Monthly expenditure (page 2)",
+        "rank": 1,
+        "score": 0.032266,
+        "section": "2. Monthly expenditure",
+        "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+        "stage": "table_search",
+        "text_hash": "476de1f4765c",
+        "version_id": "ev_385abf1f99da4a568a4c68f73a021242"
+       },
+       {
+        "chars": 1422,
+        "chunk_id": "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3",
+        "document": "alderton_council_budget_expenditure_2024_25.pdf",
+        "legs": [
+         "fts#q0",
+         "vector#q0"
+        ],
+        "location": "Section: 2. Monthly expenditure (page 1)",
+        "rank": 2,
+        "score": 0.032002,
+        "section": "2. Monthly expenditure",
+        "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+        "stage": "table_search",
+        "text_hash": "e5cad49384be",
+        "version_id": "ev_385abf1f99da4a568a4c68f73a021242"
+       },
+       {
+        "chars": 1433,
+        "chunk_id": "chk_09719c30342c573c3f1b648db6c67040a312961e9796638c93901c09fba90218",
+        "document": "alderton_council_budget_expenditure_2024_25.pdf",
+        "legs": [
+         "fts#q0",
+         "vector#q0"
+        ],
+        "location": "Section: 2. Monthly expenditure (page 1)",
+        "rank": 3,
+        "score": 0.031281,
+        "section": "2. Monthly expenditure",
+        "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+        "stage": "table_search",
+        "text_hash": "5fb48febe019",
+        "version_id": "ev_385abf1f99da4a568a4c68f73a021242"
+       },
+       {
+        "chars": 476,
+        "chunk_id": "chk_34316ba246fefaf0fac240765b9bf153c9c901bbc0e3fca0047dbdddf5d87a0c",
+        "document": "alderton_council_budget_expenditure_2024_25.pdf",
+        "legs": [
+         "fts#q0",
+         "vector#q0"
+        ],
+        "location": "Section: 3. Budget and outturn; Table: Table 2: Budget and outturn by directorate, 2024/25 (GBP thousands) (page 2)",
+        "rank": 4,
+        "score": 0.030769,
+        "section": "3. Budget and outturn",
+        "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+        "stage": "table_search",
+        "text_hash": "967a96933df8",
+        "version_id": "ev_385abf1f99da4a568a4c68f73a021242"
+       },
+       {
+        "chars": 188,
+        "chunk_id": "chk_c0ff4b07643250aba6c550156150f9222c37c9b9854fcfe80f7967d0b2e9bec3",
+        "document": "alderton_council_budget_expenditure_2024_25.pdf",
+        "legs": [
+         "fts#q0",
+         "vector#q0"
+        ],
+        "location": "Section: Alderton Borough Council - Revenue Budget Monitoring Report 2024/25 (page 1)",
+        "rank": 5,
+        "score": 0.030331,
+        "section": "Alderton Borough Council - Revenue Budget Monitoring Report 2024/25",
+        "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+        "stage": "table_search",
+        "text_hash": "a6f2258b4730",
+        "version_id": "ev_385abf1f99da4a568a4c68f73a021242"
+       },
+       {
+        "chars": 1200,
+        "chunk_id": "chk_1a658e8712f38bc8746795b45c094705a5c1b80af5aa1a5b092b5a15de01fcdb",
+        "document": "alderton_council_budget_expenditure_2024_25.pdf",
+        "legs": [
+         "vector#q0"
+        ],
+        "location": "Section: 2. Monthly expenditure (page 1)",
+        "rank": 6,
+        "score": 0.016393,
+        "section": "2. Monthly expenditure",
+        "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+        "stage": "table_search",
+        "text_hash": "b881d7bdadef",
+        "version_id": "ev_385abf1f99da4a568a4c68f73a021242"
+       },
+       {
+        "chars": 104,
+        "chunk_id": "chk_d1c46f308bd5df55e40539fb7489155033684b17ddc15884f89f14e35daefad1",
+        "document": "alderton_council_budget_expenditure_2024_25.pdf",
+        "legs": [
+         "vector#q0"
+        ],
+        "location": "Section: 2. Monthly expenditure (page 1)",
+        "rank": 7,
+        "score": 0.015625,
+        "section": "2. Monthly expenditure",
+        "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+        "stage": "table_search",
+        "text_hash": "78554c8b8438",
+        "version_id": "ev_385abf1f99da4a568a4c68f73a021242"
+       },
+       {
+        "chars": 192,
+        "chunk_id": "chk_9748609635223b7794336b12ccf814ea37931e55371270112b12de243cc9a883",
+        "document": "alderton_council_budget_expenditure_2024_25.pdf",
+        "legs": [
+         "vector#q0"
+        ],
+        "location": "Section: 1. Summary (page 1)",
+        "rank": 8,
+        "score": 0.014925,
+        "section": "1. Summary",
+        "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+        "stage": "table_search",
+        "text_hash": "1f0166a20f2e",
+        "version_id": "ev_385abf1f99da4a568a4c68f73a021242"
+       }
+      ],
+      "legs": [
+       {
+        "ids": [
+         {
+          "chunk_id": "chk_787362ec6a442b343d36102d5591eade5b2a9c8acd392ecfbd035b103a5a2858",
+          "rank": 1
+         },
+         {
+          "chunk_id": "chk_09719c30342c573c3f1b648db6c67040a312961e9796638c93901c09fba90218",
+          "rank": 2
+         },
+         {
+          "chunk_id": "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3",
+          "rank": 3
+         },
+         {
+          "chunk_id": "chk_c0ff4b07643250aba6c550156150f9222c37c9b9854fcfe80f7967d0b2e9bec3",
+          "rank": 4
+         },
+         {
+          "chunk_id": "chk_34316ba246fefaf0fac240765b9bf153c9c901bbc0e3fca0047dbdddf5d87a0c",
+          "rank": 5
+         }
+        ],
+        "leg": "fts",
+        "query_index": 0,
+        "returned": 5,
+        "stage": "table_search"
+       },
+       {
+        "ids": [
+         {
+          "chunk_id": "chk_1a658e8712f38bc8746795b45c094705a5c1b80af5aa1a5b092b5a15de01fcdb",
+          "rank": 1
+         },
+         {
+          "chunk_id": "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3",
+          "rank": 2
+         },
+         {
+          "chunk_id": "chk_787362ec6a442b343d36102d5591eade5b2a9c8acd392ecfbd035b103a5a2858",
+          "rank": 3
+         },
+         {
+          "chunk_id": "chk_d1c46f308bd5df55e40539fb7489155033684b17ddc15884f89f14e35daefad1",
+          "rank": 4
+         },
+         {
+          "chunk_id": "chk_34316ba246fefaf0fac240765b9bf153c9c901bbc0e3fca0047dbdddf5d87a0c",
+          "rank": 5
+         },
+         {
+          "chunk_id": "chk_09719c30342c573c3f1b648db6c67040a312961e9796638c93901c09fba90218",
+          "rank": 6
+         },
+         {
+          "chunk_id": "chk_9748609635223b7794336b12ccf814ea37931e55371270112b12de243cc9a883",
+          "rank": 7
+         },
+         {
+          "chunk_id": "chk_c0ff4b07643250aba6c550156150f9222c37c9b9854fcfe80f7967d0b2e9bec3",
+          "rank": 8
+         }
+        ],
+        "leg": "vector",
+        "query_index": 0,
+        "returned": 8,
+        "stage": "table_search"
+       }
+      ],
+      "params": {
+       "table_search": {
+        "pool_k": 30,
+        "returned": 8,
+        "top_k": 12
+       }
+      }
+     },
+     "schema": "docket.diag_trace/1",
+     "stages": [
+      {
+       "documents": 1,
+       "named": 0,
+       "reason": "table operation over in-scope tabular evidence",
+       "route": "table",
+       "stage": "route_plan"
+      }
+     ],
+     "truncated": {},
+     "withheld_unauthorized_count": 0
+    },
+    "grounding": "documents",
+    "id": "tr-18f404ecb85717ee-8",
+    "normalized": "And what was the total for the first half of the financial year?",
+    "notes": [],
+    "original": "And what was the total for the first half of the financial year?",
+    "outcome": "complete",
+    "path": "model",
+    "proposal": {
+     "gist": "The user is asking for the total cost of Parks and open spaces for the first half of the financial year.",
+     "goal": "ask_documents",
+     "item": "alderton_council_budget_expenditure_2024_25.pdf",
+     "property": "expectation",
+     "replaces": false,
+     "text": "What was the total cost of Parks and open spaces for the first half of the financial year?",
+     "value": ""
+    },
+    "refers_to": [],
+    "relation": "",
+    "request_id": "6b94be3017b241029f6a9ef7b05f4600",
+    "revoked": false,
+    "status": "answered",
+    "thread": {
+     "difference": false,
+     "docs": [
+      "alderton_council_budget_expenditure_2024_25.pdf"
+     ],
+     "facts": [
+      {
+       "cites": [
+        {
+         "chunk_id": "chk_236a5ba94e1cd87d9e8850a17933145f6e05edc7460caf8acde36e19ded709c3",
+         "evidence_version_id": "ev_385abf1f99da4a568a4c68f73a021242",
+         "excerpt": "| Subtotal - Adult Social Care | 2,784 | 2,938 | 2,880 | 2,811 | 2,872 | 2,839 | 3,108 | 2,932 | 2,639 | 2,933 | 2,723 | 2,882 | 34,341 |\n| Children's Services | | | | | | | | | | | | | |\n| Fostering | 273 | 316 | 330 | 301 | 272 | 330 | 299 | 295 | 282 | 319 | 275 | 261 | 3,553 |\n| Early help | 377 | 359 | 355 | 423 | 368 | 443 | 417 | 440 | 419 | 346 | 436 | 343 | 4,726 |\n| Schools support | 488",
+         "label": "[alderton_council_budget_expenditure_2024_25.pdf #chk_236a5ba9]",
+         "source_display_name": "alderton_council_budget_expenditure_2024_25.pdf",
+         "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443"
+        }
+       ],
+       "question": "What was the total cost of Parks and open spaces for the first half of the financial year?",
+       "value": {
+        "number": "1545",
+        "unit": "GBP thousands"
+       },
+       "versions": [
+        "ev_385abf1f99da4a568a4c68f73a021242"
+       ]
+      }
+     ],
+     "kind": "ask"
+    },
+    "unpublished": false
+   }
+  },
+  "question": "And what was the total for the first half of the financial year?",
+  "conversation_id": "235ddd69b2a74055be6a2f7803591b21",
+  "authorized": [
+   "alderton_council_budget_expenditure_2024_25.pdf"
+  ],
+  "document_ids": [
+   "doc_125eb2c26df82bdaf3f474b4453ae471"
+  ],
+  "status": "answered",
+  "path": "model",
+  "answer": "Sum of Month (financial year 2024/25: April 2024 to March 2025) / Apr, Month (financial year 2024/25: April 2024 to March 2025) / May, Month (financial year 2024/25: April 2024 to March 2025) / Jun, Month (financial year 2024/25: April 2024 to March 2025) / Jul, Month (financial year 2024/25: April 2024 to March 2025) / Aug, Month (financial year 2024/25: April 2024 to March 2025) / Sep over 1 rows where Directorate / service is Parks and open spaces: 1,545 GBP thousands [alderton_council_budget_expenditure_2024_25.pdf #chk_236a5ba9]\nNote: unit GBP thousands stated in the source as 'Table 1: Net revenue expenditure by service and month, 2024/25 (GBP thousands)' (table: preceding paragraph (#/texts/8, page 1)).\nComputed by Docket from the table in alderton_council_budget_expenditure_2024_25.pdf.",
+  "citations": [
+   "alderton_council_budget_expenditure_2024_25.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

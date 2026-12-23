@@ -1,0 +1,577 @@
+{
+ "meta": {
+  "id": "NC13",
+  "category": "Numerical calculations and aggregation",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 1.512,
+  "ledger_before": 677,
+  "ledger_after": 678,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 678, \"t\": 1798068180.0012558, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f404ecb856e52b-24",
+  "response": {
+   "answer": "Average across Q1, Q2, Q3, Q4 where Product line is Frozen meals: 27.4% [tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]\nValues used:\n- Q1: 26.4% [tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]\n- Q2: 27.3% [tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]\n- Q3: 29.3% [tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]\n- Q4: 26.6% [tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]\nComputed by Docket from the table in tessellate_foods_quarterly_results_2024.pdf.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]",
+     "source_display_name": "tessellate_foods_quarterly_results_2024.pdf",
+     "chunk_id": "chk_4b3406e46b73cf97785456fb03cec3dae079c00714d51b6fd35ebe2fbe875768",
+     "excerpt": "## Profitability\nTable 2: Gross margin by product line, 2024 (percent of net sales)\n| Product line | Q1 | Q2 | Q3 | Q4 |\n|---|---|---|---|---|\n| Dairy | 40.5% | 37.8% | 35.3% | 40.9% |\n| Bakery | 42.4% | 47.9% | 37.3% | 43.7% |\n| Frozen meals | 26.4% | 27.3% | 29.3% | 26.6% |\n| Beverages | 39.0% | 36.5% | 40.7% | 43.8% |",
+     "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+     "evidence_version_id": "ev_b0b10ee9106847868bef34eec0c45140"
+    }
+   ],
+   "timings": {
+    "total_s": 1.51,
+    "by_phase": {
+     "citation_validation": 0.0,
+     "compute": 1.49,
+     "doc_identity": 0.001,
+     "generation": 0.0,
+     "overhead": 0.016,
+     "prompt_assembly": 0.0,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.0
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_b0b10ee9106847868bef34eec0c45140"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_b0b10ee9106847868bef34eec0c45140"
+      ]
+     ],
+     "figures_named": [
+      "2024"
+     ],
+     "periods_named": [
+      "2024"
+     ],
+     "route": "table"
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": true,
+      "stage": "table_engine",
+      "table_id": "st_d653b4d6c031452e6bda3d21"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_bf925ef06dc13b82958c45f3"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_55ff65c14edc9573e3675aca"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_4b3406e46b73cf97785456fb03cec3dae079c00714d51b6fd35ebe2fbe875768",
+      "document": "tessellate_foods_quarterly_results_2024.pdf",
+      "label": "[tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]",
+      "resolved": true,
+      "version_id": "ev_b0b10ee9106847868bef34eec0c45140"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 71,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "27.4"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]"
+      ]
+     },
+     {
+      "attributed": true,
+      "chars": 11,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "26.4"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]"
+      ]
+     },
+     {
+      "attributed": true,
+      "chars": 11,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "27.3"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]"
+      ]
+     },
+     {
+      "attributed": true,
+      "chars": 11,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "29.3"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]"
+      ]
+     },
+     {
+      "attributed": true,
+      "chars": 11,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "26.6"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": "answered",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [],
+    "excerpts_included": false,
+    "execution": {
+     "answer_status": "complete",
+     "operands": [
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_4b3406e46b73cf97785456fb03cec3dae079c00714d51b6fd35ebe2fbe875768"
+       ],
+       "column": "Q1",
+       "column_id": "sc_0731fb19b5bcc00760d8165c",
+       "locator": {
+        "bbox": {
+         "b": 599.87,
+         "l": 267.1,
+         "origin": "TOPLEFT",
+         "r": 288.78,
+         "t": 589.65
+        },
+        "page": 1,
+        "parser_row": 3,
+        "part": 0
+       },
+       "number": "26.4",
+       "original": "26.4%",
+       "role": "value",
+       "row_id": "sr_c835c5a1a67baba7b1eafb20",
+       "unit": "%",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_4b3406e46b73cf97785456fb03cec3dae079c00714d51b6fd35ebe2fbe875768"
+       ],
+       "column": "Q2",
+       "column_id": "sc_615620d193c191107679e544",
+       "locator": {
+        "bbox": {
+         "b": 599.87,
+         "l": 348.65,
+         "origin": "TOPLEFT",
+         "r": 370.32,
+         "t": 589.65
+        },
+        "page": 1,
+        "parser_row": 3,
+        "part": 0
+       },
+       "number": "27.3",
+       "original": "27.3%",
+       "role": "value",
+       "row_id": "sr_c835c5a1a67baba7b1eafb20",
+       "unit": "%",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_4b3406e46b73cf97785456fb03cec3dae079c00714d51b6fd35ebe2fbe875768"
+       ],
+       "column": "Q3",
+       "column_id": "sc_3a0d0de91ecec5e53d3bba38",
+       "locator": {
+        "bbox": {
+         "b": 599.87,
+         "l": 430.15,
+         "origin": "TOPLEFT",
+         "r": 451.82,
+         "t": 589.65
+        },
+        "page": 1,
+        "parser_row": 3,
+        "part": 0
+       },
+       "number": "29.3",
+       "original": "29.3%",
+       "role": "value",
+       "row_id": "sr_c835c5a1a67baba7b1eafb20",
+       "unit": "%",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_4b3406e46b73cf97785456fb03cec3dae079c00714d51b6fd35ebe2fbe875768"
+       ],
+       "column": "Q4",
+       "column_id": "sc_171787a02593256bd28c4de3",
+       "locator": {
+        "bbox": {
+         "b": 599.87,
+         "l": 511.65,
+         "origin": "TOPLEFT",
+         "r": 533.32,
+         "t": 589.65
+        },
+        "page": 1,
+        "parser_row": 3,
+        "part": 0
+       },
+       "number": "26.6",
+       "original": "26.6%",
+       "role": "value",
+       "row_id": "sr_c835c5a1a67baba7b1eafb20",
+       "unit": "%",
+       "unit_info": null
+      }
+     ],
+     "requirements": [
+      {
+       "evidence": [
+        "chk_4b3406e46b73cf97785456fb03cec3dae079c00714d51b6fd35ebe2fbe875768"
+       ],
+       "kind": "operands",
+       "requirement": "every requested value was read from the table",
+       "satisfied": true
+      },
+      {
+       "evidence": [
+        "chk_4b3406e46b73cf97785456fb03cec3dae079c00714d51b6fd35ebe2fbe875768"
+       ],
+       "kind": "operand_numbers",
+       "requirement": "every figure used is a number",
+       "satisfied": true
+      },
+      {
+       "evidence": [
+        "chk_4b3406e46b73cf97785456fb03cec3dae079c00714d51b6fd35ebe2fbe875768"
+       ],
+       "kind": "period",
+       "requirement": "the period 2024 is covered",
+       "satisfied": true
+      },
+      {
+       "evidence": [
+        "chk_4b3406e46b73cf97785456fb03cec3dae079c00714d51b6fd35ebe2fbe875768"
+       ],
+       "kind": "entity",
+       "requirement": "frozen meals is covered",
+       "satisfied": true
+      }
+     ],
+     "result": "27.4",
+     "status": "answered",
+     "verification": "verified"
+    },
+    "plan": {
+     "contract": {
+      "class": "computed",
+      "numeric": true,
+      "reason": "executed by the table engine"
+     },
+     "normalized": [
+      {
+       "action": "average_widened_to_stated_period_scope",
+       "claimed": "of the four quarter",
+       "columns": [
+        "Q1",
+        "Q2",
+        "Q3",
+        "Q4"
+       ],
+       "from": "Q1"
+      }
+     ],
+     "proposed_raw": "{\"operation\": \"average\", \"table\": \"T1\", \"column\": \"Q1\", \"filters\": [{\"column\": \"Product line\", \"op\": \"eq\", \"value\": \"Frozen meals\"}]}",
+     "validated": {
+      "columns": [
+       "Q1",
+       "Q2",
+       "Q3",
+       "Q4"
+      ],
+      "filters": [
+       {
+        "column": "Product line",
+        "op": "eq",
+        "row_ids": null,
+        "value": "Frozen meals",
+        "values": null
+       }
+      ],
+      "operation": "row_average",
+      "table": "st_d653b4d6c031452e6bda3d21"
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 322,
+       "chunk_id": "chk_4b3406e46b73cf97785456fb03cec3dae079c00714d51b6fd35ebe2fbe875768",
+       "document": "tessellate_foods_quarterly_results_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Profitability; Table: Table 2: Gross margin by product line, 2024 (percent of net sales) (page 1)",
+       "rank": 1,
+       "score": 0.032522,
+       "section": "Profitability",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "table_search",
+       "text_hash": "667ab241f9a8",
+       "version_id": "ev_b0b10ee9106847868bef34eec0c45140"
+      },
+      {
+       "chars": 179,
+       "chunk_id": "chk_634f7f1d8299d5a70aeab0634062d2582d67778e656f30a42a8cbee413b5a91a",
+       "document": "tessellate_foods_quarterly_results_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Tessellate Foods N.V. - Results for the Four Quarters of 2024 (page 1)",
+       "rank": 2,
+       "score": 0.032266,
+       "section": "Tessellate Foods N.V. - Results for the Four Quarters of 2024",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "table_search",
+       "text_hash": "20526076da85",
+       "version_id": "ev_b0b10ee9106847868bef34eec0c45140"
+      },
+      {
+       "chars": 262,
+       "chunk_id": "chk_a1cb945fcae59d3040b8ff8841ace0e61f92c592ae21fb4f69b379527ae7d747",
+       "document": "tessellate_foods_quarterly_results_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Group overview (page 1)",
+       "rank": 3,
+       "score": 0.032002,
+       "section": "Group overview",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "table_search",
+       "text_hash": "fbe6a168aca8",
+       "version_id": "ev_b0b10ee9106847868bef34eec0c45140"
+      },
+      {
+       "chars": 362,
+       "chunk_id": "chk_aca85cc264c981ebd0d4f8ea47b562def22e74f5694e1f1593a64dd8140bbfc3",
+       "document": "tessellate_foods_quarterly_results_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Volumes; Table: Table 3: Sales volume by product line, 2024 (thousand tonnes) (page 1)",
+       "rank": 4,
+       "score": 0.03125,
+       "section": "Volumes",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "table_search",
+       "text_hash": "6e5129be521c",
+       "version_id": "ev_b0b10ee9106847868bef34eec0c45140"
+      },
+      {
+       "chars": 1200,
+       "chunk_id": "chk_8a79dd08a30d8d5bd350a4ee77e5855db9a9d68de0f11b5ab94167ec82d40c9c",
+       "document": "tessellate_foods_quarterly_results_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Net sales; Table: Table 1: Net sales by region and product line, 2024 (EUR millions) (page 1)",
+       "rank": 5,
+       "score": 0.030769,
+       "section": "Net sales",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "table_search",
+       "text_hash": "d599dba3ef26",
+       "version_id": "ev_b0b10ee9106847868bef34eec0c45140"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_4b3406e46b73cf97785456fb03cec3dae079c00714d51b6fd35ebe2fbe875768",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_a1cb945fcae59d3040b8ff8841ace0e61f92c592ae21fb4f69b379527ae7d747",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_634f7f1d8299d5a70aeab0634062d2582d67778e656f30a42a8cbee413b5a91a",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_aca85cc264c981ebd0d4f8ea47b562def22e74f5694e1f1593a64dd8140bbfc3",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_8a79dd08a30d8d5bd350a4ee77e5855db9a9d68de0f11b5ab94167ec82d40c9c",
+         "rank": 5
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 5,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_634f7f1d8299d5a70aeab0634062d2582d67778e656f30a42a8cbee413b5a91a",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_4b3406e46b73cf97785456fb03cec3dae079c00714d51b6fd35ebe2fbe875768",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_a1cb945fcae59d3040b8ff8841ace0e61f92c592ae21fb4f69b379527ae7d747",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_aca85cc264c981ebd0d4f8ea47b562def22e74f5694e1f1593a64dd8140bbfc3",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_8a79dd08a30d8d5bd350a4ee77e5855db9a9d68de0f11b5ab94167ec82d40c9c",
+         "rank": 5
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 5,
+       "stage": "table_search"
+      }
+     ],
+     "params": {
+      "table_search": {
+       "pool_k": 30,
+       "returned": 5,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "documents": 1,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   },
+   "resolved_value": {
+    "number": "27.4",
+    "unit": "%"
+   }
+  },
+  "question": "What was the simple average of the four quarterly gross margins for Frozen meals at Tessellate Foods in 2024? Two decimal places.",
+  "authorized": [
+   "tessellate_foods_quarterly_results_2024.pdf"
+  ],
+  "document_ids": [
+   "doc_0d7a3f484f6a96a37b693c4d95ad08a4"
+  ],
+  "status": "complete",
+  "answer": "Average across Q1, Q2, Q3, Q4 where Product line is Frozen meals: 27.4% [tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]\nValues used:\n- Q1: 26.4% [tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]\n- Q2: 27.3% [tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]\n- Q3: 29.3% [tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]\n- Q4: 26.6% [tessellate_foods_quarterly_results_2024.pdf #chk_4b3406e4]\nComputed by Docket from the table in tessellate_foods_quarterly_results_2024.pdf.",
+  "abstained": false,
+  "citations": [
+   "tessellate_foods_quarterly_results_2024.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

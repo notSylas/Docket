@@ -1,0 +1,319 @@
+{
+ "meta": {
+  "id": "DX06",
+  "category": "DOCX table reasoning",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 1.862,
+  "ledger_before": 669,
+  "ledger_after": 670,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 670, \"t\": 1798068129.0609057, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f404ecb856e52b-17",
+  "response": {
+   "answer": "The Bath store sales in the second half of 2024 were 819 (GBP thousands). [solstice_retail_store_sales_2024.docx #chk_16c1b6a9]",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[solstice_retail_store_sales_2024.docx #chk_16c1b6a9]",
+     "source_display_name": "solstice_retail_store_sales_2024.docx",
+     "chunk_id": "chk_16c1b6a9a20c0e85a125efdcd957ee55bc215c67e149430653ca024ee64d915d",
+     "excerpt": "### Sales by store\n**Table 1: Store sales by half-year, 2024 (GBP thousands)**\n| **Region / store** | **H1 2024** | **H2 2024** | **FY2024** |\n|---|---|---|---|\n| **North** | | | |\n| Aberdeen | 684 | 788 | 1,472 |\n| Carlisle | 1,033 | 1,201 | 2,234 |\n| Durham | 1,427 | 1,347 | 2,774 |\n| Edinburgh | 1,073 | 1,091 | 2,164 |\n| Glasgow | 786 | 739 | 1,525 |\n| Hull | 852 | 753 | 1,605 |\n| Inverness | 1",
+     "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+     "evidence_version_id": "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+    }
+   ],
+   "timings": {
+    "total_s": 1.859,
+    "by_phase": {
+     "citation_validation": 0.001,
+     "doc_identity": 0.0,
+     "generation": 1.7,
+     "overhead": 0.116,
+     "prompt_assembly": 0.018,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.021
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+     ]
+    },
+    "bindings": {
+     "figures_named": [
+      "2024"
+     ],
+     "has_period": true,
+     "periods_named": [
+      "2024"
+     ],
+     "route": "text",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_16c1b6a9a20c0e85a125efdcd957ee55bc215c67e149430653ca024ee64d915d",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "label": "[solstice_retail_store_sales_2024.docx #chk_16c1b6a9]",
+      "resolved": true,
+      "version_id": "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 73,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "819",
+       "2024"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[solstice_retail_store_sales_2024.docx #chk_16c1b6a9]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": null,
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 1315,
+      "chunk_id": "chk_16c1b6a9a20c0e85a125efdcd957ee55bc215c67e149430653ca024ee64d915d",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "location": "Section: Solstice Retail plc – Store Sales Review 2024 > Sales by store",
+      "rank": 1,
+      "section": "Sales by store",
+      "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+      "stage": "prompt",
+      "text_hash": "c3c3d9dae6e6",
+      "version_id": "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+     },
+     {
+      "chars": 687,
+      "chunk_id": "chk_385a73710c80f7e1d7455f3b92c0414fc4513d88ccc1efce1b8898e348708573",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "location": "Section: Solstice Retail plc – Store Sales Review 2024 > Like-for-like performance",
+      "rank": 2,
+      "section": "Like-for-like performance",
+      "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+      "stage": "prompt",
+      "text_hash": "4f4433fe1f04",
+      "version_id": "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+     },
+     {
+      "chars": 148,
+      "chunk_id": "chk_06d919cf1c558415db1972298e2e0643faee2da510c7a4f30ae3721802acc1c2",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "location": "Section: Solstice Retail plc – Store Sales Review 2024",
+      "rank": 3,
+      "section": "Solstice Retail plc – Store Sales Review 2024",
+      "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+      "stage": "prompt",
+      "text_hash": "8df2a4707b14",
+      "version_id": "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {},
+    "plan": {},
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 1315,
+       "chunk_id": "chk_16c1b6a9a20c0e85a125efdcd957ee55bc215c67e149430653ca024ee64d915d",
+       "document": "solstice_retail_store_sales_2024.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Solstice Retail plc – Store Sales Review 2024 > Sales by store",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "Sales by store",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "search",
+       "text_hash": "c3c3d9dae6e6",
+       "version_id": "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+      },
+      {
+       "chars": 687,
+       "chunk_id": "chk_385a73710c80f7e1d7455f3b92c0414fc4513d88ccc1efce1b8898e348708573",
+       "document": "solstice_retail_store_sales_2024.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Solstice Retail plc – Store Sales Review 2024 > Like-for-like performance",
+       "rank": 2,
+       "score": 0.032258,
+       "section": "Like-for-like performance",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "search",
+       "text_hash": "4f4433fe1f04",
+       "version_id": "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+      },
+      {
+       "chars": 148,
+       "chunk_id": "chk_06d919cf1c558415db1972298e2e0643faee2da510c7a4f30ae3721802acc1c2",
+       "document": "solstice_retail_store_sales_2024.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Solstice Retail plc – Store Sales Review 2024",
+       "rank": 3,
+       "score": 0.031746,
+       "section": "Solstice Retail plc – Store Sales Review 2024",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "search",
+       "text_hash": "8df2a4707b14",
+       "version_id": "ev_7d1ec6ec83f449c8b72aa39d133018f1"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_16c1b6a9a20c0e85a125efdcd957ee55bc215c67e149430653ca024ee64d915d",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_385a73710c80f7e1d7455f3b92c0414fc4513d88ccc1efce1b8898e348708573",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_06d919cf1c558415db1972298e2e0643faee2da510c7a4f30ae3721802acc1c2",
+         "rank": 3
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 3,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_16c1b6a9a20c0e85a125efdcd957ee55bc215c67e149430653ca024ee64d915d",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_385a73710c80f7e1d7455f3b92c0414fc4513d88ccc1efce1b8898e348708573",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_06d919cf1c558415db1972298e2e0643faee2da510c7a4f30ae3721802acc1c2",
+         "rank": 3
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 3,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 3,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 3,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 3,
+      "protected": 0,
+      "shown": 3,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 0,
+      "named": 0,
+      "reason": "no document, clause or table signal",
+      "route": "text",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "What were the Bath store sales in the second half of 2024?",
+  "authorized": [
+   "solstice_retail_store_sales_2024.docx"
+  ],
+  "document_ids": [
+   "doc_17476d61c78a0f3db97b0ee651406a1a"
+  ],
+  "status": "complete",
+  "answer": "The Bath store sales in the second half of 2024 were 819 (GBP thousands). [solstice_retail_store_sales_2024.docx #chk_16c1b6a9]",
+  "abstained": false,
+  "citations": [
+   "solstice_retail_store_sales_2024.docx"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

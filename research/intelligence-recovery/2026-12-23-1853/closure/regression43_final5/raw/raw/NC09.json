@@ -1,0 +1,464 @@
+{
+ "meta": {
+  "id": "NC09",
+  "category": "Numerical calculations and aggregation",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 0.768,
+  "ledger_before": 676,
+  "ledger_after": 677,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 677, \"t\": 1798068179.1730452, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f404ecb856e52b-23",
+  "response": {
+   "answer": "Average of Combined score over 5 rows: 79.8 points [tender_evaluation_fleet_vehicles.docx #chk_58f34c3b]\nNote: unit points stated in the source as 'Table 1: Tender evaluation scores (points; prices in GBP thousands)' (table: preceding paragraph (#/texts/2)).\nComputed by Docket from the table in tender_evaluation_fleet_vehicles.docx.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[tender_evaluation_fleet_vehicles.docx #chk_58f34c3b]",
+     "source_display_name": "tender_evaluation_fleet_vehicles.docx",
+     "chunk_id": "chk_58f34c3b8e27888e839655590a7b53988d4188dfa60fd2a63bba9f1e8f2cebb4",
+     "excerpt": "## Tender Evaluation Report – Fleet Vehicle Replacement\nFive bids were received and evaluated against the published criteria.\n**Table 1: Tender evaluation scores (points; prices in GBP thousands)**\n| **Bidder** | **Technical score (max 60)** | **Price score (max 40)** | **Bid price (GBP thousands)** | **Combined score** |\n|---|---|---|---|---|\n| Axiom Motors | 48.5 | 31.0 | 1,840 | 79.5 |\n| Bright",
+     "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+     "evidence_version_id": "ev_6609d3d6ef3e462885e4926bb8530495"
+    }
+   ],
+   "timings": {
+    "total_s": 0.766,
+    "by_phase": {
+     "citation_validation": 0.0,
+     "compute": 0.712,
+     "doc_identity": 0.0,
+     "generation": 0.0,
+     "overhead": 0.051,
+     "prompt_assembly": 0.0,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.001,
+     "search": 0.0
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_6609d3d6ef3e462885e4926bb8530495"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_6609d3d6ef3e462885e4926bb8530495"
+      ]
+     ],
+     "route": "table"
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": true,
+      "stage": "table_engine",
+      "table_id": "st_a66f7d3338b06be692d9a701"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_58f34c3b8e27888e839655590a7b53988d4188dfa60fd2a63bba9f1e8f2cebb4",
+      "document": "tender_evaluation_fleet_vehicles.docx",
+      "label": "[tender_evaluation_fleet_vehicles.docx #chk_58f34c3b]",
+      "resolved": true,
+      "version_id": "ev_6609d3d6ef3e462885e4926bb8530495"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 50,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "5",
+       "79.8"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[tender_evaluation_fleet_vehicles.docx #chk_58f34c3b]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "agent",
+     "table_status": "answered",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [],
+    "excerpts_included": false,
+    "execution": {
+     "answer_status": "complete",
+     "operands": [
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_58f34c3b8e27888e839655590a7b53988d4188dfa60fd2a63bba9f1e8f2cebb4"
+       ],
+       "column": "Combined score",
+       "column_id": "sc_2e7b11e4b2c7cb70c6951ef9",
+       "locator": {
+        "bbox": null,
+        "page": null,
+        "parser_row": 1,
+        "part": 0
+       },
+       "number": "79.5",
+       "original": "79.5",
+       "role": "value",
+       "row_id": "sr_920ae615232273e1a2742a51",
+       "unit": "points",
+       "unit_info": {
+        "conflicts": [],
+        "sources": [
+         {
+          "applies_except": [
+           "price"
+          ],
+          "currency": [],
+          "measure": [
+           "points"
+          ],
+          "origin": "preceding paragraph (#/texts/2)",
+          "percent": false,
+          "scale": [],
+          "scope": "table",
+          "text": "Table 1: Tender evaluation scores (points; prices in GBP thousands)"
+         }
+        ],
+        "status": "stated",
+        "unit": "points"
+       }
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_58f34c3b8e27888e839655590a7b53988d4188dfa60fd2a63bba9f1e8f2cebb4"
+       ],
+       "column": "Combined score",
+       "column_id": "sc_2e7b11e4b2c7cb70c6951ef9",
+       "locator": {
+        "bbox": null,
+        "page": null,
+        "parser_row": 2,
+        "part": 0
+       },
+       "number": "79.5",
+       "original": "79.5",
+       "role": "value",
+       "row_id": "sr_b6554bb709472865102470ee",
+       "unit": "points",
+       "unit_info": {
+        "conflicts": [],
+        "sources": [
+         {
+          "applies_except": [
+           "price"
+          ],
+          "currency": [],
+          "measure": [
+           "points"
+          ],
+          "origin": "preceding paragraph (#/texts/2)",
+          "percent": false,
+          "scale": [],
+          "scope": "table",
+          "text": "Table 1: Tender evaluation scores (points; prices in GBP thousands)"
+         }
+        ],
+        "status": "stated",
+        "unit": "points"
+       }
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_58f34c3b8e27888e839655590a7b53988d4188dfa60fd2a63bba9f1e8f2cebb4"
+       ],
+       "column": "Combined score",
+       "column_id": "sc_2e7b11e4b2c7cb70c6951ef9",
+       "locator": {
+        "bbox": null,
+        "page": null,
+        "parser_row": 3,
+        "part": 0
+       },
+       "number": "80.0",
+       "original": "80.0",
+       "role": "value",
+       "row_id": "sr_aa9df606af6336a5dc72b154",
+       "unit": "points",
+       "unit_info": {
+        "conflicts": [],
+        "sources": [
+         {
+          "applies_except": [
+           "price"
+          ],
+          "currency": [],
+          "measure": [
+           "points"
+          ],
+          "origin": "preceding paragraph (#/texts/2)",
+          "percent": false,
+          "scale": [],
+          "scope": "table",
+          "text": "Table 1: Tender evaluation scores (points; prices in GBP thousands)"
+         }
+        ],
+        "status": "stated",
+        "unit": "points"
+       }
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_58f34c3b8e27888e839655590a7b53988d4188dfa60fd2a63bba9f1e8f2cebb4"
+       ],
+       "column": "Combined score",
+       "column_id": "sc_2e7b11e4b2c7cb70c6951ef9",
+       "locator": {
+        "bbox": null,
+        "page": null,
+        "parser_row": 4,
+        "part": 0
+       },
+       "number": "79.5",
+       "original": "79.5",
+       "role": "value",
+       "row_id": "sr_760cefd9b762620be23d76f1",
+       "unit": "points",
+       "unit_info": {
+        "conflicts": [],
+        "sources": [
+         {
+          "applies_except": [
+           "price"
+          ],
+          "currency": [],
+          "measure": [
+           "points"
+          ],
+          "origin": "preceding paragraph (#/texts/2)",
+          "percent": false,
+          "scale": [],
+          "scope": "table",
+          "text": "Table 1: Tender evaluation scores (points; prices in GBP thousands)"
+         }
+        ],
+        "status": "stated",
+        "unit": "points"
+       }
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_58f34c3b8e27888e839655590a7b53988d4188dfa60fd2a63bba9f1e8f2cebb4"
+       ],
+       "column": "Combined score",
+       "column_id": "sc_2e7b11e4b2c7cb70c6951ef9",
+       "locator": {
+        "bbox": null,
+        "page": null,
+        "parser_row": 5,
+        "part": 0
+       },
+       "number": "80.5",
+       "original": "80.5",
+       "role": "value",
+       "row_id": "sr_807e876e59275a4d47de18d5",
+       "unit": "points",
+       "unit_info": {
+        "conflicts": [],
+        "sources": [
+         {
+          "applies_except": [
+           "price"
+          ],
+          "currency": [],
+          "measure": [
+           "points"
+          ],
+          "origin": "preceding paragraph (#/texts/2)",
+          "percent": false,
+          "scale": [],
+          "scope": "table",
+          "text": "Table 1: Tender evaluation scores (points; prices in GBP thousands)"
+         }
+        ],
+        "status": "stated",
+        "unit": "points"
+       }
+      }
+     ],
+     "requirements": [
+      {
+       "evidence": [
+        "chk_58f34c3b8e27888e839655590a7b53988d4188dfa60fd2a63bba9f1e8f2cebb4"
+       ],
+       "kind": "operands",
+       "requirement": "every requested value was read from the table",
+       "satisfied": true
+      },
+      {
+       "evidence": [
+        "chk_58f34c3b8e27888e839655590a7b53988d4188dfa60fd2a63bba9f1e8f2cebb4"
+       ],
+       "kind": "operand_numbers",
+       "requirement": "every figure used is a number",
+       "satisfied": true
+      }
+     ],
+     "result": "79.8",
+     "status": "answered",
+     "verification": "verified"
+    },
+    "plan": {
+     "contract": {
+      "class": "computed",
+      "numeric": true,
+      "reason": "executed by the table engine"
+     },
+     "proposed_raw": "{\"operation\": \"average\", \"table\": \"T1\", \"column\": \"Combined score\", \"filters\": []}",
+     "validated": {
+      "column": "Combined score",
+      "filters": [],
+      "operation": "average",
+      "table": "st_a66f7d3338b06be692d9a701"
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 744,
+       "chunk_id": "chk_58f34c3b8e27888e839655590a7b53988d4188dfa60fd2a63bba9f1e8f2cebb4",
+       "document": "tender_evaluation_fleet_vehicles.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Tender Evaluation Report – Fleet Vehicle Replacement",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "Tender Evaluation Report – Fleet Vehicle Replacement",
+       "source_id": "src_79cd37dd678b4c6f9ab3c016e4818443",
+       "stage": "table_search",
+       "text_hash": "2161c66c9d78",
+       "version_id": "ev_6609d3d6ef3e462885e4926bb8530495"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_58f34c3b8e27888e839655590a7b53988d4188dfa60fd2a63bba9f1e8f2cebb4",
+         "rank": 1
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 1,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_58f34c3b8e27888e839655590a7b53988d4188dfa60fd2a63bba9f1e8f2cebb4",
+         "rank": 1
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 1,
+       "stage": "table_search"
+      }
+     ],
+     "params": {
+      "table_search": {
+       "pool_k": 30,
+       "returned": 1,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "documents": 1,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   },
+   "resolved_value": {
+    "number": "79.8",
+    "unit": "points"
+   }
+  },
+  "question": "What was the average combined score across the five bidders in the fleet vehicle tender? Give two decimal places.",
+  "authorized": [
+   "tender_evaluation_fleet_vehicles.docx"
+  ],
+  "document_ids": [
+   "doc_d81938813e577fd463e2fd9474c67cef"
+  ],
+  "status": "complete",
+  "answer": "Average of Combined score over 5 rows: 79.8 points [tender_evaluation_fleet_vehicles.docx #chk_58f34c3b]\nNote: unit points stated in the source as 'Table 1: Tender evaluation scores (points; prices in GBP thousands)' (table: preceding paragraph (#/texts/2)).\nComputed by Docket from the table in tender_evaluation_fleet_vehicles.docx.",
+  "abstained": false,
+  "citations": [
+   "tender_evaluation_fleet_vehicles.docx"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}
