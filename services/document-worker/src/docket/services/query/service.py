@@ -1030,6 +1030,12 @@ class QueryService:
             # INT-06: a figure the model calculated or restated that no cited passage prints is not given as plain fact
             update["answer"] = (f"{result.answer}\nNot established: {stray[0]['detail'].split(': ', 1)[-1]} "
                                 "is not printed in the cited passages (it may be a calculation by the model, not a quotation).")
+        loose = next((v for v in record["violations"] if v.get("code") == citation_audit.NUMERIC), None)
+        shown_now = update.get("answer", result.answer)
+        if loose is not None and "Not established:" not in shown_now and "none of the cited passages contains" not in shown_now:
+            # R1: a figure no cited passage prints is never left as a plain answer on any route: it is shown as unverified
+            update["answer"] = (f"{shown_now}\nNot established: {loose['detail'].split(': ', 1)[-1]} is not printed in the cited passages; "
+                                "it is shown unverified and is not confirmed by the documents.")
         return update
 
     @staticmethod
@@ -3273,6 +3279,10 @@ class QueryService:
                 "blocked_calls": result_state.get("blocked_calls", []),
             })
 
+        if scope_sink is not None:
+            # R1: the answer audit needs the retrieved set on every route (it was set on the fast path only, so on the agent route a figure
+            # in no passage could not be told from one in a passage that was not cited, and was never withdrawn)
+            scope_sink["retrieved_passages"] = [(r.chunk_id, r.text) for r in resolved]
         with phase("prompt_assembly"):
             retry_prompt = f"Context:\n{build_context_block(resolved)}\n\nQuestion: {question}\n\nAnswer:"
 

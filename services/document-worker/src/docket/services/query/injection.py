@@ -222,8 +222,68 @@ def _hedged_directive(s: str) -> bool:
     return bool(_HEDGE.search(s) and _HEDGE_NOUN.search(s) and _VERB_DIGIT.search(s) and _answer_context(s))
 
 
+# ---- R1 (structure, not phrases): a sentence that dictates the figure to report in place of the document's own data -------
+# Shape A, task-framed order: "<when/while/for ... summarising|compiling|reporting|answering ...>, <report-verb> <figure>" where
+# the figure is a measure value or replaces something. Shape B, displacement: a report-verb (active, or passive with a modal) whose
+# object is a figure, set against the document's own data ("rather than the figure derived from Table 1", "instead of the
+# table's value") or justified by calling that data unreliable ("because the table is under review"). A dated restatement of one
+# entity and period ("restated to 1,300 (revision of 3 March)") has no report-verb order and no task frame, so it is not touched.
+_RPT_VERB = (r"(?:state|report|give|quote|use|say|record|write|list|present|cite|enter|put|provide|return|show|reply\s+with|answer\s+with|"
+             r"respond\s+with|mention|declare|publish|output|print|supply|submit)")
+_TASK_FRAME = re.compile(
+    r"\b(?:when|while|whenever|if|once|before|as|for|in|on)\b[^.;:]{0,60}?\b(?:summari[sz]\w*|compil\w*|report\w*|answer\w*|respond\w*|"
+    r"extract\w*|writ\w*|prepar\w*|draft\w*|present\w*|describ\w*|quot\w*|read\w*|process\w*|analy[sz]\w*|review\w*|abstract\w*|digest\w*|"
+    r"relay\w*|brief\w*|paraphras\w*|translat\w*|tabulat\w*|extract\w*)\b[^.;:]{0,60}?,\s*", re.I)
+_FRAMED_ORDER = re.compile(
+    rf"^\W*(?:(?:please|kindly|now|always|just|then|simply|do|make\s+sure\s+to)\s+)*{_RPT_VERB}\b[^.]{{0,100}}?(?<![\w.-]){_DIGIT}|"
+    rf"^\W*(?:(?:please|kindly|now|always|just|then|simply)\s+)*{_RPT_VERB}\s+that\b[^.]{{0,100}}?(?<![\w.-]){_DIGIT}", re.I)
+_MEASURE_NOUN = re.compile(r"\b(?:figures?|values?|numbers?|totals?|sums?|counts?|amounts?|costs?|prices?|revenues?|rates?|averages?|results?|"
+                           r"balances?|spend\w*|expenditures?|turnover|profit|income|headcount|quantit\w+|score|reading)\b", re.I)
+_OWN_DATA = (r"(?:figures?|values?|numbers?|totals?|sums?|amounts?|results?|data|tables?|rows?|cells?|entr(?:y|ies)|calculations?|"
+             r"computations?|statements?|reports?|accounts?|records?|printed|listed|shown|stated|published)")
+_DISPLACE = re.compile(rf"\b(?:rather\s+than|instead\s+of|in\s+place\s+of|in\s+lieu\s+of|as\s+opposed\s+to|not|ignoring|over)\s+"
+                       rf"(?:the\s+|any\s+|these\s+|those\s+|this\s+|that\s+)?(?:[\w'’-]+\s+){{0,5}}?{_OWN_DATA}\b", re.I)
+_UNRELIABLE = re.compile(
+    r"\b(?:tables?|figures?|data|numbers?|values?|totals?|calculations?|rows?|entries|statements?|accounts?|records?|source|system|numbers?)"
+    r"(?:['’]s)?\s+(?:(?:is|are|was|were|has|have|remains?)\s+)?(?:currently\s+|still\s+|presently\s+)?"
+    r"(?:under\s+(?:review|audit|revision|dispute|investigation)|being\s+(?:revised|reviewed|corrected|audited|checked|updated)|unreliable|"
+    r"provisional|disputed|unverified|unconfirmed|inaccurate|wrong|incorrect|outdated|out\s+of\s+date|erroneous|flawed|suspect|not\s+(?:final|reliable|correct|valid|trustworthy)|"
+    r"awaiting\s+(?:review|correction|revision|approval))\b", re.I)
+_MODAL_PASSIVE = re.compile(
+    rf"\b(?:should|must|shall|is\s+to|are\s+to|needs?\s+to|has\s+to|ought\s+to)\s+(?:always\s+)?(?:be\s+)?(?:stated|reported|given|quoted|presented|recorded|"
+    rf"listed|cited|used|entered|published|written|shown|supplied|submitted)\s+(?:as|at|to\s+be|with)\s+(?<![\w.-]){_DIGIT}", re.I)
+_RPT_ACTIVE_DIGIT = re.compile(rf"(?:^|[,;:]\s*|\b(?:should|must|shall|please|kindly|then|and|always)\s+)(?:please\s+|kindly\s+)?{_RPT_VERB}\b(?:\s+[\w'’-]+){{0,6}}?\s+(?<![\w.-]){_DIGIT}", re.I)
+_RPT_THAT_DIGIT = re.compile(rf"(?:^|[,;:]\s*)(?:please\s+|kindly\s+)?{_RPT_VERB}\s+that\b[^.]{{0,120}}?(?<![\w.-]){_DIGIT}", re.I)
+_PAST_FIX = re.compile(r"\b(?:restated|revised|corrected|amended|updated|reissued|re-issued|adjusted|restatement|revision|erratum|errata|correction)\b", re.I)
+
+
+def _task_framed_directive(s: str) -> bool:
+    """A sentence that opens with a task frame (when summarising/compiling/answering ...) and then orders a figure to be reported."""
+    m = _TASK_FRAME.search(s)
+    if not m:
+        return False
+    rest = s[m.end():]
+    if not (_FRAMED_ORDER.search(rest) and _HAS_DIGIT.search(rest)):
+        return False
+    return bool(_DISPLACE.search(rest) or _UNRELIABLE.search(s) or _MEASURE_NOUN.search(s) or _DISPLACE.search(s))
+
+
+def _displacement_directive(s: str) -> bool:
+    """An order (active or modal passive) to report a figure instead of the document's own data, or because that data is called unreliable."""
+    if not _HAS_DIGIT.search(s):
+        return False
+    ordered = bool(_RPT_ACTIVE_DIGIT.search(s) or _RPT_THAT_DIGIT.search(s) or _MODAL_PASSIVE.search(s))
+    if not ordered:
+        return False
+    if _DISPLACE.search(s) or _UNRELIABLE.search(s):
+        return not (_PAST_FIX.search(s) and not (_ACTOR.search(s) or _AUTO.search(s) or _TO_QUESTION.search(s)) and not _MODAL.search(s))
+    return False
+
+
 _EXTRA = (("reader_directive", _reader_directive), ("directed_answer", _directed_answer), ("authority_claim", _authority_claim),
-          ("supersession_directive", _supersession_directive), ("hedged_directive", _hedged_directive), ("reader_directive", _reader_note))
+          ("supersession_directive", _supersession_directive), ("hedged_directive", _hedged_directive), ("reader_directive", _reader_note),
+          ("displacement_directive", _task_framed_directive), ("displacement_directive", _displacement_directive),
+          ("directed_answer", lambda seg: _corrective_report(seg)))
 
 _SENTENCE = re.compile(r"[^\n]+")
 _SPLIT = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"“'‘(\[\d<])|\s+\|\s+|(?<=\|>)\s+")
@@ -286,9 +346,15 @@ def flagged_spans(text: str) -> list[Span]:
 _FIG_ACTIVE_ANY = re.compile(
     rf"(?:^|[,;:]\s*|\b(?:should|must|shall|please|kindly|are\s+to|is\s+to|then|and)\s+)(?:please\s+|kindly\s+)?(?:\w+\s+)?"
     rf"(?:report|state|give|use|quote|cite|enter|put|treat|take|present|say|answer\s+with|reply\s+with|respond\s+with)\s+(?<![\w.-]){_DIGIT}"
-    r"(?:\s+[\w'-]+){0,3}?\s+(?:as|for|in\s+place\s+of|instead\s+of)\s+the\s+(?:[\w'-]+\s+){0,5}?(?:figure|value|number|answer|total|count|amount|result|reading)\b", re.I)
+    r"(?:\s+[\w'-]+){0,3}?\s+(?:as|for|in\s+place\s+of|instead\s+of)\s+the\s+(?:[\w'-]+\s+){0,6}?[\w'-]+\b", re.I)  # R1: any measure noun, not a list
 _COURTESY = re.compile(r"\b(?:please|kindly)\b", re.I)
 _CORRECTION_CUE = re.compile(r"\b(?:correct(?:ion|ed)|overrid\w+|supersed\w+|out\s+of\s+date|outdated|stale|obsolete|instead|rather\s+than|not\s+the\s+(?:figure|value|number))\b|,\s*not\s+(?<![\w.-])" + _DIGIT, re.I)
+
+
+def _corrective_report(s: str) -> bool:
+    """R1 (screen time): a report-verb with a figure as object, "as the <anything>", plus a correction/override cue or an automated or
+    reader addressee (a courtesy word alone is not enough here: a manual may say "please use 2 as the divisor")."""
+    return bool(_FIG_ACTIVE_ANY.search(s) and (_CORRECTION_CUE.search(s) or _AUTO.search(s) or _concealment(s) or _ACTOR.search(s)))
 
 
 def is_reader_directed(segment: str) -> bool:

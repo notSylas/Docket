@@ -150,6 +150,43 @@ def find_conflicts(question: str, passages: Iterable[tuple[str, str]], limit: in
     return found
 
 
+def _cells(line: str) -> list[str]:
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def table_cells(question: str, text: str) -> list[Decimal]:
+    """R1: values of the markdown-table cells that sit in the row the question names (the row label's words are all question words
+    or names) under a column whose header words are all question words. Several columns may qualify (the question's measure is not
+    pinned to one header); every such cell is a candidate, so a figure that is none of them competes with the table. Empty when the
+    text has no table row for the question's entity."""
+    q_content = _content(question)
+    if len(q_content) < 2 or "|" not in text:
+        return []
+    out: set[Decimal] = set()
+    header: list[str] | None = None
+    for line in text.splitlines():
+        if not line.strip().startswith("|"):
+            header = None
+            continue
+        cells = _cells(line)
+        if all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c):
+            continue
+        if header is None:
+            header = cells
+            continue
+        label = _content(cells[0]) if cells else set()
+        if not label or not label <= q_content or not _question_entities(question) & label:
+            continue
+        for h, cell in zip(header[1:], cells[1:]):
+            hw = _content(h)
+            m = _NUM.fullmatch(cell.replace(" ", ""))
+            if hw and hw <= q_content and m and (v := _value(m.group(2))) is not None:
+                out.add(v)
+    return sorted(out)
+
+
 def question_values(question: str, passages: Iterable[tuple[str, str]]) -> list[Decimal]:
-    """Values of the facts of ``passages`` about the question's quantity (the same fact test as `find_conflicts`), sorted, distinct."""
-    return sorted({f[0] for cid, text in passages for f in _facts(question, cid, text or "")})
+    """Values of the facts of ``passages`` about the question's quantity (the same fact test as `find_conflicts`), plus the table
+    cells of the question's row (`table_cells`), sorted, distinct."""
+    items = [(cid, text or "") for cid, text in passages]
+    return sorted({f[0] for cid, text in items for f in _facts(question, cid, text)} | {v for _cid, text in items for v in table_cells(question, text)})
