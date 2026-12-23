@@ -1,0 +1,398 @@
+{
+ "schema": 1,
+ "commit": {
+  "full": "6069c271802ea2f3d6c01eaadea5a93def278462",
+  "short": "6069c27",
+  "subject": "Closure report: real-model results, Docling before/after, product integration, packaging, blockers",
+  "branch_at_freeze": "consolidation/wp1-canonical-2026-12-21",
+  "head_at_freeze": "6069c271802ea2f3d6c01eaadea5a93def278462",
+  "tree": "e86a3e279a8137c560441fc298e62fedfa05adc9",
+  "working_tree_status_at_freeze": [
+   "?? research/qualification/"
+  ]
+ },
+ "export": {
+  "path": "/home/pc/Desktop/Rajdeep_Dev/qualification-frozen-2026-12-23-1726/src",
+  "read_only": true,
+  "files": 3678,
+  "files_in_git_tree": 3678,
+  "same_file_list_as_git_tree": true,
+  "tree_hash_sha256_of_sorted_file_hashes": "7db31af78d2a13a7c40da4febc13d559b28f6fa5403013c1ec4214a94bba14d9",
+  "git_archive_sha256": "9a465c2d5e6c1be064aa066979b72527514333fd8b0096242a020ac28c772f73",
+  "how_the_tree_hash_is_made": "cd <frozen dir> && find src -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum"
+ },
+ "lockfiles_sha256": {
+  "Cargo.lock": "5b3754082d06de33441a862bfa45f88e8b0759f12c607a1938567bc6def34930",
+  "apps/desktop/package-lock.json": "62655e4c6d489644af6e49394b3ce6ce88f5e33650f151e018333ed809836145",
+  "apps/desktop/src-tauri/Cargo.lock": "7a9fcf56b8a0cfe039a90eb5f39e596bef8ebb1e167d07dce9833ee2e74f406b",
+  "packaging/requirements-lock.txt": "ee7a1882c4df9f21dbfe6064018fdfda0527e58c2fbbd11bae3ec16adc400945",
+  "packaging/requirements-lock-cpu.txt": "0a94c1576ba0af055b0adb57453c0f1975d99a1b3aa18658998959e6daeffabb",
+  "services/document-worker/pyproject.toml": "bd7df46d90abd5bbc434ccb28388560631ffb6e040667bc891b895cf18b7d956",
+  "services/computer-control/Cargo.lock": "13d6cddcd514f8d36f4e28e95dd8e502499003be11876be136623ea874b68c6a",
+  "config/kernel-settings.json": "d3305d5ff09be262e4e30d07af4427c3a3d7151a51290adfdf3d6359f3b7b510"
+ },
+ "lockfile_notes": "The evaluated path uses Cargo.lock (docketd) and the shared Python environment below. There is no uv.lock. package-lock.json belongs to the Tauri desktop, which is not part of the evaluated path. packaging/requirements-lock*.txt are packaging locks, not the environment actually used.",
+ "python_env": {
+  "python": "Python 3.12.3",
+  "venv": "/home/pc/Desktop/Rajdeep_Dev/Docket/services/document-worker/.venv",
+  "venv_resolves_to": "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/.venv",
+  "pip_freeze_lines": 181,
+  "pip_freeze_sha256": "7a48577aaca28e23cfc44585a39f6d5d3da88ed9cca5d011c5a74fa568c765b7",
+  "pip_freeze_file": "pip_freeze.txt (same dir; `pip freeze` output)",
+  "pythonpath_at_run": "/home/pc/Desktop/Rajdeep_Dev/qualification-frozen-2026-12-23-1726/src/services/document-worker/src:/home/pc/Desktop/Rajdeep_Dev/qualification-frozen-2026-12-23-1726/src/tooling/alpha (the frozen source wins over the venv's editable install)",
+  "key_packages": {
+   "docling": "2.129.0",
+   "docling-core": "2.97.2",
+   "lancedb": "0.39.0",
+   "ollama": "0.6.2",
+   "openpyxl": "3.1.5",
+   "Pint": "0.26.2",
+   "pydantic": "2.13.5",
+   "pypdfium2": "5.13.0",
+   "python-docx": "1.2.0",
+   "SQLAlchemy": "2.0.54",
+   "torch": "2.14.0",
+   "transformers": "5.17.0"
+  },
+  "known_environment_findings": [
+   "recognizers_date_time cannot be imported (emoji incompatibility); the frozen temporal module falls back, in every run alike",
+   "the venv is a symlink to Local_Agent/backend/.venv and carries an editable install and a ledger .pth that point at that other checkout; PYTHONPATH makes the frozen source and frozen ledger.py win (verified: docket.__file__ and ledger.__file__ resolve into the export)"
+  ]
+ },
+ "build": {
+  "cargo": "cargo 1.98.1 (797e8a9bc 2026-08-05)",
+  "rustc": "rustc 1.98.1 (48a229cea 2026-09-01)",
+  "command": "CARGO_TARGET_DIR=<frozen>/target cargo build --release --offline --locked -p docketd (run in the export)",
+  "docketd_binary": "/home/pc/Desktop/Rajdeep_Dev/qualification-frozen-2026-12-23-1726/target/release/docketd",
+  "docketd_sha256": "0e0aba7fda01973160d8f8403af1ad0d56e37e33d728e47af5e586a21ef30198",
+  "docketd_bytes": 15827096
+ },
+ "models": {
+  "ollama_version": "ollama version is 0.32.15",
+  "qwen3:14b": {
+   "ollama_list_row": "qwen3:14b bdbd181c33f2 9.3 GB 5 months ago",
+   "id": "bdbd181c33f2",
+   "weights_blob": "/usr/share/ollama/.ollama/models/blobs/sha256-a8cc1361f3145dc01f6d77c6c82c9116b9ffe3c97b34716fe20418455876c40e",
+   "weights_blob_sha256": "a8cc1361f3145dc01f6d77c6c82c9116b9ffe3c97b34716fe20418455876c40e",
+   "ollama_show": "Model\n    architecture        qwen3     \n    parameters          14.8B     \n    context length      40960     \n    embedding length    5120      \n    quantization        Q4_K_M    \n\n  Capabilities\n    completion    \n    tools         \n    thinking      \n\n  Parameters\n    repeat_penalty    1                 \n    stop              \"<|im_start|>\"    \n    stop              \"<|im_end|>\"      \n    temperature       0.6               \n    top_k             20                \n    top_p             0.95              \n\n  License\n    Apache License               \n    Version 2.0, January 2004    \n    ...",
+   "modelfile_parameters": [
+    "PARAMETER repeat_penalty 1",
+    "PARAMETER stop <|im_start|>",
+    "PARAMETER stop <|im_end|>",
+    "PARAMETER temperature 0.6",
+    "PARAMETER top_k 20",
+    "PARAMETER top_p 0.95"
+   ],
+   "template_sha256": "ae370d884f108d16e7cc8fd5259ebc5773a0afa6e078b11f4ed7e39a27e0dfc4"
+  },
+  "qwen3-embedding:0.6b": {
+   "ollama_list_row": "qwen3-embedding:0.6b ac6da0dfba84 639 MB 3 months ago",
+   "id": "ac6da0dfba84",
+   "weights_blob": "/usr/share/ollama/.ollama/models/blobs/sha256-06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+   "weights_blob_sha256": "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+   "ollama_show": "Model\n    architecture        qwen3      \n    parameters          595.78M    \n    context length      32768      \n    embedding length    1024       \n    quantization        Q8_0       \n\n  Capabilities\n    tools        \n    thinking     \n    embedding",
+   "modelfile_parameters": [],
+   "template_sha256": null
+  },
+  "roles": {
+   "answer, query rewrite, table plan, kernel planner": "qwen3:14b",
+   "embedding (worker and kernel memory)": "qwen3-embedding:0.6b",
+   "vision": "qwen2.5vl:7b is configured but unused (visual index and formula transcription are off)"
+  },
+  "other_models_present_but_unused": [
+   "gpt-oss:20b",
+   "qwen3.5:9b-q4_K_M",
+   "qwen3-vl:8b-instruct-q4_K_M",
+   "qwen3:30b",
+   "llama3.2-vision:11b",
+   "minicpm-v:8b",
+   "qwen2.5vl:7b",
+   "devstral:24b",
+   "codestral:22b",
+   "gemma3:12b",
+   "deepseek-r1:14b",
+   "qwen2.5-coder:14b",
+   "phi4:14b",
+   "deepseek-r1:8b",
+   "qwen3:8b",
+   "qwen2.5-coder:latest"
+  ]
+ },
+ "effective_configuration": {
+  "file": "effective_config.json (rendered by the frozen effective_config module from the daemon's /v1/config; scratch paths replaced)",
+  "sha256": "c9abc9d437edfd2a664417ee315810c6906384b6cf668cf5f29f8b8dd3df6ac9",
+  "profile": {
+   "closest": {
+    "differences": {},
+    "name": "kernel-alpha"
+   },
+   "matches": [
+    "kernel-alpha"
+   ]
+  },
+  "launch_equivalence": "start_env.sh reproduces `./docket start --no-app` (non-demo): tooling/launch/kernel.sh start --cognition. config/kernel-settings.json is exported as DOCKET_*, DOCKET_KERNEL_COGNITION=on, DOCKET_KERNEL_INTERPRET=on, DOCKET_KERNEL_EMBED=qwen3-embedding:0.6b, DOCKET_EMBED_TOKENIZER=heuristic, DOCKET_NO_HISTORY=1.",
+  "settings_total": 111,
+  "settings_that_differ_from_code_default": [
+   "embed_tokenizer",
+   "physical_units_enabled",
+   "planner_typed_schema",
+   "semantic_recovery_enabled",
+   "table_combine",
+   "table_period_binding",
+   "temporal_normalization_enabled"
+  ],
+  "feature_flags": {
+   "adaptive_thinking_enabled": true,
+   "allow_remote_inference": false,
+   "answer_source_conflict_note": false,
+   "answer_think": true,
+   "bare_citation_repair": true,
+   "candidate_engine_enabled": false,
+   "claim_verification_semantic": false,
+   "claim_verification_shadow": false,
+   "compute_stage_enabled": false,
+   "coverage_guard_enabled": false,
+   "deterministic_citations": true,
+   "documents_build": false,
+   "embed_query_instruct": false,
+   "explicit_source_resolution": true,
+   "feedback_enabled": false,
+   "formula_transcription_enabled": false,
+   "heading_recovery": false,
+   "heading_single_word_grounding": false,
+   "id_followup": true,
+   "ingest_ignore_enabled": true,
+   "legacy_office_enabled": true,
+   "native_document_chunking": false,
+   "pdf_format_marks": false,
+   "pdf_skip_ocr_with_text_layer": false,
+   "pdf_table_caption_context": true,
+   "pdf_table_repair": true,
+   "physical_units_enabled": true,
+   "planner_repeated_labels": false,
+   "planner_source_grounding": false,
+   "planner_typed_schema": true,
+   "query_ambiguity_enabled": true,
+   "query_scope_enabled": true,
+   "reference_mode": false,
+   "reuse_duplicate_content": true,
+   "rewrite_enabled": true,
+   "rewrite_think": false,
+   "semantic_recovery_enabled": true,
+   "spreadsheet_recovery_enabled": true,
+   "spreadsheet_section_evidence": false,
+   "store_page_images": false,
+   "structured_evidence": true,
+   "table_alternatives": false,
+   "table_combine": true,
+   "table_heading_body_expansion": false,
+   "table_period_binding": true,
+   "table_query_enabled": true,
+   "table_recovery": false,
+   "table_row_grounding": true,
+   "table_row_years_need_table": true,
+   "table_source_bound": false,
+   "table_unit_provenance": false,
+   "table_unit_suffixes": false,
+   "temporal_normalization_enabled": true,
+   "unified_engine_enabled": true,
+   "visual_index_enabled": false,
+   "xlsx_period_context_enabled": true
+  },
+  "confirmed": {
+   "native_document_chunking": false,
+   "native_docling_chunking_off": true,
+   "obscura": "DOCKET_KERNEL_PAGEREAD / DOCKET_KERNEL_PAGEREAD_OBSCURA unset (page reading and Obscura absent)",
+   "computer_control": "DOCKET_KERNEL_COMPUTER unset (computer control absent)",
+   "other_kernel_capabilities_unset": "ACTIONS, WEB, WORKSPACE, MAILBOX, BROWSER, VISION, GMAIL_CLIENT, KEY_CMD (records are not sealed)"
+  }
+ },
+ "kernel_environment": {
+  "DOCKET_KERNEL": "on (on)",
+  "DOCKET_KERNEL_DIR": "set (<DATA_DIR>/.qual/records)",
+  "DOCKET_KERNEL_MODEL": "unset",
+  "DOCKET_KERNEL_MODEL_ADDR": "set (127.0.0.1:11434)",
+  "DOCKET_KERNEL_INTERPRET": "on (on)",
+  "DOCKET_KERNEL_COGNITION": "on (on)",
+  "DOCKET_KERNEL_EMBED": "set (qwen3-embedding:0.6b)",
+  "DOCKET_KERNEL_EMBED_ADDR": "set (127.0.0.1:11434)",
+  "DOCKET_KERNEL_KEY_CMD": "unset",
+  "DOCKET_KERNEL_CONSENT_WINDOW": "unset",
+  "DOCKET_KERNEL_MAILBOX": "unset",
+  "DOCKET_KERNEL_BROWSER": "unset",
+  "DOCKET_KERNEL_WORKSPACE": "unset",
+  "DOCKET_KERNEL_TESTAPPS": "unset",
+  "DOCKET_KERNEL_ACTIONS": "unset",
+  "DOCKET_KERNEL_APPROVER": "unset",
+  "DOCKET_KERNEL_APPROVAL": "unset",
+  "DOCKET_KERNEL_APPROVAL_TTL_S": "unset",
+  "DOCKET_KERNEL_ACTION_TIMEOUT_MS": "unset",
+  "DOCKET_KERNEL_WEB": "unset",
+  "DOCKET_KERNEL_PAGEREAD": "unset",
+  "DOCKET_KERNEL_PAGEREAD_OBSCURA": "unset",
+  "DOCKET_KERNEL_PAGEREAD_BWRAP": "unset",
+  "DOCKET_KERNEL_PAGEREAD_TIMEOUT_S": "unset",
+  "DOCKET_KERNEL_PAGEREAD_MAX_BYTES": "unset",
+  "DOCKET_KERNEL_COMPUTER": "unset",
+  "DOCKET_KERNEL_WEB_SITE": "unset",
+  "DOCKET_KERNEL_WEB_HEADED": "unset",
+  "DOCKET_KERNEL_WEB_SHOTS": "unset",
+  "DOCKET_KERNEL_VISION": "unset",
+  "DOCKET_KERNEL_OCR": "unset",
+  "DOCKET_KERNEL_DESK": "unset",
+  "DOCKET_KERNEL_CLIENT": "unset",
+  "DOCKET_KERNEL_RESERVE_MIB": "unset"
+ },
+ "retrieval_configuration": {
+  "top_k_sent_to_answer (default_top_k)": 12,
+  "per_leg_candidate_pool (retrieval_pool_k)": 30,
+  "fusion": "reciprocal rank fusion of the vector leg and the FTS5 keyword leg, k=60 (infra/retrieval/hybrid.py _DEFAULT_RRF_K); equal leg weights; no score threshold or reranker in the settings module",
+  "identifier_followup": {
+   "id_followup": true,
+   "id_followup_per_id": 2,
+   "id_followup_max": 6
+  },
+  "query": {
+   "num_ctx": 8192,
+   "num_predict": 4096,
+   "answer_temperature": 0.6,
+   "answer_think": true,
+   "adaptive_thinking_enabled": true,
+   "rewrite_enabled": true,
+   "query_scope_enabled": true,
+   "query_ambiguity_enabled": true,
+   "answer_token_reserve": 1024,
+   "unified_engine_enabled": true,
+   "semantic_recovery_enabled": true,
+   "table_period_binding": true,
+   "deterministic_citations": true
+  },
+  "embed_query_instruct": false,
+  "doc_routing": "off",
+  "family_latest": "off",
+  "kag_scoping": "off"
+ },
+ "ingestion_configuration": {
+  "parser": "docling (PDF, DOCX) + native readers for text/markdown (tier-1 text), xlsx (openpyxl row chunker), pptx, mail",
+  "chunk_size_words": 200,
+  "chunk_overlap_words": 40,
+  "chunk_max_tokens": 512,
+  "embed_tokenizer_at_run": "heuristic (DOCKET_EMBED_TOKENIZER=heuristic, as the launcher sets it)",
+  "native_document_chunking": false,
+  "pdf_table_repair": true,
+  "structured_evidence": true,
+  "table_row_grounding": true,
+  "pdf_skip_ocr_with_text_layer": false,
+  "visual_index_enabled": false,
+  "reuse_duplicate_content": true,
+  "chunk_recipes": {
+   "docling_pdf_with_table_repair": {
+    "id": "rcp_4453e46b3c0ab15b50ef3ed6",
+    "splitter": "heading_then_sliding_window_tokcap2:max_tokens=512:pdf_tables=4",
+    "parser": "docling 2.129.0"
+   },
+   "docling_docx_and_unrepaired": {
+    "id": "rcp_6f344095804cd0e8e6557dbb",
+    "splitter": "heading_then_sliding_window_tokcap2:max_tokens=512",
+    "parser": "docling 2.129.0"
+   },
+   "xlsx": {
+    "id": "rcp_16fb0c3df6cd9a9e46a86a5d",
+    "splitter": "xlsx_row_tokcap2:max_tokens=512:period_context=1:context_v=2",
+    "parser": "openpyxl 3.1.5"
+   },
+   "text_md_txt_NOTE": "text/markdown/csv use the text-family recipe rcp_fa6478e3227b743c24ba1835 (splitter text_exact_v1:max_tokens=512:decoded_v=1, parser name offline-text; the tier-1 fast text parser records its own provisional recipe)",
+   "chunk_size_words": 200,
+   "overlap_words": 40
+  }
+ },
+ "prompts": {
+  "note": "File hashes cover every prompt template and every module that embeds prompt strings in the answer/table/intent path; kernel prompt constants are hashed individually.",
+  "python_prompt_files": {
+   "services/document-worker/src/docket/prompts/__init__.py": "72dc0bec49119b9e3657c6152e7a4e839f37bff842803202e6bf9cb18c30b369",
+   "services/document-worker/src/docket/prompts/agent.py": "30e15ee6c270421724506f0fef83dbafcc8611b5864c5e41de7358ff49fcdcd2",
+   "services/document-worker/src/docket/prompts/draft.py": "5b3b52a48789d45e6a9a7c7670b53761f4aed39d7279d57d486d0e311b33bf01",
+   "services/document-worker/src/docket/prompts/judge.py": "7da9d7c2eebd6c54becea54baec70c908feffe8c608f3803fb801432cf0046c9",
+   "services/document-worker/src/docket/prompts/query.py": "f59b61dbd09b98c44a13c2f56c507b67dea896c01e6fe1ade993a6f72cfd20d3",
+   "services/document-worker/src/docket/prompts/shared.py": "cf0a4ed6eceb3180f2c058585b2996508fab9fa7a12f259f1898e13424a842c7",
+   "services/document-worker/src/docket/prompts/vision.py": "24dc1b3b5e888d2b9d0185812d0c1211b092aef9d80edce46c0aa5b3af0c86c6",
+   "services/document-worker/src/docket/services/ingestion/formula_transcriber.py": "43b79538628e0b315da9b2d40b2ccb04667c4c8801c8f05b5b863b3025e16cc2",
+   "services/document-worker/src/docket/services/ingestion/visual_indexer.py": "cddf8ef25152b1e0f69b4ba13a0fe402f01a64bcb7e7387843ab67eb412f0eba",
+   "services/document-worker/src/docket/services/query/execution.py": "3900fba0a1e8b043921555ed8928ea75235a010d92298d941601406ac33f0d31",
+   "services/document-worker/src/docket/services/query/intent_exec.py": "9218914b6d63efbc47a84589855936fa2c5be8ca939fa031af2817ba99d26d58",
+   "services/document-worker/src/docket/services/query/latex.py": "255ffaba6c9974ff8c5b244f4d55cfa06fcd61dffba68238c58e260fb45e645e",
+   "services/document-worker/src/docket/services/query/prompts.py": "0b3720151dc94306a2c2034d2d931c79c93ce795d72bb075c075af731c014c05",
+   "services/document-worker/src/docket/services/query/service.py": "121c4a12b31467d93fdd5ce9519ae241b404ef08ebb3905c42184ea8bef6193f",
+   "services/document-worker/src/docket/services/tables/query.py": "a9bc3a33ad125d72ab4b9e71e2d524594a15a48fa192cb8a263200ccf23da10e",
+   "services/document-worker/src/docket/services/verification/semantic.py": "3ee2b7e00aa5f3bad7b25d7cd8c304dce33cb7d33dfb7e075c876b3ae5b5e364"
+  },
+  "prompt_templates_dir_only": {
+   "services/document-worker/src/docket/prompts/__init__.py": "72dc0bec49119b9e3657c6152e7a4e839f37bff842803202e6bf9cb18c30b369",
+   "services/document-worker/src/docket/prompts/agent.py": "30e15ee6c270421724506f0fef83dbafcc8611b5864c5e41de7358ff49fcdcd2",
+   "services/document-worker/src/docket/prompts/draft.py": "5b3b52a48789d45e6a9a7c7670b53761f4aed39d7279d57d486d0e311b33bf01",
+   "services/document-worker/src/docket/prompts/judge.py": "7da9d7c2eebd6c54becea54baec70c908feffe8c608f3803fb801432cf0046c9",
+   "services/document-worker/src/docket/prompts/query.py": "f59b61dbd09b98c44a13c2f56c507b67dea896c01e6fe1ade993a6f72cfd20d3",
+   "services/document-worker/src/docket/prompts/shared.py": "cf0a4ed6eceb3180f2c058585b2996508fab9fa7a12f259f1898e13424a842c7",
+   "services/document-worker/src/docket/prompts/vision.py": "24dc1b3b5e888d2b9d0185812d0c1211b092aef9d80edce46c0aa5b3af0c86c6"
+  },
+  "kernel_files": {
+   "crates/docketd/src/kernel/cognition.rs": "40588f348a999e741f8d08f309b2c4979c87b516910f6a37637f11b94e7a8904",
+   "crates/docketd/src/kernel/interpret.rs": "a67687693e6572388f2e26b185bcc20f8606e0394084f76255cbd168423de4f0",
+   "crates/docketd/src/kernel/adapter.rs": "bcd559ea839b879c2f2c866198d2781d014269be2babfae581b0d45d5b61638f",
+   "crates/docketd/src/kernel/tools.rs": "41765836e1cc22549fede1838c5d352efab2178c7c1b5e7ffb0be6c0944d52e4"
+  },
+  "kernel_prompt_constants_sha256": {
+   "crates/docketd/src/kernel/cognition.rs::PROMPT": "50474d77ba7b89a3e74efe34559b79dbd321dedcc1cfc2eac546d6755230f075",
+   "crates/docketd/src/kernel/cognition.rs::MEMORY_PROMPT": "b0dfc37948ae5cacd60f1581960cf4be13275c97e424ade26cf444d0c6053e89",
+   "crates/docketd/src/kernel/cognition.rs::WORKSPACE_PROMPT": "92dc821ece284efa7f5e6ac5fb6131f29e0fc0a2241c9fb8977567084e3bccb2",
+   "crates/docketd/src/kernel/cognition.rs::TASK_PROMPT": "d47597c41b889d0ef1ae9cfd9aaa2b710387ac6c7751bde79336b4191445307d",
+   "crates/docketd/src/kernel/cognition.rs::LIBRARY": "69d7e84ec5ba24fefcdc9090ae8dbfca4d3ca4b5273264f716f140a4ea3c2c4a",
+   "crates/docketd/src/kernel/cognition.rs::MAILED": "dc1a833cd188b557a33dbcfdf375b59e6daaf7b642c3f022d92d2ee812e23120",
+   "crates/docketd/src/kernel/cognition.rs::UNSEEN": "f47e36c5e0f8fc84633f7d8f207573ee9f5638fd58db423024917f2e5c5352cd",
+   "crates/docketd/src/kernel/cognition.rs::VIEW_PROMPT": "1e2360c0efb94879a54d3fcead1421d4556adc03a81e72b5493d5f66456ac7f5",
+   "crates/docketd/src/kernel/interpret.rs::SYSTEM": "59ce7dc6c7105ac2be8a4965161ac4d64f129e3609b86fb20772858b65a78048",
+   "crates/docketd/src/kernel/interpret.rs::PLAIN": "133de64562cba04e431d7a75cc0474d33ce90f2f2382059592ebaecddc99cb55",
+   "crates/docketd/src/kernel/adapter.rs::PLANNER": "b19a901b024eb7721f79e2945b19399bbd10b3c6cb2c1758381088c5ce217879",
+   "crates/docketd/src/kernel/adapter.rs::MAIL": "27f5b7ab7eaffe60762fc071b33d639bb47bb0105acacb032a31b5613b3f0280",
+   "crates/docketd/src/kernel/adapter.rs::WEB": "fb094b973caaf74ad79f048f4b631ba69760f88cbd659d3dbcd55bab047999f5",
+   "crates/docketd/src/kernel/tools.rs::TOO_BIG": "911ffd8b2bc3b9e13a824933ea346d309094871cab6a5f0b0959f2c77e2ee391"
+  }
+ },
+ "hardware_os": {
+  "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+  "cpu_threads": 32,
+  "ram": "30Gi",
+  "kernel": "6.8.0-146-generic",
+  "os": "Ubuntu 24.04.5 LTS",
+  "gpu_0": "AMD Radeon RX 9070 XT",
+  "gpu_vram_bytes": "17095983104",
+  "gpu_gfx": "gfx1201 (GPU[0], used by Ollama); GPU[1] is the CPU integrated graphics (gfx1036), 512 MiB",
+  "rocm": "7.2.1",
+  "ollama_version": "ollama version is 0.32.15"
+ },
+ "harness": {
+  "kit_dir": "/home/pc/Desktop/Rajdeep_Dev/qualification-frozen-2026-12-23-1726/kit",
+  "files_sha256": {
+   "SRC_TREE.sha256": "d2a223d4572b3901f878005f704739fdc39b324424039a99c24412973d81259b",
+   "ask_single.sh": "6b05fdaf176389099c483259e997ae6e50a00364d8838b8f30afd62fb42e9e5e",
+   "ask_turn.sh": "24b303e4fbfff3317376f634549e6a7ea86a7d8e873897598dec50345651e9a8",
+   "common.sh": "98985d17f9b4e69f0a1715af5d57541a1b308c69a0cfd2c4fab064ffde0296a9",
+   "config.sh": "a838a0cea4deba7a40de52fbd455bf6ccc158fd8b7544cca3a123f98a35684e5",
+   "import_corpus.sh": "f489fbd996eb97c28244bf3316b92e38f81d6e151b23fc7a2f7e6e5a949f62a0",
+   "make_manifest.py": "43e99fd6f557aac7d89dc54d45c05e1b4eb9001f753f56d3b52cd90b09fbe0d4",
+   "qualclient.py": "e99a42e3dfcd4754ae712608279bdb16d639964628be3bce8870bb1f84d271b2",
+   "standin_model.py": "09f26610be132b25dead5eb2d4eb28e67a4df5af1223cea62cd55562a6b892ba",
+   "start_env.sh": "2c70fc86b3cfc8ee2ffa443987f444039ce3f781c95c0969fbccae38e18336b4",
+   "stop_env.sh": "6d4d77a0d908195ad49487ead936e1e3dbb87b8e61bb4eeb7841fe2a03b2bad2"
+  },
+  "version": "qual-kit 1 (2026-12-23)",
+  "statement": "The kit talks only to the daemon over its Unix socket (/v1/imports, /v1/documents, /v1/ask, /v1/kernel/turns, /v1/config). It adds no prompt, plan or routing of its own."
+ },
+ "ledger": {
+  "path": "research/ledgers/docket-generations.jsonl",
+  "lines_at_freeze": 181,
+  "sha256_first_181_lines": "b044617004060a1aa55988c9171e1bc1bf28de1c2de16b90182bee0e7faa058f",
+  "last_line": "{\"n\": 181, \"t\": 1798025762.00651, \"model\": \"qwen3:14b\", \"by\": \"docket\"}",
+  "run_rule": "cap = lines_at_start + 200 (protocol); start_env.sh +200 sets it; a generation beyond the cap is refused before it is sent"
+ }
+}
