@@ -11,7 +11,7 @@ use crate::audio::{DeviceStats, Player};
 use crate::chunker::Chunker;
 use crate::dsp::Resampler;
 use crate::engines::{Answerer, Normalizer, Outcome, Progress, SttEngine, Transcript, TtsEngine};
-use crate::session::{Events, Turn};
+use crate::session::{Events, Stage, Turn};
 use crate::speech_plan::{self, announcement};
 
 pub struct Core {
@@ -94,6 +94,8 @@ enum Say {
     /// A fixed phrase. Skipped if the answer is already waiting or audio is still queued.
     Progress(&'static str),
     Notice(String),
+    /// A request for approval: spoken whole, and not cut off by talking over it. Only an explicit "stop" ends it.
+    Approval(String),
     /// A verified answer: every sentence must pass, or none is read.
     Answer { sentences: Vec<String>, labels: Vec<String> },
 }
@@ -352,6 +354,7 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
             // a short clip (where recognizers invent text), a figure/period/unit/negation/document name, a hesitant word,
             // or text longer than the audio could hold. Plain questions skip it: less compute, less spurious disagreement.
             let main: Transcript = core.stt.transcribe(&pcm, &turn.cancel)?;
+            ev.stamp(Stage::AsrFinal);
             let secs = pcm.len() as f64 / 16000.0;
             let woke_early = crate::wake::parse(&main.text, &core.wake_names).filter(|w| !w.command.is_empty());
             let cmd_words = command_words(&main.words, woke_early.as_ref().map(|w| w.prefix.as_str()));
@@ -585,6 +588,7 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                         }
                     }
                     Say::Notice(p) => queue.push((p, "notice")),
+                    Say::Approval(p) => queue.push((p, "approval")),
                 }
                 for (speech, kind) in queue {
                     // An acknowledgment is dropped if the person is talking; the answer waits for them to finish.
@@ -605,9 +609,18 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                         s.entry("answer_queued_behind_ms").or_insert_with(|| json!(ahead.round()));
                     }
                     let first = if kind == "progress" { "announcement_first_chunk" } else { "tts_first_chunk" };
-                    synth(core, turn, &speech, kind != "progress", &mut || {
+                    let mut on_first = || {
                         s.entry(first).or_insert_with(|| json!(ms(origin, Instant::now())));
-                    })?;
+                        if !turn.cancel.is_cancelled() {
+                            ev.enter(crate::turn_policy::Phase::Speaking);
+                            ev.stamp(Stage::TtsFirstAudio);
+                        }
+                    };
+                    if kind == "approval" {
+                        synth_protected(core, turn, &speech, &mut on_first)?;
+                    } else {
+                        synth(core, turn, &speech, kind != "progress", &mut on_first)?;
+                    }
                 }
                 // Silence until the next item is expected, not a gap in this one.
                 core.player.close(turn.id);
@@ -644,9 +657,10 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
             withdrawn()
         });
         let outcome = if let Some(r) = replay {
-            Ok(Outcome { meta: json!({"replayed": true}), verified: Some(Box::new(r)) })
-        } else { core.brain.answer(&history, &question, &turn.cancel, &mut |p| match p {
+            Ok(Outcome { meta: json!({"replayed": true}), verified: Some(Box::new(r)), approvals: vec![] })
+        } else { ev.stamp(Stage::Intent); core.brain.answer(&history, &question, &turn.cancel, &mut |p| match p {
             Progress::Token(tok) => {
+                ev.stamp(Stage::FirstToken);
                 t.entry("llm_first_token").or_insert_with(|| json!(ms(origin, Instant::now())));
                 if !ev.content(turn, "token", json!(tok)) {
                     return;
@@ -666,6 +680,7 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                 }
             }
             Progress::Phase(phase) => {
+                ev.stamp(Stage::FirstToken);
                 if !ev.content(turn, "phase", json!(phase)) {
                     return;
                 }
@@ -683,6 +698,9 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
         }) };
         if !turn.cancel.is_cancelled() {
             if let Ok(o) = &outcome {
+                for a in &o.approvals {
+                    let _ = tx.send(Say::Approval(a.clone()));
+                }
                 if let Some(r) = &o.verified {
                     answer_ready.store(true, Ordering::SeqCst);
                     if !r.abstained && !is_courtesy(r) {
@@ -859,6 +877,33 @@ fn synth(core: &Core, turn: &Turn, speech: &str, keep: bool, on_first: &mut dyn 
     rs.flush(&mut out);
     if core.wait_playback {
         core.player.push(turn.id, &out);
+    }
+    Ok(())
+}
+
+/// An approval prompt: synthesized whole, on its own cancellation, then queued as uninterruptible audio. A person talking
+/// over the reply cancels the turn but not this question; "stop" flushes everything, this included.
+fn synth_protected(core: &Core, turn: &Turn, speech: &str, on_first: &mut dyn FnMut()) -> anyhow::Result<()> {
+    core.voiced.lock().unwrap().push_back(speech.to_string());
+    let mut rs = Resampler::new(core.tts.rate(), core.player.rate);
+    let (mut out, mut all) = (Vec::new(), Vec::new());
+    let own = crate::session::Cancel::default();
+    core.tts.synthesize(speech, &own, &mut |pcm| {
+        out.clear();
+        rs.push(pcm, &mut out);
+        all.extend_from_slice(&out);
+        true
+    })?;
+    out.clear();
+    rs.flush(&mut out);
+    all.extend_from_slice(&out);
+    on_first();
+    if core.wait_playback {
+        core.player.push_protected(&all);
+        // Held until heard, but not past an explicit stop (which empties the queue).
+        while core.player.protected_queued() > 0 && !turn.cancel.is_cancelled() {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
     }
     Ok(())
 }

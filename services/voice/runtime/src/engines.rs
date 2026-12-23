@@ -64,6 +64,9 @@ pub struct Outcome {
     pub meta: Value,
     /// A final, validated answer to be spoken as a whole. `None` for streamed chat answers.
     pub verified: Option<Box<AskResult>>,
+    /// Short prompts that ask the person to approve something. Spoken after the answer and uninterruptible once
+    /// begun: talking over one does not skip the question, an explicit "stop" does.
+    pub approvals: Vec<String>,
 }
 
 pub struct WhisperServer {
@@ -460,7 +463,7 @@ impl Answerer for Ollama {
             }
             if v["done"].as_bool() == Some(true) {
                 let tps = v["eval_count"].as_f64().zip(v["eval_duration"].as_f64()).map(|(c, d)| c / d * 1e9);
-                return Ok(Outcome { meta: json!({"eval_count": v["eval_count"], "tok_per_s": tps}), verified: None });
+                return Ok(Outcome { meta: json!({"eval_count": v["eval_count"], "tok_per_s": tps}), verified: None, ..Default::default() });
             }
         }
         anyhow::ensure!(cancel.is_cancelled(), "ollama stream ended early");

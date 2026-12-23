@@ -161,7 +161,7 @@ impl Answerer for DocketAnswerer {
         anyhow::ensure!(result.is_some() || cancel.is_cancelled(), "the daemon's stream ended without a result");
         let meta = json!({"request_id": request_id, "retries_while_busy": retries, "deltas_ignored": unvalidated,
                           "request": request, "result": result});
-        Ok(Outcome { meta, verified: result })
+        Ok(Outcome { meta, verified: result, ..Default::default() })
     }
 }
 

@@ -38,6 +38,49 @@ struct PlayState {
     first_audible: Option<(u64, Instant)>,
     silent_at: Option<Instant>,
     flush_requested: Option<Instant>,
+    /// Run lengths of the queue, front first, with whether each run is uninterruptible. Always sums to `queue.len()`.
+    runs: VecDeque<(usize, bool)>,
+}
+
+impl PlayState {
+    fn add_run(&mut self, len: usize, protected: bool) {
+        if len == 0 {
+            return;
+        }
+        match self.runs.back_mut() {
+            Some((n, p)) if *p == protected => *n += len,
+            _ => self.runs.push_back((len, protected)),
+        }
+    }
+
+    fn consumed(&mut self, mut n: usize) {
+        while n > 0 {
+            let Some((len, _)) = self.runs.front_mut() else { return };
+            if *len > n {
+                *len -= n;
+                return;
+            }
+            n -= *len;
+            self.runs.pop_front();
+        }
+    }
+
+    /// Drop everything except uninterruptible audio (pipecat's `UninterruptibleFrame` idea): an approval prompt that
+    /// has begun is heard in full, whatever the person does next. Returns the samples kept.
+    fn drop_interruptible(&mut self) -> usize {
+        let old: Vec<f32> = self.queue.drain(..).collect();
+        let mut at = 0;
+        let mut kept = VecDeque::new();
+        for (len, protected) in self.runs.drain(..) {
+            if protected {
+                self.queue.extend(&old[at..at + len]);
+                kept.push_back((len, true));
+            }
+            at += len;
+        }
+        self.runs = kept;
+        self.queue.len()
+    }
 }
 
 pub struct Player {
@@ -69,8 +112,35 @@ impl Player {
     pub fn begin(&self, turn: u64) {
         self.duck(false);
         let mut s = self.state.lock().unwrap();
-        *s = PlayState { turn, open: true, ..Default::default() };
+        // Only uninterruptible audio from an earlier turn plays on into this one.
+        let mut next = PlayState { turn, open: true, ..Default::default() };
+        let kept = std::mem::take(&mut s.queue);
+        let runs = std::mem::take(&mut s.runs);
+        let mut at = 0;
+        for (len, protected) in runs {
+            if protected {
+                next.queue.extend(&kept.range(at..at + len).copied().collect::<Vec<_>>());
+                next.add_run(len, true);
+            }
+            at += len;
+        }
+        next.started = s.started && !next.queue.is_empty();
+        *s = next;
         self.space.notify_all();
+    }
+
+    /// Queue audio that survives `flush` and `begin`: an approval prompt. Accepted whichever turn is playing, because
+    /// it was produced for a turn that may since have been interrupted; the caller decides whether it is still wanted.
+    pub fn push_protected(&self, samples: &[f32]) {
+        let mut s = self.state.lock().unwrap();
+        s.queue.extend(samples);
+        s.add_run(samples.len(), true);
+        s.open = true;
+    }
+
+    /// Samples of uninterruptible audio still waiting.
+    pub fn protected_queued(&self) -> usize {
+        self.state.lock().unwrap().runs.iter().filter(|r| r.1).map(|r| r.0).sum()
     }
 
     /// Blocks while the buffer is full. Returns false (audio discarded) if `turn` is no longer the playing one.
@@ -84,6 +154,7 @@ impl Player {
                 return false;
             }
             s.queue.extend(part);
+            s.add_run(part.len(), false);
             s.open = true;
         }
         s.turn == turn
@@ -101,11 +172,25 @@ impl Player {
         }
     }
 
-    /// Drop everything queued and refuse further audio from the current turn.
+    /// A barge-in: drop everything queued except uninterruptible audio, and refuse further audio from the current turn.
     pub fn flush(&self) {
+        self.flush_with(false);
+    }
+
+    /// An explicit "stop": nothing at all keeps playing.
+    pub fn flush_all(&self) {
+        self.flush_with(true);
+    }
+
+    fn flush_with(&self, everything: bool) {
         self.duck(false);
         let mut s = self.state.lock().unwrap();
-        s.queue.clear();
+        if everything {
+            s.queue.clear();
+            s.runs.clear();
+        } else {
+            s.drop_interruptible();
+        }
         s.turn = 0;
         s.open = false;
         s.flush_requested = Some(Instant::now());
@@ -148,6 +233,7 @@ impl Player {
         for (i, v) in s.queue.drain(..n).enumerate() {
             out[i] = v * level;
         }
+        s.consumed(n);
         if s.first_audible.is_none() && s.turn != 0 {
             if let Some(i) = out[..n].iter().position(|v| v.abs() > 0.004) {
                 s.first_audible = Some((s.turn, now + delay + Duration::from_secs_f64(i as f64 / self.rate as f64)));
@@ -391,5 +477,41 @@ mod tests {
         assert_eq!(stats.starved_samples.load(Ordering::Relaxed), 1100);
         p.close(1);
         assert!(p.is_drained());
+    }
+
+    #[test]
+    fn an_approval_prompt_survives_a_barge_in_but_not_an_explicit_stop() {
+        let p = Player::new(1000);
+        let stats = DeviceStats::default();
+        p.begin(1);
+        assert!(p.push(1, &[0.3; 400]));
+        p.push_protected(&[0.7; 300]);
+        assert!(p.push(1, &[0.3; 200]));
+        assert_eq!(p.queued(), 900);
+        p.flush(); // the person talks over the reply
+        assert_eq!((p.queued(), p.protected_queued()), (300, 300), "only the prompt stays");
+        assert!(!p.push(1, &[0.3; 10]), "the interrupted turn still cannot add audio");
+        p.begin(2); // the next request starts: the prompt is still not lost
+        assert_eq!(p.protected_queued(), 300);
+        assert!(p.push(2, &[0.2; 100]));
+        let mut out = [0.0; 300];
+        p.pull(&mut out, Duration::ZERO, &stats);
+        assert!(out.iter().all(|&v| (v - 0.7).abs() < 1e-6), "the prompt plays first and whole");
+        assert_eq!((p.queued(), p.protected_queued()), (100, 0));
+        p.push_protected(&[0.7; 50]);
+        p.flush_all(); // "stop" silences everything
+        assert_eq!((p.queued(), p.protected_queued()), (0, 0));
+    }
+
+    #[test]
+    fn a_partly_played_prompt_keeps_the_rest_through_a_flush() {
+        let p = Player::new(1000);
+        let stats = DeviceStats::default();
+        p.begin(1);
+        p.push_protected(&[0.7; 300]);
+        let mut out = [0.0; 100];
+        p.pull(&mut out, Duration::ZERO, &stats);
+        p.flush();
+        assert_eq!(p.protected_queued(), 200);
     }
 }

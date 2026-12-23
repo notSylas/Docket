@@ -297,6 +297,29 @@ fn calc(expression: &str) -> Value {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn voice_and_desktop_turns_are_one_conversation_in_one_store() {
+    // Voice names no conversation; the desktop names the one it learned. Each sees the other's turns, in the one record.
+    let w = World::start().await;
+    w.will(reply("Pottery is glazed to seal the clay."));
+    let spoken = w.say_with(json!({"utterance": "Why is pottery glazed?", "channel": "voice",
+                                   "heard": {"raw": "why is pottery glazed", "confidence": 0.95}})).await;
+    let conv = spoken["conversation_id"].as_str().unwrap().to_string();
+    assert_eq!(spoken["envelope"]["context"]["store"], "kernel");
+    w.will(reply("Yes, the glaze also makes it food safe."));
+    let typed = w.say_with(json!({"conversation_id": conv, "utterance": "And is that why it is food safe?", "channel": "webview"})).await;
+    assert_eq!(typed["conversation_id"], conv.as_str());
+    let seen = w.model_calls().last().unwrap().to_string();
+    assert!(seen.contains("Pottery is glazed to seal the clay."), "the desktop turn sees what was said by voice");
+    w.will(reply("Because it keeps liquids from soaking in."));
+    let again = w.say_with(json!({"utterance": "Say why once more", "channel": "voice", "heard": {"raw": "say why once more", "confidence": 0.9}})).await;
+    assert_eq!(again["conversation_id"], conv.as_str(), "voice continues the conversation the desktop continued");
+    let record: Value = serde_json::from_str(&std::fs::read_to_string(w.dir.path().join(format!("kernel/conversations/{conv}.json"))).unwrap()).unwrap();
+    let channels: Vec<&str> = record["turns"].as_array().unwrap().iter().map(|t| t["channel"].as_str().unwrap()).collect();
+    assert_eq!(channels, ["voice", "webview", "voice"]);
+    assert_eq!(std::fs::read_dir(w.dir.path().join("kernel/conversations")).unwrap().count(), 1, "no second store for voice");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn conversation_inventory_and_arithmetic_need_no_tool_or_no_model() {
     let w = World::start().await;
     assert!(w.http("GET", "/v1/status", None).await.1["capabilities"].as_array().unwrap().contains(&json!("kernel.v1")));

@@ -21,15 +21,18 @@ pub struct KernelAnswerer {
     /// What the recogniser delivered for the request about to be sent; absent for typed text.
     heard: Mutex<Option<Value>>,
     next: AtomicU64,
+    /// Chosen at start-up (`--conversation`), never learned from the reply: the daemon's "current conversation" is
+    /// what keeps voice and desktop together when a conversation is started elsewhere.
+    conversation: Option<String>,
 }
 
 impl KernelAnswerer {
-    pub fn connect(socket: &Path, source: Option<&str>) -> anyhow::Result<Self> {
+    pub fn connect(socket: &Path, source: Option<&str>, conversation: Option<&str>) -> anyhow::Result<Self> {
         let mut r = http::unix_request(socket, "GET", "/v1/kernel/tools", "application/json", b"", None)?;
         let mut text = String::new();
         r.read_to_string(&mut text)?;
         anyhow::ensure!(r.status == 200, "the daemon has no agent kernel (start it with DOCKET_KERNEL=on): {}", r.status);
-        Ok(Self { socket: socket.to_path_buf(), source: source.map(str::to_string), heard: Mutex::new(None), next: AtomicU64::new(1) })
+        Ok(Self { socket: socket.to_path_buf(), source: source.map(str::to_string), heard: Mutex::new(None), next: AtomicU64::new(1), conversation: conversation.map(str::to_string) })
     }
 
     fn request_id(&self) -> String {
@@ -52,6 +55,19 @@ pub fn result_of(turn: &Value) -> Option<AskResult> {
     }
     serde_json::from_value(json!({"answer": turn["answer"].as_str().unwrap_or(""), "abstained": status == "abstained",
                                   "citations": if turn["citations"].is_array() { turn["citations"].clone() } else { json!([]) }})).ok()
+}
+
+/// Notices that ask for approval are kept apart: they are spoken as uninterruptible prompts, not appended to the answer.
+pub fn split_notices<'a>(notices: impl Iterator<Item = &'a str>) -> (Vec<String>, Vec<String>) {
+    let (mut approvals, mut others) = (vec![], vec![]);
+    for n in notices {
+        if n.contains("waiting for your approval") {
+            approvals.push(n.to_string());
+        } else {
+            others.push(n.to_string());
+        }
+    }
+    (approvals, others)
 }
 
 impl Answerer for KernelAnswerer {
@@ -79,6 +95,11 @@ impl Answerer for KernelAnswerer {
         let heard = self.heard.lock().unwrap().take();
         let mut body = json!({"utterance": question, "request_id": request, "stream": true,
                               "channel": if heard.is_some() { "voice" } else { "typed" }});
+        // The same conversation as the desktop: a client naming none continues the session's current one in the daemon's
+        // one store. A conversation is named only when the person asked to join a particular one.
+        if let Some(c) = &self.conversation {
+            body["conversation_id"] = json!(c);
+        }
         if let Some(h) = heard {
             body["heard"] = h;
         }
@@ -120,7 +141,7 @@ impl Answerer for KernelAnswerer {
         })();
         if cancel.is_cancelled() {
             self.cancel_turn(&request);
-            return Ok(Outcome { meta: json!({"request_id": request, "cancelled": true}), verified: None });
+            return Ok(Outcome { meta: json!({"request_id": request, "cancelled": true}), verified: None, ..Default::default() });
         }
         read?;
         let v = result.ok_or_else(|| anyhow::anyhow!("the kernel's stream ended without a result"))?;
@@ -128,20 +149,27 @@ impl Answerer for KernelAnswerer {
         let meta = json!({"request_id": request, "conversation_id": v["conversation_id"], "turn_id": turn["id"], "status": turn["status"],
                           "grounding": turn["grounding"], "model_calls": v["model_calls"], "kernel_ms": v["elapsed_ms"]});
         // A task that finished or needs something is mentioned after the answer, never over speech.
+        let (approvals, others) = split_notices(v["notices"].as_array().into_iter().flatten().filter_map(Value::as_str));
         let verified = result_of(turn).map(|mut r| {
-            for n in v["notices"].as_array().into_iter().flatten().filter_map(Value::as_str) {
+            for n in &others {
                 r.answer.push(' ');
                 r.answer.push_str(n);
             }
             Box::new(r)
         });
-        Ok(Outcome { meta, verified })
+        Ok(Outcome { meta, verified, approvals })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn approval_notices_are_kept_apart_from_the_answer() {
+        let (a, o) = split_notices(["Task 3 is waiting for your approval.", "Task 2 has finished."].into_iter());
+        assert_eq!((a, o), (vec!["Task 3 is waiting for your approval.".to_string()], vec!["Task 2 has finished.".to_string()]));
+    }
 
     #[test]
     fn replaced_and_cancelled_turns_say_nothing_and_clarifications_are_spoken() {

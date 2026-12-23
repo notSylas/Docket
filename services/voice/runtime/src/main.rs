@@ -10,6 +10,8 @@ mod frontend;
 mod harness;
 mod http;
 mod kernel;
+#[cfg(test)]
+mod live_tests;
 mod measure;
 mod mic;
 mod os_aec;
@@ -54,7 +56,7 @@ const HELP: &str = "docket-voice-rd <command> [options]
   say      speak text through the normal playback path (for checking audio quality)
   devices  list microphones and speakers
   mic      live input level and speech detector:  --seconds N (default 10)  --keep DIR
- answering (default: docket):  --answerer docket|kernel|ollama  --socket PATH (or DOCKET_SOCKET; never guessed)
+ answering (default: kernel, the daemon's one conversation store; docket = legacy gateway):  --answerer kernel|docket|ollama  --conversation ID (join a named conversation; default: the session's current one, as the desktop)  --socket PATH (or DOCKET_SOCKET; never guessed)
          scope, chosen here and never by voice:  --source NAME|ID  --folder PATH  --documents ID,ID
          --proactivity off|low|balanced|high   how much KIVON may volunteer; offers only, never actions (default low)
          --control FILE             commands from another program, one per line: m = mute/unmute, x = stop speaking
@@ -214,9 +216,13 @@ fn hold_for(complete: f64) -> Duration {
 
 fn start_turn(core: &Arc<Core>, input: Input) -> Active {
     let turn = core.events.new_turn();
+    core.events.utterance_accepted();
+    core.events.begin_turn(turn.id);
     let (c, t) = (core.clone(), turn.clone());
     let handle = std::thread::spawn(move || {
-        if let Err(e) = run_turn(&c, &t, input, true) {
+        let ran = run_turn(&c, &t, input, true);
+        c.events.finish_turn(&t);
+        if let Err(e) = ran {
             if !t.cancel.is_cancelled() {
                 c.player.flush();
                 c.events.emit(t.id, "error", json!(e.to_string()));
@@ -239,6 +245,7 @@ fn interrupt(core: &Core, active: &mut Option<Active>) {
     }
     let at = Instant::now();
     core.events.cancel_turn(&a.turn);
+    core.events.interrupted();
     core.player.flush();
     let _ = a.handle.join();
     let stopped = at.elapsed().as_secs_f64() * 1e3;
@@ -446,6 +453,9 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                                     if let Some(kind) = wake::interruption(&text, &spot_names, core.voiced.lock().unwrap().iter()) {
                                         core.events.emit(0, "voice_interrupt", json!({"heard": text, "by": format!("{kind:?}")}));
                                         interrupt(&core, &mut active);
+                                        if kind == wake::Interrupt::Stop {
+                                            core.player.flush_all();
+                                        }
                                         heard_over.clear();
                                         // After "stop", stay deaf a moment so that the rest of the word is not taken as a request;
                                         // after the name, listen at once.
@@ -536,6 +546,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 }
                 match outcome {
                     Heard::Started => {
+                        core.events.speech_started();
                         preview.reset();
                         if awake {
                             core.events.emit(0, "speech_started", json!({}));
@@ -550,6 +561,8 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         }
                     }
                     Heard::Utterance(a, t) => {
+                        core.events.stamp_at(session::Stage::SpeechEnd, t);
+                        core.events.stamp(session::Stage::EndpointDecided);
                         preview.reset();
                         let levels = l.levels;
                         if !awake {
@@ -590,6 +603,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         // "Stop" over a reply: the reply stops and nothing further is said.
                         if said.as_deref().is_some_and(|s| is_dismissal(s, &core.wake_names)) {
                             core.events.emit(0, "stopped", json!({"text": said}));
+                            core.player.flush_all();
                             held = None;
                             ear = Some(fresh(EndpointCfg::LISTEN));
                             continue;
@@ -631,6 +645,9 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         active = Some(start_turn(&core, Input::Audio(a, t)));
                     }
                     Heard::Nothing => {
+                        if !l.end.speaking {
+                            core.events.speech_dropped();
+                        }
                         // A bare "stop" while the reply is still being worked out is acted on without waiting out the
                         // ~700 ms that ends an ordinary utterance. Anything longer takes the usual route.
                         let thinking = over_reply && core.player.queued() == 0 && active.as_ref().is_some_and(|a| !a.handle.is_finished());
@@ -856,7 +873,7 @@ fn main() -> anyhow::Result<()> {
         eprintln!("Loudspeaker: {}", mic::select("sinks", "PULSE_SINK", m)?);
     }
     let socket = args.opts.get("socket").cloned().or_else(|| std::env::var("DOCKET_SOCKET").ok()).map(PathBuf::from);
-    let brain: Box<dyn engines::Answerer> = match args.get("answerer", "docket") {
+    let brain: Box<dyn engines::Answerer> = match args.get("answerer", "kernel") {
         "docket" => {
             let socket = socket.clone().ok_or_else(|| anyhow::anyhow!("pass --socket or set DOCKET_SOCKET (the real daemon is never assumed)"))?;
             let choice = docket::ScopeChoice { source: args.opts.get("source").map(String::as_str),
@@ -868,8 +885,8 @@ fn main() -> anyhow::Result<()> {
         }
         "kernel" => {
             let socket = socket.clone().ok_or_else(|| anyhow::anyhow!("pass --socket or set DOCKET_SOCKET (the real daemon is never assumed)"))?;
-            let k = kernel::KernelAnswerer::connect(&socket, args.opts.get("source").map(String::as_str))?;
-            eprintln!("Answering through the docketd agent kernel.");
+            let k = kernel::KernelAnswerer::connect(&socket, args.opts.get("source").map(String::as_str), args.opts.get("conversation").map(String::as_str))?;
+            eprintln!("Answering through the docketd agent kernel (the one conversation store shared with the desktop).");
             Box::new(k)
         }
         "ollama" => Box::new(engines::Ollama { model: args.get("llm", "qwen3:14b").into() }),

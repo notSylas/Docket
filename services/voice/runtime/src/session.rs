@@ -8,6 +8,8 @@ use std::time::Instant;
 
 use serde_json::{json, Value};
 
+use crate::turn_policy::{Phase, PhaseMachine, TurnTiming};
+
 #[derive(Default)]
 pub struct Cancel {
     flag: AtomicBool,
@@ -50,6 +52,22 @@ pub struct Events {
     log: Mutex<Option<File>>,
     tap: Mutex<Option<crossbeam_channel::Sender<(u64, String, Value)>>>,
     pub verbose: bool,
+    /// The conversation's turn-taking phase, as the production path moves through it (turn_policy::PhaseMachine).
+    phases: Mutex<PhaseMachine>,
+    /// Stamps of the utterance being heard, then of the turn started from it (turn_policy::TurnTiming).
+    timing: Mutex<(Option<TurnTiming>, Option<(u64, TurnTiming)>)>,
+}
+
+/// The moments of a turn that are recorded. Absolute time is taken here, on the session clock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stage {
+    SpeechStart,
+    SpeechEnd,
+    EndpointDecided,
+    AsrFinal,
+    Intent,
+    FirstToken,
+    TtsFirstAudio,
 }
 
 impl Events {
@@ -63,6 +81,8 @@ impl Events {
             log: Mutex::new(log.map(|p| File::create(&p).and_then(|_| File::options().append(true).open(&p))).transpose()?),
             tap: Mutex::new(None),
             verbose,
+            phases: Mutex::new(PhaseMachine::new()),
+            timing: Mutex::new((None, None)),
         }))
     }
 
@@ -96,6 +116,139 @@ impl Events {
         }
     }
 
+    fn now_ms(&self) -> u64 {
+        self.t0.elapsed().as_millis() as u64
+    }
+
+    pub fn phase(&self) -> Phase {
+        self.phases.lock().unwrap().phase
+    }
+
+    pub fn rejected_transitions(&self) -> usize {
+        self.phases.lock().unwrap().rejected()
+    }
+
+    /// Move to `to` if that is a legal step; staying where it already is is not a transition. An illegal step changes
+    /// nothing and is logged, so a wiring mistake shows up in the session log instead of corrupting the state.
+    pub fn enter(&self, to: Phase) -> bool {
+        let mut m = self.phases.lock().unwrap();
+        if m.phase == to {
+            return true;
+        }
+        let from = m.phase;
+        let ok = m.go(to, self.now_ms());
+        drop(m);
+        self.write(0, if ok { "phase_change" } else { "phase_rejected" }, json!({"from": format!("{from:?}"), "to": format!("{to:?}")}));
+        ok
+    }
+
+    /// The utterance was accepted as a request: listening, endpointing, thinking, whichever of those steps are still owed.
+    pub fn utterance_accepted(&self) {
+        if self.phase() == Phase::Idle {
+            self.enter(Phase::Listening);
+        }
+        if self.phase() == Phase::Listening {
+            self.enter(Phase::Endpointing);
+        }
+        self.enter(Phase::Thinking);
+    }
+
+    /// A barge-in or "stop": whatever was thinking or speaking is interrupted, then listening resumes.
+    pub fn interrupted(&self) {
+        if matches!(self.phase(), Phase::Thinking | Phase::Speaking) {
+            self.enter(Phase::Interrupted);
+        }
+        if self.phase() == Phase::Interrupted {
+            self.enter(Phase::Listening);
+        }
+    }
+
+    /// A bounded stamp for a stage; the first one of a stage wins. Stages up to the endpoint belong to the utterance
+    /// being heard, the rest to the running turn.
+    pub fn stamp(&self, stage: Stage) {
+        self.stamp_ms(stage, self.now_ms());
+    }
+
+    /// As `stamp`, for a moment that was measured elsewhere (the instant an utterance's audio ended).
+    pub fn stamp_at(&self, stage: Stage, at: Instant) {
+        self.stamp_ms(stage, at.saturating_duration_since(self.t0).as_millis() as u64);
+    }
+
+    fn stamp_ms(&self, stage: Stage, at: u64) {
+        let mut t = self.timing.lock().unwrap();
+        if stage == Stage::SpeechStart {
+            t.0 = Some(TurnTiming::from_stamps(at));
+            return;
+        }
+        let into = |x: &mut TurnTiming| {
+            let rel = x.rel(at);
+            let slot = match stage {
+                Stage::SpeechEnd => &mut x.speech_end,
+                Stage::EndpointDecided => &mut x.endpoint_decided,
+                Stage::AsrFinal => &mut x.asr_final,
+                Stage::Intent => &mut x.intent,
+                Stage::FirstToken => &mut x.first_token,
+                Stage::TtsFirstAudio => &mut x.tts_first_audio,
+                Stage::SpeechStart => return,
+            };
+            if slot.is_none() {
+                *slot = rel;
+            }
+        };
+        match stage {
+            Stage::SpeechEnd | Stage::EndpointDecided => t.0.as_mut().map(into),
+            _ => t.1.as_mut().map(|(_, x)| into(x)),
+        };
+    }
+
+    /// Speech began: the machine is endpointing, unless a reply is still playing (whether that is a barge-in is not yet known).
+    pub fn speech_started(&self) {
+        self.stamp(Stage::SpeechStart);
+        if self.phase() == Phase::Idle {
+            self.enter(Phase::Listening);
+        }
+        if matches!(self.phase(), Phase::Listening | Phase::Interrupted) {
+            self.enter(Phase::Endpointing);
+        }
+    }
+
+    /// The sound ended without becoming an utterance (a click, a cough): back to listening.
+    pub fn speech_dropped(&self) {
+        if self.phase() == Phase::Endpointing {
+            self.enter(Phase::Listening);
+        }
+    }
+
+    /// A turn has begun: it takes over the stamps of the utterance it came from.
+    pub fn begin_turn(&self, turn: u64) {
+        let mut t = self.timing.lock().unwrap();
+        let heard = t.0.take().unwrap_or_else(|| TurnTiming::from_stamps(self.now_ms()));
+        t.1 = Some((turn, heard));
+    }
+
+    /// A turn is over: the phase returns to listening if nothing interrupted it, and its timing record is logged.
+    pub fn finish_turn(&self, turn: &Turn) -> Option<Value> {
+        if turn.cancel.is_cancelled() {
+            self.interrupted();
+        } else if matches!(self.phase(), Phase::Thinking | Phase::Speaking) {
+            self.enter(Phase::Listening);
+        }
+        let record = {
+            let mut t = self.timing.lock().unwrap();
+            match t.1.take() {
+                Some((id, x)) if id == turn.id => Some(x.record(id)),
+                other => {
+                    t.1 = other;
+                    None
+                }
+            }
+        };
+        if let Some(r) = &record {
+            self.write(turn.id, "turn_timing", r.clone());
+        }
+        record
+    }
+
     /// Session-level or lifecycle event.
     pub fn emit(&self, turn: u64, kind: &str, data: Value) {
         self.write(turn, kind, data);
@@ -126,6 +279,47 @@ mod tests {
         ev.cancel_turn(&b);
         assert!(!ev.content(&b, "audio", json!(1)));
         assert_eq!(ev.stale_rejected.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn a_turn_walks_the_legal_phases_and_leaves_a_timing_record() {
+        let ev = Events::new(None, false).unwrap();
+        ev.enter(Phase::Listening);
+        ev.stamp(Stage::SpeechStart);
+        ev.enter(Phase::Endpointing);
+        ev.stamp(Stage::SpeechEnd);
+        ev.stamp(Stage::EndpointDecided);
+        let t = ev.new_turn();
+        ev.utterance_accepted();
+        ev.begin_turn(t.id);
+        ev.stamp(Stage::AsrFinal);
+        ev.stamp(Stage::Intent);
+        ev.stamp(Stage::FirstToken);
+        assert!(ev.enter(Phase::Speaking));
+        ev.stamp(Stage::TtsFirstAudio);
+        let r = ev.finish_turn(&t).expect("a record");
+        assert_eq!(ev.phase(), Phase::Listening);
+        assert_eq!(ev.rejected_transitions(), 0);
+        assert!(r["stages_ms"]["response_latency"].is_number(), "{r}");
+        assert!(r["stamps_ms"]["asr_final"].is_number());
+    }
+
+    #[test]
+    fn an_interruption_is_legal_from_thinking_and_speaking_and_never_negative_in_time() {
+        let ev = Events::new(None, false).unwrap();
+        let t = ev.new_turn();
+        ev.utterance_accepted(); // idle: the owed listening and endpointing steps are taken first
+        ev.begin_turn(t.id);
+        assert_eq!(ev.phase(), Phase::Thinking);
+        ev.cancel_turn(&t);
+        ev.interrupted();
+        assert_eq!(ev.phase(), Phase::Listening);
+        let r = ev.finish_turn(&t).unwrap();
+        assert!(r["stages_ms"]["response_latency"].is_null(), "a stage that never happened is null: {r}");
+        assert_eq!(ev.rejected_transitions(), 0);
+        // An illegal step changes nothing and is counted.
+        assert!(!ev.enter(Phase::Speaking));
+        assert_eq!((ev.phase(), ev.rejected_transitions()), (Phase::Listening, 1));
     }
 
     #[test]
