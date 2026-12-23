@@ -19,7 +19,8 @@
     "fc7f2f7",
     "a6003cc",
     "09d6575",
-    "0acd096"
+    "0acd096",
+    "6f4ef2a"
    ],
    "tests": "",
    "blockers": [],
@@ -79,7 +80,7 @@
    ],
    "acceptance": "Measured gains with accuracy and security unchanged",
    "status": "QUEUED",
-   "progress": "",
+   "progress": "Evidence: tails are generation time (PI06 54.9 of 55.0 s in generation; MT10 90 s with 2 model calls, MT04 24 s); retrieval/search <0.05 s. Candidate lever: generation length/think budget per call; needs generations to validate",
    "commits": [],
    "tests": "",
    "blockers": [],
