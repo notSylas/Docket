@@ -429,7 +429,7 @@ def test_the_recorded_g1_g5_questions_are_revision_questions():
     assert not unified.revision_intent(data["g7_unanswerable"]["question"])
 
 
-def test_prose_answer_with_a_figure_no_passage_prints_is_qualified_in_its_text(tmp_path):
+def test_prose_answer_with_a_figure_no_passage_prints_is_withdrawn_not_qualified(tmp_path):
     from test_int05_contract import _query_result, _service_fixture
 
     lib, svc, v1, v2, c1, c2 = _service_fixture(tmp_path)
@@ -437,8 +437,9 @@ def test_prose_answer_with_a_figure_no_passage_prints_is_qualified_in_its_text(t
         calc = _query_result(svc, c1, "The revised total is 9,999 LABEL")
         out = svc._audit_answer(calc, {}, None, {"ids": [v1]}, "What is the revised total?")
         assert "numeric_unsupported" in [v["code"] for v in out["answer_checks"]["violations"]]
-        assert "Not established" in out["answer"] and "9999" in out["answer"].replace(",", "")
-        assert oc.classify(calc.model_copy(update=out)) is O.PARTIAL
+        # P0-A: verification is authoritative: the figure is not kept beside a warning, it is removed (nothing else is stated: withdrawn)
+        assert "Not established" in out["answer"] and "9999" not in out["answer"].replace(",", "") and out["abstained"] is True
+        assert oc.classify(calc.model_copy(update=out)) is O.INSUFFICIENT_EVIDENCE
         ok = svc._audit_answer(_query_result(svc, c1, "Acme Corp revenue was 1,250 LABEL"), {}, None, {"ids": [v1]}, "q")
         assert "answer" not in ok
     finally:

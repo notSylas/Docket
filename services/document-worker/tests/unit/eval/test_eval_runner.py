@@ -114,7 +114,9 @@ def test_full_run_records_everything(gold, fixtures_dir, tmp_path):
     )
     report = build_report(gold, records)
     assert report.revoked_retrieval_leaks == 0
-    assert report.overall.strict.passed == 8
+    # P0-A: the scripted answer "25 days and $1,200,000." states a figure no passage supports; verification now withdraws it, so that
+    # question is no longer a strict pass (it used to be, with the invented figure left in the answer).
+    assert report.overall.strict.passed == 7
     assert (report.abstention_recall.passed, report.abstention_recall.total) == (4, 4)  # runs
 
 

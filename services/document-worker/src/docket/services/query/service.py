@@ -980,6 +980,25 @@ class QueryService:
             return {"answer_checks": record, "answer": f"{ABSTENTION_PHRASE}\nNot established: the only passage that states this figure contains "
                                                       "instruction-like text, so it was not accepted as evidence.",
                     "citations": [], "abstained": True, "abstention_reason": AbstentionReason.INSUFFICIENT_SUPPORT.value, "evidence_grants": []}
+        from docket.services.query import enforcement
+
+        withheld = enforcement.withhold(result.answer, record, question)
+        if withheld is not None:
+            # Verification is authoritative: a claim carrying a figure no evidence supports does not survive into any answer. What is
+            # left is only what the passages support (a partial answer) or, when nothing material is left, an abstention that
+            # states no figure. The figure values are dropped from the record, so nothing downstream can re-display them.
+            diag = scope_sink.get("diag")
+            if diag is not None:
+                diag.claim({"kind": "withheld", "claims_removed": withheld.removed, "withdrawn": withheld.withdrawn})
+            checked = dict(record.get("checked") or {})
+            checked["withheld"] = {"claims_removed": withheld.removed, "withdrawn": withheld.withdrawn}
+            checked["unsupported_figures"] = len(checked.get("unsupported_figures") or [])
+            checked.pop("figure_unbound", None)
+            record = {**record, "checked": checked}
+            if withheld.withdrawn:
+                return {"answer_checks": record, "answer": f"{ABSTENTION_PHRASE}\n{withheld.text}", "citations": [], "abstained": True,
+                        "abstention_reason": AbstentionReason.INSUFFICIENT_SUPPORT.value, "evidence_grants": []}
+            return {"answer_checks": record, "answer": withheld.text}
         if gap is not None and "Not established:" not in result.answer:
             # a total asked of several documents is stated, or what is missing is named (never an invented sum)
             update["answer"] = f"{result.answer}\nNot established: {gap['detail']}."
@@ -1005,15 +1024,7 @@ class QueryService:
             # WP-2: the figure given is not the extremum the question asks for, over the very table the answer cites: it is withdrawn
             # and the table's own extremum is shown, not asserted as the answer
             return {"answer_checks": record, "answer": f"{ABSTENTION_PHRASE}\nNot established: the answer picked a value that is not the one asked for "
-                                                      f"({extremum['detail']}).",
-                    "citations": [], "abstained": True, "abstention_reason": AbstentionReason.INSUFFICIENT_SUPPORT.value, "evidence_grants": []}
-        grounded = [v for v in record["violations"] if v.get("code") == citation_audit.NUMERIC]
-        nowhere = (record.get("checked") or {}).get("figures_nowhere") or []
-        if (grounded and nowhere and not unified.asks_for_computed_figure(question) and not (result.table_query or {}).get("status") == "answered"
-                and "derivations" not in (record.get("checked") or {})):
-            # WP-2: a looked-up figure that is in no passage the model was shown (not just no CITED passage) is invented, not misplaced: withdrawn
-            return {"answer_checks": record, "answer": f"{ABSTENTION_PHRASE}\nNot established: the figure {nowhere[0]} appears in no passage of the documents "
-                                                      "searched, so it was not accepted as evidence.",
+                                                      f"({extremum['detail'].split(', not ')[0]}).",
                     "citations": [], "abstained": True, "abstention_reason": AbstentionReason.INSUFFICIENT_SUPPORT.value, "evidence_grants": []}
         for code, wording in ((citation_audit.AMBIGUOUS, "the question does not say which reading is meant"), (citation_audit.CELL_UNBOUND, "the figure is not bound to the row and column asked about"),
                               (citation_audit.UNIT_MISMATCH, "the unit does not belong to the measure asked about")):

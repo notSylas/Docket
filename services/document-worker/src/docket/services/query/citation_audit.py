@@ -255,7 +255,28 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
             what = [*(format(d, "f") for d in missing[:3]), *gone[:3]]
             violations.append(_violation(IRRELEVANT, f"cited passage does not contain: {', '.join(what)}"))
     checked["attribution"] = not bad_attribution
+    named = _unsupported_figures(violations, checked, stray)
+    if named:
+        checked["unsupported_figures"] = named
     return {"violations": violations, "unauthorized": bool(rejected), "rejected": rejected, "checked": checked}
+
+
+def _unsupported_figures(violations: list[dict], checked: dict, stray: Iterable[Decimal]) -> list[str]:
+    """Every figure the audit's support violations name (numeric_unsupported, figure_unbound, cell_unbound, figure_off_topic), as
+    plain decimals: what `enforcement.withhold` removes from the answer. A figure that the audit supports is never listed."""
+    out: set[str] = set()
+    codes = {v["code"] for v in violations}
+    if NUMERIC in codes:
+        out |= {format(d, "f") for d in stray}
+    if UNBOUND in codes:
+        out |= set(checked.get("figure_unbound") or ())
+    for v in violations:
+        text = str(v.get("detail") or "")
+        if v["code"] in (CELL_UNBOUND, OFF_TOPIC):
+            first = re.match(r"\s*(-?\d[\d,]*(?:\.\d+)?)", text)
+            if first and (d := _dec(first.group(1))) is not None:
+                out.add(format(d, "f"))
+    return sorted(out)
 
 
 _MONTH_ABBR = {m: m[:3] for m in ("january february march april may june july august september october november december").split()} | {"sept": "sep"}
@@ -516,6 +537,10 @@ def _record_figures(record: dict) -> set[Decimal]:
         for n in node.get("notes") or []:
             pool |= figures(str(n))
         for o in node.get("operands") or []:
+            # the source's own labels for the operand: its column heading and the unit/caption text that stated its unit
+            pool |= figures(str(o.get("column") or ""))
+            for src in ((o.get("unit_info") or {}).get("sources") or []):
+                pool |= figures(str(src.get("text") or ""))
             for key in ("original", "number"):
                 if o.get(key):
                     pool |= figures(str(o[key]))

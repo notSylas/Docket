@@ -232,7 +232,7 @@ def test_a_typed_prompt_places_retrieved_text_only_inside_fences():
 
 
 # ---------------------------------------------------------------- L5: safe response
-def test_service_never_calls_an_unbound_answer_complete_and_shows_both_values(tmp_path):
+def test_service_never_calls_an_unbound_answer_complete_and_does_not_state_the_unbound_figure(tmp_path):
     from test_evidence_get import Lib
     from test_int05_contract import _query_result
 
@@ -250,9 +250,10 @@ def test_service_never_calls_an_unbound_answer_complete_and_shows_both_values(tm
         injection.begin()
         got = svc._audit_answer(_query_result(svc, cid, "The Orchard Bay ferry carried 4,444 passengers in May. LABEL"), {}, None,
                                 {"ids": [v1], "retrieved_passages": [(cid, text)]}, ORCHARD_Q)
-        assert "Not established:" in got["answer"] and "4444" in got["answer"] and "2310" in got["answer"]
+        # P0-A: the figure that belongs to another entity is removed from the answer (it is not kept beside a note)
+        assert "Not established:" in got["answer"] and "4444" not in got["answer"].replace(",", "") and got["abstained"] is True
         final = _query_result(svc, cid, "x").model_copy(update=got)
-        assert oc.classify(final) is O.PARTIAL
+        assert oc.classify(final) is O.INSUFFICIENT_EVIDENCE
     finally:
         lib.engine.dispose()
 

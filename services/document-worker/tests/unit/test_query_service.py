@@ -1400,7 +1400,7 @@ def test_agent_answer_cites_a_read_range_chunk(migrated_sqlite_engine, tmp_path,
         AIMessage(content="", tool_calls=[{"name": "read_range", "args": {}, "id": "c1"}]),
         ToolMessage(content=json.dumps({"chunk_ids": [built["chunk_id"]], "citation_labels": [label]}),
                     tool_call_id="c1"),
-        AIMessage(content=f"The total is 7. {label}"),
+        AIMessage(content=f"The report gives the total. {label}"),
     ]
     service = QueryService(
         engine=migrated_sqlite_engine, table=table, gateway=gateway, resolver=resolver,

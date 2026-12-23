@@ -618,10 +618,18 @@ def ask_metadata(result: Any) -> dict:
         meta["unmet_requirements"] = unmet
     checks = getattr(result, "answer_checks", None)
     if isinstance(checks, dict):
-        found = sorted({v["code"] for v in checks.get("violations") or [] if isinstance(v, dict) and isinstance(v.get("code"), str)})
+        found = {v["code"] for v in checks.get("violations") or [] if isinstance(v, dict) and isinstance(v.get("code"), str)}
+        if (checks.get("checked") or {}).get("withheld"):
+            # the worker already removed the unsupported figure(s): the answer text no longer carries them, so the support codes are
+            # reported as the one closed code "figure_withheld" (the daemon refuses an answer that still carries a raw support code)
+            from docket.services.query.enforcement import SUPPORT_CODES
+
+            if found & SUPPORT_CODES:
+                found = (found - SUPPORT_CODES) | {"figure_withheld"}
+        found = sorted(found)
         if found:
             meta["citation_violations"] = found
-    resolved = resolved_value(result)
+    resolved = resolved_value(result) if meta["answer_outcome"] == "complete" else None  # a figure of a qualified answer is never a fact for later turns
     if resolved:
         meta["resolved_value"] = resolved
     codes: list[str] = []

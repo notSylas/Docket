@@ -189,12 +189,12 @@ def test_partial_with_a_loose_figure_never_stays_a_plain_answer(tmp_path):
         # known retrieved set: the figure is in no passage -> withdrawn
         got = svc._audit_answer(_query_result(svc, cid, "The Quillfeather fuel and upkeep cost in 2025 was 777. LABEL"), {}, None,
                                 {"ids": [v1], "retrieved_passages": [(cid, TABLE)]}, Q)
-        assert got["abstained"] is True and "777" in got["answer"] and "Not established" in got["answer"]
-        # retrieved set unknown (a route that did not record it): the figure stays only with an explicit unverified line
+        assert got["abstained"] is True and "777" not in got["answer"] and "Not established" in got["answer"]
+        # retrieved set unknown (a route that did not record it): P0-A, the figure is removed here too, never left beside a warning
         got = svc._audit_answer(_query_result(svc, cid, "The Quillfeather fuel and upkeep cost in 2025 was 777. LABEL"), {}, None,
                                 {"ids": [v1]}, Q)
-        assert "Not established" in got["answer"] and "unverified" in got["answer"]
+        assert "Not established" in got["answer"] and "777" not in got["answer"] and got["abstained"] is True
         final = _query_result(svc, cid, "x").model_copy(update=got)
-        assert oc.classify(final).value in ("partial", "insufficient_evidence")
+        assert oc.classify(final).value == "insufficient_evidence"
     finally:
         lib.engine.dispose()

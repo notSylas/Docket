@@ -361,7 +361,7 @@ def table_plan():
 def test_a_table_answer_is_used_and_recorded_with_its_own_citations(fx, monkeypatch):
     service = fx.svc()
     evidence = service._resolver.resolve("ev_p_1")
-    outcome = TableOutcome("answered", {"status": "answered"}, f"The total is 5. {evidence.citation_label}", [evidence])
+    outcome = TableOutcome("answered", {"status": "answered", "result": "5"}, f"The total is 5. {evidence.citation_label}", [evidence])
     monkeypatch.setattr(service, "_unified_plan", lambda *a, **k: table_plan())
     monkeypatch.setattr(service_module, "TableQuery", lambda *a, **k: SimpleNamespace(run=lambda *x, **y: outcome))
     monkeypatch.setattr(service_module, "TableEngine", lambda *a, **k: None)
