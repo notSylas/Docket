@@ -6,7 +6,7 @@ version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
-description = "Permission-controlled computer-use foundation: typed contract, whole-batch validation, revalidating executor, mock backend. Mock only; not wired into the kernel."
+description = "Permission-controlled computer-use foundation: typed contract, whole-batch validation, revalidating executor, mock backend. Mock backend only; wired into the kernel as `computer.act` (off by default)."
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

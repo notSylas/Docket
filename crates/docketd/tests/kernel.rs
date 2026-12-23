@@ -178,6 +178,7 @@ impl World {
             gmail: gmail.clone(),
             web: web.clone(),
             pageread: None,
+            computer: None,
             interpret,
             cognition: workspace,
             actions: actions.clone(),

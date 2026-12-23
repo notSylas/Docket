@@ -464,6 +464,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "docket-computer-control"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "docket-proto"
 version = "0.1.0"
 dependencies = [
@@ -477,6 +485,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
+ "docket-computer-control",
  "docket-proto",
  "futures-util",
  "libc",

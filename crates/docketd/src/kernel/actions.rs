@@ -53,7 +53,7 @@ macro_rules! workspace_contract {
     };
 }
 
-pub const CONTRACTS: [Contract; 10] = [
+pub const CONTRACTS: [Contract; 11] = [
     workspace_contract!("workspace.create", "workspace", "workspace.write", "the new name appears", "the file is read back and its digest compared"),
     workspace_contract!("workspace.rename", "workspace", "workspace.write", "the file is renamed", "both names are read back"),
     workspace_contract!("workspace.copy", "workspace", "workspace.write", "the new name appears", "the copy's digest is compared"),
@@ -85,6 +85,12 @@ pub const CONTRACTS: [Contract; 10] = [
         approval: APPROVAL, timeout_s: 60, cancellation: "honoured until the form is submitted", commit_point: "the send button is pressed",
         idempotency: "the action id is sent with the form", verification: "the form page lists the reference", recovery: RECOVERY,
         sensitive: "the field values are kept in the action's payload file" },
+    Contract { id: "computer.act", version: 1, effect: Effect::ExternalIrreversible, app: "computer-use", capability: "computer.window",
+        scope: "one window the person selected, in one application", output: "the window read back after each step", provenance: "steps from a client; node names and window text are data",
+        approval: APPROVAL, timeout_s: 60, cancellation: "honoured before every input; input already sent is not undone",
+        commit_point: "the first input is delivered", idempotency: "bound to the digest of the exact steps and the window's content when the preview was made; never repeated",
+        verification: "each step's declared result is read back from the window", recovery: RECOVERY,
+        sensitive: "typed text is kept in the action's payload file and removed with its conversation" },
 ];
 
 pub fn contract(id: &str) -> Option<&'static Contract> {
@@ -272,6 +278,16 @@ impl Record {
                     _ => "A new file is written. Nothing existing is changed.",
                 }));
             }
+            "computer.act" => {
+                out.push(row("Operation", "Operate one window with input (clicks, typing, keys)"));
+                out.push(row("Application", &self.account));
+                out.push(row("Window", &self.target));
+                for (i, line) in super::computer::describe(self.arg("steps")).into_iter().enumerate() {
+                    out.push(row(&format!("Step {}", i + 1), line.splitn(2, ". ").nth(1).unwrap_or(&line)));
+                }
+                out.push(row("Scope", "Only this window. If anything about it or a target changes, the batch stops before the next input."));
+                out.push(row("Effect", "Input is sent to a real application. Typed text, clicks and key presses cannot be taken back."));
+            }
             _ => out.push(row("Operation", "Unknown operation")),
         }
         out
@@ -296,6 +312,7 @@ impl Record {
             "workspace.copy" => format!("copying {} to {}", self.arg("path"), self.arg("to")),
             "workspace.edit" => format!("the edit of {}", self.arg("path")),
             "app.open" => format!("opening {} in the {}", self.arg("path"), self.arg("app")),
+            "computer.act" => format!("operating the “{}” window", self.target),
             _ => "the form submission".to_string(),
         };
         let cancelled_late = self.cancel_requested && self.committing;
@@ -312,6 +329,7 @@ impl Record {
                 "workspace.copy" => format!("{} was copied to {} and read back.{note}", self.arg("path"), self.arg("to")),
                 "workspace.edit" => format!("{} was edited and read back.{note}", self.arg("path")),
                 "app.open" => format!("The {} reported that it opened {}. It runs headless, so nothing appears on screen.{note}", self.arg("app"), self.arg("path")),
+                "computer.act" => format!("Every step in the “{}” window was sent and its result was seen.{note}", self.target),
                 _ => format!("The form was submitted in the test portal and confirmed.{note}"),
             },
             State::Failed => format!("It failed: {}. Nothing was changed by {what}.", self.outcome),

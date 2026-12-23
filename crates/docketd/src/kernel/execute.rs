@@ -89,6 +89,27 @@ impl Actions {
         self.timeout.unwrap_or_else(|| Duration::from_secs(actions::contract(tool).map_or(10, |c| c.timeout_s)))
     }
 
+    /// The window permission was withdrawn: proposals waiting on it are void; a batch in progress is told to stop before its
+    /// next input (including after its first, which `cancel` alone would not do). Returns how many records it touched.
+    pub fn withdraw_computer(&self, why: &str) -> usize {
+        let mut n = 0;
+        for r in self.journal.list(None).into_iter().filter(|r| tools::computer_tool(&r.tool)) {
+            if r.state == State::AwaitingApproval {
+                self.journal.update(&r.id, |r| {
+                    r.state = State::Invalidated;
+                    r.outcome = why.into();
+                    r.events.push(actions::Event { t: now_ms(), what: "withdrawn".into() });
+                });
+                n += 1;
+            } else if r.state.open() {
+                self.journal.cancel(&r.id);
+                self.token(&r.id).cancel(CancelSource::User);
+                n += 1;
+            }
+        }
+        n
+    }
+
     pub fn cancel(&self, id: &str) -> Option<Record> {
         let r = self.journal.cancel(id)?;
         if !r.committing {
@@ -408,6 +429,10 @@ impl Kernel {
                     Some(w) if tools::workspace_tool(&r.tool) => w.perform(&a.journal, &r, &r.session).await,
                     _ if r.tool.starts_with("mail.") => a.mail.perform(&a.journal, &r).await,
                     _ if r.tool.starts_with("portal.") => self.portal_perform(&a, &r, &token).await,
+                    _ if tools::computer_tool(&r.tool) => match &self.computer {
+                        Some(c) => c.perform(a.clone(), &r, &token).await,
+                        None => Done::NotApplied("computer control is off".into()),
+                    },
                     _ => Done::NotApplied("that application is not available".into()),
                 }
             };
@@ -451,7 +476,10 @@ impl Kernel {
         if !r.state.unresolved() {
             return Some(r);
         }
-        let applied = if tools::workspace_tool(&r.tool) {
+        let applied = if tools::computer_tool(&r.tool) {
+            // Nothing here can tell whether input reached an application, and nothing is sent again to find out.
+            None
+        } else if tools::workspace_tool(&r.tool) {
             // Read-only: the files are looked at, nothing is done again. A withdrawn workspace is not looked at.
             self.workspace.as_ref().filter(|w| w.may_read(&r.session)).and_then(|w| w.found(&r))
         } else if r.tool.starts_with("mail.") {

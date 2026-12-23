@@ -1,7 +1,8 @@
 # Computer control foundation (Stage 6A)
 
-Status: mock-only foundation. It is not wired into the kernel, injects no input, takes no screenshot and touches no
-real application.
+Status: mock-only foundation, now wired into the kernel as the permissioned tool `computer.act` (crates/docketd/src/kernel/computer.rs,
+off by default; only the simulated `fixture` backend exists). It injects no real input, takes no screenshot and touches no real
+application. A real X11 + AT-SPI backend is not built; see NOTICE for the step-hygiene attribution.
 
 ## Model (from the OpenSky comparison)
 1. Whole-batch validation before any step (`validate`): every problem is listed, not the first.

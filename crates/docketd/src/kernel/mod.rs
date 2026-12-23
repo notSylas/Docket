@@ -39,6 +39,7 @@ pub mod envelope;
 mod tools;
 pub mod web;
 pub mod pageread;
+pub mod computer;
 pub mod visual;
 mod fsafe;
 pub mod workspace;
@@ -100,6 +101,8 @@ pub struct KernelConfig {
     pub web: Option<web::WebConfig>,
     /// Optional read-only page reader (Obscura in a sandbox) inside the browser capability. Off unless configured.
     pub pageread: Option<pageread::PageReadConfig>,
+    /// Computer control (`computer.act`) over one selected window. Off unless a backend is named; needs `actions`.
+    pub computer: Option<computer::ComputerConfig>,
     /// State-changing actions against the test applications. Off unless asked for.
     pub actions: Option<execute::ActionConfig>,
     /// A synthetic scratch workspace and its test applications. Off unless a folder is named.
@@ -156,7 +159,7 @@ impl KernelConfig {
             }
             None => None,
         };
-        Ok(Some(Self { pageread: pageread::PageReadConfig::from_env(), consent_window: var("DOCKET_KERNEL_CONSENT_WINDOW").map(PathBuf::from), key_cmd: var("DOCKET_KERNEL_KEY_CMD"), embed, workspace, actions, gmail, interpret: var("DOCKET_KERNEL_INTERPRET").as_deref() == Some("on"), cognition: var("DOCKET_KERNEL_COGNITION").as_deref() == Some("on"), dir, model: Model { addr, name: var("DOCKET_KERNEL_MODEL").unwrap_or_else(|| "qwen3:14b".into()),
+        Ok(Some(Self { pageread: pageread::PageReadConfig::from_env(), computer: computer::ComputerConfig::from_env()?, consent_window: var("DOCKET_KERNEL_CONSENT_WINDOW").map(PathBuf::from), key_cmd: var("DOCKET_KERNEL_KEY_CMD"), embed, workspace, actions, gmail, interpret: var("DOCKET_KERNEL_INTERPRET").as_deref() == Some("on"), cognition: var("DOCKET_KERNEL_COGNITION").as_deref() == Some("on"), dir, model: Model { addr, name: var("DOCKET_KERNEL_MODEL").unwrap_or_else(|| "qwen3:14b".into()),
             gen_log: var("ALPHA_GEN_LOG").map(PathBuf::from), gen_cap, timeout: Duration::from_secs(120) },
             mailbox: var("DOCKET_KERNEL_MAILBOX").map(PathBuf::from), browser: var("DOCKET_KERNEL_BROWSER").map(PathBuf::from),
             web: var("DOCKET_KERNEL_WEB").map(|launcher| web::WebConfig { launcher: PathBuf::from(launcher), site: var("DOCKET_KERNEL_WEB_SITE").unwrap_or_else(|| "studio".into()),
@@ -190,6 +193,7 @@ pub struct Kernel {
     browser: Option<PathBuf>,
     web: Option<Arc<web::Web>>,
     pageread: Option<pageread::PageReadConfig>,
+    computer: Option<Arc<computer::Computer>>,
     /// The test application on the isolated display, and whether it, not the browser, is what was last opened.
     desk: Option<Arc<web::Web>>,
     desk_front: std::sync::atomic::AtomicBool,
@@ -433,6 +437,10 @@ fn plain_stop(text: &str) -> bool {
 impl Kernel {
     /// Permission for one operation now: the workspace's grant for its own tools, the action grants for the rest.
     fn may(&self, tool: &str, account: &str, resource: &str, session: &str) -> bool {
+        if tools::computer_tool(tool) {
+            // Only the one window the person selected, and only while it stays selected. `local` is the only session.
+            return session == "local" && self.computer.as_ref().is_some_and(|c| c.allows(account, resource));
+        }
         if tools::workspace_tool(tool) {
             let operation = if tool.starts_with("workspace.") { "write" } else { "read" };
             return self.workspace.as_ref().is_some_and(|w| w.allowed(operation, account, session));
@@ -465,7 +473,7 @@ impl Kernel {
         let approver = cfg.actions.as_ref().and_then(|a| a.approver.clone()).or_else(|| cfg.consent_window.clone()).map(|c| Arc::new(approver::Approver::new(c)));
         // Sign-ins do not outlive the service, so neither does anything read through one.
         store.erase_account(None);
-        let kernel = Arc::new(Self { work, running: Mutex::new(HashMap::new()), wake: Arc::new(tokio::sync::Notify::new()), gate: Arc::new(gate::Gate::default()), page_by_task: AtomicBool::new(false), myself: std::sync::OnceLock::new(), model: cfg.model, mail: hub::MailHub::new(cfg.mailbox, cfg.gmail), interpret: cfg.interpret, cognition: cfg.cognition, browser: cfg.browser, web, pageread: cfg.pageread, desk, desk_front: Default::default(), sessions, memory, embed: cfg.embed, dir: cfg.dir.clone(), vault_on: vault.on(), pending_memory: Default::default(), clock: clock::Clock::new(&cfg.dir), schedule, scheduling: AtomicBool::new(false), actions, workspace, approver, view_dir, store, tasks, worker, call_timeout, ask_timeout,
+        let kernel = Arc::new(Self { work, running: Mutex::new(HashMap::new()), wake: Arc::new(tokio::sync::Notify::new()), gate: Arc::new(gate::Gate::default()), page_by_task: AtomicBool::new(false), myself: std::sync::OnceLock::new(), model: cfg.model, mail: hub::MailHub::new(cfg.mailbox, cfg.gmail), interpret: cfg.interpret, cognition: cfg.cognition, browser: cfg.browser, web, pageread: cfg.pageread, computer: cfg.computer.filter(|_| cfg.actions.is_some()).map(|c| Arc::new(computer::Computer::new(c))), desk, desk_front: Default::default(), sessions, memory, embed: cfg.embed, dir: cfg.dir.clone(), vault_on: vault.on(), pending_memory: Default::default(), clock: clock::Clock::new(&cfg.dir), schedule, scheduling: AtomicBool::new(false), actions, workspace, approver, view_dir, store, tasks, worker, call_timeout, ask_timeout,
                            active: Mutex::new(HashMap::new()), titles: Mutex::new(vec![]), followups: Mutex::new(HashMap::new()), boot, counter: AtomicU64::new(1) });
         let _ = kernel.myself.set(Arc::downgrade(&kernel));
         kernel.supervise();
@@ -1812,7 +1820,7 @@ async fn get_tools(State(k): State<Arc<Kernel>>) -> Response {
     let mail = k.mail.configured();
     // Workspace tools are the resolver's only; the earlier planner is never offered them.
     let workspace = |id: &str| k.workspace.is_some() && tools::workspace_tool(id) && (k.actions.is_some() || tools::spec(id).is_some_and(|t| tools::permitted(t.effect)));
-    Json(json!({"tools": tools::REGISTRY.iter().filter(|t| tools::enabled(t.id, mail, k.web.is_some(), k.actions.is_some()) || workspace(t.id)).collect::<Vec<_>>(), "proposal_schema": tools::proposal_schema(mail, k.web.is_some(), k.actions.is_some())})).into_response()
+    Json(json!({"tools": tools::REGISTRY.iter().filter(|t| tools::enabled(t.id, mail, k.web.is_some(), k.actions.is_some()) || workspace(t.id) || (k.computer.is_some() && tools::computer_tool(t.id))).collect::<Vec<_>>(), "proposal_schema": tools::proposal_schema(mail, k.web.is_some(), k.actions.is_some())})).into_response()
 }
 
 pub fn router(kernel: Arc<Kernel>) -> Router {
@@ -1832,6 +1840,11 @@ pub fn router(kernel: Arc<Kernel>) -> Router {
         .route("/v1/kernel/workspace", get(workspace_turn::status))
         .route("/v1/kernel/workspace/revoke", post(workspace_turn::revoke))
         .route("/v1/kernel/workspace/close", post(workspace_turn::close_app))
+        .route("/v1/kernel/computer", get(computer::status))
+        .route("/v1/kernel/computer/windows", get(computer::windows))
+        .route("/v1/kernel/computer/window", post(computer::select).delete(computer::revoke))
+        .route("/v1/kernel/computer/view", get(computer::view))
+        .route("/v1/kernel/computer/propose", post(computer::propose))
         .route("/v1/kernel/tools", get(get_tools))
         .route("/v1/kernel/work", get(supervisor::list).post(supervisor::create))
         .route("/v1/kernel/work/{id}", get(supervisor::one))

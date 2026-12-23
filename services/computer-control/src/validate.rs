@@ -27,6 +27,51 @@ fn contains_ci(hay: &str, needle: &str) -> bool {
     !needle.is_empty() && hay.to_lowercase().contains(&needle.to_lowercase())
 }
 
+/// Largest scroll a single step may ask for.
+pub const MAX_SCROLL_LINES: u32 = 12;
+
+fn has_control(s: &str) -> bool {
+    s.chars().any(char::is_control)
+}
+
+/// The fields each gesture may carry, besides `kind` and the optional `expect`. A field that belongs to another gesture
+/// is refused rather than ignored: a step is one gesture, never a gesture with something extra riding along.
+fn fields_of(kind: &str) -> Option<&'static [&'static str]> {
+    Some(match kind {
+        "click" | "double_click" | "focus" | "select_item" => &["target"],
+        "type_text" => &["target", "text"],
+        "key" => &["target", "key"],
+        "scroll" => &["target", "dy"],
+        "wait" => &["ms"],
+        _ => return None,
+    })
+}
+
+/// Parse one step from untrusted JSON (a client, never a model's free text) with the input-hygiene rules of a
+/// well-formed gesture. Everything the typed contract would silently drop is refused here.
+pub fn parse_step(v: &serde_json::Value) -> Result<Step, Refusal> {
+    let bad = |why: &str| Refusal::MalformedStep { why: why.into() };
+    let action = v.get("action").and_then(|a| a.as_object()).ok_or_else(|| bad("a step needs an action object"))?;
+    if let Some(extra) = v.as_object().and_then(|o| o.keys().find(|k| !matches!(k.as_str(), "action" | "expect"))) {
+        return Err(bad(&format!("unknown step field {extra}")));
+    }
+    let kind = action.get("kind").and_then(|k| k.as_str()).ok_or_else(|| bad("an action needs a kind"))?;
+    let allowed = fields_of(kind).ok_or_else(|| bad("unknown gesture"))?;
+    if let Some(extra) = action.keys().find(|k| *k != "kind" && !allowed.contains(&k.as_str())) {
+        return Err(bad(&format!("field {extra} does not belong to {kind}")));
+    }
+    if let Some(missing) = allowed.iter().find(|f| !action.contains_key(**f)) {
+        return Err(bad(&format!("{kind} needs {missing}")));
+    }
+    let step: Step = serde_json::from_value(v.clone()).map_err(|e| bad(&e.to_string()))?;
+    if let Some(t) = step.action.target() {
+        if has_control(&t.name) || has_control(&t.node_id) {
+            return Err(Refusal::ControlCharacter);
+        }
+    }
+    Ok(step)
+}
+
 pub fn is_secret(node: &UiNode, policy: &Policy) -> bool {
     node.secret || node.role == Role::PasswordField || policy.secret_name_markers.iter().any(|m| contains_ci(&node.name, m))
 }
@@ -96,6 +141,9 @@ pub fn check_target(snap: &Snapshot, action: &Action, policy: &Policy, bound: Op
     }
     match action {
         Action::TypeText { text, .. } => {
+            if has_control(text) {
+                out.push(Refusal::ControlCharacter);
+            }
             if is_secret(node, policy) {
                 out.push(Refusal::SecretField);
             }
@@ -110,6 +158,9 @@ pub fn check_target(snap: &Snapshot, action: &Action, policy: &Policy, bound: Op
             }
         }
         Action::Key { key, .. } => {
+            if has_control(key) {
+                out.push(Refusal::ControlCharacter);
+            }
             if is_secret(node, policy) {
                 out.push(Refusal::SecretField);
             }
@@ -117,6 +168,7 @@ pub fn check_target(snap: &Snapshot, action: &Action, policy: &Policy, bound: Op
                 out.push(Refusal::KeyNotAllowed);
             }
         }
+        Action::Scroll { dy, .. } if dy.unsigned_abs() > MAX_SCROLL_LINES => out.push(Refusal::MalformedStep { why: format!("scroll beyond {MAX_SCROLL_LINES} lines") }),
         _ => {}
     }
     // Keystrokes go to the focused widget, so the target must already have focus (only checkable at execution time).

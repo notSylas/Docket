@@ -146,6 +146,7 @@ impl Snapshot {
 
 /// Identity predicate: stable id plus the role and name the planner saw.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Target {
     pub node_id: String,
     pub role: Role,
@@ -154,7 +155,7 @@ pub struct Target {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(tag = "kind", rename_all = "snake_case")]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Action {
     Click { target: Target },
     DoubleClick { target: Target },
@@ -190,7 +191,7 @@ impl Action {
 
 /// Declared post-condition, checked against a fresh observation with a bounded wait.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
-#[serde(tag = "expect", rename_all = "snake_case")]
+#[serde(tag = "expect", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Expectation {
     /// Allowed only when the policy does not require expectations.
     #[default]
@@ -206,6 +207,7 @@ pub enum Expectation {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Step {
     pub action: Action,
     #[serde(default)]
@@ -325,6 +327,10 @@ pub enum Refusal {
     ApprovalWrongBatch { kind: ActionKind },
     ApprovalExpired { kind: ActionKind },
     ApprovalUsed { kind: ActionKind },
+    /// Text, key or name carries a control character (newline, escape, NUL ...).
+    ControlCharacter,
+    /// A step that is not one well-formed gesture: unknown field, a field that belongs to another gesture, a bound exceeded.
+    MalformedStep { why: String },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
