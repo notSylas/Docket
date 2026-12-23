@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# The earlier egui desktop (fallback). The app itself owns the service it starts: SIGTERM/SIGINT/SIGHUP or closing the window
+# stop it, unless DOCKET_SHARED_DAEMON=1 or a service was already running.
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
+mkdir -p "$STATE" "$(dirname "$DOCKET_SOCKET")" "$DOCKET_DATA_DIR"
+docket_startup_diagnostics
+exec "$PREFIX/bin/docket-app" "$@"

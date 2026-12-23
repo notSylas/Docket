@@ -1,0 +1,91 @@
+# Sourced by every Docket launcher. Nothing here is written at install time: the prefix is found from the launcher's own
+# location on every start, so the installed folder can be moved or renamed.
+#
+# Environment this file honours (all optional):
+#   DOCKET_DATA_DIR          library folder (default ~/.local/share/docket)
+#   DOCKET_SOCKET            service socket (default $XDG_RUNTIME_DIR/docket/docketd.sock)
+#   OLLAMA_HOST / DOCKET_INFERENCE_HOST   model server (default http://127.0.0.1:11434); see docs/INFERENCE-CONFIG.md
+#   DOCKET_SHARED_DAEMON=1   start the service for the whole session and leave it running when the window closes
+#   DOCKET_SKIP_DOCTOR=1     skip the start-up diagnostics
+#   HF_HOME                  document-analysis model cache (default <prefix>/models/hf)
+docket_prefix() {
+  local self; self="$(readlink -f "${BASH_SOURCE[1]:-$0}")"
+  dirname "$(dirname "$self")"
+}
+PREFIX="${PREFIX:-$(docket_prefix)}"
+export PATH="$PREFIX/venv/bin:$PATH"
+PY="$PREFIX/venv/bin/python"
+export DOCKET_WORKER_CMD="${DOCKET_WORKER_CMD:-python -m docket worker}"
+export DOCKETD_BIN="${DOCKETD_BIN:-$PREFIX/bin/docketd}"
+export HF_HOME="${HF_HOME:-$PREFIX/models/hf}"
+export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
+export DOCKET_DATA_DIR="${DOCKET_DATA_DIR:-$HOME/.local/share/docket}"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/docket"
+if [ -z "${DOCKET_SOCKET:-}" ]; then
+  if [ -n "${XDG_RUNTIME_DIR:-}" ]; then export DOCKET_SOCKET="$XDG_RUNTIME_DIR/docket/docketd.sock"
+  else export DOCKET_SOCKET="$STATE/run/docketd.sock"; fi
+fi
+# The embedding tokenizer is a Hugging Face asset; without a local copy the importer would try the network, so say so plainly.
+if [ -z "${DOCKET_EMBED_TOKENIZER:-}" ] && ! ls -d "$HF_HOME"/hub/models--Qwen--Qwen3-Embedding-0.6B >/dev/null 2>&1; then
+  export DOCKET_EMBED_TOKENIZER=heuristic
+fi
+
+# Settings the intelligence kernel was qualified with (config/kernel-settings.json): exported as DOCKET_<NAME>, never over
+# something the user already set.
+docket_apply_kernel_settings() {
+  local f="$PREFIX/share/kernel-settings.json"
+  [ -f "$f" ] || return 0
+  eval "$("$PY" -I - "$f" <<'PYE'
+import json, shlex, sys, os
+for k, v in json.load(open(sys.argv[1])).items():
+    if v is None or k in ("data_dir", "embed_tokenizer"): continue
+    name = "DOCKET_" + k.upper()
+    if name in os.environ: continue
+    v = str(v).lower() if isinstance(v, bool) else (json.dumps(v) if isinstance(v, (list, dict)) else str(v))
+    print(f"export {name}={shlex.quote(v)}")
+PYE
+)"
+}
+
+# The agent kernel the desktop window talks to.
+docket_kernel_env() {
+  export DOCKET_KERNEL=on DOCKET_KERNEL_INTERPRET=on DOCKET_KERNEL_COGNITION=on
+  export DOCKET_KERNEL_CONSENT_WINDOW="${DOCKET_KERNEL_CONSENT_WINDOW:-$PREFIX/bin/docket-kivon}"
+  export DOCKET_KERNEL_EMBED="${DOCKET_KERNEL_EMBED:-qwen3-embedding:0.6b}"
+  export OLLAMA_HOST="${OLLAMA_HOST:-http://127.0.0.1:11434}"
+  docket_apply_kernel_settings
+}
+
+# Ask the running service a question over its socket (no curl needed). Prints the body; exit status 0 only for HTTP 2xx.
+docket_http() {  # METHOD PATH
+  "$PY" -I - "$DOCKET_SOCKET" "$1" "$2" <<'PYH'
+import http.client, socket, sys
+class C(http.client.HTTPConnection):
+    def __init__(self, path): super().__init__("localhost", timeout=3); self.path = path
+    def connect(self): self.sock = socket.socket(socket.AF_UNIX); self.sock.settimeout(3); self.sock.connect(self.path)
+try:
+    c = C(sys.argv[1]); c.request(sys.argv[2], sys.argv[3]); r = c.getresponse(); body = r.read().decode("utf-8", "replace")
+    print(body); sys.exit(0 if 200 <= r.status < 300 else 1)
+except Exception:
+    sys.exit(2)
+PYH
+}
+
+# `docket doctor --brief`: print what needs attention, keep a copy, and show a desktop notice when something blocks.
+docket_startup_diagnostics() {
+  [ "${DOCKET_SKIP_DOCTOR:-0}" = 1 ] && return 0
+  mkdir -p "$STATE"
+  local out="$STATE/startup-diagnostics.txt" rc=0
+  timeout 60 "$PY" -m docket doctor --brief >"$out" 2>&1 || rc=$?
+  if [ -s "$out" ]; then
+    echo "docket: start-up checks (full list: docket doctor):" >&2
+    sed 's/^/  /' "$out" >&2
+  fi
+  if [ "$rc" -ne 0 ]; then
+    echo "docket: something needs fixing before answers can work (details above, saved in $out)." >&2
+    if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v notify-send >/dev/null 2>&1; then
+      notify-send -a Docket "Docket needs attention" "$(grep -m3 -E '^(BLOCK|  Fix)' "$out" | tr '\n' ' ')" 2>/dev/null || true
+    fi
+  fi
+  return 0
+}

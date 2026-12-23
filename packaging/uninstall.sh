@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Removes a Docket installation. By default it removes ONLY the installation folder (program files, private Python environment,
+# launchers, menu entry) and leaves your library, conversations, memory and settings untouched.
+#
+#   docket-uninstall [--prefix DIR] [--dry-run]                       remove the installation
+#   docket-uninstall --remove-data --confirm-delete-my-data           ALSO delete Docket's own data (listed first)
+#
+# Docket's data is the library (index, extracted text and copies of what was imported), the kernel records (conversations,
+# memory, reminders) and the state folder (logs, diagnostics). Your original documents are never touched: Docket only reads them.
+set -euo pipefail
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+PREFIX="$(dirname "$(dirname "$SELF")")"; DRY=0; RMDATA=0; CONFIRM=0
+while [ $# -gt 0 ]; do case "$1" in
+  --prefix) PREFIX="$(readlink -f "${2:?--prefix needs a folder}")"; shift 2 ;;
+  --dry-run) DRY=1; shift ;; --remove-data) RMDATA=1; shift ;; --confirm-delete-my-data) CONFIRM=1; shift ;;
+  -h|--help) sed -n 2,11p "$0"; exit 0 ;; *) echo "error: unknown option $1" >&2; exit 2 ;; esac; done
+die() { echo "docket-uninstall: $*" >&2; exit 1; }
+safe() { case "$(readlink -f "$1")" in ""|/|"$(readlink -f "$HOME")"|/home|/usr|/etc|/var|/tmp|/opt) return 1 ;; esac; return 0; }
+
+# Only a folder that is recognisably a Docket installation is ever removed.
+[ -f "$PREFIX/MANIFEST.json" ] && [ -f "$PREFIX/venv/pyvenv.cfg" ] && [ -x "$PREFIX/bin/docketd" ] || die "$PREFIX does not look like a Docket installation; nothing removed."
+safe "$PREFIX" || die "refusing to remove $PREFIX"
+
+DATA="${DOCKET_DATA_DIR:-$HOME/.local/share/docket}"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/docket"
+APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications/docket.desktop"
+SOCK="${DOCKET_SOCKET:-${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/docket/docketd.sock}}"
+
+# Refuse while something from this installation is running (its program would be deleted underneath it).
+running=()
+for d in /proc/[0-9]*; do
+  exe="$(readlink "$d/exe" 2>/dev/null || true)"
+  case "$exe" in "$PREFIX"/*|"$PREFIX") running+=("${d#/proc/}") ;; esac
+done
+if [ "${#running[@]}" -gt 0 ]; then
+  die "processes from this installation are running (pid ${running[*]}). Close Docket (or run $PREFIX/bin/docket-stop) and try again."
+fi
+
+echo "Will remove the installation: $PREFIX ($(du -sh "$PREFIX" 2>/dev/null | cut -f1))"
+[ -f "$APPS" ] && grep -q "^X-Docket-Prefix=$PREFIX\$" "$APPS" && echo "Will remove the menu entry: $APPS"
+if [ "$RMDATA" = 1 ]; then
+  for p in "$DATA" "$STATE"; do [ -e "$p" ] && echo "Will DELETE your Docket data: $p ($(du -sh "$p" 2>/dev/null | cut -f1))"; done
+  [ -n "$SOCK" ] && [ -S "$SOCK" ] && echo "(a socket is present at $SOCK; it is not removed while a service answers on it)"
+  if [ "$CONFIRM" != 1 ]; then
+    echo "Nothing was removed. To delete the data as well, repeat with:  --remove-data --confirm-delete-my-data" >&2; exit 2
+  fi
+else
+  echo "Your data stays where it is: $DATA (and $STATE). To delete it as well: --remove-data --confirm-delete-my-data"
+fi
+[ "$DRY" = 1 ] && { echo "Dry run: nothing removed."; exit 0; }
+
+[ -f "$APPS" ] && grep -q "^X-Docket-Prefix=$PREFIX\$" "$APPS" && rm -f "$APPS"
+# Move out of the folder before deleting it.
+cd /
+if [ "$RMDATA" = 1 ] && [ "$CONFIRM" = 1 ]; then
+  for p in "$DATA" "$STATE"; do safe "$p" && [ -e "$p" ] && rm -rf --one-file-system -- "$p" && echo "Deleted $p"; done
+fi
+rm -rf --one-file-system -- "$PREFIX"
+echo "Removed $PREFIX"

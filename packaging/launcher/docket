@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# The command line (docket doctor, config, import-run, query ...).
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
+exec "$PY" -m docket "$@"

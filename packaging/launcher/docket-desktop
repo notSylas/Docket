@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Docket desktop (the Renaissance window). Supervises the local service so that nothing is left running when you are done:
+#   * SIGTERM, SIGINT, SIGHUP or closing the window stop the service and the document worker THIS launcher started.
+#   * A service that was already running is never stopped.
+#   * DOCKET_SHARED_DAEMON=1 starts a service for the whole session and leaves it running on exit.
+set -uo pipefail
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
+docket_kernel_env
+mkdir -p "$STATE" "$(dirname "$DOCKET_SOCKET")" "$DOCKET_DATA_DIR"
+chmod 700 "$(dirname "$DOCKET_SOCKET")" 2>/dev/null || true
+docket_startup_diagnostics
+
+DAEMON_PID=""; OWNED=0; STOPPING=0
+cleanup() {
+  [ "$STOPPING" = 1 ] && return; STOPPING=1
+  if [ "$OWNED" = 1 ] && [ -n "$DAEMON_PID" ]; then
+    kill -TERM "$DAEMON_PID" 2>/dev/null
+    for _ in $(seq 100); do kill -0 "$DAEMON_PID" 2>/dev/null || break; sleep 0.05; done
+    # Whatever the service left in its process group (worker, window, helpers) is asked to stop, then forced.
+    if kill -0 -- "-$DAEMON_PID" 2>/dev/null; then
+      kill -TERM -- "-$DAEMON_PID" 2>/dev/null
+      for _ in $(seq 40); do kill -0 -- "-$DAEMON_PID" 2>/dev/null || break; sleep 0.05; done
+      kill -KILL -- "-$DAEMON_PID" 2>/dev/null
+    fi
+    wait "$DAEMON_PID" 2>/dev/null
+    rm -f "$DOCKET_SOCKET"
+  fi
+}
+on_signal() { cleanup; exit "$1"; }
+trap 'on_signal 143' TERM; trap 'on_signal 130' INT; trap 'on_signal 129' HUP; trap 'cleanup' EXIT
+
+if docket_http GET /v1/status >/dev/null; then
+  echo "docket: using the service that is already running (it will be left running)." >&2
+else
+  rm -f "$DOCKET_SOCKET"
+  setsid "$DOCKETD_BIN" </dev/null >"$STATE/docketd.log" 2>&1 &
+  DAEMON_PID=$!
+  if [ "${DOCKET_SHARED_DAEMON:-0}" = 1 ]; then
+    echo "docket: shared session: the service stays running after you quit (stop it with: docket-stop)." >&2
+    disown "$DAEMON_PID" 2>/dev/null; OWNED=0
+  else OWNED=1; fi
+  for _ in $(seq 300); do
+    docket_http GET /v1/kernel/about >/dev/null && break
+    kill -0 "$DAEMON_PID" 2>/dev/null || { echo "docket: the service stopped while starting. Last lines of $STATE/docketd.log:" >&2; tail -5 "$STATE/docketd.log" >&2; exit 1; }
+    sleep 0.2
+  done
+  docket_http GET /v1/kernel/about >/dev/null || { echo "docket: the service did not become ready (see $STATE/docketd.log)." >&2; exit 1; }
+fi
+
+# The service starts the window itself (it hands the window its private approval channel) and we wait until it is closed.
+docket_http POST /v1/kernel/approver >/dev/null || { echo "docket: the window could not be started (see $STATE/docketd.log)." >&2; exit 1; }
+sleep 1
+while docket_http GET /v1/kernel/approver 2>/dev/null | grep -q '"open":true'; do
+  if [ -n "$DAEMON_PID" ] && ! kill -0 "$DAEMON_PID" 2>/dev/null; then echo "docket: the service ended." >&2; exit 1; fi
+  sleep 1 & wait $!
+done
+exit 0

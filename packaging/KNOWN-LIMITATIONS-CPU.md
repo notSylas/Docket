@@ -8,7 +8,7 @@
 - Comparison completeness is a lexical/numeric check with one repair attempt; it can miss meaning errors and can over- or under-flag.
 
 ## Managing documents
-- Imported documents cannot be removed or revoked.
+- Document removal exists in the desktop; it removes Docket's stored copy and index, never your original file.
 - Importing a revised file adds a second document named "name (2)"; both stay current.
 - Documents imported with an earlier preview keep their old PDF page numbers. Re-importing an unchanged file does not read it again, and `--rechunk` does not select it. Use a new library folder to get corrected pages.
 - Import copies files into Docket's folder; no per-document delete or retry buttons. Document selection is not saved across restarts; at most 50 documents per question; document list pages are 50.
@@ -19,8 +19,9 @@
 - Large PDFs and scans are slow on CPU. .rtf and legacy Office files need LibreOffice.
 
 ## Platform
-- Ollama and its two models are prerequisites and are not bundled.
-- Ubuntu 24.04 x86_64 only; X11/Wayland desktop required. No installer UI, desktop menu entry, auto-update or code signing.
+- Ollama (or another model server) and its models are prerequisites and are not bundled; no speech models, no Docling/OCR model caches.
+- Ubuntu 24.04 x86_64 only; X11/Wayland desktop required. Unsigned, no auto-update (design only). Windows and macOS are unverified.
+- Voice has been exercised with scripted audio only; no person has tested it at a microphone. Computer control is approval-gated and
+  verified against disposable test applications only.
 - Human keyboard-only and screen-reader validation has NOT been performed (automated checks only).
-- The native file picker is an in-app browser; folders cannot be dropped.
 - Not security-audited for untrusted multi-user machines: the local service listens only on a user-private Unix socket.

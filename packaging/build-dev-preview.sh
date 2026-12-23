@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
-# Builds the Docket developer-preview archive from the CURRENT checkout.
-#   OUT=/path/to/outdir  PIP=/path/to/pip  HF_SRC=~/.cache/huggingface/hub  ./packaging/build-dev-preview.sh
-# Requires: cargo (release build), a pip able to build the backend wheel and download the
-# pinned requirements (network or a warm pip cache), and the Docling model cache.
+# Builds the Docket Linux package from the COMMITTED state of this checkout (git archive HEAD into a scratch folder), so
+# uncommitted or concurrent edits never enter it and the recorded commit is exactly what was built.
+#   OUT=/path/to/outdir  PIP=/path/to/pip  WHEEL_SOURCE=<wheelhouse>  LOCK=packaging/requirements-lock-cpu.txt \
+#   CARGO_TARGET_DIR=<scratch>  WITH_MODELS=0  [VOICE_SYSROOT=<folder holding usr/ with speexdsp+webrtc dev files>]  ./packaging/build-dev-preview.sh
+# Builds (offline, release, --locked): docketd + docket-app (egui), docket-kivon (Tauri window; needs node + `npm ci --offline`
+# from the npm cache, and libwebkit2gtk-4.1-dev + libgtk-3-dev), docket-voice-rd (needs VOICE_SYSROOT, else the voice runtime is left out).
+# Paths of the build machine are removed from the binaries (--remap-path-prefix). FROM_WORKTREE=1 builds the working tree instead
+# (refuses if files that enter the package are modified).
 set -euo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT="$REPO"
 OUT="${OUT:?set OUT}"; PIP="${PIP:?set PIP}"; HF_SRC="${HF_SRC:-$HOME/.cache/huggingface/hub}"
 # WITH_MODELS=0 builds a package without the Docling/OCR model caches (nothing is read from the host; PDF import then needs the
 # models installed afterwards, see README-INSTALL.md). Default 1 keeps the earlier behaviour.
@@ -12,8 +17,13 @@ WITH_MODELS="${WITH_MODELS:-1}"
 if [ "$WITH_MODELS" = 1 ]; then
   RAPIDOCR_MODELS="${RAPIDOCR_MODELS:?set RAPIDOCR_MODELS to a rapidocr/models directory that already holds the OCR models (or WITH_MODELS=0)}"
 fi
-SHA="$(git -C "$ROOT" rev-parse --short=12 HEAD)"
-if [ -n "$(git -C "$ROOT" status --porcelain --untracked-files=no -- crates apps/desktop-legacy services/document-worker packaging Cargo.toml Cargo.lock)" ]; then echo "error: tracked files that go into the package are modified; commit first." >&2; exit 1; fi
+SHA="$(git -C "$REPO" rev-parse --short=12 HEAD)"
+if [ "${FROM_WORKTREE:-0}" = 1 ]; then
+  if [ -n "$(git -C "$REPO" status --porcelain --untracked-files=no -- crates apps services/document-worker services/voice packaging config Cargo.toml Cargo.lock)" ]; then echo "error: tracked files that go into the package are modified; commit first." >&2; exit 1; fi
+else
+  EXPORT="$(mktemp -d "${TMPDIR:-/tmp}/docket-export.XXXXXX")"; trap 'rm -rf "$EXPORT"' EXIT
+  git -C "$REPO" archive HEAD | tar -x -C "$EXPORT"; ROOT="$EXPORT"
+fi
 LOCK="${LOCK:-$ROOT/packaging/requirements-lock.txt}"
 EXTRA_WHEELS="${EXTRA_WHEELS:-}"   # optional directory of wheels to add (for example CPU-only torch)
 NAME="${NAME_PREFIX:-docket-dev-preview}-0.1.0+$SHA-linux-x86_64"
@@ -23,11 +33,26 @@ if [ -e "$STAGE" ] || [ -e "$OUT/$NAME.tar" ]; then
   echo "error: candidate already exists: $STAGE; choose a new output directory or name." >&2; exit 1
 fi
 mkdir "$STAGE"
-mkdir -p "$STAGE"/{bin,wheelhouse,models/hf,models/rapidocr}
+mkdir -p "$STAGE"/{bin,wheelhouse,models/hf,models/rapidocr,launcher,share,docs,licenses}
 
-( cd "$ROOT" && cargo build --release --workspace --locked )
-install -m 0755 "${CARGO_TARGET_DIR:-$ROOT/target}/release/docket-app" "${CARGO_TARGET_DIR:-$ROOT/target}/release/docketd" "$STAGE/bin/"
-strip "$STAGE/bin/docket-app" "$STAGE/bin/docketd" 2>/dev/null || true
+TARGET_BASE="${CARGO_TARGET_DIR:-$OUT/target}"; unset CARGO_TARGET_DIR
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$ROOT=/src --remap-path-prefix=$HOME=/build-home"
+( cd "$ROOT" && CARGO_TARGET_DIR="$TARGET_BASE/ws" cargo build --release --workspace --locked --offline )
+install -m 0755 "$TARGET_BASE/ws/release/docket-app" "$TARGET_BASE/ws/release/docketd" "$STAGE/bin/"
+# The Renaissance window: web page first (embedded into the binary at compile time), then the Tauri shell.
+( cd "$ROOT/apps/desktop" && npm ci --offline --no-audit --no-fund >/dev/null && npm run -s build )
+( cd "$ROOT/apps/desktop/src-tauri" && CARGO_TARGET_DIR="$TARGET_BASE/tauri" cargo build --release --locked --offline )
+install -m 0755 "$TARGET_BASE/tauri/release/docket-kivon" "$STAGE/bin/"
+WITH_VOICE=0
+if [ -n "${VOICE_SYSROOT:-}" ]; then
+  ( cd "$ROOT/services/voice/runtime" && DOCKET_VOICE_SYSROOT="$VOICE_SYSROOT" PKG_CONFIG_SYSROOT_DIR="$VOICE_SYSROOT" \
+      PKG_CONFIG_LIBDIR="$VOICE_SYSROOT/usr/lib/x86_64-linux-gnu/pkgconfig:$VOICE_SYSROOT/usr/share/pkgconfig" \
+      CARGO_TARGET_DIR="$TARGET_BASE/voice" cargo build --release --locked --offline )
+  install -m 0755 "$TARGET_BASE/voice/release/docket-voice-rd" "$STAGE/bin/"; WITH_VOICE=1
+else
+  echo "note: VOICE_SYSROOT not set; the voice runtime is not built into this package." >&2
+fi
+strip "$STAGE"/bin/* 2>/dev/null || true
 
 "$PIP" wheel --quiet --no-deps -w "$STAGE/wheelhouse" "$ROOT/services/document-worker"
 # Resolve every pinned requirement, including the exact CPU local versions.
@@ -41,8 +66,16 @@ python3 "$ROOT/packaging/verify-wheelhouse.py" "$LOCK" "$STAGE/wheelhouse"
 "$PIP" install --dry-run --ignore-installed --no-index --only-binary=:all: \
   --find-links "$STAGE/wheelhouse" -r "$LOCK" docket > "$STAGE/dependency-resolution.txt"
 cp "$LOCK" "$STAGE/requirements-lock.txt"
-cp "$ROOT/packaging/install.sh" "$ROOT/packaging/README-INSTALL.md" \
+cp "$ROOT/packaging/install.sh" "$ROOT/packaging/uninstall.sh" "$ROOT/packaging/README-INSTALL.md" \
    "$ROOT/packaging/KNOWN-LIMITATIONS.md" "$STAGE/"
+cp -a "$ROOT"/packaging/launcher/. "$STAGE/launcher/"
+cp "$ROOT"/packaging/docs/*.md "$STAGE/docs/"
+cp "$ROOT/config/kernel-settings.json" "$STAGE/share/"
+cp "$ROOT/services/voice/kivon/kivon.toml" "$STAGE/share/"
+cp "$ROOT/LICENSE" "$STAGE/licenses/LICENSE"
+[ ! -f "$ROOT/services/computer-control/NOTICE" ] || cp "$ROOT/services/computer-control/NOTICE" "$STAGE/licenses/NOTICE-computer-control"
+[ ! -d "$ROOT/apps/desktop-legacy/THIRD_PARTY_NOTICES" ] || cp -a "$ROOT/apps/desktop-legacy/THIRD_PARTY_NOTICES" "$STAGE/licenses/THIRD_PARTY_NOTICES-desktop-legacy"
+python3 "$ROOT/packaging/gen-licenses.py" "$ROOT" "$STAGE/wheelhouse" "$STAGE/licenses/THIRD_PARTY_LICENSES.md"
 if grep -q '^torch==.*+cpu$' "$LOCK"; then
   cp "$ROOT/packaging/KNOWN-LIMITATIONS-CPU.md" "$STAGE/KNOWN-LIMITATIONS.md"
 fi
@@ -60,9 +93,9 @@ fi
 # app never loads: Docling requests the whole repository, and offline the snapshot
 # check rejects a partial one, so every PDF fails to parse without it.
 
-python3 - "$STAGE" "$SHA" "$ROOT" <<'PY'
+python3 - "$STAGE" "$SHA" "$ROOT" "$REPO" "$WITH_VOICE" <<'PY'
 import hashlib, json, os, subprocess, sys
-stage, sha, root = sys.argv[1], sys.argv[2], sys.argv[3]
+stage, sha, root, repo, voice = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5] == "1"
 def sh(c): return subprocess.run(c, check=True, capture_output=True, text=True).stdout.strip()
 files = {}
 for d, _, fs in os.walk(stage):
@@ -74,14 +107,17 @@ for d, _, fs in os.walk(stage):
             for b in iter(lambda: fh.read(1 << 20), b""): h.update(b)
         files[r] = h.hexdigest()
 manifest = {
-    "name": "docket-dev-preview", "version": "0.1.0", "commit": sh(["git", "-C", root, "rev-parse", "HEAD"]),
+    "name": "docket-dev-preview", "version": "0.1.0", "commit": sh(["git", "-C", repo, "rev-parse", "HEAD"]),
     "short_commit": sha, "target": "linux-x86_64 (Ubuntu 24.04)",
     "rustc": sh(["rustc", "--version"]), "cargo": sh(["cargo", "--version"]), "python_required": "3.12",
     "built_with_python": sh(["python3", "--version"]),
-    "egui_eframe": "0.37.0", "shadcn_egui": "=0.8.0",
+    "egui_eframe": "0.37.0", "shadcn_egui": "=0.8.0", "tauri": "2.11.6",
     "ollama_models_required": ["qwen3:14b", "qwen3-embedding:0.6b"],
-    "bundled": ["docket-app (release)", "docketd (release)", "python wheelhouse (pinned: requirements-lock.txt)", "docling layout and table-structure models", "RapidOCR OCR models", "Qwen3-Embedding tokenizer files"],
-    "not_bundled": ["ollama", "ollama models", "python3.12 interpreter", "libreoffice"],
+    "bundled": ["docketd", "docket-kivon (Renaissance window, Tauri)", "docket-app (egui fallback)"] + (["docket-voice-rd"] if voice else [])
+        + ["python wheelhouse (pinned: requirements-lock.txt)", "launchers, doctor, uninstall, docs, licence inventory"]
+        + (["docling layout and table-structure models", "RapidOCR OCR models", "Qwen3-Embedding tokenizer files"] if os.listdir(os.path.join(stage, "models", "rapidocr")) else []),
+    "not_bundled": ["ollama", "ollama models", "speech models", "onnxruntime", "python3.12 interpreter", "libreoffice", "GTK/WebKitGTK (system libraries)"]
+        + ([] if os.listdir(os.path.join(stage, "models", "rapidocr")) else ["docling and OCR model caches"]),
     "dependency_lock_sha256": files["requirements-lock.txt"],
     "cpu_only": "torch==2.14.0+cpu" in open(os.path.join(stage, "requirements-lock.txt")).read(),
     "debug_hooks": "compiled out (release build; verified by the build qualification)",

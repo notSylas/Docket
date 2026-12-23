@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# The service without a window (headless). Same environment as the desktop. Runs in the foreground; stop it with SIGTERM.
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
+[ "${DOCKET_KERNEL_ON:-1}" = 1 ] && docket_kernel_env
+mkdir -p "$(dirname "$DOCKET_SOCKET")" "$DOCKET_DATA_DIR"
+exec "$DOCKETD_BIN" "$@"

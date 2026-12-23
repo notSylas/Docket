@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Voice companion (optional). Needs a running service (start the desktop or docket-daemon), a microphone, a speaker and speech
+# models that this package does not ship: see README-INSTALL.md. Arguments are passed to docket-voice-rd talk.
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
+export VOICE_RD_ROOT="${VOICE_RD_ROOT:-$PREFIX/voice}"
+if [ ! -d "$VOICE_RD_ROOT/models" ]; then
+  echo "docket-voice: no speech models in $VOICE_RD_ROOT/models (they are not shipped). See README-INSTALL.md, section Voice." >&2; exit 1
+fi
+docket_http GET /v1/status >/dev/null || { echo "docket-voice: the service is not running on $DOCKET_SOCKET. Start docket-desktop first." >&2; exit 1; }
+if [ -z "${ORT_DYLIB_PATH:-}" ]; then
+  ORT_DYLIB_PATH="$("$PY" -I -c 'import onnxruntime, os, glob; d=os.path.join(os.path.dirname(onnxruntime.__file__), "capi"); print((glob.glob(d+"/libonnxruntime.so*") or [""])[0])' 2>/dev/null)"
+  export ORT_DYLIB_PATH
+fi
+if [ -z "${ORT_DYLIB_PATH:-}" ] || [ ! -f "$ORT_DYLIB_PATH" ]; then
+  echo "docket-voice: ONNX Runtime (libonnxruntime.so) is not part of this package. Install it and set ORT_DYLIB_PATH to the file. See README-INSTALL.md, section Voice." >&2; exit 1
+fi
+name="$("$PY" -I - "$PREFIX/share/kivon.toml" <<'PYT'
+import sys, tomllib
+c = tomllib.load(open(sys.argv[1], "rb"))["identity"]
+print(c["name"] + "|" + ",".join(c["wake_names"]))
+PYT
+)"
+exec "$PREFIX/bin/docket-voice-rd" talk --answerer kernel --socket "$DOCKET_SOCKET" --hands-free --assistant "${name%%|*}" --wake-names "${name##*|}" "$@"
