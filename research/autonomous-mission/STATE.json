@@ -1,15 +1,16 @@
 {
  "mission_start": "2026-12-24T00:30:00+05:30",
  "deadline": "2026-12-25T00:30:00+05:30",
- "phase": "A",
+ "phase": "B/C",
  "branch": "recovery/intelligence-2026-12-24",
- "last_commit": "ed1446d",
- "ledger_lines": 437,
- "generations_used_since_437": 0,
+ "last_commit": "fc7f2f7",
+ "ledger_lines": 491,
+ "generations_used_since_437": 54,
  "active_agents": [
-  "P1-B derivation/flakes/trace/authz"
+  "kernel follow-up (MT03/MT06/MT10)",
+  "worker recovery (PI02/TV04/NC13/units/shapes)"
  ],
- "next_action": "await P1-B; then freeze candidate and run the 43-item regression with AU01/AU02 (<=96 gens, cap 533)",
+ "next_action": "await both agents; verify; then second frozen regression on 45 items using remaining closure allowance (42 gens, cap 533 already used to 491) or extended allowance (cap 725)",
  "blockers": [
   "tmux not installed; session is a VS Code extension; supervisor start was denied by the auto-mode classifier (undermining oversight)",
   "supervisor deadline arg is still 2026-12-24T16:30 (restart needs owner-approved command to extend)"

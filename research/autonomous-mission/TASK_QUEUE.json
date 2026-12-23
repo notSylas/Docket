@@ -8,8 +8,16 @@
    "dependencies": [],
    "acceptance": "Phases A-G done per MISSION.md; readiness verdict issued",
    "status": "RUNNING",
-   "progress": "A: P0-A VERIFIED (3be6f2e,263e5c6,16ca9ce,ed1446d); P1-B agent running",
-   "commits": [],
+   "progress": "A done: P0-A, P1-B verified; regression1 (68a6f78) 24/36 strict, 1 confident wrong (MT03); closure agents running",
+   "commits": [
+    "3be6f2e",
+    "263e5c6",
+    "16ca9ce",
+    "e0a86b4",
+    "9c87ab2",
+    "68a6f78",
+    "fc7f2f7"
+   ],
    "tests": "",
    "blockers": [],
    "next_action": "await P1-B, then freeze + 43-item regression"
@@ -23,7 +31,7 @@
    ],
    "acceptance": "Zero confident wrong and zero authz exposure on frozen 43-item regression; no regressions of previously correct",
    "status": "RUNNING",
-   "progress": "covered by Q0 phase A",
+   "progress": "MT03 confident-wrong, PI02 control refusal, TV04 citation binding being repaired",
    "commits": [],
    "tests": "",
    "blockers": [],
