@@ -212,6 +212,8 @@ pub struct Kernel {
     active: Mutex<HashMap<String, Vec<Arc<Active>>>>,
     /// Document names last listed, for when the engine is too busy to list them again.
     titles: Mutex<Vec<String>>,
+    /// What each running turn's follow-up may still lean on, resolved from the conversation store when the turn began.
+    followups: Mutex<HashMap<String, docket_proto::turn::FollowUp>>,
     boot: u64,
     counter: AtomicU64,
     work: work::Tasks,
@@ -291,6 +293,12 @@ fn clip(s: &str, n: usize) -> String {
 /// What the current turn may draw on: only published answers whose sources are still there.
 struct Context {
     turns: Vec<Turn>,
+    /// Which earlier evidence versions this turn may lean on and which were dropped (stale, replaced or out of the client's scope).
+    followup: docket_proto::turn::FollowUp,
+    /// (turn id, what the user themselves asked) for answers that lapsed, were replaced or are outside the client's selection.
+    /// Only the user's own words: neither their answers nor their evidence. They keep "and April?" meaningful after "use the
+    /// revised report instead" without carrying any stale figure.
+    lapsed: Vec<(String, String)>,
 }
 
 impl Context {
@@ -301,11 +309,12 @@ impl Context {
 
     /// (action id, everything said and returned), oldest first, for tracing model-written text.
     fn texts(&self) -> Vec<(String, String)> {
-        let mut out: Vec<(String, String)> = self.turns.iter().map(|t| {
+        let mut out: Vec<(String, String)> = self.lapsed.clone();
+        out.extend(self.turns.iter().map(|t| {
             let id = t.action.as_ref().map_or_else(|| t.id.clone(), |a| a.id.clone());
             let args = t.action.as_ref().map(|a| a.args.values().map(|v| v.value.as_str()).collect::<Vec<_>>().join(" ")).unwrap_or_default();
             (id, format!("{} {args} {}", t.original, t.answer))
-        }).collect();
+        }));
         if let Some(p) = self.pending() {
             out.push((p.id.clone(), p.original.clone()));
         }
@@ -453,7 +462,7 @@ impl Kernel {
         // Sign-ins do not outlive the service, so neither does anything read through one.
         store.erase_account(None);
         let kernel = Arc::new(Self { work, running: Mutex::new(HashMap::new()), wake: Arc::new(tokio::sync::Notify::new()), gate: Arc::new(gate::Gate::default()), page_by_task: AtomicBool::new(false), myself: std::sync::OnceLock::new(), model: cfg.model, mail: hub::MailHub::new(cfg.mailbox, cfg.gmail), interpret: cfg.interpret, cognition: cfg.cognition, browser: cfg.browser, web, desk, desk_front: Default::default(), sessions, memory, embed: cfg.embed, dir: cfg.dir.clone(), vault_on: vault.on(), pending_memory: Default::default(), clock: clock::Clock::new(&cfg.dir), schedule, scheduling: AtomicBool::new(false), actions, workspace, approver, view_dir, store, tasks, worker, call_timeout, ask_timeout,
-                           active: Mutex::new(HashMap::new()), titles: Mutex::new(vec![]), boot, counter: AtomicU64::new(1) });
+                           active: Mutex::new(HashMap::new()), titles: Mutex::new(vec![]), followups: Mutex::new(HashMap::new()), boot, counter: AtomicU64::new(1) });
         let _ = kernel.myself.set(Arc::downgrade(&kernel));
         kernel.supervise();
         Ok(kernel)
@@ -550,7 +559,7 @@ impl Kernel {
             Some(c) if c.session != session => return Err("that conversation belongs to another session"),
             Some(c) => {
                 if let Some(t) = c.turns.iter().find(|t| t.request_id == request) {
-                    return Ok(json!({"conversation_id": conv, "turn": t, "duplicate": true}));
+                    return Ok(json!({"conversation_id": conv, "turn": t, "duplicate": true, "answer_status": t.outcome}));
                 }
                 if c.turns.len() >= store::MAX_TURNS {
                     return Err("that conversation is full; start a new one");
@@ -637,6 +646,8 @@ impl Kernel {
                 turn.status = Status::Failed;
                 turn.answer = "The mail account was disconnected, so I haven't used it.".into();
             }
+            // The closed outcome is recorded with the turn, so a reloaded conversation shows the same status.
+            turn.outcome = envelope::final_outcome(&turn).map(|o| o.as_str().to_string());
             if let Some(t) = c.turns.iter_mut().find(|t| t.id == turn.id) {
                 *t = turn.clone();
             }
@@ -654,10 +665,13 @@ impl Kernel {
         envelope.tool_results = turn.action.iter().map(|a| docket_proto::turn::ToolResult {
             tool: a.tool.clone(), status: format!("{:?}", a.status).to_lowercase(), action_id: Some(a.id.clone()) }).collect();
         envelope.state = docket_proto::turn::ExecutionState::Finished;
-        envelope.outcome = envelope::outcome_of(turn.status, turn.outcome.as_deref());
+        envelope.outcome = turn.outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse);
+        let mut followup = lock(&self.followups).remove(&turn.id).unwrap_or_default();
+        envelope::note_replacements(&mut followup, turn.action.as_ref().map(|a| a.evidence.as_slice()).unwrap_or_default());
+        envelope.followup = Some(followup);
         self.store.journal("turn_finished", json!({"conversation": conv, "turn": turn.id, "status": turn.status, "model_calls": calls, "outcome": envelope.outcome}));
         let notices = if turn.grounding == "tasks" { vec![] } else { self.notices(&conv) };
-        Ok(json!({"notices": notices, "conversation_id": conv, "turn": turn, "events": events, "model_calls": calls, "elapsed_ms": started.elapsed().as_millis() as u64, "envelope": envelope}))
+        Ok(json!({"notices": notices, "conversation_id": conv, "turn": turn, "events": events, "model_calls": calls, "elapsed_ms": started.elapsed().as_millis() as u64, "answer_status": envelope.outcome, "envelope": envelope}))
     }
 
     /// The newer request replaces this one: its answer is never published, and its execution is cancelled, running or
@@ -752,7 +766,13 @@ impl Kernel {
     /// The conversation as it may be used now. Answers whose sources are gone are erased; answers that cannot be checked
     /// right now are left out of this turn.
     async fn context(&self, conv: &str, session: &str, before: Option<&str>) -> Context {
-        let Some(c) = self.store.load(conv) else { return Context { turns: vec![] } };
+        self.context_scoped(conv, session, before, None).await
+    }
+
+    /// As `context`; `allowed` is the set of document names the client's own selection permits. Evidence from any other
+    /// document is not carried into the turn (it is neither revoked nor shown), and says so in the follow-up record.
+    async fn context_scoped(&self, conv: &str, session: &str, before: Option<&str>, allowed: Option<&std::collections::HashSet<String>>) -> Context {
+        let Some(c) = self.store.load(conv) else { return Context { turns: vec![], followup: Default::default(), lapsed: vec![] } };
         let mut seen: HashMap<String, Option<bool>> = HashMap::new();
         let mut gone = vec![];
         let mut unsure = vec![];
@@ -782,6 +802,21 @@ impl Kernel {
                 }
             }
         }
+        // The one version-binding resolver, over the one conversation store, before anything is revoked: what is still
+        // valid and permitted is in scope; everything else a follow-up might lean on is recorded as dropped.
+        let mut scope = envelope::ScopeVersions::new();
+        for e in c.turns.iter().filter_map(|t| t.action.as_ref()).flat_map(|a| a.evidence.iter()) {
+            let permitted = allowed.is_none_or(|names| e.version_id.starts_with("mail:") || e.version_id.starts_with("web:") || names.contains(&e.name));
+            if !permitted || seen.get(&e.version_id) == Some(&Some(false)) {
+                continue;
+            }
+            // Two valid versions of one name: the first keeps the name, later ones are kept under the version.
+            let key = if scope.contains_key(&e.name) && scope.get(&e.name) != Some(&e.version_id) { format!("{}#{}", e.name, e.version_id) } else { e.name.clone() };
+            scope.insert(key, e.version_id.clone());
+        }
+        let mut followup = envelope::resolve_followup(&c.turns, &scope);
+        followup.bound.retain(|b| !unsure.contains(&b.action_id));
+        let barred: Vec<String> = followup.dropped.iter().map(|d| d.action_id.clone()).collect();
         let c = if gone.is_empty() {
             c
         } else {
@@ -790,12 +825,17 @@ impl Kernel {
                 c.clone()
             }).unwrap_or(c)
         };
+        let lapsed = c.turns.iter().take_while(|t| Some(t.id.as_str()) != before)
+            .filter(|t| !t.unpublished && !t.original.is_empty() && matches!(t.status, Status::Answered | Status::Abstained)
+                && (t.revoked || t.action.as_ref().is_some_and(|a| barred.contains(&a.id) || gone.contains(&a.id))))
+            .map(|t| (t.id.clone(), t.original.clone())).collect();
         let turns = c.turns.into_iter()
             .take_while(|t| Some(t.id.as_str()) != before)
             .filter(|t| !t.unpublished && !t.revoked && t.status != Status::Running)
             .filter(|t| t.action.as_ref().is_none_or(|a| !unsure.contains(&a.id) && !a.derived_from.iter().any(|d| unsure.contains(d))))
+            .filter(|t| t.action.as_ref().is_none_or(|a| !barred.contains(&a.id)))
             .collect();
-        Context { turns }
+        Context { turns, followup, lapsed }
     }
 
     /// Document names for the planner. It never holds a turn up: a busy engine means the last list is used.
@@ -979,7 +1019,12 @@ impl Run<'_> {
             return self.end(turn, Status::Answered, &said);
         }
         self.send("resolving", json!({}));
-        let context = self.k.context(&self.conv, &self.session, Some(&turn.id)).await;
+        // A client's own selection of documents bounds what earlier evidence may be carried into this turn.
+        let allowed = if req.documents.is_empty() { None } else {
+            Some(self.k.inventory().await.map(|d| d.into_iter().filter(|(id, _)| req.documents.contains(id)).map(|(_, n)| n).collect()).unwrap_or_default())
+        };
+        let context = self.k.context_scoped(&self.conv, &self.session, Some(&turn.id), allowed.as_ref()).await;
+        lock(&self.k.followups).insert(turn.id.clone(), context.followup.clone());
         if let Some(h) = &req.heard {
             if semantics::doubtful(&said, h.confidence, h.second.as_deref(), !context.turns.is_empty()) {
                 turn.notes.push("the recogniser was unsure of a very short utterance".into());

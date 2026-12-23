@@ -16,7 +16,11 @@ def flag(name):
 
 def answer(q):
     q = q.lower()
-    for words, text, name in [(("january",), "Revenue in January was 15,200 rupees.", "Kiln-Sales.xlsx"),
+    # The revised report: same name, new version, different figures.
+    revised = flag("revised")
+    for words, text, name in [(("expenditure", "march"), "Expenditure in March was %s rupees." % ("8,500" if revised else "8,000"), "Kiln-Sales.xlsx"),
+                              (("expenditure", "april"), "Expenditure in April was %s rupees." % ("6,000" if revised else "6,500"), "Kiln-Sales.xlsx"),
+                              (("january",), "Revenue in January was 15,200 rupees.", "Kiln-Sales.xlsx"),
                               (("february",), "Revenue in February was 14,100 rupees.", "Kiln-Sales.xlsx"),
                               (("dollar",), "The imported clay cost $90.", "Kiln-Sales.xlsx"),
                               (("rent",), "The rent is 42,000 rupees a month, due by the 5th.", "Orchard-Lease.pdf"),
@@ -25,7 +29,7 @@ def answer(q):
             doc = "lease" if "Lease" in name else "sales"
             return {"answer": f"{text} [{name}#1]", "abstained": False, "timings": {"total_s": 0.01},
                     "citations": [{"label": f"[{name}#1]", "source_display_name": name, "chunk_id": f"c_{doc}", "excerpt": text,
-                                   "source_id": "s1", "evidence_version_id": f"v_{doc}"}]}
+                                   "source_id": "s1", "evidence_version_id": f"v_{doc}2" if revised and doc == "sales" else f"v_{doc}"}]}
     return {"answer": "I don't know based on the available evidence.", "abstained": True, "citations": [], "timings": {"total_s": 0.01}}
 
 

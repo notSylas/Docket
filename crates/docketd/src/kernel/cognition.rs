@@ -594,7 +594,7 @@ impl Run<'_> {
                     if turn.status != Status::Answered {
                         return;
                     }
-                    let mut now = Context { turns: context.turns.clone() };
+                    let mut now = Context { turns: context.turns.clone(), followup: context.followup.clone(), lapsed: context.lapsed.clone() };
                     now.turns.push(turn.clone());
                     return self.propose_mail(turn, &now, tool, None);
                 }

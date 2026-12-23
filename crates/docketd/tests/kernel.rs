@@ -17,6 +17,7 @@ mod gmail_mock;
 mod ascension;
 mod mnemosyne;
 mod renaissance;
+mod followup;
 
 const T: Duration = Duration::from_secs(20);
 

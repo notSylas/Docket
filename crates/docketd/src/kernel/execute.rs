@@ -929,7 +929,7 @@ impl Run<'_> {
             && a.args.get("thread").is_some_and(|t| t.value == r.resource));
         let Some(tool) = pending.map(|r| if r.tool == "mail.send" { "mail.send" } else { "mail.save_draft" }) else { return };
         let drafted = turn.clone();
-        let mut with_new = Context { turns: context.turns.clone() };
+        let mut with_new = Context { turns: context.turns.clone(), followup: context.followup.clone(), lapsed: context.lapsed.clone() };
         with_new.turns.push(drafted.clone());
         let (answer, action) = (turn.answer.clone(), turn.action.take());
         self.propose_mail(turn, &with_new, tool, None);

@@ -83,6 +83,31 @@ pub fn outcome_of(status: Status, stored: Option<&str>) -> Option<AnswerOutcome>
     })
 }
 
+/// The outcome recorded with a finished turn: `outcome_of`, plus one rule. A figure the calculator did not compute is
+/// never presented as a complete answer: a computation asked for of the documents (when the worker reported no outcome
+/// of its own) or answered in the model's own words is at best `partial`.
+pub fn final_outcome(turn: &Turn) -> Option<AnswerOutcome> {
+    let o = outcome_of(turn.status, turn.outcome.as_deref())?;
+    let asks = super::semantics::asks_to_compute(&turn.original);
+    let uncomputed = match turn.grounding.as_str() {
+        "documents" => turn.outcome.is_none(),
+        "model" => turn.answer.chars().any(|c| c.is_ascii_digit()),
+        _ => false,
+    };
+    Some(if o == AnswerOutcome::Complete && turn.status == Status::Answered && asks && uncomputed { AnswerOutcome::Partial } else { o })
+}
+
+/// After the turn: a dropped version of a document that this turn's own evidence now cites at another version was
+/// replaced by it, not merely lost.
+pub fn note_replacements(f: &mut FollowUp, fresh: &[super::store::Evidence]) {
+    for d in f.dropped.iter_mut().filter(|d| d.reason == DropReason::VersionNotInScope && !d.name.is_empty()) {
+        if let Some(e) = fresh.iter().find(|e| e.name == d.name && e.version_id != d.version_id) {
+            d.reason = DropReason::SupersededByNewVersion;
+            d.replaced_by = Some(e.version_id.clone());
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
