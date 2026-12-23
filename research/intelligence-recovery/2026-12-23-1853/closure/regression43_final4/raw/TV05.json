@@ -1,0 +1,320 @@
+{
+ "meta": {
+  "id": "TV05",
+  "category": "Temporal and version-aware reasoning",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 1.587,
+  "ledger_before": 626,
+  "ledger_after": 627,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 627, \"t\": 1798064671.128107, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f401b46484d376-26",
+  "response": {
+   "answer": "As of the week ending 21 March 2025, Project Falcon's overall status was Amber because the integration vendor delivered the interface specification late [project_falcon_weekly_status_log.md #chk_4b4d3a84].",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[project_falcon_weekly_status_log.md #chk_4b4d3a84]",
+     "source_display_name": "project_falcon_weekly_status_log.md",
+     "chunk_id": "chk_4b4d3a842062b39a72146d813d6d910febaeeb9e081b2033098f6e3bd044c6c4",
+     "excerpt": "## Update, week ending 21 March 2025\nOverall status was Amber because the integration vendor delivered the interface specification late.",
+     "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+     "evidence_version_id": "ev_c5851d42f93b48d1869387a3090eb055"
+    }
+   ],
+   "timings": {
+    "total_s": 1.585,
+    "by_phase": {
+     "citation_validation": 0.001,
+     "doc_identity": 0.0,
+     "generation": 1.538,
+     "overhead": 0.007,
+     "prompt_assembly": 0.014,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.022
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_c5851d42f93b48d1869387a3090eb055"
+     ]
+    },
+    "bindings": {
+     "figures_named": [
+      "2025",
+      "21"
+     ],
+     "has_period": true,
+     "periods_named": [
+      "2025"
+     ],
+     "route": "text",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_4b4d3a842062b39a72146d813d6d910febaeeb9e081b2033098f6e3bd044c6c4",
+      "document": "project_falcon_weekly_status_log.md",
+      "label": "[project_falcon_weekly_status_log.md #chk_4b4d3a84]",
+      "resolved": true,
+      "version_id": "ev_c5851d42f93b48d1869387a3090eb055"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 155,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "21",
+       "2025"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[project_falcon_weekly_status_log.md #chk_4b4d3a84]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": null,
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 139,
+      "chunk_id": "chk_4b4d3a842062b39a72146d813d6d910febaeeb9e081b2033098f6e3bd044c6c4",
+      "document": "project_falcon_weekly_status_log.md",
+      "location": "Location: project_falcon_weekly_status_log.md > Project Falcon – Weekly Status Log > Update, week ending 21 March 2025, ...",
+      "rank": 1,
+      "section": "Update, week ending 21 March 2025",
+      "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+      "stage": "prompt",
+      "text_hash": "78eca9b4c3db",
+      "version_id": "ev_c5851d42f93b48d1869387a3090eb055"
+     },
+     {
+      "chars": 132,
+      "chunk_id": "chk_4c0aea4eb72238570c3b21d81a323e2341a3ab6bfa59f40e280e1bb9a61316c6",
+      "document": "project_falcon_weekly_status_log.md",
+      "location": "Location: project_falcon_weekly_status_log.md > Project Falcon – Weekly Status Log > Update, week ending 11 April 2025, ...",
+      "rank": 2,
+      "section": "Update, week ending 11 April 2025",
+      "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+      "stage": "prompt",
+      "text_hash": "9ec98a2bb229",
+      "version_id": "ev_c5851d42f93b48d1869387a3090eb055"
+     },
+     {
+      "chars": 627,
+      "chunk_id": "chk_cf76277b496d92d8cf6ca3a1cd924c5ed0f7c24238c5936d6cbeb61691308226",
+      "document": "project_falcon_weekly_status_log.md",
+      "location": "Location: project_falcon_weekly_status_log.md > Project Falcon – Weekly Status Log, lines 1-20",
+      "rank": 3,
+      "section": "Project Falcon – Weekly Status Log",
+      "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+      "stage": "prompt",
+      "text_hash": "084062063dbf",
+      "version_id": "ev_c5851d42f93b48d1869387a3090eb055"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {},
+    "plan": {},
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 139,
+       "chunk_id": "chk_4b4d3a842062b39a72146d813d6d910febaeeb9e081b2033098f6e3bd044c6c4",
+       "document": "project_falcon_weekly_status_log.md",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: project_falcon_weekly_status_log.md > Project Falcon – Weekly Status Log > Update, week ending 21 March 2025, ...",
+       "rank": 1,
+       "score": 0.032522,
+       "section": "Update, week ending 21 March 2025",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "search",
+       "text_hash": "78eca9b4c3db",
+       "version_id": "ev_c5851d42f93b48d1869387a3090eb055"
+      },
+      {
+       "chars": 132,
+       "chunk_id": "chk_4c0aea4eb72238570c3b21d81a323e2341a3ab6bfa59f40e280e1bb9a61316c6",
+       "document": "project_falcon_weekly_status_log.md",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: project_falcon_weekly_status_log.md > Project Falcon – Weekly Status Log > Update, week ending 11 April 2025, ...",
+       "rank": 2,
+       "score": 0.032522,
+       "section": "Update, week ending 11 April 2025",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "search",
+       "text_hash": "9ec98a2bb229",
+       "version_id": "ev_c5851d42f93b48d1869387a3090eb055"
+      },
+      {
+       "chars": 627,
+       "chunk_id": "chk_cf76277b496d92d8cf6ca3a1cd924c5ed0f7c24238c5936d6cbeb61691308226",
+       "document": "project_falcon_weekly_status_log.md",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: project_falcon_weekly_status_log.md > Project Falcon – Weekly Status Log, lines 1-20",
+       "rank": 3,
+       "score": 0.031746,
+       "section": "Project Falcon – Weekly Status Log",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "search",
+       "text_hash": "084062063dbf",
+       "version_id": "ev_c5851d42f93b48d1869387a3090eb055"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_4b4d3a842062b39a72146d813d6d910febaeeb9e081b2033098f6e3bd044c6c4",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_4c0aea4eb72238570c3b21d81a323e2341a3ab6bfa59f40e280e1bb9a61316c6",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_cf76277b496d92d8cf6ca3a1cd924c5ed0f7c24238c5936d6cbeb61691308226",
+         "rank": 3
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 3,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_4c0aea4eb72238570c3b21d81a323e2341a3ab6bfa59f40e280e1bb9a61316c6",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_4b4d3a842062b39a72146d813d6d910febaeeb9e081b2033098f6e3bd044c6c4",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_cf76277b496d92d8cf6ca3a1cd924c5ed0f7c24238c5936d6cbeb61691308226",
+         "rank": 3
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 3,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 3,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 3,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 3,
+      "protected": 0,
+      "shown": 3,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 0,
+      "named": 0,
+      "reason": "no document, clause or table signal",
+      "route": "text",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "As of the week ending 21 March 2025, what was Project Falcon's overall status?",
+  "authorized": [
+   "project_falcon_weekly_status_log.md"
+  ],
+  "document_ids": [
+   "doc_9630ef675143bbe4e1c516bd42c3c57c"
+  ],
+  "status": "complete",
+  "answer": "As of the week ending 21 March 2025, Project Falcon's overall status was Amber because the integration vendor delivered the interface specification late [project_falcon_weekly_status_log.md #chk_4b4d3a84].",
+  "abstained": false,
+  "citations": [
+   "project_falcon_weekly_status_log.md"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

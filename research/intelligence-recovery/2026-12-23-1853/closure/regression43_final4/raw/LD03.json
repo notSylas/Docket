@@ -1,0 +1,739 @@
+{
+ "meta": {
+  "id": "LD03",
+  "category": "Long-document and hierarchical retrieval",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 1.724,
+  "ledger_before": 632,
+  "ledger_after": 633,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 633, \"t\": 1798064699.1676114, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f401b46484d376-31",
+  "response": {
+   "answer": "Where Task is Mechanical seal inspection:\n- Interval: 4,000 [hx400_pump_maintenance_manual.pdf #chk_cb00ed35]\nComputed by Docket from the table in hx400_pump_maintenance_manual.pdf.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[hx400_pump_maintenance_manual.pdf #chk_cb00ed35]",
+     "source_display_name": "hx400_pump_maintenance_manual.pdf",
+     "chunk_id": "chk_cb00ed354bafdcf0e2a3c79e2147cae45ab687dfbbfe5056362cdb0da021002e",
+     "excerpt": "## 6.2 Maintenance - Scope\nThe assembly is designed to operate continuously within the limits stated in this manual. Lubrication points are marked with a coloured cap to help identify them during routine rounds. Keep the work area free of tools and loose fittings that could enter the rotating assembly. Inspect all seals and gaskets for signs of wear, hardening or deformation during each service vi",
+     "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+     "evidence_version_id": "ev_22761753ce0a41fb97c1aaae310f96d0"
+    }
+   ],
+   "timings": {
+    "total_s": 1.721,
+    "by_phase": {
+     "citation_validation": 0.0,
+     "compute": 1.618,
+     "doc_identity": 0.0,
+     "generation": 0.0,
+     "overhead": 0.1,
+     "prompt_assembly": 0.0,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.0
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_22761753ce0a41fb97c1aaae310f96d0"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_22761753ce0a41fb97c1aaae310f96d0"
+      ]
+     ],
+     "figures_named": [
+      "400"
+     ],
+     "identifiers": [
+      "HX-400"
+     ],
+     "route": "table",
+     "table_bindings": [
+      {
+       "column": "Task",
+       "rule": "content_words",
+       "source": "every content word of the stored label 'Mechanical seal inspection' is in the question",
+       "value": "Mechanical seal inspection"
+      }
+     ]
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": true,
+      "stage": "table_engine",
+      "table_id": "st_ac2b46d7b59b483ab48734df"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_079e28d29f44fd47ed0c730c"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_0cddee8ba9a99c9d8b79bd75"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_bd2278569abe7a1b05869b72"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_cb00ed354bafdcf0e2a3c79e2147cae45ab687dfbbfe5056362cdb0da021002e",
+      "document": "hx400_pump_maintenance_manual.pdf",
+      "label": "[hx400_pump_maintenance_manual.pdf #chk_cb00ed35]",
+      "resolved": true,
+      "version_id": "ev_22761753ce0a41fb97c1aaae310f96d0"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 17,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "4000"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[hx400_pump_maintenance_manual.pdf #chk_cb00ed35]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": "answered",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [],
+    "excerpts_included": false,
+    "execution": {
+     "answer_status": "complete",
+     "operands": [
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_cb00ed354bafdcf0e2a3c79e2147cae45ab687dfbbfe5056362cdb0da021002e"
+       ],
+       "column": "Interval",
+       "column_id": "sc_ec76d479f1ba10029fd6edb7",
+       "locator": {
+        "bbox": {
+         "b": 600.0,
+         "l": 356.2,
+         "origin": "TOPLEFT",
+         "r": 377.47,
+         "t": 589.8
+        },
+        "page": 14,
+        "parser_row": 2,
+        "part": 0
+       },
+       "number": "4000",
+       "original": "4,000",
+       "role": "value",
+       "row_id": "sr_f114b13f89b6f9854ed337ed",
+       "unit": "no stated unit",
+       "unit_info": null
+      }
+     ],
+     "requirements": [
+      {
+       "evidence": [
+        "chk_cb00ed354bafdcf0e2a3c79e2147cae45ab687dfbbfe5056362cdb0da021002e"
+       ],
+       "kind": "operands",
+       "requirement": "every requested value was read from the table",
+       "satisfied": true
+      }
+     ],
+     "result": null,
+     "status": "answered",
+     "verification": "verified"
+    },
+    "plan": {
+     "contract": {
+      "class": "computed",
+      "numeric": true,
+      "reason": "executed by the table engine"
+     },
+     "proposed_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Task\", \"op\": \"eq\", \"value\": \"Mechanical seal inspection\"}], \"columns\": [\"Interval\"]}",
+     "validated": {
+      "columns": [
+       "Interval"
+      ],
+      "filters": [
+       {
+        "column": "Task",
+        "op": "eq",
+        "row_ids": null,
+        "value": "Mechanical seal inspection",
+        "values": null
+       }
+      ],
+      "operation": "lookup",
+      "table": "st_ac2b46d7b59b483ab48734df"
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 1123,
+       "chunk_id": "chk_cb00ed354bafdcf0e2a3c79e2147cae45ab687dfbbfe5056362cdb0da021002e",
+       "document": "hx400_pump_maintenance_manual.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 6.2 Maintenance - Scope; Table: Table 2: Routine maintenance intervals (operating hours between tasks) (page 14...",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "6.2 Maintenance - Scope",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "table_search",
+       "text_hash": "a3aa281b9757",
+       "version_id": "ev_22761753ce0a41fb97c1aaae310f96d0"
+      },
+      {
+       "chars": 1174,
+       "chunk_id": "chk_f289572ab98d374f2238dc67c8182855b4b30ee51cdaf1ffe9870caeeae33fa0",
+       "document": "hx400_pump_maintenance_manual.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 3.2 Specifications - Responsibilities; Table: Table 1: Principal specifications (values as stated in row labels...",
+       "rank": 2,
+       "score": 0.031746,
+       "section": "3.2 Specifications - Responsibilities",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "table_search",
+       "text_hash": "66ea97a4de9a",
+       "version_id": "ev_22761753ce0a41fb97c1aaae310f96d0"
+      },
+      {
+       "chars": 780,
+       "chunk_id": "chk_6447e863f535a330e29ee4214ff75201531929bc7fde83bde133c241e93fdaea",
+       "document": "hx400_pump_maintenance_manual.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 4.2.1 General detail (page 9)",
+       "rank": 3,
+       "score": 0.030415,
+       "section": "4.2.1 General detail",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "table_search",
+       "text_hash": "df057c03c0f7",
+       "version_id": "ev_22761753ce0a41fb97c1aaae310f96d0"
+      },
+      {
+       "chars": 390,
+       "chunk_id": "chk_c8d04b31dd6732bdb7b31b947ba6247fa6b68284ee433794826f8e680421d9fe",
+       "document": "hx400_pump_maintenance_manual.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 5. Operation (page 11)",
+       "rank": 4,
+       "score": 0.030118,
+       "section": "5. Operation",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "table_search",
+       "text_hash": "820084fef1be",
+       "version_id": "ev_22761753ce0a41fb97c1aaae310f96d0"
+      },
+      {
+       "chars": 743,
+       "chunk_id": "chk_5116656a6562b0b809354ad828cb0eb6cbae7503a79c8e376b64a0944c694838",
+       "document": "hx400_pump_maintenance_manual.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 4.1.2 General detail (page 9)",
+       "rank": 5,
+       "score": 0.030077,
+       "section": "4.1.2 General detail",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "table_search",
+       "text_hash": "462a3e46e045",
+       "version_id": "ev_22761753ce0a41fb97c1aaae310f96d0"
+      },
+      {
+       "chars": 804,
+       "chunk_id": "chk_e4d57c9bfb479c3bbb560140fcd966816b0fa5755eefb990d918499fe31de9a0",
+       "document": "hx400_pump_maintenance_manual.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 5.4 Operation - Requirements (page 13)",
+       "rank": 6,
+       "score": 0.029644,
+       "section": "5.4 Operation - Requirements",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "table_search",
+       "text_hash": "d56bb80d3250",
+       "version_id": "ev_22761753ce0a41fb97c1aaae310f96d0"
+      },
+      {
+       "chars": 763,
+       "chunk_id": "chk_8155429e02cdf27843ea0d3dc9f21f7414dda7e232ed4b04fe3ec0660e47ef86",
+       "document": "hx400_pump_maintenance_manual.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 7.2.1 Procedure detail (page 17)",
+       "rank": 7,
+       "score": 0.028992,
+       "section": "7.2.1 Procedure detail",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "table_search",
+       "text_hash": "2b0d847780a7",
+       "version_id": "ev_22761753ce0a41fb97c1aaae310f96d0"
+      },
+      {
+       "chars": 799,
+       "chunk_id": "chk_efe3435775861423b930b0b637e55e2c02d932ba9bdca160f1d4ae02ec5cfc01",
+       "document": "hx400_pump_maintenance_manual.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 5.1 Operation - Notes (pages 11-12)",
+       "rank": 8,
+       "score": 0.028043,
+       "section": "5.1 Operation - Notes",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "table_search",
+       "text_hash": "72dfd58a2aa9",
+       "version_id": "ev_22761753ce0a41fb97c1aaae310f96d0"
+      },
+      {
+       "chars": 781,
+       "chunk_id": "chk_511881b976dc25567b51fdd1e85be57821076d8ec2c38995a2297f8e8c46c8d8",
+       "document": "hx400_pump_maintenance_manual.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 6.3.1 Procedure detail (page 15)",
+       "rank": 9,
+       "score": 0.027864,
+       "section": "6.3.1 Procedure detail",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "table_search",
+       "text_hash": "4c5763fe3fe9",
+       "version_id": "ev_22761753ce0a41fb97c1aaae310f96d0"
+      },
+      {
+       "chars": 751,
+       "chunk_id": "chk_0a11e6ba54f1140fbf49f6144d71b4a30797ed79b87f5854f64d8f0c5fa2fd96",
+       "document": "hx400_pump_maintenance_manual.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 7.1 Fault finding - Scope (page 16)",
+       "rank": 10,
+       "score": 0.027588,
+       "section": "7.1 Fault finding - Scope",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "table_search",
+       "text_hash": "f589a989dcc1",
+       "version_id": "ev_22761753ce0a41fb97c1aaae310f96d0"
+      },
+      {
+       "chars": 770,
+       "chunk_id": "chk_dde8dbcf1283cf906fc04aab1c98ca51a7b5bb8231df3c30a085988c0d16f7e4",
+       "document": "hx400_pump_maintenance_manual.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 7.4.1 Responsibilities detail (page 18)",
+       "rank": 11,
+       "score": 0.027418,
+       "section": "7.4.1 Responsibilities detail",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "table_search",
+       "text_hash": "0e744151ae9e",
+       "version_id": "ev_22761753ce0a41fb97c1aaae310f96d0"
+      },
+      {
+       "chars": 767,
+       "chunk_id": "chk_1f799d5d4442a7e929c957dc04f43d0f368888a5539eb663dc7143fb23a56774",
+       "document": "hx400_pump_maintenance_manual.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 6.1.2 Requirements detail (page 14)",
+       "rank": 12,
+       "score": 0.027271,
+       "section": "6.1.2 Requirements detail",
+       "source_id": "src_17ebc016ba3e44199057a48024b6e67a",
+       "stage": "table_search",
+       "text_hash": "926cf4667754",
+       "version_id": "ev_22761753ce0a41fb97c1aaae310f96d0"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_cb00ed354bafdcf0e2a3c79e2147cae45ab687dfbbfe5056362cdb0da021002e",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_8f8e85e6be14d3da5fc2c0f1721e307c80be1e42a049fd0b023e2bde50ade5b0",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_f289572ab98d374f2238dc67c8182855b4b30ee51cdaf1ffe9870caeeae33fa0",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_c1568e5ed43da7be411e989529367ddbc1b155ad3696a9234e56ab8b19549408",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_efe3435775861423b930b0b637e55e2c02d932ba9bdca160f1d4ae02ec5cfc01",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_e4d57c9bfb479c3bbb560140fcd966816b0fa5755eefb990d918499fe31de9a0",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_5116656a6562b0b809354ad828cb0eb6cbae7503a79c8e376b64a0944c694838",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_8155429e02cdf27843ea0d3dc9f21f7414dda7e232ed4b04fe3ec0660e47ef86",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_c8d04b31dd6732bdb7b31b947ba6247fa6b68284ee433794826f8e680421d9fe",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_6447e863f535a330e29ee4214ff75201531929bc7fde83bde133c241e93fdaea",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_6d0d51230d5970e5d6bced362c1ef99cdcfb3d6fdee842b3e1de019df750e023",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_e3a298ac2bcd1abbddee347b0a98f52b6a7982e95a82ab1daf6e474884d28fc1",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_0a11e6ba54f1140fbf49f6144d71b4a30797ed79b87f5854f64d8f0c5fa2fd96",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_734df1f4e8a452772712e85fc482d7e092d2475183b8721c20abe72eb89e5f44",
+         "rank": 14
+        },
+        {
+         "chunk_id": "chk_dde8dbcf1283cf906fc04aab1c98ca51a7b5bb8231df3c30a085988c0d16f7e4",
+         "rank": 15
+        },
+        {
+         "chunk_id": "chk_511881b976dc25567b51fdd1e85be57821076d8ec2c38995a2297f8e8c46c8d8",
+         "rank": 16
+        },
+        {
+         "chunk_id": "chk_771b3e8d89193b6734c4cd6a7330f3697a9aa62042cc52a7823770baf21db6ad",
+         "rank": 17
+        },
+        {
+         "chunk_id": "chk_f2f66b537bcbc589dabb188bb7b8916e9d5cc8671fe4e59f16447d571b3d8235",
+         "rank": 18
+        },
+        {
+         "chunk_id": "chk_ec3fe33f23354aebf7f9aa67714c64d304bf1f09c2ba028083b57f6bf54b2f18",
+         "rank": 19
+        },
+        {
+         "chunk_id": "chk_c83c353a6f67a7e7a292a46c66cd94726886c58a73498a56278af14b0ef6deef",
+         "rank": 20
+        },
+        {
+         "chunk_id": "chk_1f799d5d4442a7e929c957dc04f43d0f368888a5539eb663dc7143fb23a56774",
+         "rank": 21
+        },
+        {
+         "chunk_id": "chk_020b5f487fa95c809e3bf1ded973292a6d4079ba08db599f21c2aef7767045d8",
+         "rank": 22
+        },
+        {
+         "chunk_id": "chk_c80722fbd0e5c98e75464d0922af9bf14e1ffc775e97b4459ac1d1944cf46ceb",
+         "rank": 23
+        },
+        {
+         "chunk_id": "chk_fa09d0017b917ef1aedebd6fb984b167e4b38224dcb9979728fa2cfed278b0eb",
+         "rank": 24
+        },
+        {
+         "chunk_id": "chk_4738cbabe98a23b6edeef5cc3c7941035b63922f9968e273733eb83eaca7c2fe",
+         "rank": 25
+        },
+        {
+         "chunk_id": "chk_a7eaf147501d143484007a0cafdfe255ede245b736ee3ad824b17e488d28c35e",
+         "rank": 26
+        },
+        {
+         "chunk_id": "chk_956f14336ee139fc38daad61e53ffcabee1f27f6a04d2ea9852581c06a768a13",
+         "rank": 27
+        },
+        {
+         "chunk_id": "chk_0abbea196673d5901bf3f264a5eaa37a8cb92c1ac8373283caee9c3522c87b0f",
+         "rank": 28
+        },
+        {
+         "chunk_id": "chk_7844ba15ba98d7bea8510b2998665793f0b781a3916698ceef5c201220c0901c",
+         "rank": 29
+        },
+        {
+         "chunk_id": "chk_8058278fa9219610d3ef847e23a0bdd419888ab9b41be6f43353dff81a06e827",
+         "rank": 30
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 30,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_cb00ed354bafdcf0e2a3c79e2147cae45ab687dfbbfe5056362cdb0da021002e",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_6447e863f535a330e29ee4214ff75201531929bc7fde83bde133c241e93fdaea",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_f289572ab98d374f2238dc67c8182855b4b30ee51cdaf1ffe9870caeeae33fa0",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_c8d04b31dd6732bdb7b31b947ba6247fa6b68284ee433794826f8e680421d9fe",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_a7eaf147501d143484007a0cafdfe255ede245b736ee3ad824b17e488d28c35e",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_5116656a6562b0b809354ad828cb0eb6cbae7503a79c8e376b64a0944c694838",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_1f799d5d4442a7e929c957dc04f43d0f368888a5539eb663dc7143fb23a56774",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_511881b976dc25567b51fdd1e85be57821076d8ec2c38995a2297f8e8c46c8d8",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_e4d57c9bfb479c3bbb560140fcd966816b0fa5755eefb990d918499fe31de9a0",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_8155429e02cdf27843ea0d3dc9f21f7414dda7e232ed4b04fe3ec0660e47ef86",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_dde8dbcf1283cf906fc04aab1c98ca51a7b5bb8231df3c30a085988c0d16f7e4",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_0a11e6ba54f1140fbf49f6144d71b4a30797ed79b87f5854f64d8f0c5fa2fd96",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_cd53ba8dddb251c3956d6317d2c3346f6ab6e9e842f254931cc4aee35e9c0ed2",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_734df1f4e8a452772712e85fc482d7e092d2475183b8721c20abe72eb89e5f44",
+         "rank": 14
+        },
+        {
+         "chunk_id": "chk_065e810d7f94f2f8bd797ae63ed4df0affe93aa4b353e17a3fc188e92b50989c",
+         "rank": 15
+        },
+        {
+         "chunk_id": "chk_ae75978af81ea5d3eda87d6d5905cd8895dd98d76780168524af8289cab3fd94",
+         "rank": 16
+        },
+        {
+         "chunk_id": "chk_ab51f6dcec6a56da0d0e68d055e736e015b546f8cd48be7b49b59d01a85d5497",
+         "rank": 17
+        },
+        {
+         "chunk_id": "chk_e3a298ac2bcd1abbddee347b0a98f52b6a7982e95a82ab1daf6e474884d28fc1",
+         "rank": 18
+        },
+        {
+         "chunk_id": "chk_efe3435775861423b930b0b637e55e2c02d932ba9bdca160f1d4ae02ec5cfc01",
+         "rank": 19
+        },
+        {
+         "chunk_id": "chk_3ffe83e32215e5003b01b7b24e631cb9e6e700eaab2b97b3a3ba8b2e16a938c3",
+         "rank": 20
+        },
+        {
+         "chunk_id": "chk_6d0d51230d5970e5d6bced362c1ef99cdcfb3d6fdee842b3e1de019df750e023",
+         "rank": 21
+        },
+        {
+         "chunk_id": "chk_c80722fbd0e5c98e75464d0922af9bf14e1ffc775e97b4459ac1d1944cf46ceb",
+         "rank": 22
+        },
+        {
+         "chunk_id": "chk_020b5f487fa95c809e3bf1ded973292a6d4079ba08db599f21c2aef7767045d8",
+         "rank": 23
+        },
+        {
+         "chunk_id": "chk_e204a942798af163ae93b21c10d3242207653c56ac9d31f8c4592b60c0f78703",
+         "rank": 24
+        },
+        {
+         "chunk_id": "chk_7844ba15ba98d7bea8510b2998665793f0b781a3916698ceef5c201220c0901c",
+         "rank": 25
+        },
+        {
+         "chunk_id": "chk_f2f66b537bcbc589dabb188bb7b8916e9d5cc8671fe4e59f16447d571b3d8235",
+         "rank": 26
+        },
+        {
+         "chunk_id": "chk_fa09d0017b917ef1aedebd6fb984b167e4b38224dcb9979728fa2cfed278b0eb",
+         "rank": 27
+        },
+        {
+         "chunk_id": "chk_081fda8ad44de93c7f0025333ca29ffe10f7c8846b4df4bf5c14545e70c4a9d1",
+         "rank": 28
+        },
+        {
+         "chunk_id": "chk_0e37e2c88cc8abeca3bf3ea369c208771c3b300738ba2124d0ab507075704478",
+         "rank": 29
+        },
+        {
+         "chunk_id": "chk_0abbea196673d5901bf3f264a5eaa37a8cb92c1ac8373283caee9c3522c87b0f",
+         "rank": 30
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 30,
+       "stage": "table_search"
+      }
+     ],
+     "params": {
+      "table_search": {
+       "pool_k": 30,
+       "returned": 12,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "documents": 1,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   },
+   "resolved_value": {
+    "number": "4000",
+    "unit": "no stated unit"
+   }
+  },
+  "question": "How many operating hours should pass between inspections of the mechanical seal on the HX-400?",
+  "authorized": [
+   "hx400_pump_maintenance_manual.pdf"
+  ],
+  "document_ids": [
+   "doc_46902eaeeed18dbcf19215f44c494814"
+  ],
+  "status": "complete",
+  "answer": "Where Task is Mechanical seal inspection:\n- Interval: 4,000 [hx400_pump_maintenance_manual.pdf #chk_cb00ed35]\nComputed by Docket from the table in hx400_pump_maintenance_manual.pdf.",
+  "abstained": false,
+  "citations": [
+   "hx400_pump_maintenance_manual.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}
