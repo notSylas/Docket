@@ -1,0 +1,90 @@
+{
+ "question": "What is the difference?",
+ "conversation_id": "cv1",
+ "request_id": "ff0ada30276343bfbc85b20350e32bde",
+ "http": 200,
+ "wall_s": 0.0,
+ "ledger_before": 173,
+ "ledger_after": 173,
+ "generations": 0,
+ "reply": {
+  "answer_status": "clarification_required",
+  "conversation_id": "cv1",
+  "elapsed_ms": 2,
+  "envelope": {
+   "cancel_id": "ff0ada30276343bfbc85b20350e32bde",
+   "context": {
+    "conversation_id": "cv1",
+    "store": "kernel"
+   },
+   "followup": {
+    "bound": [],
+    "dropped": []
+   },
+   "generations": {
+    "calls_used": 0
+   },
+   "input": "What is the difference?",
+   "outcome": "clarification_required",
+   "scope": {},
+   "session_id": "local",
+   "state": "finished",
+   "turn_id": "tr-18f3de57d096bb1c-5",
+   "v": 1
+  },
+  "events": [
+   "turn_accepted"
+  ],
+  "model_calls": 0,
+  "notices": [],
+  "turn": {
+   "action": null,
+   "answer": "I can't give a difference yet: more than one version could answer (Fenwick_Council_Expenditure_Report_2026.xlsx or Fenwick_Council_Expenditure_Report_2026_Revised.xlsx), so no figure has been given. Tell me which version to use.",
+   "at_ms": 1798025171203,
+   "channel": "typed",
+   "citations": [],
+   "grounding": "none",
+   "id": "tr-18f3de57d096bb1c-5",
+   "normalized": "What is the difference?",
+   "notes": [
+    "a difference was asked for before two figures were resolved"
+   ],
+   "original": "What is the difference?",
+   "outcome": "clarification_required",
+   "path": "deterministic",
+   "proposal": null,
+   "refers_to": [],
+   "relation": "",
+   "request_id": "ff0ada30276343bfbc85b20350e32bde",
+   "revoked": false,
+   "status": "needs_clarification",
+   "thread": {
+    "difference": true,
+    "facts": [
+     {
+      "question": "What was the expenditure in March?",
+      "value": null,
+      "versions": []
+     },
+     {
+      "question": "What was the expenditure in April?",
+      "value": null,
+      "versions": []
+     }
+    ],
+    "kind": "difference",
+    "pending": [
+     [
+      "doc_d46ec46874a5f4c74119b6a1e774ce44",
+      "Fenwick_Council_Expenditure_Report_2026.xlsx"
+     ],
+     [
+      "doc_b1899dcc90044359e6b498eb28aad539",
+      "Fenwick_Council_Expenditure_Report_2026_Revised.xlsx"
+     ]
+    ]
+   },
+   "unpublished": false
+  }
+ }
+}

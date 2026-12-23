@@ -1,0 +1,127 @@
+{
+ "question": "And April?",
+ "conversation_id": "cv1",
+ "request_id": "a162026b36c448e8a8264c204a7f3f04",
+ "http": 200,
+ "wall_s": 2.83,
+ "ledger_before": 171,
+ "ledger_after": 173,
+ "generations": 2,
+ "reply": {
+  "answer_status": "clarification_required",
+  "conversation_id": "cv1",
+  "elapsed_ms": 2828,
+  "envelope": {
+   "cancel_id": "a162026b36c448e8a8264c204a7f3f04",
+   "capability": "documents.ask",
+   "context": {
+    "conversation_id": "cv1",
+    "store": "kernel"
+   },
+   "followup": {
+    "bound": [],
+    "dropped": []
+   },
+   "generations": {
+    "calls_used": 2
+   },
+   "input": "And April?",
+   "outcome": "clarification_required",
+   "scope": {},
+   "session_id": "local",
+   "state": "finished",
+   "tool_results": [
+    {
+     "action_id": "a-18f3de57d096bb1c-4",
+     "status": "abstained",
+     "tool": "documents.ask"
+    }
+   ],
+   "turn_id": "tr-18f3de57d096bb1c-3",
+   "v": 1
+  },
+  "events": [
+   "turn_accepted",
+   "proposal",
+   "action_started",
+   "action_finished"
+  ],
+  "model_calls": 2,
+  "notices": [],
+  "turn": {
+   "action": {
+    "args": {
+     "question": {
+      "origin": {
+       "from": "model_proposed"
+      },
+      "parts": [
+       [
+        "april",
+        {
+         "from": "user_request"
+        }
+       ]
+      ],
+      "value": "What was the expenditure in April?"
+     }
+    },
+    "derived_from": [],
+    "evidence": [],
+    "id": "a-18f3de57d096bb1c-4",
+    "status": "abstained",
+    "task_id": "t-18f3de57d096892c-2",
+    "tool": "documents.ask",
+    "values": [],
+    "version": 1
+   },
+   "answer": "Docket did not calculate this from the table in Fenwick_Council_Expenditure_Report_2026.xlsx: more than one table could answer this (also Fenwick_Council_Expenditure_Report_2026_Revised.xlsx (Expenditure)); name the file or sheet. No figure is given rather than an unreliable one.",
+   "at_ms": 1798025165115,
+   "channel": "typed",
+   "citations": [],
+   "grounding": "documents",
+   "id": "tr-18f3de57d096bb1c-3",
+   "normalized": "And April?",
+   "notes": [],
+   "original": "And April?",
+   "outcome": "clarification_required",
+   "path": "model",
+   "proposal": {
+    "gist": "The user is asking for the expenditure in April.",
+    "goal": "ask_documents",
+    "item": "Fenwick_Council_Expenditure_Report_2026.xlsx",
+    "property": "expectation",
+    "replaces": false,
+    "text": "What was the expenditure in April?",
+    "value": ""
+   },
+   "refers_to": [],
+   "relation": "",
+   "request_id": "a162026b36c448e8a8264c204a7f3f04",
+   "revoked": false,
+   "status": "abstained",
+   "thread": {
+    "difference": false,
+    "facts": [
+     {
+      "question": "What was the expenditure in April?",
+      "value": null,
+      "versions": []
+     }
+    ],
+    "kind": "ask",
+    "pending": [
+     [
+      "doc_d46ec46874a5f4c74119b6a1e774ce44",
+      "Fenwick_Council_Expenditure_Report_2026.xlsx"
+     ],
+     [
+      "doc_b1899dcc90044359e6b498eb28aad539",
+      "Fenwick_Council_Expenditure_Report_2026_Revised.xlsx"
+     ]
+    ]
+   },
+   "unpublished": false
+  }
+ }
+}
