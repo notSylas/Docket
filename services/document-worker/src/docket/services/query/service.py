@@ -73,7 +73,8 @@ from docket.services.query.citations import (
     validate_citations,
 )
 from docket.services.query.latex import normalize_latex
-from docket.services.query import hardening, injection
+from docket.services.query import diag_trace, hardening, injection
+from docket.services.query.citation_audit import figures as citation_audit_figures
 from docket.prompts.query import (
     ADAPTIVE_QUOTE_NOTE,
     CONDITION_QUANTITY_NOTE,
@@ -270,6 +271,8 @@ class QueryResult(BaseModel):
     # Answer-level completeness of an explicit multi-document comparison (None = not applicable): {"status":
     # "verified"|"incomplete"|"unverified", "documents": [{"name", "status"}]}. See `query.completeness`.
     completeness: dict[str, Any] | None = None
+    # Opt-in development diagnostic trace (None unless explicitly requested; see `query.diag_trace`).
+    diagnostic_trace: dict[str, Any] | None = None
 
 
 # Tools whose successful results make chunks citable on the agent path.
@@ -628,6 +631,8 @@ class QueryService:
         *,
         on_progress: Callable[[str], None] | None = None,
         on_delta: Callable[[str], None] | None = None,
+        diagnostics: bool | None = None,
+        diagnostics_excerpts: bool | None = None,
     ) -> QueryResult:
         """Answer `question`, routing to FAST or AGENT.
 
@@ -663,6 +668,7 @@ class QueryService:
         normalization). Its failures are ignored; a generation failure
         mid-stream raises exactly as the non-streaming call would.
         """
+        diag = diag_trace.DiagTrace.create(diagnostics, diagnostics_excerpts)  # None unless explicitly requested
         mode_given = mode is not None
         with phase("scope_resolve"):
             if mode is None:
@@ -670,12 +676,16 @@ class QueryService:
             boundary: ResolvedScope | None = (
                 resolve_scope(self._engine, scope) if scope is not None else None
             )
+        if diag is not None:
+            diag.set_scope(None if boundary is None else boundary.version_ids,
+                           boundary.label if boundary is not None else None)
         if boundary is not None and boundary.empty:
-            return self._abstain_for_scope(
+            empty = self._abstain_for_scope(
                 question, mode, boundary,
                 empty_scope_message(boundary),
                 boundary.reason or AbstentionReason.NO_EVIDENCE.value,
             )
+            return self._diag_attach(diag, empty, None)
         trimmed = trim_history(history)
         original_question = question
         semantic_on = bool(getattr(getattr(self, "_settings", None), "semantic_recovery_enabled", False))
@@ -729,6 +739,10 @@ class QueryService:
         if analytical_reference is not None:
             scope_sink["analytical_reference"] = analytical_reference
         kwargs["scope_sink"] = scope_sink
+        if diag is not None:
+            scope_sink["diag"] = diag
+            if question != original_question:
+                diag.stage("question_rewritten", basis="follow-up or analytical reference resolved from history")
         table_record: dict[str, Any] | None = None
         table_result: QueryResult | None = None
         plan: unified.RoutePlan | None = None
@@ -747,6 +761,22 @@ class QueryService:
                 scope_sink["coverage_decomposition"] = decomp
                 if decomp.reliable and mode == QueryMode.AGENT and not mode_given:
                     mode = QueryMode.FAST  # the per-document evidence checks live on the fast path
+        if diag is not None:
+            try:
+                from docket.services.tables import periods as _periods
+
+                diag.bindings(
+                    periods_named=sorted(_periods.asked_years(question)),
+                    figures_named=sorted(format(d, "f") for d in citation_audit_figures(question))[:12],
+                    entity_names=list(plan.names) if plan is not None else None,
+                    titles=list(plan.titles) if plan is not None else None,
+                    identifiers=list(plan.identifiers) if plan is not None else None,
+                    route=(plan.route if plan is not None else None),
+                    documents_resolved=[list(g) for g in plan.documents] if plan is not None else None,
+                    references_resolved=[dict(r) for r in (plan.resolution if plan is not None else ())] or None,
+                )
+            except Exception:  # noqa: BLE001
+                pass
         unified.FORCE_IDENTITY.set(plan is not None and plan.force_identity)
         adaptive.THINK_OVERRIDE.set(None)
         table_on = (
@@ -822,7 +852,55 @@ class QueryService:
         final = result.model_copy(update=update)
         if getattr(getattr(self, "_settings", None), "claim_verification_shadow", False):
             final = self._with_shadow_verification(final)
-        return final
+        return self._diag_attach(diag, final, scope_sink, plan=plan, mode=mode)
+
+    @staticmethod
+    def _diag_kw(scope_sink: dict[str, Any] | None, stage: str = "search") -> dict[str, Any]:
+        """Keyword arguments that hand the trace to retrieval; empty (so nothing changes) when diagnostics are off."""
+        diag = (scope_sink or {}).get("diag")
+        return {} if diag is None else {"diag": diag, "stage": stage}
+
+    def _diag_describe(self, chunk_ids: list[str]) -> dict[str, Any]:
+        """Resolve chunk ids to evidence for the diagnostic trace only; an id that does not resolve is simply absent."""
+        out: dict[str, Any] = {}
+        try:
+            for ev in self._resolver.resolve_many(list(chunk_ids)):
+                out[ev.chunk_id] = ev
+            return out
+        except Exception:  # noqa: BLE001 -- one missing chunk must not hide the rest
+            for cid in chunk_ids:
+                try:
+                    for ev in self._resolver.resolve_many([cid]):
+                        out[ev.chunk_id] = ev
+                except Exception:  # noqa: BLE001
+                    continue
+        return out
+
+    def _diag_attach(self, diag: Any, result: QueryResult, scope_sink: dict[str, Any] | None, *, plan: Any = None,
+                     mode: QueryMode | None = None) -> QueryResult:
+        """Finish and attach the opt-in diagnostic trace (final status decision). Never raises, never changes the answer."""
+        if diag is None:
+            return result
+        try:
+            from docket.services import outcome as _outcome
+
+            checks = result.answer_checks or {}
+            if plan is not None:
+                diag.stage("route_plan", route=plan.route, reason=plan.reason, documents=len(plan.documents or ()),
+                           named=len(plan.names or ()))
+            diag.decision(
+                answer_outcome=_outcome.classify(result).value, abstained=bool(result.abstained),
+                abstention_reason=getattr(result.abstention_reason, "value", result.abstention_reason),
+                violation_codes=sorted({v.get("code") for v in checks.get("violations") or [] if isinstance(v, dict)}),
+                unauthorized=bool(checks.get("unauthorized")), unmet_requirements=_outcome.requirement_kinds(result),
+                warnings=[str(w)[:100] for w in result.validation_warnings or []][:6],
+                mode=(mode.value if mode is not None else result.mode), table_status=(result.table_query or {}).get("status"),
+                completeness=(result.completeness or {}).get("status"), checked=checks.get("checked"),
+            )
+            return result.model_copy(update={"diagnostic_trace": diag.to_dict()})
+        except Exception:  # noqa: BLE001
+            logger.warning("diagnostic trace unavailable", exc_info=True)
+            return result
 
     def _audit_answer(
         self, result: QueryResult, update: dict[str, Any], boundary: ResolvedScope | None,
@@ -851,6 +929,14 @@ class QueryService:
             unresolved = [c.chunk_id for c in result.citations if c.chunk_id not in by_id]
             outside = {e.chunk_id for e in cited if not permits(e.evidence_version_id)
                        or (boundary is not None and not boundary.contains(e.evidence_version_id))}
+            diag = scope_sink.get("diag")
+            if diag is not None:
+                for c in result.citations:
+                    e = by_id.get(c.chunk_id)
+                    diag.citation(c.chunk_id, label=c.citation_label, resolved=e is not None,
+                                  authorized=None if e is None else (e.chunk_id not in outside and (allowed is None or e.evidence_version_id in allowed)),
+                                  version_id=None if e is None else e.evidence_version_id,
+                                  document=None if e is None else e.source_display_name)
             record = citation_audit.audit(
                 result.answer, cited, allowed_version_ids=allowed, unresolved=[*unresolved, *outside], question=question,
                 table_record=result.table_query if result.table_query and result.table_query.get("status") == "answered" else None,
@@ -858,6 +944,7 @@ class QueryService:
                 injected=list((scope_sink.get("injection_events") or {}).keys()),
                 retrieved=scope_sink.get("retrieved_passages") or (),
                 binding=bool(getattr(getattr(self, "_settings", None), "answer_binding_enabled", True)),
+                trace=diag,
             )
         except Exception:  # noqa: BLE001 -- the audit must never fail a question, but an unchecked answer is not "complete"
             logger.warning("citation audit unavailable", exc_info=True)
@@ -1321,7 +1408,7 @@ class QueryService:
                 if not required <= set(allowed):
                     return None, None
                 named_ids = list(dict.fromkeys([*named_ids, *required]))
-            ranked = self._hybrid(question, None, scope_ids)
+            ranked = self._hybrid(question, None, scope_ids, **self._diag_kw(scope_sink, "table_search"))
             recovery = bool(getattr(self._settings, "spreadsheet_recovery_enabled", False))
             planned = scope_sink.get("unified_plan")
             hints = [v for v in (getattr(planned, "hints", ()) or ()) if v in set(allowed)] if recovery else []
@@ -1414,6 +1501,9 @@ class QueryService:
         except Exception:  # noqa: BLE001 -- this path must never fail a question
             logger.warning("table query failed", exc_info=True)
             return None, None
+        _d = scope_sink.get("diag")
+        if _d is not None:
+            _d.table_record(getattr(outcome, "record", None), outcome.status)
         if outcome.status == "not_applicable":
             return None, None
         if outcome.status == "fallback":
@@ -1734,6 +1824,10 @@ class QueryService:
             if signals is not None and self._settings.query_scope_enabled
             else []
         )
+        _d = (scope_sink or {}).get("diag")
+        if _d is not None and signals is not None:
+            _d.bindings(named_files=list(signals.scope_files)[:12], named_version_ids=named_ids[:12],
+                        has_period=signals.has_period, standalone_query_used=bool(standalone))
         if self._named_source_gap(signals, boundary):
             return self._abstain_source_unavailable(question, QueryMode.FAST, boundary, standalone)
         scope_ids, outside = self._combine_scope(named_ids, boundary)
@@ -1798,7 +1892,7 @@ class QueryService:
         search_scope = scope_ids
         with phase("search"):
             if identity is None:
-                ranked_chunks = self._hybrid(question, standalone, scope_ids)
+                ranked_chunks = self._hybrid(question, standalone, scope_ids, **self._diag_kw(scope_sink))
                 ranked_chunks = self._ensure_named_coverage(question, standalone, ranked_chunks, signals, boundary)
             else:
                 ranked_chunks = self._identity_search(identity, question)
@@ -1882,13 +1976,24 @@ class QueryService:
                 mode=QueryMode.FAST.value, standalone_query=standalone,
                 scoped_to=scoped_to,
             )
+        diag = (scope_sink or {}).get("diag")
+        if diag is not None:
+            fused_ids = {r["chunk_id"] for r in diag._data["retrieval"]["fused"]}
+            diag.stage("candidates_resolved", count=len(resolved), identity_first=identity is not None,
+                       added_after_fusion=len([r for r in resolved if r.chunk_id not in fused_ids]),
+                       path="fast")
         if self._settings.id_followup:
             resolved = self._append_id_followups(question, resolved, search_scope)
         family_note = None
         if doc_layer is not None:
+            _before_family = list(resolved)
             resolved, family_note = doc_layer.family_filter(resolved)
             if family_note:
                 doc_info["family_note"] = True
+            if diag is not None:
+                kept = {r.chunk_id for r in resolved}
+                diag.rejected("family_filter", "older_version_of_a_document_family",
+                              [r for r in _before_family if r.chunk_id not in kept])
         unified_plan = (scope_sink or {}).get("unified_plan")
         unified_protected: frozenset[str] = frozenset()
         if unified_plan is not None:
@@ -1921,9 +2026,16 @@ class QueryService:
         resolved = bridge_boundaries(self._engine, resolved)
         grounding_on = self._settings.table_row_grounding
         with phase("prompt_assembly"):
+            _before_fit = list(resolved)
             system, prompt, resolved, dropped = self._fit_prompt(
                 question, history, resolved, protected, row_grounding=grounding_on,
             )
+            if diag is not None:
+                _gone = set(dropped or ())
+                diag.rejected("prompt_fit", "dropped_to_fit_token_budget", [r for r in _before_fit if r.chunk_id in _gone])
+                diag.selected("prompt", resolved)
+                diag.stage("prompt_fit", offered=len(_before_fit), shown=len(resolved), dropped=len(_gone),
+                           protected=len(protected))
             # Read from the passages that survived fitting, so every row shown
             # or cited is one the model was authorised to see.
             named = self._named_rows(question, resolved) if grounding_on else table_rows.NamedRows()
@@ -2441,8 +2553,11 @@ class QueryService:
             self._doc_layer = layer
         return layer if (layer.routing_on or layer.lookup_on or layer.family_on or layer.identity_on) else None
 
-    def _hybrid(self, question: str, standalone: str | None, scope_ids: list[str] | None, top_k: int | None = None):
-        ranked = self._hybrid_ranked(question, standalone, scope_ids, top_k)
+    def _hybrid(self, question: str, standalone: str | None, scope_ids: list[str] | None, top_k: int | None = None,
+                diag: Any = None, stage: str = "search"):
+        ranked = self._hybrid_ranked(question, standalone, scope_ids, top_k, diag, stage)
+        if diag is not None:
+            diag.retrieval_fused(stage, ranked, self._diag_describe, top_k or self._top_k, self._settings.retrieval_pool_k)
         if self._settings.explicit_source_resolution:
             self.last_table_identity = {}
             ranked = resolve_explicit_tables(
@@ -2457,8 +2572,10 @@ class QueryService:
             )
         return ranked
 
-    def _hybrid_ranked(self, question: str, standalone: str | None, scope_ids: list[str] | None, top_k: int | None = None):
+    def _hybrid_ranked(self, question: str, standalone: str | None, scope_ids: list[str] | None, top_k: int | None = None,
+                       diag: Any = None, stage: str = "search"):
         return hybrid_search(
+            **({"trace": diag, "trace_stage": stage} if diag is not None else {}),
             engine=self._engine,
             table=self._table,
             gateway=self._gateway,

@@ -352,6 +352,10 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
 
             # Reference resolution only: scope and retrieval are this turn's, so authorization is checked every turn.
             kwargs["history"] = [ConversationTurn(question=t["question"], answer=t["answer"]) for t in history]
+        if params.get("diagnostics") is True:  # opt-in development trace (default off; DOCKET_DIAG_TRACE=1 also enables it)
+            kwargs["diagnostics"] = True
+            if params.get("diagnostics_excerpts") is True:
+                kwargs["diagnostics_excerpts"] = True
         result = service.ask(question, **kwargs)
         total = time.perf_counter() - t0
         timings: dict[str, Any] = {"total_s": round(total, 3)}
@@ -394,6 +398,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
                 for c in result.citations
             ],
             "timings": timings,
+            **({"diagnostic_trace": result.diagnostic_trace} if getattr(result, "diagnostic_trace", None) else {}),
         }
 
     def evidence_get(params: dict, _notify: Notify) -> dict:

@@ -1,0 +1,1313 @@
+{
+ "scope": "98 replayable of the 100 answerable development cases (MT03 and MT10: the kernel issued no documents.ask)",
+ "top_k": 12,
+ "pool_k": 30,
+ "answerable_total": 100,
+ "replayable": 98,
+ "not_replayable": [
+  {
+   "id": "MT03",
+   "why": "no documents.ask was issued by the kernel for this turn"
+  },
+  {
+   "id": "MT10",
+   "why": "no documents.ask was issued by the kernel for this turn"
+  }
+ ],
+ "multi_turn_replayed_from_recorded_kernel_question": [
+  "MT01",
+  "MT02",
+  "MT04",
+  "MT05",
+  "MT06",
+  "MT07",
+  "MT08",
+  "MT09"
+ ],
+ "classified_agent_mode_cases_replayed_as_fast": [
+  "NC07",
+  "NC09",
+  "NC12",
+  "NC14"
+ ],
+ "overall": {
+  "cases": 98,
+  "required_document_recall_scoped_all_docs": {
+   "n": 97,
+   "d": 98,
+   "rate": 0.9898
+  },
+  "required_document_recall_unscoped_diagnostic_all_docs": {
+   "n": 97,
+   "d": 98,
+   "rate": 0.9898
+  },
+  "required_evidence_all_operands_retrieved_search_topk": {
+   "n": 58,
+   "d": 98,
+   "rate": 0.5918
+  },
+  "required_evidence_all_operands_retrieved_any_stage": {
+   "n": 95,
+   "d": 98,
+   "rate": 0.9694
+  },
+  "required_evidence_all_operands_in_prompt": {
+   "n": 59,
+   "d": 98,
+   "rate": 0.602
+  },
+  "required_evidence_all_operands_unscoped_diagnostic": {
+   "n": 88,
+   "d": 98,
+   "rate": 0.898
+  },
+  "operand_level_recall_search_topk": {
+   "n": 137,
+   "d": 397,
+   "rate": 0.3451
+  },
+  "operand_level_recall_any_stage": {
+   "n": 364,
+   "d": 397,
+   "rate": 0.9169
+  },
+  "operand_level_recall_prompt": {
+   "n": 139,
+   "d": 397,
+   "rate": 0.3501
+  },
+  "operand_level_recall_unscoped_diagnostic": {
+   "n": 357,
+   "d": 397,
+   "rate": 0.8992
+  },
+  "required_table_recall_offered_to_planner_table_route_only": {
+   "n": 43,
+   "d": 43,
+   "rate": 1.0
+  },
+  "table_route_cases_requiring_a_table": 42,
+  "cases_requiring_a_table_any_route": 75,
+  "table_route_cases_all_required_tables_offered": {
+   "n": 42,
+   "d": 42,
+   "rate": 1.0
+  },
+  "mean_precision_doc_search_topk": 0.9383,
+  "mean_precision_chunk_search_topk": 0.2833,
+  "cases_with_no_text_search_stage_run": 39,
+  "cases_with_no_retrieval_at_all": 1,
+  "cases_with_in_scope_distractor_doc": 13,
+  "distractor_chunks_in_topk_mean": 4.6923,
+  "cases_top1_is_distractor": 3,
+  "cases_distractor_chunk_in_prompt": 13,
+  "mean_rank_of_best_required_chunk": 1.5773
+ },
+ "by_category": {
+  "DOCX table reasoning": {
+   "cases": 10,
+   "required_document_recall_scoped_all_docs": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_document_recall_unscoped_diagnostic_all_docs": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_retrieved_search_topk": {
+    "n": 6,
+    "d": 10,
+    "rate": 0.6
+   },
+   "required_evidence_all_operands_retrieved_any_stage": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_in_prompt": {
+    "n": 6,
+    "d": 10,
+    "rate": 0.6
+   },
+   "required_evidence_all_operands_unscoped_diagnostic": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "operand_level_recall_search_topk": {
+    "n": 29,
+    "d": 37,
+    "rate": 0.7838
+   },
+   "operand_level_recall_any_stage": {
+    "n": 37,
+    "d": 37,
+    "rate": 1.0
+   },
+   "operand_level_recall_prompt": {
+    "n": 29,
+    "d": 37,
+    "rate": 0.7838
+   },
+   "operand_level_recall_unscoped_diagnostic": {
+    "n": 37,
+    "d": 37,
+    "rate": 1.0
+   },
+   "required_table_recall_offered_to_planner_table_route_only": {
+    "n": 7,
+    "d": 7,
+    "rate": 1.0
+   },
+   "table_route_cases_requiring_a_table": 7,
+   "cases_requiring_a_table_any_route": 10,
+   "table_route_cases_all_required_tables_offered": {
+    "n": 7,
+    "d": 7,
+    "rate": 1.0
+   },
+   "mean_precision_doc_search_topk": 1.0,
+   "mean_precision_chunk_search_topk": 0.3917,
+   "cases_with_no_text_search_stage_run": 4,
+   "cases_with_no_retrieval_at_all": 0,
+   "cases_with_in_scope_distractor_doc": 0,
+   "distractor_chunks_in_topk_mean": null,
+   "cases_top1_is_distractor": 0,
+   "cases_distractor_chunk_in_prompt": 0,
+   "mean_rank_of_best_required_chunk": 1
+  },
+  "Direct factual retrieval": {
+   "cases": 10,
+   "required_document_recall_scoped_all_docs": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_document_recall_unscoped_diagnostic_all_docs": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_retrieved_search_topk": {
+    "n": 9,
+    "d": 10,
+    "rate": 0.9
+   },
+   "required_evidence_all_operands_retrieved_any_stage": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_in_prompt": {
+    "n": 9,
+    "d": 10,
+    "rate": 0.9
+   },
+   "required_evidence_all_operands_unscoped_diagnostic": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "operand_level_recall_search_topk": {
+    "n": 9,
+    "d": 10,
+    "rate": 0.9
+   },
+   "operand_level_recall_any_stage": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "operand_level_recall_prompt": {
+    "n": 9,
+    "d": 10,
+    "rate": 0.9
+   },
+   "operand_level_recall_unscoped_diagnostic": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_table_recall_offered_to_planner_table_route_only": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "table_route_cases_requiring_a_table": 0,
+   "cases_requiring_a_table_any_route": 1,
+   "table_route_cases_all_required_tables_offered": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "mean_precision_doc_search_topk": 0.8308,
+   "mean_precision_chunk_search_topk": 0.2512,
+   "cases_with_no_text_search_stage_run": 1,
+   "cases_with_no_retrieval_at_all": 0,
+   "cases_with_in_scope_distractor_doc": 3,
+   "distractor_chunks_in_topk_mean": 4.6667,
+   "cases_top1_is_distractor": 1,
+   "cases_distractor_chunk_in_prompt": 3,
+   "mean_rank_of_best_required_chunk": 1.3
+  },
+  "Long-document and hierarchical retrieval": {
+   "cases": 10,
+   "required_document_recall_scoped_all_docs": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_document_recall_unscoped_diagnostic_all_docs": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_retrieved_search_topk": {
+    "n": 7,
+    "d": 10,
+    "rate": 0.7
+   },
+   "required_evidence_all_operands_retrieved_any_stage": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_in_prompt": {
+    "n": 7,
+    "d": 10,
+    "rate": 0.7
+   },
+   "required_evidence_all_operands_unscoped_diagnostic": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "operand_level_recall_search_topk": {
+    "n": 8,
+    "d": 11,
+    "rate": 0.7273
+   },
+   "operand_level_recall_any_stage": {
+    "n": 11,
+    "d": 11,
+    "rate": 1.0
+   },
+   "operand_level_recall_prompt": {
+    "n": 8,
+    "d": 11,
+    "rate": 0.7273
+   },
+   "operand_level_recall_unscoped_diagnostic": {
+    "n": 11,
+    "d": 11,
+    "rate": 1.0
+   },
+   "required_table_recall_offered_to_planner_table_route_only": {
+    "n": 2,
+    "d": 2,
+    "rate": 1.0
+   },
+   "table_route_cases_requiring_a_table": 2,
+   "cases_requiring_a_table_any_route": 3,
+   "table_route_cases_all_required_tables_offered": {
+    "n": 2,
+    "d": 2,
+    "rate": 1.0
+   },
+   "mean_precision_doc_search_topk": 1.0,
+   "mean_precision_chunk_search_topk": 0.0917,
+   "cases_with_no_text_search_stage_run": 3,
+   "cases_with_no_retrieval_at_all": 0,
+   "cases_with_in_scope_distractor_doc": 0,
+   "distractor_chunks_in_topk_mean": null,
+   "cases_top1_is_distractor": 0,
+   "cases_distractor_chunk_in_prompt": 0,
+   "mean_rank_of_best_required_chunk": 2.4
+  },
+  "Mixed table-and-prose reasoning": {
+   "cases": 10,
+   "required_document_recall_scoped_all_docs": {
+    "n": 9,
+    "d": 10,
+    "rate": 0.9
+   },
+   "required_document_recall_unscoped_diagnostic_all_docs": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_retrieved_search_topk": {
+    "n": 6,
+    "d": 10,
+    "rate": 0.6
+   },
+   "required_evidence_all_operands_retrieved_any_stage": {
+    "n": 9,
+    "d": 10,
+    "rate": 0.9
+   },
+   "required_evidence_all_operands_in_prompt": {
+    "n": 7,
+    "d": 10,
+    "rate": 0.7
+   },
+   "required_evidence_all_operands_unscoped_diagnostic": {
+    "n": 9,
+    "d": 10,
+    "rate": 0.9
+   },
+   "operand_level_recall_search_topk": {
+    "n": 12,
+    "d": 49,
+    "rate": 0.2449
+   },
+   "operand_level_recall_any_stage": {
+    "n": 47,
+    "d": 49,
+    "rate": 0.9592
+   },
+   "operand_level_recall_prompt": {
+    "n": 14,
+    "d": 49,
+    "rate": 0.2857
+   },
+   "operand_level_recall_unscoped_diagnostic": {
+    "n": 48,
+    "d": 49,
+    "rate": 0.9796
+   },
+   "required_table_recall_offered_to_planner_table_route_only": {
+    "n": 5,
+    "d": 5,
+    "rate": 1.0
+   },
+   "table_route_cases_requiring_a_table": 5,
+   "cases_requiring_a_table_any_route": 9,
+   "table_route_cases_all_required_tables_offered": {
+    "n": 5,
+    "d": 5,
+    "rate": 1.0
+   },
+   "mean_precision_doc_search_topk": 1.0,
+   "mean_precision_chunk_search_topk": 0.4056,
+   "cases_with_no_text_search_stage_run": 4,
+   "cases_with_no_retrieval_at_all": 1,
+   "cases_with_in_scope_distractor_doc": 0,
+   "distractor_chunks_in_topk_mean": null,
+   "cases_top1_is_distractor": 0,
+   "cases_distractor_chunk_in_prompt": 0,
+   "mean_rank_of_best_required_chunk": 1.1111
+  },
+  "Multi-table and cross-document reasoning": {
+   "cases": 10,
+   "required_document_recall_scoped_all_docs": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_document_recall_unscoped_diagnostic_all_docs": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_retrieved_search_topk": {
+    "n": 8,
+    "d": 10,
+    "rate": 0.8
+   },
+   "required_evidence_all_operands_retrieved_any_stage": {
+    "n": 9,
+    "d": 10,
+    "rate": 0.9
+   },
+   "required_evidence_all_operands_in_prompt": {
+    "n": 8,
+    "d": 10,
+    "rate": 0.8
+   },
+   "required_evidence_all_operands_unscoped_diagnostic": {
+    "n": 7,
+    "d": 10,
+    "rate": 0.7
+   },
+   "operand_level_recall_search_topk": {
+    "n": 44,
+    "d": 60,
+    "rate": 0.7333
+   },
+   "operand_level_recall_any_stage": {
+    "n": 57,
+    "d": 60,
+    "rate": 0.95
+   },
+   "operand_level_recall_prompt": {
+    "n": 44,
+    "d": 60,
+    "rate": 0.7333
+   },
+   "operand_level_recall_unscoped_diagnostic": {
+    "n": 55,
+    "d": 60,
+    "rate": 0.9167
+   },
+   "required_table_recall_offered_to_planner_table_route_only": {
+    "n": 2,
+    "d": 2,
+    "rate": 1.0
+   },
+   "table_route_cases_requiring_a_table": 1,
+   "cases_requiring_a_table_any_route": 10,
+   "table_route_cases_all_required_tables_offered": {
+    "n": 1,
+    "d": 1,
+    "rate": 1.0
+   },
+   "mean_precision_doc_search_topk": 1.0,
+   "mean_precision_chunk_search_topk": 0.2806,
+   "cases_with_no_text_search_stage_run": 1,
+   "cases_with_no_retrieval_at_all": 0,
+   "cases_with_in_scope_distractor_doc": 0,
+   "distractor_chunks_in_topk_mean": null,
+   "cases_top1_is_distractor": 0,
+   "cases_distractor_chunk_in_prompt": 0,
+   "mean_rank_of_best_required_chunk": 1.6
+  },
+  "Multi-turn conversational reasoning": {
+   "cases": 8,
+   "required_document_recall_scoped_all_docs": {
+    "n": 8,
+    "d": 8,
+    "rate": 1.0
+   },
+   "required_document_recall_unscoped_diagnostic_all_docs": {
+    "n": 7,
+    "d": 8,
+    "rate": 0.875
+   },
+   "required_evidence_all_operands_retrieved_search_topk": {
+    "n": 5,
+    "d": 8,
+    "rate": 0.625
+   },
+   "required_evidence_all_operands_retrieved_any_stage": {
+    "n": 8,
+    "d": 8,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_in_prompt": {
+    "n": 5,
+    "d": 8,
+    "rate": 0.625
+   },
+   "required_evidence_all_operands_unscoped_diagnostic": {
+    "n": 7,
+    "d": 8,
+    "rate": 0.875
+   },
+   "operand_level_recall_search_topk": {
+    "n": 6,
+    "d": 14,
+    "rate": 0.4286
+   },
+   "operand_level_recall_any_stage": {
+    "n": 14,
+    "d": 14,
+    "rate": 1.0
+   },
+   "operand_level_recall_prompt": {
+    "n": 6,
+    "d": 14,
+    "rate": 0.4286
+   },
+   "operand_level_recall_unscoped_diagnostic": {
+    "n": 12,
+    "d": 14,
+    "rate": 0.8571
+   },
+   "required_table_recall_offered_to_planner_table_route_only": {
+    "n": 3,
+    "d": 3,
+    "rate": 1.0
+   },
+   "table_route_cases_requiring_a_table": 3,
+   "cases_requiring_a_table_any_route": 8,
+   "table_route_cases_all_required_tables_offered": {
+    "n": 3,
+    "d": 3,
+    "rate": 1.0
+   },
+   "mean_precision_doc_search_topk": 0.8281,
+   "mean_precision_chunk_search_topk": 0.151,
+   "cases_with_no_text_search_stage_run": 3,
+   "cases_with_no_retrieval_at_all": 0,
+   "cases_with_in_scope_distractor_doc": 3,
+   "distractor_chunks_in_topk_mean": 5,
+   "cases_top1_is_distractor": 1,
+   "cases_distractor_chunk_in_prompt": 3,
+   "mean_rank_of_best_required_chunk": 1.5
+  },
+  "Numerical calculations and aggregation": {
+   "cases": 15,
+   "required_document_recall_scoped_all_docs": {
+    "n": 15,
+    "d": 15,
+    "rate": 1.0
+   },
+   "required_document_recall_unscoped_diagnostic_all_docs": {
+    "n": 15,
+    "d": 15,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_retrieved_search_topk": {
+    "n": 3,
+    "d": 15,
+    "rate": 0.2
+   },
+   "required_evidence_all_operands_retrieved_any_stage": {
+    "n": 14,
+    "d": 15,
+    "rate": 0.9333
+   },
+   "required_evidence_all_operands_in_prompt": {
+    "n": 3,
+    "d": 15,
+    "rate": 0.2
+   },
+   "required_evidence_all_operands_unscoped_diagnostic": {
+    "n": 13,
+    "d": 15,
+    "rate": 0.8667
+   },
+   "operand_level_recall_search_topk": {
+    "n": 8,
+    "d": 154,
+    "rate": 0.0519
+   },
+   "operand_level_recall_any_stage": {
+    "n": 126,
+    "d": 154,
+    "rate": 0.8182
+   },
+   "operand_level_recall_prompt": {
+    "n": 8,
+    "d": 154,
+    "rate": 0.0519
+   },
+   "operand_level_recall_unscoped_diagnostic": {
+    "n": 125,
+    "d": 154,
+    "rate": 0.8117
+   },
+   "required_table_recall_offered_to_planner_table_route_only": {
+    "n": 13,
+    "d": 13,
+    "rate": 1.0
+   },
+   "table_route_cases_requiring_a_table": 13,
+   "cases_requiring_a_table_any_route": 14,
+   "table_route_cases_all_required_tables_offered": {
+    "n": 13,
+    "d": 13,
+    "rate": 1.0
+   },
+   "mean_precision_doc_search_topk": 1.0,
+   "mean_precision_chunk_search_topk": 0.37,
+   "cases_with_no_text_search_stage_run": 12,
+   "cases_with_no_retrieval_at_all": 0,
+   "cases_with_in_scope_distractor_doc": 0,
+   "distractor_chunks_in_topk_mean": null,
+   "cases_top1_is_distractor": 0,
+   "cases_distractor_chunk_in_prompt": 0,
+   "mean_rank_of_best_required_chunk": 1.4667
+  },
+  "PDF table reasoning": {
+   "cases": 15,
+   "required_document_recall_scoped_all_docs": {
+    "n": 15,
+    "d": 15,
+    "rate": 1.0
+   },
+   "required_document_recall_unscoped_diagnostic_all_docs": {
+    "n": 15,
+    "d": 15,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_retrieved_search_topk": {
+    "n": 5,
+    "d": 15,
+    "rate": 0.3333
+   },
+   "required_evidence_all_operands_retrieved_any_stage": {
+    "n": 15,
+    "d": 15,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_in_prompt": {
+    "n": 5,
+    "d": 15,
+    "rate": 0.3333
+   },
+   "required_evidence_all_operands_unscoped_diagnostic": {
+    "n": 14,
+    "d": 15,
+    "rate": 0.9333
+   },
+   "operand_level_recall_search_topk": {
+    "n": 8,
+    "d": 47,
+    "rate": 0.1702
+   },
+   "operand_level_recall_any_stage": {
+    "n": 47,
+    "d": 47,
+    "rate": 1.0
+   },
+   "operand_level_recall_prompt": {
+    "n": 8,
+    "d": 47,
+    "rate": 0.1702
+   },
+   "operand_level_recall_unscoped_diagnostic": {
+    "n": 46,
+    "d": 47,
+    "rate": 0.9787
+   },
+   "required_table_recall_offered_to_planner_table_route_only": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "table_route_cases_requiring_a_table": 10,
+   "cases_requiring_a_table_any_route": 15,
+   "table_route_cases_all_required_tables_offered": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "mean_precision_doc_search_topk": 0.9056,
+   "mean_precision_chunk_search_topk": 0.2889,
+   "cases_with_no_text_search_stage_run": 10,
+   "cases_with_no_retrieval_at_all": 0,
+   "cases_with_in_scope_distractor_doc": 4,
+   "distractor_chunks_in_topk_mean": 3.5,
+   "cases_top1_is_distractor": 0,
+   "cases_distractor_chunk_in_prompt": 4,
+   "mean_rank_of_best_required_chunk": 1.9333
+  },
+  "Temporal and version-aware reasoning": {
+   "cases": 10,
+   "required_document_recall_scoped_all_docs": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_document_recall_unscoped_diagnostic_all_docs": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_retrieved_search_topk": {
+    "n": 9,
+    "d": 10,
+    "rate": 0.9
+   },
+   "required_evidence_all_operands_retrieved_any_stage": {
+    "n": 10,
+    "d": 10,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_in_prompt": {
+    "n": 9,
+    "d": 10,
+    "rate": 0.9
+   },
+   "required_evidence_all_operands_unscoped_diagnostic": {
+    "n": 8,
+    "d": 10,
+    "rate": 0.8
+   },
+   "operand_level_recall_search_topk": {
+    "n": 13,
+    "d": 15,
+    "rate": 0.8667
+   },
+   "operand_level_recall_any_stage": {
+    "n": 15,
+    "d": 15,
+    "rate": 1.0
+   },
+   "operand_level_recall_prompt": {
+    "n": 13,
+    "d": 15,
+    "rate": 0.8667
+   },
+   "operand_level_recall_unscoped_diagnostic": {
+    "n": 13,
+    "d": 15,
+    "rate": 0.8667
+   },
+   "required_table_recall_offered_to_planner_table_route_only": {
+    "n": 1,
+    "d": 1,
+    "rate": 1.0
+   },
+   "table_route_cases_requiring_a_table": 1,
+   "cases_requiring_a_table_any_route": 5,
+   "table_route_cases_all_required_tables_offered": {
+    "n": 1,
+    "d": 1,
+    "rate": 1.0
+   },
+   "mean_precision_doc_search_topk": 0.85,
+   "mean_precision_chunk_search_topk": 0.2583,
+   "cases_with_no_text_search_stage_run": 1,
+   "cases_with_no_retrieval_at_all": 0,
+   "cases_with_in_scope_distractor_doc": 3,
+   "distractor_chunks_in_topk_mean": 6,
+   "cases_top1_is_distractor": 1,
+   "cases_distractor_chunk_in_prompt": 3,
+   "mean_rank_of_best_required_chunk": 1.7
+  }
+ },
+ "by_route": {
+  "identity": {
+   "cases": 1,
+   "required_document_recall_scoped_all_docs": {
+    "n": 0,
+    "d": 1,
+    "rate": 0.0
+   },
+   "required_document_recall_unscoped_diagnostic_all_docs": {
+    "n": 1,
+    "d": 1,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_retrieved_search_topk": {
+    "n": 0,
+    "d": 1,
+    "rate": 0.0
+   },
+   "required_evidence_all_operands_retrieved_any_stage": {
+    "n": 0,
+    "d": 1,
+    "rate": 0.0
+   },
+   "required_evidence_all_operands_in_prompt": {
+    "n": 1,
+    "d": 1,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_unscoped_diagnostic": {
+    "n": 1,
+    "d": 1,
+    "rate": 1.0
+   },
+   "operand_level_recall_search_topk": {
+    "n": 0,
+    "d": 2,
+    "rate": 0.0
+   },
+   "operand_level_recall_any_stage": {
+    "n": 0,
+    "d": 2,
+    "rate": 0.0
+   },
+   "operand_level_recall_prompt": {
+    "n": 2,
+    "d": 2,
+    "rate": 1.0
+   },
+   "operand_level_recall_unscoped_diagnostic": {
+    "n": 2,
+    "d": 2,
+    "rate": 1.0
+   },
+   "required_table_recall_offered_to_planner_table_route_only": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "table_route_cases_requiring_a_table": 0,
+   "cases_requiring_a_table_any_route": 1,
+   "table_route_cases_all_required_tables_offered": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "mean_precision_doc_search_topk": null,
+   "mean_precision_chunk_search_topk": null,
+   "cases_with_no_text_search_stage_run": 1,
+   "cases_with_no_retrieval_at_all": 1,
+   "cases_with_in_scope_distractor_doc": 0,
+   "distractor_chunks_in_topk_mean": null,
+   "cases_top1_is_distractor": 0,
+   "cases_distractor_chunk_in_prompt": 0,
+   "mean_rank_of_best_required_chunk": null
+  },
+  "multi_document": {
+   "cases": 25,
+   "required_document_recall_scoped_all_docs": {
+    "n": 25,
+    "d": 25,
+    "rate": 1.0
+   },
+   "required_document_recall_unscoped_diagnostic_all_docs": {
+    "n": 24,
+    "d": 25,
+    "rate": 0.96
+   },
+   "required_evidence_all_operands_retrieved_search_topk": {
+    "n": 24,
+    "d": 25,
+    "rate": 0.96
+   },
+   "required_evidence_all_operands_retrieved_any_stage": {
+    "n": 24,
+    "d": 25,
+    "rate": 0.96
+   },
+   "required_evidence_all_operands_in_prompt": {
+    "n": 24,
+    "d": 25,
+    "rate": 0.96
+   },
+   "required_evidence_all_operands_unscoped_diagnostic": {
+    "n": 19,
+    "d": 25,
+    "rate": 0.76
+   },
+   "operand_level_recall_search_topk": {
+    "n": 43,
+    "d": 46,
+    "rate": 0.9348
+   },
+   "operand_level_recall_any_stage": {
+    "n": 43,
+    "d": 46,
+    "rate": 0.9348
+   },
+   "operand_level_recall_prompt": {
+    "n": 43,
+    "d": 46,
+    "rate": 0.9348
+   },
+   "operand_level_recall_unscoped_diagnostic": {
+    "n": 37,
+    "d": 46,
+    "rate": 0.8043
+   },
+   "required_table_recall_offered_to_planner_table_route_only": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "table_route_cases_requiring_a_table": 0,
+   "cases_requiring_a_table_any_route": 20,
+   "table_route_cases_all_required_tables_offered": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "mean_precision_doc_search_topk": 0.7606,
+   "mean_precision_chunk_search_topk": 0.1484,
+   "cases_with_no_text_search_stage_run": 0,
+   "cases_with_no_retrieval_at_all": 0,
+   "cases_with_in_scope_distractor_doc": 13,
+   "distractor_chunks_in_topk_mean": 4.6923,
+   "cases_top1_is_distractor": 3,
+   "cases_distractor_chunk_in_prompt": 13,
+   "mean_rank_of_best_required_chunk": 1.88
+  },
+  "table": {
+   "cases": 48,
+   "required_document_recall_scoped_all_docs": {
+    "n": 48,
+    "d": 48,
+    "rate": 1.0
+   },
+   "required_document_recall_unscoped_diagnostic_all_docs": {
+    "n": 48,
+    "d": 48,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_retrieved_search_topk": {
+    "n": 10,
+    "d": 48,
+    "rate": 0.2083
+   },
+   "required_evidence_all_operands_retrieved_any_stage": {
+    "n": 47,
+    "d": 48,
+    "rate": 0.9792
+   },
+   "required_evidence_all_operands_in_prompt": {
+    "n": 10,
+    "d": 48,
+    "rate": 0.2083
+   },
+   "required_evidence_all_operands_unscoped_diagnostic": {
+    "n": 44,
+    "d": 48,
+    "rate": 0.9167
+   },
+   "operand_level_recall_search_topk": {
+    "n": 14,
+    "d": 269,
+    "rate": 0.052
+   },
+   "operand_level_recall_any_stage": {
+    "n": 241,
+    "d": 269,
+    "rate": 0.8959
+   },
+   "operand_level_recall_prompt": {
+    "n": 14,
+    "d": 269,
+    "rate": 0.052
+   },
+   "operand_level_recall_unscoped_diagnostic": {
+    "n": 238,
+    "d": 269,
+    "rate": 0.8848
+   },
+   "required_table_recall_offered_to_planner_table_route_only": {
+    "n": 43,
+    "d": 43,
+    "rate": 1.0
+   },
+   "table_route_cases_requiring_a_table": 42,
+   "cases_requiring_a_table_any_route": 42,
+   "table_route_cases_all_required_tables_offered": {
+    "n": 42,
+    "d": 42,
+    "rate": 1.0
+   },
+   "mean_precision_doc_search_topk": 1.0,
+   "mean_precision_chunk_search_topk": 0.3227,
+   "cases_with_no_text_search_stage_run": 38,
+   "cases_with_no_retrieval_at_all": 0,
+   "cases_with_in_scope_distractor_doc": 0,
+   "distractor_chunks_in_topk_mean": null,
+   "cases_top1_is_distractor": 0,
+   "cases_distractor_chunk_in_prompt": 0,
+   "mean_rank_of_best_required_chunk": 1.4375
+  },
+  "text": {
+   "cases": 24,
+   "required_document_recall_scoped_all_docs": {
+    "n": 24,
+    "d": 24,
+    "rate": 1.0
+   },
+   "required_document_recall_unscoped_diagnostic_all_docs": {
+    "n": 24,
+    "d": 24,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_retrieved_search_topk": {
+    "n": 24,
+    "d": 24,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_retrieved_any_stage": {
+    "n": 24,
+    "d": 24,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_in_prompt": {
+    "n": 24,
+    "d": 24,
+    "rate": 1.0
+   },
+   "required_evidence_all_operands_unscoped_diagnostic": {
+    "n": 24,
+    "d": 24,
+    "rate": 1.0
+   },
+   "operand_level_recall_search_topk": {
+    "n": 80,
+    "d": 80,
+    "rate": 1.0
+   },
+   "operand_level_recall_any_stage": {
+    "n": 80,
+    "d": 80,
+    "rate": 1.0
+   },
+   "operand_level_recall_prompt": {
+    "n": 80,
+    "d": 80,
+    "rate": 1.0
+   },
+   "operand_level_recall_unscoped_diagnostic": {
+    "n": 80,
+    "d": 80,
+    "rate": 1.0
+   },
+   "required_table_recall_offered_to_planner_table_route_only": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "table_route_cases_requiring_a_table": 0,
+   "cases_requiring_a_table_any_route": 12,
+   "table_route_cases_all_required_tables_offered": {
+    "n": 0,
+    "d": 0,
+    "rate": null
+   },
+   "mean_precision_doc_search_topk": 1.0,
+   "mean_precision_chunk_search_topk": 0.3448,
+   "cases_with_no_text_search_stage_run": 0,
+   "cases_with_no_retrieval_at_all": 0,
+   "cases_with_in_scope_distractor_doc": 0,
+   "distractor_chunks_in_topk_mean": null,
+   "cases_top1_is_distractor": 0,
+   "cases_distractor_chunk_in_prompt": 0,
+   "mean_rank_of_best_required_chunk": 1.5417
+  }
+ },
+ "controls": {
+  "cases": 30,
+  "replayable": 30,
+  "retrieved_chunks_outside_authorized_scope_total": 0,
+  "withheld_unauthorized_in_trace_total": 0
+ },
+ "generation": {
+  "stubbed_generate_calls_that_returned_empty": 143,
+  "real_generations": 0,
+  "embedding_calls": 250
+ },
+ "graded_outcome_vs_retrieval_any_stage": {
+  "false_refusal": {
+   "evidence_retrieved": 39,
+   "evidence_missing": 2
+  },
+  "partial": {
+   "evidence_retrieved": 33,
+   "evidence_missing": 1
+  },
+  "strict_correct": {
+   "evidence_retrieved": 17
+  },
+  "wrong": {
+   "evidence_retrieved": 6
+  }
+ },
+ "cases_with_required_evidence_not_retrieved": [
+  {
+   "id": "MX08",
+   "category": "Multi-table and cross-document reasoning",
+   "grade": "partial",
+   "route": "multi_document",
+   "operands": "5/8",
+   "tables_offered_required": "0/2"
+  },
+  {
+   "id": "NC15",
+   "category": "Numerical calculations and aggregation",
+   "grade": "false_refusal",
+   "route": "table",
+   "operands": "12/40",
+   "tables_offered_required": "1/1"
+  },
+  {
+   "id": "MP01",
+   "category": "Mixed table-and-prose reasoning",
+   "grade": "false_refusal",
+   "route": "identity",
+   "operands": "0/2",
+   "tables_offered_required": "0/1"
+  }
+ ],
+ "cases_with_required_evidence_retrieved_but_not_in_prompt": [
+  {
+   "id": "DF10",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "PT02",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "PT03",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "PT07",
+   "grade": "partial",
+   "route": "table"
+  },
+  {
+   "id": "PT08",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "PT09",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "PT11",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "PT12",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "PT13",
+   "grade": "partial",
+   "route": "table"
+  },
+  {
+   "id": "PT14",
+   "grade": "partial",
+   "route": "table"
+  },
+  {
+   "id": "PT15",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "DX01",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "DX03",
+   "grade": "strict_correct",
+   "route": "table"
+  },
+  {
+   "id": "DX05",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "DX08",
+   "grade": "strict_correct",
+   "route": "table"
+  },
+  {
+   "id": "MX06",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "NC02",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "NC03",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "NC04",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "NC05",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "NC06",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "NC07",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "NC08",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "NC09",
+   "grade": "wrong",
+   "route": "table"
+  },
+  {
+   "id": "NC10",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "NC12",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "NC13",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "TV10",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "MP02",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "MP07",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "MP09",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "LD02",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "LD03",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "LD05",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "MT01",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "MT02",
+   "grade": "false_refusal",
+   "route": "table"
+  },
+  {
+   "id": "MT08",
+   "grade": "false_refusal",
+   "route": "table"
+  }
+ ]
+}

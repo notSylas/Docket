@@ -652,6 +652,8 @@ def hybrid_search(
     extra_queries: list[str] | None = None,
     scope_version_ids: list[str] | None = None,
     pool_k: int | None = None,
+    trace: Any | None = None,
+    trace_stage: str = "search",
 ) -> list[RankedChunk]:
     """Run lexical and semantic search (each requesting `top_k` results) and
     fuse them via Reciprocal Rank Fusion, returning the top `top_k` fused
@@ -698,14 +700,24 @@ def hybrid_search(
         if extra.strip() and extra.strip() not in {q.strip() for q in queries}:
             queries.append(extra)
     ranked_lists: list[list[str]] = []
-    for q in queries:
+    legs: list[tuple[str, int]] = []  # (leg name, query index) per ranked list, for the opt-in diagnostic trace only
+    for qi, q in enumerate(queries):
         ranked_lists.append(fts_search(engine, q, leg_k, **scope_kw))
+        legs.append(("fts", qi))
         ranked_lists.append(vector_search(table, engine, gateway, q, leg_k, manifest_guard, **scope_kw))
+        legs.append(("vector", qi))
         if page_table is not None:
             ranked_lists.append(
                 visual_search(page_table, engine, gateway, q, leg_k, manifest_guard, **scope_kw)
             )
+            legs.append(("visual", qi))
     fused = reciprocal_rank_fusion(ranked_lists)[:top_k]
+    if trace is not None:
+        try:  # diagnostics never change or fail a search
+            for (name, qi), ids in zip(legs, ranked_lists):
+                trace.retrieval_leg(trace_stage, name, qi, list(ids))
+        except Exception:  # noqa: BLE001
+            pass
     return flag_provisional(engine, fused)
 
 

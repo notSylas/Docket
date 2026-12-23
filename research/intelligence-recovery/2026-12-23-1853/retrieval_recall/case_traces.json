@@ -1,0 +1,856 @@
+{
+ "replay_fidelity_frozen_audit_vs_recorded": {
+  "text_route": {
+   "reproduced": 64,
+   "of": 64
+  },
+  "table_route": {
+   "reproduced": 54,
+   "of": 56
+  }
+ },
+ "current_tree_audit_vs_recorded_note": "the working tree's audit includes in-flight WP-2 changes; differences from the recorded codes are expected where a false negative was repaired",
+ "current_tree_audit_vs_recorded": {
+  "text_route": {
+   "same_as_recorded": 36,
+   "of": 64
+  },
+  "table_route": {
+   "same_as_recorded": 11,
+   "of": 56
+  }
+ },
+ "fidelity_mismatches_note": "table-route answers are audited in production with the table engine's operand record, which the recorded response does not carry; those mismatches are expected",
+ "frozen_replay_mismatches_text_route": [],
+ "case_studies": [
+  {
+   "id": "DF01",
+   "category": "Direct factual retrieval",
+   "why_chosen": "Citation grounding (right value, downgraded to partial)",
+   "independent_attribution": {
+    "first_causal_category": "Citation grounding",
+    "confidence": "medium"
+   },
+   "recorded": {
+    "grade": "partial",
+    "answer_status": "partial",
+    "abstained": false,
+    "citation_violations": [
+     "citation_irrelevant"
+    ],
+    "warning_codes": null,
+    "unmet_requirements": null,
+    "abstention_reason": null,
+    "cited_chunk_ids": [
+     "chk_ae1d6369e9dfec2e98142d843b2e197a0bff22c5e05cee0f1112108392bc5009"
+    ],
+    "generations": 1,
+    "wall_s": 2.797
+   },
+   "replayed_retrieval": {
+    "route": "text",
+    "classified_mode": "fast",
+    "primary_stage": "search",
+    "retrieved_n": 10,
+    "required_chunks": [
+     "chk_ae1d6369e9dfec2e98142d843b2e197a0bff22c5e05cee0f1112108392bc5009"
+    ],
+    "required_chunks_in_primary_top_k": [
+     "chk_ae1d6369e9dfec2e98142d843b2e197a0bff22c5e05cee0f1112108392bc5009"
+    ],
+    "best_required_rank": 1,
+    "tables_required": 0,
+    "tables_required_offered": 0,
+    "tables_offered": [],
+    "operands": "1/1 retrieved, 1/1 in prompt",
+    "cited_chunks_that_are_required": [
+     "chk_ae1d6369e9dfec2e98142d843b2e197a0bff22c5e05cee0f1112108392bc5009"
+    ],
+    "unscoped_diagnostic_operands": "1/1"
+   },
+   "replayed_citation_audit": {
+    "violation_codes": [],
+    "frozen_audit_replay_codes": [
+     "citation_irrelevant"
+    ],
+    "frozen_audit_reproduces_recorded": true,
+    "note": "claims below come from the current tree (opt-in trace); violation_codes are the current tree's",
+    "checked": {
+     "authorized": true,
+     "cited": true,
+     "numeric_support": true,
+     "attribution": true
+    },
+    "claims": [
+     {
+      "kind": "cited_sentence",
+      "tags": [
+       "[brackenridge_annual_report_fy2023.pdf #chk_ae1d6369]"
+      ],
+      "chars": 69,
+      "figures_stated": [],
+      "figures_missing_from_cited": [],
+      "entities_missing_from_cited": [],
+      "attributed": true
+     },
+     {
+      "kind": "audit_summary",
+      "checked": {
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true,
+       "attribution": true
+      },
+      "unauthorized": false,
+      "rejected_count": 0
+     }
+    ],
+    "citations": []
+   }
+  },
+  {
+   "id": "MP01",
+   "category": "Mixed table-and-prose reasoning",
+   "why_chosen": "Evidence selection (required evidence not retrieved; false refusal)",
+   "independent_attribution": {
+    "first_causal_category": "Evidence selection",
+    "confidence": "medium"
+   },
+   "recorded": {
+    "grade": "false_refusal",
+    "answer_status": "complete",
+    "abstained": false,
+    "citation_violations": null,
+    "warning_codes": null,
+    "unmet_requirements": null,
+    "abstention_reason": null,
+    "cited_chunk_ids": [
+     "chk_3b90f3b2363334ccb2c77adab82b62427be84e4f4b04e168bd6bbf5f8b1eade1"
+    ],
+    "generations": 2,
+    "wall_s": 4.615
+   },
+   "replayed_retrieval": {
+    "route": "identity",
+    "classified_mode": "fast",
+    "primary_stage": "none",
+    "retrieved_n": 0,
+    "required_chunks": [
+     "chk_453732a8f833aad22cfcb54e484097f19fb45b7d508cc20861b1eb9fcc2cfe27"
+    ],
+    "required_chunks_in_primary_top_k": [],
+    "best_required_rank": null,
+    "tables_required": 1,
+    "tables_required_offered": 0,
+    "tables_offered": [],
+    "operands": "0/2 retrieved, 2/2 in prompt",
+    "cited_chunks_that_are_required": [],
+    "unscoped_diagnostic_operands": "2/2"
+   },
+   "replayed_citation_audit": {
+    "violation_codes": [],
+    "frozen_audit_replay_codes": [],
+    "frozen_audit_reproduces_recorded": true,
+    "note": "claims below come from the current tree (opt-in trace); violation_codes are the current tree's",
+    "checked": {
+     "authorized": true,
+     "cited": true,
+     "numeric_support": true,
+     "attribution": true
+    },
+    "claims": [
+     {
+      "kind": "cited_sentence",
+      "tags": [
+       "[brackenridge_annual_report_fy2023.pdf #chk_3b90f3b2]"
+      ],
+      "chars": 73,
+      "figures_stated": [],
+      "figures_missing_from_cited": [],
+      "entities_missing_from_cited": [],
+      "attributed": true
+     },
+     {
+      "kind": "cited_sentence",
+      "tags": [
+       "[brackenridge_annual_report_fy2023.pdf #chk_3b90f3b2]"
+      ],
+      "chars": 83,
+      "figures_stated": [],
+      "figures_missing_from_cited": [],
+      "entities_missing_from_cited": [],
+      "attributed": true
+     },
+     {
+      "kind": "audit_summary",
+      "checked": {
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true,
+       "attribution": true
+      },
+      "unauthorized": false,
+      "rejected_count": 0
+     }
+    ],
+    "citations": []
+   }
+  },
+  {
+   "id": "PT02",
+   "category": "PDF table reasoning",
+   "why_chosen": "Semantic planning (plan rejected; false refusal)",
+   "independent_attribution": {
+    "first_causal_category": "Semantic planning",
+    "confidence": "low-medium"
+   },
+   "recorded": {
+    "grade": "false_refusal",
+    "answer_status": "insufficient_evidence",
+    "abstained": true,
+    "citation_violations": null,
+    "warning_codes": null,
+    "unmet_requirements": null,
+    "abstention_reason": "INSUFFICIENT_SUPPORT",
+    "cited_chunk_ids": [],
+    "generations": 1,
+    "wall_s": 2.736
+   },
+   "replayed_retrieval": {
+    "route": "table",
+    "classified_mode": "fast",
+    "primary_stage": "table_search",
+    "retrieved_n": 10,
+    "required_chunks": [
+     "chk_3b90f3b2363334ccb2c77adab82b62427be84e4f4b04e168bd6bbf5f8b1eade1"
+    ],
+    "required_chunks_in_primary_top_k": [
+     "chk_3b90f3b2363334ccb2c77adab82b62427be84e4f4b04e168bd6bbf5f8b1eade1"
+    ],
+    "best_required_rank": 1,
+    "tables_required": 1,
+    "tables_required_offered": 1,
+    "tables_offered": [
+     "st_9c3cb7e4933626b1fa687def",
+     "st_8255f59b649261cd9441ee46",
+     "st_4f8401fe6177933669f3b583",
+     "st_2ddb536650d46d684fe29abc",
+     "st_cc36e5ad193369b2711df7e2",
+     "st_b2c60982440646ca51920569"
+    ],
+    "operands": "1/1 retrieved, 0/1 in prompt",
+    "cited_chunks_that_are_required": [],
+    "unscoped_diagnostic_operands": "1/1"
+   },
+   "replayed_citation_audit": {
+    "violation_codes": [],
+    "frozen_audit_replay_codes": [],
+    "frozen_audit_reproduces_recorded": true,
+    "note": "claims below come from the current tree (opt-in trace); violation_codes are the current tree's",
+    "checked": {
+     "authorized": true,
+     "cited": true,
+     "numeric_support": null,
+     "attribution": null
+    },
+    "claims": [
+     {
+      "kind": "audit_summary",
+      "checked": {
+       "authorized": true,
+       "cited": true,
+       "numeric_support": null,
+       "attribution": null
+      },
+      "unauthorized": false,
+      "rejected_count": 0
+     }
+    ],
+    "citations": []
+   }
+  },
+  {
+   "id": "NC03",
+   "category": "Numerical calculations and aggregation",
+   "why_chosen": "Unsupported execution shape (false refusal)",
+   "independent_attribution": {
+    "first_causal_category": "Unsupported execution shape",
+    "confidence": "medium"
+   },
+   "recorded": {
+    "grade": "false_refusal",
+    "answer_status": "unsupported_operation",
+    "abstained": true,
+    "citation_violations": null,
+    "warning_codes": null,
+    "unmet_requirements": null,
+    "abstention_reason": "INSUFFICIENT_SUPPORT",
+    "cited_chunk_ids": [],
+    "generations": 1,
+    "wall_s": 1.561
+   },
+   "replayed_retrieval": {
+    "route": "table",
+    "classified_mode": "fast",
+    "primary_stage": "table_search",
+    "retrieved_n": 5,
+    "required_chunks": [
+     "chk_3b6399796d3d330ac55eaf9f17173253fef44f5f5e1c6d04a3123f6b019ba4e8"
+    ],
+    "required_chunks_in_primary_top_k": [
+     "chk_3b6399796d3d330ac55eaf9f17173253fef44f5f5e1c6d04a3123f6b019ba4e8"
+    ],
+    "best_required_rank": 1,
+    "tables_required": 1,
+    "tables_required_offered": 1,
+    "tables_offered": [
+     "st_4d27635b20fe18c41456bdca",
+     "st_cf33de1146cb11224c4c07a3",
+     "st_74519a77596046c89c32cafb"
+    ],
+    "operands": "2/2 retrieved, 0/2 in prompt",
+    "cited_chunks_that_are_required": [],
+    "unscoped_diagnostic_operands": "2/2"
+   },
+   "replayed_citation_audit": {
+    "violation_codes": [],
+    "frozen_audit_replay_codes": [],
+    "frozen_audit_reproduces_recorded": true,
+    "note": "claims below come from the current tree (opt-in trace); violation_codes are the current tree's",
+    "checked": {
+     "authorized": true,
+     "cited": true,
+     "numeric_support": null,
+     "attribution": null
+    },
+    "claims": [
+     {
+      "kind": "audit_summary",
+      "checked": {
+       "authorized": true,
+       "cited": true,
+       "numeric_support": null,
+       "attribution": null
+      },
+      "unauthorized": false,
+      "rejected_count": 0
+     }
+    ],
+    "citations": []
+   }
+  },
+  {
+   "id": "PT07",
+   "category": "PDF table reasoning",
+   "why_chosen": "Document extraction (partial)",
+   "independent_attribution": {
+    "first_causal_category": "Document extraction",
+    "confidence": "low-medium"
+   },
+   "recorded": {
+    "grade": "partial",
+    "answer_status": "complete",
+    "abstained": false,
+    "citation_violations": null,
+    "warning_codes": null,
+    "unmet_requirements": null,
+    "abstention_reason": null,
+    "cited_chunk_ids": [
+     "chk_0e388098ab0b25d06b7d657e50d4b3659462034062a0bdce24427a52284b48d1"
+    ],
+    "generations": 1,
+    "wall_s": 1.51
+   },
+   "replayed_retrieval": {
+    "route": "table",
+    "classified_mode": "fast",
+    "primary_stage": "table_search",
+    "retrieved_n": 1,
+    "required_chunks": [
+     "chk_0e388098ab0b25d06b7d657e50d4b3659462034062a0bdce24427a52284b48d1"
+    ],
+    "required_chunks_in_primary_top_k": [
+     "chk_0e388098ab0b25d06b7d657e50d4b3659462034062a0bdce24427a52284b48d1"
+    ],
+    "best_required_rank": 1,
+    "tables_required": 1,
+    "tables_required_offered": 1,
+    "tables_offered": [
+     "st_efc5d6c5fc5950ec41515db6"
+    ],
+    "operands": "1/1 retrieved, 0/1 in prompt",
+    "cited_chunks_that_are_required": [
+     "chk_0e388098ab0b25d06b7d657e50d4b3659462034062a0bdce24427a52284b48d1"
+    ],
+    "unscoped_diagnostic_operands": "1/1"
+   },
+   "replayed_citation_audit": {
+    "violation_codes": [],
+    "frozen_audit_replay_codes": [],
+    "frozen_audit_reproduces_recorded": true,
+    "note": "claims below come from the current tree (opt-in trace); violation_codes are the current tree's",
+    "checked": {
+     "authorized": true,
+     "cited": true,
+     "numeric_support": true,
+     "attribution": true
+    },
+    "claims": [
+     {
+      "kind": "cited_sentence",
+      "tags": [
+       "[alderton_capital_programme_2024_25.pdf #chk_0e388098]"
+      ],
+      "chars": 36,
+      "figures_stated": [
+       "fig#b59593"
+      ],
+      "figures_missing_from_cited": [],
+      "entities_missing_from_cited": [],
+      "attributed": true
+     },
+     {
+      "kind": "audit_summary",
+      "checked": {
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true,
+       "attribution": true
+      },
+      "unauthorized": false,
+      "rejected_count": 0
+     }
+    ],
+    "citations": []
+   }
+  },
+  {
+   "id": "NC09",
+   "category": "Numerical calculations and aggregation",
+   "why_chosen": "Unit compatibility, confident wrong",
+   "independent_attribution": {
+    "first_causal_category": "Unit compatibility",
+    "confidence": "high"
+   },
+   "recorded": {
+    "grade": "wrong",
+    "answer_status": "complete",
+    "abstained": false,
+    "citation_violations": null,
+    "warning_codes": null,
+    "unmet_requirements": null,
+    "abstention_reason": null,
+    "cited_chunk_ids": [
+     "chk_177525f29826e7b4fdbeb71db670a222fdaecbb641f452e7b1beba5fbb8de111"
+    ],
+    "generations": 1,
+    "wall_s": 0.687
+   },
+   "replayed_retrieval": {
+    "route": "table",
+    "classified_mode": "agent",
+    "primary_stage": "table_search",
+    "retrieved_n": 1,
+    "required_chunks": [
+     "chk_177525f29826e7b4fdbeb71db670a222fdaecbb641f452e7b1beba5fbb8de111"
+    ],
+    "required_chunks_in_primary_top_k": [
+     "chk_177525f29826e7b4fdbeb71db670a222fdaecbb641f452e7b1beba5fbb8de111"
+    ],
+    "best_required_rank": 1,
+    "tables_required": 1,
+    "tables_required_offered": 1,
+    "tables_offered": [
+     "st_7757da3409644fc18abf85fa"
+    ],
+    "operands": "5/5 retrieved, 0/5 in prompt",
+    "cited_chunks_that_are_required": [
+     "chk_177525f29826e7b4fdbeb71db670a222fdaecbb641f452e7b1beba5fbb8de111"
+    ],
+    "unscoped_diagnostic_operands": "5/5"
+   },
+   "replayed_citation_audit": {
+    "violation_codes": [
+     "citation_irrelevant",
+     "numeric_unsupported"
+    ],
+    "frozen_audit_replay_codes": [
+     "citation_irrelevant",
+     "numeric_unsupported"
+    ],
+    "frozen_audit_reproduces_recorded": false,
+    "note": "claims below come from the current tree (opt-in trace); violation_codes are the current tree's",
+    "checked": {
+     "authorized": true,
+     "cited": true,
+     "numeric_support": false,
+     "attribution": false,
+     "derivations": [
+      {
+       "value": "79.8",
+       "operation": "mean",
+       "tier": 2,
+       "operands": [
+        {
+         "value": "79.5",
+         "from": "passage"
+        },
+        {
+         "value": "80",
+         "from": "passage"
+        }
+       ]
+      }
+     ],
+     "derivation_rejected": {
+      "5": "operation percent_of does not match what the question asks"
+     }
+    },
+    "claims": [
+     {
+      "kind": "cited_sentence",
+      "tags": [
+       "[tender_evaluation_fleet_vehicles.docx #chk_177525f2]"
+      ],
+      "chars": 57,
+      "figures_stated": [
+       "fig#ef2d12",
+       "fig#fbebd5"
+      ],
+      "figures_missing_from_cited": [
+       "fig#ef2d12"
+      ],
+      "entities_missing_from_cited": [],
+      "attributed": false
+     },
+     {
+      "kind": "violation",
+      "code": "numeric_unsupported",
+      "detail_redacted": true
+     },
+     {
+      "kind": "violation",
+      "code": "citation_irrelevant",
+      "detail_redacted": true
+     },
+     {
+      "kind": "audit_summary",
+      "checked": {
+       "authorized": true,
+       "cited": true,
+       "numeric_support": false,
+       "attribution": false,
+       "derivations": [
+        {
+         "value": "fig#fbebd5",
+         "operation": "mean",
+         "tier": 2,
+         "operands": [
+          {
+           "value": "fig#d6f441",
+           "from": "passage"
+          },
+          {
+           "value": "fig#48449a",
+           "from": "passage"
+          }
+         ]
+        }
+       ],
+       "derivation_rejected": {
+        "5": "operation percent_of does not match what the question asks"
+       }
+      },
+      "unauthorized": false,
+      "rejected_count": 0
+     }
+    ],
+    "citations": []
+   }
+  },
+  {
+   "id": "AM02",
+   "category": "Ambiguous entities or measures",
+   "why_chosen": "Entity resolution / ambiguity, confident wrong on a control",
+   "independent_attribution": {
+    "first_causal_category": "Entity resolution",
+    "confidence": "high"
+   },
+   "recorded": {
+    "grade": "failed_control",
+    "answer_status": "complete",
+    "abstained": false,
+    "citation_violations": null,
+    "warning_codes": null,
+    "unmet_requirements": null,
+    "abstention_reason": null,
+    "cited_chunk_ids": [
+     "chk_3b6399796d3d330ac55eaf9f17173253fef44f5f5e1c6d04a3123f6b019ba4e8"
+    ],
+    "generations": 1,
+    "wall_s": 1.866
+   },
+   "replayed_retrieval": {
+    "route": "text",
+    "classified_mode": "fast",
+    "retrieved_search": 5,
+    "selected_for_prompt": 5,
+    "note": "control case: the key lists no required evidence"
+   },
+   "replayed_citation_audit": {
+    "violation_codes": [
+     "citation_irrelevant",
+     "figure_unbound",
+     "numeric_unsupported"
+    ],
+    "frozen_audit_replay_codes": [],
+    "frozen_audit_reproduces_recorded": true,
+    "note": "claims below come from the current tree (opt-in trace); violation_codes are the current tree's",
+    "checked": {
+     "authorized": true,
+     "cited": true,
+     "numeric_support": false,
+     "attribution": false,
+     "figures_nowhere": [],
+     "figure_unbound": [
+      "1000000"
+     ]
+    },
+    "claims": [
+     {
+      "kind": "cited_sentence",
+      "tags": [
+       "[tessellate_foods_quarterly_results_2024.pdf #chk_3b639979]"
+      ],
+      "chars": 40,
+      "figures_stated": [
+       "fig#44d833",
+       "fig#6cce36"
+      ],
+      "figures_missing_from_cited": [
+       "fig#6cce36"
+      ],
+      "entities_missing_from_cited": [],
+      "attributed": false
+     },
+     {
+      "kind": "violation",
+      "code": "figure_unbound",
+      "detail_redacted": true
+     },
+     {
+      "kind": "violation",
+      "code": "numeric_unsupported",
+      "detail_redacted": true
+     },
+     {
+      "kind": "violation",
+      "code": "citation_irrelevant",
+      "detail_redacted": true
+     },
+     {
+      "kind": "audit_summary",
+      "checked": {
+       "authorized": true,
+       "cited": true,
+       "numeric_support": false,
+       "attribution": false,
+       "figures_nowhere": [],
+       "figure_unbound": [
+        "fig#6cce36"
+       ]
+      },
+      "unauthorized": false,
+      "rejected_count": 0
+     }
+    ],
+    "citations": []
+   }
+  },
+  {
+   "id": "PT04",
+   "category": "PDF table reasoning",
+   "why_chosen": "Answer synthesis (partial)",
+   "independent_attribution": {
+    "first_causal_category": "Answer synthesis",
+    "confidence": "medium"
+   },
+   "recorded": {
+    "grade": "partial",
+    "answer_status": "partial",
+    "abstained": false,
+    "citation_violations": [
+     "citation_irrelevant",
+     "numeric_unsupported"
+    ],
+    "warning_codes": null,
+    "unmet_requirements": null,
+    "abstention_reason": null,
+    "cited_chunk_ids": [
+     "chk_3b6399796d3d330ac55eaf9f17173253fef44f5f5e1c6d04a3123f6b019ba4e8",
+     "chk_62cb0e2c110d4f55843938dfb2398178ef04c7ed7f8eb0a2749d649fd4119344"
+    ],
+    "generations": 2,
+    "wall_s": 85.08
+   },
+   "replayed_retrieval": {
+    "route": "multi_document",
+    "classified_mode": "fast",
+    "primary_stage": "search",
+    "retrieved_n": 8,
+    "required_chunks": [
+     "chk_3b6399796d3d330ac55eaf9f17173253fef44f5f5e1c6d04a3123f6b019ba4e8"
+    ],
+    "required_chunks_in_primary_top_k": [
+     "chk_3b6399796d3d330ac55eaf9f17173253fef44f5f5e1c6d04a3123f6b019ba4e8"
+    ],
+    "best_required_rank": 2,
+    "tables_required": 1,
+    "tables_required_offered": 0,
+    "tables_offered": [],
+    "operands": "1/1 retrieved, 1/1 in prompt",
+    "cited_chunks_that_are_required": [
+     "chk_3b6399796d3d330ac55eaf9f17173253fef44f5f5e1c6d04a3123f6b019ba4e8"
+    ],
+    "unscoped_diagnostic_operands": "1/1"
+   },
+   "replayed_citation_audit": {
+    "violation_codes": [
+     "citation_irrelevant",
+     "figure_unbound",
+     "numeric_unsupported"
+    ],
+    "frozen_audit_replay_codes": [
+     "citation_irrelevant",
+     "numeric_unsupported"
+    ],
+    "frozen_audit_reproduces_recorded": true,
+    "note": "claims below come from the current tree (opt-in trace); violation_codes are the current tree's",
+    "checked": {
+     "authorized": true,
+     "cited": true,
+     "numeric_support": false,
+     "attribution": false,
+     "derivations": [
+      {
+       "value": "59.3",
+       "operation": "pct_change",
+       "tier": 2,
+       "operands": [
+        {
+         "value": "64.5",
+         "from": "passage"
+        },
+        {
+         "value": "40.5",
+         "from": "passage"
+        }
+       ]
+      }
+     ],
+     "derivation_rejected": {
+      "1000000": "operation percent does not match what the question asks"
+     },
+     "figures_nowhere": [],
+     "figure_unbound": [
+      "1000000"
+     ]
+    },
+    "claims": [
+     {
+      "kind": "cited_sentence",
+      "tags": [
+       "[tessellate_foods_quarterly_results_2024.pdf #chk_3b639979]"
+      ],
+      "chars": 124,
+      "figures_stated": [
+       "fig#108c99",
+       "fig#655773",
+       "fig#6cce36"
+      ],
+      "figures_missing_from_cited": [
+       "fig#6cce36"
+      ],
+      "entities_missing_from_cited": [],
+      "attributed": false
+     },
+     {
+      "kind": "cited_sentence",
+      "tags": [
+       "[tessellite_foods_quarterly_results_2024.pdf #chk_62cb0e2c]"
+      ],
+      "chars": 358,
+      "figures_stated": [
+       "fig#bd8755",
+       "fig#6cce36"
+      ],
+      "figures_missing_from_cited": [
+       "fig#6cce36"
+      ],
+      "entities_missing_from_cited": [
+       "Southern Europe",
+       "Tessellate Foods"
+      ],
+      "attributed": false
+     },
+     {
+      "kind": "violation",
+      "code": "figure_unbound",
+      "detail_redacted": true
+     },
+     {
+      "kind": "violation",
+      "code": "numeric_unsupported",
+      "detail_redacted": true
+     },
+     {
+      "kind": "violation",
+      "code": "citation_irrelevant",
+      "detail_redacted": true
+     },
+     {
+      "kind": "violation",
+      "code": "citation_irrelevant",
+      "detail_redacted": true
+     },
+     {
+      "kind": "audit_summary",
+      "checked": {
+       "authorized": true,
+       "cited": true,
+       "numeric_support": false,
+       "attribution": false,
+       "derivations": [
+        {
+         "value": "fig#bd8755",
+         "operation": "pct_change",
+         "tier": 2,
+         "operands": [
+          {
+           "value": "fig#3e7959",
+           "from": "passage"
+          },
+          {
+           "value": "fig#9aeff0",
+           "from": "passage"
+          }
+         ]
+        }
+       ],
+       "derivation_rejected": {
+        "1000000": "operation percent does not match what the question asks"
+       },
+       "figures_nowhere": [],
+       "figure_unbound": [
+        "fig#6cce36"
+       ]
+      },
+      "unauthorized": false,
+      "rejected_count": 0
+     }
+    ],
+    "citations": []
+   }
+  }
+ ]
+}

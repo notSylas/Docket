@@ -88,12 +88,29 @@ def audit(
     injected: Iterable[str] = (),
     retrieved: Iterable[tuple[str, str]] = (),
     binding: bool = True,
+    trace: Any = None,
 ) -> dict:
     """Audit one answer. ``cited``: resolved passages (``citation_label``, ``chunk_id``, ``evidence_version_id``, ``text``).
     ``allowed_version_ids``: the evidence versions the question was authorized to read (None: no restriction was set).
     ``retrieved``: ``(chunk id, text)`` of every passage the model was shown (INT-08 conflict check; prose answers only).
     ``unresolved``: cited chunk ids that no longer resolve. ``allowance``: extra text whose figures may appear (a compute record).
     Returns ``{"violations": [...], "unauthorized": bool, "rejected": [chunk ids], "checked": {...}}``."""
+    record = _audit(answer, cited, allowed_version_ids=allowed_version_ids, unresolved=unresolved, question=question,
+                    table_record=table_record, allowance=allowance, abstained=abstained, injected=injected,
+                    retrieved=retrieved, binding=binding, trace=trace)
+    if trace is not None:
+        try:  # opt-in diagnostics only; never changes the record
+            for v in record["violations"]:
+                trace.claim({"kind": "violation", "code": v.get("code"), "detail": v.get("detail")})
+            trace.claim({"kind": "audit_summary", "checked": record.get("checked"), "unauthorized": record.get("unauthorized"),
+                         "rejected_count": len(record.get("rejected") or [])})
+        except Exception:  # noqa: BLE001
+            pass
+    return record
+
+
+def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_record, allowance, abstained, injected,
+           retrieved, binding, trace) -> dict:
     cited = list(cited)
     violations: list[dict] = []
     rejected: list[str] = []
@@ -182,6 +199,15 @@ def audit(
         entities = set() if table_answer else _entities(claim)
         gone = sorted(e for e in entities
                       if _norm(e) and _norm(e) not in _COMMON and _norm(e).split()[0] not in _COMMON and _norm(e) not in held_norm)
+        if trace is not None:
+            try:
+                trace.claim({"kind": "cited_sentence", "tags": tags[:4], "chars": len(claim.strip()),
+                             "figures_stated": [format(d, "f") for d in sorted(figures(claim))[:6]],
+                             "figures_missing_from_cited": [format(d, "f") for d in missing[:6]],
+                             "entities_missing_from_cited": [str(g)[:60] for g in gone[:4]],
+                             "attributed": not (missing or gone)})
+            except Exception:  # noqa: BLE001
+                pass
         if missing or gone:
             bad_attribution = True
             what = [*(format(d, "f") for d in missing[:3]), *gone[:3]]
