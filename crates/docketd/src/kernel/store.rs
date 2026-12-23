@@ -63,6 +63,43 @@ pub struct Action {
     pub brief: String,
 }
 
+/// One resolved question and the figure it produced: what a later "and April?" or "what is the difference?" is read from.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Fact {
+    /// The standalone question that was put to the library.
+    pub question: String,
+    /// The single figure the answer stated, when it stated exactly one (or one with a unit).
+    pub value: Option<Figure>,
+    /// The evidence versions the figure rests on.
+    #[serde(default)]
+    pub versions: Vec<String>,
+}
+
+/// The structured "refers to" of a document turn: what it asked, which facts it resolved, which library documents could
+/// have answered it when it was ambiguous, and whether a scope switch replaced it. Kept in the one conversation store.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Thread {
+    /// "ask", "difference" or "switch".
+    pub kind: String,
+    #[serde(default)]
+    pub facts: Vec<Fact>,
+    /// Documents (id, name) that each could have answered while the question was ambiguous: a pending clarification.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pending: Vec<(String, String)>,
+    /// The document (id, name) the turn was bound to by the user's choice.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pin: Option<(String, String)>,
+    /// Names of the library documents the answers drew on.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub docs: Vec<String>,
+    /// The turn asked for (or, on a scope switch, also re-computed) the difference of two earlier figures.
+    #[serde(default)]
+    pub difference: bool,
+    /// The scope-switch turn that replaced this one: its figures are never carried forward.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub superseded_by: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Turn {
     pub id: String,
@@ -115,6 +152,9 @@ pub struct Turn {
     /// The worker's own closed `answer_outcome` for a document answer, passed through unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outcome: Option<String>,
+    /// Structured follow-up state of a document turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thread: Option<Thread>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -384,6 +424,15 @@ pub(super) fn erase(t: &mut Turn) {
     t.citations.clear();
     t.proposal = None;
     t.clarification = None;
+    if let Some(th) = &mut t.thread {
+        // The questions are the user's own words; the figures, versions and candidates are content.
+        th.pending.clear();
+        th.pin = None;
+        for f in &mut th.facts {
+            f.value = None;
+            f.versions.clear();
+        }
+    }
     if let Some(a) = &mut t.action {
         a.values.clear();
         a.evidence.clear();

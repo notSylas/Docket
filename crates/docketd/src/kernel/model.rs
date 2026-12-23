@@ -50,6 +50,11 @@ impl Model {
         writeln!(f, "{}", json!({"n": used + 1, "t": t, "model": self.name, "by": "kernel"})).map_err(|_| ModelError::Failed)
     }
 
+    /// How many generations the shared counter holds: the kernel's own and the worker's, one line each.
+    pub fn used(&self) -> usize {
+        self.gen_log.as_ref().and_then(|p| std::fs::read_to_string(p).ok()).map_or(0, |t| t.lines().filter(|l| !l.trim().is_empty()).count())
+    }
+
     /// One non-streaming chat call. Cancelling drops the connection, which stops the generation.
     pub async fn chat(&self, messages: Value, schema: Option<Value>, max_tokens: u32, cancel: &CancelToken) -> Result<String, ModelError> {
         if cancel.is_cancelled() {

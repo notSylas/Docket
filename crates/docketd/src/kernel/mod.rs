@@ -42,6 +42,7 @@ pub mod pageread;
 pub mod computer;
 pub mod visual;
 mod fsafe;
+mod followup;
 pub mod workspace;
 mod workspace_turn;
 mod gate;
@@ -598,7 +599,7 @@ impl Kernel {
             refers_to: vec![], path: "deterministic".into(), action: None, answer: String::new(), grounding: "none".into(), citations: vec![],
             notes: vec![], unpublished: false, revoked: false, at_ms: store::now_ms(), source_account: None,
             heard: req.heard.as_ref().and_then(|h| serde_json::to_value(h).ok()),
-            clarification: None, settles: None, memories: vec![], outcome: None,
+            clarification: None, settles: None, memories: vec![], outcome: None, thread: None,
         };
         let saved = self.store.update(&conv, &session, |c| c.turns.push(turn.clone()));
         if saved.is_ok() && self.store.current(&session).is_none() {
@@ -846,6 +847,8 @@ impl Kernel {
             .filter(|t| !t.unpublished && !t.revoked && t.status != Status::Running)
             .filter(|t| t.action.as_ref().is_none_or(|a| !unsure.contains(&a.id) && !a.derived_from.iter().any(|d| unsure.contains(d))))
             .filter(|t| t.action.as_ref().is_none_or(|a| !barred.contains(&a.id)))
+            // A scope switch replaced these: the figures of the version the user left are never carried forward.
+            .filter(|t| t.thread.as_ref().is_none_or(|th| th.superseded_by.is_none()))
             .collect();
         Context { turns, followup, lapsed }
     }
@@ -861,8 +864,8 @@ impl Kernel {
         lock(&self.titles).clone()
     }
 
-    /// Names and ids of the documents that can be asked about now.
-    async fn inventory(&self) -> Result<Vec<(String, String)>, ()> {
+    /// The documents that can be asked about now, as the worker lists them.
+    async fn library(&self) -> Result<Vec<docket_proto::documents::DocumentInfo>, ()> {
         let mut got = self.worker.call("documents.list", json!({"limit": 500}), CallOpts::timeout(self.call_timeout)).await;
         for _ in 0..10 {
             if got.is_ok() {
@@ -873,8 +876,30 @@ impl Kernel {
         }
         let v = got.map_err(|_| ())?;
         let d: DocumentsResponse = serde_json::from_value(v).map_err(|_| ())?;
-        Ok(d.documents.into_iter().filter(|d| d.status == DocumentStatus::Ready).map(|d| (d.document_id, d.name)).collect())
+        Ok(d.documents.into_iter().filter(|d| d.status == DocumentStatus::Ready).collect())
     }
+
+    /// Names and ids of the documents that can be asked about now.
+    async fn inventory(&self) -> Result<Vec<(String, String)>, ()> {
+        Ok(self.library().await?.into_iter().map(|d| (d.document_id, d.name)).collect())
+    }
+}
+
+/// How a question put to the document engine ended.
+struct Ran {
+    result: Option<AskResult>,
+    /// The task's own error: (code, message).
+    error: Option<(String, String)>,
+    cancelled: bool,
+    exit: Option<Value>,
+}
+
+enum Asked {
+    /// Cancelled while waiting for the generation slot.
+    NoSlot,
+    Busy,
+    Lost,
+    Ran(Ran),
 }
 
 /// The working state of one turn.
@@ -1067,6 +1092,11 @@ impl Run<'_> {
             return;
         }
 
+        // A follow-up that is settled by what the conversation already resolved (the difference of two figures, a switch to
+        // another version of the same report) is read by code, from the structured record of the earlier turns.
+        if self.followup_turn(req, turn, &context).await {
+            return;
+        }
         // One resolver reads every other request. The paths below it are the previous configuration, kept for rollback.
         if self.k.cognition {
             return self.cognition_turn(req, turn, &context).await;
@@ -1188,6 +1218,10 @@ impl Run<'_> {
                 Some(q) => self.end(turn, Status::NeedsClarification, &clip(q.trim(), CONTEXT_CHARS)),
                 None => self.refuse(turn, "a question with no text"),
             },
+            "calculator" if proposal.arguments["expression"].as_str().is_none_or(|e| e.trim().is_empty()) => {
+                // Chosen with nothing to calculate: refused here, before any tool is dispatched, and says why.
+                self.calculate(turn, &context, "")
+            }
             tool => {
                 let args = match tools::validate(tool, &proposal.arguments) {
                     Ok(a) => a,
@@ -1403,6 +1437,17 @@ impl Run<'_> {
     }
 
     fn calculate(&mut self, turn: &mut Turn, context: &Context, expression: &str) {
+        // An expression that is empty or is not arithmetic is refused before any figure is traced, and says which it is.
+        if expression.trim().is_empty() {
+            turn.notes.push("the calculator was chosen with no expression".into());
+            turn.outcome = Some("clarification_required".into());
+            return self.end(turn, Status::NeedsClarification, "I don't know which calculation you mean, so I haven't run one. Which figures should I use?");
+        }
+        if let Err(why) = tools::evaluate(expression) {
+            turn.notes.push("the calculator was chosen with an expression that is not arithmetic".into());
+            turn.outcome = Some("unsupported_operation".into());
+            return self.end(turn, Status::Abstained, &format!("I can't run that as a calculation: {why}."));
+        }
         let request = provenance::figures(&turn.original);
         let operands = provenance::figures(expression);
         let mut parts = vec![];
@@ -1464,8 +1509,51 @@ impl Run<'_> {
                 turn.grounding = "computed".into();
                 self.finish(turn, Status::Answered, &text);
             }
-            Err(why) => self.finish(turn, Status::Failed, &format!("I couldn't calculate that: {why}.")),
+            Err(why) => {
+                turn.outcome = Some("unsupported_operation".into());
+                self.finish(turn, Status::Abstained, &format!("I couldn't calculate that: {why}."))
+            }
         }
+    }
+
+    /// One question to the document engine under the one generation slot. The generations it used are read from the shared
+    /// counter (the worker writes there), so the turn's count is the real one, not an estimate.
+    async fn worker_ask(&mut self, turn: &mut Turn, ask: AskRequest) -> Asked {
+        let Some(_one) = self.generation().await else { return Asked::NoSlot };
+        let before = self.k.model.used();
+        let got = self.worker_round(turn, ask).await;
+        self.calls += self.k.model.used().saturating_sub(before) as u32;
+        got
+    }
+
+    async fn worker_round(&mut self, turn: &mut Turn, ask: AskRequest) -> Asked {
+        let deadline = tools::spec("documents.ask").map(|s| Duration::from_secs(s.timeout_s).min(self.k.ask_timeout));
+        let Ok((task, _)) = self.k.tasks.submit(ask, deadline.map(|d| d.as_millis() as u64), true) else { return Asked::Busy };
+        *lock(&self.active.task) = Some(task.0.clone());
+        if let Some(a) = &mut turn.action {
+            a.task_id = Some(task.0.clone());
+        }
+        // A cancel that arrived while the task was being created.
+        if self.active.stop.is_cancelled() {
+            self.k.tasks.registry.request_cancel(&task.0, CancelSource::User);
+        }
+        let Some(mut sub) = self.k.tasks.registry.subscribe(&task.0, 0) else { return Asked::Lost };
+        let mut ran = Ran { result: None, error: None, cancelled: false, exit: None };
+        loop {
+            match sub.next().await {
+                Pull::Event(ev) => match ev.body {
+                    TaskEventBody::Result { result: r } => ran.result = Some(*r),
+                    TaskEventBody::Error { code, message } => ran.error = Some((code, message)),
+                    TaskEventBody::State { state: docket_proto::task::TaskState::Cancelled } => ran.cancelled = true,
+                    TaskEventBody::WorkerTerminated { how } => ran.exit = serde_json::to_value(how).ok(),
+                    TaskEventBody::Phase { phase } => self.send("phase", json!({"phase": phase})),
+                    _ => {}
+                },
+                Pull::Gap => sub.resync(),
+                Pull::End => break,
+            }
+        }
+        Asked::Ran(ran)
     }
 
     async fn ask(&mut self, req: &TurnRequest, turn: &mut Turn, context: &Context, args: BTreeMap<String, String>) {
@@ -1495,6 +1583,7 @@ impl Run<'_> {
 
         // Scope: the client's choice stands. Otherwise a document is narrowed to only when its name is real and traced.
         let mut scope = Scope { source_id: req.source_id.clone(), folder: None, documents: (!req.documents.is_empty()).then(|| req.documents.clone()) };
+        let mut pinned: Option<(String, String)> = None;
         if scope.source_id.is_some() || scope.documents.is_some() {
             recorded.insert("scope".into(), Arg::new("selected in the client", Origin::Config));
         } else if let Some(named) = args.get("document") {
@@ -1514,6 +1603,7 @@ impl Run<'_> {
                     match origin {
                         Some(o) => {
                             scope.documents = Some(vec![id.clone()]);
+                            pinned = Some((id.clone(), name.clone()));
                             recorded.insert("document".into(), Arg::new(name.clone(), o));
                         }
                         None => turn.notes.push("a document nobody named was not used to narrow the search".into()),
@@ -1525,49 +1615,26 @@ impl Run<'_> {
                 }
                 None => turn.notes.push(format!("no single document is called {named}, so the whole library was searched")),
             }
+        } else if let Some((id, name, action)) = self.bound_version(context).await {
+            // The user chose a version earlier in this conversation ("use the revised report"): it stays the one read.
+            scope.documents = Some(vec![id.clone()]);
+            recorded.insert("document".into(), Arg::new(name.clone(), Origin::ContextReference { action }));
+            turn.notes.push(format!("the version you chose earlier, {name}, was used"));
+            pinned = Some((id, name));
         }
         if !self.dispatch(turn, "documents.ask", recorded) {
             return;
         }
-        let Some(_one) = self.generation().await else {
-            return self.finish(turn, Status::Cancelled, "That was cancelled, so there is no answer.");
-        };
         let scope = (scope.source_id.is_some() || scope.documents.is_some()).then_some(scope);
         // No history: the worker answers this question and does not reinterpret the conversation.
-        let ask = AskRequest { question, scope, stream: false, history: vec![] };
-        let deadline = tools::spec("documents.ask").map(|s| Duration::from_secs(s.timeout_s).min(self.k.ask_timeout));
-        let Ok((task, _)) = self.k.tasks.submit(ask, deadline.map(|d| d.as_millis() as u64), true) else {
-            return self.finish(turn, Status::Busy, "The document engine is busy with other questions, so I haven't run this one.");
+        let ask = AskRequest { question: question.clone(), scope, stream: false, history: vec![] };
+        let ran = match self.worker_ask(turn, ask).await {
+            Asked::NoSlot => return self.finish(turn, Status::Cancelled, "That was cancelled, so there is no answer."),
+            Asked::Busy => return self.finish(turn, Status::Busy, "The document engine is busy with other questions, so I haven't run this one."),
+            Asked::Lost => return self.finish(turn, Status::Failed, "The question was lost before it was answered."),
+            Asked::Ran(r) => r,
         };
-        *lock(&self.active.task) = Some(task.0.clone());
-        if let Some(a) = &mut turn.action {
-            a.task_id = Some(task.0.clone());
-        }
-        // A cancel that arrived while the task was being created.
-        if self.active.stop.is_cancelled() {
-            self.k.tasks.registry.request_cancel(&task.0, CancelSource::User);
-        }
-        let Some(mut sub) = self.k.tasks.registry.subscribe(&task.0, 0) else {
-            return self.finish(turn, Status::Failed, "The question was lost before it was answered.");
-        };
-        let mut result: Option<AskResult> = None;
-        let mut error: Option<String> = None;
-        let mut cancelled = false;
-        let mut worker_exit = None;
-        loop {
-            match sub.next().await {
-                Pull::Event(ev) => match ev.body {
-                    TaskEventBody::Result { result: r } => result = Some(*r),
-                    TaskEventBody::Error { message, .. } => error = Some(message),
-                    TaskEventBody::State { state: docket_proto::task::TaskState::Cancelled } => cancelled = true,
-                    TaskEventBody::WorkerTerminated { how } => worker_exit = Some(how),
-                    TaskEventBody::Phase { phase } => self.send("phase", json!({"phase": phase})),
-                    _ => {}
-                },
-                Pull::Gap => sub.resync(),
-                Pull::End => break,
-            }
-        }
+        let Ran { result, error, cancelled, exit: worker_exit } = ran;
         // A turn that was stopped publishes nothing and tries no other route, whatever the worker said last.
         if self.stopped() {
             if let Some(a) = &mut turn.action {
@@ -1579,6 +1646,7 @@ impl Run<'_> {
         match result {
             Some(r) => {
                 turn.outcome = r.answer_outcome.clone();
+                self.note_thread(req, turn, &question, &r, pinned).await;
                 let no_fallback = r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse).is_some_and(|o| !o.allows_fallback());
                 let status = if r.abstained { Status::Abstained } else { Status::Answered };
                 if let Some(a) = &mut turn.action {
@@ -1612,9 +1680,16 @@ impl Run<'_> {
                 self.finish(turn, Status::Cancelled, "That was cancelled, so there is no answer.")
             }
             None => {
-                turn.outcome = Some("infrastructure_failure".into());
-                let why = error.unwrap_or_else(|| "it did not answer".into());
-                self.finish(turn, Status::Failed, &format!("I couldn't get an answer from your documents: {why}."));
+                // Only the engine being unreachable, crashed or timing out is an infrastructure failure. An empty library or
+                // a request the engine rejects is a plain answer about the evidence or the operation.
+                let (code, why) = error.unwrap_or_else(|| (String::new(), "it did not answer".into()));
+                let (status, outcome) = match code.as_str() {
+                    "no_content" => (Status::Abstained, "insufficient_evidence"),
+                    "bad_request" => (Status::Abstained, "unsupported_operation"),
+                    _ => (Status::Failed, "infrastructure_failure"),
+                };
+                turn.outcome = Some(outcome.into());
+                self.finish(turn, status, &format!("I couldn't get an answer from your documents: {why}."));
             }
         }
     }

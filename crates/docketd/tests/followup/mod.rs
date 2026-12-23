@@ -57,8 +57,10 @@ async fn a_march_april_difference_revised_report_sequence_binds_versions() {
     assert_eq!(followup(&r2)["bound"][0]["version_id"], "v_sales");
     let a2 = r2["turn"]["action"]["id"].as_str().unwrap().to_string();
 
-    w.will(calc("8000 - 6500"));
+    // Read by code from the two figures the earlier turns resolved: the planner is not asked.
+    let planned = w.model_calls().len();
     let r3 = w.say("c1", "What is the difference?").await;
+    assert_eq!((w.model_calls().len(), r3["model_calls"].as_u64()), (planned, Some(0)));
     assert_eq!(r3["turn"]["answer"], "8000 - 6500 = 1500 INR", "{r3}");
     assert_eq!(r3["answer_status"], "complete");
     assert_eq!(r3["turn"]["action"]["derived_from"], json!([a1, a2]));
@@ -68,14 +70,13 @@ async fn a_march_april_difference_revised_report_sequence_binds_versions() {
     // "Use the revised report instead": version 2 replaces version 1.
     std::fs::write(w.dir.path().join("gone_v_sales"), "").unwrap();
     std::fs::write(w.dir.path().join("revised"), "").unwrap();
-    w.will(ask_doc("What was expenditure in March?"));
     let r4 = w.say("c1", "Use the revised report instead.").await;
     let answer = r4["turn"]["answer"].as_str().unwrap();
-    assert!(answer.contains("8,500") && !answer.contains("8,000"), "{r4}");
+    assert!(answer.contains("8,500") && answer.contains("6,000") && answer.contains("2500"), "{r4}");
+    assert!(!answer.contains("8,000") && !answer.contains("6,500") && !answer.contains("1500"), "{r4}");
     assert_eq!(r4["turn"]["action"]["evidence"][0]["version_id"], "v_sales2");
-    // Nothing from version 1 was carried in: the model was shown none of the old figures, and each drop is recorded.
-    let shown = w.model_calls().last().unwrap().to_string();
-    assert!(!shown.contains("8,000") && !shown.contains("6,500") && !shown.contains("1500"), "{shown}");
+    // Nothing from version 1 was carried in: the planner was not asked at all, and each drop is recorded.
+    assert_eq!((w.model_calls().len(), r4["model_calls"].as_u64()), (planned, Some(0)));
     let f = followup(&r4);
     assert!(f["bound"].as_array().unwrap().is_empty());
     assert_eq!(ids(&f["dropped"]), [a1.as_str(), a2.as_str(), a3.as_str()]);
@@ -85,6 +86,8 @@ async fn a_march_april_difference_revised_report_sequence_binds_versions() {
     // The revised figures are what a later follow-up leans on, and the old difference never returns.
     w.will(ask_doc("What was expenditure in April?"));
     let r5 = w.say("c1", "And April?").await;
+    let shown = w.model_calls().last().unwrap().to_string();
+    assert!(!shown.contains("8,000") && !shown.contains("6,500") && !shown.contains("1500"), "{shown}");
     assert!(r5["turn"]["answer"].as_str().unwrap().contains("6,000"), "{r5}");
     assert_eq!(ids(&followup(&r5)["bound"]), [r4["turn"]["action"]["id"].as_str().unwrap()]);
     let (_, c) = w.http("GET", "/v1/kernel/conversations/c1", None).await;
@@ -140,4 +143,160 @@ async fn a_cancelled_turn_never_leaves_a_running_action() {
     // Nor does it survive a restart as something still running.
     let stored = std::fs::read_to_string(w.dir.path().join("kernel/conversations/c1.json")).unwrap();
     assert!(!stored.contains("\"running\""), "{stored}");
+}
+
+// ---- two authorised versions of one report (the real-model sequence), scripted -------------------------------------------
+
+fn two_versions(w: &World) {
+    std::fs::write(w.dir.path().join("two_versions"), "").unwrap();
+    std::fs::write(w.dir.path().join("count_gen"), "").unwrap();
+}
+
+fn scopes(w: &World) -> Vec<Value> {
+    w.asked().iter().map(|a| a["scope"]["documents"].clone()).collect()
+}
+
+fn turns(c: &Value) -> &Vec<Value> {
+    c["turns"].as_array().unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_four_turn_sequence_over_two_authorised_versions_ends_in_the_revised_figures() {
+    let w = World::start().await;
+    two_versions(&w);
+    w.will(ask_doc("What was the expenditure in March?"));
+    let r1 = w.say("c1", "What was the expenditure in March?").await;
+    // Two versions could answer: the safe abstention, remembered as a pending clarification, never a figure picked by policy.
+    assert_eq!((r1["turn"]["status"].as_str(), r1["answer_status"].as_str()), (Some("abstained"), Some("clarification_required")), "{r1}");
+    assert!(!r1["turn"]["answer"].as_str().unwrap().contains("12,"), "{r1}");
+    // Every generation of the turn is counted from the shared counter: the planner's and the engine's.
+    assert_eq!((r1["model_calls"].as_u64(), r1["envelope"]["generations"]["calls_used"].as_u64()), (Some(2), Some(2)), "{r1}");
+    let (_, c) = w.http("GET", "/v1/kernel/conversations/c1", None).await;
+    assert_eq!(turns(&c)[0]["thread"]["pending"].as_array().unwrap().len(), 2, "{c}");
+
+    w.will(ask_doc("What was the expenditure in April?"));
+    let r2 = w.say("c1", "And April?").await;
+    assert_eq!((r2["answer_status"].as_str(), w.asked().last().unwrap()["question"].as_str()), (Some("clarification_required"), Some("What was the expenditure in April?")), "{r2}");
+    assert_eq!(scopes(&w), [Value::Null, Value::Null], "an unanswered version question is not settled by policy");
+
+    // "The difference" is read from what the earlier turns resolved, which is nothing yet: no model, no file names.
+    let planned = w.model_calls().len();
+    let r3 = w.say("c1", "What is the difference?").await;
+    assert_eq!((r3["turn"]["status"].as_str(), r3["answer_status"].as_str(), r3["model_calls"].as_u64()), (Some("needs_clarification"), Some("clarification_required"), Some(0)), "{r3}");
+    assert_eq!(w.model_calls().len(), planned);
+    assert_eq!(w.asked().len(), 2, "nothing was asked of the engine for the difference");
+    assert!(r3["turn"]["answer"].as_str().unwrap().contains("which version"), "{r3}");
+
+    // "Use the revised report instead": the earlier questions are asked again of that version, and the difference with them.
+    let r4 = w.say("c1", "Use the revised report instead.").await;
+    let answer = r4["turn"]["answer"].as_str().unwrap();
+    assert_eq!((r4["turn"]["status"].as_str(), r4["answer_status"].as_str()), (Some("answered"), Some("complete")), "{r4}");
+    assert!(answer.contains("12,900") && answer.contains("14,950") && answer.contains("14950 - 12900 = 2050 INR"), "{r4}");
+    assert!(!answer.contains("12,400") && !answer.contains("15,150"), "no figure of the other version: {r4}");
+    assert_eq!(scopes(&w)[2..], [json!(["doc_sales_rev"]), json!(["doc_sales_rev"])]);
+    assert!(r4["turn"]["action"]["evidence"].as_array().unwrap().iter().all(|e| e["version_id"] == "v_sales_rev"), "{r4}");
+    assert_eq!((w.model_calls().len(), r4["model_calls"].as_u64(), r4["envelope"]["generations"]["calls_used"].as_u64()), (planned, Some(2), Some(2)), "two engine generations, no planner");
+    // The turns it replaces are marked superseded; their ids are on record.
+    let (_, c) = w.http("GET", "/v1/kernel/conversations/c1", None).await;
+    let by = r4["turn"]["id"].as_str().unwrap();
+    assert_eq!(turns(&c).iter().take(3).map(|t| t["thread"]["superseded_by"].as_str()).collect::<Vec<_>>(), [Some(by), Some(by), Some(by)], "{c}");
+
+    // The conversation stays on the revised version, and the superseded turns never come back as context.
+    w.will(ask_doc("What was the expenditure in April?"));
+    let r5 = w.say("c1", "And April?").await;
+    assert!(r5["turn"]["answer"].as_str().unwrap().contains("14,950"), "{r5}");
+    assert_eq!(scopes(&w).last().unwrap(), &json!(["doc_sales_rev"]));
+    let shown = w.model_calls().last().unwrap().to_string();
+    assert!(!shown.contains("12,400") && !shown.contains("15,150"), "{shown}");
+    // "The difference" now is April minus March of the revised report, from the switch turn's resolved figures.
+    let r6 = w.say("c1", "What is the difference?").await;
+    assert_eq!((r6["turn"]["answer"].as_str(), r6["answer_status"].as_str(), r6["model_calls"].as_u64()), (Some("14950 - 12900 = 2050 INR"), Some("complete"), Some(0)), "{r6}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_reply_naming_the_version_resolves_the_remembered_clarification_and_a_vague_one_does_not() {
+    let w = World::start().await;
+    two_versions(&w);
+    w.will(ask_doc("What was the expenditure in March?"));
+    w.say("c1", "What was the expenditure in March?").await;
+    // Not saying which version leaves the abstention exactly as it was: no engine call, no figure.
+    let r = w.say("c1", "Use the other one instead.").await;
+    assert_eq!((r["turn"]["status"].as_str(), r["answer_status"].as_str(), w.asked().len()), (Some("needs_clarification"), Some("clarification_required"), 1), "{r}");
+    assert!(r["turn"]["answer"].as_str().unwrap().contains("Kiln-Sales.xlsx or Kiln-Sales_Revised.xlsx"), "{r}");
+    // The reply that names it settles the question that was waiting, with no planner call.
+    let planned = w.model_calls().len();
+    let r = w.say("c1", "the revised one").await;
+    assert_eq!((r["turn"]["status"].as_str(), r["answer_status"].as_str(), w.model_calls().len()), (Some("answered"), Some("complete"), planned), "{r}");
+    assert!(r["turn"]["answer"].as_str().unwrap().contains("Expenditure in March was 12,900"), "{r}");
+    assert_eq!(w.asked().last().unwrap()["question"], "What was the expenditure in March?");
+    // Another switch, to the original: bound to that version, nothing of the revised one kept.
+    let r = w.say("c1", "Actually use the original report").await;
+    let answer = r["turn"]["answer"].as_str().unwrap();
+    assert!(answer.contains("12,400") && !answer.contains("12,900"), "{r}");
+    assert_eq!(scopes(&w).last().unwrap(), &json!(["doc_sales"]));
+    // A bare "revised" with nothing pending is not a switch: it goes to the ordinary path.
+    let w2 = World::start().await;
+    w2.will(reply("Sure."));
+    let r = w2.say("c1", "the revised one").await;
+    assert_eq!((r["turn"]["grounding"].as_str(), w2.asked().len()), (Some("model"), 0), "{r}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_scope_switch_is_read_the_same_through_the_semantic_resolver() {
+    let w = World::start_workspace().await;
+    two_versions(&w);
+    w.will(want("ask_documents", "", "", "What was the expenditure in March?"));
+    let r = w.say("c1", "What was the expenditure in March?").await;
+    assert_eq!(r["answer_status"], "clarification_required", "{r}");
+    w.will(want("ask_documents", "", "", "What was the expenditure in April?"));
+    w.say("c1", "And April?").await;
+    let planned = w.model_calls().len();
+    let r = w.say("c1", "What is the difference?").await;
+    assert_eq!((r["answer_status"].as_str(), w.model_calls().len()), (Some("clarification_required"), planned), "{r}");
+    let r = w.say("c1", "Use the revised report instead.").await;
+    assert!(r["turn"]["answer"].as_str().unwrap().contains("14950 - 12900 = 2050 INR"), "{r}");
+    assert_eq!(w.model_calls().len(), planned);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_calculator_with_nothing_to_calculate_is_refused_with_a_precise_status() {
+    let w = World::start().await;
+    w.will(calc(" "));
+    let r = w.say("c1", "what is the total of the bill?").await;
+    assert_eq!((r["turn"]["status"].as_str(), r["answer_status"].as_str()), (Some("needs_clarification"), Some("clarification_required")), "{r}");
+    assert!(r["turn"]["action"].is_null(), "no tool was dispatched: {r}");
+    // Present but not arithmetic: an operation this assistant does not have, not a broken service.
+    w.will(calc("revised report minus original"));
+    let r = w.say("c1", "what is the gap between the two reports?").await;
+    assert_eq!((r["turn"]["status"].as_str(), r["answer_status"].as_str()), (Some("abstained"), Some("unsupported_operation")), "{r}");
+    assert!(r["turn"]["action"].is_null(), "{r}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_an_engine_failure_is_labelled_an_infrastructure_failure() {
+    let w = World::start().await;
+    w.will(ask_doc("a question the engine rejects: badparams"));
+    let r = w.say("c1", "a question the engine rejects: badparams").await;
+    assert_eq!((r["turn"]["status"].as_str(), r["answer_status"].as_str()), (Some("abstained"), Some("unsupported_operation")), "{r}");
+    w.will(ask_doc("a question about an empty library: nocontent"));
+    let r = w.say("c1", "a question about an empty library: nocontent").await;
+    assert_eq!((r["turn"]["status"].as_str(), r["answer_status"].as_str()), (Some("abstained"), Some("insufficient_evidence")), "{r}");
+    w.will(ask_doc("a rent question that explodes"));
+    let r = w.say("c1", "a rent question that explodes").await;
+    assert_eq!((r["turn"]["status"].as_str(), r["answer_status"].as_str()), (Some("failed"), Some("infrastructure_failure")), "{r}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_envelope_counts_every_generation_of_the_turn_from_the_shared_counter() {
+    let w = World::start().await;
+    std::fs::write(w.dir.path().join("count_gen"), "").unwrap();
+    w.will(ask_doc("What was expenditure in March?"));
+    let r = w.say("c1", "expenditure in March?").await;
+    // One planner call and one engine call, both on the one counter file.
+    assert_eq!((r["model_calls"].as_u64(), r["envelope"]["generations"]["calls_used"].as_u64()), (Some(2), Some(2)), "{r}");
+    let lines = std::fs::read_to_string(w.dir.path().join("generations.jsonl")).unwrap();
+    assert_eq!(lines.lines().count(), 2, "{lines}");
+    // A turn that asks nothing of any model counts none.
+    let r = w.say("c1", "what is 0.1 plus 0.2?").await;
+    assert_eq!(r["envelope"]["generations"]["calls_used"], 0);
 }

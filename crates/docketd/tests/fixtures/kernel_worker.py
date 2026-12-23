@@ -14,6 +14,43 @@ def flag(name):
     return os.path.exists(os.path.join(STATE, name))
 
 
+def docs():
+    # Two authorised versions of one report: the original and the revised file, both in the library.
+    return DOCS + [("doc_sales_rev", "Kiln-Sales_Revised.xlsx")] if flag("two_versions") else DOCS
+
+
+VERSIONS = {"doc_sales": ("v_sales_orig", {"march": "12,400", "april": "15,150"}),
+            "doc_sales_rev": ("v_sales_rev", {"march": "12,900", "april": "14,950"})}
+
+
+def count_generation():
+    """One line in the shared generation counter per question the engine works on, when the test asks for it."""
+    if not flag("count_gen"):
+        return
+    path = os.path.join(STATE, "generations.jsonl")
+    n = sum(1 for _ in open(path)) if os.path.exists(path) else 0
+    with open(path, "a") as f:
+        f.write(json.dumps({"n": n + 1, "by": "worker"}) + "\n")
+
+
+def answer_versions(q, scope):
+    """With two versions in the library the engine answers only when the question names one; otherwise it asks."""
+    chosen = [d for d in (scope or {}).get("documents") or [] if d in VERSIONS]
+    if len(chosen) != 1:
+        return {"answer": "More than one table could answer this (also Kiln-Sales_Revised.xlsx); name the file or sheet. No figure is given.",
+                "abstained": True, "citations": [], "timings": {"total_s": 0.01}, "answer_outcome": "clarification_required"}
+    version, figures = VERSIONS[chosen[0]]
+    name = dict(docs())[chosen[0]]
+    for month, value in figures.items():
+        if month in q.lower() and "expenditure" in q.lower():
+            text = "Expenditure in %s was %s rupees." % (month.capitalize(), value)
+            return {"answer": f"{text} [{name}#1]", "abstained": False, "timings": {"total_s": 0.01}, "answer_outcome": "complete",
+                    "citations": [{"label": f"[{name}#1]", "source_display_name": name, "chunk_id": "c_" + chosen[0], "excerpt": text,
+                                   "source_id": "s1", "evidence_version_id": version}]}
+    return {"answer": "I don't know based on the available evidence.", "abstained": True, "citations": [], "timings": {"total_s": 0.01},
+            "answer_outcome": "insufficient_evidence"}
+
+
 def answer(q):
     q = q.lower()
     # The revised report: same name, new version, different figures.
@@ -75,8 +112,8 @@ for line in sys.stdin:
         send({"jsonrpc": "2.0", "id": i, "result": {"pong": True, "protocol": 1,
               "features": ["evidence.v1", "documents.v1", "documents.search.v1", "documents.remove.v1", "documents.analyze.v1"]}})
     elif method == "documents.list":
-        docs = [{"document_id": d, "name": n, "source_id": "s1", "source_name": "scratch", "status": "ready"} for d, n in DOCS]
-        send({"jsonrpc": "2.0", "id": i, "result": {"documents": docs, "total": 2, "library_total": 2}})
+        listed = [{"document_id": d, "name": n, "source_id": "s1", "source_name": "scratch", "status": "ready"} for d, n in docs()]
+        send({"jsonrpc": "2.0", "id": i, "result": {"documents": listed, "total": len(listed), "library_total": len(listed)}})
     elif method == "documents.analyze":
         if flag("slow_analyze"):
             time.sleep(2.0)
@@ -93,9 +130,14 @@ for line in sys.stdin:
             time.sleep(2.0)
         if "crash" in q.lower():
             os._exit(3)
-        if "explode" in q.lower():
+        if "badparams" in q.lower():
+            send({"jsonrpc": "2.0", "id": i, "error": {"code": -32602, "message": "invalid params"}})
+        elif "nocontent" in q.lower():
+            send({"jsonrpc": "2.0", "id": i, "error": {"code": -32000, "message": "nothing indexed", "data": {"kind": "NoContentIndexed"}}})
+        elif "explode" in q.lower():
             send({"jsonrpc": "2.0", "id": i, "error": {"code": -32000, "message": "engine failure"}})
         else:
-            send({"jsonrpc": "2.0", "id": i, "result": answer(q)})
+            count_generation()
+            send({"jsonrpc": "2.0", "id": i, "result": answer_versions(q, params.get("scope")) if flag("two_versions") else answer(q)})
     else:
         send({"jsonrpc": "2.0", "id": i, "error": {"code": -32601, "message": "method not found"}})
