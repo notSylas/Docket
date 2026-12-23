@@ -69,6 +69,7 @@ KERNEL_VARS: tuple[KernelVar, ...] = (
     KernelVar("DOCKET_KERNEL_DIR", ("DOCKET_KERNEL",), None, "Folder for conversations, memory, tasks and action records (default: $DOCKET_DATA_DIR/kernel)."),
     KernelVar("DOCKET_KERNEL_MODEL", ("DOCKET_KERNEL",), None, "Model the kernel's planner asks (default qwen3:14b)."),
     KernelVar("DOCKET_KERNEL_MODEL_ADDR", ("DOCKET_KERNEL",), None, "Where that model is served; must be a loopback ip:port (default 127.0.0.1:11434)."),
+    KernelVar("DOCKET_KERNEL_MODEL_RETRIES", ("DOCKET_KERNEL",), None, "Bounded retries of a transient model failure (connection reset, 5xx, timeout before any token); default 2, at most 4."),
     KernelVar("DOCKET_KERNEL_INTERPRET", ("DOCKET_KERNEL",), "on", "The model reads each request into a typed proposal."),
     KernelVar("DOCKET_KERNEL_COGNITION", ("DOCKET_KERNEL",), "on", "One semantic resolver reads each request (instead of the earlier planner)."),
     KernelVar("DOCKET_KERNEL_EMBED", ("DOCKET_KERNEL",), None, "Embedding model for meaning-based memory search."),
