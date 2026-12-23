@@ -26,6 +26,10 @@ if LIVE_MODEL:
         raise RuntimeError("DOCKET_LIVE_MODEL=1 needs ALPHA_GEN_LOG and ALPHA_GEN_CAP")
     ledger.install()
 else:
+    # Fixture traffic (stand-in provider servers on local ports) must never reach the canonical generation ledger:
+    # deterministic runs count into a throwaway file, so only real model requests are accounted in research/ledgers.
+    os.environ["ALPHA_GEN_LOG"] = os.path.join(tempfile.mkdtemp(prefix="docket-tests-ledger-"), "fixture-generations.jsonl")
+    os.environ.pop("ALPHA_GEN_CAP", None)
     os.environ["OLLAMA_HOST"] = "http://127.0.0.1:9"      # for child processes, which the socket guard does not reach
     ledger.block_model()
 
