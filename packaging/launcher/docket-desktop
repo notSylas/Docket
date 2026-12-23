@@ -10,9 +10,12 @@ mkdir -p "$STATE" "$(dirname "$DOCKET_SOCKET")" "$DOCKET_DATA_DIR"
 chmod 700 "$(dirname "$DOCKET_SOCKET")" 2>/dev/null || true
 docket_startup_diagnostics
 
-DAEMON_PID=""; OWNED=0; STOPPING=0
+DAEMON_PID=""; OWNED=0; STOPPING=0; MY_WINDOWS=""
+window_pids() { ps -eo pid=,args= | awk -v p="$PREFIX/bin/docket-kivon" 'index($0, p) { print $1 }'; }
 cleanup() {
   [ "$STOPPING" = 1 ] && return; STOPPING=1
+  # Windows this launcher opened are closed even when the service stays (shared session, or one that was already running).
+  for w in $MY_WINDOWS; do kill -TERM "$w" 2>/dev/null; done
   if [ "$OWNED" = 1 ] && [ -n "$DAEMON_PID" ]; then
     kill -TERM "$DAEMON_PID" 2>/dev/null
     for _ in $(seq 100); do kill -0 "$DAEMON_PID" 2>/dev/null || break; sleep 0.05; done
@@ -48,8 +51,10 @@ else
 fi
 
 # The service starts the window itself (it hands the window its private approval channel) and we wait until it is closed.
+BEFORE=" $(window_pids | tr '\n' ' ') "
 docket_http POST /v1/kernel/approver >/dev/null || { echo "docket: the window could not be started (see $STATE/docketd.log)." >&2; exit 1; }
 sleep 1
+for w in $(window_pids); do case "$BEFORE" in *" $w "*) ;; *) MY_WINDOWS="$MY_WINDOWS $w" ;; esac; done
 while docket_http GET /v1/kernel/approver 2>/dev/null | grep -q '"open":true'; do
   if [ -n "$DAEMON_PID" ] && ! kill -0 "$DAEMON_PID" 2>/dev/null; then echo "docket: the service ended." >&2; exit 1; fi
   sleep 1 & wait $!

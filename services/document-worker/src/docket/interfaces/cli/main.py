@@ -385,7 +385,7 @@ def config_command(
 
 @app.command("doctor")
 def doctor_command(
-    brief: bool = typer.Option(False, "--brief", help="Print only findings that need attention (WARN and BLOCK)."),
+    brief: bool = typer.Option(False, "--brief", help="Print only findings that need attention (WARN and BLOCK; the terminal check is left out)."),
 ) -> None:
     """Check local setup (library, model server, models, Python, optional parts) without changing anything or loading models."""
     from docket.core.config import Settings
@@ -395,7 +395,7 @@ def doctor_command(
     settings = Settings()
     results = checks(settings) + environment_checks(settings)
     for result in results:
-        if brief and result.status == "OK":
+        if brief and (result.status == "OK" or result.name == "Terminal"):
             continue
         typer.echo(f"{result.status} · {result.name}: {result.detail}")
         if result.fix:

@@ -23,6 +23,11 @@ retrieved passages of your documents and the text to be embedded to that host. `
   in `DOCKET_INFERENCE_AUTH_FILE` (mode 600). Prefer `https`; a token over plain `http` is flagged.
 - Everything else (documents, index, conversations, memory) stays local; only inference requests go out.
 
+## Limits to know
+The desktop's agent kernel (the planner behind the Renaissance window) connects to its model on a **loopback address only**
+(`DOCKET_KERNEL_MODEL_ADDR`, derived from a local `OLLAMA_HOST`). Remote inference therefore applies to the document worker
+(imports, retrieval, answers from `docket query`), not to the kernel planner; a remote `OLLAMA_HOST` leaves the kernel on 127.0.0.1:11434.
+
 ## Where the settings are read
 The launchers (`docket-desktop`, `docket-daemon`, `docket`) pass your environment through; they set a default only for
 `OLLAMA_HOST` (local). `docket config` prints the effective configuration, where each value came from, and findings.

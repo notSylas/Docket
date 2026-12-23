@@ -17,6 +17,7 @@ export PATH="$PREFIX/venv/bin:$PATH"
 PY="$PREFIX/venv/bin/python"
 export DOCKET_WORKER_CMD="${DOCKET_WORKER_CMD:-python -m docket worker}"
 export DOCKETD_BIN="${DOCKETD_BIN:-$PREFIX/bin/docketd}"
+[ -x "$PREFIX/bin/docket-voice-rd" ] && export DOCKET_VOICE_BIN="${DOCKET_VOICE_BIN:-$PREFIX/bin/docket-voice-rd}"
 export HF_HOME="${HF_HOME:-$PREFIX/models/hf}"
 export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
 export DOCKET_DATA_DIR="${DOCKET_DATA_DIR:-$HOME/.local/share/docket}"
@@ -53,6 +54,12 @@ docket_kernel_env() {
   export DOCKET_KERNEL_CONSENT_WINDOW="${DOCKET_KERNEL_CONSENT_WINDOW:-$PREFIX/bin/docket-kivon}"
   export DOCKET_KERNEL_EMBED="${DOCKET_KERNEL_EMBED:-qwen3-embedding:0.6b}"
   export OLLAMA_HOST="${OLLAMA_HOST:-http://127.0.0.1:11434}"
+  # The kernel's own model connection is loopback only (ip:port). Follow OLLAMA_HOST when that is a local address.
+  if [ -z "${DOCKET_KERNEL_MODEL_ADDR:-}" ]; then
+    local h="${OLLAMA_HOST#*://}"; h="${h%%/*}"
+    case "$h" in localhost*) h="127.0.0.1${h#localhost}" ;; esac
+    case "$h" in 127.*) case "$h" in *:*) ;; *) h="$h:11434" ;; esac; export DOCKET_KERNEL_MODEL_ADDR="$h" ;; esac
+  fi
   docket_apply_kernel_settings
 }
 

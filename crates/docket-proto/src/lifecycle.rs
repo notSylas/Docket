@@ -2,7 +2,8 @@
 //!
 //! The rule: an app stops what it started, and only that. A daemon that was already running is never touched. A daemon the
 //! app started runs in its own process group, so a signal aimed at the app (or its terminal) does not reach it by accident
-//! and, when the app is told to stop, the whole group (daemon, document worker, any helper) can be stopped together.
+//! and, when the app is told to stop, the whole group (daemon, any window or helper it started) can be stopped together. The
+//! document worker runs in its own process group; the daemon stops it when it is told to stop (SIGTERM), which is the normal path.
 //!
 //! `DOCKET_SHARED_DAEMON=1` is the explicit exception: the app starts a daemon for the whole session and leaves it running
 //! on exit, for other windows, the voice companion or a terminal to keep using.

@@ -37,7 +37,13 @@ if [ "${#running[@]}" -gt 0 ]; then
 fi
 
 echo "Will remove the installation: $PREFIX ($(du -sh "$PREFIX" 2>/dev/null | cut -f1))"
-[ -f "$APPS" ] && grep -q "^X-Docket-Prefix=$PREFIX\$" "$APPS" && echo "Will remove the menu entry: $APPS"
+# A menu entry is ours if it records this prefix, or a prefix that no longer holds an installation (the folder was moved).
+menu_is_ours() {
+  [ -f "$APPS" ] || return 1
+  local rec; rec="$(sed -n 's/^X-Docket-Prefix=//p' "$APPS" | head -1)"
+  [ -n "$rec" ] && { [ "$rec" = "$PREFIX" ] || [ ! -x "$rec/bin/docketd" ]; }
+}
+menu_is_ours && echo "Will remove the menu entry: $APPS"
 if [ "$RMDATA" = 1 ]; then
   for p in "$DATA" "$STATE"; do [ -e "$p" ] && echo "Will DELETE your Docket data: $p ($(du -sh "$p" 2>/dev/null | cut -f1))"; done
   [ -n "$SOCK" ] && [ -S "$SOCK" ] && echo "(a socket is present at $SOCK; it is not removed while a service answers on it)"
@@ -49,7 +55,7 @@ else
 fi
 [ "$DRY" = 1 ] && { echo "Dry run: nothing removed."; exit 0; }
 
-[ -f "$APPS" ] && grep -q "^X-Docket-Prefix=$PREFIX\$" "$APPS" && rm -f "$APPS"
+menu_is_ours && rm -f "$APPS"
 # Move out of the folder before deleting it.
 cd /
 if [ "$RMDATA" = 1 ] && [ "$CONFIRM" = 1 ]; then

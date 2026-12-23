@@ -1,6 +1,7 @@
 import hashlib, json, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-LOG = open("/mnt/work/stub.log", "a", buffering=1)
+import os
+LOG = open(os.environ.get("STUB_LOG", "/mnt/work/stub.log"), "a", buffering=1)
 MODELS = ["qwen3:14b", "qwen3-embedding:0.6b"]
 def vec(t, n=1024):
     out = []
@@ -42,4 +43,4 @@ class H(BaseHTTPRequestHandler):
             else: self._send(chunk)
             return
         self._send({}, 404)
-ThreadingHTTPServer(("127.0.0.1", 18434), H).serve_forever()
+ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("STUB_PORT", "18434"))), H).serve_forever()

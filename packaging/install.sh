@@ -27,7 +27,7 @@ mkdir -p "$PREFIX"/{bin,lib,share,docs,models,voice}
 # Make the environment movable: console scripts get a shebang that does not name this folder (the launchers do not use them
 # either; they run `python -m docket`). pyvenv.cfg only names the system Python, so nothing else carries the prefix.
 "$PREFIX/venv/bin/python" -I - "$PREFIX/venv/bin" <<'PYS'
-import os, sys
+import os, re, sys
 d = sys.argv[1]
 for name in os.listdir(d):
     p = os.path.join(d, name)
@@ -36,7 +36,7 @@ for name in os.listdir(d):
     if head != b"#!": continue
     data = open(p, "rb").read()
     first, _, rest = data.partition(b"\n")
-    if first.rstrip().endswith(b"/venv/bin/python") or first.rstrip().endswith(b"/venv/bin/python3"):
+    if re.search(rb"/venv/bin/python[0-9.]*$", first.rstrip()):
         new = b"#!/bin/sh\n'''exec' \"$(dirname \"$(readlink -f \"$0\")\")/python\" \"$0\" \"$@\"\n' '''\n" + rest
         mode = os.stat(p).st_mode
         with open(p, "wb") as f: f.write(new)
