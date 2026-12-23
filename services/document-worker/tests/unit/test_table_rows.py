@@ -249,7 +249,12 @@ def test_a_checked_answer_is_not_streamed_before_the_check(ask):
 
 def test_switched_off_nothing_changes(ask):
     result, gateway, label = ask(QUESTION, [WRONG], grounding=False)
-    assert result.answer == WRONG.replace("[T]", label) and len(gateway.generate_calls) == 1
+    # The row-grounding mechanism stays off: one generation and no row-grounding prompt block. The answer text is the model's
+    # own; the independent verification engine (cell binding, WP-2) may still append a "Not established" line to it.
+    expected = WRONG.replace("[T]", label)
+    assert result.answer.startswith(expected) and len(gateway.generate_calls) == 1
+    tail = result.answer[len(expected):]
+    assert tail == "" or tail.lstrip().startswith("Not established:")
     assert "Rows named in the question" not in gateway.generate_calls[0]["prompt"]
 
 
