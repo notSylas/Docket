@@ -67,8 +67,10 @@ rm -f $SOCK
 if [ -x /mnt/xvfb/Xvfb ]; then
   /mnt/xvfb/Xvfb $DISP -screen 0 1440x900x24 -nolisten tcp > $W/xvfb.log 2>&1 & XP=$!; sleep 2; HAVE_X=1; info "private display $DISP (Xvfb pid $XP), nothing on the host display"
   export DISPLAY=$DISP
+  info "windows on the display before launch: $(win)"
   t=$(now); setsid $I/bin/docket-desktop > $W/desktop.log 2>&1 & LP=$!
   if wait_window 450; then pass "Renaissance window appeared ($(since $t) s from launch, includes service and worker start)"; else fail "window did not appear" "$(tail -5 $W/desktop.log)"; fi
+  info "launcher age $(ps -o etimes= -p $LP | tr -d ' ') s, window process age $(ps -eo etimes=,args= | awk '/[d]ocket-kivon/ {print $1; exit}') s, window list: $(DISPLAY=$DISP python3 $W/xdrive.py windows | cut -c1-60 | tr '\n' ';')"
   sleep 3; shot 01-renaissance-window-start
   grep -q "docket-kivon" <(ps -eo args) && pass "window process is the installed docket-kivon" || fail "docket-kivon not running"
   python3 $W/xdrive.py click 700 772; python3 $W/xdrive.py type "What is the notice period?"; python3 $W/xdrive.py key Return
