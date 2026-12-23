@@ -6,7 +6,12 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="${OUT:?set OUT}"; PIP="${PIP:?set PIP}"; HF_SRC="${HF_SRC:-$HOME/.cache/huggingface/hub}"
-RAPIDOCR_MODELS="${RAPIDOCR_MODELS:?set RAPIDOCR_MODELS to a rapidocr/models directory that already holds the OCR models}"
+# WITH_MODELS=0 builds a package without the Docling/OCR model caches (nothing is read from the host; PDF import then needs the
+# models installed afterwards, see README-INSTALL.md). Default 1 keeps the earlier behaviour.
+WITH_MODELS="${WITH_MODELS:-1}"
+if [ "$WITH_MODELS" = 1 ]; then
+  RAPIDOCR_MODELS="${RAPIDOCR_MODELS:?set RAPIDOCR_MODELS to a rapidocr/models directory that already holds the OCR models (or WITH_MODELS=0)}"
+fi
 SHA="$(git -C "$ROOT" rev-parse --short=12 HEAD)"
 if [ -n "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ]; then echo "error: tracked files are modified; commit first." >&2; exit 1; fi
 LOCK="${LOCK:-$ROOT/packaging/requirements-lock.txt}"
@@ -43,12 +48,14 @@ if grep -q '^torch==.*+cpu$' "$LOCK"; then
 fi
 # Document-analysis model assets (dereferenced so the cache is relocatable).
 # RapidOCR downloads its OCR models on first use unless they are present: ship them.
+if [ "$WITH_MODELS" = 1 ]; then
 for f in PP-OCRv6_det_small.pth PP-OCRv6_rec_small.pth ch_ptocr_mobile_v2.0_cls_mobile.pth ppocrv6_dict.txt; do
   cp "$RAPIDOCR_MODELS/$f" "$STAGE/models/rapidocr/"
 done
 for m in models--docling-project--docling-layout-heron models--docling-project--docling-models models--Qwen--Qwen3-Embedding-0.6B; do
   mkdir -p "$STAGE/models/hf/hub"; cp -aL "$HF_SRC/$m" "$STAGE/models/hf/hub/"
 done
+fi
 # Keep each Hugging Face snapshot complete, including TableFormer "fast", which the
 # app never loads: Docling requests the whole repository, and offline the snapshot
 # check rejects a partial one, so every PDF fails to parse without it.

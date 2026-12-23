@@ -22,31 +22,53 @@ mkdir -p "$PREFIX/bin" "$PREFIX/models"
   -r "$HERE/requirements-lock.txt" docket
 "$PREFIX/venv/bin/pip" check
 # OCR models into the environment so nothing is fetched from the network on first use.
-OCRDIR="$("$PREFIX/venv/bin/python" -c 'import rapidocr, os; print(os.path.join(os.path.dirname(rapidocr.__file__), "models"))')"
-mkdir -p "$OCRDIR"; cp -a "$HERE/models/rapidocr/." "$OCRDIR/"
+if [ -n "$(ls -A "$HERE/models/rapidocr" 2>/dev/null)" ]; then
+  OCRDIR="$("$PREFIX/venv/bin/python" -c 'import rapidocr, os; print(os.path.join(os.path.dirname(rapidocr.__file__), "models"))')"
+  mkdir -p "$OCRDIR"; cp -a "$HERE/models/rapidocr/." "$OCRDIR/"
+else
+  echo "note: this package carries no OCR/Docling models; PDF import needs them (README-INSTALL.md)."
+fi
 install -m 0755 "$HERE/bin/docketd" "$HERE/bin/docket-app" "$PREFIX/bin/"
 cp -a "$HERE/models/hf" "$PREFIX/models/"
 cp "$HERE/MANIFEST.json" "$HERE/README-INSTALL.md" "$HERE/KNOWN-LIMITATIONS.md" "$PREFIX/"
 
-# Launchers carry the whole environment so nothing depends on the shell or the source tree.
+# Launchers locate the installation from their own path (symlinks resolved), so the folder may be moved or renamed afterwards
+# and no absolute path of the build or install machine is written into them.
 {
-  printf '#!/usr/bin/env bash\n'
-  # The daemon splits DOCKET_WORKER_CMD on whitespace. Resolve the worker via
-  # PATH so an installation prefix containing spaces still launches correctly.
-  printf 'export PATH=%q:"$PATH"\n' "$PREFIX/venv/bin"
-  printf 'export DOCKET_WORKER_CMD=%q\n' 'docket worker'
-  printf 'export DOCKETD_BIN=%q\n' "$PREFIX/bin/docketd"
-  printf 'export HF_HOME=%q\n' "$PREFIX/models/hf"
-  printf 'export HF_HUB_OFFLINE=1\n'
-  printf 'exec %q "$@"\n' "$PREFIX/bin/docket-app"
+  cat <<'L'
+#!/usr/bin/env bash
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"; PREFIX="$(dirname "$(dirname "$SELF")")"
+# The daemon splits DOCKET_WORKER_CMD on whitespace; resolve the worker through PATH so a prefix with spaces still works.
+export PATH="$PREFIX/venv/bin:$PATH"
+export DOCKET_WORKER_CMD="${DOCKET_WORKER_CMD:-docket worker}"
+export DOCKETD_BIN="${DOCKETD_BIN:-$PREFIX/bin/docketd}"
+export HF_HOME="${HF_HOME:-$PREFIX/models/hf}"
+export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
+exec "$PREFIX/bin/docket-app" "$@"
+L
 } > "$PREFIX/bin/docket-desktop"
 {
-  printf '#!/usr/bin/env bash\n'
-  printf 'export HF_HOME=%q\n' "$PREFIX/models/hf"
-  printf 'export HF_HUB_OFFLINE=1\n'
-  printf 'exec %q "$@"\n' "$PREFIX/venv/bin/docket"
+  cat <<'L'
+#!/usr/bin/env bash
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"; PREFIX="$(dirname "$(dirname "$SELF")")"
+export HF_HOME="${HF_HOME:-$PREFIX/models/hf}"
+export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
+exec "$PREFIX/venv/bin/docket" "$@"
+L
 } > "$PREFIX/bin/docket"
-chmod 0755 "$PREFIX/bin/docket-desktop" "$PREFIX/bin/docket"
+# The daemon with the same environment, for headless use (socket: DOCKET_SOCKET, data: DOCKET_DATA_DIR).
+{
+  cat <<'L'
+#!/usr/bin/env bash
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"; PREFIX="$(dirname "$(dirname "$SELF")")"
+export PATH="$PREFIX/venv/bin:$PATH"
+export DOCKET_WORKER_CMD="${DOCKET_WORKER_CMD:-docket worker}"
+export HF_HOME="${HF_HOME:-$PREFIX/models/hf}"
+export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
+exec "$PREFIX/bin/docketd" "$@"
+L
+} > "$PREFIX/bin/docket-daemon"
+chmod 0755 "$PREFIX/bin/docket-desktop" "$PREFIX/bin/docket" "$PREFIX/bin/docket-daemon"
 echo "Installed to $PREFIX"
 echo "Run:  $PREFIX/bin/docket-desktop     (needs Ollama with the models listed in README-INSTALL.md)"
 echo "Check: $PREFIX/bin/docket doctor"
