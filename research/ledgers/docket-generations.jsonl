@@ -148,3 +148,21 @@
 {"n": 148, "t": 1797978839.9522347, "model": "qwen3:14b", "by": "worker"}
 {"by":"kernel","model":"qwen3:14b","n":149,"t":1797978857.6794133}
 {"n": 150, "t": 1797978860.3544667, "model": "qwen3:14b", "by": "worker"}
+{"n": 151, "t": 1798023034.6038518, "model": "qwen3:14b", "by": "run_real.py"}
+{"n": 152, "t": 1798023043.7585254, "model": "qwen3:14b", "by": "run_real.py"}
+{"n": 153, "t": 1798023048.8729396, "model": "qwen3:14b", "by": "run_real.py"}
+{"n": 154, "t": 1798023056.9055724, "model": "qwen3:14b", "by": "run_real.py"}
+{"n": 155, "t": 1798023069.7479527, "model": "qwen3:14b", "by": "run_real.py"}
+{"n": 156, "t": 1798023076.959983, "model": "qwen3:14b", "by": "run_real.py"}
+{"n": 157, "t": 1798023082.7183995, "model": "qwen3:14b", "by": "run_real.py"}
+{"n": 158, "t": 1798023102.823824, "model": "qwen3:14b", "by": "run_real.py"}
+{"n": 159, "t": 1798023110.782437, "model": "qwen3:14b", "by": "run_real.py"}
+{"by":"kernel","model":"qwen3:14b","n":160,"t":1798023154.0625093}
+{"n": 161, "t": 1798023156.9359527, "model": "qwen3:14b", "by": "worker"}
+{"by":"kernel","model":"qwen3:14b","n":162,"t":1798023162.2399964}
+{"n": 163, "t": 1798023164.0427198, "model": "qwen3:14b", "by": "worker"}
+{"by":"kernel","model":"qwen3:14b","n":164,"t":1798023169.0808778}
+{"n": 165, "t": 1798023171.5635993, "model": "qwen3:14b", "by": "worker"}
+{"by":"kernel","model":"qwen3:14b","n":166,"t":1798023174.2513578}
+{"n": 167, "t": 1798023176.1195989, "model": "qwen3:14b", "by": "worker"}
+{"by":"kernel","model":"qwen3:14b","n":168,"t":1798023185.9357162}
