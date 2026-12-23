@@ -38,6 +38,7 @@ mod store;
 pub mod envelope;
 mod tools;
 pub mod web;
+pub mod pageread;
 pub mod visual;
 mod fsafe;
 pub mod workspace;
@@ -97,6 +98,8 @@ pub struct KernelConfig {
     pub browser: Option<PathBuf>,
     /// The controlled browser over the synthetic portal. Absent unless a launcher is configured.
     pub web: Option<web::WebConfig>,
+    /// Optional read-only page reader (Obscura in a sandbox) inside the browser capability. Off unless configured.
+    pub pageread: Option<pageread::PageReadConfig>,
     /// State-changing actions against the test applications. Off unless asked for.
     pub actions: Option<execute::ActionConfig>,
     /// A synthetic scratch workspace and its test applications. Off unless a folder is named.
@@ -153,7 +156,7 @@ impl KernelConfig {
             }
             None => None,
         };
-        Ok(Some(Self { consent_window: var("DOCKET_KERNEL_CONSENT_WINDOW").map(PathBuf::from), key_cmd: var("DOCKET_KERNEL_KEY_CMD"), embed, workspace, actions, gmail, interpret: var("DOCKET_KERNEL_INTERPRET").as_deref() == Some("on"), cognition: var("DOCKET_KERNEL_COGNITION").as_deref() == Some("on"), dir, model: Model { addr, name: var("DOCKET_KERNEL_MODEL").unwrap_or_else(|| "qwen3:14b".into()),
+        Ok(Some(Self { pageread: pageread::PageReadConfig::from_env(), consent_window: var("DOCKET_KERNEL_CONSENT_WINDOW").map(PathBuf::from), key_cmd: var("DOCKET_KERNEL_KEY_CMD"), embed, workspace, actions, gmail, interpret: var("DOCKET_KERNEL_INTERPRET").as_deref() == Some("on"), cognition: var("DOCKET_KERNEL_COGNITION").as_deref() == Some("on"), dir, model: Model { addr, name: var("DOCKET_KERNEL_MODEL").unwrap_or_else(|| "qwen3:14b".into()),
             gen_log: var("ALPHA_GEN_LOG").map(PathBuf::from), gen_cap, timeout: Duration::from_secs(120) },
             mailbox: var("DOCKET_KERNEL_MAILBOX").map(PathBuf::from), browser: var("DOCKET_KERNEL_BROWSER").map(PathBuf::from),
             web: var("DOCKET_KERNEL_WEB").map(|launcher| web::WebConfig { launcher: PathBuf::from(launcher), site: var("DOCKET_KERNEL_WEB_SITE").unwrap_or_else(|| "studio".into()),
@@ -186,6 +189,7 @@ pub struct Kernel {
     cognition: bool,
     browser: Option<PathBuf>,
     web: Option<Arc<web::Web>>,
+    pageread: Option<pageread::PageReadConfig>,
     /// The test application on the isolated display, and whether it, not the browser, is what was last opened.
     desk: Option<Arc<web::Web>>,
     desk_front: std::sync::atomic::AtomicBool,
@@ -461,7 +465,7 @@ impl Kernel {
         let approver = cfg.actions.as_ref().and_then(|a| a.approver.clone()).or_else(|| cfg.consent_window.clone()).map(|c| Arc::new(approver::Approver::new(c)));
         // Sign-ins do not outlive the service, so neither does anything read through one.
         store.erase_account(None);
-        let kernel = Arc::new(Self { work, running: Mutex::new(HashMap::new()), wake: Arc::new(tokio::sync::Notify::new()), gate: Arc::new(gate::Gate::default()), page_by_task: AtomicBool::new(false), myself: std::sync::OnceLock::new(), model: cfg.model, mail: hub::MailHub::new(cfg.mailbox, cfg.gmail), interpret: cfg.interpret, cognition: cfg.cognition, browser: cfg.browser, web, desk, desk_front: Default::default(), sessions, memory, embed: cfg.embed, dir: cfg.dir.clone(), vault_on: vault.on(), pending_memory: Default::default(), clock: clock::Clock::new(&cfg.dir), schedule, scheduling: AtomicBool::new(false), actions, workspace, approver, view_dir, store, tasks, worker, call_timeout, ask_timeout,
+        let kernel = Arc::new(Self { work, running: Mutex::new(HashMap::new()), wake: Arc::new(tokio::sync::Notify::new()), gate: Arc::new(gate::Gate::default()), page_by_task: AtomicBool::new(false), myself: std::sync::OnceLock::new(), model: cfg.model, mail: hub::MailHub::new(cfg.mailbox, cfg.gmail), interpret: cfg.interpret, cognition: cfg.cognition, browser: cfg.browser, web, pageread: cfg.pageread, desk, desk_front: Default::default(), sessions, memory, embed: cfg.embed, dir: cfg.dir.clone(), vault_on: vault.on(), pending_memory: Default::default(), clock: clock::Clock::new(&cfg.dir), schedule, scheduling: AtomicBool::new(false), actions, workspace, approver, view_dir, store, tasks, worker, call_timeout, ask_timeout,
                            active: Mutex::new(HashMap::new()), titles: Mutex::new(vec![]), followups: Mutex::new(HashMap::new()), boot, counter: AtomicU64::new(1) });
         let _ = kernel.myself.set(Arc::downgrade(&kernel));
         kernel.supervise();

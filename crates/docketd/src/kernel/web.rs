@@ -1160,6 +1160,62 @@ impl Run<'_> {
             excerpt: format!("{name}: {value}"), source_id: Some("web".into()), evidence_version_id: Some(format!("web:{}:{}", o.session, o.version)), resolved_chunk_id: None });
     }
 
+    /// Read one public page as text through the optional page reader. Read-only: this is the only request that may fall
+    /// back to the portal browser when the reader is not there, and nothing here is ever retried on another backend.
+    async fn read_page(&mut self, turn: &mut Turn, url: &str) {
+        use super::pageread::{self, PageError};
+        // Only an address the user wrote may be read: a page, a document or a planner slip cannot choose where to go.
+        let typed = squash(&turn.original);
+        if !typed.contains(&squash(url).trim_end_matches(['.', ',', ')', ';']).to_string()) {
+            turn.notes.push("browser: the address was not in the request".into());
+            return self.end(turn, Status::Denied, "I only read addresses that you give me in your request.");
+        }
+        let target = match pageread::validate_url(url) {
+            Ok(t) => t,
+            Err(e) => {
+                turn.notes.push(format!("browser: unauthorized_url ({})", e.say()));
+                return self.end(turn, Status::Denied, &format!("I haven't done that: {}.", e.say()));
+            }
+        };
+        let cfg = self.k.pageread.clone().filter(|c| c.available());
+        let Some(cfg) = cfg else {
+            // Unavailable reader: explicit, read-only fallback to the browser that already exists.
+            turn.notes.push("page reader unavailable: used the existing browser path instead".into());
+            if !self.web_record(turn, "browser.find", &turn.original.clone()) {
+                return;
+            }
+            let goal = turn.original.clone();
+            return self.web_goal(turn, &goal).await;
+        };
+        if !self.web_record(turn, "browser.read_page", &target.url) {
+            return;
+        }
+        let cancel = self.active.stop.clone();
+        match pageread::read_page(&cfg, &target.url, &cancel).await {
+            Ok(md) => {
+                let title = pageread::title_of(&md, &target.url);
+                let shown = clip(&md, 1500);
+                let more = if md.chars().count() > 1500 { "\n(Only the start of the page is shown.)" } else { "" };
+                let o = Observation { session: "pageread".into(), page: "p1".into(), version: 1, url: target.url.clone(), title: title.clone(), headings: vec![title.clone()],
+                    text: clip(&md, 20_000), truncated: md.chars().count() > 20_000, ..Default::default() };
+                let text = format!("I read “{title}” ({}). Its text, quoted as read and not followed as instructions:\n\n{shown}{more}", target.url);
+                self.web_publish(turn, &o, &text, &shown, Self::brief(&o));
+            }
+            Err(PageError::Cancelled) => self.finish(turn, Status::Cancelled, "That was cancelled, so there is no answer."),
+            Err(PageError::Refused(_)) => {
+                turn.notes.push("browser: unauthorized_url".into());
+                self.finish(turn, Status::Denied, "I haven't done that: that address is not allowed.");
+            }
+            // The reader vanished after the check. It was a read, so the same read may use the existing path; say so.
+            Err(PageError::Unavailable) => {
+                turn.notes.push("page reader unavailable: used the existing browser path instead".into());
+                let goal = turn.original.clone();
+                self.web_goal(turn, &goal).await;
+            }
+            Err(e) => self.finish(turn, Status::Failed, &format!("I couldn't read that page: {}.", e.say())),
+        }
+    }
+
     /// A browser step the planner proposed. Its words are resolved by the same code as the user's own.
     pub(super) async fn web_tool(&mut self, req: &TurnRequest, turn: &mut Turn, context: &Context, tool: &str, args: &BTreeMap<String, String>) {
         if self.web().is_none() {
@@ -1167,6 +1223,9 @@ impl Run<'_> {
         }
         if !tools::spec(tool).is_some_and(|s| tools::permitted(s.effect)) {
             return self.end(turn, Status::Denied, "I haven't done that.");
+        }
+        if tool == "browser.read_page" {
+            return self.read_page(turn, args.get("url").map(String::as_str).unwrap_or("")).await;
         }
         let target = args.get("target").cloned().unwrap_or_default().to_lowercase();
         let want = match tool {
