@@ -280,6 +280,12 @@ MEASURE_WORDS = frozenset(
 )
 #: Short measures that are also ordinary words or letters: only as a whole parenthetical.
 PAREN_ONLY_MEASURES = frozenset("g t m l h v a c f in min".split())
+#: "Intervals are given in operating hours.": a measure stated by an explicit stating verb, never by a bare "in" ("due in 30 days").
+MEASURE_FRAME_RE = re.compile(
+    r"\b(?:given|expressed|stated|measured|reported|shown|quoted|recorded)\s+in\s+((?:[A-Za-z]+\s+){0,2}?)"
+    r"(" + "|".join(sorted((w for w in MEASURE_WORDS if w not in PAREN_ONLY_MEASURES and len(w) > 1), key=len, reverse=True)) + r")(?![A-Za-z0-9])",
+    re.IGNORECASE,
+)
 _SENTENCE_RE = re.compile(r"(?<=[.!?;])\s+(?=[A-Z(\[\"'])")
 _NOTE_RE = re.compile(r"^\s*(?:notes?\b|sources?\b|[*†‡¹²³]|\([a-z0-9]{1,2}\)\s|\d\)\s)", re.IGNORECASE)
 
@@ -315,7 +321,7 @@ def is_declaration(sentence: str) -> bool:
     labelled = _UNIT_LABEL_RE.match(text)
     if labelled and not re.search(r"\d", labelled.group(1)) and len(labelled.group(1).split()) <= 5:
         return True  # "Unit: tonnes (t)": the label itself declares
-    return bool(_FRAME_RE.search(text) or _LABEL_RE.search(text))
+    return bool(_FRAME_RE.search(text) or _LABEL_RE.search(text) or MEASURE_FRAME_RE.search(text))
 
 
 def declared_sentences(text: str) -> list[str]:

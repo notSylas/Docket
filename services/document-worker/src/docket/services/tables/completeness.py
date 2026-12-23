@@ -19,6 +19,32 @@ def _identifier_column(name):
     return bool(_IDENTIFIER.match(base)) and not _PERIODISH.match(base)
 
 
+_GENERIC = frozenset({'cost', 'costs', 'total', 'amount', 'value', 'combined', 'the', 'and', 'of', 'in', 'a'})
+
+
+def _content(name):
+    return {w for w in _phrase(re.sub(r'\([^)]*\)', '', str(name))).split() if w not in _GENERIC}
+
+
+def _covered_by_combined_column(column, table, version, operands):
+    """A column that combines the measures (\"Energy and maintenance\") that was read answers for each measure it names.
+
+    The operand column must carry the content words of this column and of at least one other column of the same table;
+    a column that names only this one measure, or only unrelated words, covers nothing."""
+    mine = _content(re.sub(r'\([^)]*\)', '', column['name']))
+    if not mine:
+        return False
+    siblings = [_content(c['name']) for c in table['columns'] if c['id'] != column['id']]
+    siblings = [s for s in siblings if s]
+    for v, o in operands:
+        if v != version or o.get('column') == column['name']:
+            continue
+        words = _content(o.get('column', ''))
+        if mine <= words and any(s <= words and not s <= mine for s in siblings) and len(words) > len(mine):
+            return True
+    return False
+
+
 def missing_measures(question, records, part_records, groups):
     # Document identity is not a requested measure (Cost in Revenue-2025.csv).
     for record in records.values():
@@ -61,5 +87,7 @@ def missing_measures(question, records, part_records, groups):
                                for row in table['rows'] for c in row['cells'] if c['column_id']==column['id']):
                         continue
                     if not any(v in group and o.get('column')==column['name'] for v,o in operands):
+                        if _covered_by_combined_column(column, table, version, operands):
+                            continue
                         gaps.append(column['name'])
     return sorted(set(gaps))

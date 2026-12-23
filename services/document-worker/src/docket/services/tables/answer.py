@@ -33,6 +33,12 @@ def _amount(number: str, unit: str | None) -> str:
     return f"{text} {unit.replace(' %', '%')}"
 
 
+def _source_states_unit(o: Operand) -> bool:
+    """The source itself states the unit of this cell (a caption, a heading or a declaring sentence), so it is shown with the value."""
+    info = o.unit_info
+    return bool(isinstance(info, dict) and info.get("status") == "stated" and info.get("sources"))
+
+
 def _shown(o: Operand) -> str:
     """The cell as printed, or, when a stated update was applied (INT-04), the revised figure with the printed one."""
     printed = o.original or ""
@@ -65,7 +71,7 @@ def render(result: OperationResult, *, percents: dict[tuple[str, str], str] | No
         lines += [
             f"- {_clean(o.column)}: {_EMPTY if not (o.original or '').strip() else _clean(_shown(o))}"
             f"{f' ({percents[o.row_id, o.column_id]}%)' if percents and (o.row_id, o.column_id) in percents else ''}"
-            f"{f' {o.unit}' if units and o.unit and o.unit not in ('no stated unit', '%') and (o.original or '').strip() else ''} {cites(o)}"
+            f"{f' {o.unit}' if (units or _source_states_unit(o)) and o.unit and o.unit not in ('no stated unit', '%') and (o.original or '').strip() else ''} {cites(o)}"
             for o in operands
         ]
         if len(plan.filters) and sum(1 for o in operands if _AMOUNT.fullmatch((o.original or '').strip())) >= 2 and len({o.row_id for o in operands}) == 1:

@@ -40,7 +40,7 @@ from docket.services.tables.plan import (
 )
 from docket.services.tables.units import (
     Number, Unit, accounting_prefix, cell_text, common_unit, describe_row, fold, is_label_column, is_missing, parse_amount,
-    UnitInfo, declared_statements, missing_kind, read_number, strip_accounting_prefix, unit_columns, unit_info as _unit_info_for,
+    UnitInfo, declared_statements, missing_kind, read_date, read_number, strip_accounting_prefix, unit_columns, unit_info as _unit_info_for,
 )
 from docket.infra.parsing.values import derive_value
 
@@ -815,11 +815,19 @@ class TableEngine:
             row, verification, side_notes = self._single_row(ctx, side.filters, [column])
             if integrity.summary_reason(row, [column]):
                 notes.append(f"{describe_row(row)} looks like a total line")
-            number = ctx.number(column, row, qualifiers)
+            date_only = False
+            try:
+                number = ctx.number(column, row, qualifiers)
+            except Refusal as refusal:
+                # "how many days after A is B": two cells that print calendar dates are related as a count of days
+                day = read_date(_cell(row, column)) if plan.operation == "difference" and refusal.code == "malformed_values" else None
+                if day is None:
+                    raise
+                number, date_only = Number(Decimal(day.toordinal()), Unit(measure="days")), True
             sides.append(number)
             rows.append(row)
             columns += [*keys, column, *qualifiers]
-            operands.append(self._operand(ctx, role, row, column, number, also=[*keys, *qualifiers]))
+            operands.append(self._operand(ctx, role, row, column, None if date_only else number, also=[*keys, *qualifiers]))
             notes += side_notes
             levels.append(verification)
         unit = common_unit(sides)

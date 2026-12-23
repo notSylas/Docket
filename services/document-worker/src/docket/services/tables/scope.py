@@ -195,10 +195,12 @@ def row_shortfall(question: str, plan, table: dict | None) -> list[Shortfall]:
 def widen(plan, question: str, table: dict | None):
     """A single-column ``sum`` over rows, with a question that claims every period of that column's sibling set, becomes a
     ``columns_sum`` over exactly that set. Returns ``(plan, note)``; ``(plan, None)`` when nothing applies."""
-    from docket.services.tables.plan import Aggregate, ColumnsSum
+    from docket.services.tables.plan import Aggregate, ColumnsSum, RowAggregate
 
-    if table is None or not isinstance(plan, Aggregate) or plan.operation != "sum" or not plan.column:
+    if table is None or not isinstance(plan, Aggregate) or plan.operation not in ("sum", "average") or not plan.column:
         return plan, None
+    if plan.operation == "average" and (not plan.filters or any(f.op != "eq" for f in plan.filters)):
+        return plan, None  # an average over the periods is the mean of ONE row's period columns; with no row pinned it is not defined here
     short = period_shortfall(question, plan, table)
     if short is None:
         return plan, None
@@ -210,6 +212,10 @@ def widen(plan, question: str, table: dict | None):
         return plan, None  # the question names a particular period column itself
     if any(_same(c, f.column) for c in group for f in plan.filters):
         return plan, None
+    if plan.operation == "average":
+        mean = RowAggregate(table=plan.table, operation="row_average", columns=[c["name"] for c in group], filters=list(plan.filters))
+        return mean, {"action": "average_widened_to_stated_period_scope", "claimed": short.claimed,
+                      "from": plan.column, "columns": [c["name"] for c in group]}
     widened = ColumnsSum(table=plan.table, operation="columns_sum", columns=[c["name"] for c in group], filters=list(plan.filters))
     return widened, {"action": "sum_widened_to_stated_period_scope", "claimed": short.claimed,
                      "from": plan.column, "columns": [c["name"] for c in group]}

@@ -695,6 +695,22 @@ _TOTAL_INTENT = re.compile(r"\b(?:total|totals|sum|combined|altogether|in total|
 _COUNT_OF_THINGS = re.compile(r"\b(?:total|overall|combined)\s+(?:number|count)\b|\bhow many\b")
 _HIGH_INTENT = re.compile(r"\b(?:highest|largest|greatest|biggest|maximum|peak)\b")
 _LOW_INTENT = re.compile(r"\b(?:lowest|smallest|minimum|fewest)\b")
+def _date_pair(plan, table: dict) -> bool:
+    """A difference whose two sides read a column that prints calendar dates (`units.read_date`)."""
+    from docket.services.tables.units import cell_text, read_date
+
+    if not isinstance(plan, Pairwise) or plan.operation != "difference":
+        return False
+    for side in (plan.left, plan.right):
+        column = next((c for c in table.get("columns", []) if fold(side.column) in (fold(c.get("name")), fold(c.get("id")))), None)
+        if column is None:
+            return False
+        cells = [c for r in table.get("rows", []) for c in r["cells"] if c["column_id"] == column["id"] and cell_text(c).strip()]
+        if not cells or sum(read_date(c) is not None for c in cells) * 2 < len(cells):
+            return False
+    return True
+
+
 _READS = {"lookup", "filter", "difference", "compare"}  # reading a stored figure, or relating two, never contradicts a word
 _INTENT_ALLOWED = {
     "average": _READS | {"average"},
@@ -840,6 +856,7 @@ def _check_plan(
             raise Refusal("unsupported", "the question asks for a calculation that is not supported")
     amounts = _amounts(question)
     consumed_numbers: set = set()
+    date_pair = _date_pair(plan, table)  # "how many days after A is B": "after" relates two dated rows, it is not a comparison filter
     for item in filters:
         if period_binding and item.op == "in" and periods.month_list_incomplete(item.texts, question):
             mismatch("the months listed are not exactly the months asked for", ungrounded=[item.column, ",".join(item.texts), item.op])
@@ -870,7 +887,7 @@ def _check_plan(
                 for words, expected in _DIRECTIONS:
                     if re.search(rf"\b{words}\s+(?:\S+\s+)?{re.escape(candidate)}(?!\w)", asked):
                         hit = True
-                        if item.op != expected:
+                        if item.op != expected and not date_pair:
                             mismatch(f"the question says {words!r} {text!r}, the plan does not")
                         break
                 if hit:

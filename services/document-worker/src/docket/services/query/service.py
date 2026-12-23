@@ -859,6 +859,9 @@ class QueryService:
         # or the validation already done inside `_ask_fast`/`_ask_agent`.
         # A table answer is built by code from file values: nothing in it is
         # LaTeX, and a pair of "$" amounts must not be read as such.
+        if table_result is None and not result.abstained and result.citations:
+            result = self._reattribute_figures(result, scope_sink, original_question)
+            result = self._repair_range_hedge(result, scope_sink, original_question)
         update: dict[str, Any] = (
             {} if table_result is not None else {"answer": normalize_latex(result.answer)}
         )
@@ -932,6 +935,48 @@ class QueryService:
             return result.model_copy(update={"diagnostic_trace": diag.to_dict()})
         except Exception:  # noqa: BLE001
             logger.warning("diagnostic trace unavailable", exc_info=True)
+            return result
+
+    def _reattribute_figures(self, result: QueryResult, scope_sink: dict[str, Any], question: str) -> QueryResult:
+        """A stated figure that the cited passages do not print but another retrieved passage of a cited document does is cited
+        to that passage (`reattribution`). Never raises; any fault leaves the answer as it was."""
+        try:
+            from docket.services.query import reattribution
+
+            retrieved = scope_sink.get("retrieved_evidence") or ()
+            cited_ids = {c.chunk_id for c in result.citations}
+            by_id = {e.chunk_id: e for e in retrieved}
+            cited = [by_id[i] for i in (c.chunk_id for c in result.citations) if i in by_id]
+            if len(cited) != len(cited_ids):
+                return result
+            answer, added = reattribution.reattribute(result.answer, cited, retrieved, question)
+            if not added:
+                return result
+            extra = [Citation(citation_label=e.citation_label, chunk_id=e.chunk_id, source_display_name=e.source_display_name) for e in added]
+            return result.model_copy(update={"answer": answer, "citations": [*result.citations, *extra]})
+        except Exception:  # noqa: BLE001
+            logger.warning("figure re-attribution unavailable", exc_info=True)
+            return result
+
+    def _repair_range_hedge(self, result: QueryResult, scope_sink: dict[str, Any], question: str) -> QueryResult:
+        """An answer that says the passages do not specify a value that a retrieved clause covers by a range is replaced by that
+        clause, quoted with its citation (`range_clause`). Never raises."""
+        try:
+            from docket.services.query import range_clause
+
+            retrieved = scope_sink.get("retrieved_evidence") or ()
+            by_id = {e.chunk_id: e for e in retrieved}
+            replacement = range_clause.repair(question, result.answer, [(e.chunk_id, e.text) for e in retrieved],
+                                              lambda cid: by_id[cid].citation_label if cid in by_id else None)
+            if replacement is None:
+                return result
+            cited = {c.chunk_id for c in result.citations}
+            tag = next((e for e in retrieved if e.citation_label in replacement and e.chunk_id in by_id), None)
+            extra = [] if tag is None or tag.chunk_id in cited else [
+                Citation(citation_label=tag.citation_label, chunk_id=tag.chunk_id, source_display_name=tag.source_display_name)]
+            return result.model_copy(update={"answer": replacement, "citations": [*result.citations, *extra]})
+        except Exception:  # noqa: BLE001
+            logger.warning("range clause repair unavailable", exc_info=True)
             return result
 
     def _audit_answer(
@@ -2188,6 +2233,13 @@ class QueryService:
         guard_left = (scope_sink or {}).get("coverage_limitations") or []
         if guard_left:
             system += coverage_guard.model_instruction(guard_left)
+        try:  # a rule stated for a range ("Grade 5 and above") covers the value the question names inside it
+            from docket.services.query import range_clause
+
+            labels = {r.chunk_id: r.citation_label for r in resolved}
+            system += range_clause.model_note(question, [(r.chunk_id, r.text) for r in resolved], labels.get)
+        except Exception:  # noqa: BLE001
+            logger.warning("range clause note unavailable", exc_info=True)
 
         # Flagged deterministic compute stage: default off, and then nothing
         # below differs from the previous behaviour.
@@ -2198,7 +2250,8 @@ class QueryService:
             )
 
         if scope_sink is not None:
-            scope_sink["retrieved_passages"] = [(r.chunk_id, r.text) for r in resolved]  # INT-08: the conflict check reads what the model saw
+            scope_sink["retrieved_passages"] = [(r.chunk_id, r.text) for r in resolved]
+            scope_sink["retrieved_evidence"] = list(resolved)  # INT-08: the conflict check reads what the model saw
         with phase("generation"):
             if named.damaged:
                 answer = table_rows.unreadable_answer(named)
@@ -3326,6 +3379,7 @@ class QueryService:
             # R1: the answer audit needs the retrieved set on every route (it was set on the fast path only, so on the agent route a figure
             # in no passage could not be told from one in a passage that was not cited, and was never withdrawn)
             scope_sink["retrieved_passages"] = [(r.chunk_id, r.text) for r in resolved]
+            scope_sink["retrieved_evidence"] = list(resolved)
         with phase("prompt_assembly"):
             retry_prompt = f"Context:\n{build_context_block(resolved)}\n\nQuestion: {question}\n\nAnswer:"
 

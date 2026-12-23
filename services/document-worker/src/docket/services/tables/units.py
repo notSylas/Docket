@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from docket.infra.evidence.workbook_reader import parse_unit_text
-from docket.infra.parsing.table_context import MEASURE_WORDS, PAREN_ONLY_MEASURES
+from docket.infra.parsing.table_context import MEASURE_FRAME_RE, MEASURE_WORDS, PAREN_ONLY_MEASURES
 from docket.infra.parsing.values import derive_value
 from docket.services.tables.errors import Refusal
 
@@ -205,6 +205,26 @@ def heading_states_whole_units(header: str, table: dict | None = None, column: d
                 _UNIT_WORD_RE.match(inner) for inner in _PAREN_RE.findall(theirs[-1])):
             return True
     return False
+
+
+_DATE_FORMS = ("%Y-%m-%d", "%d %B %Y", "%d %b %Y", "%B %d, %Y", "%b %d, %Y", "%B %d %Y", "%d %B, %Y")
+
+
+def read_date(cell: dict | None):
+    """The calendar date a cell prints in full (ISO "2025-03-14", "14 March 2025", "March 14, 2025"), or None. Day-first and
+    month-first numeric forms ("03/04/2025") are ambiguous and never read; a month without a day or a year is not a date."""
+    if cell is None or is_missing(cell):
+        return None
+    from datetime import datetime
+
+    text = re.sub(r"\s+", " ", cell_text(cell)).strip().rstrip(".")
+    text = re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "", text)
+    for form in _DATE_FORMS:
+        try:
+            return datetime.strptime(text, form).date()
+        except ValueError:
+            continue
+    return None
 
 
 def read_number(
@@ -416,17 +436,36 @@ def declaration_statements(sentence: str, origin: str) -> list[dict]:
     labelled = re.match(r"^\s*units?\s*[:\-]\s*(\S.*)$", work, re.I)
     if labelled:
         measures |= {m for m in measure_tokens(labelled.group(1)) if len(m) > 1}
+    for part in _PAREN_RE.findall(work):  # a clause that is nothing but the word "points" ("(points; prices in GBP thousands)")
+        measures |= {_BARE_CLAUSE_MEASURES[c.strip().lower()] for c in part.split(";") if c.strip().lower() in _BARE_CLAUSE_MEASURES}
+    framed = MEASURE_FRAME_RE.search(work)
+    subject: list[str] = []
+    if framed:  # "Intervals are given in operating hours.": the measure is about the subject it names
+        measures.add(framed.group(2).lower())
+        head = re.split(r"\b(?:are|is|were|was|be|being|given|expressed|stated|measured|reported|shown|quoted|recorded)\b", work[:framed.start()], maxsplit=1, flags=re.I)[0]
+        subject = [w[:-1] if len(w) > 3 and w.endswith("s") else w for w in re.findall(r"[a-z]+", head.lower())
+                   if w not in _QUALIFIER_STOP and w not in ("time", "times", "table", "unless", "otherwise", "noted", "note", "all")]
     percent = bool(re.search(r"\bin\s+(?:percent|%|per cent)", work, re.I))
     if not (currencies or scales or measures or percent):
         return []
     found = {"scope": "table", "origin": origin, "text": " ".join(sentence.split())[:200], "currency": sorted(currencies),
              "scale": sorted(scales), "measure": sorted(measures), "percent": percent}
+    if subject and not (currencies or scales or percent):
+        found["applies_to"] = subject
+        return [found]
     qualifier = _qualified_clause(work)
     if qualifier and (currencies or scales):
         found["applies_to"] = qualifier  # "(points; prices in GBP thousands)": the money statement is about the prices only
+        if measures:
+            # the measure clause names no subject: it is about every column the money clause is not about, never about the prices
+            found["measure"] = []
+            rest = {"scope": "table", "origin": origin, "text": found["text"], "currency": [], "scale": [], "measure": sorted(measures),
+                    "percent": False, "applies_except": qualifier}
+            return [found, rest] if (found["currency"] or found["scale"]) else [rest]
     return [found]
 
 
+_BARE_CLAUSE_MEASURES = {"points": "points", "pts": "points"}  # only when the whole clause is that word
 _CLAUSE_IN = re.compile(r"^\s*([a-z][a-z' -]*?)\s+(?:in|are in|stated in)\s+(.+?)\s*$", re.I)
 _QUALIFIER_STOP = frozenset("all the any figures figure amounts amount values value data numbers number are is".split())
 
@@ -453,12 +492,13 @@ def _qualified_clause(text: str) -> list[str]:
 def applies_to_column(statement: dict, column: dict | None) -> bool:
     """Whether a table-level statement may be applied to this column. A statement scoped to named subjects ("prices") is applied only
     to a column whose own heading names one of them; every other statement applies to all columns, as before."""
-    scope = statement.get("applies_to")
+    scope = statement.get("applies_to") or statement.get("applies_except")
     if not scope or column is None:
         return True
     heading = " ".join([str(column.get("name") or ""), *(column.get("header_path") or [])]).lower()
     words = {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in re.findall(r"[a-z]+", heading)}
-    return any(n in words for n in scope)
+    named = any(n in words for n in scope)
+    return not named if statement.get("applies_except") else named
 
 
 def declared_origin(item: dict) -> str:

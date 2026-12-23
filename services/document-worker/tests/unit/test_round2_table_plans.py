@@ -197,3 +197,30 @@ def test_a_period_column_the_question_does_not_name_is_a_conflict():
     assert periods.column_period_conflict("Q3 2025", q) is not None  # another quarter
     assert periods.column_period_conflict("Revenue", q) is None  # not a period heading
     assert periods.column_period_conflict("H2 2025", "What was the H1 2025 total?") is not None
+
+
+# ---- a combined column covers the measures it names
+def _costs():
+    def col(i, n): return {"id": i, "name": n}
+    def cell(c, v): return {"column_id": c, "value": v, "value_type": "number"}
+    t = {"id": "tX", "columns": [col("x0", "Site"), col("x1", "Energy cost"), col("x2", "Maintenance cost"), col("x3", "Energy and maintenance")],
+         "rows": [{"cells": [cell("x1", "665"), cell("x2", "590"), cell("x3", "1,255")]}]}
+    return {"v": {"tables": [t]}}
+
+
+def test_a_combined_column_covers_the_measures_it_names():
+    parts = [{"table": {"evidence_version_id": "v", "table_id": "tX"}, "operands": [{"column": "Energy and maintenance"}]}]
+    q = "What was the combined energy and maintenance cost at the Aberdeen site in 2024?"
+    assert missing_measures(q, _costs(), parts, [["v"]]) == []
+
+
+def test_a_single_measure_column_does_not_cover_the_other_measure():
+    parts = [{"table": {"evidence_version_id": "v", "table_id": "tX"}, "operands": [{"column": "Energy cost"}]}]
+    q = "What was the energy cost and the maintenance cost at the Aberdeen site in 2024?"
+    assert missing_measures(q, _costs(), parts, [["v"]]) == ["Maintenance cost"]
+
+
+def test_an_unrelated_wider_column_does_not_cover_a_measure():
+    parts = [{"table": {"evidence_version_id": "v", "table_id": "tX"}, "operands": [{"column": "Site"}]}]
+    q = "Report the energy cost and the maintenance cost for Aberdeen"
+    assert missing_measures(q, _costs(), parts, [["v"]]) == ["Energy cost", "Maintenance cost"]
