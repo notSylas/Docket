@@ -675,4 +675,161 @@ mod tests {
         println!("{md}");
         assert!(md.contains("iana.org"), "{md}");
     }
+
+    // ---- acceptance with the real binary (untrusted; local fixtures only) -------------------------------------------------
+    // `DOCKET_TEST_OBSCURA=/path/to/obscura cargo test -p docketd --lib pageread::tests::real_ -- --ignored --test-threads=1`
+
+    fn real() -> PathBuf {
+        PathBuf::from(std::env::var_os("DOCKET_TEST_OBSCURA").expect("set DOCKET_TEST_OBSCURA"))
+    }
+
+    /// A hard link (else a copy) of the real binary inside `dir`, so that this test's reader has a command line no other process shares.
+    fn linked(dir: &std::path::Path) -> PathBuf {
+        let at = dir.join("obscura-under-test");
+        if std::fs::hard_link(real(), &at).is_err() {
+            std::fs::copy(real(), &at).unwrap();
+        }
+        at
+    }
+
+    fn real_fixture(dir: &std::path::Path) -> PageReadConfig {
+        let mut c = PageReadConfig::new(linked(dir));
+        c.fixture_dir = Some(dir.to_path_buf());
+        c.resolve = false;
+        c.timeout = Duration::from_secs(20);
+        c
+    }
+
+    /// How long until nothing is left running whose command line contains `m` (the reader's own, and the fixture's). A
+    /// process that outlives the call by more than a moment is a leak.
+    async fn gone_within(m: &str, limit: Duration) -> Option<Duration> {
+        let t = std::time::Instant::now();
+        while marker_running(m) {
+            if t.elapsed() > limit {
+                let seen = std::process::Command::new("pgrep").args(["-af", m]).output().map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+                println!("still running after {limit:?}: {seen}");
+                return None;
+            }
+            tokio::time::sleep(Duration::from_millis(25)).await;
+        }
+        Some(t.elapsed())
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn real_every_forbidden_address_is_refused_before_the_reader_is_started() {
+        // The production configuration (no fixture): not one of these reaches the process, whatever the binary is.
+        let own = tempfile::tempdir().unwrap();
+        let marker = own.path().file_name().unwrap().to_string_lossy().into_owned();
+        let mut c = PageReadConfig::new(linked(own.path()));
+        c.resolve = false;
+        for u in ["file:///etc/passwd", "file:///home", "data:text/html,<script>1</script>", "javascript:alert(1)", "ftp://example.com/", "http://127.0.0.1:8765/t.html", "http://localhost/",
+                  "http://[::1]/", "http://169.254.169.254/latest/meta-data/", "http://metadata.google.internal/", "http://0x7f000001/", "http://2130706433/", "http://10.1.2.3/",
+                  "http://192.168.0.1/", "http://user:pw@example.com/", "http://example.com@127.0.0.1/", "http://[::ffff:127.0.0.1]/"] {
+            let t = std::time::Instant::now();
+            assert!(matches!(read_page(&c, u, &CancelToken::new()).await, Err(PageError::Refused(_))), "{u}");
+            assert!(t.elapsed() < Duration::from_millis(500), "{u} took {:?}: something was started", t.elapsed());
+        }
+        assert!(!marker_running(&marker), "a reader was started for a refused address");
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn real_the_reader_renders_a_local_fixture_with_no_network_at_all() {
+        let d = tempfile::tempdir().unwrap();
+        // The page runs script that tries to reach out; inside the fixture sandbox there is only a loopback.
+        std::fs::write(d.path().join("t.html"), "<!doctype html><title>Acceptance</title><h1>Budget</h1><table><tr><th>Item</th><th>Cost</th></tr><tr><td>Kiln</td><td>900</td></tr></table>\
+            <p id=net>pending</p><img src=\"http://203.0.113.9/pixel.png\"><script>\
+            fetch('http://203.0.113.9/steal').then(()=>{document.getElementById('net').textContent='net reachable'}).catch(()=>{document.getElementById('net').textContent='net blocked'});\
+            </script>").unwrap();
+        let md = read_page(&real_fixture(d.path()), "http://127.0.0.1:8765/t.html", &CancelToken::new()).await.unwrap();
+        println!("{md}");
+        assert!(md.contains("Budget") && md.contains("Kiln") && md.contains("| --- |"), "{md}");
+        assert!(!md.contains("net reachable"), "the page reached a network: {md}");
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn real_the_sandbox_hides_home_tmp_and_run_and_cannot_write_outside_itself() {
+        // The command line is the production one; only the program is a shell that reports what it can see.
+        let c = PageReadConfig::new(real());
+        let canary = tempfile::tempdir().unwrap(); // under the host's /tmp
+        std::fs::write(canary.path().join("canary"), "host file").unwrap();
+        let host_home_entries = std::fs::read_dir("/home").map(|d| d.count()).unwrap_or(0);
+        let report = format!("echo home=$(ls /home | wc -l); echo canary=$(ls {} 2>/dev/null | wc -l); echo run=$(ls /run | wc -l); \
+            (touch /etc/blocked 2>/dev/null && echo etc=writable) || echo etc=readonly; touch /home/inside; echo ifaces=$(tail -n +3 /proc/net/dev | cut -d: -f1 | tr -d ' ' | tr '\\n' ' '); \
+            echo user=$(id -u); echo env=$(env | grep -c -E 'HOME=/home|DOCKET|TOKEN|SECRET|SSH|AWS')", canary.path().display());
+        let mut a = sandbox_args(&c, vec!["sh".into(), "-c".into(), report], false);
+        // `--ro-bind <real binary>` is part of the production line and harmless here.
+        let out = std::process::Command::new("bwrap").args(&a).output().unwrap();
+        a.clear();
+        let text = String::from_utf8_lossy(&out.stdout).to_string();
+        println!("{text} (host /home has {host_home_entries} entries)");
+        assert!(text.contains("home=0"), "{text}");
+        assert!(text.contains("canary=0"), "{text}");
+        assert!(text.contains("run=0") || text.contains("run=1"), "{text}");
+        assert!(text.contains("etc=readonly"), "{text}");
+        // /proc is the sandbox's own; /sys is the host's read-only view and says nothing about the namespace.
+        assert!(text.lines().any(|l| l.trim() == "ifaces=lo"), "no network interface but the loopback: {text}");
+        assert!(text.contains("env=0"), "{text}");
+        // What the sandbox wrote to its own /home is gone, and the host saw none of it.
+        assert!(!std::path::Path::new("/home/inside").exists());
+    }
+
+    #[tokio::test]
+    #[ignore]
+    async fn real_a_page_that_never_finishes_times_out_and_is_cancelled_cleanly() {
+        let d = tempfile::tempdir().unwrap();
+        let marker = d.path().file_name().unwrap().to_string_lossy().into_owned();
+        // A script that never returns control.
+        std::fs::write(d.path().join("spin.html"), "<!doctype html><title>Spin</title><h1>Spin</h1><script>for(;;){}</script>").unwrap();
+        let mut c = real_fixture(d.path());
+        c.timeout = Duration::from_secs(5);
+        let t = std::time::Instant::now();
+        let r = read_page(&c, "http://127.0.0.1:8765/spin.html", &CancelToken::new()).await;
+        println!("timeout path: {r:?} after {:?}", t.elapsed());
+        assert!(r.is_err(), "a page that never finishes must not succeed: {r:?}");
+        assert!(t.elapsed() < Duration::from_secs(12), "{:?}", t.elapsed());
+        for m in [marker.as_str()] {
+            let g = gone_within(m, Duration::from_secs(5)).await;
+            println!("after the timeout, {m:?} gone after {g:?}");
+            assert!(g.is_some(), "{m}: left running after the timeout");
+        }
+
+        // Cancelled by the user part-way.
+        c.timeout = Duration::from_secs(30);
+        let cancel = CancelToken::new();
+        let c2 = cancel.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(1500)).await;
+            c2.cancel(docket_proto::task::CancelSource::User);
+        });
+        let t = std::time::Instant::now();
+        assert_eq!(read_page(&c, "http://127.0.0.1:8765/spin.html", &cancel).await, Err(PageError::Cancelled));
+        assert!(t.elapsed() < Duration::from_secs(8), "{:?}", t.elapsed());
+        for m in [marker.as_str()] {
+            let g = gone_within(m, Duration::from_secs(5)).await;
+            println!("after the cancel, {m:?} gone after {g:?}");
+            assert!(g.is_some(), "{m}: left running after the cancel");
+        }
+
+        // The caller disappears (the turn is dropped): kill-on-drop and the process group take everything.
+        let _ = tokio::time::timeout(Duration::from_millis(1500), read_page(&c, "http://127.0.0.1:8765/spin.html", &CancelToken::new())).await;
+        for m in [marker.as_str()] {
+            let g = gone_within(m, Duration::from_secs(5)).await;
+            println!("after the drop, {m:?} gone after {g:?}");
+            assert!(g.is_some(), "{m}: left running after the future was dropped");
+        }
+    }
+
+    #[test]
+    fn real_the_arguments_offer_no_way_to_log_in_store_or_reach_private_networks() {
+        let c = PageReadConfig::new(PathBuf::from("/x/obscura"));
+        let args = obscura_args(&c, "https://example.com/");
+        let line = args.join(" ");
+        for banned in ["--identity", "--storage-dir", "--proxy", "--stealth", "--allow-private-network", "--user-agent", "--v8-flags", "cookies", "--eval", "serve", "mcp", "scrape"] {
+            assert!(!line.contains(banned), "{banned}: {line}");
+        }
+        assert!(args[1..4] == ["fetch", "--dump", "markdown"]);
+    }
 }
