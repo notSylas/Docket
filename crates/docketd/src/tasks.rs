@@ -744,15 +744,18 @@ fn outcome(out: Result<Value, CallError>, cancel: &CancelToken) -> (TaskState, V
         Ok(v) => match serde_json::from_value::<AskResult>(v) {
             // A worker that reports its own answer as cancelled is a cancelled task, never a published success.
             Ok(r) if r.answer_outcome.as_deref() == Some("cancelled") => cancelled(None),
-            Ok(r) => (
-                TaskState::Succeeded,
-                vec![
-                    TaskEventBody::Phase { phase: Phase::Done },
-                    TaskEventBody::Result {
-                        result: Box::new(r),
-                    },
-                ],
-            ),
+            // Verification is authoritative here too: an answer that still carries a figure the worker's audit called unsupported
+            // is never published as an answer, whatever the worker did with it.
+            Ok(mut r) => {
+                r.enforce_verification();
+                (
+                    TaskState::Succeeded,
+                    vec![
+                        TaskEventBody::Phase { phase: Phase::Done },
+                        TaskEventBody::Result { result: Box::new(r) },
+                    ],
+                )
+            }
             Err(_) => failed(
                 FailureReason::WorkerError,
                 "unexpected worker response".into(),
@@ -1034,6 +1037,31 @@ mod tests {
         assert_eq!(st, TaskState::Cancelled);
         let (r, id) = run(st, ev);
         assert_eq!(r.grant_lookup(&id, "c1"), GrantLookup::NotCited);
+    }
+
+    #[test]
+    fn an_answer_that_still_carries_an_unsupported_figure_is_never_published_as_an_answer() {
+        let publish = |v: serde_json::Value| {
+            let (st, ev) = outcome(Ok(v), &CancelToken::new());
+            assert_eq!(st, TaskState::Succeeded);
+            ev.into_iter().find_map(|e| match e { TaskEventBody::Result { result } => Some(*result), _ => None }).expect("result published")
+        };
+        // MT07/MT08: the worker's audit called a figure unsupported, left it in the text and reported the answer as partial.
+        let out = publish(serde_json::json!({
+            "answer": "The cost was 211. [a.pdf #c1]", "abstained": false, "answer_outcome": "partial",
+            "citations": [{"citation_label": "[a.pdf #c1]", "chunk_id": "c1", "source_display_name": "a.pdf", "label": "[a.pdf #c1]", "excerpt": "x"}],
+            "citation_violations": ["citation_irrelevant", "numeric_unsupported"], "resolved_value": {"number": "211"}
+        }));
+        assert!(out.abstained && out.citations.is_empty() && out.resolved_value.is_none());
+        assert!(!out.answer.chars().any(|c| c.is_ascii_digit()), "{}", out.answer);
+        assert_eq!(out.answer_outcome.as_deref(), Some("insufficient_evidence"));
+        // an answer the worker already cleaned (or one with a violation that is not about a figure) is published as it is
+        let clean = publish(serde_json::json!({
+            "answer": "Only the supported part. [a.pdf #c1]", "abstained": false, "answer_outcome": "partial", "citation_violations": ["figure_withheld"]
+        }));
+        assert!(!clean.abstained && clean.answer.starts_with("Only the supported part") && clean.answer_outcome.as_deref() == Some("partial"));
+        let other = publish(serde_json::json!({"answer": "42 [a.pdf #c1]", "abstained": false, "answer_outcome": "complete"}));
+        assert_eq!((other.abstained, other.answer.as_str()), (false, "42 [a.pdf #c1]"));
     }
 
     #[test]

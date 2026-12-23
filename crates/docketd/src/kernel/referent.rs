@@ -24,6 +24,9 @@ const OTHER: [&str; 3] = ["other", "another", "others"];
 /// subject word, and no file named. "What does it say about the lease?" names its subject and stands on its own.
 pub fn open_referent(utterance: &str) -> Option<Open> {
     let w = semantics::words(utterance);
+    if period_follow_up(utterance, &w) {
+        return Some(Open::One);
+    }
     let kind = if w.iter().any(|x| OTHER.contains(&x.as_str())) {
         Open::Other
     } else if w.iter().any(|x| PLURAL.contains(&x.as_str())) {
@@ -40,6 +43,22 @@ pub fn open_referent(utterance: &str) -> Option<Open> {
         .filter(|s| !w.iter().any(|x| (SINGULAR.contains(&x.as_str()) || PLURAL.contains(&x.as_str()) || OTHER.contains(&x.as_str())) && x.chars().take(5).collect::<String>() == *s))
         .count();
     (own <= 1).then_some(kind)
+}
+
+const PERIOD_WORDS: [&str; 8] = ["half", "quarter", "ytd", "h1", "h2", "q1", "q2", "q3"];
+
+/// "And what was the total for the first half of the financial year?", "And the previous quarter?": a follow-up that changes only the
+/// multi-month period of the question before it. It names no subject of its own (no file, no pronoun), so its entity, measure, year
+/// and version come from the earlier question, which the engine is given with it ("this follows the earlier question"). A single
+/// month ("And April?") is not one: the follow-up machinery already handles it.
+fn period_follow_up(utterance: &str, w: &[String]) -> bool {
+    let lead = matches!(w.first().map(String::as_str), Some("and" | "also" | "then")) || utterance.trim_start().to_lowercase().starts_with("what about")
+        || utterance.trim_start().to_lowercase().starts_with("how about");
+    let period = w.iter().any(|x| PERIOD_WORDS.contains(&x.as_str()) || x == "q4" || x == "year-to-date")
+        || utterance.to_lowercase().contains("year to date")
+        || utterance.to_lowercase().contains("same period")
+        || w.windows(2).any(|p| matches!(p[0].as_str(), "previous" | "prior" | "preceding" | "next" | "following") && matches!(p[1].as_str(), "quarter" | "half" | "period"));
+    lead && period && !super::provenance::anchors(utterance).iter().any(|a| a.contains('.'))
 }
 
 /// The distinct standalone questions the last published document turn of the thread resolved, oldest first.
@@ -113,6 +132,13 @@ mod tests {
         assert_eq!(open_referent("and what about that?"), Some(Open::One));
         assert_eq!(open_referent("How do they compare?"), Some(Open::Several));
         assert_eq!(open_referent("And for the other?"), Some(Open::Other));
+        // A follow-up that changes only the multi-month period leans on the earlier question for everything else.
+        for said in ["And what was the total for the first half of the financial year?", "And the previous quarter?", "What about Q3?", "And year to date?", "And the same period last year?"] {
+            assert_eq!(open_referent(said), Some(Open::One), "{said}");
+        }
+        for said in ["And April?", "What was the total for Parks for the first half of the financial year?", "And the half-yearly report in Budget.xlsx?"] {
+            assert_eq!(open_referent(said), None, "{said}");
+        }
         // These name their own subject, a file, or have no referring word.
         for said in ["What does it say about the lease?", "What was revenue in March?", "How much is the rent in Orchard-Lease.pdf for it?", "And April?"] {
             assert_eq!(open_referent(said), None, "{said}");

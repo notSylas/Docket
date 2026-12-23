@@ -1729,7 +1729,7 @@ impl Run<'_> {
             turn.outcome = Some("cancelled".into());
             return self.finish(turn, Status::Cancelled, "That was cancelled, so there is no answer.");
         }
-        match result {
+        match result.map(|mut r| { r.enforce_verification(); r }) {
             Some(r) => {
                 turn.outcome = r.answer_outcome.clone();
                 turn.diagnostic_trace = r.diagnostic_trace.clone();

@@ -177,9 +177,17 @@ for line in sys.stdin:
             count_generation()
             kind = q.lower().split("[outcome=", 1)[1].split("]", 1)[0]
             text = "The rent is 42,000 rupees a month."
-            send({"jsonrpc": "2.0", "id": i, "result": {"answer": f"{text} [Orchard-Lease.pdf#1]", "abstained": False, "timings": {"total_s": 0.01},
-                  "answer_outcome": kind, "citations": [{"label": "[Orchard-Lease.pdf#1]", "source_display_name": "Orchard-Lease.pdf", "chunk_id": "c_lease",
-                  "excerpt": text, "source_id": "s1", "evidence_version_id": "v_lease"}]}})
+            body = {"answer": f"{text} [Orchard-Lease.pdf#1]", "abstained": False, "timings": {"total_s": 0.01},
+                    "answer_outcome": kind, "citations": [{"label": "[Orchard-Lease.pdf#1]", "source_display_name": "Orchard-Lease.pdf", "chunk_id": "c_lease",
+                    "excerpt": text, "source_id": "s1", "evidence_version_id": "v_lease"}]}
+            if "[violations=" in q.lower():
+                # the worker's own audit codes, as it reports them (a worker that failed to withhold a figure leaves the figure in the text)
+                body["citation_violations"] = q.lower().split("[violations=", 1)[1].split("]", 1)[0].split(",")
+            if "[withheld]" in q.lower():
+                # a worker that did withhold: no figure in the text, the support codes reported as the one closed code
+                body["answer"] = "The rent is given in the lease. [Orchard-Lease.pdf#1]\nNot established: one or more figures in the draft answer could not be confirmed from the cited passages and were withheld; only what the passages support is shown."
+                body["citation_violations"] = ["figure_withheld"]
+            send({"jsonrpc": "2.0", "id": i, "result": body})
         else:
             count_generation()
             send({"jsonrpc": "2.0", "id": i, "result": answer_versions(q, params.get("scope")) if flag("two_versions") else answer(q, params.get("scope"))})

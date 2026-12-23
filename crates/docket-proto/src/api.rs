@@ -151,6 +151,45 @@ pub struct AskResult {
     pub resolved_value: Option<ResolvedValue>,
 }
 
+impl AskResult {
+    /// Closed codes of the worker's citation checks that mean "a figure stated in the answer is not supported for what was asked".
+    /// A worker that withheld such a figure reports `figure_withheld` instead, so any of these on an answer means the worker's own
+    /// enforcement did not run.
+    pub const SUPPORT_CODES: [&'static str; 4] = ["numeric_unsupported", "figure_unbound", "cell_unbound", "figure_off_topic"];
+
+    /// The text that stands in for an answer whose unsupported figure could not be removed: no figure, no citation.
+    pub const WITHHELD: &'static str = "I don't know based on the available evidence.\nNot established: a figure for this question could not be confirmed from the cited passages, so none is given.";
+
+    /// Whether this is a given answer (not abstained, not a refusal outcome) that still carries a figure the worker's own audit
+    /// reported as unsupported.
+    pub fn carries_unsupported_figure(&self) -> bool {
+        !self.abstained
+            && self.citation_violations.iter().any(|c| Self::SUPPORT_CODES.contains(&c.as_str()))
+            && self.answer_outcome.as_deref().is_none_or(|o| matches!(o, "complete" | "partial"))
+    }
+
+    /// The daemon's own enforcement of verification: an answer that still carries an unsupported figure is replaced, whole, by a
+    /// withdrawal that states no figure and cites nothing (the typed value, the citations and the unmet requirements of the draft go
+    /// with it). It does not rely on the worker having done this. Returns whether it acted. Idempotent.
+    pub fn enforce_verification(&mut self) -> bool {
+        if !self.carries_unsupported_figure() {
+            return false;
+        }
+        self.answer = Self::WITHHELD.to_string();
+        self.abstained = true;
+        self.citations.clear();
+        self.resolved_value = None;
+        self.answer_outcome = Some("insufficient_evidence".into());
+        if self.abstention_reason.is_none() {
+            self.abstention_reason = Some("INSUFFICIENT_SUPPORT".into());
+        }
+        if !self.citation_violations.iter().any(|c| c == "figure_withheld") {
+            self.citation_violations.push("figure_withheld".into());
+        }
+        true
+    }
+}
+
 /// A figure the engine resolved: the number as printed without separators, and its unit when the table states one.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ResolvedValue {
@@ -482,6 +521,41 @@ mod tests {
         let a: AskResult = serde_json::from_str(ask).unwrap();
         assert_eq!(serde_json::to_string(&a).unwrap(), ask);
         assert!(a.abstention_reason.is_none() && a.warning_codes.is_empty());
+    }
+
+    #[test]
+    fn an_answer_that_still_carries_an_unsupported_figure_is_withdrawn_whole() {
+        let draft = |outcome: &str, codes: &[&str]| -> AskResult {
+            let mut r: AskResult = serde_json::from_value(json!({
+                "answer": "The cost was 211. [a.pdf #c1]", "abstained": false, "answer_outcome": outcome,
+                "citations": [{"citation_label": "[a.pdf #c1]", "chunk_id": "c1", "source_display_name": "a.pdf", "label": "[a.pdf #c1]", "excerpt": "x"}],
+                "resolved_value": {"number": "211"}, "unmet_requirements": ["period"]
+            })).unwrap();
+            r.citation_violations = codes.iter().map(|c| c.to_string()).collect();
+            r
+        };
+        // every support code, on a partial or a (wrongly) complete answer
+        for code in AskResult::SUPPORT_CODES {
+            for outcome in ["partial", "complete"] {
+                let mut r = draft(outcome, &["citation_irrelevant", code]);
+                assert!(r.carries_unsupported_figure());
+                assert!(r.enforce_verification());
+                assert!(r.abstained && r.citations.is_empty() && r.resolved_value.is_none(), "{code} {outcome}");
+                assert!(!r.answer.chars().any(|c| c.is_ascii_digit()), "{}", r.answer);
+                assert_eq!(r.answer_outcome.as_deref(), Some("insufficient_evidence"));
+                assert!(r.citation_violations.iter().any(|c| c == "figure_withheld"));
+                assert!(!r.enforce_verification(), "idempotent");
+            }
+        }
+        // what is not a support violation, an abstention, a refusal outcome or an already-withheld answer is left alone
+        for (outcome, codes) in [("partial", vec!["citation_irrelevant"]), ("partial", vec!["figure_withheld"]), ("partial", vec![]), ("complete", vec![])] {
+            let mut r = draft(outcome, &codes);
+            let before = r.clone();
+            assert!(!r.enforce_verification() && r == before, "{outcome} {codes:?}");
+        }
+        let mut abst = draft("insufficient_evidence", &["numeric_unsupported"]);
+        abst.abstained = true;
+        assert!(!abst.enforce_verification());
     }
 
     #[test]

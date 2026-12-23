@@ -243,6 +243,13 @@ fn dedup_evidence(list: &mut Vec<Evidence>) {
     });
 }
 
+/// A stored figure that a later turn may lean on: it has a value, and the turn that produced it ended as a given, complete answer.
+/// A figure of a withdrawn, qualified, revoked or unpublished turn is never one, whatever was stored with it.
+pub fn usable(t: &Turn, f: &Fact) -> bool {
+    f.value.is_some() && t.status == Status::Answered && !t.revoked && !t.unpublished
+        && t.outcome.as_deref().is_none_or(|o| o == "complete")
+}
+
 impl Run<'_> {
     /// The library documents this turn may use: the client's own selection bounds them.
     async fn scoped_library(&self, req: &TurnRequest) -> Result<Vec<Doc>, ()> {
@@ -268,7 +275,9 @@ impl Run<'_> {
     pub(super) async fn note_thread(&mut self, req: &TurnRequest, turn: &mut Turn, question: &str, r: &AskResult, pinned: Option<(String, String)>) {
         let answered = !r.abstained && !r.citations.is_empty()
             && r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse).is_none_or(|o| o.is_answered());
-        let value = answered.then(|| resolved_figure(r)).flatten();
+        // Only a complete answer leaves a figure for later turns: a partial or withdrawn one binds none.
+        let complete = r.answer_outcome.as_deref().is_none_or(|o| o == "complete");
+        let value = (answered && complete && !r.carries_unsupported_figure()).then(|| resolved_figure(r)).flatten();
         let versions: Vec<String> = r.citations.iter().filter_map(|c| c.evidence_version_id.clone()).collect();
         let ambiguous = r.abstained && r.answer_outcome.as_deref() == Some("clarification_required") && pinned.is_none();
         let pending = if ambiguous {
@@ -349,7 +358,7 @@ impl Run<'_> {
             turn.status = Status::NeedsClarification;
         };
         let kept: Vec<Fact> = recent.iter().map(|(_, f)| (*f).clone()).collect();
-        if recent.len() < 2 || recent.iter().any(|(_, f)| f.value.is_none()) {
+        if recent.len() < 2 || recent.iter().any(|(t, f)| !usable(t, f)) {
             let say = if pending.is_empty() {
                 format!("I can't give a difference yet: {} of the two figures it needs {} resolved so far. Which figures do you mean?",
                         if recent.len() < 2 { "only one" } else { "not both" }, if recent.len() < 2 { "has been" } else { "have been" })
@@ -370,6 +379,7 @@ impl Run<'_> {
             return true;
         }
         let (Some(x), Some(y)) = (a.value.clone(), b.value.clone()) else { return false };
+        debug_assert!(usable(recent[0].0, a) && usable(recent[1].0, b));
         let Some(expression) = difference(&x, &y) else {
             turn.notes.push("the two figures are in different units".into());
             open(turn, "Those two figures are not in the same unit, so I haven't compared them.".into(), kept, pending);
@@ -456,7 +466,7 @@ impl Run<'_> {
                 return self.stop_switch(turn, Status::Cancelled, "That was cancelled, so there is no answer.");
             }
             let Ran { result, error, cancelled, .. } = ran;
-            let Some(r) = result else {
+            let Some(r) = result.map(|mut r| { r.enforce_verification(); r }) else {
                 if cancelled {
                     turn.outcome = Some("cancelled".into());
                     return self.stop_switch(turn, Status::Cancelled, "That was cancelled, so there is no answer.");
@@ -472,7 +482,7 @@ impl Run<'_> {
             };
             let ok = !r.abstained && !r.citations.is_empty()
                 && r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse).is_none_or(|o| o.is_answered());
-            let value = ok.then(|| resolved_figure(&r)).flatten();
+            let value = (ok && r.answer_outcome.as_deref().is_none_or(|o| o == "complete") && !r.carries_unsupported_figure()).then(|| resolved_figure(&r)).flatten();
             let versions: Vec<String> = r.citations.iter().filter_map(|c| c.evidence_version_id.clone()).collect();
             traces.extend(r.diagnostic_trace.clone());
             if ok {
@@ -582,5 +592,37 @@ mod tests {
         assert_eq!(single_figure("Expenditure in March was 12,900 rupees. [Kiln-Sales.xlsx#1]"), Some(f("12900", Some("INR"))));
         assert_eq!(single_figure("12 items cost 400 rupees"), Some(f("400", Some("INR"))));
         assert_eq!(single_figure("12 items and 13 pieces"), None);
+    }
+
+    fn stored(status: Status, outcome: Option<&str>, value: bool) -> (Turn, Fact) {
+        let mut t: Turn = serde_json::from_value(serde_json::json!({
+            "id": "t1", "request_id": "r1", "original": "q", "normalized": "q", "channel": "typed", "status": "answered",
+            "proposal": null, "relation": "", "refers_to": [], "path": "model", "action": null, "answer": "x", "grounding": "documents"
+        })).unwrap();
+        t.status = status;
+        t.outcome = outcome.map(String::from);
+        let f = Fact { question: "q".into(), value: value.then(|| Figure { number: "211".into(), unit: None }), versions: vec![] };
+        (t, f)
+    }
+
+    #[test]
+    fn a_stored_figure_is_usable_only_from_a_complete_answered_turn() {
+        let ok = stored(Status::Answered, Some("complete"), true);
+        assert!(usable(&ok.0, &ok.1));
+        assert!(usable(&stored(Status::Answered, None, true).0, &stored(Status::Answered, None, true).1));
+        // a figure stored with anything else is never one to lean on, whatever the stored value says (mutation: a value injected into the store)
+        for (status, outcome) in [(Status::Answered, Some("partial")), (Status::Answered, Some("insufficient_evidence")), (Status::Abstained, Some("insufficient_evidence")),
+                                  (Status::NeedsClarification, Some("clarification_required")), (Status::Failed, None), (Status::Denied, Some("authorization_failure"))] {
+            let (t, f) = stored(status, outcome, true);
+            assert!(!usable(&t, &f), "{status:?} {outcome:?}");
+        }
+        let (mut t, f) = stored(Status::Answered, Some("complete"), true);
+        t.revoked = true;
+        assert!(!usable(&t, &f));
+        t.revoked = false;
+        t.unpublished = true;
+        assert!(!usable(&t, &f));
+        let (t, f) = stored(Status::Answered, Some("complete"), false);
+        assert!(!usable(&t, &f));
     }
 }
