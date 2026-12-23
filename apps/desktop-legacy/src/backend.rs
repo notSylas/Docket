@@ -10,7 +10,6 @@ use docket_proto::api::{
 use docket_proto::client::{self, sse_events};
 use docket_proto::task::{parse_task_event, CreateTaskRequest, CreateTaskResponse, TaskKind};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
@@ -78,7 +77,6 @@ pub struct Backend {
     tx: Sender<Event>,
     pub rx: Receiver<Event>,
     ctx: eframe::egui::Context,
-    daemon: Option<Child>,
     /// A question is running: do not refresh sources (it would queue behind it).
     asking: Arc<AtomicBool>,
 }
@@ -181,7 +179,6 @@ impl Backend {
             tx,
             rx,
             ctx,
-            daemon: None,
             asking: Arc::new(AtomicBool::new(false)),
         }
     }
@@ -214,12 +211,9 @@ impl Backend {
         let (tx, ctx) = (self.tx.clone(), self.ctx.clone());
         let asking = self.asking.clone();
         if fetch_status(&socket).is_err() {
-            match Command::new(daemon_binary())
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .spawn()
-            {
-                Ok(child) => self.daemon = Some(child),
+            // Owned by this process (stopped on exit, window close or SIGTERM/SIGINT/SIGHUP) unless DOCKET_SHARED_DAEMON=1.
+            match docket_proto::lifecycle::spawn_daemon(&daemon_binary()) {
+                Ok(_) => {}
                 Err(e) => {
                     send(
                         &tx,
@@ -774,21 +768,8 @@ impl Backend {
 }
 
 impl Drop for Backend {
-    /// Stop a daemon this app launched; leave a pre-existing one running.
+    /// Stop a daemon this app launched (and the worker in its process group); leave a pre-existing or shared one running.
     fn drop(&mut self) {
-        if let Some(mut child) = self.daemon.take() {
-            let _ = Command::new("kill")
-                .args(["-TERM", &child.id().to_string()])
-                .status();
-            let t0 = Instant::now();
-            while t0.elapsed() < Duration::from_secs(4) {
-                if matches!(child.try_wait(), Ok(Some(_))) {
-                    return;
-                }
-                std::thread::sleep(Duration::from_millis(50));
-            }
-            let _ = child.kill();
-            let _ = child.wait();
-        }
+        docket_proto::lifecycle::shutdown();
     }
 }

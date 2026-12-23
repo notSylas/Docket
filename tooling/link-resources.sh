@@ -2,11 +2,13 @@
 # Shows, and with --apply creates, the links from this checkout to the environments and models that are not in Git.
 #   tooling/link-resources.sh                 report what each link points at (changes nothing)
 #   tooling/link-resources.sh --apply         create only the links that are missing
-# DOCKET_RESOURCE_ROOT is the folder that holds backend/.venv, voice-rd/models and the other historical locations
-# (default: the sibling folder Local_Agent). An existing file, folder or link is never replaced or moved.
+# DOCKET_RESOURCE_ROOT is the folder that holds backend/.venv, voice-rd/models and the other historical locations. It has NO default:
+# nothing in this checkout assumes where an older checkout lives. An existing file, folder or link is never replaced or moved.
+# (Development convenience only; the installed product never uses these links.)
 set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-root="${DOCKET_RESOURCE_ROOT:-$(dirname "$repo")/Local_Agent}"
+[ -n "${DOCKET_RESOURCE_ROOT:-}" ] || { echo "link-resources: set DOCKET_RESOURCE_ROOT to the folder that holds the older environments and models (there is no default)." >&2; exit 2; }
+root="$DOCKET_RESOURCE_ROOT"
 apply=0; [ "${1:-}" = "--apply" ] && apply=1
 links=(
   "services/document-worker/.venv:backend/.venv"

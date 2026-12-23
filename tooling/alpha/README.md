@@ -63,7 +63,7 @@ Try, in one conversation (typed or spoken; both now go through the same assistan
 
 ## Phase II test (needs you)
 ```
-cd ~/Desktop/Rajdeep_Dev/Local_Agent
+cd <your Docket checkout>
 tooling/launch/alpha.sh stop && tooling/launch/alpha.sh start        # picks up the new gateway, runtime and app; the model is kept loaded (--no-warm to disable)
 tooling/launch/alpha.sh voice --barge-in                  # headphones first; speakers are the real test of echo handling
 ```

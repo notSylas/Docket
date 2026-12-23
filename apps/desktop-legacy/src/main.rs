@@ -61,6 +61,10 @@ fn initial_size() -> [f32; 2] {
 }
 
 fn main() -> eframe::Result {
+    // SIGTERM, SIGINT and SIGHUP stop the daemon this app started before the process ends.
+    if let Err(e) = docket_proto::lifecycle::install_signal_handlers() {
+        eprintln!("docket-app: could not install signal handlers: {e}");
+    }
     kernel_client::adopt_approval_channel();
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()

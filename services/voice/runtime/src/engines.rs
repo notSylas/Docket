@@ -418,6 +418,11 @@ fn reserve(model: &str) -> anyhow::Result<()> {
     let cap: Option<usize> = std::env::var("ALPHA_GEN_CAP").ok().and_then(|c| c.parse().ok());
     let Some(log) = std::env::var_os("ALPHA_GEN_LOG") else {
         anyhow::ensure!(cap.is_none(), "a generation cap is set without a ledger");
+        // The in-tree development ledger exists only in a development (debug) build. A release build carries no path of the
+        // machine that built it; accounting there is the launcher's job (ALPHA_GEN_LOG).
+        if !cfg!(debug_assertions) {
+            return Ok(());
+        }
         let log = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../research/ledgers/docket-generations.jsonl");
         return append(std::fs::OpenOptions::new().create(true).read(true).append(true).open(log)?, None, model);
     };

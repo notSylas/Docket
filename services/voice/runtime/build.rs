@@ -2,7 +2,13 @@ use std::path::PathBuf;
 
 fn main() {
     // Dev headers come from Ubuntu .deb files unpacked into ../build/sysroot (no root needed); see env.sh.
-    let root = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../build/sysroot/usr");
+    // DOCKET_VOICE_SYSROOT names a folder that holds `usr/` (for example a copy of the unpacked .deb files); it keeps the build
+    // independent of where the checkout lives. The default is the in-tree ../build/sysroot.
+    println!("cargo:rerun-if-env-changed=DOCKET_VOICE_SYSROOT");
+    let root = match std::env::var_os("DOCKET_VOICE_SYSROOT") {
+        Some(dir) => PathBuf::from(dir).join("usr"),
+        None => PathBuf::from(std::env::var("CARGO_MANIFEST_DIR").unwrap()).join("../build/sysroot/usr"),
+    };
     let lib = root.join("lib/x86_64-linux-gnu");
     println!("cargo:rustc-link-search=native={}", lib.display());
     println!("cargo:rustc-link-lib=dylib=speexdsp");

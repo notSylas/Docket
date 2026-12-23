@@ -13,6 +13,7 @@ pub mod client;
 pub mod documents;
 pub mod evidence;
 pub mod import;
+pub mod lifecycle;
 pub mod rpc;
 pub mod status;
 pub mod task;

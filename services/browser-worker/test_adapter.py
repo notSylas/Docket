@@ -24,7 +24,7 @@ class Sandbox(unittest.TestCase):
                  "for a in [('127.0.0.1',11434),('1.1.1.1',443)]:\n"
                  "  try: socket.create_connection(a,2); print('REACHED',a)\n"
                  "  except OSError: print('closed')\n"
-                 "print(os.path.exists(os.path.expanduser('~/.ssh')), os.path.exists('/home/pc/.config'), os.path.exists('/run/user'))\n")
+                 "print(os.path.exists(os.path.expanduser('~/.ssh')), os.path.exists(os.path.expanduser('~/.config')), os.path.exists('/run/user'))\n")
         with tempfile.TemporaryDirectory() as session:
             with open(os.path.join(HERE, "sandbox.sh")) as f:
                 script = f.read()

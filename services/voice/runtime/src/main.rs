@@ -127,8 +127,16 @@ fn wake_names(args: &Args) -> Vec<String> {
     args.get("wake-names", "kivon,kivan,keyvon,keevan,keeven,kiven").split(',').map(str::to_string).collect()
 }
 
+/// Where `models/` lives: `VOICE_RD_ROOT`; else, in a release build, `<install prefix>/voice` next to `bin/` (no path of the build
+/// machine is compiled in); a development (debug) build keeps the in-tree default.
 fn root() -> PathBuf {
-    std::env::var_os("VOICE_RD_ROOT").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."))
+    if let Some(r) = std::env::var_os("VOICE_RD_ROOT") {
+        return PathBuf::from(r);
+    }
+    if cfg!(debug_assertions) {
+        return PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+    }
+    std::env::current_exe().ok().and_then(|e| e.canonicalize().ok()).and_then(|e| e.parent()?.parent().map(|p| p.join("voice"))).unwrap_or_else(|| PathBuf::from("voice"))
 }
 
 fn load_vad(root: &std::path::Path) -> anyhow::Result<Silero> {

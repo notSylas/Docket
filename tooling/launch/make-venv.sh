@@ -5,7 +5,7 @@
 #   tooling/launch/make-venv.sh --allow-network [--cpu]            # explicit opt-in: pip may download from the package index
 #
 #   --dest DIR         where to create it (default: <checkout>/.venv-docket). Must not exist, must not be a link, must not be
-#                      inside the historical resource folder (DOCKET_RESOURCE_ROOT, default ../Local_Agent), and must not be, or
+#                      inside the historical resource folder (DOCKET_RESOURCE_ROOT, checked only when set), and must not be, or
 #                      contain, a folder the checkout's .venv / .venv-worker links point at.
 #   --lock FILE        pinned requirements (default packaging/requirements-lock.txt; --cpu selects requirements-lock-cpu.txt)
 #   --wheelhouse DIR   install only from wheels in DIR (pip --no-index). Required unless --allow-network.
@@ -55,8 +55,10 @@ py="$("$py" -c 'import sys; print(sys._base_executable)')"
 [ ! -L "$dest" ] || die "refusing: $dest is a link"
 [ ! -e "$dest" ] || die "refusing: $dest already exists (this script only creates new environments)"
 want="$(realpath -m "$dest")"
-root="$(realpath -m "${DOCKET_RESOURCE_ROOT:-$(dirname "$repo")/Local_Agent}")"
-case "$want/" in "$root"/*) die "refusing: $want is inside the historical resource folder $root" ;; esac
+if [ -n "${DOCKET_RESOURCE_ROOT:-}" ]; then
+  root="$(realpath -m "$DOCKET_RESOURCE_ROOT")"
+  case "$want/" in "$root"/*) die "refusing: $want is inside the historical resource folder $root" ;; esac
+fi
 for link in services/document-worker/.venv services/document-worker/.venv-worker services/voice/.venv services/voice/.venv-kivon; do
   if [ -e "$repo/$link" ]; then
     target="$(realpath "$repo/$link")"

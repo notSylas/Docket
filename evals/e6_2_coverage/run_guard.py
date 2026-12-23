@@ -11,7 +11,7 @@ from docket.interfaces.cli.context import AppContext
 from docket.services.query.service import QueryService
 
 assert "scratch" in os.environ["DOCKET_DATA_DIR"], "use a scratch copy of the library"
-ctx=AppContext(); spec={q["id"]:q["question"] for q in json.load(open("/home/pc/Desktop/Rajdeep_Dev/Local_Agent/evals/e5_unified_smoke/spec.json"))["questions"]}
+ctx=AppContext(); spec={q["id"]:q["question"] for q in json.load(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "e5_unified_smoke", "spec.json")))["questions"]}
 spec["m1"]="Compare the liability cap in the Maintenance and Support Agreement with Converge, Inc. and the Gas Transportation Agreement with Tennessee Gas Pipeline Company."
 spec["amb1"]="What is the governing law of the Sponsorship Agreement?"
 ids=sys.argv[2:]; out=open(sys.argv[1],"a")
