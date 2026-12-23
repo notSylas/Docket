@@ -96,7 +96,34 @@ pub fn period_key(question: &str) -> Vec<String> {
     v
 }
 
-/// What is measured and of whom: the question's words without period, version and filler words, shortened to five characters
+/// A word reduced to its stem so that "generate", "generated", "generates" and "generating" match, and "libraries" matches
+/// "library", while two different words never do (the old five-character prefix made "energy" and "energetic", or "maintain" and
+/// "maintenance", equal). Short words and anything with a digit (identifiers such as K-05) are compared exactly.
+pub fn stem(w: &str) -> String {
+    if w.len() <= 3 || w.bytes().any(|b| b.is_ascii_digit()) {
+        return w.to_string();
+    }
+    let mut s = w.to_string();
+    if let Some(base) = s.strip_suffix("ies").filter(|b| b.len() >= 2) {
+        s = format!("{base}y");
+    } else {
+        for suffix in ["ing", "ed", "es", "s"] {
+            if let Some(base) = s.strip_suffix(suffix).filter(|b| b.len() >= 3) {
+                if suffix == "s" && (base.ends_with('s') || base.ends_with('u')) {
+                    break;
+                }
+                s = base.to_string();
+                break;
+            }
+        }
+    }
+    if s.len() > 3 && s.ends_with('e') {
+        s.pop();
+    }
+    s
+}
+
+/// What is measured and of whom: the question's words without period, version and filler words, reduced to their stems
 /// so that "generate" and "generated" match. Equal keys mean the same measure of the same entity.
 pub fn measure_key(question: &str) -> Vec<String> {
     let w = words(&effective(question));
@@ -105,7 +132,7 @@ pub fn measure_key(question: &str) -> Vec<String> {
             let (prev, next) = (i.checked_sub(1).map(|p| w[p].as_str()), w.get(i + 1).map(String::as_str));
             !FILLER.contains(&x.as_str()) && !VERSION_WORDS.contains(&x.as_str()) && !temporal(x, prev, next) && !ORDINALS.contains(&x.as_str())
         })
-        .map(|(_, x)| x.chars().take(5).collect())
+        .map(|(_, x)| stem(x))
         .collect();
     key.sort();
     key.dedup();
@@ -113,23 +140,30 @@ pub fn measure_key(question: &str) -> Vec<String> {
 }
 
 /// Words that ask how much something moved ("changed", "increase", "grew"), as opposed to a bare "difference".
-const CHANGE: [&str; 17] = ["change", "changed", "changes", "increase", "increased", "decrease", "decreased", "grow", "grew", "grown", "rise", "rose", "fall", "fell", "drop", "dropped", "move"];
+const CHANGE: [&str; 33] = ["change", "changed", "changes", "increase", "increased", "decrease", "decreased", "grow", "grew", "grown", "rise", "rose", "fall", "fell", "drop", "dropped", "move",
+    "delta", "gain", "gained", "decline", "declined", "climb", "climbed", "jump", "jumped", "shrink", "shrank", "improve", "improved", "worsen", "worsened", "growth"];
+/// Comparatives that, with "percent", ask for a change ("By what percentage is it higher?").
+const COMPARATIVE: [&str; 12] = ["higher", "lower", "more", "less", "bigger", "smaller", "greater", "larger", "up", "down", "above", "below"];
 
 /// "By how much did it change?", "What is the percentage change?": a change question that names no subject, month, figure or file
 /// of its own, so that it leans on the two figures the conversation resolved.
 pub fn is_change(said: &str) -> bool {
     let w = words(said);
-    if w.is_empty() || w.len() > 9 || !super::provenance::anchors(said).is_empty() {
+    if w.is_empty() || w.len() > 11 || !super::provenance::anchors(said).is_empty() {
         return false;
     }
-    if !w.iter().any(|x| CHANGE.contains(&x.as_str())) {
+    let percent = w.iter().any(|x| matches!(x.as_str(), "percent" | "percentage"));
+    let went = w.iter().any(|x| matches!(x.as_str(), "go" | "went" | "gone" | "goes")) && w.iter().any(|x| matches!(x.as_str(), "up" | "down"));
+    if !w.iter().any(|x| CHANGE.contains(&x.as_str())) && !went && !(percent && w.iter().any(|x| COMPARATIVE.contains(&x.as_str()))) {
         return false;
     }
-    const OPEN: [&str; 12] = ["percent", "percentage", "it", "that", "this", "they", "them", "overall", "total", "then", "now", "be"];
+    const OPEN: [&str; 26] = ["one", "ones", "percent", "percentage", "it", "that", "this", "they", "them", "overall", "total", "then", "now", "be", "go", "went", "gone", "goes",
+        "relative", "compared", "than", "previous", "earlier", "what", "whats", "s"];
     !w.iter().enumerate().any(|(i, x)| {
         let (prev, next) = (i.checked_sub(1).map(|p| w[p].as_str()), w.get(i + 1).map(String::as_str));
         !(FILLER.contains(&x.as_str()) || CHANGE.contains(&x.as_str()) || OPEN.contains(&x.as_str()) || temporal(x, prev, next)
-            || matches!(x.as_str(), "between" | "them" | "two" | "figures" | "numbers" | "values" | "by" | "did" | "has" | "have" | "had" | "will"))
+            || (percent && COMPARATIVE.contains(&x.as_str()))
+            || matches!(x.as_str(), "between" | "them" | "two" | "figures" | "numbers" | "values" | "by" | "did" | "has" | "have" | "had" | "will" | "up" | "down"))
     })
 }
 
@@ -246,6 +280,8 @@ pub fn render(op: Op, percent: bool, first: &Fact, second: &Fact) -> Option<Said
             if percent {
                 if x == 0.0 {
                     text.push_str(&format!(" The percentage change is not defined because {la} is zero."));
+                } else if x < 0.0 {
+                    text.push_str(&format!(" The percentage change is not given because {la} is negative, so a percentage of it would point the wrong way."));
                 } else if let Some(p) = evaluate(&format!("({signed_expr}) / {} * 100", a.number)) {
                     text.push_str(&format!(" Percentage change relative to {la}: {}.", super::percent(&p.show())));
                     values.push(Figure { number: p.show(), unit: Some("percent".into()) });
@@ -426,5 +462,44 @@ mod tests {
         assert_eq!(period_of(&[q3], "month"), Period::None);
         assert_eq!(substitute("What share in that quarter?", "quarter", "Q3 2024"), "What share in Q3 2024?");
         assert!(substitute("What share?", "quarter", "Q3 2024").contains("the quarter meant is Q3 2024"));
+    }
+
+    #[test]
+    fn change_paraphrases_are_recognised_and_questions_with_a_subject_are_not() {
+        for said in ["What's the delta?", "How much did it go up?", "How much did it go down?", "What was the increase?", "By what percentage is it higher?",
+                     "By what percent did it increase?", "How much did it change compared to the previous?", "What is the percentage growth?", "How much did it drop relative to the earlier one?"] {
+            assert!(is_change(said), "{said}");
+        }
+        for said in ["What is the delta in headcount?", "How much did the budget go up in the lease?", "By what percentage is revenue higher?", "Is it higher in Q3?",
+                     "How much higher is the Libraries figure?"] {
+            assert!(!is_change(said), "{said}");
+        }
+    }
+
+    #[test]
+    fn the_measure_key_compares_words_not_five_letter_prefixes() {
+        // inflections of one word match
+        assert_eq!(measure_key("How much did Libraries generate?"), measure_key("How much did the library generated?"));
+        assert_eq!(measure_key("What were the revenues in March?"), measure_key("What was revenue in April?"));
+        // different words that share a prefix, and different identifiers, never match
+        assert_ne!(measure_key("What was the energy cost?"), measure_key("What was the energetic cost?"));
+        assert_ne!(measure_key("What was the maintenance cost?"), measure_key("What was the maintain cost?"));
+        assert_ne!(measure_key("What did turbine K-05 generate?"), measure_key("What did turbine K-06 generate?"));
+        assert_ne!(measure_key("What was net sales?"), measure_key("What was gross sales?"));
+        assert_ne!(measure_key("What was revenue per customer?"), measure_key("What was revenue?"));
+        // a filler word does not make two questions different
+        assert_eq!(measure_key("What was the total revenue of Libraries in March?"), measure_key("What was the revenue for Libraries in April?"));
+    }
+
+    #[test]
+    fn negative_bases_and_zero_bases_never_give_a_percentage_pointing_the_wrong_way() {
+        let (a, b) = (fact("What was the net result in March?", "-200", Some("USD"), "v"), fact("What was the net result in April?", "100", Some("USD"), "v"));
+        let c = render(Op::Change, true, &a, &b).unwrap();
+        assert!(c.text.contains("100 - -200 = 300 USD (an increase)") && c.text.contains("negative") && !c.text.contains('%'), "{}", c.text);
+        let d = render(Op::Difference, false, &b, &a).unwrap();
+        assert!(d.text.contains("April is higher than March") || d.text.contains("higher"), "{}", d.text);
+        // a unit written in different scale words is a different unit, never silently equal
+        let thousand = fact("What was the net result in May?", "1", Some("USD thousand"), "v");
+        assert!(matches!(comparable(&a, &thousand, false), Err(Why::Unit(..))));
     }
 }

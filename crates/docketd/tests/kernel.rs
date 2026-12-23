@@ -366,13 +366,14 @@ async fn document_answers_follow_ups_and_topic_return_use_recorded_actions() {
     assert_eq!(r["turn"]["original"], "and February?");
     assert_eq!(r["turn"]["action"]["args"]["question"]["value"], "What was revenue in February?");
 
-    w.will(calc("15200 - 14100"));
+    // A pure "gap" ask leans on the two resolved figures and is computed by code (no generation), with its direction stated.
+    let calls = w.model_calls().len();
     let r = w.say("c1", "what's the gap between them?").await;
-    assert_eq!(r["turn"]["answer"], "15200 - 14100 = 1100 INR");
+    let answer = r["turn"]["answer"].as_str().unwrap();
+    assert!(answer.starts_with("The difference between January and February is 15200 - 14100 = 1100 INR: January is higher than February."), "{answer}");
+    assert_eq!(w.model_calls().len(), calls, "the deterministic follow-up asks no model");
     let parts = &r["turn"]["action"]["args"]["expression"]["parts"];
     assert_eq!((parts[0][1]["from"].as_str(), parts[1][1]["from"].as_str()), (Some("tool_result"), Some("tool_result")));
-    let state = w.model_calls().last().unwrap()["messages"][0]["content"].as_str().unwrap().to_string();
-    assert!(state.contains("Revenue in January was 15,200") && state.contains("documents.ask"));
 
     w.will(ask_doc("How much is the rent?"));
     w.say("c1", "Different thing: how much is the rent?").await;

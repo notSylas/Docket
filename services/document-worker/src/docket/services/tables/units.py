@@ -207,18 +207,40 @@ def heading_states_whole_units(header: str, table: dict | None = None, column: d
     return False
 
 
-_DATE_FORMS = ("%Y-%m-%d", "%d %B %Y", "%d %b %Y", "%B %d, %Y", "%b %d, %Y", "%B %d %Y", "%d %B, %Y")
+_DATE_FORMS = ("%Y-%m-%d", "%Y/%m/%d", "%d %B %Y", "%d %b %Y", "%B %d, %Y", "%b %d, %Y", "%B %d %Y", "%b %d %Y", "%d %B, %Y")
+_TIME_TAIL = re.compile(r"[T ]\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:Z|[+-]\d{2}:?\d{2}|[ap]m)?$", re.I)
+_WEEKDAY = re.compile(r"^(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:day)?,?\s+", re.I)
+_NUMERIC_DATE = re.compile(r"^(\d{1,2})([/.])(\d{1,2})\2((?:19|20)\d{2})$")
 
 
 def read_date(cell: dict | None):
-    """The calendar date a cell prints in full (ISO "2025-03-14", "14 March 2025", "March 14, 2025"), or None. Day-first and
-    month-first numeric forms ("03/04/2025") are ambiguous and never read; a month without a day or a year is not a date."""
+    """The calendar date a cell prints in full (ISO "2025-03-14", "14 March 2025", "March 14, 2025", "14-Mar-2025", with an
+    optional weekday or time of day), or None. A numeric form with a slash or dot ("14/03/2025") is read only when ONE of its
+    parts cannot be a month (day-first or month-first is then fixed by the number itself); "03/04/2025" is ambiguous and is never
+    read. A two-digit year, a month without a day or a year, and a date that does not exist (30 February) are not dates."""
     if cell is None or is_missing(cell):
         return None
-    from datetime import datetime
+    from datetime import date, datetime
 
     text = re.sub(r"\s+", " ", cell_text(cell)).strip().rstrip(".")
-    text = re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "", text)
+    text = _TIME_TAIL.sub("", text) if re.search(r"\d{4}", text) else text
+    text = _WEEKDAY.sub("", text)
+    text = re.sub(r"(?<=\d)(?:st|nd|rd|th)\b(?: of)?", "", text)
+    text = re.sub(r"\bsept\b\.?", "Sep", text, flags=re.I)
+    text = re.sub(r"(?<=\d)-(?=[A-Za-z]{3,9}-\d{4}$)|(?<=[A-Za-z])-(?=\d{4}$)", " ", text)
+    numeric = _NUMERIC_DATE.match(text)
+    if numeric:
+        a, b, year = int(numeric[1]), int(numeric[3]), int(numeric[4])
+        if a > 12 and b <= 12:
+            day, month = a, b
+        elif b > 12 and a <= 12:
+            day, month = b, a
+        else:
+            return None
+        try:
+            return date(year, month, day)
+        except ValueError:
+            return None
     for form in _DATE_FORMS:
         try:
             return datetime.strptime(text, form).date()
@@ -416,6 +438,16 @@ def declaration_statements(sentence: str, origin: str) -> list[dict]:
     """The unit statement a sentence already judged to be a declaration (`table_context.is_declaration`) makes: its
     currency (symbol, ISO code or name), its scale ("millions") and a measure printed in parentheses. Nothing else in the
     sentence is read (no percent from an unrelated "12%")."""
+    if _NEGATED_UNIT.search(sentence):
+        return []  # "Figures are NOT in thousands" states no scale: reading it as one would be the opposite of the source
+    clauses = _subject_clauses(sentence)
+    if len(clauses) >= 2:
+        # "Prices in GBP, volumes in thousands of units": each clause is a statement about ITS subject only
+        out: list[dict] = []
+        for clause, nouns in clauses:
+            for found in declaration_statements(clause, origin):
+                out.append({**found, "applies_to": found.get("applies_to") or nouns})
+        return out
     work = sentence
     codes: set[str] = set()
     for match in _PREFIXED_RE.findall(work):
@@ -447,6 +479,15 @@ def declaration_statements(sentence: str, origin: str) -> list[dict]:
                    if w not in _QUALIFIER_STOP and w not in ("time", "times", "table", "unless", "otherwise", "noted", "note", "all")]
     percent = bool(re.search(r"\bin\s+(?:percent|%|per cent)", work, re.I))
     if not (currencies or scales or measures or percent):
+        bare = _BARE_MEASURE_SENTENCE.match(work)
+        if bare:
+            word = bare.group(3).strip().lower()
+            measure = _BARE_CLAUSE_MEASURES.get(word) or next(iter(sorted(measure_tokens(word))), None)
+            if measure and len(measure) > 1:
+                nouns = [w[:-1] if len(w) > 3 and w.endswith("s") else w for w in re.findall(r"[a-z]+", (bare.group(2) or "").lower())
+                         if w not in _QUALIFIER_STOP and w not in ("unit", "units", "note", "table", "all")]
+                return [{"scope": "table", "origin": origin, "text": " ".join(sentence.split())[:200], "currency": [], "scale": [],
+                         "measure": [measure], "percent": False, **({"applies_to": nouns} if nouns else {})}]
         return []
     found = {"scope": "table", "origin": origin, "text": " ".join(sentence.split())[:200], "currency": sorted(currencies),
              "scale": sorted(scales), "measure": sorted(measures), "percent": percent}
@@ -465,6 +506,8 @@ def declaration_statements(sentence: str, origin: str) -> list[dict]:
     return [found]
 
 
+_NEGATED_UNIT = re.compile(r"\b(?:not|never|no longer|isn't|aren't|other than|rather than|instead of)\b(?:\s+\w+){0,3}?\s+(?:in|as)\s+(?:(?:u\.?s\.?\s+)?dollars|euros?|pounds|thousands?|millions?|billions?|lakhs?|crores?|percent|%|\$|[\u20ac\u00a3])", re.I)
+_BARE_MEASURE_SENTENCE = re.compile(r"^\s*(?:units?\s*[:\-]\s*()|(.+?)\s+(?:(?:are|is|were|was)\s+)?(?:(?:given|expressed|stated|measured|shown|reported|quoted)\s+)?in\s+)([A-Za-z\u00b0\u00b2\u00b3]+(?: [A-Za-z]+)?)\.?\s*$", re.I)
 _BARE_CLAUSE_MEASURES = {"points": "points", "pts": "points"}  # only when the whole clause is that word
 _CLAUSE_IN = re.compile(r"^\s*([a-z][a-z' -]*?)\s+(?:in|are in|stated in)\s+(.+?)\s*$", re.I)
 _QUALIFIER_STOP = frozenset("all the any figures figure amounts amount values value data numbers number are is".split())
@@ -487,6 +530,26 @@ def _qualified_clause(text: str) -> list[str]:
                 if nouns:
                     return [n[:-1] if len(n) > 3 and n.endswith("s") else n for n in nouns]
     return []
+
+
+def _subject_clauses(sentence: str) -> list[tuple[str, list[str]]]:
+    """The top-level clauses of a declaration that each state a unit for their OWN named subject ("Prices in GBP, volumes in
+    thousands of units"): ``[(clause, subject nouns)]``; [] unless two or more clauses do. A clause with no subject of its own
+    ("all figures in thousands") or a single clause is not split."""
+    text = re.sub(r"\([^)]*\)", lambda m: m.group(0).replace(",", "\u0001").replace(";", "\u0002"), sentence)
+    parts = [p.replace("\u0001", ",").replace("\u0002", ";").strip() for p in re.split(r"[;,]|\band\b", text)]
+    out = []
+    for part in parts:
+        if not part:
+            continue
+        found = _CLAUSE_IN.match(part.rstrip("."))
+        if not found:
+            return []
+        nouns = [w[:-1] if len(w) > 3 and w.endswith("s") else w for w in re.findall(r"[a-z]+", found.group(1).lower()) if w not in _QUALIFIER_STOP]
+        if not nouns:
+            return []
+        out.append((part, nouns))
+    return out if len(out) >= 2 else []
 
 
 def applies_to_column(statement: dict, column: dict | None) -> bool:

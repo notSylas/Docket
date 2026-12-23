@@ -22,7 +22,7 @@ Closed vocabularies and regular expressions only: no model, no clock. The result
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from docket.services.tables.periods import _MONTH, _NAMES, _NUMBER
 from docket.services.tables.units import cell_text, fold
@@ -40,8 +40,15 @@ _YTD = re.compile(r"(?<![a-z])(?:year[\s-]+to[\s-]+date|ytd|so\s+far\s+this\s+ye
 _THROUGH = re.compile(rf"(?:through|thru|until|till|up\s+to|as\s+of|to\s+(?:the\s+end\s+of\s+)?|end\s+of)\s+(?:the\s+end\s+of\s+)?({_MONTH})\.?(?:\s+({_YEAR}))?(?![a-z])", re.I)
 _RELATIVE = re.compile(r"(?<![a-z])(?:the\s+)?(previous|prior|preceding|last|next|following)\s+(quarter|half|period)(?![a-z])", re.I)
 _SAME_LAST_YEAR = re.compile(r"(?<![a-z])same\s+(?:period|quarter|half|months?)\b.{0,20}\b(?:last|previous|prior)\s+year", re.I)
-_FISCAL_RE = re.compile(rf"(?<![a-z]){_FISCAL_WORD}|\bfy\s*'?\d{{2,4}}|\bf[hq][1-4]\b|\bfiscal\b|\bfinancial\b", re.I)
+_FISCAL_RE = re.compile(rf"(?<![a-z]){_FISCAL_WORD}|\bfy(?![a-z])\s*'?\d{{0,4}}|\bf[hq][1-4]\b|\bfiscal\b|\bfinancial\b", re.I)
 _CALENDAR_RE = re.compile(r"(?<![a-z])calendar(?![a-z])", re.I)
+_NWORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12}
+_N = r"(\d{1,2}|" + "|".join(_NWORDS) + r")"
+_FIRSTN = re.compile(rf"(?<![a-z])(?:first|opening|initial)\s+{_N}\s+months?(?![a-z])", re.I)
+_LASTN = re.compile(rf"(?<![a-z])(?:last|latest|past|recent|most\s+recent)\s+{_N}\s+months?(?![a-z])", re.I)
+_ENDING = re.compile(rf"(?<![a-z])(?:the\s+)?(?:{_N}\s+months?|(half)[\s-]+year|(quarter))\s+(?:ending|ended|to|through|up\s+to)\s+(?:the\s+end\s+of\s+)?(?:\d{{1,2}}(?:st|nd|rd|th)?\s+)?({_MONTH})\.?(?:\s+\d{{1,2}},?)?(?:\s+({_YEAR}))?(?![a-z])", re.I)
+_YEAR_ENDING = re.compile(rf"(?<![a-z])(?:financial\s+|fiscal\s+|accounting\s+)?(?:year|period)\s+(?:ending|ended)\s+(?:on\s+)?(?:the\s+)?(?:\d{{1,2}}(?:st|nd|rd|th)?\s+)?({_MONTH})\.?(?:\s+\d{{1,2}},?)?(?:\s+({_YEAR}))?(?![a-z\d])", re.I)
+_FINAL_BLOCK = re.compile(r"(?<![a-z])(?:final|last)\s+(quarter|half)\s+of\s+(?:the\s+|that\s+)?(?:(?:financial|fiscal|budget(?:ary)?|calendar)\s+)?year(?![a-z])", re.I)
 _FOLLOWED = re.compile(r"\(this follows the earlier question:\s*(.*)\)\s*$", re.S)
 _FY_LABEL = re.compile(rf"(?<![a-z\d])({_YEAR})\s*[/\u2013-]\s*(\d{{4}}|\d{{2}})(?![\d])")
 
@@ -49,7 +56,7 @@ _FY_LABEL = re.compile(rf"(?<![a-z\d])({_YEAR})\s*[/\u2013-]\s*(\d{{4}}|\d{{2}})
 @dataclass(frozen=True)
 class Spec:
     """What the question's words ask for, before any table is consulted."""
-    kind: str                     # half | quarter | range | ytd | relative
+    kind: str                     # half | quarter | range | ytd | relative | firstn | ending
     text: str
     index: int | None = None      # which half (1-2) or quarter (1-4); None for a range
     months: tuple[int, ...] | None = None  # a range's own months, in order
@@ -58,6 +65,7 @@ class Spec:
     end: int | None = None        # ytd / range end month
     shift: int = 0                # relative: +n / -n blocks
     same_months_last_year: bool = False
+    fy_label: bool = False        # the question labels its year "FY2025" (a single-year label)
 
 
 @dataclass
@@ -83,10 +91,18 @@ class Resolution:
 def _fiscal_flag(text: str) -> bool | None:
     if _CALENDAR_RE.search(text):
         return False
-    return True if _FISCAL_RE.search(text) else None
+    return True if (_FISCAL_RE.search(text) or _YEAR_ENDING.search(text)) else None
+
+
+def _n(token: str) -> int:
+    return int(token) if token.isdigit() else _NWORDS[token.casefold()]
 
 
 def _year_in(text: str) -> int | None:
+    ye = _YEAR_ENDING.search(text)
+    if ye and ye.group(2):  # "the year ending 31 March 2025" is the year that STARTED in 2024 (the first calendar year)
+        end = _NUMBER[ye.group(1).casefold().rstrip(".")]
+        return int(ye.group(2)) - (0 if end == 12 else 1)
     fy = _FY_LABEL.search(text)
     if fy:
         return int(fy.group(1))
@@ -116,7 +132,7 @@ def requested(question: str) -> Spec | None:
         found.append(Spec("half", m.group(0), index=_ORDINAL[word], fiscal=fiscal, year=year))
     for m in _QUARTER.finditer(own):
         word = m.group(1).casefold() if m.group(1) else None
-        found.append(Spec("quarter", m.group(0), index=_ORDINAL[word] if word else int(m.group(2)), fiscal=fiscal if fiscal is not None else (True if re.match(r"f", m.group(0), re.I) else None), year=year))
+        found.append(Spec("quarter", m.group(0), index=_ORDINAL[word] if word else int(m.group(2)), fiscal=fiscal if fiscal is not None else (True if re.match(r"fq\d", m.group(0), re.I) else None), year=year))
     ranges = [*_BETWEEN.finditer(own)]
     spans = [(m.start(), m.end()) for m in ranges]
     for m in _RANGE.finditer(own):
@@ -134,6 +150,25 @@ def requested(question: str) -> Spec | None:
             continue
         found.append(Spec("range", m.group(0).strip(), months=months, fiscal=fiscal, year=int(y1 or y2) if (y1 or y2) else year,
                           end=last))
+    for m in _FIRSTN.finditer(own):
+        n = _n(m.group(1))
+        if 2 <= n <= 12:
+            found.append(Spec("firstn", m.group(0), index=n, fiscal=fiscal, year=year))
+        else:
+            return None
+    for m in _ENDING.finditer(own):
+        n = 6 if m.group(2) else 3 if m.group(3) else _n(m.group(1))
+        last = _NUMBER[m.group(4).casefold().rstrip(".")]
+        if 2 <= n <= 12:
+            months = tuple((last - n + i) % 12 + 1 for i in range(n))
+            found.append(Spec("ending", m.group(0).strip(), months=months, fiscal=fiscal, year=int(m.group(5)) if m.group(5) else year, end=last, index=n))
+        else:
+            return None
+    for m in _FINAL_BLOCK.finditer(own):
+        which = m.group(1).casefold()
+        found.append(Spec(which, m.group(0), index=4 if which == "quarter" else 2, fiscal=fiscal, year=year))
+    if _LASTN.search(own):
+        found.append(Spec("lastn", _LASTN.search(own).group(0), fiscal=fiscal, year=year))
     if _YTD.search(own):
         through = _THROUGH.search(own)
         found.append(Spec("ytd", _YTD.search(own).group(0), fiscal=fiscal, year=int(through.group(2)) if through and through.group(2) else year,
@@ -151,7 +186,9 @@ def requested(question: str) -> Spec | None:
         texts = {s.text.casefold() for s in found}
         if len(texts) > 1 and kinds != {"relative"}:
             return None
-    return found[0] if found else None
+    if not found:
+        return None
+    return replace(found[0], fy_label=bool(_FY_SINGLE.search(own)))
 
 
 # ---------------------------------------------------------------------------------------------------------------- the table
@@ -175,6 +212,8 @@ class Calendar:
     fiscal_start: int | None = None
     start_year: int | None = None
     years: frozenset[int] = frozenset()    # calendar years the table's own text establishes (no span)
+    order: dict[int, int] = field(default_factory=dict)   # month -> position among the table's columns
+    fy_ends: frozenset[int] = frozenset()  # years the table's own text names as "FY2025" (a single label)
 
     def year_of(self, month: int) -> int | None:
         if self.fiscal_start is not None and self.start_year is not None:
@@ -200,13 +239,41 @@ def _stated_span(texts: list[str]) -> tuple[int, int] | None:
     return spans.pop() if len(spans) == 1 else None
 
 
+_FY_SINGLE = re.compile(rf"(?<![a-z\d])fy\s*'?({_YEAR}|\d{{2}})(?![\d/-])", re.I)
+_FISCAL_TOKEN = re.compile(rf"(?<![a-z]){_FISCAL_WORD}|\bfy\s*'?\d*|\bfiscal\b|\bfinancial\b", re.I)
+_TWELVE = re.compile(rf"(?<![a-z])({_MONTH})\.?\s*(?:to|-|\u2013|\u2014|through)\s*({_MONTH})(?![a-z])", re.I)
+
+
+def _stated_year_end(texts: list[str]) -> tuple[int, int | None] | None:
+    """(first month, first calendar year or None) of a financial year the table says it covers by its END ("year ending 31
+    March 2025") or by its twelve-month span in a fiscal-year caption ("FY2025, April-March"). Conflicting statements: None."""
+    found: set[tuple[int, int | None]] = set()
+    for text in texts:
+        for m in _YEAR_ENDING.finditer(text):
+            end = _NUMBER[m[1].casefold().rstrip(".")]
+            start = end % 12 + 1
+            found.add((start, (int(m[2]) - (0 if end == 12 else 1)) if m[2] else None))
+        if _FISCAL_TOKEN.search(text):
+            for m in _TWELVE.finditer(text):
+                a, b = _NUMBER[m[1].casefold().rstrip(".")], _NUMBER[m[2].casefold().rstrip(".")]
+                if a != b and (a - 2) % 12 + 1 == b:
+                    found.add((a, None))
+    firsts = {f[0] for f in found}
+    if len(firsts) != 1:
+        return None
+    years = {f[1] for f in found if f[1] is not None}
+    return firsts.pop(), (years.pop() if len(years) == 1 else None)
+
+
 def calendar_for(table: dict, record: dict | None = None) -> Calendar | None:
     """The table's month columns and what it establishes about its calendar; None when it has fewer than two month columns."""
     by_month: dict[int, dict] = {}
-    for column in table.get("columns", [])[1:]:
+    order: dict[int, int] = {}
+    for position, column in enumerate(table.get("columns", [])[1:]):
         month = _column_month(column)
         if month is None:
             continue
+        order[month] = position
         if month in by_month:
             return None  # two columns for one month (two years side by side, or actual and budget): not one calendar
         by_month[month] = column
@@ -216,6 +283,11 @@ def calendar_for(table: dict, record: dict | None = None) -> Calendar | None:
     texts += [str(x) for x in table.get("caption_lines") or ()]
     span = _stated_span(texts)
     start, year = span if span else (None, None)
+    if span is None:
+        ended = _stated_year_end(texts)
+        if ended:
+            start, year = ended
+            span = (start, year) if year is not None else None
     if start is None and record is not None:
         try:
             from docket.services.tables.periods import _fiscal_start
@@ -232,7 +304,8 @@ def calendar_for(table: dict, record: dict | None = None) -> Calendar | None:
             years = frozenset(int(y) for y in got)
         except Exception:  # noqa: BLE001
             years = frozenset()
-    return Calendar(by_month, fiscal_start=start, start_year=year, years=years)
+    ends = frozenset((int(y) if len(y) == 4 else 2000 + int(y)) for t in texts for y in _FY_SINGLE.findall(t))
+    return Calendar(by_month, fiscal_start=start, start_year=year, years=years, order=order, fy_ends=ends)
 
 
 # ---------------------------------------------------------------------------------------------------------------- resolving
@@ -255,6 +328,8 @@ def resolve(question: str, table: dict, record: dict | None = None) -> Resolutio
         res.problem, res.code = problem, code
         return res
 
+    if spec.kind == "lastn":
+        return fail(f"{spec.text!r} is counted back from today's date, which nothing here assumes: name the months")
     if spec.kind == "relative":
         base = requested(anchor_of(question) or "")
         if base is None or base.kind == "relative":
@@ -283,6 +358,11 @@ def resolve(question: str, table: dict, record: dict | None = None) -> Resolutio
     if missing:
         return fail("the table has no column for " + ", ".join(_NAMES[m - 1] for m in missing) + f", so {spec.text!r} is not fully covered")
     res.columns = [cal.by_month[m] for m in res.months]
+    order = [cal.order[m] for m in res.months]
+    if order != sorted(order):
+        res.columns = []
+        return fail(f"{spec.text!r} runs across the end of the table's year (its months are not in one run of the table's own columns), "
+                    "and the table holds one year only")
     return res
 
 
@@ -293,7 +373,7 @@ def _resolve_spec(spec: Spec, cal: Calendar) -> Resolution:
         out.problem, out.code = problem, code
         return out
 
-    if spec.kind == "range":
+    if spec.kind in ("range", "ending"):
         out.months = spec.months or ()
         if spec.year is not None and not _year_ok(spec, out.months, cal):
             return fail(f"the table does not establish that {spec.text!r} falls in {spec.year}")
@@ -318,6 +398,8 @@ def _resolve_spec(spec: Spec, cal: Calendar) -> Resolution:
         out.months = _block(start, 6, spec.index or 1)
     elif spec.kind == "quarter":
         out.months = _block(start, 3, spec.index or 1)
+    elif spec.kind == "firstn":
+        out.months = tuple((start - 1 + i) % 12 + 1 for i in range(spec.index or 0))
     if spec.year is not None and not _year_ok(spec, out.months, cal, start):
         return fail(f"the table does not establish that {spec.text!r} falls in {spec.year}")
     return out
@@ -325,6 +407,8 @@ def _resolve_spec(spec: Spec, cal: Calendar) -> Resolution:
 
 def _year_ok(spec: Spec, months: tuple[int, ...], cal: Calendar, start: int | None = None) -> bool:
     """A year the question names must be the one the table's own text establishes for every month asked."""
+    if spec.fiscal and start not in (None, 1) and spec.year in cal.fy_ends and spec.fy_label:
+        return True  # the question uses the table's own label for its financial year ("FY2025"): every month asked lies inside it
     for month in months:
         have = cal.year_of(month)
         if have is None:
@@ -346,6 +430,21 @@ def plan_names(plan) -> list[str]:
 def same_columns(names: list[str], columns: list[dict]) -> bool:
     wanted = {fold(c["name"]) for c in columns}
     return {fold(n) for n in names} == wanted and len(set(map(fold, names))) == len(wanted)
+
+
+_ROLLUP = re.compile(r"^(?:grand\s+|sub\s*|full\s+year\s+|annual\s+|year\s+)?(?:totals?|ytd|annual|full\s+year|year|fy\s*\d*|q[1-4]|h[12]|"
+                     r"(?:first|second|third|fourth)\s+(?:quarter|half)|sum|average|avg|mean|all\s+months)\b", re.I)
+
+
+def mixes_rollup_with_months(plan, table: dict) -> list[str]:
+    """Names of roll-up columns (Total, Q1, H1, YTD, Annual) a plan reads TOGETHER with month columns: summing both counts the
+    same money twice."""
+    names = plan_names(plan)
+    by_name = {fold(c["name"]): c for c in table.get("columns", [])[1:]}
+    picked = [by_name[fold(n)] for n in names if fold(n) in by_name]
+    if not any(_column_month(c) is not None for c in picked):
+        return []
+    return [c["name"] for c in picked if _column_month(c) is None and _ROLLUP.match(fold(_heading(c)).strip())]
 
 
 def touches_months(plan, table: dict) -> bool:
@@ -377,3 +476,38 @@ def adjust(plan, resolution: Resolution, table: dict):
         return widened, {"action": "sum_set_to_stated_period", "expression": resolution.spec.text, "from": names, "columns": resolution.names}, None
     return plan, None, (f"the plan covers {len(names)} of the {len(resolution.columns)} months of {resolution.spec.text!r} "
                         f"({', '.join(_heading(c) for c in resolution.columns)})")
+
+
+# ---------------------------------------------------------------------------------------------------------------- the row side
+def expected_month_sets(question: str, fiscal_start: int | None = None) -> list[set[int]] | None:
+    """The month sets a multi-month expression of the question can mean, for a plan that lists month ROWS ("Jan, Feb, Mar").
+    None when the question states no such expression or it cannot be placed (fiscal wording over an unknown fiscal calendar).
+    An unqualified quarter or half over a known non-calendar fiscal year can mean either calendar: both sets are returned."""
+    spec = requested(question)
+    if spec is None or spec.kind not in ("half", "quarter", "firstn", "ending", "ytd"):
+        return None
+    if spec.kind == "ending":
+        return [set(spec.months or ())]
+    starts: list[int]
+    if spec.fiscal is True:
+        if fiscal_start is None:
+            return None
+        starts = [fiscal_start]
+    elif spec.fiscal is False or fiscal_start in (None, 1):
+        starts = [1]
+    else:
+        starts = [1, fiscal_start]
+    sets = []
+    for start in starts:
+        if spec.kind == "ytd":
+            if spec.end is None:
+                return None
+            months = tuple((start - 1 + i) % 12 + 1 for i in range((spec.end - start) % 12 + 1))
+        elif spec.kind == "half":
+            months = _block(start, 6, spec.index or 1)
+        elif spec.kind == "quarter":
+            months = _block(start, 3, spec.index or 1)
+        else:
+            months = tuple((start - 1 + i) % 12 + 1 for i in range(spec.index or 0))
+        sets.append(set(months))
+    return sets

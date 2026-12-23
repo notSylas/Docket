@@ -26,21 +26,39 @@ def _content(name):
     return {w for w in _phrase(re.sub(r'\([^)]*\)', '', str(name))).split() if w not in _GENERIC}
 
 
-def _covered_by_combined_column(column, table, version, operands):
-    """A column that combines the measures (\"Energy and maintenance\") that was read answers for each measure it names.
+# A combined column is a SUM of its measures only when it joins them additively. These words make a column something else
+# (a difference, a ratio, a share, one measure net of another), and it then answers for none of the measures it names.
+_NON_ADDITIVE = frozenset({'minus', 'less', 'excluding', 'excl', 'except', 'without', 'net', 'ratio', 'per', 'vs', 'versus', 'over',
+                           'share', 'percent', 'percentage', 'pct', 'rate', 'margin', 'change', 'difference', 'diff', 'growth',
+                           'before', 'after', 'against', 'relative', 'to', 'from', 'by', 'x', 'times', 'divided'})
 
-    The operand column must carry the content words of this column and of at least one other column of the same table;
+
+def _additive(name):
+    raw = str(name)
+    if re.search(r'[/%\u00f7\u00d7*]|\s-\s|\s\u2013\s', raw):
+        return False
+    return not (set(_phrase(re.sub(r'\([^)]*\)', ' ', raw)).split()) & _NON_ADDITIVE)
+
+
+def _covered_by_combined_column(column, table, version, operands, asked=''):
+    """A column that combines the measures ("Energy and maintenance") that was read answers for each measure it names, but only
+    when the QUESTION names all of them: a question about energy alone is not answered by energy plus maintenance. The combined
+    column must join its measures additively (not a difference, ratio or share) and each of them must be a measure of this table.
+
+    The operand column must carry the content words of this column and of at least one other measure column of the same table;
     a column that names only this one measure, or only unrelated words, covers nothing."""
     mine = _content(re.sub(r'\([^)]*\)', '', column['name']))
     if not mine:
         return False
-    siblings = [_content(c['name']) for c in table['columns'] if c['id'] != column['id']]
-    siblings = [s for s in siblings if s]
+    asked_words = set(asked.split())
     for v, o in operands:
         if v != version or o.get('column') == column['name']:
             continue
         words = _content(o.get('column', ''))
-        if mine <= words and any(s <= words and not s <= mine for s in siblings) and len(words) > len(mine):
+        siblings = [_content(c['name']) for c in table['columns'] if c['id'] != column['id'] and c['name'] != o.get('column')]
+        siblings = [s for s in siblings if s]
+        if (mine <= words and any(s <= words and not s <= mine for s in siblings) and len(words) > len(mine)
+                and _additive(o.get('column', '')) and words <= asked_words):
             return True
     return False
 
@@ -87,7 +105,7 @@ def missing_measures(question, records, part_records, groups):
                                for row in table['rows'] for c in row['cells'] if c['column_id']==column['id']):
                         continue
                     if not any(v in group and o.get('column')==column['name'] for v,o in operands):
-                        if _covered_by_combined_column(column, table, version, operands):
+                        if _covered_by_combined_column(column, table, version, operands, asked):
                             continue
                         gaps.append(column['name'])
     return sorted(set(gaps))

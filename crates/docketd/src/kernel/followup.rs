@@ -83,13 +83,13 @@ pub fn classify(said: &str) -> Option<Move> {
     if super::compare::is_change(said) {
         return Some(Move::Change);
     }
-    let w = leading(said);
-    let first = w.first()?;
-    if QUESTION.contains(&first.as_str()) && !said.to_lowercase().contains("difference") {
-        return None;
-    }
     if is_difference(said) {
         return Some(Move::Difference);
+    }
+    let w = leading(said);
+    let first = w.first()?;
+    if QUESTION.contains(&first.as_str()) {
+        return None;
     }
     if w.len() > 12 || QUESTION.contains(&first.as_str()) {
         return None;
@@ -101,16 +101,24 @@ pub fn classify(said: &str) -> Option<Move> {
     (w.len() <= 7 && selects(&w)).then_some(Move::Pick)
 }
 
-/// "What is the difference?" with nothing said about what to compare: no month, figure or file named, no other document.
+/// "What is the difference?" with nothing said about what to compare: no month, figure or file named, no other document, and no
+/// subject of its own ("What is the difference in staffing?" is a question about staffing, not about the two figures).
 pub fn is_difference(said: &str) -> bool {
     let w = words(said);
     if w.is_empty() || w.len() > 9 || !provenance::anchors(said).is_empty() {
         return false;
     }
+    const COMPARATIVE: [&str; 14] = ["more", "less", "higher", "lower", "bigger", "smaller", "greater", "larger", "up", "down", "above", "below", "apart", "different"];
     let joined = w.join(" ");
-    let asks = w.iter().any(|x| matches!(x.as_str(), "difference" | "differ" | "differs" | "gap"))
-        || ["how much more", "how much less", "how much higher", "how much lower", "how much bigger", "how much smaller"].iter().any(|p| joined.contains(p));
-    asks && !w.iter().any(|x| matches!(x.as_str(), "version" | "versions" | "file" | "files" | "document" | "documents" | "report" | "reports" | "sheet" | "sheets"))
+    let how_much = w.windows(3).any(|p| p[0] == "how" && ((p[1] == "much" && COMPARATIVE.contains(&p[2].as_str())) || (p[1] == "far" && p[2] == "apart") || (p[1] == "different")))
+        || joined.ends_with("how different");
+    let asks = w.iter().any(|x| matches!(x.as_str(), "difference" | "differences" | "differ" | "differs" | "gap" | "apart")) || how_much;
+    // Every other word is function or deictic: anything else names a subject of its own.
+    const OPEN: [&str; 41] = ["what", "whats", "s", "is", "are", "was", "were", "the", "a", "an", "that", "this", "it", "its", "they", "them", "and", "then", "now", "between",
+        "two", "figures", "numbers", "values", "how", "much", "of", "than", "does", "do", "did", "there", "exactly", "so", "ok", "please", "tell", "me", "give", "show", "be"];
+    let subject = w.iter().any(|x| !(OPEN.contains(&x.as_str()) || COMPARATIVE.contains(&x.as_str()) || LEAD.contains(&x.as_str())
+        || matches!(x.as_str(), "difference" | "differences" | "differ" | "differs" | "gap" | "far" | "different" | "compared" | "to" | "relative")));
+    asks && !subject && !w.iter().any(|x| matches!(x.as_str(), "version" | "versions" | "file" | "files" | "document" | "documents" | "report" | "reports" | "sheet" | "sheets"))
 }
 
 /// The version the user's words pick out of `family`, or `None` when they do not pick exactly one. `prior` is the
@@ -150,7 +158,7 @@ pub fn choose(said: &str, family: &[Doc], prior: Option<&str>) -> Option<Doc> {
 /// The one figure an answer states: the only figure, or the only one with a unit.
 pub fn single_figure(answer: &str) -> Option<Figure> {
     let all = provenance::figures(answer);
-    match all.len() {
+    let one = match all.len() {
         0 => None,
         1 => all.into_iter().next(),
         _ => {
@@ -160,7 +168,38 @@ pub fn single_figure(answer: &str) -> Option<Figure> {
                 _ => None,
             }
         }
+    }?;
+    Some(if printed_negative(answer, &one.number) { Figure { number: format!("-{}", one.number), ..one } } else { one })
+}
+
+/// Whether every printing of `number` in the text carries a minus sign directly before it ("-1,500", "\u{2212}12.5", "$-40").
+/// `provenance::figures` drops the sign, and a loss read as a gain would reverse a change or a difference, so the sign is checked
+/// where a prose answer's figure is taken as an operand. Mixed printings (a sign on one, none on another) are not read as negative.
+fn printed_negative(text: &str, number: &str) -> bool {
+    let (mut signed, mut unsigned) = (0, 0);
+    let chars: Vec<char> = text.chars().collect();
+    let target: Vec<char> = number.chars().collect();
+    let strip = |s: &[char]| s.iter().filter(|c| **c != ',').collect::<String>();
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i].is_ascii_digit() && (i == 0 || !(chars[i - 1].is_ascii_digit() || matches!(chars[i - 1], ',' | '.') && i >= 2 && chars[i - 2].is_ascii_digit())) {
+            let mut j = i;
+            while j < chars.len() && (chars[j].is_ascii_digit() || (matches!(chars[j], ',' | '.') && chars.get(j + 1).is_some_and(char::is_ascii_digit))) {
+                j += 1;
+            }
+            let found: String = strip(&chars[i..j]);
+            let want: String = target.iter().collect();
+            if provenance::figures(&found).first().is_some_and(|f| f.number == want) {
+                let before: Vec<char> = chars[..i].iter().rev().skip_while(|c| matches!(**c, '$' | '\u{20b9}' | '\u{20ac}' | '\u{a3}')).take(2).copied().collect();
+                let minus = matches!(before.first(), Some('-' | '\u{2212}')) && before.get(1).is_none_or(|c| !c.is_alphanumeric());
+                if minus { signed += 1 } else { unsigned += 1 }
+            }
+            i = j;
+        } else {
+            i += 1;
+        }
     }
+    signed > 0 && unsigned == 0
 }
 
 /// The figure a document answer resolved: the engine's typed value when it gave one (a table answer), else the one figure its prose states.
@@ -360,6 +399,28 @@ impl Run<'_> {
         if recent.is_empty() || (across && recent.len() < 2) {
             return false;
         }
+        // Three or more distinct figures of one measure and no comparison made yet: which two is the user's to say.
+        if !across && recent.len() == 2 && !context.turns.iter().any(|t| t.status == Status::Answered && t.thread.as_ref().is_some_and(|x| x.kind == "difference")) {
+            let measure = compare::measure_key(&recent[0].1.question);
+            let mut same: Vec<&Fact> = vec![];
+            for (_, f) in facts.iter() {
+                // distinct figures: the same measure at a different period (or version); one question asked twice is one figure
+                let again = |g: &&Fact| compare::period_key(&g.question) == compare::period_key(&f.question) && g.versions == f.versions;
+                if f.value.is_some() && compare::measure_key(&f.question) == measure && !same.iter().any(again) {
+                    same.push(*f);
+                }
+            }
+            if same.len() >= 3 {
+                let names: Vec<String> = same.iter().map(|f| compare::label(f, f)).collect();
+                turn.notes.push("a difference was asked for with three or more figures of one measure resolved; the pair was not guessed".into());
+                turn.thread = Some(Thread { kind: "ask".into(), facts: vec![], pending: vec![], pin: None, docs: vec![], difference: false, superseded_by: None });
+                turn.outcome = Some("clarification_required".into());
+                turn.grounding = "none".into();
+                turn.answer = format!("More than two figures have been resolved ({}), so a difference could be between any two of them. Which two do you mean?", names.join(", "));
+                turn.status = Status::NeedsClarification;
+                return true;
+            }
+        }
         recent.reverse();
         let pending: Vec<(String, String)> = context.turns.iter().rev().find_map(|t| t.thread.as_ref().filter(|x| !x.pending.is_empty()).map(|x| x.pending.clone())).unwrap_or_default();
         let open = |turn: &mut Turn, say: String, facts: Vec<Fact>, pending: Vec<(String, String)>| {
@@ -403,7 +464,7 @@ impl Run<'_> {
         debug_assert!(usable(recent[0].0, a) && usable(recent[1].0, b));
         let act = |t: &Turn| t.action.as_ref().map_or_else(|| t.id.clone(), |x| x.id.clone());
         let (ida, idb) = (act(recent[0].0), act(recent[1].0));
-        let origin = |n: &str| Origin::ToolResult { action: if a.value.as_ref().is_some_and(|v| v.number == n) { ida.clone() } else { idb.clone() } };
+        let origin = |n: &str| Origin::ToolResult { action: if a.value.as_ref().is_some_and(|v| v.number.trim_start_matches('-') == n.trim_start_matches('-')) { ida.clone() } else { idb.clone() } };
         let parts: Vec<(String, Origin)> = provenance::figures(&said.expression).into_iter().map(|v| { let o = origin(&v.number); (v.number, o) }).collect();
         let mut derived = vec![ida, idb];
         derived.dedup();
@@ -670,5 +731,28 @@ mod tests {
         assert!(!usable(&t, &f));
         let (t, f) = stored(Status::Answered, Some("complete"), false);
         assert!(!usable(&t, &f));
+    }
+
+    #[test]
+    fn difference_paraphrases_lean_on_the_two_figures_and_a_subject_makes_it_a_question() {
+        for said in ["What is the difference?", "How much more is that?", "How much higher is it?", "How much lower is it than that?", "What's the gap?",
+                     "How far apart are they?", "How much less?", "What is the difference between them?"] {
+            assert_eq!(classify(said), Some(Move::Difference), "{said}");
+        }
+        for said in ["What is the difference in staffing?", "What is the gap in the budget?", "How much higher is the Libraries figure?", "What is the difference between the two reports?",
+                     "How much more did it cost in March?"] {
+            assert_ne!(classify(said), Some(Move::Difference), "{said}");
+        }
+        assert_eq!(classify("By what percent did it increase?"), Some(Move::Change));
+        assert_eq!(classify("What's the delta?"), Some(Move::Change));
+    }
+
+    #[test]
+    fn a_minus_sign_in_a_prose_answer_is_kept_and_a_mixed_printing_is_not_read_as_negative() {
+        let f = |n: &str, u: Option<&str>| Figure { number: n.into(), unit: u.map(String::from) };
+        assert_eq!(single_figure("The net result was -1,500 USD."), Some(f("-1500", Some("USD"))));
+        assert_eq!(single_figure("The net result was \u{2212}12.5%."), Some(f("-12.5", Some("percent"))));
+        assert_eq!(single_figure("Revenue in Q1-2025 was 40 USD."), Some(f("40", Some("USD"))));
+        assert_eq!(single_figure("The result was 15 USD, not -15 USD."), None);
     }
 }

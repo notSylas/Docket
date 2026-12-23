@@ -685,7 +685,7 @@ class TableQuery(_AlternativesMixin):
                     if why:
                         raise Refusal("plan_mismatch", why)
             for f in plan_filters(plan):
-                if self._period_binding and f.op == "in" and periods.month_list_incomplete(f.texts, question):
+                if self._period_binding and f.op == "in" and periods.month_list_incomplete(f.texts, question, periods.fiscal_start_of(table_record)):
                     raise Refusal("plan_mismatch", "the months listed are not exactly the months asked for")
                 if self._temporal_normalization and f.op == "in" and periods.list_bound(f.texts, question):
                     continue
@@ -929,6 +929,9 @@ class TableQuery(_AlternativesMixin):
                     plan = wide
                     record.setdefault("normalized", []).append(widened)
                     record["plan"] = plan.model_dump()
+            double = period_scope.mixes_rollup_with_months(plan, table)
+            if double and getattr(plan, "operation", None) in ("sum", "columns_sum", "average", "row_sum", "row_average"):
+                raise Refusal("incomplete_data", "the plan reads " + ", ".join(double) + " together with month columns: a roll-up column already contains those months, so adding both counts them twice")
             span = period_scope.resolve(question, table, table_record)  # a multi-month period is read as ALL its months, or refused
             if span is not None and period_scope.touches_months(plan, table):
                 record["period_scope"] = span.record()

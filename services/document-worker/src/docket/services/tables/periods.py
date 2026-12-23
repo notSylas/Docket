@@ -46,12 +46,17 @@ def _ranges(asked: str) -> list[list[int]]:
     return out
 
 
-def month_list_incomplete(values: list[str], question: str) -> bool:
+def month_list_incomplete(values: list[str], question: str, fiscal_start: int | None = None) -> bool:
     """A list of month rows that is not exactly the months asked for: the range stated, else the months named."""
     listed = [_NUMBER.get(v.casefold().strip().rstrip(".")) for v in values]
     if not all(listed):
         return False  # not a list of months: the ordinary grounding rules judge it
     asked = question.casefold()
+    from docket.services.tables.period_scope import expected_month_sets
+
+    expressed = expected_month_sets(question, fiscal_start)
+    if expressed and not _ranges(asked):
+        return len(listed) != len(set(listed)) or set(listed) not in expressed
     wanted = [set(r) for r in _ranges(asked)] or [set(_months(asked))]
     if not any(wanted) or wanted == [set()]:
         wanted = _named_period_months(asked)  # no month or range named: the months of the year, quarter or half the question names
@@ -528,3 +533,11 @@ def baseline_index(question: str, keys: list[tuple[int, int]]) -> int:
     if _DIRECTION_CUE.search(question.casefold()) and min(positions) >= 0 and positions[0] != positions[1]:
         return 0 if positions[0] < positions[1] else 1
     return 0 if keys[0] <= keys[1] else 1
+
+
+def fiscal_start_of(record) -> int | None:
+    """The record's stated fiscal-year start month, or None (never raises: no calendar is the safe reading)."""
+    try:
+        return _fiscal_start(record) if record else None
+    except Exception:  # noqa: BLE001
+        return None

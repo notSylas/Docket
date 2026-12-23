@@ -858,7 +858,7 @@ def _check_plan(
     consumed_numbers: set = set()
     date_pair = _date_pair(plan, table)  # "how many days after A is B": "after" relates two dated rows, it is not a comparison filter
     for item in filters:
-        if period_binding and item.op == "in" and periods.month_list_incomplete(item.texts, question):
+        if period_binding and item.op == "in" and periods.month_list_incomplete(item.texts, question, periods.fiscal_start_of(table_record)):
             mismatch("the months listed are not exactly the months asked for", ungrounded=[item.column, ",".join(item.texts), item.op])
         for text in item.texts:
             value = fold(text)

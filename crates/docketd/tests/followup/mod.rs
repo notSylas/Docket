@@ -412,6 +412,21 @@ async fn figures_from_table_form_answers_are_carried_as_typed_values_for_the_dif
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn three_figures_of_one_measure_make_a_bare_difference_ask_which_two_and_a_named_pair_is_then_not_guessed() {
+    let w = World::start().await;
+    for (q, say) in [("What was expenditure in March?", "expenditure in March?"), ("What was expenditure in April?", "And April?"), ("What was expenditure in May?", "And May?")] {
+        w.will(ask_doc(q));
+        w.say("c1", say).await;
+    }
+    let planned = w.model_calls().len();
+    let r = w.say("c1", "How much higher is it?").await;
+    let answer = r["turn"]["answer"].as_str().unwrap();
+    assert!(answer.contains("Which two do you mean?") && answer.contains("March") && answer.contains("April") && answer.contains("May"), "{r}");
+    assert_eq!((r["turn"]["status"].as_str(), w.model_calls().len()), (Some("needs_clarification"), planned), "{r}");
+    assert!(!answer.contains(" = "), "no figure is computed from a guessed pair: {answer}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_kernel_turn_carries_the_workers_opt_in_trace_only_when_the_daemon_opted_in_and_the_worker_sent_one() {
     let mut w = World::start().await;
     w.will(ask_doc("What was expenditure in March?"));

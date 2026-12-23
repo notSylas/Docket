@@ -100,6 +100,7 @@ def _answer(q, scope=None):
                                "source_id": "s1", "evidence_version_id": "v_sales"}]}
     for words, text, name in [(("expenditure", "march"), "Expenditure in March was %s rupees." % ("8,500" if revised else "8,000"), "Kiln-Sales.xlsx"),
                               (("expenditure", "april"), "Expenditure in April was %s rupees." % ("6,000" if revised else "6,500"), "Kiln-Sales.xlsx"),
+                              (("expenditure", "may"), "Expenditure in May was 7,000 rupees.", "Kiln-Sales.xlsx"),
                               # entities and quarters for the arithmetic follow-up tests
                               (("north", "march"), "Revenue of the north branch in March was 500 rupees.", "Kiln-Sales.xlsx"),
                               (("north", "april"), "Revenue of the north branch in April was 560 rupees.", "Kiln-Sales.xlsx"),
