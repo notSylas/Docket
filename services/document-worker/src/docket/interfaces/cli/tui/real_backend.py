@@ -1092,6 +1092,8 @@ class RealBackend:
         amb = getattr(result, "ambiguity", None)
         if not amb:
             return ""
+        if amb.get("reason") == "referent":
+            return "The question's label names more than one thing in the cited evidence."
         options = amb.get("options") or []
         parts = [f"{o.get('fiscal_year', '?')} ({o.get('file', '?')})" for o in options if isinstance(o, dict)]
         reason = "Period not stated"
