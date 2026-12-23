@@ -26,7 +26,7 @@ mkdir "$STAGE"
 mkdir -p "$STAGE"/{bin,wheelhouse,models/hf,models/rapidocr}
 
 ( cd "$ROOT" && cargo build --release --workspace --locked )
-install -m 0755 "$ROOT/target/release/docket-app" "$ROOT/target/release/docketd" "$STAGE/bin/"
+install -m 0755 "${CARGO_TARGET_DIR:-$ROOT/target}/release/docket-app" "${CARGO_TARGET_DIR:-$ROOT/target}/release/docketd" "$STAGE/bin/"
 strip "$STAGE/bin/docket-app" "$STAGE/bin/docketd" 2>/dev/null || true
 
 "$PIP" wheel --quiet --no-deps -w "$STAGE/wheelhouse" "$ROOT/services/document-worker"
