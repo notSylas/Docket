@@ -6,6 +6,7 @@
 pub mod atspi_shape;
 pub mod contract;
 pub mod exec;
+pub mod linux_atspi;
 pub mod mock;
 pub mod validate;
 

@@ -31,6 +31,30 @@ const KEYS: [&str; 11] = ["enter", "tab", "escape", "up", "down", "left", "right
 pub trait Provider: Send + Sync {
     fn name(&self) -> String;
     fn open(&self) -> Result<Box<dyn Backend + Send>, String>;
+    /// The person revoked the selected window: a real backend stops delivering anything until the next selection.
+    fn revoke(&self) {}
+    fn grant(&self) {}
+}
+
+/// Real Linux backend (AT-SPI on a disposable display and bus). Only built from `DOCKET_KERNEL_COMPUTER=linux-atspi`.
+pub struct LinuxProvider {
+    cfg: docket_computer_control::linux_atspi::LinuxConfig,
+    rev: docket_computer_control::linux_atspi::Revocation,
+}
+
+impl Provider for LinuxProvider {
+    fn name(&self) -> String {
+        format!("linux-atspi (display {}, disposable session bus)", self.cfg.display)
+    }
+    fn open(&self) -> Result<Box<dyn Backend + Send>, String> {
+        Ok(Box::new(docket_computer_control::linux_atspi::LinuxAtspi::new(self.cfg.clone(), self.rev.clone())))
+    }
+    fn revoke(&self) {
+        self.rev.revoke()
+    }
+    fn grant(&self) {
+        self.rev.grant()
+    }
 }
 
 /// A simulated desktop shared by every session of the kernel, so that a test can look at what actually received input.
@@ -103,7 +127,11 @@ impl ComputerConfig {
         match std::env::var("DOCKET_KERNEL_COMPUTER").ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty() && v != "off") {
             None => Ok(None),
             Some(v) if v == "fixture" => Ok(Some(ComputerConfig { provider: Arc::new(Fixture::new()) })),
-            Some(v) => Err(format!("DOCKET_KERNEL_COMPUTER={v}: this build has no real computer-control backend; only `fixture` (simulated) exists")),
+            Some(v) if v == "linux-atspi" => {
+                let cfg = docket_computer_control::linux_atspi::LinuxConfig::from_env()?;
+                Ok(Some(ComputerConfig { provider: Arc::new(LinuxProvider { cfg, rev: Default::default() }) }))
+            }
+            Some(v) => Err(format!("DOCKET_KERNEL_COMPUTER={v}: unknown backend; `fixture` (simulated) and `linux-atspi` (disposable display only) exist")),
         }
     }
 }
@@ -175,10 +203,12 @@ impl Computer {
         let root = snap.roots.iter().find(|r| r.role == Role::Window && r.visible && r.app_id == app_id && r.window_id == window_id).ok_or("there is no such window")?;
         let s = Selection { app_id: app_id.into(), window_id: window_id.into(), title: root.name.clone() };
         *self.selection.lock().unwrap_or_else(PoisonError::into_inner) = Some(s.clone());
+        self.provider.grant();
         Ok(s)
     }
 
     pub fn deselect(&self) -> bool {
+        self.provider.revoke();
         self.selection.lock().unwrap_or_else(PoisonError::into_inner).take().is_some()
     }
 
