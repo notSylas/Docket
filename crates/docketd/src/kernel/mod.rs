@@ -43,6 +43,7 @@ pub mod computer;
 pub mod visual;
 mod fsafe;
 mod followup;
+mod referent;
 pub mod workspace;
 mod workspace_turn;
 mod gate;
@@ -662,6 +663,12 @@ impl Kernel {
             }
             // The closed outcome is recorded with the turn, so a reloaded conversation shows the same status.
             turn.outcome = envelope::final_outcome(&turn).map(|o| o.as_str().to_string());
+            // The status is never more favourable than the outcome: an answer the engine called insufficient, unsupported or
+            // a clarification is not stored as an answered turn.
+            turn.status = envelope::reconcile(turn.status, turn.outcome.as_deref());
+            if let Some(a) = &mut turn.action {
+                a.status = envelope::reconcile(a.status, turn.outcome.as_deref());
+            }
             if let Some(t) = c.turns.iter_mut().find(|t| t.id == turn.id) {
                 *t = turn.clone();
             }
@@ -1613,6 +1620,25 @@ impl Run<'_> {
 
     async fn ask(&mut self, req: &TurnRequest, turn: &mut Turn, context: &Context, args: BTreeMap<String, String>) {
         let mut question = args["question"].clone();
+        // A pronoun or elliptical referent that the planner left open is resolved from the thread's structured facts, or asked
+        // about; it is never forwarded to the engine as if it were a standalone question.
+        let mut resolved: Option<String> = None;
+        if referent::open_referent(&turn.original).is_some() && referent::open_referent(&question).is_some() {
+            match referent::resolve(&turn.normalized, &context.turns, !req.documents.is_empty() || req.source_id.is_some()) {
+                referent::Resolution::Resolved { question: q, action } => {
+                    turn.notes.push("what the question refers to was read from the earlier question in this conversation".into());
+                    turn.refers_to = vec![action.clone()];
+                    question = q;
+                    resolved = Some(action);
+                }
+                referent::Resolution::Ask(say) => {
+                    turn.notes.push("the question refers to something that could not be told, so nothing was asked of the documents".into());
+                    turn.outcome = Some("clarification_required".into());
+                    return self.end(turn, Status::NeedsClarification, &say);
+                }
+                referent::Resolution::Untouched => {}
+            }
+        }
         let asked_before = context.pending().map(|p| p.original.clone()).unwrap_or_default();
         let user = format!("{} {asked_before}", turn.original);
         let earlier = context.texts();
@@ -1621,7 +1647,9 @@ impl Run<'_> {
         // A self-contained request means what it says: nothing from earlier turns may change its subject or period.
         let imported = parts.iter().any(|(_, o)| matches!(o, Origin::ContextReference { .. }));
         let displaced = !semantics::leans(&turn.original, context.pending().is_some()) && (imported || !semantics::keeps_subject(&turn.original, &question));
-        let origin = if !invented.is_empty() || displaced {
+        let origin = if let Some(action) = resolved.clone() {
+            Origin::ContextReference { action }
+        } else if !invented.is_empty() || displaced {
             turn.notes.push(if displaced { "your question stood on its own, so earlier context was not added to it".into() }
                             else { format!("the rewritten question added {}, which nobody said; your own words were used", invented.join(", ")) });
             question = turn.normalized.clone();
@@ -1633,7 +1661,7 @@ impl Run<'_> {
             turn.refers_to.dedup();
             Origin::ModelProposed
         };
-        let parts = if invented.is_empty() && !displaced { parts } else { vec![] };
+        let parts = if invented.is_empty() && !displaced && resolved.is_none() { parts } else { vec![] };
         let mut recorded = BTreeMap::from([("question".to_string(), Arg { value: question.clone(), origin, parts })]);
 
         // Scope: the client's choice stands. Otherwise a document is narrowed to only when its name is real and traced.
@@ -1707,10 +1735,12 @@ impl Run<'_> {
                 self.note_thread(req, turn, &question, &r, pinned).await;
                 let no_fallback = r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse).is_some_and(|o| !o.allows_fallback());
                 // One vocabulary: an engine that asks which table or version is meant has asked a question, whatever else it says.
-                let asks = r.abstained && r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse) == Some(docket_proto::turn::AnswerOutcome::ClarificationRequired);
-                let status = if asks { Status::NeedsClarification } else if r.abstained { Status::Abstained } else { Status::Answered };
+                let asks = r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse) == Some(docket_proto::turn::AnswerOutcome::ClarificationRequired);
+                // An answer the engine itself calls insufficient or unsupported is not an answered turn, whatever text came with it.
+                let kept = !r.abstained && r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse).is_none_or(|o| o.is_answered());
+                let status = if asks { Status::NeedsClarification } else if !kept { Status::Abstained } else { Status::Answered };
                 if let Some(a) = &mut turn.action {
-                    if !r.abstained && !r.citations.is_empty() {
+                    if kept && !r.citations.is_empty() {
                         a.values = provenance::figures(&r.answer);
                         a.evidence = r.citations.iter().filter_map(|c| c.evidence_version_id.as_ref().map(|v| Evidence {
                             chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), name: c.source_display_name.clone() })).collect();

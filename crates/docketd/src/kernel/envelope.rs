@@ -105,6 +105,23 @@ pub fn final_outcome(turn: &Turn) -> Option<AnswerOutcome> {
     Some(if o == AnswerOutcome::Complete && turn.status == Status::Answered && asks && uncomputed { AnswerOutcome::Partial } else { o })
 }
 
+/// The turn status an outcome allows. A turn recorded as answered whose outcome says it was not (insufficient evidence,
+/// unsupported, a clarification, a failure) takes the status that outcome names; `partial` and `complete` keep it. Every other
+/// status already says the turn was not answered and is left alone. So the status is never more favourable than the outcome.
+pub fn reconcile(status: Status, outcome: Option<&str>) -> Status {
+    if status != Status::Answered {
+        return status;
+    }
+    match outcome.and_then(AnswerOutcome::parse) {
+        None | Some(AnswerOutcome::Complete | AnswerOutcome::Partial) => status,
+        Some(AnswerOutcome::InsufficientEvidence | AnswerOutcome::UnsupportedOperation) => Status::Abstained,
+        Some(AnswerOutcome::ClarificationRequired) => Status::NeedsClarification,
+        Some(AnswerOutcome::AuthorizationFailure) => Status::Denied,
+        Some(AnswerOutcome::Cancelled) => Status::Cancelled,
+        Some(AnswerOutcome::InfrastructureFailure) => Status::Failed,
+    }
+}
+
 /// After the turn: a dropped version of a document that this turn's own evidence now cites at another version was
 /// replaced by it, not merely lost.
 pub fn note_replacements(f: &mut FollowUp, fresh: &[super::store::Evidence]) {
@@ -197,6 +214,31 @@ mod tests {
         let f = resolve_followup(&[turn("4", "q", "Secret", "s1", &[])], &scope(&[("A", "a1")]));
         assert_eq!(f.dropped[0].reason, DropReason::VersionNotInScope);
         assert!(f.dropped[0].replaced_by.is_none());
+    }
+
+    #[test]
+    fn a_status_is_never_more_favourable_than_the_outcome() {
+        use Status::*;
+        let all = [Running, Answered, Abstained, NeedsClarification, Denied, Failed, Cancelled, Superseded, Busy, BudgetExhausted];
+        let outcomes = ["complete", "partial", "clarification_required", "insufficient_evidence", "unsupported_operation", "authorization_failure", "cancelled", "infrastructure_failure"];
+        for s in all {
+            for o in outcomes {
+                let st = reconcile(s, Some(o));
+                // Only complete or partial may sit on an answered status.
+                if st == Answered {
+                    assert!(matches!(o, "complete" | "partial"), "{s:?} {o}");
+                }
+                // The recorded outcome of the reconciled status is the outcome itself, or one the status already forces.
+                if let Some(rec) = outcome_of(st, Some(o)) {
+                    assert!(!(st != Answered && rec.is_answered()), "{s:?} {o} -> {st:?} {rec:?}");
+                }
+                // Reconciling twice changes nothing.
+                assert_eq!(reconcile(st, Some(o)), st);
+            }
+        }
+        assert_eq!(reconcile(Answered, Some("insufficient_evidence")), Abstained);
+        assert_eq!(reconcile(Answered, Some("partial")), Answered);
+        assert_eq!(reconcile(Answered, None), Answered);
     }
 
     #[test]

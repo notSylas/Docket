@@ -258,7 +258,8 @@ impl Run<'_> {
     /// After a document answer: what it resolved (for "and April?" and "the difference"), and, when the engine could not
     /// tell which of several versions to read, the versions that could have answered (a pending clarification).
     pub(super) async fn note_thread(&mut self, req: &TurnRequest, turn: &mut Turn, question: &str, r: &AskResult, pinned: Option<(String, String)>) {
-        let answered = !r.abstained && !r.citations.is_empty();
+        let answered = !r.abstained && !r.citations.is_empty()
+            && r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse).is_none_or(|o| o.is_answered());
         let value = answered.then(|| single_figure(&r.answer)).flatten();
         let versions: Vec<String> = r.citations.iter().filter_map(|c| c.evidence_version_id.clone()).collect();
         let ambiguous = r.abstained && r.answer_outcome.as_deref() == Some("clarification_required") && pinned.is_none();
@@ -460,7 +461,8 @@ impl Run<'_> {
                 turn.outcome = Some(outcome.into());
                 return self.stop_switch(turn, status, &format!("I couldn't get an answer from {}: {why}.", target.name));
             };
-            let ok = !r.abstained && !r.citations.is_empty();
+            let ok = !r.abstained && !r.citations.is_empty()
+                && r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse).is_none_or(|o| o.is_answered());
             let value = ok.then(|| single_figure(&r.answer)).flatten();
             let versions: Vec<String> = r.citations.iter().filter_map(|c| c.evidence_version_id.clone()).collect();
             if ok {
