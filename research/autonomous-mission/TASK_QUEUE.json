@@ -1,0 +1,195 @@
+{
+ "deadline": "2026-12-25T00:30:00+05:30",
+ "tasks": [
+  {
+   "id": "Q0",
+   "priority": "P0",
+   "title": "Complete 16h intelligence mission (phases A-G)",
+   "dependencies": [],
+   "acceptance": "Phases A-G done per MISSION.md; readiness verdict issued",
+   "status": "RUNNING",
+   "progress": "A: P0-A VERIFIED (3be6f2e,263e5c6,16ca9ce,ed1446d); P1-B agent running",
+   "commits": [],
+   "tests": "",
+   "blockers": [],
+   "next_action": "await P1-B, then freeze + 43-item regression"
+  },
+  {
+   "id": "Q1",
+   "priority": "P0",
+   "title": "Intelligence regression closure (confident-wrong, false rejections, binding, authz)",
+   "dependencies": [
+    "Q0"
+   ],
+   "acceptance": "Zero confident wrong and zero authz exposure on frozen 43-item regression; no regressions of previously correct",
+   "status": "RUNNING",
+   "progress": "covered by Q0 phase A",
+   "commits": [],
+   "tests": "",
+   "blockers": [],
+   "next_action": ""
+  },
+  {
+   "id": "Q2",
+   "priority": "P1",
+   "title": "Generalized reasoning architecture (typed plan/evidence/execution/verification, fewer LLM duties)",
+   "dependencies": [
+    "Q1"
+   ],
+   "acceptance": "Phases B-C of MISSION.md with measured per-mechanism comparison; no competing engine",
+   "status": "QUEUED",
+   "progress": "",
+   "commits": [],
+   "tests": "",
+   "blockers": [],
+   "next_action": ""
+  },
+  {
+   "id": "Q3",
+   "priority": "P2",
+   "title": "Native Docling qualification",
+   "dependencies": [
+    "Q1"
+   ],
+   "acceptance": "Default-on only if regression evidence supports; hierarchy/tables/units/provenance preserved",
+   "status": "QUEUED",
+   "progress": "",
+   "commits": [],
+   "tests": "",
+   "blockers": [],
+   "next_action": ""
+  },
+  {
+   "id": "Q4",
+   "priority": "P2",
+   "title": "Performance optimisation (generations, prompt size, tails, RAM/VRAM, cleanup)",
+   "dependencies": [
+    "Q1"
+   ],
+   "acceptance": "Measured gains with accuracy and security unchanged",
+   "status": "QUEUED",
+   "progress": "",
+   "commits": [],
+   "tests": "",
+   "blockers": [],
+   "next_action": ""
+  },
+  {
+   "id": "Q5",
+   "priority": "P3",
+   "title": "Native Linux computer control (AT-SPI), default off",
+   "dependencies": [],
+   "acceptance": "Approval gates, target verification, emergency cancel verified in disposable environment",
+   "status": "QUEUED",
+   "progress": "backend exists from earlier work (d9534d8); needs verification only",
+   "commits": [],
+   "tests": "",
+   "blockers": [],
+   "next_action": ""
+  },
+  {
+   "id": "Q6",
+   "priority": "P3",
+   "title": "KIVON voice integration; human acceptance tests prepared",
+   "dependencies": [],
+   "acceptance": "Pipeline wired with local models; human mic/speaker checklist written",
+   "status": "QUEUED",
+   "progress": "",
+   "commits": [],
+   "tests": "",
+   "blockers": [],
+   "next_action": ""
+  },
+  {
+   "id": "Q7",
+   "priority": "P3",
+   "title": "Obscura read-only browser readiness measurements",
+   "dependencies": [],
+   "acceptance": "Memory/latency/extraction vs existing backend; isolation preserved",
+   "status": "QUEUED",
+   "progress": "",
+   "commits": [],
+   "tests": "",
+   "blockers": [],
+   "next_action": ""
+  },
+  {
+   "id": "Q8",
+   "priority": "P3",
+   "title": "Renaissance desktop closure vs production runtime",
+   "dependencies": [
+    "Q1"
+   ],
+   "acceptance": "Evidence navigation, status presentation, cancel, provider settings, lifecycle verified",
+   "status": "QUEUED",
+   "progress": "",
+   "commits": [],
+   "tests": "",
+   "blockers": [],
+   "next_action": ""
+  },
+  {
+   "id": "Q9",
+   "priority": "P3",
+   "title": "Portable Linux preview package; fix orphaned daemon/worker",
+   "dependencies": [
+    "Q8"
+   ],
+   "acceptance": "Installable preview with diagnostics, removal, configurable Ollama endpoint; no orphans",
+   "status": "QUEUED",
+   "progress": "",
+   "commits": [],
+   "tests": "",
+   "blockers": [],
+   "next_action": ""
+  },
+  {
+   "id": "Q10",
+   "priority": "P2",
+   "title": "Rust migration preparation (inventory, contracts, parity tests, order, rollback)",
+   "dependencies": [
+    "Q2"
+   ],
+   "acceptance": "Executable parity tests where possible; no migration started",
+   "status": "QUEUED",
+   "progress": "",
+   "commits": [],
+   "tests": "",
+   "blockers": [],
+   "next_action": ""
+  },
+  {
+   "id": "Q11",
+   "priority": "P1",
+   "title": "Fresh independent qualification preparation (frozen candidate + handoff only)",
+   "dependencies": [
+    "Q1",
+    "Q2"
+   ],
+   "acceptance": "Handoff ready; NOT executed; needs independent author and new withheld corpus (owner participation)",
+   "status": "QUEUED",
+   "progress": "",
+   "commits": [],
+   "tests": "",
+   "blockers": [],
+   "next_action": ""
+  },
+  {
+   "id": "Q12",
+   "priority": "P3",
+   "title": "Incremental Rust-native migration",
+   "dependencies": [
+    "Q11"
+   ],
+   "acceptance": "BLOCKED until qualification baseline exists",
+   "status": "BLOCKED",
+   "progress": "",
+   "commits": [],
+   "tests": "",
+   "blockers": [
+    "requires independent qualification baseline (owner participation)"
+   ],
+   "next_action": ""
+  }
+ ]
+}
