@@ -1,0 +1,169 @@
+Docket effective configuration
+
+Precedence
+  1. Arguments passed in code (tests, embedding applications)
+  2. Process environment: DOCKET_<SETTING NAME IN CAPITALS> (nothing else is read: no .env file, no settings file)
+  3. Defaults in docket/core/config.py
+  Launchers: tooling/launch/kernel.sh removes every inherited DOCKET_* variable, then exports config/kernel-settings.json as DOCKET_<NAME>, then its own fixed values; a DOCKET_* value set in your shell does not reach the service.
+  Kernel (Rust) variables are read once at start-up from the same environment; only the exact words given below enable a feature.
+
+Profile: matches none exactly; closest kernel-alpha (1 differences)
+
+Active execution path (kernel)
+  - Window or voice -> /v1/kernel/turns: a semantic resolver reads each request; a document question becomes the tool documents.ask
+  - documents.ask -> the document worker (query.ask)
+  - With history: one model call rewrites the question into a standalone search query
+  - Unified engine picks one route per question without a model call: ordinary retrieval, identity-first, clause evidence, table operations, or multi-document comparison
+  - Table questions: the model proposes one typed operation, code validates it against the stored table, code executes it
+  - Answer: retrieval -> generation with adaptive thinking -> citation validation
+
+Models
+  answer               qwen3:14b
+  embedding            qwen3-embedding:0.6b
+  kernel_embedding     qwen3-embedding:0.6b
+  kernel_planner       qwen3:14b
+  query_rewrite        qwen3:14b
+  table_plan           qwen3:14b
+  provider             document worker: ollama at http://127.0.0.1:11434
+                       kernel planner: 127.0.0.1:11434
+
+Settings that differ from the code default or come from the environment
+  data_dir                             /home/pc/Desktop/Rajdeep_Dev/candidate-final-2026-12-24/runs/20261224-012257/data [environment; was /home/pc/.local/share/docket]
+  feedback_enabled                     False                    [environment] *safety
+  gen_model                            qwen3:14b                [environment]
+  embed_model                          qwen3-embedding:0.6b     [environment]
+  vision_model                         qwen2.5vl:7b             [environment]
+  visual_index_enabled                 False                    [environment]
+  store_page_images                    False                    [environment] *safety
+  reference_mode                       False                    [environment] *safety
+  parse_workers                        4                        [environment]
+  parse_timeout_s                      600.0                    [environment]
+  max_file_bytes                       536870912                [environment]
+  parse_max_pages                      0                        [environment]
+  pdf_skip_ocr_with_text_layer         False                    [environment]
+  pdf_table_repair                     True                     [environment] *safety
+  structured_evidence                  True                     [environment]
+  table_row_grounding                  True                     [environment] *safety
+  table_row_years_need_table           True                     [environment] *safety
+  pdf_table_caption_context            True                     [environment]
+  table_heading_body_expansion         False                    [environment]
+  reuse_duplicate_content              True                     [environment]
+  tier_recent_days                     14.0                     [environment]
+  tier_max_attempts                    3                        [environment]
+  tier_backoff_s                       30.0                     [environment]
+  ingest_ignore_enabled                True                     [environment] *safety
+  legacy_office_enabled                True                     [environment]
+  legacy_convert_timeout_s             120.0                    [environment]
+  mail_max_bytes                       67108864                 [environment]
+  mail_max_messages                    1000                     [environment]
+  formula_transcription_enabled        False                    [environment]
+  num_ctx                              8192                     [environment]
+  num_predict                          4096                     [environment]
+  answer_temperature                   0.6                      [environment]
+  answer_think                         True                     [environment]
+  adaptive_thinking_enabled            True                     [environment]
+  rewrite_enabled                      True                     [environment]
+  rewrite_temperature                  0.0                      [environment]
+  rewrite_think                        False                    [environment]
+  rewrite_num_predict                  128                      [environment]
+  query_scope_enabled                  True                     [environment] *safety
+  query_ambiguity_enabled              True                     [environment] *safety
+  answer_token_reserve                 <redacted>               [environment]
+  embed_batch_size                     32                       [environment]
+  chunk_size_words                     200                      [environment]
+  chunk_overlap_words                  40                       [environment]
+  chunk_max_tokens                     <redacted>               [environment]
+  xlsx_period_context_enabled          True                     [environment]
+  embed_tokenizer                      <redacted>               [environment; was <redacted>]
+  default_top_k                        12                       [environment]
+  retrieval_pool_k                     30                       [environment]
+  embed_query_instruct                 False                    [environment]
+  id_followup                          True                     [environment]
+  id_followup_per_id                   2                        [environment]
+  id_followup_max                      6                        [environment]
+  documents_build                      False                    [environment]
+  doc_routing                          off                      [environment]
+  doc_routing_top_n                    8                        [environment]
+  field_lookup                         off                      [environment]
+  family_latest                        off                      [environment]
+  kag_scoping                          off                      [environment]
+  doc_identity_routing                 off                      [environment]
+  bare_citation_repair                 True                     [environment] *safety
+  deterministic_citations              True                     [environment] *safety
+  compute_stage_enabled                False                    [environment]
+  compute_num_predict                  384                      [environment]
+  compute_max_steps                    4                        [environment]
+  table_query_enabled                  True                     [environment]
+  table_query_num_predict              384                      [environment]
+  table_query_max_tables               6                        [environment]
+  table_period_binding                 True                     [environment; was False]
+  semantic_recovery_enabled            True                     [environment; was False]
+  temporal_normalization_enabled       True                     [environment; was False]
+  physical_units_enabled               True                     [environment; was False]
+  candidate_engine_enabled             False                    [environment]
+  candidate_engine_limit               32                       [environment]
+  candidate_engine_variant             A0                       [environment]
+  claim_verification_shadow            False                    [environment]
+  claim_verification_semantic          False                    [environment]
+  claim_verification_budget_s          30.0                     [environment]
+  unified_engine_enabled               True                     [environment]
+  explicit_source_resolution           True                     [environment]
+  spreadsheet_recovery_enabled         True                     [environment]
+  spreadsheet_section_evidence         False                    [environment]
+  table_unit_provenance                False                    [environment]
+  planner_repeated_labels              False                    [environment]
+  heading_single_word_grounding        False                    [environment]
+  planner_typed_schema                 True                     [environment; was False]
+  planner_source_grounding             False                    [environment]
+  table_unit_suffixes                  False                    [environment]
+  table_alternatives                   False                    [environment]
+  heading_recovery                     False                    [environment]
+  pdf_format_marks                     False                    [environment]
+  answer_source_conflict_note          False                    [environment]
+  table_recovery                       True                     [environment; was False]
+  table_combine                        True                     [environment; was False]
+  table_source_bound                   False                    [environment]
+  coverage_guard_enabled               False                    [environment]
+  max_agent_iterations                 8                        [environment]
+  max_agent_tool_calls                 14                       [environment]
+  tombstone_retention_days             30                       [environment]
+  blob_trash_grace_days                7                        [environment]
+
+Kernel variables
+  DOCKET_KERNEL                      on       on
+  DOCKET_KERNEL_DIR                  set      /home/pc/Desktop/Rajdeep_Dev/candidate-final-2026-12-24/runs/20261224-012257/data/.qual/records
+  DOCKET_KERNEL_INTERPRET            on       on
+  DOCKET_KERNEL_COGNITION            on       on
+  DOCKET_KERNEL_EMBED                set      qwen3-embedding:0.6b
+
+Safety
+  bare_citation_repair                 True
+  deterministic_citations              True
+  feedback_enabled                     False
+  ingest_ignore_enabled                True
+  pdf_table_repair                     True
+  query_ambiguity_enabled              True
+  query_scope_enabled                  True
+  reference_mode                       False
+  store_page_images                    False
+  table_row_grounding                  True
+  table_row_years_need_table           True
+  DOCKET_KERNEL                        on
+  DOCKET_KERNEL_ACTIONS                unset
+  DOCKET_KERNEL_APPROVAL               unset
+  DOCKET_KERNEL_APPROVER               unset
+  DOCKET_KERNEL_KEY_CMD                unset
+  DOCKET_KERNEL_WEB                    unset
+  DOCKET_KERNEL_WORKSPACE              unset
+  records sealed: False   model leaves machine: False
+
+Generation ledger: /home/pc/Desktop/Rajdeep_Dev/Docket/research/ledgers/docket-generations.jsonl   cap: 533
+
+Findings (7)
+  INFO     table_query_ignored_under_unified: With unified_engine_enabled on, table routing follows the unified plan; table_query_enabled is consulted only for a question that gets no plan (a follow-up with history while semantic_recovery_enabled is off). Turning it off does not disable table answers.  [services/query/service.py:746-748]
+  INFO     period_binding_blocks_streaming: With table_period_binding on, an answer to a question that names a year is not streamed (it may be withdrawn first).  [services/query/service.py:769-772]
+  INFO     vision_model_unused: vision_model is read only by the visual index and formula transcription, both off.  [services/ingestion/visual_indexer.py:100; formula_transcriber.py:104]
+  INFO     records_not_sealed: Conversations, memory and action records are stored as plain owner-only files (no key command).  [crates/docketd/src/kernel/mod.rs:103]
+  WARNING  venv_symlink_outside_checkout: The Python environment is a link to a folder outside this checkout. /home/pc/Desktop/Rajdeep_Dev/Docket/services/document-worker/.venv -> /home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/.venv. Fix: Create the project's own environment: tooling/launch/make-venv.sh  [docket/core/portability.py]
+  WARNING  editable_path_outside_checkout: An editable-install file points at source outside this checkout. /home/pc/Desktop/Rajdeep_Dev/Docket/services/document-worker/.venv/lib/python3.12/site-packages/_editable_impl_docket.pth: /home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/src. Fix: Reinstall from this checkout in the project's own environment  [docket/core/portability.py]
+  WARNING  ledger_hook_outside_checkout: A start-up hook imports the generation ledger from another checkout. /home/pc/Desktop/Rajdeep_Dev/Docket/services/document-worker/.venv/lib/python3.12/site-packages/docket_inference_ledger.pth: appends /home/pc/Desktop/Rajdeep_Dev/Local_Agent/app/alpha to sys.path and imports ledger. Fix: Launchers put tooling/alpha first on PYTHONPATH so this checkout's ledger wins; remove the .pth from the environment or build a new one with tooling/launch/make-venv.sh  [docket/core/portability.py]

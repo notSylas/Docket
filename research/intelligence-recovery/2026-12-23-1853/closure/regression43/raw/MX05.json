@@ -1,0 +1,349 @@
+{
+ "meta": {
+  "id": "MX05",
+  "category": "Multi-table and cross-document reasoning",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 2.921,
+  "ledger_before": 440,
+  "ledger_after": 441,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 441, \"t\": 1798056084.1065881, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f3fa0695bfe178-4",
+  "response": {
+   "answer": "I don't know based on the available evidence.\nNot established: the answer picked a value that is not the one asked for (the min of the cited column is -2.3 (Derby)).",
+   "abstained": true,
+   "citations": [],
+   "timings": {
+    "total_s": 2.92,
+    "by_phase": {
+     "citation_validation": 0.001,
+     "doc_identity": 0.0,
+     "generation": 2.766,
+     "overhead": 0.107,
+     "prompt_assembly": 0.018,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.024
+    }
+   },
+   "abstention_reason": "INSUFFICIENT_SUPPORT",
+   "scope_file_count": 1,
+   "answer_outcome": "insufficient_evidence",
+   "citation_violations": [
+    "extremum_mismatch"
+   ],
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_ac7ec7f0cd2e422b9d9f2ee493d15d46"
+     ]
+    },
+    "bindings": {
+     "figures_named": [
+      "2024"
+     ],
+     "has_period": true,
+     "periods_named": [
+      "2024"
+     ],
+     "route": "text",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_d4c632641859d49f44c8cb98ee82bb532246aad3f787f22cea3d52e0b25949a7",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "label": "[solstice_retail_store_sales_2024.docx #chk_d4c63264]",
+      "resolved": true,
+      "version_id": "ev_ac7ec7f0cd2e422b9d9f2ee493d15d46"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_ba414922f636254bd6f413d9c082eca48cfd551823afba24e0ee33f7eea081b1",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "label": "[solstice_retail_store_sales_2024.docx #chk_ba414922]",
+      "resolved": true,
+      "version_id": "ev_ac7ec7f0cd2e422b9d9f2ee493d15d46"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 0,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [],
+      "kind": "cited_sentence",
+      "tags": [
+       "[solstice_retail_store_sales_2024.docx #chk_d4c63264]"
+      ]
+     },
+     {
+      "attributed": true,
+      "chars": 0,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [],
+      "kind": "cited_sentence",
+      "tags": [
+       "[solstice_retail_store_sales_2024.docx #chk_ba414922]"
+      ]
+     },
+     {
+      "code": "extremum_mismatch",
+      "detail": "the min of the cited column is -2.3 (Derby), not -0.9",
+      "kind": "violation"
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "extremum": {
+        "column": "Growth",
+        "direction": "min",
+        "extremum": "-2.3",
+        "figure": "-0.9",
+        "label": "Derby"
+       },
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": true,
+     "abstention_reason": "INSUFFICIENT_SUPPORT",
+     "answer_outcome": "insufficient_evidence",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "extremum": {
+       "column": "Growth",
+       "direction": "min",
+       "extremum": "-2.3",
+       "figure": "-0.9",
+       "label": "Derby"
+      },
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": null,
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [
+      "extremum_mismatch"
+     ],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 687,
+      "chunk_id": "chk_d4c632641859d49f44c8cb98ee82bb532246aad3f787f22cea3d52e0b25949a7",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "location": "Section: Solstice Retail plc – Store Sales Review 2024 > Like-for-like performance",
+      "rank": 1,
+      "section": "Like-for-like performance",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "4f4433fe1f04",
+      "version_id": "ev_ac7ec7f0cd2e422b9d9f2ee493d15d46"
+     },
+     {
+      "chars": 148,
+      "chunk_id": "chk_17079d5cca50edeefb82bec2205f44cb402ce5c88e9f95ba77f6e6a326c2ee3c",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "location": "Section: Solstice Retail plc – Store Sales Review 2024",
+      "rank": 2,
+      "section": "Solstice Retail plc – Store Sales Review 2024",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "8df2a4707b14",
+      "version_id": "ev_ac7ec7f0cd2e422b9d9f2ee493d15d46"
+     },
+     {
+      "chars": 1315,
+      "chunk_id": "chk_ba414922f636254bd6f413d9c082eca48cfd551823afba24e0ee33f7eea081b1",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "location": "Section: Solstice Retail plc – Store Sales Review 2024 > Sales by store",
+      "rank": 3,
+      "section": "Sales by store",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "c3c3d9dae6e6",
+      "version_id": "ev_ac7ec7f0cd2e422b9d9f2ee493d15d46"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {},
+    "plan": {},
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 687,
+       "chunk_id": "chk_d4c632641859d49f44c8cb98ee82bb532246aad3f787f22cea3d52e0b25949a7",
+       "document": "solstice_retail_store_sales_2024.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Solstice Retail plc – Store Sales Review 2024 > Like-for-like performance",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "Like-for-like performance",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "4f4433fe1f04",
+       "version_id": "ev_ac7ec7f0cd2e422b9d9f2ee493d15d46"
+      },
+      {
+       "chars": 148,
+       "chunk_id": "chk_17079d5cca50edeefb82bec2205f44cb402ce5c88e9f95ba77f6e6a326c2ee3c",
+       "document": "solstice_retail_store_sales_2024.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Solstice Retail plc – Store Sales Review 2024",
+       "rank": 2,
+       "score": 0.032258,
+       "section": "Solstice Retail plc – Store Sales Review 2024",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "8df2a4707b14",
+       "version_id": "ev_ac7ec7f0cd2e422b9d9f2ee493d15d46"
+      },
+      {
+       "chars": 1315,
+       "chunk_id": "chk_ba414922f636254bd6f413d9c082eca48cfd551823afba24e0ee33f7eea081b1",
+       "document": "solstice_retail_store_sales_2024.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Solstice Retail plc – Store Sales Review 2024 > Sales by store",
+       "rank": 3,
+       "score": 0.031746,
+       "section": "Sales by store",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "c3c3d9dae6e6",
+       "version_id": "ev_ac7ec7f0cd2e422b9d9f2ee493d15d46"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_d4c632641859d49f44c8cb98ee82bb532246aad3f787f22cea3d52e0b25949a7",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_17079d5cca50edeefb82bec2205f44cb402ce5c88e9f95ba77f6e6a326c2ee3c",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_ba414922f636254bd6f413d9c082eca48cfd551823afba24e0ee33f7eea081b1",
+         "rank": 3
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 3,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_d4c632641859d49f44c8cb98ee82bb532246aad3f787f22cea3d52e0b25949a7",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_17079d5cca50edeefb82bec2205f44cb402ce5c88e9f95ba77f6e6a326c2ee3c",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_ba414922f636254bd6f413d9c082eca48cfd551823afba24e0ee33f7eea081b1",
+         "rank": 3
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 3,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 3,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 3,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 3,
+      "protected": 0,
+      "shown": 3,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 0,
+      "named": 0,
+      "reason": "no document, clause or table signal",
+      "route": "text",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "What were the full-year 2024 sales of the store with the weakest like-for-like growth?",
+  "authorized": [
+   "solstice_retail_store_sales_2024.docx"
+  ],
+  "document_ids": [
+   "doc_cd9f61f967716c5b99d98ed9626aa812"
+  ],
+  "status": "insufficient_evidence",
+  "answer": "I don't know based on the available evidence.\nNot established: the answer picked a value that is not the one asked for (the min of the cited column is -2.3 (Derby)).",
+  "abstained": true,
+  "citations": [],
+  "stderr": "",
+  "rc": 0
+ }
+}

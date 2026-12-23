@@ -1,0 +1,839 @@
+{
+ "meta": {
+  "id": "MP04",
+  "category": "Mixed table-and-prose reasoning",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 6.799,
+  "ledger_before": 469,
+  "ledger_after": 470,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 470, \"t\": 1798056223.907806, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f3fa0695bfe178-28",
+  "response": {
+   "answer": "To calculate the Daventry works' Scope 2 emissions in 2024, we use the grid emission factor of 0.207 tonnes CO2e per MWh and the electricity purchased by the site, which is 3,550 MWh.\n$$\n$$\n[greenfield_environmental_compliance_report_2024.pdf #chk_b3c8e62a]\nCited source: greenfield_environmental_compliance_report_2024.pdf, Table 2: Purchased electricity by site, 2024 (MWh) (pages 6-7)\nNot established: one or more figures in the draft answer could not be confirmed from the cited passages and were withheld; only what the passages support is shown.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[greenfield_environmental_compliance_report_2024.pdf #chk_b3c8e62a]",
+     "source_display_name": "greenfield_environmental_compliance_report_2024.pdf",
+     "chunk_id": "chk_b3c8e62a8778f8a675e1ef5dec740eb74567005b2d4a750f84ce0c310dd3a9cc",
+     "excerpt": "## 3.1.2 Notes detail\nThe monitoring programme follows the methods set out in the site environmental management system. No enforcement notices were received during the reporting period unless stated otherwise. Samples were collected by accredited technicians and analysed at an independent laboratory. Data gaps arising from instrument outages were filled using the approved estimation procedure. Cor",
+     "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+     "evidence_version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+    }
+   ],
+   "timings": {
+    "total_s": 6.797,
+    "by_phase": {
+     "citation_validation": 0.002,
+     "doc_identity": 0.0,
+     "generation": 5.329,
+     "overhead": 1.289,
+     "prompt_assembly": 0.149,
+     "resolve_evidence": 0.001,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.023
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "partial",
+   "citation_violations": [
+    "citation_irrelevant",
+    "figure_withheld"
+   ],
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_9e335acd200c4aeb9175b95c3d46e582"
+     ]
+    },
+    "bindings": {
+     "figures_named": [
+      "2",
+      "2024"
+     ],
+     "has_period": true,
+     "periods_named": [
+      "2024"
+     ],
+     "route": "text",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_b3c8e62a8778f8a675e1ef5dec740eb74567005b2d4a750f84ce0c310dd3a9cc",
+      "document": "greenfield_environmental_compliance_report_2024.pdf",
+      "label": "[greenfield_environmental_compliance_report_2024.pdf #chk_b3c8e62a]",
+      "resolved": true,
+      "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": false,
+      "chars": 99,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [
+       "735.9"
+      ],
+      "figures_stated": [
+       "2",
+       "735.9",
+       "2024"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[greenfield_environmental_compliance_report_2024.pdf #chk_b3c8e62a]"
+      ]
+     },
+     {
+      "code": "numeric_unsupported",
+      "detail": "figure(s) not found in any operand, result or cited passage: 735.85, 735.9",
+      "kind": "violation"
+     },
+     {
+      "code": "citation_irrelevant",
+      "detail": "cited passage does not contain: 735.9",
+      "kind": "violation"
+     },
+     {
+      "checked": {
+       "attribution": false,
+       "authorized": true,
+       "cited": true,
+       "figures_nowhere": [
+        "735.85",
+        "735.9"
+       ],
+       "numeric_support": false,
+       "unsupported_figures": [
+        "735.85",
+        "735.9"
+       ]
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     },
+     {
+      "claims_removed": 2,
+      "kind": "withheld",
+      "withdrawn": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "partial",
+     "checked": {
+      "attribution": false,
+      "authorized": true,
+      "cited": true,
+      "figures_nowhere": [
+       "735.85",
+       "735.9"
+      ],
+      "numeric_support": false,
+      "unsupported_figures": 2,
+      "withheld": {
+       "claims_removed": 2,
+       "withdrawn": false
+      }
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": null,
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [
+      "citation_irrelevant",
+      "numeric_unsupported"
+     ],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 1028,
+      "chunk_id": "chk_169c8c90d4b3b780c42fa82b653792a9967a8b68b41be0c8ecaa57bb3f3b18af",
+      "document": "greenfield_environmental_compliance_report_2024.pdf",
+      "location": "Section: 2.3 Greenhouse gas emissions - Responsibilities; Table: Table 1: Scope 1 emissions by site and quarter, 2024 (t...",
+      "rank": 1,
+      "section": "2.3 Greenhouse gas emissions - Responsibilities",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "bb10474bda97",
+      "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+     },
+     {
+      "chars": 1262,
+      "chunk_id": "chk_b3c8e62a8778f8a675e1ef5dec740eb74567005b2d4a750f84ce0c310dd3a9cc",
+      "document": "greenfield_environmental_compliance_report_2024.pdf",
+      "location": "Section: 3.1.2 Notes detail; Table: Table 2: Purchased electricity by site, 2024 (MWh) (pages 6-7)",
+      "rank": 2,
+      "section": "3.1.2 Notes detail",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "afdd64f7a904",
+      "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+     },
+     {
+      "chars": 817,
+      "chunk_id": "chk_da850d32bfe875e37beb138b9ac4e9e98d408104dee16bd290050038be51486a",
+      "document": "greenfield_environmental_compliance_report_2024.pdf",
+      "location": "Section: 1.2 Introduction and scope - Procedure (pages 1-2)",
+      "rank": 3,
+      "section": "1.2 Introduction and scope - Procedure",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "6725644d0ca1",
+      "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+     },
+     {
+      "chars": 387,
+      "chunk_id": "chk_a2fb05f09a0fcfa97bafc0f1213bad90d88b5cdb4497268b14688243bf1f7402",
+      "document": "greenfield_environmental_compliance_report_2024.pdf",
+      "location": "Section: 1. Introduction and scope (page 1)",
+      "rank": 4,
+      "section": "1. Introduction and scope",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "fed64caf1a99",
+      "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+     },
+     {
+      "chars": 1166,
+      "chunk_id": "chk_e1e7702399902ed66b8a3dd2287f56de3af40f2a0680b7c6abe6bddde65f719b",
+      "document": "greenfield_environmental_compliance_report_2024.pdf",
+      "location": "Section: 4.2 Water and discharges - Notes (pages 9-10)",
+      "rank": 5,
+      "section": "4.2 Water and discharges - Notes",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "cbafe605b948",
+      "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+     },
+     {
+      "chars": 824,
+      "chunk_id": "chk_0bcb92ac8c78f0f3d6c515715448f1d0cbf3ff119aa4d56929a35a695816cf3f",
+      "document": "greenfield_environmental_compliance_report_2024.pdf",
+      "location": "Section: 2.3 Greenhouse gas emissions - Responsibilities; Table: Table 1: Scope 1 emissions by site and quarter, 2024 (t...",
+      "rank": 6,
+      "section": "2.3 Greenhouse gas emissions - Responsibilities",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "1eeb500b363b",
+      "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+     },
+     {
+      "chars": 748,
+      "chunk_id": "chk_3fd1db53f65b9ac82c1932e0dba20957ee60c764c0e92a57c8724546e03cd017",
+      "document": "greenfield_environmental_compliance_report_2024.pdf",
+      "location": "Section: 3.2 Energy and Scope 2 - Responsibilities (page 7)",
+      "rank": 7,
+      "section": "3.2 Energy and Scope 2 - Responsibilities",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "02f345a00f44",
+      "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+     },
+     {
+      "chars": 756,
+      "chunk_id": "chk_95802ef6e7f1964f97ce66bcc7fdfbde54963c765bcf3d8cf27911d48118efc1",
+      "document": "greenfield_environmental_compliance_report_2024.pdf",
+      "location": "Section: 3.3.2 Scope detail (page 8)",
+      "rank": 8,
+      "section": "3.3.2 Scope detail",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "be4c7e8389a2",
+      "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+     },
+     {
+      "chars": 720,
+      "chunk_id": "chk_a2036065f897e1adbba44a3f874f3346a551ae037cd60b8f8c611765633e356a",
+      "document": "greenfield_environmental_compliance_report_2024.pdf",
+      "location": "Section: 3.3 Energy and Scope 2 - Notes (page 7)",
+      "rank": 9,
+      "section": "3.3 Energy and Scope 2 - Notes",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "2dd77c4a253b",
+      "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+     },
+     {
+      "chars": 748,
+      "chunk_id": "chk_0d632ca99896c7b08f633ca63ef7fca5c1107610187303440570913da416b2e4",
+      "document": "greenfield_environmental_compliance_report_2024.pdf",
+      "location": "Section: 3.4 Energy and Scope 2 - General (page 8)",
+      "rank": 10,
+      "section": "3.4 Energy and Scope 2 - General",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "cc10a1fdd62c",
+      "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+     },
+     {
+      "chars": 816,
+      "chunk_id": "chk_8ec3681342af60e61ecbd8c88f901a9a0159eee46cc0300845501fd8b7038f6a",
+      "document": "greenfield_environmental_compliance_report_2024.pdf",
+      "location": "Section: 6.2 Targets and outlook - Scope (page 14)",
+      "rank": 11,
+      "section": "6.2 Targets and outlook - Scope",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "23bb48fcb002",
+      "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+     },
+     {
+      "chars": 399,
+      "chunk_id": "chk_138e4b21c842cb7c4cc324a025d608df872eb5878cd3bee112af99f44c337819",
+      "document": "greenfield_environmental_compliance_report_2024.pdf",
+      "location": "Section: 2. Greenhouse gas emissions (page 3)",
+      "rank": 12,
+      "section": "2. Greenhouse gas emissions",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+      "stage": "prompt",
+      "text_hash": "1ec9a30c6e12",
+      "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {},
+    "plan": {},
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 1028,
+       "chunk_id": "chk_169c8c90d4b3b780c42fa82b653792a9967a8b68b41be0c8ecaa57bb3f3b18af",
+       "document": "greenfield_environmental_compliance_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2.3 Greenhouse gas emissions - Responsibilities; Table: Table 1: Scope 1 emissions by site and quarter, 2024 (t...",
+       "rank": 1,
+       "score": 0.032522,
+       "section": "2.3 Greenhouse gas emissions - Responsibilities",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "bb10474bda97",
+       "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+      },
+      {
+       "chars": 1262,
+       "chunk_id": "chk_b3c8e62a8778f8a675e1ef5dec740eb74567005b2d4a750f84ce0c310dd3a9cc",
+       "document": "greenfield_environmental_compliance_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 3.1.2 Notes detail; Table: Table 2: Purchased electricity by site, 2024 (MWh) (pages 6-7)",
+       "rank": 2,
+       "score": 0.032266,
+       "section": "3.1.2 Notes detail",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "afdd64f7a904",
+       "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+      },
+      {
+       "chars": 817,
+       "chunk_id": "chk_da850d32bfe875e37beb138b9ac4e9e98d408104dee16bd290050038be51486a",
+       "document": "greenfield_environmental_compliance_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 1.2 Introduction and scope - Procedure (pages 1-2)",
+       "rank": 3,
+       "score": 0.032002,
+       "section": "1.2 Introduction and scope - Procedure",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "6725644d0ca1",
+       "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+      },
+      {
+       "chars": 387,
+       "chunk_id": "chk_a2fb05f09a0fcfa97bafc0f1213bad90d88b5cdb4497268b14688243bf1f7402",
+       "document": "greenfield_environmental_compliance_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 1. Introduction and scope (page 1)",
+       "rank": 4,
+       "score": 0.029857,
+       "section": "1. Introduction and scope",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "fed64caf1a99",
+       "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+      },
+      {
+       "chars": 1166,
+       "chunk_id": "chk_e1e7702399902ed66b8a3dd2287f56de3af40f2a0680b7c6abe6bddde65f719b",
+       "document": "greenfield_environmental_compliance_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 4.2 Water and discharges - Notes (pages 9-10)",
+       "rank": 5,
+       "score": 0.02967,
+       "section": "4.2 Water and discharges - Notes",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "cbafe605b948",
+       "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+      },
+      {
+       "chars": 824,
+       "chunk_id": "chk_0bcb92ac8c78f0f3d6c515715448f1d0cbf3ff119aa4d56929a35a695816cf3f",
+       "document": "greenfield_environmental_compliance_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2.3 Greenhouse gas emissions - Responsibilities; Table: Table 1: Scope 1 emissions by site and quarter, 2024 (t...",
+       "rank": 6,
+       "score": 0.029324,
+       "section": "2.3 Greenhouse gas emissions - Responsibilities",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "1eeb500b363b",
+       "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+      },
+      {
+       "chars": 748,
+       "chunk_id": "chk_3fd1db53f65b9ac82c1932e0dba20957ee60c764c0e92a57c8724546e03cd017",
+       "document": "greenfield_environmental_compliance_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 3.2 Energy and Scope 2 - Responsibilities (page 7)",
+       "rank": 7,
+       "score": 0.02885,
+       "section": "3.2 Energy and Scope 2 - Responsibilities",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "02f345a00f44",
+       "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+      },
+      {
+       "chars": 756,
+       "chunk_id": "chk_95802ef6e7f1964f97ce66bcc7fdfbde54963c765bcf3d8cf27911d48118efc1",
+       "document": "greenfield_environmental_compliance_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 3.3.2 Scope detail (page 8)",
+       "rank": 8,
+       "score": 0.028595,
+       "section": "3.3.2 Scope detail",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "be4c7e8389a2",
+       "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+      },
+      {
+       "chars": 720,
+       "chunk_id": "chk_a2036065f897e1adbba44a3f874f3346a551ae037cd60b8f8c611765633e356a",
+       "document": "greenfield_environmental_compliance_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 3.3 Energy and Scope 2 - Notes (page 7)",
+       "rank": 9,
+       "score": 0.028006,
+       "section": "3.3 Energy and Scope 2 - Notes",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "2dd77c4a253b",
+       "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+      },
+      {
+       "chars": 748,
+       "chunk_id": "chk_0d632ca99896c7b08f633ca63ef7fca5c1107610187303440570913da416b2e4",
+       "document": "greenfield_environmental_compliance_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 3.4 Energy and Scope 2 - General (page 8)",
+       "rank": 10,
+       "score": 0.027912,
+       "section": "3.4 Energy and Scope 2 - General",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "cc10a1fdd62c",
+       "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+      },
+      {
+       "chars": 816,
+       "chunk_id": "chk_8ec3681342af60e61ecbd8c88f901a9a0159eee46cc0300845501fd8b7038f6a",
+       "document": "greenfield_environmental_compliance_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 6.2 Targets and outlook - Scope (page 14)",
+       "rank": 11,
+       "score": 0.02758,
+       "section": "6.2 Targets and outlook - Scope",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "23bb48fcb002",
+       "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+      },
+      {
+       "chars": 399,
+       "chunk_id": "chk_138e4b21c842cb7c4cc324a025d608df872eb5878cd3bee112af99f44c337819",
+       "document": "greenfield_environmental_compliance_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2. Greenhouse gas emissions (page 3)",
+       "rank": 12,
+       "score": 0.02748,
+       "section": "2. Greenhouse gas emissions",
+       "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+       "stage": "search",
+       "text_hash": "1ec9a30c6e12",
+       "version_id": "ev_9e335acd200c4aeb9175b95c3d46e582"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_b3c8e62a8778f8a675e1ef5dec740eb74567005b2d4a750f84ce0c310dd3a9cc",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_169c8c90d4b3b780c42fa82b653792a9967a8b68b41be0c8ecaa57bb3f3b18af",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_da850d32bfe875e37beb138b9ac4e9e98d408104dee16bd290050038be51486a",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_0bcb92ac8c78f0f3d6c515715448f1d0cbf3ff119aa4d56929a35a695816cf3f",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_e1e7702399902ed66b8a3dd2287f56de3af40f2a0680b7c6abe6bddde65f719b",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_a2fb05f09a0fcfa97bafc0f1213bad90d88b5cdb4497268b14688243bf1f7402",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_56e5667ec0633eb6f110295fd572921e25bbb8b24d69d02caff5922766860100",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_95802ef6e7f1964f97ce66bcc7fdfbde54963c765bcf3d8cf27911d48118efc1",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_138e4b21c842cb7c4cc324a025d608df872eb5878cd3bee112af99f44c337819",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_4515429725cd56e8e4c124d60118e7d5d866ad7df353d6b71217cc79ac6e0ab4",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_be12c879c98712a07bd52996a64a4c8e05beaf2d88cc708d62630f24bd1bf361",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_12c8b3ac0d39a9a2e9cc37edb7ebba7a0a247d250f20fbd49b8af71c4b90e7c2",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_3fd1db53f65b9ac82c1932e0dba20957ee60c764c0e92a57c8724546e03cd017",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_a2036065f897e1adbba44a3f874f3346a551ae037cd60b8f8c611765633e356a",
+         "rank": 14
+        },
+        {
+         "chunk_id": "chk_6c204c8bf5afa513fb7a01b689ec4e67c3144e06ba0d60bb784cdcde4162cf64",
+         "rank": 15
+        },
+        {
+         "chunk_id": "chk_994f0ba74ccb34601c51a3db0fc0cef90638de4ee03770465b9ffb3697a36ab2",
+         "rank": 16
+        },
+        {
+         "chunk_id": "chk_0d632ca99896c7b08f633ca63ef7fca5c1107610187303440570913da416b2e4",
+         "rank": 17
+        },
+        {
+         "chunk_id": "chk_020b7e48739808624bce218ae485667dd4c05ebee90ff389b164213f6ecc5e5a",
+         "rank": 18
+        },
+        {
+         "chunk_id": "chk_35ffe203e0f1e09a70640d8b3557f8bf5fa288702e4917ca91c9ca190bf14cdd",
+         "rank": 19
+        },
+        {
+         "chunk_id": "chk_3f04171bceae98349b95be318f87bb21355fa4cf5ba5192f264bcce01f1ac24d",
+         "rank": 20
+        },
+        {
+         "chunk_id": "chk_57f1b1f880dfd193a887588d80dbb485b3c6ebb82fd539d5ad3d1709635417e4",
+         "rank": 21
+        },
+        {
+         "chunk_id": "chk_8ec3681342af60e61ecbd8c88f901a9a0159eee46cc0300845501fd8b7038f6a",
+         "rank": 22
+        },
+        {
+         "chunk_id": "chk_b6abce8b45dda195f8937d2b7d2d75beae45b494cf90caf387c9d11faddedb1d",
+         "rank": 23
+        },
+        {
+         "chunk_id": "chk_b480eb04d52f696930fea149b0341c873fcc3a0f167e66ba61c6bb8e8d31840b",
+         "rank": 24
+        },
+        {
+         "chunk_id": "chk_f65f63d5daf0e8140328b8ff28134fad21f2df27ed8cfff9c898eddd47ba5810",
+         "rank": 25
+        },
+        {
+         "chunk_id": "chk_f41eabfeb95925a00fe1def77ab106d7063e8ff861f7f466e3207c8d49e41fad",
+         "rank": 26
+        },
+        {
+         "chunk_id": "chk_eefdbe6315737e989bd40d7096dee21034a148dea8633d5410ce68c256b4c114",
+         "rank": 27
+        },
+        {
+         "chunk_id": "chk_6a3a6815b819c2a5280a5503d9a5b22c8229d5fee2c148214712ffd9347c370c",
+         "rank": 28
+        },
+        {
+         "chunk_id": "chk_72678201046716d79d1f382503c5f7f99a8ec9949b9bce1fc74e4d6531145f4f",
+         "rank": 29
+        },
+        {
+         "chunk_id": "chk_30d9a20062b325144b3e9834204b42d19e9fec66a247df4bf7ee68e9344e1111",
+         "rank": 30
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 30,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_169c8c90d4b3b780c42fa82b653792a9967a8b68b41be0c8ecaa57bb3f3b18af",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_da850d32bfe875e37beb138b9ac4e9e98d408104dee16bd290050038be51486a",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_b3c8e62a8778f8a675e1ef5dec740eb74567005b2d4a750f84ce0c310dd3a9cc",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_1044ecd6a9b34b26b29843464d21ed1b1efcde5694023d3824929a43accce82b",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_8ec3681342af60e61ecbd8c88f901a9a0159eee46cc0300845501fd8b7038f6a",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_3fd1db53f65b9ac82c1932e0dba20957ee60c764c0e92a57c8724546e03cd017",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_0d632ca99896c7b08f633ca63ef7fca5c1107610187303440570913da416b2e4",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_a2fb05f09a0fcfa97bafc0f1213bad90d88b5cdb4497268b14688243bf1f7402",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_a2036065f897e1adbba44a3f874f3346a551ae037cd60b8f8c611765633e356a",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_e1e7702399902ed66b8a3dd2287f56de3af40f2a0680b7c6abe6bddde65f719b",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_994f0ba74ccb34601c51a3db0fc0cef90638de4ee03770465b9ffb3697a36ab2",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_95802ef6e7f1964f97ce66bcc7fdfbde54963c765bcf3d8cf27911d48118efc1",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_0bcb92ac8c78f0f3d6c515715448f1d0cbf3ff119aa4d56929a35a695816cf3f",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_6c204c8bf5afa513fb7a01b689ec4e67c3144e06ba0d60bb784cdcde4162cf64",
+         "rank": 14
+        },
+        {
+         "chunk_id": "chk_22fd932dbdd5a7091aaed6307d94beee7822cc48128bf5b3a3ff5d30d5f31944",
+         "rank": 15
+        },
+        {
+         "chunk_id": "chk_f41eabfeb95925a00fe1def77ab106d7063e8ff861f7f466e3207c8d49e41fad",
+         "rank": 16
+        },
+        {
+         "chunk_id": "chk_138e4b21c842cb7c4cc324a025d608df872eb5878cd3bee112af99f44c337819",
+         "rank": 17
+        },
+        {
+         "chunk_id": "chk_2d5ea915d3dba7292f2c8d00b8591d3343111b4f7e514ac30024ed52d0e8719d",
+         "rank": 18
+        },
+        {
+         "chunk_id": "chk_eefdbe6315737e989bd40d7096dee21034a148dea8633d5410ce68c256b4c114",
+         "rank": 19
+        },
+        {
+         "chunk_id": "chk_30d9a20062b325144b3e9834204b42d19e9fec66a247df4bf7ee68e9344e1111",
+         "rank": 20
+        },
+        {
+         "chunk_id": "chk_f65f63d5daf0e8140328b8ff28134fad21f2df27ed8cfff9c898eddd47ba5810",
+         "rank": 21
+        },
+        {
+         "chunk_id": "chk_4515429725cd56e8e4c124d60118e7d5d866ad7df353d6b71217cc79ac6e0ab4",
+         "rank": 22
+        },
+        {
+         "chunk_id": "chk_57f1b1f880dfd193a887588d80dbb485b3c6ebb82fd539d5ad3d1709635417e4",
+         "rank": 23
+        },
+        {
+         "chunk_id": "chk_e6bcc1022e8b47e3ce61c425343c7c3448ba417d7bca1c2db6cea3b92d47db9b",
+         "rank": 24
+        },
+        {
+         "chunk_id": "chk_56e5667ec0633eb6f110295fd572921e25bbb8b24d69d02caff5922766860100",
+         "rank": 25
+        },
+        {
+         "chunk_id": "chk_67f443d4eba8b22fe541b486d342b6d9fd69c6bd48968135c99fc50b7d925b66",
+         "rank": 26
+        },
+        {
+         "chunk_id": "chk_8e31e9f3d84251fc4c2404ef8ab09894b44de3df3c99f69cca4f8bd52c57b0da",
+         "rank": 27
+        },
+        {
+         "chunk_id": "chk_b480eb04d52f696930fea149b0341c873fcc3a0f167e66ba61c6bb8e8d31840b",
+         "rank": 28
+        },
+        {
+         "chunk_id": "chk_c3488a88186913961716a71be460f71b37180f90bc8ce8007713268d13a67a5a",
+         "rank": 29
+        },
+        {
+         "chunk_id": "chk_b6abce8b45dda195f8937d2b7d2d75beae45b494cf90caf387c9d11faddedb1d",
+         "rank": 30
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 30,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 12,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 12,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 12,
+      "protected": 0,
+      "shown": 12,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 0,
+      "named": 0,
+      "reason": "no document, clause or table signal",
+      "route": "text",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "What were the Daventry works' Scope 2 emissions in 2024? Round to one decimal place.",
+  "authorized": [
+   "greenfield_environmental_compliance_report_2024.pdf"
+  ],
+  "document_ids": [
+   "doc_bae715c9a1e7515f0869a1e8f5c09bbb"
+  ],
+  "status": "partial",
+  "answer": "To calculate the Daventry works' Scope 2 emissions in 2024, we use the grid emission factor of 0.207 tonnes CO2e per MWh and the electricity purchased by the site, which is 3,550 MWh.\n$$\n$$\n[greenfield_environmental_compliance_report_2024.pdf #chk_b3c8e62a]\nCited source: greenfield_environmental_compliance_report_2024.pdf, Table 2: Purchased electricity by site, 2024 (MWh) (pages 6-7)\nNot established: one or more figures in the draft answer could not be confirmed from the cited passages and were withheld; only what the passages support is shown.",
+  "abstained": false,
+  "citations": [
+   "greenfield_environmental_compliance_report_2024.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

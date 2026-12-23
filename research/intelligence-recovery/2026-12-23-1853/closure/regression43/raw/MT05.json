@@ -1,0 +1,554 @@
+{
+ "meta": {
+  "id": "MT05",
+  "category": "Multi-turn conversational reasoning",
+  "conversation": "cv2",
+  "turn": 2
+ },
+ "out": {
+  "kind": "turn",
+  "http": 200,
+  "wall_s": 2.004,
+  "ledger_before": 443,
+  "ledger_after": 444,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 444, \"t\": 1798056105.366469, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": null,
+  "response": {
+   "answer_status": "complete",
+   "conversation_id": "9f9ae6e0a0d4494c9d29a23b258d67e8",
+   "elapsed_ms": 2002,
+   "envelope": {
+    "cancel_id": "d4aa7092e8a2452ebb2c5737c6ac828e",
+    "capability": "documents.ask",
+    "context": {
+     "conversation_id": "9f9ae6e0a0d4494c9d29a23b258d67e8",
+     "store": "kernel"
+    },
+    "followup": {
+     "bound": [
+      {
+       "action_id": "a-18f3fa0695c02ac6-2",
+       "name": "brackenridge_annual_report_fy2023.pdf",
+       "version_id": "ev_0c1bfc68b91b4bb4a4541990f97bbb1c"
+      }
+     ],
+     "dropped": [],
+     "superseded": [
+      {
+       "action_id": "a-18f3fa0695c02ac6-2",
+       "turn_id": "tr-18f3fa0695c02ac6-1"
+      }
+     ]
+    },
+    "generations": {
+     "calls_used": 1
+    },
+    "input": "Use the revised report instead.",
+    "outcome": "complete",
+    "scope": {
+     "document_ids": [
+      "doc_49c18147a5fa590bb78cf466da269647",
+      "doc_779dac9e2d52dc616a172ada0c84bf47"
+     ]
+    },
+    "session_id": "local",
+    "state": "finished",
+    "tool_results": [
+     {
+      "action_id": "a-18f3fa0695c02ac6-4",
+      "status": "answered",
+      "tool": "documents.ask"
+     }
+    ],
+    "turn_id": "tr-18f3fa0695c02ac6-3",
+    "v": 1
+   },
+   "events": [
+    "turn_accepted",
+    "action_started",
+    "action_finished"
+   ],
+   "model_calls": 1,
+   "notices": [],
+   "turn": {
+    "action": {
+     "args": {
+      "document": {
+       "origin": {
+        "from": "user_request"
+       },
+       "value": "brackenridge_annual_report_fy2023_revised.pdf"
+      },
+      "question": {
+       "origin": {
+        "action": "a-18f3fa0695c02ac6-2",
+        "from": "context_reference"
+       },
+       "value": "In the original FY2023 report, what was Customs brokerage revenue in the second quarter?"
+      }
+     },
+     "derived_from": [],
+     "evidence": [
+      {
+       "chunk_id": "chk_254b7bb5b3402506008e31af5e99fe97bb55642f4a17064e51d2cebfdd1fe444",
+       "name": "brackenridge_annual_report_fy2023_revised.pdf",
+       "version_id": "ev_db9393845e94402eac0bbed59e08910f"
+      }
+     ],
+     "id": "a-18f3fa0695c02ac6-4",
+     "status": "answered",
+     "task_id": "t-18f3fa0695bfe178-6",
+     "tool": "documents.ask",
+     "values": [
+      {
+       "number": "2023",
+       "unit": null
+      },
+      {
+       "number": "2",
+       "unit": null
+      },
+      {
+       "number": "3015",
+       "unit": "USD"
+      },
+      {
+       "number": "1",
+       "unit": null
+      },
+      {
+       "number": "2023",
+       "unit": null
+      },
+      {
+       "number": "10",
+       "unit": null
+      },
+      {
+       "number": "1",
+       "unit": null
+      },
+      {
+       "number": "2023",
+       "unit": null
+      }
+     ],
+     "version": 1
+    },
+    "answer": "Using brackenridge_annual_report_fy2023_revised.pdf:\nWhere Segment is Customs brokerage:\n- Quarter of FY2023 / Q2: 3,015 USD thousands [brackenridge_annual_report_fy2023_revised.pdf #chk_254b7bb5]\nNote: unit USD thousands stated in the source as 'Table 1: Revenue by business segment, FY2023 (restated) (USD thousands)' (table: table caption (#/texts/10, page 1)).\nComputed by Docket from the table in brackenridge_annual_report_fy2023_revised.pdf.",
+    "at_ms": 1798056105274,
+    "channel": "typed",
+    "citations": [
+     {
+      "chunk_id": "chk_254b7bb5b3402506008e31af5e99fe97bb55642f4a17064e51d2cebfdd1fe444",
+      "evidence_version_id": "ev_db9393845e94402eac0bbed59e08910f",
+      "excerpt": "## 2. Segment performance\nRevenue grew across most segments, led by demand for time-sensitive deliveries. Segment revenue is analysed by quarter in Table 1.\nTable 1: Revenue by business segment, FY2023 (restated) (USD thousands)\n| Segment | Quarter of FY2023 - Q1 | Quarter of FY2023 - Q2 | Quarter of FY2023 - Q3 | Quarter of FY2023 - Q4 | Full year |\n|---|---|---|---|---|---|\n| Freight forwarding ",
+      "label": "[brackenridge_annual_report_fy2023_revised.pdf #chk_254b7bb5]",
+      "source_display_name": "brackenridge_annual_report_fy2023_revised.pdf",
+      "source_id": "src_49e66f27d75443a9a26624b5107d3be9"
+     }
+    ],
+    "diagnostic_trace": [
+     {
+      "authorized_scope": {
+       "count": 1,
+       "label": "1 selected document",
+       "unrestricted": false,
+       "version_ids": [
+        "ev_db9393845e94402eac0bbed59e08910f"
+       ]
+      },
+      "bindings": {
+       "documents_resolved": [
+        [
+         "ev_db9393845e94402eac0bbed59e08910f"
+        ]
+       ],
+       "route": "table"
+      },
+      "candidate_documents": [],
+      "candidate_tables": [
+       {
+        "chosen": true,
+        "stage": "table_engine",
+        "table_id": "st_a722fea9caee0d39f0871ad7"
+       },
+       {
+        "chosen": false,
+        "stage": "table_engine",
+        "table_id": "st_317d0149ed0b6a20de358e14"
+       },
+       {
+        "chosen": false,
+        "stage": "table_engine",
+        "table_id": "st_ac30bfa48dd54ac9ec7412dc"
+       },
+       {
+        "chosen": false,
+        "stage": "table_engine",
+        "table_id": "st_31c816786cee4e08c189d8c5"
+       }
+      ],
+      "caps": {
+       "max_bytes": 96000,
+       "max_list": 64
+      },
+      "citations": [
+       {
+        "authorized": true,
+        "chunk_id": "chk_254b7bb5b3402506008e31af5e99fe97bb55642f4a17064e51d2cebfdd1fe444",
+        "document": "brackenridge_annual_report_fy2023_revised.pdf",
+        "label": "[brackenridge_annual_report_fy2023_revised.pdf #chk_254b7bb5]",
+        "resolved": true,
+        "version_id": "ev_db9393845e94402eac0bbed59e08910f"
+       }
+      ],
+      "claims": [
+       {
+        "attributed": true,
+        "chars": 45,
+        "entities_missing_from_cited": [],
+        "figures_missing_from_cited": [],
+        "figures_stated": [
+         "3015"
+        ],
+        "kind": "cited_sentence",
+        "tags": [
+         "[brackenridge_annual_report_fy2023_revised.pdf #chk_254b7bb5]"
+        ]
+       },
+       {
+        "checked": {
+         "attribution": true,
+         "authorized": true,
+         "cited": true,
+         "numeric_support": true
+        },
+        "kind": "audit_summary",
+        "rejected_count": 0,
+        "unauthorized": false
+       }
+      ],
+      "decision": {
+       "abstained": false,
+       "abstention_reason": null,
+       "answer_outcome": "complete",
+       "checked": {
+        "attribution": true,
+        "authorized": true,
+        "cited": true,
+        "numeric_support": true
+       },
+       "completeness": null,
+       "mode": "fast",
+       "table_status": "answered",
+       "unauthorized": false,
+       "unmet_requirements": [],
+       "violation_codes": [],
+       "warnings": []
+      },
+      "evidence_rejected": [],
+      "evidence_selected": [],
+      "excerpts_included": false,
+      "execution": {
+       "answer_status": "complete",
+       "operands": [
+        {
+         "adjustment": null,
+         "chunk_ids": [
+          "chk_254b7bb5b3402506008e31af5e99fe97bb55642f4a17064e51d2cebfdd1fe444"
+         ],
+         "column": "Quarter of FY2023 / Q2",
+         "column_id": "sc_0deaeb58798139e7ba87e00a",
+         "locator": {
+          "bbox": {
+           "b": 398.8,
+           "l": 316.45,
+           "origin": "TOPLEFT",
+           "r": 337.72,
+           "t": 388.6
+          },
+          "page": 1,
+          "parser_row": 6,
+          "part": 0
+         },
+         "number": "3015",
+         "original": "3,015",
+         "role": "value",
+         "row_id": "sr_52eb8ee9def1756d7c6b014d",
+         "unit": "USD thousands",
+         "unit_info": {
+          "conflicts": [],
+          "sources": [
+           {
+            "currency": [
+             "USD"
+            ],
+            "measure": [],
+            "origin": "table caption (#/texts/10, page 1)",
+            "percent": false,
+            "scale": [
+             "thousands"
+            ],
+            "scope": "table",
+            "text": "Table 1: Revenue by business segment, FY2023 (restated) (USD thousands)"
+           }
+          ],
+          "status": "stated",
+          "unit": "USD thousands"
+         }
+        }
+       ],
+       "requirements": [
+        {
+         "evidence": [
+          "chk_254b7bb5b3402506008e31af5e99fe97bb55642f4a17064e51d2cebfdd1fe444"
+         ],
+         "kind": "operands",
+         "requirement": "every requested value was read from the table",
+         "satisfied": true
+        },
+        {
+         "evidence": [
+          "chk_254b7bb5b3402506008e31af5e99fe97bb55642f4a17064e51d2cebfdd1fe444"
+         ],
+         "kind": "entity",
+         "requirement": "customs brokerage is covered",
+         "satisfied": true
+        }
+       ],
+       "result": null,
+       "status": "answered",
+       "verification": "verified"
+      },
+      "plan": {
+       "contract": {
+        "class": "computed",
+        "numeric": true,
+        "reason": "executed by the table engine"
+       },
+       "proposed_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Segment\", \"op\": \"eq\", \"value\": \"Customs brokerage\"}], \"columns\": [\"Quarter of FY2023 / Q2\"]}",
+       "validated": {
+        "columns": [
+         "Quarter of FY2023 / Q2"
+        ],
+        "filters": [
+         {
+          "column": "Segment",
+          "op": "eq",
+          "row_ids": null,
+          "value": "Customs brokerage",
+          "values": null
+         }
+        ],
+        "operation": "lookup",
+        "table": "st_a722fea9caee0d39f0871ad7"
+       }
+      },
+      "retrieval": {
+       "fused": [
+        {
+         "chars": 1026,
+         "chunk_id": "chk_254b7bb5b3402506008e31af5e99fe97bb55642f4a17064e51d2cebfdd1fe444",
+         "document": "brackenridge_annual_report_fy2023_revised.pdf",
+         "legs": [
+          "fts#q0",
+          "vector#q0"
+         ],
+         "location": "Section: 2. Segment performance; Table: Table 1: Revenue by business segment, FY2023 (restated) (USD thousands) (page 1)",
+         "rank": 1,
+         "score": 0.032787,
+         "section": "2. Segment performance",
+         "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+         "stage": "table_search",
+         "text_hash": "734507044110",
+         "version_id": "ev_db9393845e94402eac0bbed59e08910f"
+        },
+        {
+         "chars": 326,
+         "chunk_id": "chk_c9727b1bf316521499ba3f6e12554907d3a29137e2ced05542b0cc5c8dde2345",
+         "document": "brackenridge_annual_report_fy2023_revised.pdf",
+         "legs": [
+          "fts#q0",
+          "vector#q0"
+         ],
+         "location": "Section: 1. Highlights (page 1)",
+         "rank": 2,
+         "score": 0.032002,
+         "section": "1. Highlights",
+         "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+         "stage": "table_search",
+         "text_hash": "4eb3197c2ef3",
+         "version_id": "ev_db9393845e94402eac0bbed59e08910f"
+        },
+        {
+         "chars": 144,
+         "chunk_id": "chk_e83021682d3435f0711b0600e62da9ff7ef364c7557663152c6224a2b78851ac",
+         "document": "brackenridge_annual_report_fy2023_revised.pdf",
+         "legs": [
+          "fts#q0",
+          "vector#q0"
+         ],
+         "location": "Section: Brackenridge Logistics plc - Annual Report FY2023 (Revised) (page 1)",
+         "rank": 3,
+         "score": 0.032002,
+         "section": "Brackenridge Logistics plc - Annual Report FY2023 (Revised)",
+         "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+         "stage": "table_search",
+         "text_hash": "ebcb1c58a29d",
+         "version_id": "ev_db9393845e94402eac0bbed59e08910f"
+        },
+        {
+         "chars": 1229,
+         "chunk_id": "chk_cd3a3c6fc5982bcc3ec4b1ab86ddea224d8dbe46b1bf7a94f18f7ab03c11817f",
+         "document": "brackenridge_annual_report_fy2023_revised.pdf",
+         "legs": [
+          "fts#q0",
+          "vector#q0"
+         ],
+         "location": "Section: 5. Financial position (pages 1-2)",
+         "rank": 4,
+         "score": 0.03125,
+         "section": "5. Financial position",
+         "source_id": "src_49e66f27d75443a9a26624b5107d3be9",
+         "stage": "table_search",
+         "text_hash": "a6b71a0e4bca",
+         "version_id": "ev_db9393845e94402eac0bbed59e08910f"
+        }
+       ],
+       "legs": [
+        {
+         "ids": [
+          {
+           "chunk_id": "chk_254b7bb5b3402506008e31af5e99fe97bb55642f4a17064e51d2cebfdd1fe444",
+           "rank": 1
+          },
+          {
+           "chunk_id": "chk_c9727b1bf316521499ba3f6e12554907d3a29137e2ced05542b0cc5c8dde2345",
+           "rank": 2
+          },
+          {
+           "chunk_id": "chk_e83021682d3435f0711b0600e62da9ff7ef364c7557663152c6224a2b78851ac",
+           "rank": 3
+          },
+          {
+           "chunk_id": "chk_cd3a3c6fc5982bcc3ec4b1ab86ddea224d8dbe46b1bf7a94f18f7ab03c11817f",
+           "rank": 4
+          }
+         ],
+         "leg": "fts",
+         "query_index": 0,
+         "returned": 4,
+         "stage": "table_search"
+        },
+        {
+         "ids": [
+          {
+           "chunk_id": "chk_254b7bb5b3402506008e31af5e99fe97bb55642f4a17064e51d2cebfdd1fe444",
+           "rank": 1
+          },
+          {
+           "chunk_id": "chk_e83021682d3435f0711b0600e62da9ff7ef364c7557663152c6224a2b78851ac",
+           "rank": 2
+          },
+          {
+           "chunk_id": "chk_c9727b1bf316521499ba3f6e12554907d3a29137e2ced05542b0cc5c8dde2345",
+           "rank": 3
+          },
+          {
+           "chunk_id": "chk_cd3a3c6fc5982bcc3ec4b1ab86ddea224d8dbe46b1bf7a94f18f7ab03c11817f",
+           "rank": 4
+          }
+         ],
+         "leg": "vector",
+         "query_index": 0,
+         "returned": 4,
+         "stage": "table_search"
+        }
+       ],
+       "params": {
+        "table_search": {
+         "pool_k": 30,
+         "returned": 4,
+         "top_k": 12
+        }
+       }
+      },
+      "schema": "docket.diag_trace/1",
+      "stages": [
+       {
+        "documents": 1,
+        "named": 0,
+        "reason": "table operation over in-scope tabular evidence",
+        "route": "table",
+        "stage": "route_plan"
+       }
+      ],
+      "truncated": {},
+      "withheld_unauthorized_count": 0
+     }
+    ],
+    "grounding": "documents",
+    "id": "tr-18f3fa0695c02ac6-3",
+    "normalized": "Use the revised report instead.",
+    "notes": [
+     "you chose brackenridge_annual_report_fy2023_revised.pdf, so the earlier question was asked again of it"
+    ],
+    "original": "Use the revised report instead.",
+    "outcome": "complete",
+    "path": "deterministic",
+    "proposal": null,
+    "refers_to": [],
+    "relation": "scope_switch",
+    "request_id": "d4aa7092e8a2452ebb2c5737c6ac828e",
+    "revoked": false,
+    "status": "answered",
+    "thread": {
+     "difference": false,
+     "docs": [
+      "brackenridge_annual_report_fy2023_revised.pdf"
+     ],
+     "facts": [
+      {
+       "question": "In the original FY2023 report, what was Customs brokerage revenue in the second quarter?",
+       "value": {
+        "number": "3015",
+        "unit": "USD thousands"
+       },
+       "versions": [
+        "ev_db9393845e94402eac0bbed59e08910f"
+       ]
+      }
+     ],
+     "kind": "switch",
+     "pin": [
+      "doc_779dac9e2d52dc616a172ada0c84bf47",
+      "brackenridge_annual_report_fy2023_revised.pdf"
+     ]
+    },
+    "unpublished": false
+   }
+  },
+  "question": "Use the revised report instead.",
+  "conversation_id": "9f9ae6e0a0d4494c9d29a23b258d67e8",
+  "authorized": [
+   "brackenridge_annual_report_fy2023.pdf",
+   "brackenridge_annual_report_fy2023_revised.pdf"
+  ],
+  "document_ids": [
+   "doc_49c18147a5fa590bb78cf466da269647",
+   "doc_779dac9e2d52dc616a172ada0c84bf47"
+  ],
+  "status": "answered",
+  "path": "deterministic",
+  "answer": "Using brackenridge_annual_report_fy2023_revised.pdf:\nWhere Segment is Customs brokerage:\n- Quarter of FY2023 / Q2: 3,015 USD thousands [brackenridge_annual_report_fy2023_revised.pdf #chk_254b7bb5]\nNote: unit USD thousands stated in the source as 'Table 1: Revenue by business segment, FY2023 (restated) (USD thousands)' (table: table caption (#/texts/10, page 1)).\nComputed by Docket from the table in brackenridge_annual_report_fy2023_revised.pdf.",
+  "citations": [
+   "brackenridge_annual_report_fy2023_revised.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

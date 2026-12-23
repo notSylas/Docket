@@ -1,0 +1,181 @@
+{
+ "meta": {
+  "id": "MT03",
+  "category": "Multi-turn conversational reasoning",
+  "conversation": "cv1",
+  "turn": 3
+ },
+ "out": {
+  "kind": "turn",
+  "http": 200,
+  "wall_s": 0.006,
+  "ledger_before": 480,
+  "ledger_after": 480,
+  "generations": 0,
+  "ledger_lines": [],
+  "task_id": null,
+  "response": {
+   "answer_status": "complete",
+   "conversation_id": "2da852ce97904ea1bd55ef63d5ca4e7d",
+   "elapsed_ms": 5,
+   "envelope": {
+    "cancel_id": "96144540011b48a0af55bde89d49d97a",
+    "capability": "calculator",
+    "context": {
+     "conversation_id": "2da852ce97904ea1bd55ef63d5ca4e7d",
+     "store": "kernel"
+    },
+    "followup": {
+     "bound": [
+      {
+       "action_id": "a-18f3fa0695c02ac6-11",
+       "name": "kestrel_wind_operations_report_2025.docx",
+       "version_id": "ev_f359bfca6c0a44458613190e14dc566f"
+      },
+      {
+       "action_id": "a-18f3fa0695c02ac6-13",
+       "name": "kestrel_wind_operations_report_2025.docx",
+       "version_id": "ev_f359bfca6c0a44458613190e14dc566f"
+      }
+     ],
+     "dropped": []
+    },
+    "generations": {
+     "calls_used": 0
+    },
+    "input": "What is the difference?",
+    "outcome": "complete",
+    "scope": {
+     "document_ids": [
+      "doc_f16d3ba2ec01ec129819659fd640929f"
+     ]
+    },
+    "session_id": "local",
+    "state": "finished",
+    "tool_results": [
+     {
+      "action_id": "a-18f3fa0695c02ac6-15",
+      "status": "answered",
+      "tool": "calculator"
+     }
+    ],
+    "turn_id": "tr-18f3fa0695c02ac6-14",
+    "v": 1
+   },
+   "events": [
+    "turn_accepted",
+    "action_started",
+    "action_finished"
+   ],
+   "model_calls": 0,
+   "notices": [],
+   "turn": {
+    "action": {
+     "args": {
+      "expression": {
+       "origin": {
+        "from": "model_proposed"
+       },
+       "parts": [
+        [
+         "1090",
+         {
+          "action": "a-18f3fa0695c02ac6-11",
+          "from": "tool_result"
+         }
+        ],
+        [
+         "951",
+         {
+          "action": "a-18f3fa0695c02ac6-13",
+          "from": "tool_result"
+         }
+        ]
+       ],
+       "value": "1090 - 951"
+      }
+     },
+     "derived_from": [
+      "a-18f3fa0695c02ac6-11",
+      "a-18f3fa0695c02ac6-13"
+     ],
+     "evidence": [],
+     "id": "a-18f3fa0695c02ac6-15",
+     "status": "answered",
+     "task_id": null,
+     "tool": "calculator",
+     "values": [
+      {
+       "number": "139",
+       "unit": null
+      }
+     ],
+     "version": 1
+    },
+    "answer": "1090 - 951 = 139",
+    "at_ms": 1798056266119,
+    "channel": "typed",
+    "citations": [],
+    "grounding": "computed",
+    "id": "tr-18f3fa0695c02ac6-14",
+    "normalized": "What is the difference?",
+    "notes": [
+     "the difference of the two figures resolved earlier in this conversation"
+    ],
+    "original": "What is the difference?",
+    "outcome": "complete",
+    "path": "deterministic",
+    "proposal": null,
+    "refers_to": [
+     "a-18f3fa0695c02ac6-11",
+     "a-18f3fa0695c02ac6-13"
+    ],
+    "relation": "",
+    "request_id": "96144540011b48a0af55bde89d49d97a",
+    "revoked": false,
+    "status": "answered",
+    "thread": {
+     "difference": true,
+     "facts": [
+      {
+       "question": "How much did turbine K-05 generate in March 2025?",
+       "value": {
+        "number": "1090",
+        "unit": "mwh"
+       },
+       "versions": [
+        "ev_f359bfca6c0a44458613190e14dc566f"
+       ]
+      },
+      {
+       "question": "How much did turbine K-05 generate in April 2025?",
+       "value": {
+        "number": "951",
+        "unit": "mwh"
+       },
+       "versions": [
+        "ev_f359bfca6c0a44458613190e14dc566f"
+       ]
+      }
+     ],
+     "kind": "difference"
+    },
+    "unpublished": false
+   }
+  },
+  "question": "What is the difference?",
+  "conversation_id": "2da852ce97904ea1bd55ef63d5ca4e7d",
+  "authorized": [
+   "kestrel_wind_operations_report_2025.docx"
+  ],
+  "document_ids": [
+   "doc_f16d3ba2ec01ec129819659fd640929f"
+  ],
+  "status": "answered",
+  "path": "deterministic",
+  "answer": "1090 - 951 = 139",
+  "citations": [],
+  "stderr": "",
+  "rc": 0
+ }
+}
