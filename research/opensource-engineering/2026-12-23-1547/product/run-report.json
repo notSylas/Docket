@@ -1,0 +1,18 @@
+{
+ "display": ":97",
+ "size": "1100x760",
+ "daemon_up_s": 0.31,
+ "app_exit_code": 0,
+ "app_seconds": 22.1,
+ "leftover_before_stop": [
+  "xvfb",
+  "model",
+  "daemon"
+ ],
+ "daemon_exit_code": 0,
+ "daemon_stop_s": 0.01,
+ "socket_removed": true,
+ "worker_or_other_children_after_daemon_stop": [],
+ "leftover_after_all": [],
+ "scripted_model_calls": 6
+}

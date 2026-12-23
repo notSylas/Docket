@@ -1,0 +1,15 @@
+kivon-shot ready {"w":1100,"h":760}
+kivon-shot home null
+kivon-shot turn-complete {"outcome":"complete","label":"Complete.","text":"What was expenditure in March?\n\nExpenditure in March was 8,000 rupees. [Kiln-Sales.xlsx#1]\nKiln-Sales.xlsx\nComplete.\n"}
+kivon-shot answer-complete null
+kivon-shot turn-partial {"outcome":"partial","label":"Partial answer: not every check passed, so do not rely on it as final.","text":"What was revenue in January?\n\nRevenue in January was 15,200 rupees. [Kiln-Sales.xlsx#1]\nKiln-Sales.xlsx\nPartial answer: not every check passed, so do not rely on it as final.\n"}
+kivon-shot answer-partial null
+kivon-shot turn-abstained {"outcome":"insufficient_evidence","label":"Not answered: the evidence did not support an answer.","text":"What is the notice period for the studio?\n\nI don't know based on the available evidence.\nNot answered: the evidence did not support an answer.\n"}
+kivon-shot answer-abstained null
+kivon-shot turn-general {"outcome":null,"label":null,"text":"Why is pottery glazed?\n\nGlazing seals the clay and makes it watertight.\nGeneral answer from the model, not checked against your documents.\n"}
+kivon-shot thinking null
+kivon-shot turn-cancelled {"outcome":"cancelled","label":"Cancelled.","text":"tell me something slowly\n\nCancelled.\n"}
+kivon-shot cancelled null
+kivon-shot cancelled-late {"outcome":"cancelled","label":"Cancelled.","text":"tell me something slowly\n\nCancelled.\n"}
+kivon-shot turn-after-cancel {"outcome":"complete","label":"Complete.","text":"What was expenditure in April?\n\nExpenditure in April was 6,500 rupees. [Kiln-Sales.xlsx#1]\nKiln-Sales.xlsx\nComplete.\n"}
+kivon-shot done null
