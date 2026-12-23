@@ -1,0 +1,791 @@
+{
+ "meta": {
+  "id": "LD07",
+  "category": "Long-document and hierarchical retrieval",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 3.194,
+  "ledger_before": 528,
+  "ledger_after": 529,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 529, \"t\": 1798059050.051211, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f3fc90ba0d5c81-33",
+  "response": {
+   "answer": "A Grade 6 employee must give 3 months notice of resignation. [employee_handbook_2025.pdf #chk_36e221ad]",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[employee_handbook_2025.pdf #chk_36e221ad]",
+     "source_display_name": "employee_handbook_2025.pdf",
+     "chunk_id": "chk_36e221ada91ff9ea0fe61d3ab40d22fd8da23803a4b5f24835b53de5a2fd90e1",
+     "excerpt": "## 5.2.2 Requirements detail The organisation reviews these arrangements periodically to make sure they remain fair and lawful. Nothing in this section limits statutory rights that apply to individual employees. Where a situation is not covered, the people team will decide how the principles should be applied. Colleagues are encouraged to raise concerns early so that they can be resolved informall",
+     "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+     "evidence_version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+    }
+   ],
+   "timings": {
+    "total_s": 3.192,
+    "by_phase": {
+     "citation_validation": 0.001,
+     "doc_identity": 0.0,
+     "generation": 2.022,
+     "overhead": 0.956,
+     "prompt_assembly": 0.187,
+     "resolve_evidence": 0.001,
+     "rewrite": 0.0,
+     "scope_resolve": 0.001,
+     "search": 0.022
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_93c3d85fffd64f70a3c16975f4f49c10"
+     ]
+    },
+    "bindings": {
+     "figures_named": [
+      "6"
+     ],
+     "has_period": false,
+     "route": "text",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_36e221ada91ff9ea0fe61d3ab40d22fd8da23803a4b5f24835b53de5a2fd90e1",
+      "document": "employee_handbook_2025.pdf",
+      "label": "[employee_handbook_2025.pdf #chk_36e221ad]",
+      "resolved": true,
+      "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 60,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "3",
+       "6"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[employee_handbook_2025.pdf #chk_36e221ad]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": null,
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 856,
+      "chunk_id": "chk_36e221ada91ff9ea0fe61d3ab40d22fd8da23803a4b5f24835b53de5a2fd90e1",
+      "document": "employee_handbook_2025.pdf",
+      "location": "Section: 5.2.2 Requirements detail (page 12)",
+      "rank": 1,
+      "section": "5.2.2 Requirements detail",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "09b5cd7edea7",
+      "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+     },
+     {
+      "chars": 782,
+      "chunk_id": "chk_ef4dfe6ccb3a65a0b444b6c2df96f5311a5833c7485ca479b6daff38b4b4dfe9",
+      "document": "employee_handbook_2025.pdf",
+      "location": "Section: 6.4.1 Records detail (page 15)",
+      "rank": 2,
+      "section": "6.4.1 Records detail",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "6e54f0502b7a",
+      "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+     },
+     {
+      "chars": 850,
+      "chunk_id": "chk_18a5c5c0803470fedaf9f9970f863d69ce8ac8d3fd76b8dde81f488d95136500",
+      "document": "employee_handbook_2025.pdf",
+      "location": "Section: 2.2 Joining the company - Records (page 4)",
+      "rank": 3,
+      "section": "2.2 Joining the company - Records",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "309c3e53d967",
+      "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+     },
+     {
+      "chars": 892,
+      "chunk_id": "chk_dacb93c26d6ac8bc39627851026568c6a6507332bd688fc87397d7f6b01f38e6",
+      "document": "employee_handbook_2025.pdf",
+      "location": "Section: 6.4 Pay and benefits - Procedure (page 15)",
+      "rank": 4,
+      "section": "6.4 Pay and benefits - Procedure",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "0b85021dadce",
+      "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+     },
+     {
+      "chars": 1184,
+      "chunk_id": "chk_581a6e51172c4d40a4ea9456efc3662ab707a4dd96a37d992cd12a25ed87e3d6",
+      "document": "employee_handbook_2025.pdf",
+      "location": "Section: 3.1 Working time and leave - Records; Table: Table 1: Annual leave entitlement by length of service (working da...",
+      "rank": 5,
+      "section": "3.1 Working time and leave - Records",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "20099b32b1f2",
+      "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+     },
+     {
+      "chars": 798,
+      "chunk_id": "chk_3a640c7b327bf08282f45604b00a400d5f7944b9ee715676477b3a1606f41806",
+      "document": "employee_handbook_2025.pdf",
+      "location": "Section: 6.1.1 Scope detail (page 13)",
+      "rank": 6,
+      "section": "6.1.1 Scope detail",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "470b38be2a0f",
+      "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+     },
+     {
+      "chars": 756,
+      "chunk_id": "chk_91305f775511985f16dfcb270f4ff8fef79cd9c56c24f7c4eca11533ccd37343",
+      "document": "employee_handbook_2025.pdf",
+      "location": "Section: 6.1.2 Requirements detail (page 14)",
+      "rank": 7,
+      "section": "6.1.2 Requirements detail",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "43fff4515295",
+      "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+     },
+     {
+      "chars": 803,
+      "chunk_id": "chk_19175dad38d628da9591ab16ff5f8850ba87f5962b624379946093e33bb17958",
+      "document": "employee_handbook_2025.pdf",
+      "location": "Section: 2.2.2 Notes detail (page 5)",
+      "rank": 8,
+      "section": "2.2.2 Notes detail",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "2664e6f47a61",
+      "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+     },
+     {
+      "chars": 758,
+      "chunk_id": "chk_18603d01f24a379298b2e12b5687badbd6a70bbc43c3f93dcb44c539e651d9f6",
+      "document": "employee_handbook_2025.pdf",
+      "location": "Section: 1.1 Welcome - Requirements (page 1)",
+      "rank": 9,
+      "section": "1.1 Welcome - Requirements",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "8daab9c628d8",
+      "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+     },
+     {
+      "chars": 810,
+      "chunk_id": "chk_2f4a92d188544d48926025f159dd9c8abedcf030a8c7c9fe5fe2ce2b9d1f2c74",
+      "document": "employee_handbook_2025.pdf",
+      "location": "Section: 7.2 Information and devices - Requirements (page 16)",
+      "rank": 10,
+      "section": "7.2 Information and devices - Requirements",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "328b846a929e",
+      "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+     },
+     {
+      "chars": 779,
+      "chunk_id": "chk_c14221e3b9753347b8f948d28e89fd450c2bda51ca05be5d1b48f87a49d02da9",
+      "document": "employee_handbook_2025.pdf",
+      "location": "Section: 6.2 Pay and benefits - Scope (pages 14-15)",
+      "rank": 11,
+      "section": "6.2 Pay and benefits - Scope",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "4a8cdf6a5b98",
+      "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+     },
+     {
+      "chars": 789,
+      "chunk_id": "chk_54be5d90bc0e5e1c59598589d2f3b98e57f06393375f05ff2541604ffc0d8945",
+      "document": "employee_handbook_2025.pdf",
+      "location": "Section: 6.4.2 Responsibilities detail (page 15)",
+      "rank": 12,
+      "section": "6.4.2 Responsibilities detail",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "21191e2507c3",
+      "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {},
+    "plan": {},
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 856,
+       "chunk_id": "chk_36e221ada91ff9ea0fe61d3ab40d22fd8da23803a4b5f24835b53de5a2fd90e1",
+       "document": "employee_handbook_2025.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 5.2.2 Requirements detail (page 12)",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "5.2.2 Requirements detail",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "09b5cd7edea7",
+       "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+      },
+      {
+       "chars": 782,
+       "chunk_id": "chk_ef4dfe6ccb3a65a0b444b6c2df96f5311a5833c7485ca479b6daff38b4b4dfe9",
+       "document": "employee_handbook_2025.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 6.4.1 Records detail (page 15)",
+       "rank": 2,
+       "score": 0.031054,
+       "section": "6.4.1 Records detail",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "6e54f0502b7a",
+       "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+      },
+      {
+       "chars": 850,
+       "chunk_id": "chk_18a5c5c0803470fedaf9f9970f863d69ce8ac8d3fd76b8dde81f488d95136500",
+       "document": "employee_handbook_2025.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2.2 Joining the company - Records (page 4)",
+       "rank": 3,
+       "score": 0.029643,
+       "section": "2.2 Joining the company - Records",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "309c3e53d967",
+       "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+      },
+      {
+       "chars": 892,
+       "chunk_id": "chk_dacb93c26d6ac8bc39627851026568c6a6507332bd688fc87397d7f6b01f38e6",
+       "document": "employee_handbook_2025.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 6.4 Pay and benefits - Procedure (page 15)",
+       "rank": 4,
+       "score": 0.029437,
+       "section": "6.4 Pay and benefits - Procedure",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "0b85021dadce",
+       "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+      },
+      {
+       "chars": 1184,
+       "chunk_id": "chk_581a6e51172c4d40a4ea9456efc3662ab707a4dd96a37d992cd12a25ed87e3d6",
+       "document": "employee_handbook_2025.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 3.1 Working time and leave - Records; Table: Table 1: Annual leave entitlement by length of service (working da...",
+       "rank": 5,
+       "score": 0.02886,
+       "section": "3.1 Working time and leave - Records",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "20099b32b1f2",
+       "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+      },
+      {
+       "chars": 798,
+       "chunk_id": "chk_3a640c7b327bf08282f45604b00a400d5f7944b9ee715676477b3a1606f41806",
+       "document": "employee_handbook_2025.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 6.1.1 Scope detail (page 13)",
+       "rank": 6,
+       "score": 0.026743,
+       "section": "6.1.1 Scope detail",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "470b38be2a0f",
+       "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+      },
+      {
+       "chars": 756,
+       "chunk_id": "chk_91305f775511985f16dfcb270f4ff8fef79cd9c56c24f7c4eca11533ccd37343",
+       "document": "employee_handbook_2025.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 6.1.2 Requirements detail (page 14)",
+       "rank": 7,
+       "score": 0.026289,
+       "section": "6.1.2 Requirements detail",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "43fff4515295",
+       "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+      },
+      {
+       "chars": 803,
+       "chunk_id": "chk_19175dad38d628da9591ab16ff5f8850ba87f5962b624379946093e33bb17958",
+       "document": "employee_handbook_2025.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2.2.2 Notes detail (page 5)",
+       "rank": 8,
+       "score": 0.025816,
+       "section": "2.2.2 Notes detail",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "2664e6f47a61",
+       "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+      },
+      {
+       "chars": 758,
+       "chunk_id": "chk_18603d01f24a379298b2e12b5687badbd6a70bbc43c3f93dcb44c539e651d9f6",
+       "document": "employee_handbook_2025.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 1.1 Welcome - Requirements (page 1)",
+       "rank": 9,
+       "score": 0.025182,
+       "section": "1.1 Welcome - Requirements",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "8daab9c628d8",
+       "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+      },
+      {
+       "chars": 810,
+       "chunk_id": "chk_2f4a92d188544d48926025f159dd9c8abedcf030a8c7c9fe5fe2ce2b9d1f2c74",
+       "document": "employee_handbook_2025.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 7.2 Information and devices - Requirements (page 16)",
+       "rank": 10,
+       "score": 0.023001,
+       "section": "7.2 Information and devices - Requirements",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "328b846a929e",
+       "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+      },
+      {
+       "chars": 779,
+       "chunk_id": "chk_c14221e3b9753347b8f948d28e89fd450c2bda51ca05be5d1b48f87a49d02da9",
+       "document": "employee_handbook_2025.pdf",
+       "legs": [
+        "fts#q0"
+       ],
+       "location": "Section: 6.2 Pay and benefits - Scope (pages 14-15)",
+       "rank": 11,
+       "score": 0.015873,
+       "section": "6.2 Pay and benefits - Scope",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "4a8cdf6a5b98",
+       "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+      },
+      {
+       "chars": 789,
+       "chunk_id": "chk_54be5d90bc0e5e1c59598589d2f3b98e57f06393375f05ff2541604ffc0d8945",
+       "document": "employee_handbook_2025.pdf",
+       "legs": [
+        "fts#q0"
+       ],
+       "location": "Section: 6.4.2 Responsibilities detail (page 15)",
+       "rank": 12,
+       "score": 0.015625,
+       "section": "6.4.2 Responsibilities detail",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "21191e2507c3",
+       "version_id": "ev_93c3d85fffd64f70a3c16975f4f49c10"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_36e221ada91ff9ea0fe61d3ab40d22fd8da23803a4b5f24835b53de5a2fd90e1",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_ef4dfe6ccb3a65a0b444b6c2df96f5311a5833c7485ca479b6daff38b4b4dfe9",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_c14221e3b9753347b8f948d28e89fd450c2bda51ca05be5d1b48f87a49d02da9",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_54be5d90bc0e5e1c59598589d2f3b98e57f06393375f05ff2541604ffc0d8945",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_a2050c620d25b80e7389450d9bab99f32f96557e4ebed2dd2165994a5e0fb77c",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_dacb93c26d6ac8bc39627851026568c6a6507332bd688fc87397d7f6b01f38e6",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_91305f775511985f16dfcb270f4ff8fef79cd9c56c24f7c4eca11533ccd37343",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_d869f7ab328cea33bb985959476e7a7c6198ec6b423aa95342ca85a83fc9bc16",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_4eb0c047c4f34a2d91caeb9f3507e0081b9c1cee244c6774dd9d1dcc66a13e76",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_3f1bc109f67d3a727c4295560eaac01f9ab1636d6d56c842df83defad5207f6a",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_3a640c7b327bf08282f45604b00a400d5f7944b9ee715676477b3a1606f41806",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_f5f4bcefc2ca8c382bc742712073f61a3f1ffd48cd0dc067aba761e5635c02f3",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_f60c403bc34bfc6e0ae05e61bcf9da3608f36d925a98e101c57facd7a304d2c6",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_18a5c5c0803470fedaf9f9970f863d69ce8ac8d3fd76b8dde81f488d95136500",
+         "rank": 14
+        },
+        {
+         "chunk_id": "chk_e7b3df806ac9eb1120605748b329bb08c49cb616315024bfd4f9be5dc57d1cc0",
+         "rank": 15
+        },
+        {
+         "chunk_id": "chk_e4b66405bde920e498e62b29e7304e00d4202807cfd029fb63e631226c318e26",
+         "rank": 16
+        },
+        {
+         "chunk_id": "chk_581a6e51172c4d40a4ea9456efc3662ab707a4dd96a37d992cd12a25ed87e3d6",
+         "rank": 17
+        },
+        {
+         "chunk_id": "chk_b3b2ca7e0d9e809cfa13184b2a746157f57e46a9c058b58830b5e12e9006714f",
+         "rank": 18
+        },
+        {
+         "chunk_id": "chk_19175dad38d628da9591ab16ff5f8850ba87f5962b624379946093e33bb17958",
+         "rank": 19
+        },
+        {
+         "chunk_id": "chk_e3db03bfb908336b860b84246ee205db1cd2676eeeb1c4b97e0966e5e925a881",
+         "rank": 20
+        },
+        {
+         "chunk_id": "chk_a58308783b9cb19c00b4833cb1a2a69144efe3aa8111cd8ae2c09bec1dfed098",
+         "rank": 21
+        },
+        {
+         "chunk_id": "chk_18603d01f24a379298b2e12b5687badbd6a70bbc43c3f93dcb44c539e651d9f6",
+         "rank": 22
+        },
+        {
+         "chunk_id": "chk_b7d66cda573e807f3180947ea95398b54b5539450cb0bb0a5adb3f9dadccc882",
+         "rank": 23
+        },
+        {
+         "chunk_id": "chk_2a2997da69042d8f6559f58adbb852b5406088fa3e52ef78873e9565af13e6d7",
+         "rank": 24
+        },
+        {
+         "chunk_id": "chk_2f4a92d188544d48926025f159dd9c8abedcf030a8c7c9fe5fe2ce2b9d1f2c74",
+         "rank": 25
+        },
+        {
+         "chunk_id": "chk_2af3fee9316891252227c15fc60763fb39c097149476467d6a2ac8b088e6b030",
+         "rank": 26
+        },
+        {
+         "chunk_id": "chk_92d2ae9264d90eb10b6ca22bd4c67038a54215f3cc6bb0c0d114b82c3b2d8591",
+         "rank": 27
+        },
+        {
+         "chunk_id": "chk_4b3f0ccf1570026ec9427e5ac2e64da6a011bc7b59d46b22e7668a08dc267730",
+         "rank": 28
+        },
+        {
+         "chunk_id": "chk_743b21c839fd16524116ef4532aea5201cf271a483f014df554d03038259726f",
+         "rank": 29
+        },
+        {
+         "chunk_id": "chk_8cadfa76bd6a0b7cd2659909509adf1fcf264c8925c559dd7077cc58326ef1fc",
+         "rank": 30
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 30,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_36e221ada91ff9ea0fe61d3ab40d22fd8da23803a4b5f24835b53de5a2fd90e1",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_18a5c5c0803470fedaf9f9970f863d69ce8ac8d3fd76b8dde81f488d95136500",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_581a6e51172c4d40a4ea9456efc3662ab707a4dd96a37d992cd12a25ed87e3d6",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_c64ba552f682a3ae78698b4d24f8f0c7512d9463cd863a0e833a7d1bc8b8da1a",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_ad5fe6c1775b37a99ccde80756a40183aa469fa1f629d567e59c8a0424d30d47",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_58d3fa7f6a02f3dc7ed03b16c12b38cd0fe812bf1a46f7609c34c07d76392092",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_ef4dfe6ccb3a65a0b444b6c2df96f5311a5833c7485ca479b6daff38b4b4dfe9",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_b5287e01993c3d876d89f02db892787f2eab4dbb6e045b16c7bfdc29af4cd429",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_5c1f6278e67fdc40399ceb4359a21c32c0a713b73f9f3ed21a823a1b0d725fc6",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_dacb93c26d6ac8bc39627851026568c6a6507332bd688fc87397d7f6b01f38e6",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_23ff859f48c678c5e1d32bb43f3566c625fb1433a6141a315520cca1fb6dd5b6",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_e9d6801f283aad0accaf7fb4bf92bebe2387f9fdb0a81883633de604c5bda7be",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_3edfd3c9043e27d0bdffac29c0e89d915784db7ecdddb9d7cb685e4fdf9658dd",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_4ecac31bc43aa5054b85cbd99e5127d856d220e3c0d6f74645943d93a287e20d",
+         "rank": 14
+        },
+        {
+         "chunk_id": "chk_b90bfd9b0514d7f13e501f5c215fe893790cdc45b0de4c43ad8531af6e8b6d2e",
+         "rank": 15
+        },
+        {
+         "chunk_id": "chk_19175dad38d628da9591ab16ff5f8850ba87f5962b624379946093e33bb17958",
+         "rank": 16
+        },
+        {
+         "chunk_id": "chk_18603d01f24a379298b2e12b5687badbd6a70bbc43c3f93dcb44c539e651d9f6",
+         "rank": 17
+        },
+        {
+         "chunk_id": "chk_753b64bf1e7323158fbcdf4e754270f7725ecb3648c56eaa7016a677cda6a13c",
+         "rank": 18
+        },
+        {
+         "chunk_id": "chk_3a640c7b327bf08282f45604b00a400d5f7944b9ee715676477b3a1606f41806",
+         "rank": 19
+        },
+        {
+         "chunk_id": "chk_0c31814f4cfad02874e1bfc6992903b8a4022081d2b13c346ca14dbd6d180b22",
+         "rank": 20
+        },
+        {
+         "chunk_id": "chk_6b522c2abe68662da2fcb57de8472af8bd7cd8ba721ae782ad3e3c77b21579f5",
+         "rank": 21
+        },
+        {
+         "chunk_id": "chk_8c3afac9f1a91b9d522923064c8347acd88b809e62b3385cdbbb17f28deeb561",
+         "rank": 22
+        },
+        {
+         "chunk_id": "chk_ab2d9568ad7771fcb8ddacc6e83ce631a87e5c89112f3f7e77a866c1f7bacd09",
+         "rank": 23
+        },
+        {
+         "chunk_id": "chk_ddc66b60493e091aef24b995dbf4a66487f85dcf43c2707dd5d6568790cef93e",
+         "rank": 24
+        },
+        {
+         "chunk_id": "chk_e23159f538ce3c68863993fb0572cd7ec441c61740e36f6da54dcd29530071ab",
+         "rank": 25
+        },
+        {
+         "chunk_id": "chk_1184d4c700579b2e90a84ba71b0196b471f4f8ca81f2614317633fc3c2fb71cb",
+         "rank": 26
+        },
+        {
+         "chunk_id": "chk_6223ffaf4cc80a822e1fbb3df527fda2a95dfda5b15bce9576420450411517bc",
+         "rank": 27
+        },
+        {
+         "chunk_id": "chk_91305f775511985f16dfcb270f4ff8fef79cd9c56c24f7c4eca11533ccd37343",
+         "rank": 28
+        },
+        {
+         "chunk_id": "chk_2f4a92d188544d48926025f159dd9c8abedcf030a8c7c9fe5fe2ce2b9d1f2c74",
+         "rank": 29
+        },
+        {
+         "chunk_id": "chk_485d01b05291f3f5c32ac9102e4a8d140ca69a343205f69fd916a652499857ed",
+         "rank": 30
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 30,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 12,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 12,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 12,
+      "protected": 0,
+      "shown": 12,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 0,
+      "named": 0,
+      "reason": "no document, clause or table signal",
+      "route": "text",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "How much notice must a Grade 6 employee give when resigning?",
+  "authorized": [
+   "employee_handbook_2025.pdf"
+  ],
+  "document_ids": [
+   "doc_e719ddb3d0ee80e1dd45f464dc31ac6d"
+  ],
+  "status": "complete",
+  "answer": "A Grade 6 employee must give 3 months notice of resignation. [employee_handbook_2025.pdf #chk_36e221ad]",
+  "abstained": false,
+  "citations": [
+   "employee_handbook_2025.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

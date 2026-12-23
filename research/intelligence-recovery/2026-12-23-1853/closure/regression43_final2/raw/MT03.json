@@ -1,0 +1,218 @@
+{
+ "meta": {
+  "id": "MT03",
+  "category": "Multi-turn conversational reasoning",
+  "conversation": "cv1",
+  "turn": 3
+ },
+ "out": {
+  "kind": "turn",
+  "http": 200,
+  "wall_s": 0.006,
+  "ledger_before": 533,
+  "ledger_after": 533,
+  "generations": 0,
+  "ledger_lines": [],
+  "task_id": null,
+  "response": {
+   "answer_status": "complete",
+   "conversation_id": "7f0a1e5ddd5d4ef5a3c97939f3ae11a0",
+   "elapsed_ms": 5,
+   "envelope": {
+    "cancel_id": "97f13f1faf3c48f3827695a2246beff7",
+    "capability": "calculator",
+    "context": {
+     "conversation_id": "7f0a1e5ddd5d4ef5a3c97939f3ae11a0",
+     "store": "kernel"
+    },
+    "followup": {
+     "bound": [
+      {
+       "action_id": "a-18f3fc90ba0d9b1f-11",
+       "name": "kestrel_wind_operations_report_2025.docx",
+       "version_id": "ev_bbaf883642624062a4d8bcac1ba9f992"
+      },
+      {
+       "action_id": "a-18f3fc90ba0d9b1f-13",
+       "name": "kestrel_wind_operations_report_2025.docx",
+       "version_id": "ev_bbaf883642624062a4d8bcac1ba9f992"
+      }
+     ],
+     "dropped": []
+    },
+    "generations": {
+     "calls_used": 0
+    },
+    "input": "What is the difference?",
+    "outcome": "complete",
+    "scope": {
+     "document_ids": [
+      "doc_9ce168b8b2af3131a49fee376277beca"
+     ]
+    },
+    "session_id": "local",
+    "state": "finished",
+    "tool_results": [
+     {
+      "action_id": "a-18f3fc90ba0d9b1f-15",
+      "status": "answered",
+      "tool": "calculator"
+     }
+    ],
+    "turn_id": "tr-18f3fc90ba0d9b1f-14",
+    "v": 1
+   },
+   "events": [
+    "turn_accepted",
+    "action_started",
+    "action_finished"
+   ],
+   "model_calls": 0,
+   "notices": [],
+   "turn": {
+    "action": {
+     "args": {
+      "expression": {
+       "origin": {
+        "from": "model_proposed"
+       },
+       "parts": [
+        [
+         "1090",
+         {
+          "action": "a-18f3fc90ba0d9b1f-11",
+          "from": "tool_result"
+         }
+        ],
+        [
+         "951",
+         {
+          "action": "a-18f3fc90ba0d9b1f-13",
+          "from": "tool_result"
+         }
+        ]
+       ],
+       "value": "1090 - 951"
+      }
+     },
+     "derived_from": [
+      "a-18f3fc90ba0d9b1f-11",
+      "a-18f3fc90ba0d9b1f-13"
+     ],
+     "evidence": [
+      {
+       "chunk_id": "chk_6728736d78eef81e813013fdac95fdabb4ad49d79d4d4da04bfecbb985ab97a3",
+       "name": "kestrel_wind_operations_report_2025.docx",
+       "version_id": "ev_bbaf883642624062a4d8bcac1ba9f992"
+      }
+     ],
+     "id": "a-18f3fc90ba0d9b1f-15",
+     "status": "answered",
+     "task_id": null,
+     "tool": "calculator",
+     "values": [
+      {
+       "number": "139",
+       "unit": "mwh"
+      }
+     ],
+     "version": 1
+    },
+    "answer": "The difference between March 2025 and April 2025 is 1090 - 951 = 139 mwh: March 2025 is higher than April 2025. No direction was stated, so this is the size of the gap; counted as April 2025 minus March 2025 it is -139 mwh. March 2025: 1090 mwh; April 2025: 951 mwh. Sources: kestrel_wind_operations_report_2025.docx.",
+    "at_ms": 1798059060137,
+    "channel": "typed",
+    "citations": [
+     {
+      "chunk_id": "chk_6728736d78eef81e813013fdac95fdabb4ad49d79d4d4da04bfecbb985ab97a3",
+      "evidence_version_id": "ev_bbaf883642624062a4d8bcac1ba9f992",
+      "excerpt": "### Generation\nNet generation by turbine is shown in Table 1. Figures are in MWh.\n**Table 1: Net electricity generation by turbine, January to June 2025 (MWh)**\n| **Turbine** | **Jan** | **Feb** | **Mar** | **Apr** | **May** | **Jun** | **H1 2025** |\n|---|---|---|---|---|---|---|---|\n| K-01 | 2,064 | 1,833 | 2,170 | 1,890 | 1,906 | 2,117 | 11,980 |\n| K-02 | 1,699 | 1,480 | 1,441 | 1,282 | 1,614 | ",
+      "label": "[kestrel_wind_operations_report_2025.docx #chk_6728736d]",
+      "source_display_name": "kestrel_wind_operations_report_2025.docx",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3"
+     }
+    ],
+    "grounding": "computed",
+    "id": "tr-18f3fc90ba0d9b1f-14",
+    "normalized": "What is the difference?",
+    "notes": [
+     "the difference of the two figures resolved earlier in this conversation; direction stated"
+    ],
+    "original": "What is the difference?",
+    "outcome": "complete",
+    "path": "deterministic",
+    "proposal": null,
+    "refers_to": [
+     "a-18f3fc90ba0d9b1f-11",
+     "a-18f3fc90ba0d9b1f-13"
+    ],
+    "relation": "",
+    "request_id": "97f13f1faf3c48f3827695a2246beff7",
+    "revoked": false,
+    "status": "answered",
+    "thread": {
+     "difference": true,
+     "facts": [
+      {
+       "cites": [
+        {
+         "chunk_id": "chk_6728736d78eef81e813013fdac95fdabb4ad49d79d4d4da04bfecbb985ab97a3",
+         "evidence_version_id": "ev_bbaf883642624062a4d8bcac1ba9f992",
+         "excerpt": "### Generation\nNet generation by turbine is shown in Table 1. Figures are in MWh.\n**Table 1: Net electricity generation by turbine, January to June 2025 (MWh)**\n| **Turbine** | **Jan** | **Feb** | **Mar** | **Apr** | **May** | **Jun** | **H1 2025** |\n|---|---|---|---|---|---|---|---|\n| K-01 | 2,064 | 1,833 | 2,170 | 1,890 | 1,906 | 2,117 | 11,980 |\n| K-02 | 1,699 | 1,480 | 1,441 | 1,282 | 1,614 | ",
+         "label": "[kestrel_wind_operations_report_2025.docx #chk_6728736d]",
+         "source_display_name": "kestrel_wind_operations_report_2025.docx",
+         "source_id": "src_3d862b17da754aa59da4636da3ebcfa3"
+        }
+       ],
+       "question": "How much did turbine K-05 generate in March 2025?",
+       "value": {
+        "number": "1090",
+        "unit": "mwh"
+       },
+       "versions": [
+        "ev_bbaf883642624062a4d8bcac1ba9f992"
+       ]
+      },
+      {
+       "cites": [
+        {
+         "chunk_id": "chk_6728736d78eef81e813013fdac95fdabb4ad49d79d4d4da04bfecbb985ab97a3",
+         "evidence_version_id": "ev_bbaf883642624062a4d8bcac1ba9f992",
+         "excerpt": "### Generation\nNet generation by turbine is shown in Table 1. Figures are in MWh.\n**Table 1: Net electricity generation by turbine, January to June 2025 (MWh)**\n| **Turbine** | **Jan** | **Feb** | **Mar** | **Apr** | **May** | **Jun** | **H1 2025** |\n|---|---|---|---|---|---|---|---|\n| K-01 | 2,064 | 1,833 | 2,170 | 1,890 | 1,906 | 2,117 | 11,980 |\n| K-02 | 1,699 | 1,480 | 1,441 | 1,282 | 1,614 | ",
+         "label": "[kestrel_wind_operations_report_2025.docx #chk_6728736d]",
+         "source_display_name": "kestrel_wind_operations_report_2025.docx",
+         "source_id": "src_3d862b17da754aa59da4636da3ebcfa3"
+        }
+       ],
+       "question": "How much did turbine K-05 generate in April 2025?",
+       "value": {
+        "number": "951",
+        "unit": "mwh"
+       },
+       "versions": [
+        "ev_bbaf883642624062a4d8bcac1ba9f992"
+       ]
+      }
+     ],
+     "kind": "difference"
+    },
+    "unpublished": false
+   }
+  },
+  "question": "What is the difference?",
+  "conversation_id": "7f0a1e5ddd5d4ef5a3c97939f3ae11a0",
+  "authorized": [
+   "kestrel_wind_operations_report_2025.docx"
+  ],
+  "document_ids": [
+   "doc_9ce168b8b2af3131a49fee376277beca"
+  ],
+  "status": "answered",
+  "path": "deterministic",
+  "answer": "The difference between March 2025 and April 2025 is 1090 - 951 = 139 mwh: March 2025 is higher than April 2025. No direction was stated, so this is the size of the gap; counted as April 2025 minus March 2025 it is -139 mwh. March 2025: 1090 mwh; April 2025: 951 mwh. Sources: kestrel_wind_operations_report_2025.docx.",
+  "citations": [
+   "kestrel_wind_operations_report_2025.docx"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

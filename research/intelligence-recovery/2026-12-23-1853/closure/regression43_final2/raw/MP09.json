@@ -1,0 +1,475 @@
+{
+ "meta": {
+  "id": "MP09",
+  "category": "Mixed table-and-prose reasoning",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 3.35,
+  "ledger_before": 523,
+  "ledger_after": 524,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 524, \"t\": 1798059028.0113273, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f3fc90ba0d5c81-29",
+  "response": {
+   "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Cash and equivalents' is not in the question). No figure is given.",
+   "abstained": true,
+   "citations": [],
+   "timings": {
+    "total_s": 3.349,
+    "by_phase": {
+     "citation_validation": 0.0,
+     "compute": 3.344,
+     "doc_identity": 0.001,
+     "generation": 0.0,
+     "overhead": 0.003,
+     "prompt_assembly": 0.0,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.001,
+     "search": 0.0
+    }
+   },
+   "abstention_reason": "INSUFFICIENT_SUPPORT",
+   "scope_file_count": 1,
+   "answer_outcome": "insufficient_evidence",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_92fdd6b91db84378ae30a391afc2487c"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_92fdd6b91db84378ae30a391afc2487c"
+      ]
+     ],
+     "route": "table"
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_a6b9988c88c3718551725572"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_c4e58ad0c63c678f1bab646b"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_6fd2a989e54740c2aacdd0e5"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_7a54aa2c01c974ba2027648b"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_f8d38e50e4be4fb8df3e3204"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_3efaccd5f9ffce08294a9051"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [],
+    "claims": [],
+    "decision": {
+     "abstained": true,
+     "abstention_reason": "INSUFFICIENT_SUPPORT",
+     "answer_outcome": "insufficient_evidence",
+     "checked": null,
+     "completeness": null,
+     "mode": "fast",
+     "table_status": "limitation",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [],
+    "excerpts_included": false,
+    "execution": {
+     "status": "limitation"
+    },
+    "plan": {
+     "contract": {
+      "class": "invalid_plan",
+      "final": true,
+      "numeric": true,
+      "reason": "plan_mismatch"
+     },
+     "parts_plans": [
+      {
+       "columns": [
+        "Full year"
+       ],
+       "filters": [
+        {
+         "column": "Segment",
+         "op": "eq",
+         "row_ids": null,
+         "value": "Total revenue",
+         "values": null
+        }
+       ],
+       "operation": "lookup",
+       "table": "st_a6b9988c88c3718551725572"
+      },
+      {
+       "columns": [
+        "31 Dec 2023"
+       ],
+       "filters": [
+        {
+         "column": "Assets",
+         "op": "eq",
+         "row_ids": null,
+         "value": "Cash and equivalents",
+         "values": null
+        }
+       ],
+       "operation": "lookup",
+       "table": "st_f8d38e50e4be4fb8df3e3204"
+      }
+     ],
+     "proposed_raw": "{\"operation\": \"combine\", \"combine\": \"percent_of\", \"parts\": [{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Segment\", \"op\": \"eq\", \"value\": \"Total revenue\"}], \"columns\": [\"Full year\"]}, {\"operation\": \"lookup\", \"table\": \"T5\", \"filters\": [{\"column\": \"Assets\", \"op\": \"eq\", \"value\": \"Cash and equivalents\"}], \"columns\": [\"31 Dec 2023\"]}]}",
+     "refusal": {
+      "code": "plan_mismatch",
+      "message": "the filter value 'Cash and equivalents' is not in the question",
+      "ungrounded": [
+       "Assets",
+       "Cash and equivalents",
+       "eq"
+      ]
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 280,
+       "chunk_id": "chk_0e9e21803181fbea3772c4b6a5da3126a0530be53121b6294ee3ceda35ad1f4b",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 1. Highlights (page 1)",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "1. Highlights",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "table_search",
+       "text_hash": "ff8e4ba68921",
+       "version_id": "ev_92fdd6b91db84378ae30a391afc2487c"
+      },
+      {
+       "chars": 194,
+       "chunk_id": "chk_425111fda167de82c2c8206ad9e2ecf0285019f10cee43b165af0bdd23f8467a",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Brackenridge Logistics plc - Annual Report FY2023 (page 1)",
+       "rank": 2,
+       "score": 0.032002,
+       "section": "Brackenridge Logistics plc - Annual Report FY2023",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "table_search",
+       "text_hash": "44b4dd8b081b",
+       "version_id": "ev_92fdd6b91db84378ae30a391afc2487c"
+      },
+      {
+       "chars": 949,
+       "chunk_id": "chk_0025d75cab6a827f30c054a869065954225ead270c65cd32bed623fac7147b95",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2. Segment performance; Table: Table 1: Revenue by business segment, FY2023 (USD thousands) (page 1)",
+       "rank": 3,
+       "score": 0.031281,
+       "section": "2. Segment performance",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "table_search",
+       "text_hash": "e42b4619d679",
+       "version_id": "ev_92fdd6b91db84378ae30a391afc2487c"
+      },
+      {
+       "chars": 24,
+       "chunk_id": "chk_9477c0ddc87c799a00ab42bd713af2ecb3f7a701671be84b7a49e2a67783412e",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 5. Financial position (page 2)",
+       "rank": 4,
+       "score": 0.031258,
+       "section": "5. Financial position",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "table_search",
+       "text_hash": "4ca61edd0215",
+       "version_id": "ev_92fdd6b91db84378ae30a391afc2487c"
+      },
+      {
+       "chars": 120,
+       "chunk_id": "chk_4160803084e31d91e146b0f93a2af02012e26a6e47262d8ced614153a7b3e852",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 4. Network throughput (page 2)",
+       "rank": 5,
+       "score": 0.030777,
+       "section": "4. Network throughput",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "table_search",
+       "text_hash": "2b7f17b364a4",
+       "version_id": "ev_92fdd6b91db84378ae30a391afc2487c"
+      },
+      {
+       "chars": 75,
+       "chunk_id": "chk_d28619a096fc9f7bc41faf9a7cad992470fcf5e660683894667f90db7aacd4c0",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled) (page 2)",
+       "rank": 6,
+       "score": 0.03055,
+       "section": "Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled)",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "table_search",
+       "text_hash": "40495172c4af",
+       "version_id": "ev_92fdd6b91db84378ae30a391afc2487c"
+      },
+      {
+       "chars": 1172,
+       "chunk_id": "chk_5d237184498e798e05ebf0b3e99d185bae3179c5494e9939aa1c2a2ecef0b98d",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Table 4: Summary balance sheet - assets (USD thousands) (pages 2-3)",
+       "rank": 7,
+       "score": 0.029877,
+       "section": "Table 4: Summary balance sheet - assets (USD thousands)",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "table_search",
+       "text_hash": "9615273dd1c9",
+       "version_id": "ev_92fdd6b91db84378ae30a391afc2487c"
+      },
+      {
+       "chars": 1283,
+       "chunk_id": "chk_074629e8d224c24f492f831920c3b9d56c9d4ed8e96eb6851c95f4891b64b26b",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 3. Operating costs (pages 1-2)",
+       "rank": 8,
+       "score": 0.029211,
+       "section": "3. Operating costs",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "table_search",
+       "text_hash": "9e298d1cdad5",
+       "version_id": "ev_92fdd6b91db84378ae30a391afc2487c"
+      },
+      {
+       "chars": 388,
+       "chunk_id": "chk_658927a1311289e3bb0dea4f7c610db7099b9d5841c841bf709038bd7fef772d",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled) (page 2)",
+       "rank": 9,
+       "score": 0.029199,
+       "section": "Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled)",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "table_search",
+       "text_hash": "99dc49e473ec",
+       "version_id": "ev_92fdd6b91db84378ae30a391afc2487c"
+      },
+      {
+       "chars": 1523,
+       "chunk_id": "chk_ec26fd9927141ba701c435c4ae7ab21b095a0a1a6dd8cdf34489c0c07d9bbe2d",
+       "document": "brackenridge_annual_report_fy2023.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled) (page 2)",
+       "rank": 10,
+       "score": 0.028992,
+       "section": "Table 3: Warehouse throughput by site, FY2023 (thousand pallets handled)",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "table_search",
+       "text_hash": "4c77809afdea",
+       "version_id": "ev_92fdd6b91db84378ae30a391afc2487c"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_0e9e21803181fbea3772c4b6a5da3126a0530be53121b6294ee3ceda35ad1f4b",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_0025d75cab6a827f30c054a869065954225ead270c65cd32bed623fac7147b95",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_425111fda167de82c2c8206ad9e2ecf0285019f10cee43b165af0bdd23f8467a",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_d28619a096fc9f7bc41faf9a7cad992470fcf5e660683894667f90db7aacd4c0",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_9477c0ddc87c799a00ab42bd713af2ecb3f7a701671be84b7a49e2a67783412e",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_4160803084e31d91e146b0f93a2af02012e26a6e47262d8ced614153a7b3e852",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_074629e8d224c24f492f831920c3b9d56c9d4ed8e96eb6851c95f4891b64b26b",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_658927a1311289e3bb0dea4f7c610db7099b9d5841c841bf709038bd7fef772d",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_5d237184498e798e05ebf0b3e99d185bae3179c5494e9939aa1c2a2ecef0b98d",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_ec26fd9927141ba701c435c4ae7ab21b095a0a1a6dd8cdf34489c0c07d9bbe2d",
+         "rank": 10
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 10,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_0e9e21803181fbea3772c4b6a5da3126a0530be53121b6294ee3ceda35ad1f4b",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_425111fda167de82c2c8206ad9e2ecf0285019f10cee43b165af0bdd23f8467a",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_9477c0ddc87c799a00ab42bd713af2ecb3f7a701671be84b7a49e2a67783412e",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_4160803084e31d91e146b0f93a2af02012e26a6e47262d8ced614153a7b3e852",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_5d237184498e798e05ebf0b3e99d185bae3179c5494e9939aa1c2a2ecef0b98d",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_0025d75cab6a827f30c054a869065954225ead270c65cd32bed623fac7147b95",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_d28619a096fc9f7bc41faf9a7cad992470fcf5e660683894667f90db7aacd4c0",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_ec26fd9927141ba701c435c4ae7ab21b095a0a1a6dd8cdf34489c0c07d9bbe2d",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_658927a1311289e3bb0dea4f7c610db7099b9d5841c841bf709038bd7fef772d",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_074629e8d224c24f492f831920c3b9d56c9d4ed8e96eb6851c95f4891b64b26b",
+         "rank": 10
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 10,
+       "stage": "table_search"
+      }
+     ],
+     "params": {
+      "table_search": {
+       "pool_k": 30,
+       "returned": 10,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "documents": 1,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "What was the net income of Brackenridge for FY2023 as a percentage of its total revenue? Two decimal places.",
+  "authorized": [
+   "brackenridge_annual_report_fy2023.pdf"
+  ],
+  "document_ids": [
+   "doc_c361d0abb56b8bcc92d7d49b2692b589"
+  ],
+  "status": "insufficient_evidence",
+  "answer": "The table calculation could not be completed: the operation proposed for this question did not match the question or the table (the filter value 'Cash and equivalents' is not in the question). No figure is given.",
+  "abstained": true,
+  "citations": [],
+  "stderr": "",
+  "rc": 0
+ }
+}

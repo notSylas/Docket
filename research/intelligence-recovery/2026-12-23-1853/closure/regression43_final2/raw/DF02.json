@@ -1,0 +1,350 @@
+{
+ "meta": {
+  "id": "DF02",
+  "category": "Direct factual retrieval",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 2.31,
+  "ledger_before": 502,
+  "ledger_after": 503,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 503, \"t\": 1798058919.830034, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f3fc90ba0d5c81-9",
+  "response": {
+   "answer": "The Kestrel Ridge wind farm went into operation on 19 May 2019. [kestrel_wind_operations_report_2025.docx #chk_81efd044]",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[kestrel_wind_operations_report_2025.docx #chk_81efd044]",
+     "source_display_name": "kestrel_wind_operations_report_2025.docx",
+     "chunk_id": "chk_81efd044a388985764b5bbfe4382390b5af7928841d3e66963b9f77c48d52dda",
+     "excerpt": "### Site overview The site has an installed capacity of 36 MW. The wind farm was commissioned on 19 May 2019. The site is operated by Kestrel Renewables Ltd.",
+     "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+     "evidence_version_id": "ev_bbaf883642624062a4d8bcac1ba9f992"
+    }
+   ],
+   "timings": {
+    "total_s": 2.308,
+    "by_phase": {
+     "citation_validation": 0.001,
+     "doc_identity": 0.0,
+     "generation": 2.123,
+     "overhead": 0.136,
+     "prompt_assembly": 0.023,
+     "resolve_evidence": 0.001,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.022
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_bbaf883642624062a4d8bcac1ba9f992"
+     ]
+    },
+    "bindings": {
+     "has_period": false,
+     "route": "text",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_81efd044a388985764b5bbfe4382390b5af7928841d3e66963b9f77c48d52dda",
+      "document": "kestrel_wind_operations_report_2025.docx",
+      "label": "[kestrel_wind_operations_report_2025.docx #chk_81efd044]",
+      "resolved": true,
+      "version_id": "ev_bbaf883642624062a4d8bcac1ba9f992"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 63,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "19",
+       "2019"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[kestrel_wind_operations_report_2025.docx #chk_81efd044]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": null,
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 186,
+      "chunk_id": "chk_ab3dbe94869d38e88a1b127197dd9e59661a5912c90eb53ea7b9f375d62f5453",
+      "document": "kestrel_wind_operations_report_2025.docx",
+      "location": "Section: Kestrel Ridge Wind Farm – Operations Report, January to June 2025",
+      "rank": 1,
+      "section": "Kestrel Ridge Wind Farm – Operations Report, January to June 2025",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "d38c997118d3",
+      "version_id": "ev_bbaf883642624062a4d8bcac1ba9f992"
+     },
+     {
+      "chars": 157,
+      "chunk_id": "chk_81efd044a388985764b5bbfe4382390b5af7928841d3e66963b9f77c48d52dda",
+      "document": "kestrel_wind_operations_report_2025.docx",
+      "location": "Section: Kestrel Ridge Wind Farm – Operations Report, January to June 2025 > Site overview",
+      "rank": 2,
+      "section": "Site overview",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "d36951c56190",
+      "version_id": "ev_bbaf883642624062a4d8bcac1ba9f992"
+     },
+     {
+      "chars": 1153,
+      "chunk_id": "chk_6728736d78eef81e813013fdac95fdabb4ad49d79d4d4da04bfecbb985ab97a3",
+      "document": "kestrel_wind_operations_report_2025.docx",
+      "location": "Section: Kestrel Ridge Wind Farm – Operations Report, January to June 2025 > Generation",
+      "rank": 3,
+      "section": "Generation",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "e5952696d70e",
+      "version_id": "ev_bbaf883642624062a4d8bcac1ba9f992"
+     },
+     {
+      "chars": 977,
+      "chunk_id": "chk_dbe43c0c28261070137466f19b640e4843432ccb41bfd16cb546479b384e2393",
+      "document": "kestrel_wind_operations_report_2025.docx",
+      "location": "Section: Kestrel Ridge Wind Farm – Operations Report, January to June 2025 > Availability",
+      "rank": 4,
+      "section": "Availability",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "ec615d3e7fae",
+      "version_id": "ev_bbaf883642624062a4d8bcac1ba9f992"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {},
+    "plan": {},
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 186,
+       "chunk_id": "chk_ab3dbe94869d38e88a1b127197dd9e59661a5912c90eb53ea7b9f375d62f5453",
+       "document": "kestrel_wind_operations_report_2025.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Kestrel Ridge Wind Farm – Operations Report, January to June 2025",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "Kestrel Ridge Wind Farm – Operations Report, January to June 2025",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "d38c997118d3",
+       "version_id": "ev_bbaf883642624062a4d8bcac1ba9f992"
+      },
+      {
+       "chars": 157,
+       "chunk_id": "chk_81efd044a388985764b5bbfe4382390b5af7928841d3e66963b9f77c48d52dda",
+       "document": "kestrel_wind_operations_report_2025.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Kestrel Ridge Wind Farm – Operations Report, January to June 2025 > Site overview",
+       "rank": 2,
+       "score": 0.032258,
+       "section": "Site overview",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "d36951c56190",
+       "version_id": "ev_bbaf883642624062a4d8bcac1ba9f992"
+      },
+      {
+       "chars": 1153,
+       "chunk_id": "chk_6728736d78eef81e813013fdac95fdabb4ad49d79d4d4da04bfecbb985ab97a3",
+       "document": "kestrel_wind_operations_report_2025.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Kestrel Ridge Wind Farm – Operations Report, January to June 2025 > Generation",
+       "rank": 3,
+       "score": 0.031498,
+       "section": "Generation",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "e5952696d70e",
+       "version_id": "ev_bbaf883642624062a4d8bcac1ba9f992"
+      },
+      {
+       "chars": 977,
+       "chunk_id": "chk_dbe43c0c28261070137466f19b640e4843432ccb41bfd16cb546479b384e2393",
+       "document": "kestrel_wind_operations_report_2025.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Kestrel Ridge Wind Farm – Operations Report, January to June 2025 > Availability",
+       "rank": 4,
+       "score": 0.031498,
+       "section": "Availability",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "ec615d3e7fae",
+       "version_id": "ev_bbaf883642624062a4d8bcac1ba9f992"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_ab3dbe94869d38e88a1b127197dd9e59661a5912c90eb53ea7b9f375d62f5453",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_81efd044a388985764b5bbfe4382390b5af7928841d3e66963b9f77c48d52dda",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_6728736d78eef81e813013fdac95fdabb4ad49d79d4d4da04bfecbb985ab97a3",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_dbe43c0c28261070137466f19b640e4843432ccb41bfd16cb546479b384e2393",
+         "rank": 4
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 4,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_ab3dbe94869d38e88a1b127197dd9e59661a5912c90eb53ea7b9f375d62f5453",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_81efd044a388985764b5bbfe4382390b5af7928841d3e66963b9f77c48d52dda",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_dbe43c0c28261070137466f19b640e4843432ccb41bfd16cb546479b384e2393",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_6728736d78eef81e813013fdac95fdabb4ad49d79d4d4da04bfecbb985ab97a3",
+         "rank": 4
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 4,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 4,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 4,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 4,
+      "protected": 0,
+      "shown": 4,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 0,
+      "named": 0,
+      "reason": "no document, clause or table signal",
+      "route": "text",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "On what date did the Kestrel Ridge wind farm go into operation?",
+  "authorized": [
+   "kestrel_wind_operations_report_2025.docx"
+  ],
+  "document_ids": [
+   "doc_9ce168b8b2af3131a49fee376277beca"
+  ],
+  "status": "complete",
+  "answer": "The Kestrel Ridge wind farm went into operation on 19 May 2019. [kestrel_wind_operations_report_2025.docx #chk_81efd044]",
+  "abstained": false,
+  "citations": [
+   "kestrel_wind_operations_report_2025.docx"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

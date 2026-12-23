@@ -1,0 +1,344 @@
+{
+ "meta": {
+  "id": "MX05",
+  "category": "Multi-table and cross-document reasoning",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 2.866,
+  "ledger_before": 494,
+  "ledger_after": 495,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 495, \"t\": 1798058881.5914786, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f3fc90ba0d5c81-4",
+  "response": {
+   "answer": "The store with the weakest like-for-like growth in 2024 was Derby, with a growth rate of -2.3%. The full-year 2024 sales for Derby were 2,670 GBP thousands.\n\n[solstice_retail_store_sales_2024.docx #chk_7ef3c48a]\n[solstice_retail_store_sales_2024.docx #chk_f75d8137]",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[solstice_retail_store_sales_2024.docx #chk_7ef3c48a]",
+     "source_display_name": "solstice_retail_store_sales_2024.docx",
+     "chunk_id": "chk_7ef3c48a4a163c209f017012c38d49fe113e29ad9f5a0aed1d8ff8d022b1cf92",
+     "excerpt": "### Like-for-like performance\n**Table 2: Like-for-like sales growth by store, 2024 versus 2023 (percent)**\n| **Store** | **Growth** |\n|---|---|\n| Aberdeen | 4.7% |\n| Carlisle | 3.1% |\n| Durham | 9.5% |\n| Edinburgh | 7.7% |\n| Glasgow | 2.3% |\n| Hull | 2.0% |\n| Inverness | -0.9% |\n| Leeds | 2.8% |\n| Birmingham | 5.9% |\n| Coventry | 6.3% |\n| Derby | -2.3% |\n| Leicester | 6.0% |\n| Lincoln | 1.2% |\n| N",
+     "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+     "evidence_version_id": "ev_8e02a95e8ba84ffda486483be597aeec"
+    },
+    {
+     "label": "[solstice_retail_store_sales_2024.docx #chk_f75d8137]",
+     "source_display_name": "solstice_retail_store_sales_2024.docx",
+     "chunk_id": "chk_f75d8137792b0950dd5238fdbaf652074a679ed57e6d979a7a3d774964474514",
+     "excerpt": "### Sales by store\n**Table 1: Store sales by half-year, 2024 (GBP thousands)**\n| **Region / store** | **H1 2024** | **H2 2024** | **FY2024** |\n|---|---|---|---|\n| **North** | | | |\n| Aberdeen | 684 | 788 | 1,472 |\n| Carlisle | 1,033 | 1,201 | 2,234 |\n| Durham | 1,427 | 1,347 | 2,774 |\n| Edinburgh | 1,073 | 1,091 | 2,164 |\n| Glasgow | 786 | 739 | 1,525 |\n| Hull | 852 | 753 | 1,605 |\n| Inverness | 1",
+     "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+     "evidence_version_id": "ev_8e02a95e8ba84ffda486483be597aeec"
+    }
+   ],
+   "timings": {
+    "total_s": 2.845,
+    "by_phase": {
+     "citation_validation": 0.001,
+     "doc_identity": 0.0,
+     "generation": 2.694,
+     "overhead": 0.11,
+     "prompt_assembly": 0.014,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.021
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_8e02a95e8ba84ffda486483be597aeec"
+     ]
+    },
+    "bindings": {
+     "figures_named": [
+      "2024"
+     ],
+     "has_period": true,
+     "periods_named": [
+      "2024"
+     ],
+     "route": "text",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_7ef3c48a4a163c209f017012c38d49fe113e29ad9f5a0aed1d8ff8d022b1cf92",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "label": "[solstice_retail_store_sales_2024.docx #chk_7ef3c48a]",
+      "resolved": true,
+      "version_id": "ev_8e02a95e8ba84ffda486483be597aeec"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_f75d8137792b0950dd5238fdbaf652074a679ed57e6d979a7a3d774964474514",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "label": "[solstice_retail_store_sales_2024.docx #chk_f75d8137]",
+      "resolved": true,
+      "version_id": "ev_8e02a95e8ba84ffda486483be597aeec"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 0,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [],
+      "kind": "cited_sentence",
+      "tags": [
+       "[solstice_retail_store_sales_2024.docx #chk_7ef3c48a]"
+      ]
+     },
+     {
+      "attributed": true,
+      "chars": 0,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [],
+      "kind": "cited_sentence",
+      "tags": [
+       "[solstice_retail_store_sales_2024.docx #chk_f75d8137]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": null,
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 687,
+      "chunk_id": "chk_7ef3c48a4a163c209f017012c38d49fe113e29ad9f5a0aed1d8ff8d022b1cf92",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "location": "Section: Solstice Retail plc – Store Sales Review 2024 > Like-for-like performance",
+      "rank": 1,
+      "section": "Like-for-like performance",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "4f4433fe1f04",
+      "version_id": "ev_8e02a95e8ba84ffda486483be597aeec"
+     },
+     {
+      "chars": 148,
+      "chunk_id": "chk_4ce510ce15b8d21448ebe3d65925c8574d64e161637ed0bdc79dbeea0338282c",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "location": "Section: Solstice Retail plc – Store Sales Review 2024",
+      "rank": 2,
+      "section": "Solstice Retail plc – Store Sales Review 2024",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "8df2a4707b14",
+      "version_id": "ev_8e02a95e8ba84ffda486483be597aeec"
+     },
+     {
+      "chars": 1315,
+      "chunk_id": "chk_f75d8137792b0950dd5238fdbaf652074a679ed57e6d979a7a3d774964474514",
+      "document": "solstice_retail_store_sales_2024.docx",
+      "location": "Section: Solstice Retail plc – Store Sales Review 2024 > Sales by store",
+      "rank": 3,
+      "section": "Sales by store",
+      "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+      "stage": "prompt",
+      "text_hash": "c3c3d9dae6e6",
+      "version_id": "ev_8e02a95e8ba84ffda486483be597aeec"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {},
+    "plan": {},
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 687,
+       "chunk_id": "chk_7ef3c48a4a163c209f017012c38d49fe113e29ad9f5a0aed1d8ff8d022b1cf92",
+       "document": "solstice_retail_store_sales_2024.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Solstice Retail plc – Store Sales Review 2024 > Like-for-like performance",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "Like-for-like performance",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "4f4433fe1f04",
+       "version_id": "ev_8e02a95e8ba84ffda486483be597aeec"
+      },
+      {
+       "chars": 148,
+       "chunk_id": "chk_4ce510ce15b8d21448ebe3d65925c8574d64e161637ed0bdc79dbeea0338282c",
+       "document": "solstice_retail_store_sales_2024.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Solstice Retail plc – Store Sales Review 2024",
+       "rank": 2,
+       "score": 0.032258,
+       "section": "Solstice Retail plc – Store Sales Review 2024",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "8df2a4707b14",
+       "version_id": "ev_8e02a95e8ba84ffda486483be597aeec"
+      },
+      {
+       "chars": 1315,
+       "chunk_id": "chk_f75d8137792b0950dd5238fdbaf652074a679ed57e6d979a7a3d774964474514",
+       "document": "solstice_retail_store_sales_2024.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Solstice Retail plc – Store Sales Review 2024 > Sales by store",
+       "rank": 3,
+       "score": 0.031746,
+       "section": "Sales by store",
+       "source_id": "src_3d862b17da754aa59da4636da3ebcfa3",
+       "stage": "search",
+       "text_hash": "c3c3d9dae6e6",
+       "version_id": "ev_8e02a95e8ba84ffda486483be597aeec"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_7ef3c48a4a163c209f017012c38d49fe113e29ad9f5a0aed1d8ff8d022b1cf92",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_4ce510ce15b8d21448ebe3d65925c8574d64e161637ed0bdc79dbeea0338282c",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_f75d8137792b0950dd5238fdbaf652074a679ed57e6d979a7a3d774964474514",
+         "rank": 3
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 3,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_7ef3c48a4a163c209f017012c38d49fe113e29ad9f5a0aed1d8ff8d022b1cf92",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_4ce510ce15b8d21448ebe3d65925c8574d64e161637ed0bdc79dbeea0338282c",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_f75d8137792b0950dd5238fdbaf652074a679ed57e6d979a7a3d774964474514",
+         "rank": 3
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 3,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 3,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 3,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 3,
+      "protected": 0,
+      "shown": 3,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 0,
+      "named": 0,
+      "reason": "no document, clause or table signal",
+      "route": "text",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "What were the full-year 2024 sales of the store with the weakest like-for-like growth?",
+  "authorized": [
+   "solstice_retail_store_sales_2024.docx"
+  ],
+  "document_ids": [
+   "doc_0516c9a672a64b314a647d09f43927f3"
+  ],
+  "status": "complete",
+  "answer": "The store with the weakest like-for-like growth in 2024 was Derby, with a growth rate of -2.3%. The full-year 2024 sales for Derby were 2,670 GBP thousands.\n\n[solstice_retail_store_sales_2024.docx #chk_7ef3c48a]\n[solstice_retail_store_sales_2024.docx #chk_f75d8137]",
+  "abstained": false,
+  "citations": [
+   "solstice_retail_store_sales_2024.docx",
+   "solstice_retail_store_sales_2024.docx"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}
