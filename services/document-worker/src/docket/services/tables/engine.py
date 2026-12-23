@@ -1055,6 +1055,8 @@ class TableEngine:
         different units are not compared."""
         by = ctx.column(plan.by)
         columns = [ctx.column(name) for name in plan.columns]
+        if any(is_label_column(c) for c in columns):  # the row's own label is not a measure of it
+            raise Refusal("plan_mismatch", "an extremum lookup returns measures of the row, not its label column")
         keys = [ctx.column(f.column) for f in plan.filters]
         rows = _matching(ctx, list(plan.filters), every_row_must_be_decided=True) if plan.filters else list(ctx.table["rows"])
         totals = aggregate_rows(ctx.table)

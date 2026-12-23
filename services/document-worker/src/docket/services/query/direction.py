@@ -64,7 +64,8 @@ _STRONG_BAD = re.compile(r"(?i)\bup\s+to\b|\bmore\s+than\s+\d|\bless\s+than\s+\d
 
 def _val(text: str) -> Decimal | None:
     try:
-        return Decimal(re.sub(r"[^\d.]", "", text)).normalize()
+        value = Decimal(re.sub(r"[^\d.]", "", text)).normalize()
+        return value.quantize(Decimal(1)) if value.as_tuple().exponent > 0 else value  # 310 stays 310, never 3.1E+2 in a detail
     except InvalidOperation:
         return None
 

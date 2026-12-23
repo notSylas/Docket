@@ -37,6 +37,10 @@ _META = re.compile(r"^\s*(?:Note:|Not established:|Cited source|Computed by Dock
 _YEAR = re.compile(r"^(?:19|20)\d{2}$")
 
 
+# a math block whose only line was withheld: its delimiters must not stay behind as an empty block
+_EMPTY_MATH = re.compile(r"(?m)^[ \t]*(?:\$\$|\\\[)[ \t]*\n(?:[ \t]*\n)*[ \t]*(?:\$\$|\\\])[ \t]*(?:\n|$)")
+
+
 @dataclass
 class Withheld:
     text: str            # what remains of the answer (or the withdrawal wording)
@@ -105,6 +109,7 @@ def withhold(answer: str, record: dict, question: str = "") -> Withheld | None:
         if not material:
             return Withheld(WITHDRAWN_NOTE, True, removed or 1)
         text = "\n".join([*kept, PARTIAL_NOTE])
+        text = _EMPTY_MATH.sub("", text)
         if _figs(text) & bad:
             return Withheld(WITHDRAWN_NOTE, True, removed or 1)
         return Withheld(text, False, removed)

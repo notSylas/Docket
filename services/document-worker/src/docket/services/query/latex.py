@@ -41,7 +41,8 @@ from docket.services.query.citations import CITATION_TAG_PATTERN
 # Citation labels are protected separately because filenames can contain "$".
 # ---------------------------------------------------------------------------
 
-_MATH_DELIMITER_RE = re.compile(r"\$\$(.*?)\$\$|\$([^$\n]+)\$", re.DOTALL)
+_MATH_DELIMITER_RE = re.compile(
+    r"\$\$(.*?)\$\$|\\\[(.*?)\\\]|\\\((.*?)\\\)|\$([^$\n]+)\$", re.DOTALL)  # $$..$$, \[..\], \(..\), $..$
 # Same citation-tag shape as `docket.services.query.citations.CITATION_TAG_RE`, just
 # wrapped in a capture group so `re.split` below keeps the tags themselves
 # (odd-indexed parts) in its result alongside the surrounding text.
@@ -49,15 +50,17 @@ _CITATION_RE = re.compile(f"({CITATION_TAG_PATTERN})")
 
 
 def _remove_math_delimiters(match: re.Match) -> str:
-    body = match.group(1) if match.group(1) is not None else match.group(2)
+    display = next((g for g in match.groups()[:3] if g is not None), None)
+    body = display if display is not None else match.group(4)
     # "$100 and $200" is two prices, not a math span. Preserve ambiguous prose.
-    if (match.group(1) is None and (
+    if (display is None and (
         re.fullmatch(r"\s*[\d,.]+\s*[-–—+]\s*", body)
         or (re.match(r"\s*\d", body) and re.search(r"[A-Za-z]{2,}", body)
             and not re.search(r"[\\_^=]", body))
     )):
         return match.group(0)
-    return body
+    # a display block spans lines; its content is one plain line (the verifier and the reader see the formula, never a bare "$$")
+    return " ".join(body.split()) if display is not None else body
 
 # LaTeX inline spacing commands seen in real output (e.g.
 # "1 \, \text{eV} = 1.6 \times 10^{-19} \, \text{J}") -- each becomes a
@@ -307,6 +310,12 @@ def _replace_symbols(text: str) -> str:
     return _SYMBOL_RE.sub(lambda m: _SYMBOL_MAP[m.group(1)], text)
 
 
+_DISPLAY_FRAC_RE = re.compile(r"\\[dt]frac(?![a-zA-Z])")
+_SIZING_RE = re.compile(r"\\(?:left|right|bigl?|bigr?|Bigl?|Bigr?)(?![a-zA-Z])\s*(?=[(\[|.{)\]}])")
+_BOXED_RE = re.compile(r"\\boxed\{([^{}]*)\}")
+_ESCAPED_RE = re.compile(r"\\([%$&#])")
+
+
 def _normalize_fragment(text: str) -> str:
     """Converts common LaTeX math syntax in `text` to plain, readable text.
 
@@ -324,6 +333,9 @@ def _normalize_fragment(text: str) -> str:
     """
     try:
         result = _MATH_DELIMITER_RE.sub(_remove_math_delimiters, text)
+        result = _DISPLAY_FRAC_RE.sub(r"\\frac", result)
+        result = _BOXED_RE.sub(lambda m: m.group(1), result)
+        result = _SIZING_RE.sub("", result)
         result = _replace_frac(result)
         result = _replace_wrappers(result)
         result = _replace_numeric_exponents(result)
@@ -331,6 +343,7 @@ def _normalize_fragment(text: str) -> str:
         result = _replace_symbols(result)
         result = _SPACING_RE.sub(" ", result)
         result = _NEGSPACE_RE.sub("", result)
+        result = _ESCAPED_RE.sub(lambda m: m.group(1), result)  # 9.8\% -> 9.8%
         return result
     except Exception:
         return text

@@ -307,7 +307,9 @@ for the group with the highest or lowest result, "all" to list every group)
 {"operation": "extremum_lookup", "table": "T1", "pick": "min", "by": "<name>", "columns": ["<name>"], "filters": [...]}
 (two steps in one: find the ONE row with the lowest ("min") or highest ("max") value of column "by", then read "columns" of that \
 row; use it for "the <column> of the <row> with the weakest/lowest/worst/smallest (or strongest/highest/best/largest) <by>". \
-"by" is never one of "columns"; "filters" is usually empty)
+"by" is never one of "columns"; "columns" names the column holding the figure the question asks for (for example the sales \
+column), never the row-label column and never the "by" column; if the table has no such column, reply {"operation": "none"}; \
+"filters" is usually empty)
 {"operation": "columns_sum", "table": "T1", "columns": ["<name>", "<name>", ...], "filters": [...]}
 (the total of several columns over the selected rows; use it when the question asks for a total over several periods or \
 columns, such as "all three years" or "every quarter": name every one of those columns, not just one)

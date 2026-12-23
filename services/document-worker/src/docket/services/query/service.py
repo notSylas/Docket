@@ -860,6 +860,10 @@ class QueryService:
         # or the validation already done inside `_ask_fast`/`_ask_agent`.
         # A table answer is built by code from file values: nothing in it is
         # LaTeX, and a pair of "$" amounts must not be read as such.
+        if table_result is None and result.answer:
+            # Math written by the model is rewritten to plain text BEFORE any check reads the answer: the verifier then sees the same
+            # line the reader gets ("65.0/664.3 × 100 ≈ 9.8%"), and a withheld formula can never leave an empty "$$ $$" block.
+            result = result.model_copy(update={"answer": normalize_latex(result.answer)})
         if table_result is None and not result.abstained and result.citations:
             result = self._reattribute_figures(result, scope_sink, original_question)
             result = self._repair_range_hedge(result, scope_sink, original_question)

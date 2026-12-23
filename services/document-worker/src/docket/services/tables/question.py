@@ -795,6 +795,37 @@ def check_operation_intent(plan: Plan, question: str) -> None:
                       f"figure, not {'an' if operation == 'average' else 'a'} {operation}", operation_intent=intent)
 
 
+_EXTREMUM_HEAD_RE = re.compile(r"\b(?:what|which|how much|how many)\b(?:\s+(?:was|were|is|are|did|does|do))?\s+(?:the\s+)?(.+?)\s+of\s+(?:the|that|this)\b")
+
+
+def check_extremum_output(plan: ExtremumLookup, question: str, table: dict, context: tuple[str, ...] = ()) -> None:
+    """An extremum lookup must return the measure the question asks for, not the row's name or the ranking column.
+    (1) An output column that is the table's label column only names the row: the answer would be the store, not its figures.
+    (2) When the question phrases the measure as "the <measure> of the <row> with the ..." the measure's words must appear in
+    an output column's heading or in the table's own caption; otherwise the figure asked for is in another table (or nowhere)
+    and the plan answers a different question."""
+    from docket.services.tables import relevance
+
+    by_name = {fold(c["name"]): c for c in table["columns"]}
+    outputs = [by_name.get(fold(n)) for n in plan.columns]
+    if any(c is not None and is_label_column(c) for c in outputs):
+        raise Refusal("plan_mismatch", "the plan returns only the row's label, not a measure of that row", operation_intent="extremum_output")
+    found = _EXTREMUM_HEAD_RE.search(fold(question))
+    if not found:
+        return
+    asked = relevance.question_stems(found.group(1))
+    if not asked:
+        return
+    mine: set[str] = set()
+    for c in outputs:
+        if c is not None:
+            mine |= relevance.heading_stems({"columns": [c]})
+    mine |= relevance.caption_stems(table, tuple(context))
+    if not asked & mine:
+        raise Refusal("plan_mismatch", f"the question asks for {found.group(1)!r}, which is not among the columns the plan returns "
+                      f"({', '.join(plan.columns)}) or the table's caption", operation_intent="extremum_output")
+
+
 def check_plan(plan: Plan, question: str, record: dict, table: dict, **options) -> None:
     """Before execution: `Refusal("plan_mismatch" | "unsupported")`. The more specific checks run first; the operation the
     question asks for is checked last, so a refusal that names the exact problem is never replaced by a general one."""
@@ -834,6 +865,8 @@ def _check_plan(
 
     if _UNSUPPORTED_RE.search(asked):
         raise Refusal("unsupported", "the question asks for a calculation that is not supported")
+    if isinstance(plan, ExtremumLookup):
+        check_extremum_output(plan, question, table, context)
     if temporal_normalization:
         from docket.services.tables.temporal import validate_source_year
 

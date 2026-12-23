@@ -290,3 +290,40 @@ def test_end_to_end_a_tie_is_a_clarification_not_a_pick(lib):
     out, _, _ = _ask(lib, versions, _MX, _PLAN)
     assert out.status == "limitation", (out.status, out.record)
     assert "tie" in json.dumps(out.record).lower() and "2,670" not in (out.answer or "")
+
+
+# ---- REG5 MX05: the answer must carry the measure asked for, never just the row's name or the ranking column -------------------
+_GROWTH_ONLY = [["Store", "Growth"], ["Alder", "2.4"], ["Birch", "-0.9"], ["Cedar", "0.4"]]
+
+
+def test_mx05_label_only_output_is_refused_by_the_engine_and_the_plan_check(lib):
+    versions = _sales(lib, _GROWTH_ONLY, "growth_only.csv")
+    e = _refused(lib, versions, "growth_only.csv", operation="extremum_lookup", pick="min", by="Growth", columns=["Store"])
+    assert e.code == "plan_mismatch"
+    record = next(iter(lib.engine.records(versions).values()))
+    table = record["tables"][0]
+    plan = ExtremumLookup(table=table["id"], operation="extremum_lookup", pick="min", by="Growth", columns=["Store"])
+    with pytest.raises(Refusal):
+        check_plan(plan, "What were the full-year 2024 sales of the store with the weakest growth?", record, table)
+
+
+def test_mx05_end_to_end_the_name_and_ranking_value_are_not_an_answer_for_sales(lib):
+    versions = _sales(lib, _GROWTH_ONLY, "growth_only.csv")
+    out, _, _ = _ask(lib, versions, "What were the full-year 2024 sales of the store with the weakest growth?",
+                     {"operation": "extremum_lookup", "pick": "min", "by": "Growth", "columns": ["Store"], "filters": []})
+    assert out.status != "answered" and "Birch" not in (out.answer or "")
+
+
+def test_mx05_measure_missing_from_returned_columns_is_refused_and_present_measure_passes(lib):
+    versions = _sales(lib, [["Store", "Growth", "Footfall"], ["A", "1", "10"], ["B", "-2", "20"], ["C", "3", "30"]], "foot.csv")
+    record = next(iter(lib.engine.records(versions).values()))
+    table = record["tables"][0]
+    question = "What were the sales of the store with the weakest growth?"
+    bad = ExtremumLookup(table=table["id"], operation="extremum_lookup", pick="min", by="Growth", columns=["Footfall"])
+    with pytest.raises(Refusal):
+        check_plan(bad, question, record, table)
+
+
+def test_mx05_pair_measure_present_in_returned_column_passes(lib):
+    versions = _sales(lib)
+    _checked(lib, versions, "What were the FY sales of the store with the weakest like-for-like growth?", "min")

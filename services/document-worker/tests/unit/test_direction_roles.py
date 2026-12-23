@@ -181,3 +181,19 @@ def test_version_roles_from_stored_metadata(svc):
     with svc.engine.begin() as c:
         c.execute(text("UPDATE evidence_versions SET status='SUPERSEDED' WHERE id='v_old'"))
     assert direction.version_roles(svc.sf, plain_pair) == {"v_old": "old", "v_new": "new"}
+
+
+def test_round_figures_are_reported_plainly_and_a_reversed_roles_answer_with_them_is_still_rejected():
+    """REG5 TV04: a figure ending in zero (310) was printed as 3.1E+2 in the violation detail. Not a verdict change: the reversed
+    roles answer is a legitimate rejection, the correct twin is accepted."""
+    old = chunk("co", OLD_TXT.replace("96", "208"), "marlow_monitoring.pdf", "v_old")
+    new = chunk("cn", NEW_TXT.replace("301", "310"), "marlow_monitoring_revised.docx", "v_new")
+    to, tn = f" {old.citation_label}", f" {new.citation_label}"
+    wrong = (f"The revised report reduces the March 2025 Harbour figure from 310 (original) to 208 (revised), a decrease of 102. "
+             f"310 is in the revised table{tn} and 208 in the original table{to}.")
+    right = (f"The revised report raises the March 2025 Harbour figure from 208 (original) to 310 (revised), an increase of 102. "
+             f"208 is in the original table{to} and 310 in the revised table{tn}.")
+    rec = audit(wrong, cited=(old, new))
+    assert {"direction_contradicted", "version_role_mismatch"} & codes(rec)
+    assert all("E+" not in v.get("detail", "") for v in rec["violations"])
+    assert not ({"direction_contradicted", "version_role_mismatch"} & codes(audit(right, cited=(old, new))))
