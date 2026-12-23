@@ -26,7 +26,8 @@ info "install: rc=$rc in $(since $t) s, installed size $(du -sh "$I" | cut -f1) 
 [ $rc = 0 ] && pass "install into a path with a space" || { fail "install" "$(tail -3 $W/install.log)"; exit 1; }
 check "menu entry written under XDG_DATA_HOME" grep -q "X-Docket-Prefix=$I" $W/xdg/d/applications/docket.desktop
 for f in docketd docket-kivon docket-app docket-voice-rd; do check "binary present: $f" test -x "$I/bin/$f"; done
-check "no build-machine or install path in launchers, lib, share, venv scripts" bash -c "! grep -rIl -e '/home/pc' -e 'Rajdeep_Dev' -e 'Local_Agent' '$I/bin' '$I/lib' '$I/share' '$I/docs' 2>/dev/null | grep -q . && ! grep -lI -e '$I' '$I'/venv/bin/* '$I'/venv/pyvenv.cfg 2>/dev/null | grep -q ."
+check "no build-machine path in launchers, lib, share, docs" bash -c "! grep -rIl -e '/home/pc' -e 'Rajdeep_Dev' -e 'Local_Agent' '$I/bin' '$I/lib' '$I/share' '$I/docs' 2>/dev/null | grep -q ."
+check "no install-folder path in venv scripts or pyvenv.cfg" bash -c "! grep -lI -e '$I' '$I'/venv/bin/* '$I'/venv/pyvenv.cfg 2>/dev/null | grep -q ."
 check "bundled launchers/docs/licences present" bash -c "test -f '$I/licenses/THIRD_PARTY_LICENSES.md' && test -f '$I/docs/INFERENCE-CONFIG.md' && test -f '$I/docs/SIGNING-UPDATE-ARCHITECTURE.md' && test -x '$I/bin/docket-uninstall'"
 
 # ---- 2. relocation: the installed folder can be moved or renamed ------------------------------------------------------------
