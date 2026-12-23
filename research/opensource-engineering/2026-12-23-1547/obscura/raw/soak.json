@@ -1,0 +1,88 @@
+{
+ "obscura": {
+  "loads": 600,
+  "incorrect": 0,
+  "pss_rss_kb_at_loads": [
+   {
+    "loads": 0,
+    "rss_kb": 33292,
+    "pss_kb": 31013
+   },
+   {
+    "loads": 100,
+    "rss_kb": 49564,
+    "pss_kb": 47285
+   },
+   {
+    "loads": 200,
+    "rss_kb": 49576,
+    "pss_kb": 47297
+   },
+   {
+    "loads": 300,
+    "rss_kb": 49576,
+    "pss_kb": 47297
+   },
+   {
+    "loads": 400,
+    "rss_kb": 49576,
+    "pss_kb": 47297
+   },
+   {
+    "loads": 500,
+    "rss_kb": 49576,
+    "pss_kb": 47297
+   },
+   {
+    "loads": 600,
+    "rss_kb": 49576,
+    "pss_kb": 47297
+   }
+  ],
+  "lat_ms_first100_p50": 4.88,
+  "lat_ms_last100_p50": 5.13
+ },
+ "chrome": {
+  "loads": 600,
+  "incorrect": 0,
+  "pss_rss_kb_at_loads": [
+   {
+    "loads": 0,
+    "rss_kb": 1256980,
+    "pss_kb": 364176
+   },
+   {
+    "loads": 100,
+    "rss_kb": 1286292,
+    "pss_kb": 383091
+   },
+   {
+    "loads": 200,
+    "rss_kb": 1289612,
+    "pss_kb": 386658
+   },
+   {
+    "loads": 300,
+    "rss_kb": 1293548,
+    "pss_kb": 390650
+   },
+   {
+    "loads": 400,
+    "rss_kb": 1294280,
+    "pss_kb": 391170
+   },
+   {
+    "loads": 500,
+    "rss_kb": 1304408,
+    "pss_kb": 399001
+   },
+   {
+    "loads": 600,
+    "rss_kb": 1302752,
+    "pss_kb": 399417
+   }
+  ],
+  "lat_ms_first100_p50": 7.14,
+  "lat_ms_last100_p50": 7.14
+ }
+}

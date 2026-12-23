@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Fetch JSON</title></head><body>
+<h1>Orders</h1><ul id="list"></ul>
+<script>
+fetch('/data.json').then(r=>r.json()).then(d=>{const ul=document.getElementById('list');
+ for(const o of d.orders){const li=document.createElement('li');li.textContent=o.id+':'+o.total;ul.appendChild(li);}
+ document.body.setAttribute('data-done','1');});
+</script></body></html>

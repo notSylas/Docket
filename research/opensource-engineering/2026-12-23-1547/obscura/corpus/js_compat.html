@@ -1,0 +1,31 @@
+<!doctype html><html><head><meta charset="utf-8"><title>JS Compat</title></head><body><pre id="out">pending</pre>
+<script>
+(async()=>{
+ const res={};
+ const t=(k,f)=>{try{res[k]=!!f();}catch(e){res[k]=false;}};
+ t('map_set',()=>new Map([[1,2]]).get(1)===2&&new Set([1,1]).size===1);
+ t('class_private',()=>{class A{#x=3;get x(){return this.#x}};return new A().x===3});
+ t('optional_chain',()=>({a:null}).a?.b===undefined);
+ t('bigint',()=>2n**64n===18446744073709551616n);
+ t('intl_number',()=>typeof new Intl.NumberFormat('en-US').format(1234.5)==='string');
+ t('regexp_named',()=>/(?<y>\d{4})/.exec('2026').groups.y==='2026');
+ t('structuredClone',()=>structuredClone({a:[1]}).a[0]===1);
+ t('URL',()=>new URL('http://a/b?c=1').searchParams.get('c')==='1');
+ t('TextEncoder',()=>new TextEncoder().encode('é').length===2);
+ t('querySelectorAll',()=>document.querySelectorAll('pre').length===1);
+ t('MutationObserver',()=>typeof MutationObserver==='function');
+ t('localStorage',()=>{localStorage.setItem('k','v');return localStorage.getItem('k')==='v'});
+ t('crypto_random',()=>crypto.getRandomValues(new Uint8Array(4)).length===4);
+ t('canvas2d',()=>document.createElement('canvas').getContext('2d')!==null);
+ t('Worker_defined',()=>typeof Worker==='function');
+ t('WebAssembly',()=>typeof WebAssembly==='object');
+ t('IntersectionObserver',()=>typeof IntersectionObserver==='function');
+ t('requestAnimationFrame',()=>typeof requestAnimationFrame==='function');
+ await new Promise(r=>setTimeout(r,50)); res.timer=true;
+ try{const r=await fetch('/data.json');res.fetch=(await r.json()).orders.length===3;}catch(e){res.fetch=false}
+ try{res.xhr=await new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('GET','/data.json');x.onload=()=>ok(x.status===200);x.onerror=()=>no();x.send();});}catch(e){res.xhr=false}
+ try{const bl=new Blob(['hi']);res.blob=(await bl.text())==='hi'}catch(e){res.blob=false}
+ document.getElementById('out').textContent=JSON.stringify(res);
+ document.body.setAttribute('data-done','1');
+})();
+</script></body></html>
