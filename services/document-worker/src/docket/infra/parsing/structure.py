@@ -26,7 +26,7 @@ import re
 from typing import Any
 
 from docket.infra.parsing.table_context import (
-    INFERRED_HEADER, attach_context, infer_header_row, promote_header, repeats_header, resolve_refs,
+    INFERRED_HEADER, attach_context, infer_header_band, infer_header_row, promote_header, repeated_band, repeats_header, resolve_refs,
 )
 from docket.infra.parsing.table_repair import _continues
 from docket.infra.parsing.table_sections import apply_sections, distinguish_repeated_headings
@@ -395,7 +395,7 @@ def extract_docling(
                 and _continues(document, previous, item)
             )
             rows = _table_rows(item, grid, header_rows, page)
-            repeated = None
+            repeated, repeated_more = None, []
             if (
                 not continued and not header_rows and previous is not None and tables and rows
                 and tables[-1]["header_basis"] == INFERRED_HEADER
@@ -403,7 +403,12 @@ def extract_docling(
             ):
                 # a continuation of a table whose header was inferred: the header printed again is not data, and a
                 # part with no header at all carries on the same columns
-                if repeats_header(tables[-1], rows[0], item.data.num_cols):
+                band = repeated_band(tables[-1], rows, item.data.num_cols)
+                if band:
+                    gone = [rows.pop(0) for _ in range(band)]
+                    continued, repeated, repeated_more = True, gone[0], gone[1:]
+                    part["header"] = "printed"
+                elif repeats_header(tables[-1], rows[0], item.data.num_cols):
                     continued, repeated = True, rows.pop(0)
                     part["header"] = "printed"
                 elif not infer_header_row(rows, item.data.num_cols):
@@ -428,6 +433,8 @@ def extract_docling(
                 })
             if repeated is not None:
                 part["repeated_header"] = {"locator": dict(repeated["locator"]), "cells": repeated["cells"]}
+                if repeated_more:
+                    part["repeated_header"]["more_rows"] = [{"locator": dict(r["locator"]), "cells": r["cells"]} for r in repeated_more]
             if continued:
                 table["continuation_basis"] = (
                     "next page, same column positions and headings" if header_rows or repeated is not None
@@ -441,7 +448,8 @@ def extract_docling(
             table["parts"].append(part)
             table["rows"].extend(rows)
             if not continued and not header_rows and table["header_basis"] == "none":
-                inferred = infer_header_row(table["rows"], len(table["columns"]))
+                inferred = (infer_header_row(table["rows"], len(table["columns"]))
+                            or infer_header_band(table["rows"], len(table["columns"])))
                 if inferred is not None:
                     first = table["rows"][0]
                     printed_first = any((c.get("locator") or {}).get("bbox") for c in first["cells"])

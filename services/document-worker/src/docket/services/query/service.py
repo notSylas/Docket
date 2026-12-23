@@ -1372,6 +1372,7 @@ class QueryService:
                     temporal_normalization=bool(getattr(self._settings, "temporal_normalization_enabled", False)),
                     physical_units=bool(getattr(self._settings, "physical_units_enabled", False)),
                     semantic_recovery=bool(getattr(self._settings, "semantic_recovery_enabled", False)),
+                    validator_retry=bool(getattr(self._settings, "table_validator_retry", False)),
                 ).run(question, allowed, [r.chunk_id for r in ranked], named_ids, hints)
             if getattr(self._settings, "semantic_recovery_enabled", False) and outcome.status == "answered":
                 # A named document is required, not an optional relevance hint. Every group

@@ -130,14 +130,85 @@ def infer_header_row(rows: list[dict], width: int) -> dict | None:
     return {"names": names, "numeric_columns": numeric}
 
 
+MAX_HEADER_BAND = 3
+
+
+def infer_header_band(rows: list[dict], width: int) -> dict | None:
+    """A grouped header of two or three rows that the parser did not flag, or ``None``.
+
+    ``{"names", "paths", "rows", "numeric_columns"}`` is returned only on structure alone: the leading rows are text in every
+    column (a cell spanning columns or rows covers each column it spans), the run is 2 to 3 rows long and ends at the first row
+    that holds a figure, at least one band row above the last has a cell spanning some but not all columns (a group heading),
+    every column's path (group above leaf, vertically merged cells counted once) is distinct, and at least one column below
+    is predominantly numeric. Two plain text rows without a group heading stay data (which is the header is not stated), as
+    does a run of four or more text rows, a row that does not cover every column (a section line), a missing-value marker, a
+    cell as wide as the table (a title), or a header that repeats one name."""
+    if width < 3 or len(rows) < 4:
+        return None
+    band: list[dict[int, dict]] = []
+    for row in rows[: MAX_HEADER_BAND + 1]:
+        held = _by_column(row, width)
+        if len(held) < width:
+            break
+        texts = [_norm(held[c].get("value")) for c in range(width)]
+        if any(
+            (not text and c > 0) or text.casefold() in _MISSING or len(text) > _MAX_HEADER_CELL
+            or (_is_number(held[c]) and not _is_year_label(held[c]))
+            or int(held[c].get("column_span", 1)) >= width
+            for c, text in enumerate(texts)
+        ):
+            break
+        band.append(held)
+    count = len(band)
+    if not 2 <= count <= MAX_HEADER_BAND or len(rows) - count < 2:
+        return None
+    grouped = any(
+        1 < int(cell.get("column_span", 1)) < width for held in band[:-1] for cell in held.values()
+    )
+    if not grouped:
+        return None
+    paths: list[list[str]] = []
+    for column in range(width):
+        path: list[str] = []
+        for held in band:
+            text = _norm(held[column].get("value"))
+            if text and (not path or path[-1].casefold() != text.casefold()):
+                path.append(text)
+        paths.append(path)
+    names = [" / ".join(p) for p in paths]
+    shown = [n.casefold() for n in names if n]
+    if len(set(shown)) != len(shown) or sum(1 for p in paths if p) < width - 1:
+        return None
+    leaf = [_norm(band[-1][c].get("value")) for c in range(width)]
+    labelled = [band[-1][c] for c in range(1, width) if _is_year_label(band[-1][c])]
+    if labelled and not _credible_year_header(labelled, len(rows) - count):
+        return None
+    numeric: list[int] = []
+    for column in range(width):
+        cells = [_by_column(r, width).get(column) for r in rows[count:]]
+        texts = [c for c in cells if c is not None and _norm(c.get("value"))]
+        if _is_year_label(band[-1][column]) and texts and sum(_is_year_label(c) for c in texts) * 5 >= len(texts) * 3:
+            return None
+        if texts and sum(_is_number(c) for c in texts) * 5 >= len(texts) * 3:
+            numeric.append(column)
+    if not numeric or not any(leaf[c] for c in numeric):
+        return None
+    return {"names": names, "paths": paths, "rows": count, "numeric_columns": numeric}
+
+
 def promote_header(table: dict, inferred: dict, part: dict) -> None:
-    """Make the first parser row the table's header, keeping that row (cells and locator) on ``part`` and in
-    ``table["header_inference"]`` so nothing is lost."""
-    row = table["rows"].pop(0)
-    for column, name in zip(table["columns"], inferred["names"], strict=True):
+    """Make the first parser row (or the inferred band of rows) the table's header, keeping those rows (cells and locators) on
+    ``part`` and in ``table["header_inference"]`` so nothing is lost."""
+    count = int(inferred.get("rows", 1))
+    popped = [table["rows"].pop(0) for _ in range(count)]
+    row = popped[0]
+    paths = inferred.get("paths")
+    for index, (column, name) in enumerate(zip(table["columns"], inferred["names"], strict=True)):
         if name:
-            column["name"], column["header_path"] = name, [name]
+            column["name"], column["header_path"] = name, list(paths[index]) if paths else [name]
         column["header_provenance"] = {"basis": INFERRED_HEADER, "from_row": row["locator"].get("parser_row")}
+        if count > 1:
+            column["header_provenance"]["from_rows"] = [r["locator"].get("parser_row") for r in popped]
     table["header_basis"] = INFERRED_HEADER
     table["header_inference"] = {
         "basis": INFERRED_HEADER, "row": dict(row["locator"]), "cells": row["cells"],
@@ -146,6 +217,12 @@ def promote_header(table: dict, inferred: dict, part: dict) -> None:
                     "at least one column below it is predominantly numeric",
     }
     part["inferred_header"] = {"locator": dict(row["locator"]), "cells": row["cells"]}
+    if count > 1:
+        table["header_inference"]["rows"] = [{"locator": dict(r["locator"]), "cells": r["cells"]} for r in popped]
+        table["header_inference"]["evidence"] = (
+            f"the first {count} rows are text in every column, the upper row(s) hold a group heading spanning some of the columns, "
+            "each column's group-and-leaf path is distinct, and at least one column below is predominantly numeric")
+        part["inferred_header"]["rows"] = [{"locator": dict(r["locator"]), "cells": r["cells"]} for r in popped]
 
 
 def repeats_header(table: dict, row: dict, width: int) -> bool:
@@ -156,6 +233,22 @@ def repeats_header(table: dict, row: dict, width: int) -> bool:
     return any(n for n in names) and all(
         shown.get(i, "") == _norm(n).casefold() for i, n in enumerate(names) if n
     ) and not any(_is_number(c) for c in row["cells"])
+
+
+def repeated_band(table: dict, rows: list[dict], width: int) -> int:
+    """How many leading ``rows`` of a continuation are the table's inferred grouped header printed again (0 when they are not)."""
+    inference = table.get("header_inference") or {}
+    stored = inference.get("rows")
+    if not stored or len(rows) <= len(stored) or len(table["columns"]) != width:
+        return 0
+    for printed, original in zip(rows, stored):
+        again = _by_column(printed, width)
+        was = _by_column({"cells": original["cells"]}, width)
+        if len(again) < width or any(
+            _norm(again[c].get("value")).casefold() != _norm(was[c].get("value")).casefold() for c in range(width)
+        ):
+            return 0
+    return len(stored)
 
 
 # --- unit declarations -------------------------------------------------------------------------------------------------

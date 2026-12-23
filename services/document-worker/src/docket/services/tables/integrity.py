@@ -118,6 +118,44 @@ class PageText:
         )
 
 
+def _centred(self, page_number: int) -> list[tuple[str, float, float]]:
+    """``(character, centre x, centre y)`` of every character of a page, in the page's own (bottom-left) coordinates; cached."""
+    cache = self.__dict__.setdefault("_centres", {})
+    if page_number not in cache:
+        if page_number not in self._pages:
+            page = self._pdf[page_number - 1]
+            self._pages[page_number] = (page.get_textpage(), page.get_height(), page)
+        text_page = self._pages[page_number][0]
+        count = text_page.count_chars()
+        whole = text_page.get_text_range(0, count) if count else ""
+        chars = list(whole) if len(whole) == count else [text_page.get_text_range(i, 1) for i in range(count)]
+        out = []
+        for index, char in enumerate(chars):
+            if not char.strip():
+                continue
+            left, bottom, right, top = text_page.get_charbox(index)
+            out.append((char, (left + right) / 2, (bottom + top) / 2))
+        cache[page_number] = out
+    return cache[page_number]
+
+
+def _text_centred_in(self, page_number: int, box: dict) -> str:
+    """The text of the characters whose CENTRE lies in ``box`` (padded), in reading order. A character that merely touches the
+    box (the descender of a letter in the line above, a header's "y" over a tightly packed first row) is not part of the cell
+    it overlaps; reading by intersection made such a row disagree with its own page."""
+    height = self._pages[page_number][1] if page_number in self._pages else self._pdf[page_number - 1].get_height()
+    if box.get("origin") == "TOPLEFT":
+        bottom, top = height - box["b"], height - box["t"]
+    else:
+        bottom, top = box["b"], box["t"]
+    left, right = box["l"] - _BOX_PADDING, box["r"] + _BOX_PADDING
+    low, high = bottom - _BOX_PADDING, top + _BOX_PADDING
+    return "".join(ch for ch, cx, cy in _centred(self, page_number) if left <= cx <= right and low <= cy <= high)
+
+
+PageText.text_centred_in = _text_centred_in  # type: ignore[attr-defined]
+
+
 def _squeezed(text: str) -> str:
     return "".join(text.replace("­", "").replace("￾", "").split())
 
@@ -133,7 +171,7 @@ def page_disagrees(pages: PageText, row: dict) -> str | None:
                 continue
             if not where.get("bbox") or not where.get("page"):
                 return f"a value has no position on the page ({value!r})"
-            seen = pages.within(where["page"], where["bbox"])
+            seen = pages.text_centred_in(where["page"], where["bbox"])
             if _squeezed(seen) != _squeezed(str(value)):
                 return f"the page does not show {value!r} where the table has it"
     return None
@@ -244,6 +282,12 @@ def region_leftover(pages: PageText, table: dict) -> str | None:
                     held.update(_tokens(name))
         extra = printed - held
         if extra:
+            # The text layer sometimes fuses the narrow cells of one row into a single token ("B2", "5", "6" -> "B256"). That is
+            # no unread text when every character printed there is a character some cell holds.
+            chars_printed = Counter(ch for token in printed.elements() for ch in token)
+            chars_held = Counter(ch for token in held.elements() for ch in token)
+            if not (chars_printed - chars_held):
+                continue
             sample = " ".join(list(extra)[:4])
             return f"page {part['locators'][0]['page']} shows text in the table that was not read ({sample!r})"
     return None

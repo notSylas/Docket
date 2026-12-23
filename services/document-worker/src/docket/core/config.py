@@ -358,6 +358,9 @@ class Settings(BaseSettings):
     table_period_binding: bool = False
     # Evidence-driven integration opt-ins. Disabled independently of the frozen three-flag candidate.
     semantic_recovery_enabled: bool = False
+    # One corrective re-plan (one extra generation) after the validator refused a table plan only because its filter values are not
+    # in the question; the reason is fed back, the second plan meets every check again. Off by default.
+    table_validator_retry: bool = False
     temporal_normalization_enabled: bool = False
     physical_units_enabled: bool = False
 

@@ -137,13 +137,13 @@ TABLE_ROUTE_FLAGS = (
     "spreadsheet_recovery_enabled", "table_recovery", "table_alternatives", "table_combine", "table_source_bound",
     "table_period_binding", "planner_typed_schema", "planner_source_grounding", "planner_repeated_labels",
     "heading_single_word_grounding", "temporal_normalization_enabled", "physical_units_enabled",
-    "table_unit_provenance", "table_unit_suffixes", "candidate_engine_enabled",
+    "table_unit_provenance", "table_unit_suffixes", "candidate_engine_enabled", "table_validator_retry",
 )
 # The arguments the model-proposed plan path receives (service.py `TableQuery(...)`); the candidate engine does not use them.
 PLANNER_ONLY = (
     "planner_typed_schema", "planner_source_grounding", "planner_repeated_labels", "heading_single_word_grounding",
     "table_alternatives", "table_recovery", "table_combine", "table_source_bound", "table_period_binding",
-    "table_query_model", "table_query_num_predict", "table_query_max_tables",
+    "table_validator_retry", "table_query_model", "table_query_num_predict", "table_query_max_tables",
 )
 
 RULES: list[Rule] = [

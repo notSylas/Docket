@@ -464,7 +464,8 @@ class TableQuery(_AlternativesMixin):
                  single_word_heading: bool = False, typed_schema: bool = False, source_grounding: bool = False,
                  alternatives: bool = False, recovery: bool = False, combine: bool = False, source_bound: bool = False,
                  period_binding: bool = False, temporal_normalization: bool = False, physical_units: bool = False,
-                 semantic_recovery: bool = False):
+                 semantic_recovery: bool = False, validator_retry: bool = False):
+        self._validator_retry = validator_retry  # ONE corrective re-plan after a refusal of the plan's ungrounded filter values (see `run`)
         self._temporal_normalization = temporal_normalization
         self._physical_units = physical_units
         self._semantic_recovery = semantic_recovery
@@ -556,7 +557,7 @@ class TableQuery(_AlternativesMixin):
             scored.append((-(score / top + retrieved), version_id, record, table))
         return scored
 
-    def _plan_call(self, question: str, candidates: list[tuple[str, dict, dict]]) -> str:
+    def _plan_call(self, question: str, candidates: list[tuple[str, dict, dict]], feedback: str | None = None) -> str:
         options: dict = {
             "options": {"temperature": 0.0, "num_predict": self._num_predict},
             "think": False,
@@ -579,7 +580,7 @@ class TableQuery(_AlternativesMixin):
         return self._gateway.generate(
             system=TABLE_PLAN_SYSTEM_PROMPT + (MULTIPLE_READINGS_NOTE if self._alternatives else "")
             + ((TABLE_PERIOD_COMBINE_NOTE if self._period_binding else TABLE_COMBINE_NOTE) if self._combine else ""),
-            prompt=table_plan_prompt(question, described), **options
+            prompt=table_plan_prompt(question, described) + (retry_feedback(feedback) if feedback else ""), **options
         ) or ""
 
     def _context(self, version_id: str, table: dict, allowed: set[str]) -> tuple[str, ...]:
@@ -741,6 +742,27 @@ class TableQuery(_AlternativesMixin):
         self, question: str, allowed_version_ids: Iterable[str], retrieved_chunk_ids: list[str],
         named_version_ids: Iterable[str] = (), name_hints: Iterable[str] = (),
     ) -> TableOutcome:
+        """One plan, validated and executed by code. With `validator_retry`, a plan refused ONLY because its filter values are
+        not in the question (the planner invented conditions) gets exactly one more plan proposal that is told the validator's
+        own reason; the second plan meets every check again (the validator stays the authority) and nothing from the first plan
+        is reused. Any other refusal is final: a terminal semantic failure is never retried for a better answer."""
+        first = self._run_once(question, allowed_version_ids, retrieved_chunk_ids, named_version_ids, name_hints)
+        feedback = retry_feedback_for(first) if getattr(self, "_validator_retry", False) else None
+        if feedback is None:
+            return first
+        second = self._run_once(question, allowed_version_ids, retrieved_chunk_ids, named_version_ids, name_hints, feedback=feedback)
+        second.record["validator_retry"] = {"generations": 1, "first_refusal": first.record.get("refusal"),
+                                            "first_plan": first.record.get("plan"), "outcome": second.status}
+        if second.status == "answered":
+            return second
+        first.record["validator_retry"] = {"generations": 1, "second_refusal": second.record.get("refusal"),
+                                           "second_plan": second.record.get("plan"), "outcome": second.status}
+        return first  # the original, safe refusal stands; the record shows the one extra generation
+
+    def _run_once(
+        self, question: str, allowed_version_ids: Iterable[str], retrieved_chunk_ids: list[str],
+        named_version_ids: Iterable[str] = (), name_hints: Iterable[str] = (), feedback: str | None = None,
+    ) -> TableOutcome:
         name_hints = tuple(name_hints)
         allowed = set(allowed_version_ids)
         records = self._engine.records(allowed)
@@ -755,7 +777,7 @@ class TableQuery(_AlternativesMixin):
         chosen = None
         try:
             entity_requested = any(requested_entity(question, item[2]) is not None for item in candidates)
-            raw = self._plan_call(question, candidates)
+            raw = self._plan_call(question, candidates, feedback) if feedback else self._plan_call(question, candidates)
             record["plan_raw"] = raw[:_RAW_LIMIT]
             data = _json(raw)
             chosen = None
@@ -943,6 +965,34 @@ class TableQuery(_AlternativesMixin):
         outcome = TableOutcome("answered", record, render(result, percents=_percent_cells(table) if self._period_binding else None, units=self._period_binding), result.evidence, document=document)
         requirements.qualify(outcome, question, [result], [table])
         return outcome
+
+
+_RETRY_MAX_TEXT = 60
+
+
+def retry_feedback_for(outcome: "TableOutcome") -> str | None:
+    """The validator's reason for the one permitted re-plan, or None when the outcome is not eligible. Eligible: a plan the
+    question-grounding check refused because filter values are not stated in the question (the reason names them). Never
+    eligible: an answered outcome, a refusal about the table, the data, units or ambiguity, or a second attempt."""
+    if outcome.status not in ("limitation", "fallback") or "validator_retry" in outcome.record:
+        return None
+    refusal = outcome.record.get("refusal") or {}
+    ungrounded = refusal.get("ungrounded")
+    if refusal.get("code") != "plan_mismatch" or not ungrounded or "period_status" in refusal:
+        return None
+    plan = outcome.record.get("plan") or {}
+    column = str(ungrounded[0])
+    values = [str(v) for f in plan.get("filters") or [] if isinstance(f, dict) and str(f.get("column")) == column
+              for v in ([f.get("value")] if f.get("value") is not None else list(f.get("values") or []))]
+    values = list(dict.fromkeys(v for v in values if v)) or [str(ungrounded[1])]
+    shown = ", ".join(repr(injection.sanitize(v)[0][:_RETRY_MAX_TEXT]) for v in values[:6])
+    return (f"filter values {shown} on column {column!r} are not stated in the question, so they cannot be used as conditions. "
+            "Use a filter only with a value the question itself states.")
+
+
+def retry_feedback(reason: str) -> str:
+    return ("\n\nYour previous plan was rejected by the validator: " + reason + " If the question names no condition on a column, "
+            "give no filter on it (every row is then read). Reply with one corrected JSON plan.\n\nJSON:")
 
 
 _AGGREGATE_VALUE = re.compile(r"\b(?:total|totals|subtotal|all|overall|average|mean|median|other|unknown|unclassified)\b")
