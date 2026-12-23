@@ -145,6 +145,18 @@ pub struct AskResult {
     /// worker produced one (opt-in: `DOCKET_DIAG_TRACE=1` or the `diagnostics` request flag); never inferred.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub diagnostic_trace: Option<serde_json::Value>,
+    /// The one typed figure a table-engine answer resolved, read from the engine's own record (not from the answer's prose).
+    /// Absent unless the engine answered completely with a single figure.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolved_value: Option<ResolvedValue>,
+}
+
+/// A figure the engine resolved: the number as printed without separators, and its unit when the table states one.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ResolvedValue {
+    pub number: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
 }
 
 /// Whether the answer states what each required document says about the question.
@@ -362,6 +374,14 @@ mod tests {
         };
         let s = serde_json::to_string(&r).unwrap();
         assert_eq!(serde_json::from_str::<AskResult>(&s).unwrap(), r);
+    }
+
+    #[test]
+    fn resolved_value_passes_through_and_is_omitted_when_absent() {
+        let none: AskResult = serde_json::from_value(json!({"answer":"a","abstained":false})).unwrap();
+        assert!(none.resolved_value.is_none() && !serde_json::to_string(&none).unwrap().contains("resolved_value"));
+        let with: AskResult = serde_json::from_value(json!({"answer":"a","abstained":false,"resolved_value":{"number":"1090","unit":"mwh"}})).unwrap();
+        assert_eq!(with.resolved_value, Some(ResolvedValue { number: "1090".into(), unit: Some("mwh".into()) }));
     }
 
     #[test]

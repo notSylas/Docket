@@ -601,7 +601,7 @@ impl Kernel {
             refers_to: vec![], path: "deterministic".into(), action: None, answer: String::new(), grounding: "none".into(), citations: vec![],
             notes: vec![], unpublished: false, revoked: false, at_ms: store::now_ms(), source_account: None,
             heard: req.heard.as_ref().and_then(|h| serde_json::to_value(h).ok()),
-            clarification: None, settles: None, memories: vec![], outcome: None, thread: None,
+            clarification: None, settles: None, memories: vec![], outcome: None, thread: None, diagnostic_trace: None,
         };
         let saved = self.store.update(&conv, &session, |c| c.turns.push(turn.clone()));
         if saved.is_ok() && self.store.current(&session).is_none() {
@@ -1732,6 +1732,7 @@ impl Run<'_> {
         match result {
             Some(r) => {
                 turn.outcome = r.answer_outcome.clone();
+                turn.diagnostic_trace = r.diagnostic_trace.clone();
                 self.note_thread(req, turn, &question, &r, pinned).await;
                 let no_fallback = r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse).is_some_and(|o| !o.allows_fallback());
                 // One vocabulary: an engine that asks which table or version is meant has asked a question, whatever else it says.

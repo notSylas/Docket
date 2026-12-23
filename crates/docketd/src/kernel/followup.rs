@@ -157,6 +157,14 @@ pub fn single_figure(answer: &str) -> Option<Figure> {
     }
 }
 
+/// The figure a document answer resolved: the engine's typed value when it gave one (a table answer), else the one figure its prose states.
+pub fn resolved_figure(r: &AskResult) -> Option<Figure> {
+    match &r.resolved_value {
+        Some(v) if v.number.parse::<f64>().is_ok() => Some(Figure { number: v.number.clone(), unit: v.unit.clone() }),
+        _ => single_figure(&r.answer),
+    }
+}
+
 /// `larger - smaller` for two figures in the same unit.
 pub fn difference(a: &Figure, b: &Figure) -> Option<String> {
     if a.unit != b.unit {
@@ -260,7 +268,7 @@ impl Run<'_> {
     pub(super) async fn note_thread(&mut self, req: &TurnRequest, turn: &mut Turn, question: &str, r: &AskResult, pinned: Option<(String, String)>) {
         let answered = !r.abstained && !r.citations.is_empty()
             && r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse).is_none_or(|o| o.is_answered());
-        let value = answered.then(|| single_figure(&r.answer)).flatten();
+        let value = answered.then(|| resolved_figure(r)).flatten();
         let versions: Vec<String> = r.citations.iter().filter_map(|c| c.evidence_version_id.clone()).collect();
         let ambiguous = r.abstained && r.answer_outcome.as_deref() == Some("clarification_required") && pinned.is_none();
         let pending = if ambiguous {
@@ -432,6 +440,7 @@ impl Run<'_> {
         let mut evidence: Vec<Evidence> = vec![];
         let mut values: Vec<Figure> = vec![];
         let mut outcomes: Vec<String> = vec![];
+        let mut traces: Vec<serde_json::Value> = vec![];
         let mut answered = 0;
         for q in &chain.questions {
             let scope = Scope { source_id: req.source_id.clone(), folder: None, documents: Some(vec![target.id.clone()]) };
@@ -463,8 +472,9 @@ impl Run<'_> {
             };
             let ok = !r.abstained && !r.citations.is_empty()
                 && r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse).is_none_or(|o| o.is_answered());
-            let value = ok.then(|| single_figure(&r.answer)).flatten();
+            let value = ok.then(|| resolved_figure(&r)).flatten();
             let versions: Vec<String> = r.citations.iter().filter_map(|c| c.evidence_version_id.clone()).collect();
+            traces.extend(r.diagnostic_trace.clone());
             if ok {
                 answered += 1;
                 values.extend(provenance::figures(&r.answer));
@@ -495,6 +505,9 @@ impl Run<'_> {
             a.values = values;
         }
         turn.grounding = "documents".into();
+        if !traces.is_empty() {
+            turn.diagnostic_trace = Some(serde_json::Value::Array(traces));
+        }
         let all = answered == chain.questions.len();
         turn.outcome = Some(if all { if outcomes.iter().any(|o| o != "complete") { "partial".to_string() } else { "complete".to_string() } }
                             else if answered > 0 { "partial".to_string() } else { outcomes.first().cloned().unwrap_or_else(|| "insufficient_evidence".into()) });

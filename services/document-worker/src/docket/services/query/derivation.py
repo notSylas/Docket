@@ -130,11 +130,17 @@ _CUES: list[tuple[re.Pattern, frozenset[str]]] = [
 ]
 
 
+_EXPLICIT_SUM = re.compile(r"\b(?:combined|sum|altogether|together|aggregate|plus|add(?:ed)?|in all|cumulative|in total|total of)\b", re.I)
+
+
 def allowed_operations(question: str) -> frozenset[str] | None:
     """Operations the question's own wording allows; None when it cues none (then any operation is acceptable)."""
     allowed: set[str] = set()
+    compares = bool(_CUES[0][0].search(question))
     for pat, ops in _CUES:
         if pat.search(question):
+            if compares and pat is _CUES[1][0] and not _EXPLICIT_SUM.search(question):
+                continue  # "how much larger was the TOTAL revenue of A than B's": "total" names the row, not a sum
             allowed |= ops
     return frozenset(allowed) or None
 

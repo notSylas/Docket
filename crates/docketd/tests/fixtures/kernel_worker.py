@@ -60,7 +60,28 @@ def answer_versions(q, scope):
             "answer_outcome": "insufficient_evidence"}
 
 
+def table_form(res):
+    """The table engine's answer shape (several numbers in the text: a caption, a period range, a year) plus its typed single figure."""
+    if not flag("table_form") or res.get("abstained") or "expenditure" not in res["answer"].lower():
+        return res
+    cite = res["citations"][0]
+    month = "March" if "March" in res["answer"] else "April"
+    number = res["answer"].split(" rupees")[0].rsplit(" ", 1)[-1]
+    res["answer"] = (f"Where Month is {month}:\n- Expenditure: {number} rupees [{cite['source_display_name']}#1]\n"
+                     "Note: unit rupees stated in the source as 'Table 1: Expenditure by month, January to June 2025 (rupees)' (table: caption (#/texts/8)).\n"
+                     f"Computed by Docket from the table in {cite['source_display_name']}.")
+    res["resolved_value"] = {"number": number.replace(",", ""), "unit": "rupees"}
+    return res
+
+
 def answer(q, scope=None):
+    res = table_form(_answer(q, scope))
+    if flag("trace"):  # the worker's opt-in development trace (DOCKET_DIAG_TRACE=1)
+        res["diagnostic_trace"] = {"schema": 1, "evidence_selected": []}
+    return res
+
+
+def _answer(q, scope=None):
     q = q.lower()
     chosen = (scope or {}).get("documents")
     if "scada" in q and chosen and "doc_scada" not in chosen:

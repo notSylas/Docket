@@ -205,12 +205,24 @@ _REFERENCE = re.compile(r"(?i)\b(?:table|figure|fig\.|section|page|pages|chart|a
 _DATELIKE = re.compile(r"(?i)\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(?:\d{1,2},?\s+)?(?:19|20)\d{2}\b|\b(?:published|dated|issued|effective|released|supersedes?)\b")
 
 
+_MONTHS = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+_DATE_SPAN = re.compile(
+    rf"(?i)\b\d{{1,2}}(?:st|nd|rd|th)?\s+{_MONTHS}\.?,?\s+(?:19|20)\d{{2}}\b|\b{_MONTHS}\.?\s+\d{{1,2}}(?:st|nd|rd|th)?,?\s+(?:19|20)\d{{2}}\b|"
+    rf"\b{_MONTHS}\.?\s+(?:19|20)\d{{2}}\b|\b(?:19|20)\d{{2}}/\d{{2,4}}\b|\b(?:19|20)\d{{2}}-\d{{2}}-\d{{2}}\b")
+_ASKS_DATE = re.compile(r"(?i)\b(?:when|what\s+date|which\s+date|on\s+what\s+date|what\s+day|which\s+day|how\s+many\s+days|deadline|due|dated?|approved|published|effective|issued)\b")
+
+
 def _non_year(tokens: set[str]) -> set[str]:
     """A bare year is a locator ("published in 2024"), not a fact the answer owes; the other numeric tokens stay."""
     return {t for t in tokens if not (len(t) == 4 and t.isdigit() and 1900 <= int(t) <= 2100)}
 
 
-def _obligations(terms: list[str], doc_text_chunks: list[str], names: frozenset[str] = frozenset()) -> list[_Obligation]:
+_AGGREGATE_ROW = re.compile(r"(?i)^\s*\|?\s*\**\s*(?:grand\s+total|sub-?total|total|overall)\b")
+_ASKS_AGGREGATE = re.compile(r"(?i)\b(?:total|totals|sub-?total|overall|aggregate|combined|altogether|in all|sum|entire|whole)\b")
+
+
+def _obligations(terms: list[str], doc_text_chunks: list[str], names: frozenset[str] = frozenset(), asks_date: bool = False,
+                asks_total: bool = True) -> list[_Obligation]:
     sents: list[str] = []
     for chunk in doc_text_chunks:
         sents.extend(x for x in _sentences(chunk) if not _is_caption_or_header(x))
@@ -218,14 +230,21 @@ def _obligations(terms: list[str], doc_text_chunks: list[str], names: frozenset[
         return []
     info = []
     for s in sents:
-        stems = _content_stems(s)
-        toks = _number_tokens(_REFERENCE.sub(" ", s), answer_side=False)
-        info.append((s, stems, _non_year(toks) if _DATELIKE.search(s) else toks))
+        stems = _content_stems(s if asks_date else _DATE_SPAN.sub(" ", s))  # a month matched only inside a date is no topical match
+        scan = _REFERENCE.sub(" ", s)
+        if not asks_date:
+            scan = _DATE_SPAN.sub(" ", scan)  # a calendar date or a fiscal-year label ("6 March 2024", "2024/25") is a locator, not a fact owed
+        toks = _number_tokens(scan, answer_side=False)
+        # Excluded sentences still compete for a question term (so that a weaker sentence does not inherit it) but are never owed:
+        # a "Total council" row for a question about one line of the table, a pointer to another table ("analysed in Table 1").
+        excluded = (not asks_total and bool(_AGGREGATE_ROW.match(s))) or (bool(_REFERENCE.search(s)) and not toks)
+        info.append((s, stems, _non_year(toks) if _DATELIKE.search(s) else toks, excluded))
+    sents = [x[0] for x in info]
     # terms that match most of a longer document say nothing about which sentence matters
     use = [t for t in terms if not (len(sents) >= 4 and sum(t in i[1] for i in info) * 10 >= 6 * len(sents))]
     tset = set(use)
     elig: list[tuple[int, int, int]] = []        # (sentence index, overlap, extra)
-    for idx, (s, stems, nums) in enumerate(info):
+    for idx, (s, stems, nums, _excluded) in enumerate(info):
         overlap = len(stems & tset)
         extra = len(stems - tset)
         if nums and overlap >= 1:
@@ -239,6 +258,8 @@ def _obligations(terms: list[str], doc_text_chunks: list[str], names: frozenset[
             continue
         best = max((ov, -ex) for _, ov, ex in cands)
         pick = frozenset(idx for idx, ov, ex in cands if (ov, -ex) == best)
+        if all(info[i][3] for i in pick):
+            continue
         if pick not in out:
             order = sorted(pick)
             out[pick] = _Obligation(
@@ -317,7 +338,9 @@ def check_completeness(question: str, answer: str, resolved: list, groups: list[
         names[gi] = names[gi] or ev.source_display_name
     terms = _question_terms(question)
     q_names = frozenset(_stem(m.group(0).lower()) for m in re.finditer(r"(?<![.!?]\s)(?<!^)\b[A-Z][A-Za-z0-9'-]{2,}\b", question))
-    obligations = [_obligations(terms, t, q_names) for t in texts]
+    asks_date = bool(_ASKS_DATE.search(question))
+    asks_total = bool(_ASKS_AGGREGATE.search(question))
+    obligations = [_obligations(terms, t, q_names, asks_date, asks_total) for t in texts]
     stripped = CITATION_TAG_RE.sub(" ", answer)
     ans_tokens = _number_tokens(stripped, answer_side=True)
     ans_stems = {_stem(m.group(0).lower()) for m in _WORD.finditer(stripped)}
@@ -329,7 +352,14 @@ def check_completeness(question: str, answer: str, resolved: list, groups: list[
     for gi, obs in enumerate(obligations):
         name = names[gi] or f"Document {gi + 1}"
         if not obs:
-            docs.append(DocumentCompleteness(name, "unverified"))
+            # nothing in this document was identified as owed: "complete" only when the answer demonstrably used it, i.e. it states a
+            # figure that this document's own cited passages print and that no other required document prints
+            own = {t for ev in resolved if group_of.get(ev.evidence_version_id) == gi and ev.citation_label and ev.citation_label in answer
+                   for t in _non_year(_number_tokens(ev.text, answer_side=False))}
+            other_docs = set().union(*(_non_year(_number_tokens(ev.text, answer_side=False)) for ev in resolved
+                                       if group_of.get(ev.evidence_version_id) not in (None, gi)))
+            used = (own - other_docs) & _non_year(ans_tokens) - set(_number_tokens(question, answer_side=True))
+            docs.append(DocumentCompleteness(name, "complete" if used else "unverified"))
             continue
         others = set().union(*(relevant_tokens[j] for j in range(len(groups)) if j != gi))
         missing: list[str] = []

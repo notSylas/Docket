@@ -556,6 +556,32 @@ def build_health(settings: Any, started_monotonic: float, protocol: int, feature
 
 # ---- query metadata -------------------------------------------------------
 
+def resolved_value(result: Any) -> dict | None:
+    """The single typed figure a table-engine answer resolved (``{"number", "unit"}``), read from the engine's own record and not from
+    the answer's prose, so a later turn ("what is the difference?") can use it. None unless the engine answered completely and the
+    answer is one figure: one operand with no calculation, or one calculated result."""
+    table = getattr(result, "table_query", None)
+    if not isinstance(table, dict) or table.get("status") != "answered" or table.get("answer_status") not in (None, "complete"):
+        return None
+    if getattr(result, "abstained", False) or table.get("groups"):
+        return None
+    ops = [o for o in table.get("operands") or [] if isinstance(o, dict) and o.get("number") not in (None, "")]
+    value = table.get("rounded") if table.get("rounded") not in (None, "") else table.get("result")
+    unit = table.get("unit")
+    if value in (None, ""):
+        if len(ops) != 1:
+            return None
+        value, unit = ops[0].get("number"), ops[0].get("unit")
+    try:
+        float(str(value).replace(",", ""))
+    except ValueError:
+        return None
+    out = {"number": str(value).replace(",", "")}
+    if isinstance(unit, str) and unit.strip():
+        out["unit"] = unit.strip()[:40]
+    return out
+
+
 def ask_metadata(result: Any) -> dict:
     """Optional ``query.ask`` fields from an engine result: only what the engine
     set, mapped into closed codes / plain numbers. Free-text warnings and scope
@@ -595,6 +621,9 @@ def ask_metadata(result: Any) -> dict:
         found = sorted({v["code"] for v in checks.get("violations") or [] if isinstance(v, dict) and isinstance(v.get("code"), str)})
         if found:
             meta["citation_violations"] = found
+    resolved = resolved_value(result)
+    if resolved:
+        meta["resolved_value"] = resolved
     codes: list[str] = []
     for w in getattr(result, "validation_warnings", None) or []:
         text = str(w)

@@ -269,7 +269,22 @@ def _replace_numeric_exponents(text: str) -> str:
     # digit immediately after "^"/"_" is genuinely bare, not the first
     # character inside a brace.
     text = _NUMERIC_BRACED_RE.sub(render, text)
-    return _NUMERIC_BARE_RE.sub(render, text)
+
+    def bare(match: re.Match) -> str:
+        if text[match.start()] == "_":
+            # "h1_2025" in "meridian_bank_statements_h1_2025.pdf" is part of a file name or identifier, not a subscript
+            lo = match.start()
+            while lo > 0 and not text[lo - 1].isspace():
+                lo -= 1
+            hi = match.end()
+            while hi < len(text) and not text[hi].isspace():
+                hi += 1
+            token = text[lo:hi]
+            if token.count("_") > 1 or re.search(r"\.[A-Za-z]{2,5}\b", token) or re.search(r"[A-Za-z]{3,}\d*_\d", token):
+                return match.group(0)
+        return render(match)
+
+    return _NUMERIC_BARE_RE.sub(bare, text)
 
 
 def _replace_remaining_braced_exponents(text: str) -> str:

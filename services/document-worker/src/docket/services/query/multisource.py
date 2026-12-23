@@ -30,8 +30,17 @@ def _values(text: str) -> set[Decimal]:
     return {Decimal(m.replace(",", "")) for m in _NUMBER.findall(text)}
 
 
+# "total revenue" in "How much larger was the total revenue of A than B's?" names the row asked about, not a sum across sources.
+# Words that only describe the quantity ("total", "totals", "overall", "in all") do not ask for a sum when the question compares.
+_EXPLICIT_SUM = re.compile(r"\b(in total|total of|combined|together|altogether|sum of|add(?:ed)? up|aggregate)\b", re.I)
+_COMPARES = re.compile(r"(?i)\b(?:differences?|differ\w*|than|compared?\s+(?:to|with)|versus|vs\.?|(?:how much|by how much)\s+(?:more|less|larger|smaller|higher|lower|greater|bigger|fewer)|"
+                       r"(?:larger|smaller|higher|lower|greater|bigger)\s+than|change[sd]?|increase[sd]?|decrease[sd]?)\b")
+
+
 def asks_for_total(question: str) -> bool:
-    return bool(_SUM_CUE.search(question))
+    if not _SUM_CUE.search(question):
+        return False
+    return bool(_EXPLICIT_SUM.search(question)) or not _COMPARES.search(question)
 
 
 def _is_year(v: Decimal) -> bool:

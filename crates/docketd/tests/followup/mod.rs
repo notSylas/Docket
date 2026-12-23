@@ -372,3 +372,48 @@ async fn the_envelope_counts_every_generation_of_the_turn_from_the_shared_counte
     let r = w.say("c1", "what is 0.1 plus 0.2?").await;
     assert_eq!(r["envelope"]["generations"]["calls_used"], 0);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn figures_from_table_form_answers_are_carried_as_typed_values_for_the_difference_and_a_pronoun_follow_up() {
+    let w = World::start().await;
+    std::fs::write(w.dir.path().join("table_form"), "").unwrap();
+    w.will(ask_doc("What was expenditure in March?"));
+    let r1 = w.say("c1", "expenditure in March?").await;
+    // The answer text holds several numbers (a caption, a period range, a year); the typed figure is the engine's own.
+    assert!(r1["turn"]["answer"].as_str().unwrap().contains("Computed by Docket"), "{r1}");
+    let (_, conv) = w.http("GET", "/v1/kernel/conversations/c1", None).await;
+    assert_eq!(turns(&conv)[0]["thread"]["facts"][0]["value"], json!({"number": "8000", "unit": "rupees"}), "{conv}");
+
+    // A pronoun follow-up forwards the earlier question; its own table-form answer is carried the same way.
+    w.will(ask_doc("By how much did it change?"));
+    w.say("c1", "By how much did it change?").await;
+    let (_, conv) = w.http("GET", "/v1/kernel/conversations/c1", None).await;
+    assert!(!turns(&conv)[1]["thread"]["facts"][0]["value"].is_null(), "{conv}");
+
+    w.will(ask_doc("What was expenditure in April?"));
+    w.say("c1", "And April?").await;
+    let planned = w.model_calls().len();
+    let r3 = w.say("c1", "What is the difference?").await;
+    assert_eq!((r3["turn"]["answer"].as_str(), r3["answer_status"].as_str(), w.model_calls().len()), (Some("8000 - 6500 = 1500 INR"), Some("complete"), planned), "{r3}");
+
+    // A prose answer with no typed value still resolves through its single stated figure, as before.
+    let w = World::start().await;
+    w.will(ask_doc("What was expenditure in March?"));
+    w.say("c2", "expenditure in March?").await;
+    let (_, conv) = w.http("GET", "/v1/kernel/conversations/c2", None).await;
+    assert_eq!(turns(&conv)[0]["thread"]["facts"][0]["value"]["number"], "8000", "single-figure prose still resolves: {conv}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_kernel_turn_carries_the_workers_opt_in_trace_only_when_the_worker_sent_one() {
+    let w = World::start().await;
+    w.will(ask_doc("What was expenditure in March?"));
+    let r = w.say("c1", "expenditure in March?").await;
+    assert!(r["turn"].get("diagnostic_trace").is_none(), "no trace unless the worker produced one: {r}");
+    std::fs::write(w.dir.path().join("trace"), "").unwrap();
+    w.will(ask_doc("What was expenditure in April?"));
+    let r = w.say("c1", "And April?").await;
+    assert_eq!(r["turn"]["diagnostic_trace"], json!({"schema": 1, "evidence_selected": []}), "{r}");
+    let (_, conv) = w.http("GET", "/v1/kernel/conversations/c1", None).await;
+    assert!(turns(&conv)[0].get("diagnostic_trace").is_none());
+}

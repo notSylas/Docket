@@ -85,8 +85,12 @@ def classify(result: Any) -> AnswerOutcome:
         if status == "partial" or any(not r.get("satisfied", True) for r in table.get("requirements") or []):
             return AnswerOutcome.PARTIAL
     elif table.get("status") in ("fallback", "limitation") and (table.get("contract") or {}).get("numeric"):
-        # a requested calculation that the table engine did not perform; whatever text answered it is not a calculation
-        return AnswerOutcome.PARTIAL
+        # a requested calculation that the table engine did not perform; whatever text answered it is not a calculation,
+        # unless the audit independently recomputed every figure it states from operands printed in the cited passages
+        # (`checked.derivations`, no violation): then the calculation was performed and verified, by the verifier.
+        checked = checks.get("checked") or {}
+        if not (checked.get("derivations") and checked.get("numeric_support") is True and not checks.get("violations")):
+            return AnswerOutcome.PARTIAL
     completeness = getattr(result, "completeness", None)
     if isinstance(completeness, dict) and completeness.get("status") in ("incomplete", "unverified"):
         return AnswerOutcome.PARTIAL

@@ -13,6 +13,7 @@ or cited passages give different values for the quantity the question asks and t
 
 from __future__ import annotations
 
+import calendar
 import re
 from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
@@ -177,7 +178,8 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
     for chunk in cited:
         pool |= figures(chunk.text)
     stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", _PAGES.sub(" ", ln)))}
-    stray = sorted(d for d in stated if d not in pool and d not in _scale_constants(lines))
+    boundary = _boundary_days(lines, question, (c.text for c in cited))
+    stray = sorted(d for d in stated if d not in pool and d not in _scale_constants(lines) and d not in boundary)
     derived_results: set[Decimal] = set()
     derivation_operands: set[Decimal] = set()
     if stray and derive and not _underspecified(question):
@@ -188,7 +190,7 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
                 trusted_pool |= figures(str(extra))
             for chunk in cited:
                 trusted_pool |= figures(injection.trusted_text(chunk.text))
-            proven = derivation.verify(set(stray), answer_lines=lines, passage_texts=[injection.trusted_text(c.text) for c in cited],
+            proven = derivation.verify({d for d in stray if d not in _day_numerals(lines, question)}, answer_lines=lines, passage_texts=[injection.trusted_text(c.text) for c in cited],
                                        question=question, supported=stated & trusted_pool, asked=set(asked))
             if proven.verified:
                 derived_results = set(proven.verified)
@@ -225,6 +227,7 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
     # (c) a cited passage holds the figures and named entities of the sentence that cites it
     bad_attribution = False
     q_tokens = _entity_tokens(question)
+    attested = " " + " ".join(_norm(t or "") for _cid, t in retrieved) + " " if retrieved else ""
     for ln in lines:
         tags = [t for t in CITATION_TAG_RE.findall(ln) if t in passages]
         if not tags:
@@ -235,9 +238,9 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
         held_figs = figures(held)
         derived = set(asked) | (_record_figures(table_record) if table_record else set()) | derived_results
         constants = _scale_constants([claim])
-        missing = sorted(d for d in figures(claim) if d not in held_figs and d not in derived and d not in constants)
+        missing = sorted(d for d in figures(claim) if d not in held_figs and d not in derived and d not in constants and d not in boundary)
         entities = set() if table_answer else _entities(claim)
-        gone = sorted(e for e in entities if not _entity_held(e, held_tokens, q_tokens))
+        gone = sorted(e for e in entities if not _entity_held(e, held_tokens, q_tokens, attested))
         if trace is not None:
             try:
                 trace.claim({"kind": "cited_sentence", "tags": tags[:4], "chars": len(claim.strip()),
@@ -287,7 +290,7 @@ def _identity_text(passage: Any) -> str:
     return " ".join(str(getattr(passage, a, "") or "") for a in ("source_display_name", "title", "heading", "location", "document_title"))
 
 
-def _entity_held(entity: str, held_tokens: set[str], question_tokens: set[str]) -> bool:
+def _entity_held(entity: str, held_tokens: set[str], question_tokens: set[str], attested: str = "") -> bool:
     """An entity named in a claim is held when every distinctive token of it is in the cited passage or its identity (file name,
     title, heading). A name the question itself gave is also held when its leading token is: the passage identifies the document
     and the later words are the company form ("Acme Holdings" in a file called acme_report). A different leading token (a
@@ -296,7 +299,7 @@ def _entity_held(entity: str, held_tokens: set[str], question_tokens: set[str]) 
     words = [w for w in re.findall(r"[a-z0-9]+", raw)]
     if not words:
         return True
-    if all(w in _COMMON or w in _CURRENCY_WORDS or w in _MONTH_ABBR or w in _UNITISH or w in _ENTITY_SKIP_WORDS for w in words):
+    if all(w in _COMMON or w in _CURRENCY_WORDS or w in _MONTH_ABBR or w in _MONTH_SHORT or w in _UNITISH or w in _ENTITY_SKIP_WORDS for w in words):
         return True
     words = [w for w in words if w not in _COMMON and w not in _CURRENCY_WORDS and w not in _ENTITY_SKIP_WORDS]
     stems = [_stem_token(w) for w in words]
@@ -304,10 +307,21 @@ def _entity_held(entity: str, held_tokens: set[str], question_tokens: set[str]) 
         return True
     if all(st in question_tokens for st in stems) and stems and stems[0] in held_tokens and len(stems[0]) >= 4:
         return True
+    # the long form of a name the question gave ("Pinewood" asked, "Pinewood Dental Group" answered): held when the passages the model
+    # was shown print that exact long form. The leading word must be the question's own, so another company's name never qualifies.
+    if attested and stems and stems[0] in question_tokens and len(stems[0]) >= 4 and f" {' '.join(words)} " in attested:
+        return True
     return False
 
 
 _ENTITY_SKIP_WORDS = frozenset("what which when where who how why does did total".split())
+_MONTH_SHORT = frozenset(set(_MONTH_ABBR.values()) | {"sept"})  # "Mar" is the month the question or the passage calls "March"
+# Capitalised only because they open a sentence or clause: connectives and hedges, never the name of anything the evidence must hold.
+_FUNCTION_WORDS = frozenset("""based according however therefore thus hence since given although though whereas while also additionally
+furthermore moreover overall likely probably possibly perhaps apparently seemingly presumably generally typically usually
+here there this that these those they their then when where which what who why how yes note notes please see per
+in on at for from with without under over after before during between among across within through into onto
+if as so but and or not nor all any each both some such other another more most less least many much one two""".split())
 
 
 _SMALL_WORDS = {w: n for n, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
@@ -343,6 +357,39 @@ def _day_numerals(lines: list[str], question: str) -> set[Decimal]:
     days |= {Decimal(m.group(1)).normalize() for m in full.finditer(text)}
     rest = _DATE_DAY.sub(" ", full.sub(" ", text))
     return {d for d in days if d not in figures(rest)}
+
+
+_MONTH_NUM = {m[:3]: i for i, m in enumerate(("january february march april may june july august september october november december").split(), 1)}
+
+
+def _boundary_days(claims: list[str], question: str, passage_texts: Iterable[str]) -> set[Decimal]:
+    """The day numeral of a period boundary the answer spells out ("1 April 2024 to 31 March 2025"): the first or the last day of a
+    month that a cited passage names is a calendar fact about that month, not a figure the passage had to print. Any other day
+    (15 March) stays a stated figure and must be supported; a question that asks for a date gets no exemption."""
+    if _ASKS_DATE.search(question):
+        return set()
+    held = " ".join(passage_texts).casefold()
+    text = " ".join(CITATION_TAG_RE.sub(" ", ln) for ln in claims)
+    out: set[Decimal] = set()
+    mon = "|".join(sorted({*_MONTH_ABBR, *_MONTH_ABBR.values()}, key=len, reverse=True))
+    forms = (re.compile(rf"(?i)\b(\d{{1,2}})(?:st|nd|rd|th)?\s+({mon})\b\.?(?:,?\s+((?:19|20)\d{{2}}))?"),
+             re.compile(rf"(?i)\b({mon})\b\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?\b(?:,?\s+((?:19|20)\d{{2}}))?"))
+    for i, rx in enumerate(forms):
+        for m in rx.finditer(text):
+            day, month, year = (int(m.group(1)), m.group(2), m.group(3)) if i == 0 else (int(m.group(2)), m.group(1), m.group(3))
+            key = month.casefold()[:3]
+            number = _MONTH_NUM.get(key)
+            if number is None or not re.search(rf"\b{re.escape(key)}", held):
+                continue
+            last = {calendar.monthrange(int(year), number)[1]} if year else {calendar.monthrange(2023, number)[1], calendar.monthrange(2024, number)[1]}
+            if day == 1 or day in last:
+                out.add(Decimal(day))
+    if out:  # a figure the answer also writes outside a date stays a stated figure
+        rest = text
+        for rx in forms:
+            rest = rx.sub(" ", rest)
+        out -= figures(rest)
+    return out
 
 
 _PRONOUN = re.compile(r"(?i)\b(?:it|its|that|this|they|them|those|these|there|then|same)\b")
@@ -403,9 +450,15 @@ def _entities(claim: str) -> set[str]:
     found = {m.group(1) for m in _QUOTED.finditer(claim)}
     for m in _CAP_RUN.finditer(claim):
         before = claim[:m.start()].rstrip()
-        initial = not before or before[-1] in ".!?:-*\u2022" or before.endswith("\n")
+        opened = before.rstrip("\"'\u201c\u201d\u2018\u2019)]*_ ")  # a sentence may follow a closing quote or bracket: `... resignation." Based on this`
+        initial = not before or before[-1] in ".!?:-*\u2022" or before.endswith("\n") or (opened != before and (not opened or opened[-1] in ".!?:"))
+        run = m.group(0).split()
+        while len(run) > 1 and run[0].casefold() in _FUNCTION_WORDS:
+            run = run[1:]  # "Based Acme Corp" names Acme Corp
+        if len(run) == 1 and re.sub(r"(?i)['\u2019]s?$", "", run[0]).casefold() in _FUNCTION_WORDS:
+            continue
         tokens: list[str] = []
-        for tok in m.group(0).split():
+        for tok in run:
             poss = bool(re.search(r"(?i)['\u2019]s?$", tok))
             tokens.append(re.sub(r"(?i)['\u2019]s?$", "", tok))
             if poss:

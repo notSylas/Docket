@@ -155,6 +155,10 @@ pub struct Turn {
     /// Structured follow-up state of a document turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thread: Option<Thread>,
+    /// The worker's opt-in development trace for a document turn, passed through unchanged (present only when the worker
+    /// produced one: `DOCKET_DIAG_TRACE=1` or the `diagnostics` request flag). Never used as context for a later turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub diagnostic_trace: Option<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -185,7 +185,7 @@ impl Kernel {
             let (session, conv) = (t.session.clone(), t.conversation());
             let mut turn = Turn { id: turn_id.clone(), request_id: format!("{}-{}", t.steps[i].id, turn_id), original: t.goal.clone(), normalized: t.goal.clone(), channel: "task".into(),
                 status: Status::Running, proposal: None, relation: String::new(), refers_to: vec![], path: "workflow".into(), action: None, answer: String::new(), grounding: "none".into(),
-                citations: vec![], notes: vec![], unpublished: false, revoked: false, at_ms: now_ms(), source_account: None, heard: None, clarification: None, settles: None, memories: vec![], outcome: None, thread: None };
+                citations: vec![], notes: vec![], unpublished: false, revoked: false, at_ms: now_ms(), source_account: None, heard: None, clarification: None, settles: None, memories: vec![], outcome: None, thread: None, diagnostic_trace: None };
             if self.store.update(&conv, &session, |c| c.turns.push(turn.clone())).is_err() {
                 self.finish_task(id, State::Failed, "I couldn't record the step, so I didn't run it.");
                 return;
