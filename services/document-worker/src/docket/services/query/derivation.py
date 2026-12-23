@@ -28,7 +28,7 @@ from __future__ import annotations
 import itertools
 import re
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import ROUND_DOWN, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, InvalidOperation
 
 _NUM = re.compile(r"(?<![\w.,])(-?)\s?((?:\d[\d,]*)(?:\.\d+)?)(?![\w])")
 _CURRENCY_SYMBOL = {"£": "gbp", "$": "usd", "€": "eur", "¥": "jpy"}
@@ -49,6 +49,7 @@ class Occurrence:
     percent: bool
     start: int
     end: int
+    truncated: bool = False  # written with an explicit continuation mark ("110.2058...", "110.2058…"): a truncation, not a rounding
 
 
 @dataclass
@@ -58,9 +59,12 @@ class Derivation:
     operands: list[tuple[Decimal, str]]  # (value, provenance: "passage" | "question" | "derived")
     tier: int = 1  # kept in the record for forward compatibility: 1 = operands stated by the answer
     note: str = ""
+    decimals: int = 0  # places the answer displays the figure with
+    rounding: str = "rounded"  # "rounded" | "truncated" (only with an explicit continuation mark)
 
     def record(self) -> dict:
         return {"value": format(self.value, "f"), "operation": self.op, "tier": self.tier,
+                "displayed_decimals": self.decimals, "rounding": self.rounding,
                 "operands": [{"value": format(v, "f"), "from": src} for v, src in self.operands]}
 
 
@@ -99,7 +103,8 @@ def occurrences(text: str) -> list[Occurrence]:
                 currency = w
             elif w in _QTY_WORDS and quantity is None:
                 quantity = w.rstrip("s") if w not in ("mwh", "kwh", "gwh", "twh") else w
-        out.append(Occurrence(value, decimals, currency, scale, quantity, percent, m.start(), m.end()))
+        truncated = bool(re.match(r"\s?(?:\.{3}|\u2026)", text[m.end():m.end() + 4])) or (text[m.end():m.end() + 1] == "." and bool(re.match(r"\.\s?(?:\.{3}|\u2026)", text[m.end():m.end() + 5])))
+        out.append(Occurrence(value, decimals, currency, scale, quantity, percent, m.start(), m.end(), truncated))
     return out
 
 
@@ -108,9 +113,14 @@ def _units_of(occs: list[Occurrence], value: Decimal) -> tuple[set, set, set]:
     return ({o.currency for o in mine if o.currency}, {o.scale for o in mine if o.scale is not None}, {o.quantity for o in mine if o.quantity})
 
 
-def _rounds_to(result: Decimal, stated: Decimal, decimals: int) -> bool:
+def _rounds_to(result: Decimal, stated: Decimal, decimals: int, truncated: bool = False) -> bool:
+    """The exact ``result`` shown as ``stated`` at ``decimals`` places: rounded half-up / half-even, or (only when the answer marks
+    the figure as continuing, "110.2058...") truncated. A truncation is never accepted without that mark, and a figure that is neither
+    the rounding nor the truncation of the exact result (one digit off, wrong direction) is rejected."""
     q = Decimal(1).scaleb(-decimals)
     try:
+        if truncated and result.quantize(q, rounding=ROUND_DOWN) == stated.quantize(q):
+            return True
         return result.quantize(q, rounding=ROUND_HALF_UP) == stated.quantize(q) or result.quantize(q, rounding=ROUND_HALF_EVEN) == stated.quantize(q)
     except InvalidOperation:
         return False
@@ -145,7 +155,8 @@ def allowed_operations(question: str) -> frozenset[str] | None:
     return frozenset(allowed) or None
 
 
-def _candidates(target: Decimal, pool: list[tuple[Decimal, str]], decimals: int, scale_shifts: tuple[int, ...], max_combo: int = 4):
+def _candidates(target: Decimal, pool: list[tuple[Decimal, str]], decimals: int, scale_shifts: tuple[int, ...], max_combo: int = 4,
+                truncated: bool = False):
     """Yield (op, operands) whose exact result rounds to ``target``. Pool order is preference order."""
     vals = pool
     n = len(vals)
@@ -154,7 +165,7 @@ def _candidates(target: Decimal, pool: list[tuple[Decimal, str]], decimals: int,
         if r is None:
             return False
         for k in scale_shifts:
-            if _rounds_to(r.scaleb(k), target, decimals):
+            if _rounds_to(r.scaleb(k), target, decimals, truncated):
                 return True
         return False
 
@@ -266,8 +277,9 @@ def verify(stray: set[Decimal], *, answer_lines: list[str], passage_texts: list[
         for target in list(pending):
             operands_pool = sorted((s for s in supported | set(result.verified) if s != target), key=lambda d: (abs(d), d))
             decimals = max([o.decimals for o in occs if o.value.normalize() == target.normalize()] or [0])
+            truncated = any(o.truncated for o in occs if o.value.normalize() == target.normalize() and o.decimals == decimals)
             pool_t = [(v, provenance(v)) for v in operands_pool][:_MAX_OPERANDS]
-            hit = _search(target, pool_t, decimals, allowed, occs + q_occs, result=result)
+            hit = _search(target, pool_t, decimals, allowed, occs + q_occs, result=result, truncated=truncated, claims=claims)
             if hit is not None:
                 result.verified[target] = hit
                 pending.remove(target)
@@ -276,10 +288,10 @@ def verify(stray: set[Decimal], *, answer_lines: list[str], passage_texts: list[
 
 
 def _search(target: Decimal, pool: list[tuple[Decimal, str]], decimals: int, allowed: frozenset[str] | None, occs: list[Occurrence], *,
-            result: Result) -> Derivation | None:
+            result: Result, truncated: bool = False, claims: str = "") -> Derivation | None:
     if len(pool) < 2:
         return None
-    found = list(_candidates(target, pool, decimals, (0, 3, -3, 6, -6), 4))
+    found = list(_candidates(target, pool, decimals, (0, 3, -3, 6, -6), 4, truncated))
     order = {"diff": 0, "sum": 1, "product": 2, "percent_of": 3, "percent": 4, "pct_change": 5, "mean": 6, "ratio": 7}
     found.sort(key=lambda c: (order.get(c[0], 9), len(c[1])))
     for op, operands in found:
@@ -288,15 +300,43 @@ def _search(target: Decimal, pool: list[tuple[Decimal, str]], decimals: int, all
         if allowed is not None and op not in allowed:
             result.rejected.setdefault(target, f"operation {op} does not match what the question asks")
             continue
+        if not _written_operator_agrees(claims, op, operands, target):
+            result.rejected.setdefault(target, f"the written calculation contradicts operation {op}")
+            continue
         ok, shifts = _unit_ok(op, operands, target, occs)
         if not ok:
             result.rejected.setdefault(target, "operand and result units disagree")
             continue
         exact = _apply(op, [v for v, _ in operands])
-        if exact is None or not any(_rounds_to(exact.scaleb(k), target, decimals) for k in shifts):
+        if exact is None or not any(_rounds_to(exact.scaleb(k), target, decimals, truncated) for k in shifts):
             continue
-        return Derivation(target, op, operands, 1)
+        trunc = truncated and not any(_rounds_to(exact.scaleb(k), target, decimals) for k in shifts)
+        return Derivation(target, op, operands, 1, decimals=decimals, rounding="truncated" if trunc else "rounded")
     return None
+
+
+_OP_CLASS = {"\u00f7": "div", "/": "div", "\u00d7": "mul", "*": "mul", "+": "add", "-": "sub", "\u2212": "sub", "\u2013": "sub"}
+_OPS_OF_CLASS = {"div": {"ratio", "percent"}, "mul": {"product", "percent_of"}, "add": {"sum"}, "sub": {"diff", "pct_change"}}
+_EQUATION = re.compile(r"(-?\d[\d,]*(?:\.\d+)?)[A-Za-z \t]{0,20}([\u00f7/\u00d7*+\-\u2212\u2013])\s*(-?\d[\d,]*(?:\.\d+)?)[^=\n]{0,40}=\s*[^\d\n-]{0,4}(-?\d[\d,]*(?:\.\d+)?)")
+
+
+def _written_operator_agrees(claims: str, op: str, operands: list[tuple[Decimal, str]], target: Decimal) -> bool:
+    """When the answer writes the calculation out ("a \u00f7 b = t") over exactly these operands and this result, the operator it
+    writes must be the one of the operation the derivation used: the right figure under a contradicting written operation is not
+    a verified working."""
+    if len(operands) != 2:
+        return True
+    want = {v.normalize() for v, _ in operands}
+    for m in _EQUATION.finditer(claims):
+        try:
+            a, b, t = (Decimal(m.group(i).replace(",", "")) for i in (1, 3, 4))
+        except InvalidOperation:
+            continue
+        if {a.normalize(), b.normalize()} == want and t.normalize() == target.normalize():
+            cls = _OP_CLASS.get(m.group(2))
+            if cls and op not in _OPS_OF_CLASS[cls]:
+                return False
+    return True
 
 
 def _apply(op: str, xs: list[Decimal]) -> Decimal | None:

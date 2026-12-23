@@ -4,6 +4,8 @@ Real `QueryService` over a scratch SQLite + FTS5 + LanceDB library; generation i
 Answers use `<<name>>` placeholders that are replaced by the citation label of that document found in the prompt."""
 from __future__ import annotations
 
+from tests.unit._plain import plain
+
 import random
 import re
 from types import SimpleNamespace
@@ -118,7 +120,7 @@ def test_still_incomplete_keeps_answer_flags_and_makes_no_third_call(lib):
     assert len(gw.generate_calls) == 2
     assert r.completeness["status"] == "incomplete" and names(r)["lease-a.txt"] == "incomplete"
     assert names(r)["lease-b.txt"] == "complete"
-    assert "3,275" not in r.answer and not r.abstained and r.citations
+    assert "3,275" not in plain(r.answer) and not r.abstained and r.citations
 
 
 def test_repair_with_invalid_citations_is_discarded(lib):

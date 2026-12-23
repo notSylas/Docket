@@ -4,6 +4,8 @@ wider candidate tables. Every acceptance has a refusing counterpart. Real engine
 
 from __future__ import annotations
 
+from tests.unit._plain import plain
+
 import csv
 import json
 import re
@@ -121,7 +123,7 @@ def test_report_gives_each_figure_without_arithmetic(lib):
 def test_a_part_value_the_question_does_not_state_is_refused(lib):
     bad = two_parts("percent_of", second=("credit.csv", "Revolving", "Amount (in billions of dollars)"))
     out = run(lib, Q_PCT, bad, FILES)
-    assert out.status != "answered" and "1300" not in out.answer
+    assert out.status != "answered" and "1300" not in plain(out.answer)
 
 
 def test_a_scale_stated_by_one_source_only_is_not_combined(lib):

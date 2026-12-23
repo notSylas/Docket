@@ -7,6 +7,8 @@ positive tests require that a valid answer passes through unchanged.
 
 from __future__ import annotations
 
+from tests.unit._plain import plain
+
 from types import SimpleNamespace as NS
 
 import pytest
@@ -45,7 +47,7 @@ def test_a_figure_held_by_another_row_is_named_unsupported_and_removed():
     assert "numeric_unsupported" in codes(rec) and "211" in rec["checked"]["unsupported_figures"]
     out = enforcement.withhold(f"The cost for Parks and open spaces in September 2024 was 211. [budget.pdf #c1]\n\nNote: none of the cited "
                                f"passages contains the figure(s) stated above (211); check the source before relying on them.", rec, Q)
-    assert out is not None and out.withdrawn and "211" not in out.text and not any(ch.isdigit() for ch in out.text)
+    assert out is not None and out.withdrawn and "211" not in plain(out.text) and not any(ch.isdigit() for ch in out.text)
 
 
 def test_a_valid_answer_is_not_touched():
@@ -60,7 +62,7 @@ def test_the_supported_part_of_a_mixed_answer_survives_and_the_unsupported_figur
     assert "999" in rec["checked"]["unsupported_figures"] and "255" not in rec["checked"]["unsupported_figures"]
     out = enforcement.withhold(answer + " [budget.pdf #c1]", rec, Q)
     assert out is not None and not out.withdrawn
-    assert "255" in out.text and "999" not in out.text and "Not established" in out.text
+    assert "255" in out.text and "999" not in plain(out.text) and "Not established" in out.text
 
 
 @pytest.mark.parametrize("bad", ["211", "1,000", "7.5", "0.25"])
@@ -111,7 +113,7 @@ def test_service_withdraws_the_mt07_answer_and_states_no_figure(tmp_path):
         draft = _result(svc, wrong, "The cost for Parks and open spaces in September 2024 was 211. LABEL")
         sink = {"ids": [v], "retrieved_passages": [(wrong, PAGE2), (right, PAGE1)]}
         out = svc._audit_answer(draft, {}, None, sink, Q)
-        assert out["abstained"] is True and out["citations"] == [] and "211" not in out["answer"]
+        assert out["abstained"] is True and out["citations"] == [] and "211" not in plain(out["answer"])
         final = draft.model_copy(update=out)
         assert oc.classify(final) is O.INSUFFICIENT_EVIDENCE
         meta = status.ask_metadata(final)
@@ -137,7 +139,7 @@ def test_service_partial_keeps_only_supported_claims_and_reports_the_closed_code
     try:
         draft = _result(svc, right, "Parks and open spaces cost 255 in September 2024. LABEL Libraries cost 999 in September 2024. LABEL")
         out = svc._audit_answer(draft, {}, None, {"ids": [v], "retrieved_passages": [(right, PAGE1)]}, Q)
-        assert not out.get("abstained") and "999" not in out["answer"] and "255" in out["answer"]
+        assert not out.get("abstained") and "999" not in plain(out["answer"]) and "255" in out["answer"]
         final = draft.model_copy(update=out)
         assert oc.classify(final) is O.PARTIAL
         meta = status.ask_metadata(final)

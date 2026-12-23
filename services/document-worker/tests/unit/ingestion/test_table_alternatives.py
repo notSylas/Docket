@@ -3,6 +3,8 @@ Every acceptance has a refusing counterpart. Real engine over scratch CSVs, cann
 
 from __future__ import annotations
 
+from tests.unit._plain import plain
+
 import csv
 import json
 from types import SimpleNamespace
@@ -85,7 +87,7 @@ def test_source_derived_category_is_presented_as_each_reading(lib):
     assert out.status == "answered" and out.record["outcome"] == "source_categories"
     text = out.answer
     assert "department is FIRE" in text and "151,000" in text and "department is POLICE" in text and "167,500" in text
-    assert "LIEUTENANT-EMT" not in text and "CAPTAIN" not in text and "159" not in text  # nothing pooled or mixed in
+    assert "LIEUTENANT-EMT" not in text and "CAPTAIN" not in text and "159" not in plain(text)  # nothing pooled or mixed in
     assert [a["label"] for a in out.record["alternatives"]] == ["department is FIRE", "department is POLICE"]
 
 
@@ -224,7 +226,7 @@ def test_a_label_on_two_rows_is_reported_once_per_row_under_its_own_heading(lib)
     out = run(lib, "How much did the Farm Credit System hold in 2024?", reply, ["debt.csv"])
     assert out.status == "answered", out.record.get("refusal")
     assert out.record["outcome"] == "source_rows" and "182" in out.answer and "76" in out.answer
-    assert "258" not in out.answer  # never combined
+    assert "258" not in plain(out.answer)  # never combined
 
 
 def test_a_label_on_two_rows_stays_refused_without_the_flag(lib):
@@ -247,7 +249,7 @@ def test_an_undefined_abbreviation_column_is_stated_as_such_without_reading_its_
     reply = {"operation": "lookup", "table": "T1", "columns": ["J-D"], "filters": [{"column": "Year", "op": "eq", "value": "2023"}]}
     out = run(lib, "What was the annual anomaly for 2023?", reply, ["nasa.csv"])
     assert out.status == "answered" and "1.17" in out.answer
-    assert "abbreviation that the file does not define" in out.answer and "D-N" in out.answer and "1.12" not in out.answer
+    assert "abbreviation that the file does not define" in out.answer and "D-N" in out.answer and "1.12" not in plain(out.answer)
 
 
 def test_an_ordinary_heading_gets_no_abbreviation_note(lib):

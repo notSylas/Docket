@@ -247,3 +247,53 @@ def check_unit_dimension(question: str, answer_lines: list[str], passages: list[
         if _CURRENCY_IN_ANSWER.search(ln):
             return "a currency unit is attached to a figure the question describes as a non-monetary measure"
     return None
+
+
+# --- scale words ------------------------------------------------------------------------------------------------------------
+
+_SCALE_DECL = re.compile(r"(?i)(?:\(|\bin\s+|\b[a-z]{3}\s+|[£$€]\s?|')\s*(thousands?|millions?|billions?|000s?|m|mn|bn|k)\b\)?")
+_SCALE_POWER = {"thousand": 3, "thousands": 3, "000": 3, "000s": 3, "k": 3, "million": 6, "millions": 6, "m": 6, "mn": 6,
+                "billion": 9, "billions": 9, "bn": 9}
+
+
+def declared_scale(text: str) -> int | None:
+    """The scale a table caption / header declares ("(USD thousands)", "in millions", "GBP '000", "£m"): a power of ten, or None."""
+    found = {_SCALE_POWER[m.group(1).casefold()] for m in _SCALE_DECL.finditer(text)}
+    return found.pop() if len(found) == 1 else None
+
+
+def check_scale_agreement(answer_lines: list[str], passages: list[str]) -> list[tuple[Decimal, int, set[int]]]:
+    """A figure the answer gives with a scale word ("150 USD millions") that a cited passage prints at a different, declared scale
+    (the table caption says thousands). Returns (figure, scale stated, scales the passages declare for it). Silent when any passage
+    prints the figure with the stated scale, or prints it with no declared scale (unknown is never a mismatch)."""
+    from docket.services.query import derivation
+
+    stated: dict[Decimal, int] = {}
+    for ln in answer_lines:
+        if ln.lstrip().startswith(("Note:", "Computed by")):
+            continue
+        for o in derivation.occurrences(re.sub(r"\[[^\]]*#[^\]]*\]", " ", ln)):
+            if o.scale is not None and not o.percent:
+                stated.setdefault(o.value.normalize(), o.scale)
+    if not stated:
+        return []
+    declared: dict[Decimal, set[int]] = {}
+    unknown: set[Decimal] = set()
+    for text in passages:
+        in_table = {i for i, ln in enumerate(text.splitlines()) if ln.lstrip().startswith("|")}
+        for table in parse_tables(text):
+            scale = declared_scale(f"{table.caption} {' '.join(table.header)}")
+            for row in table.rows:
+                for v in row.values:
+                    if v is not None and v.normalize() in stated:
+                        (declared.setdefault(v.normalize(), set()).add(scale) if scale is not None else unknown.add(v.normalize()))
+        prose = "\n".join(ln for i, ln in enumerate(text.splitlines()) if i not in in_table)
+        for o in derivation.occurrences(prose):
+            if o.value.normalize() in stated:
+                (declared.setdefault(o.value.normalize(), set()).add(o.scale) if o.scale is not None else unknown.add(o.value.normalize()))
+    out = []
+    for v, s in stated.items():
+        have = declared.get(v)
+        if have and s not in have and v not in unknown:
+            out.append((v, s, have))
+    return out

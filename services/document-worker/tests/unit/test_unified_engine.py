@@ -4,6 +4,8 @@ that must still hold through it. Pure decision tests plus the real `QueryService
 
 from __future__ import annotations
 
+from tests.unit._plain import plain
+
 import json
 from types import SimpleNamespace
 
@@ -421,7 +423,7 @@ def test_a_damaged_table_row_is_still_refused_not_answered(fx, monkeypatch):
     monkeypatch.setattr(table_rows, "note", lambda named: "")
     fx.gw.canned_response = "ROW-1 is 99. " + label
     r = fx.svc().ask(ASHWORTH, mode=QueryMode.FAST)
-    assert "can't give reliable values for ROW-1" in r.answer and "99" not in r.answer
+    assert "can't give reliable values for ROW-1" in r.answer and "99" not in plain(r.answer)
     assert fx.gw.generate_calls == []                                    # no model-written value reached the answer
 
 

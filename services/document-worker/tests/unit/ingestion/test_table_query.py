@@ -3,6 +3,8 @@ and structured records, a scripted model."""
 
 from __future__ import annotations
 
+from tests.unit._plain import plain
+
 import csv
 import json
 import re
@@ -245,7 +247,7 @@ def test_only_tables_inside_the_selected_scope_are_offered_or_computed(fx):
     fx.gw.plan = plan(column="Salary")
     result = ask(fx, "What is the total Salary?", scope=selected)
     assert "secret.csv" not in fx.gw.planner_calls()[0]["prompt"]
-    assert result.table_query["status"] == "fallback" and "90000" not in result.answer.replace(",", "")
+    assert result.table_query["status"] == "fallback" and "90000" not in plain(result.answer).replace(",", "")
 
     fx.env.source_manager.deactivate_source(fx.env.source.id)
     before = len(fx.gw.planner_calls())
@@ -597,7 +599,7 @@ def test_a_row_stored_with_an_accounting_prefix_is_answered_through_ask_with_its
         fx.gw.plan = plan("lookup", filters=[bad], columns=["Jan."])
         result = ask(fx, question)
         assert result.abstained and result.table_query["status"] != "answered"
-        assert "830.1" not in result.answer
+        assert "830.1" not in plain(result.answer)
 
 
 def test_a_prefix_relaxation_never_reaches_a_table_outside_the_selected_scope(fx):
@@ -611,4 +613,4 @@ def test_a_prefix_relaxation_never_reaches_a_table_outside_the_selected_scope(fx
     fx.gw.plan = plan("lookup", filters=[f("Line", "Equals: Personal saving")], columns=["Jan."])
     result = ask(fx, "What was personal saving in Jan.?", scope=selected)
     assert "saving.csv" not in fx.gw.planner_calls()[0]["prompt"]
-    assert result.table_query["status"] != "answered" and "830.1" not in result.answer
+    assert result.table_query["status"] != "answered" and "830.1" not in plain(result.answer)

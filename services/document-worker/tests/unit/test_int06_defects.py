@@ -5,6 +5,8 @@ requirement checklists) exist in the repository they are replayed through the ne
 
 from __future__ import annotations
 
+from tests.unit._plain import plain
+
 import json
 from pathlib import Path
 from types import SimpleNamespace as NS
@@ -438,7 +440,7 @@ def test_prose_answer_with_a_figure_no_passage_prints_is_withdrawn_not_qualified
         out = svc._audit_answer(calc, {}, None, {"ids": [v1]}, "What is the revised total?")
         assert "numeric_unsupported" in [v["code"] for v in out["answer_checks"]["violations"]]
         # P0-A: verification is authoritative: the figure is not kept beside a warning, it is removed (nothing else is stated: withdrawn)
-        assert "Not established" in out["answer"] and "9999" not in out["answer"].replace(",", "") and out["abstained"] is True
+        assert "Not established" in out["answer"] and "9999" not in plain(out["answer"]).replace(",", "") and out["abstained"] is True
         assert oc.classify(calc.model_copy(update=out)) is O.INSUFFICIENT_EVIDENCE
         ok = svc._audit_answer(_query_result(svc, c1, "Acme Corp revenue was 1,250 LABEL"), {}, None, {"ids": [v1]}, "q")
         assert "answer" not in ok

@@ -435,6 +435,14 @@ def _selection_checks(violations: list[dict], checked: dict, question: str, line
         if unit:
             violations.append(_violation(UNIT_MISMATCH, unit))
             checked["unit_mismatch"] = True
+        wrong_scale = verification.check_scale_agreement(lines, texts)
+        if wrong_scale:
+            v0, stated_scale, have = wrong_scale[0]
+            names = {3: "thousands", 6: "millions", 9: "billions"}
+            violations.append(_violation(UNBOUND, f"{format(v0, 'f')} is given in {names.get(stated_scale, stated_scale)} but the cited table is in "
+                                                  f"{', '.join(names.get(h, str(h)) for h in sorted(have))}"))
+            checked["figure_unbound"] = sorted({*(checked.get("figure_unbound") or ()), *(format(d, "f") for d, _s, _h in wrong_scale)})
+            checked["scale_mismatch"] = [format(d, "f") for d, _s, _h in wrong_scale][:4]
         if table_answer or not texts:
             return
         hit = verification.check_extremum(question, stated, texts)

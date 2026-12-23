@@ -3,6 +3,8 @@ Synthetic data only; no model call."""
 
 from __future__ import annotations
 
+from tests.unit._plain import plain
+
 import json
 from types import SimpleNamespace as NS
 
@@ -332,7 +334,7 @@ def test_service_withdraws_an_answer_citing_a_version_outside_the_question_scope
         assert inside["answer_checks"]["violations"] == [] and "answer" not in inside
         out = svc._audit_answer(_query_result(svc, c2, "Acme Corp revenue was 1,250 LABEL"), {}, None, {"ids": [v1]}, "q")
         assert out["abstained"] is True and out["citations"] == [] and out["abstention_reason"] == "PERMISSION_CHANGED"
-        assert out["answer_checks"]["rejected"] == [c2] and "1,250" not in out["answer"]
+        assert out["answer_checks"]["rejected"] == [c2] and "1,250" not in plain(out["answer"])
         r = _query_result(svc, c2, "x").model_copy(update=out)
         assert oc.classify(r) is O.AUTHORIZATION_FAILURE
         # one authorized and one rejected citation: the answer stays, the rejection is recorded, the outcome is partial

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from tests.unit._plain import plain
+
 from pathlib import Path
 
 import pytest
@@ -105,7 +107,7 @@ def test_a_plainly_damaged_row_is_not_given_to_the_model_as_the_answer(row):
     assert named.damaged and not named.rows
     answer = table_rows.unreadable_answer(named)
     assert "can't give reliable values for SL-1001" in answer and "[register.pdf #chk_a1]" in answer
-    assert "4.50" not in answer and "388.24" not in answer
+    assert "4.50" not in plain(answer) and "388.24" not in plain(answer)
 
 
 @pytest.mark.parametrize("row", [
@@ -224,7 +226,7 @@ def test_a_wrong_row_answer_is_generated_once_more(ask):
 def test_if_it_strays_again_the_row_itself_is_quoted(ask):
     result, gateway, label = ask(QUESTION, [WRONG, WRONG])
     assert len(gateway.generate_calls) == 2
-    assert "7,323,449" not in result.answer
+    assert "7,323,449" not in plain(result.answer)
     assert "Ref: N-2097; Balance: 648,067; Change: -13.6%" in result.answer and label in result.answer
     assert [c.citation_label for c in result.citations] == [label]
 
@@ -244,7 +246,7 @@ def test_an_abstention_is_left_alone(ask):
 def test_a_checked_answer_is_not_streamed_before_the_check(ask):
     shown: list[str] = []
     result, *_ = ask(QUESTION, [WRONG, RIGHT], on_delta=shown.append)
-    assert shown == [] and "7,323,449" not in result.answer
+    assert shown == [] and "7,323,449" not in plain(result.answer)
 
 
 def test_switched_off_nothing_changes(ask):
@@ -252,7 +254,7 @@ def test_switched_off_nothing_changes(ask):
     # The row-grounding mechanism stays off: one generation and no row-grounding prompt block. The answer text is the model's
     # own; the independent verification engine (cell binding, WP-2) may still append a "Not established" line to it.
     # P0-A: the verification engine (cell binding) is authoritative: the figure it names as unbound is withdrawn from the answer.
-    assert len(gateway.generate_calls) == 1 and "7,323,449" not in result.answer and "Not established" in result.answer
+    assert len(gateway.generate_calls) == 1 and "7,323,449" not in plain(result.answer) and "Not established" in result.answer
     assert "Rows named in the question" not in gateway.generate_calls[0]["prompt"]
 
 

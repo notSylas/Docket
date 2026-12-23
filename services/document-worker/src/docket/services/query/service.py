@@ -23,6 +23,7 @@ either:
 from __future__ import annotations
 
 import json
+from contextvars import ContextVar
 import logging
 import re
 from contextlib import nullcontext
@@ -150,6 +151,9 @@ ASK_RESERVE = 2
 
 # Shown when a question names a file that cannot be searched (M-B2; flag-independent). Names nothing: the same
 # text for a revoked, superseded, pending, unknown or out-of-scope file, so it cannot reveal which one it was.
+# The authorization boundary of the question being answered on this thread/task (set by `ask`); read by `_query_signals`.
+_NAME_BOUNDARY: ContextVar = ContextVar("docket_name_boundary", default=None)
+
 SOURCE_UNAVAILABLE_MESSAGE = (
     "A file you named is not available to search (it was removed, replaced by a newer "
     "version, or is not ready), so no other file was searched."
@@ -455,6 +459,12 @@ class QueryService:
         if not (self._settings.query_scope_enabled or self._settings.query_ambiguity_enabled):
             return None
         files = load_eligible_files(self._engine)
+        boundary = _NAME_BOUNDARY.get()
+        if boundary is not None and getattr(boundary, "kind", None) == ScopeKind.DOCUMENTS and boundary.version_ids is not None:
+            # An explicit document selection is an authorization: a file outside it is, for name resolution, a file that does not
+            # exist, so a question that names one is answered exactly as a question naming a file that was never there.
+            allowed_versions = set(boundary.version_ids)
+            files = [f for f in files if f.version_id in allowed_versions]
         # E1b (verbatim full file name, punctuation-safe) only with the M-B1 flag on: flag off is unchanged.
         verbatim = flag_on(getattr(self._settings, "doc_identity_routing", "off")) or self._identity_first_on()
         exact_short = bool(getattr(self._settings, "semantic_recovery_enabled", False))
@@ -634,6 +644,27 @@ class QueryService:
         diagnostics: bool | None = None,
         diagnostics_excerpts: bool | None = None,
     ) -> QueryResult:
+        """Answer `question` (see `_ask_impl`). The question's authorization boundary is held in a per-call context variable so
+        that file-name resolution (`_query_signals`) never sees a document outside an explicit selection."""
+        token = _NAME_BOUNDARY.set(None)
+        try:
+            return self._ask_impl(question, mode, history, scope, on_progress=on_progress, on_delta=on_delta,
+                                  diagnostics=diagnostics, diagnostics_excerpts=diagnostics_excerpts)
+        finally:
+            _NAME_BOUNDARY.reset(token)
+
+    def _ask_impl(
+        self,
+        question: str,
+        mode: QueryMode | None = None,
+        history: list[ConversationTurn] | None = None,
+        scope: QueryScope | None = None,
+        *,
+        on_progress: Callable[[str], None] | None = None,
+        on_delta: Callable[[str], None] | None = None,
+        diagnostics: bool | None = None,
+        diagnostics_excerpts: bool | None = None,
+    ) -> QueryResult:
         """Answer `question`, routing to FAST or AGENT.
 
         `mode`, when given, skips `self._classifier.classify(question)`
@@ -676,6 +707,7 @@ class QueryService:
             boundary: ResolvedScope | None = (
                 resolve_scope(self._engine, scope) if scope is not None else None
             )
+        _NAME_BOUNDARY.set(boundary)
         if diag is not None:
             diag.set_scope(None if boundary is None else boundary.version_ids,
                            boundary.label if boundary is not None else None)

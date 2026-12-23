@@ -6,6 +6,8 @@ Expected figures are worked out in the comments, not by the code under test.
 
 from __future__ import annotations
 
+from tests.unit._plain import plain
+
 import csv
 from decimal import Decimal
 from pathlib import Path
@@ -441,7 +443,7 @@ def test_db_unbound_entity_is_a_limitation_not_another_row(orders):
     lib, ids = orders
     outcome = CandidateEngine(lib.engine).run("What is the amount for order O-9999?", [ids["orders.csv"]])
     assert outcome.status == "limitation" and outcome.evidence == []
-    assert "99.99" not in outcome.answer and "No figure is given" in outcome.answer
+    assert "99.99" not in plain(outcome.answer) and "No figure is given" in outcome.answer
 
 
 # ---------------------------------------------------------------------------------------------------------------

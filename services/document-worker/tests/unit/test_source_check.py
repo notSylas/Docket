@@ -3,6 +3,8 @@ passages contain the answer's figures, without ever swapping a citation (flag ex
 
 from __future__ import annotations
 
+from tests.unit._plain import plain
+
 import json
 from pathlib import Path
 
@@ -125,13 +127,13 @@ built = service_tests.built
 def test_with_the_flag_off_an_unsupported_answer_is_unchanged(migrated_sqlite_engine, tmp_path, request, monkeypatch):
     result, label = _run(migrated_sqlite_engine, tmp_path, request, monkeypatch, "The figure is 777 [T].", False, "The limit is 12 units.")
     # WP-2: a looked-up figure that no retrieved passage prints is invented, not misplaced: it is withdrawn whatever the source-check flag says
-    assert result.abstained and "777" not in result.answer and "Not established" in result.answer and not result.doc_layer
+    assert result.abstained and "777" not in plain(result.answer) and "Not established" in result.answer and not result.doc_layer
 
 
 def test_with_the_flag_on_an_unsupported_figure_is_noted_not_rewritten(migrated_sqlite_engine, tmp_path, request, monkeypatch):
     result, label = _run(migrated_sqlite_engine, tmp_path, request, monkeypatch, "The figure is 777 [T].", True, "The limit is 12 units.")
     # WP-2: the figure is in no retrieved passage at all, so the claim is withdrawn (it used to be kept with a note)
-    assert result.abstained and "777" not in result.answer and "Not established" in result.answer
+    assert result.abstained and "777" not in plain(result.answer) and "Not established" in result.answer
     assert result.doc_layer == {"source_check": {"unsupported": ["777"]}}
 
 

@@ -1,4 +1,5 @@
 """Integrated checks with real structured evidence and a scripted planner."""
+from tests.unit._plain import plain
 import json,re
 import importlib.util
 from decimal import Decimal
@@ -168,7 +169,8 @@ def test_other_period_or_classification_is_not_false_conflict(lib,other_name,oth
             alias=re.search(r'(T\d+)[^\n]*A\.csv',kw['prompt'])[1]
             return json.dumps(lookup(alias,'Revenue (USD)'))
     r=TableQuery(lib.engine,G(),period_binding=True).run(question,versions,[],named_version_ids=versions)
-    assert r.status=='answered' and '10' in r.answer and '20' not in r.answer.split('Computed')[0]
+    prose=plain(r.answer)  # citation markers hold random hex hashes that can contain "20" by chance
+    assert r.status=='answered' and '10' in prose and '20' not in prose.split('Computed')[0]
 
 try:
     from hypothesis import given,settings,strategies as st,HealthCheck

@@ -2,6 +2,7 @@
 
 The fixture has the structure of the MT08 case (an invented council budget: a service column and twelve month columns whose
 heading prints the financial-year span), and none of its figures."""
+from tests.unit._plain import plain
 import json
 import pytest
 from test_table_query import fx, _write  # noqa: F401
@@ -63,7 +64,7 @@ def test_first_half_of_the_financial_year_sums_april_to_september(fx):
 
 def test_a_period_the_table_does_not_fully_cover_is_refused_not_summed_in_part(fx):
     r, _ = ask(fx, Q, apr_only(), months=MONTHS[:4])  # only Apr..Jul are in the table
-    assert r.abstained or "401" not in r.answer.replace(",", "")
+    assert r.abstained or "401" not in plain(r.answer).replace(",", "")
     assert str(sum(PARKS[:4])) not in r.answer.replace(",", "") and str(sum(PARKS[:6])) not in r.answer.replace(",", "")
     assert "not fully covered" in r.answer or "no column" in r.answer or r.abstained
 

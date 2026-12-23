@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from docket.services import outcome
-from docket.services.query import citation_audit, completeness, multisource
+from docket.services.query import citation_audit, completeness, multisource, verification
 
 ALPHA = """## Segment performance
 Table 1: Revenue by quarter, 2023 (USD thousands)
@@ -87,9 +87,21 @@ def test_each_mutation_of_the_valid_answer_is_not_accepted(name):
     assert not accepted(MUTATIONS[name]), f"{name}: the mutated answer was accepted"
 
 
-@pytest.mark.xfail(strict=True, reason="known gap: a scale word the answer gives that differs from the table caption's own scale (thousands vs millions) is not checked")
 def test_a_scale_label_that_contradicts_the_table_caption_is_not_accepted():
-    assert not accepted(GOOD.replace("USD thousands", "USD millions"))
+    assert accepted(GOOD)
+    wrong = GOOD.replace("USD thousands", "USD millions")
+    assert not accepted(wrong)
+    rec, _gap, _comp = judge(wrong)
+    assert rec["checked"]["scale_mismatch"] and set(rec["checked"]["unsupported_figures"]) >= {"150", "90"}
+    # any scale the caption does not declare is rejected
+    assert not accepted(GOOD.replace("USD thousands", "USD billions"))
+
+
+def test_a_scale_word_that_agrees_with_the_caption_is_accepted_and_one_with_no_scale_is_left_alone():
+    assert accepted(GOOD)
+    assert accepted(GOOD.replace(" USD thousands", " USD"))  # no scale word: nothing to compare
+    assert verification.declared_scale("Revenue (USD '000)") == 3 and verification.declared_scale("Revenue (GBP m)") == 6
+    assert verification.declared_scale("Revenue (USD thousands, GBP millions)") is None  # two scales: undeclared, never a guess
 
 
 def test_an_unauthorized_source_is_rejected_and_withdrawn_by_the_audit():
