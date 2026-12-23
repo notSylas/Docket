@@ -27,11 +27,14 @@ APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications/docket.desktop"
 SOCK="${DOCKET_SOCKET:-${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/docket/docketd.sock}}"
 
 # Refuse while something from this installation is running (its program would be deleted underneath it).
+# (ps, not /proc/PID/exe: the service hides its /proc entries from other processes)
 running=()
-for d in /proc/[0-9]*; do
-  exe="$(readlink "$d/exe" 2>/dev/null || true)"
-  case "$exe" in "$PREFIX"/*|"$PREFIX") running+=("${d#/proc/}") ;; esac
-done
+while read -r pid args; do
+  case "$args" in
+    "bash $PREFIX/bin/docket-uninstall"*|"$PREFIX/bin/docket-uninstall"*) ;;
+    "$PREFIX/bin/"*|"$PREFIX/venv/"*|"bash $PREFIX/bin/"*) running+=("$pid") ;;
+  esac
+done < <(ps -eo pid=,args=)
 if [ "${#running[@]}" -gt 0 ]; then
   die "processes from this installation are running (pid ${running[*]}). Close Docket (or run $PREFIX/bin/docket-stop) and try again."
 fi

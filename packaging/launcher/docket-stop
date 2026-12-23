@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
-# Stop a service left running by a shared session (DOCKET_SHARED_DAEMON=1). Stops only this installation's service that was
-# started with this socket; any other process is left alone.
+# Stop the service of this installation that is listening on this socket (for a shared session, DOCKET_SHARED_DAEMON=1, or
+# docket-daemon). It reads the pid file the launcher wrote and refuses to touch any process that is not this installation's docketd.
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
-want="$(readlink -f "$DOCKETD_BIN")"; found=0
-for d in /proc/[0-9]*; do
-  pid="${d#/proc/}"
-  [ "$(readlink -f "$d/exe" 2>/dev/null)" = "$want" ] || continue
-  tr '\0' '\n' < "$d/environ" 2>/dev/null | grep -qxF "DOCKET_SOCKET=$DOCKET_SOCKET" || continue
-  found=1
-  kill -TERM "$pid" 2>/dev/null
-  for _ in $(seq 100); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
-  kill -0 -- "-$pid" 2>/dev/null && kill -TERM -- "-$pid" 2>/dev/null
-  echo "docket: stopped (pid $pid)."
-done
-[ "$found" = 1 ] || echo "docket: no service of this installation is running on $DOCKET_SOCKET."
+f="$STATE/daemon.pid"
+[ -f "$f" ] || { echo "docket: no service of this installation is recorded as running."; exit 0; }
+pid="$(sed -n 1p "$f")"; sock="$(sed -n 2p "$f")"
+case "$pid" in ""|*[!0-9]*) echo "docket: damaged $f; not touching anything." >&2; exit 1 ;; esac
+cmd="$(ps -o args= -p "$pid" 2>/dev/null)"
+case "$cmd" in "$DOCKETD_BIN"|"$DOCKETD_BIN "*) ;; *) echo "docket: the recorded service (pid $pid) is no longer running."; rm -f "$f"; exit 0 ;; esac
+kill -TERM "$pid" 2>/dev/null
+for _ in $(seq 100); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
+kill -0 -- "-$pid" 2>/dev/null && kill -TERM -- "-$pid" 2>/dev/null
+kill -0 "$pid" 2>/dev/null && { echo "docket: pid $pid did not exit." >&2; exit 1; }
+rm -f "$f" "$sock"; echo "docket: stopped (pid $pid)."

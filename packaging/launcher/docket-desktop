@@ -26,7 +26,7 @@ cleanup() {
       kill -KILL -- "-$DAEMON_PID" 2>/dev/null
     fi
     wait "$DAEMON_PID" 2>/dev/null
-    rm -f "$DOCKET_SOCKET"
+    rm -f "$DOCKET_SOCKET" "$STATE/daemon.pid"
   fi
 }
 on_signal() { cleanup; exit "$1"; }
@@ -38,6 +38,7 @@ else
   rm -f "$DOCKET_SOCKET"
   setsid "$DOCKETD_BIN" </dev/null >"$STATE/docketd.log" 2>&1 &
   DAEMON_PID=$!
+  printf '%s\n%s\n' "$DAEMON_PID" "$DOCKET_SOCKET" > "$STATE/daemon.pid"   # for docket-stop (the service hides its /proc entries)
   if [ "${DOCKET_SHARED_DAEMON:-0}" = 1 ]; then
     echo "docket: shared session: the service stays running after you quit (stop it with: docket-stop)." >&2
     disown "$DAEMON_PID" 2>/dev/null; OWNED=0

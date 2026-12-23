@@ -6,6 +6,10 @@ import os, re, sys
 SELF_DIR = b'"$(dirname "$(readlink -f "$0")")/python"'
 EXEC = b"'''exec' "
 d = sys.argv[1]
+cfg = os.path.join(os.path.dirname(d.rstrip("/")), "pyvenv.cfg")   # its `command =` line records the install folder
+if os.path.isfile(cfg):
+    keep = [l for l in open(cfg).read().splitlines() if not l.startswith("command =")]
+    open(cfg, "w").write("\n".join(keep) + "\n")
 for name in os.listdir(d):
     p = os.path.join(d, name)
     if os.path.islink(p) or not os.path.isfile(p):
