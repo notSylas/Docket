@@ -77,6 +77,11 @@ class Settings(BaseSettings):
     inference_auth_env: str = ""              # NAME of the environment variable holding a bearer token
     inference_auth_file: str = ""             # path of a file holding a bearer token (not together with the variable)
     allow_remote_inference: bool = False      # required before documents and queries may go to a host that is not this machine
+    # Transient failures only (connection reset or refused, 5xx/408/429, a timeout before any reply): up to this many repeats of a
+    # generation request, with a doubling pause. Every repeat is a new request and passes the generation guard like the first.
+    # Never for a 4xx, a refused generation, an unreadable reply or a stream that has already produced text. 0 turns it off.
+    inference_retries: int = 2
+    inference_retry_backoff_seconds: float = 0.5
 
     @field_validator("inference_provider", mode="before")
     @classmethod

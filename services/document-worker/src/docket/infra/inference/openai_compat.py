@@ -19,7 +19,7 @@ import httpx
 
 from docket.core.config import settings
 from docket.infra.inference.gateway import (
-    GenerationRefusedError, InferenceConfigError, InferenceError, InferenceUnavailableError, ModelNotFoundError,
+    call_with_retry, GenerationRefusedError, InferenceConfigError, InferenceError, InferenceUnavailableError, ModelNotFoundError,
     ThinkStreamFilter, _generation_refused, require_model_id, strip_think_block,
 )
 
@@ -95,9 +95,12 @@ class OpenAICompatibleGateway:
             body["response_format"] = {"type": "json_schema", "json_schema": {"name": "docket", "schema": fmt}}
         return body
 
-    def _post(self, config, path: str, body: dict, model: str, *, stream: bool = False):
+    def _post(self, config, path: str, body: dict, model: str, *, stream: bool = False, retry: bool = False):
+        """One request. With `retry` (generation requests) a failure of the connection or the service before any reply is repeated
+        a bounded number of times; each repeat is built and sent afresh, so the generation guard on `httpx.Client.send` counts it."""
         headers = {"Content-Type": "application/json", **config.headers()}
-        try:
+
+        def once():
             request = self._http().build_request("POST", config.host + path, json=body, headers=headers)
             response = self._http().send(request, stream=stream)
             if response.status_code >= 400:
@@ -105,6 +108,12 @@ class OpenAICompatibleGateway:
                     response.read()
                 response.raise_for_status()
             return response
+
+        try:
+            if not retry:
+                return once()
+            return call_with_retry(once, retries=int(getattr(self._settings, "inference_retries", 0) or 0),
+                                   backoff=float(getattr(self._settings, "inference_retry_backoff_seconds", 0.5)))
         except Exception as exc:  # noqa: BLE001 -- everything leaves as an InferenceError
             raise _translate(exc, model) from exc
 
@@ -119,7 +128,7 @@ class OpenAICompatibleGateway:
         opts = dict(opts)
         model = require_model_id(opts.pop("model", None) or self.gen_model)
         config = self._provider()
-        response = self._post(config, "/v1/chat/completions", self._payload(model, self._messages(system, prompt), opts), model)
+        response = self._post(config, "/v1/chat/completions", self._payload(model, self._messages(system, prompt), opts), model, retry=True)
         try:
             return strip_think_block(response.json()["choices"][0]["message"]["content"] or "")
         except (ValueError, KeyError, IndexError, TypeError) as exc:
@@ -131,7 +140,7 @@ class OpenAICompatibleGateway:
         config = self._provider()
         body = self._payload(model, self._messages(system, prompt), opts)
         body["stream"] = True
-        response = self._post(config, "/v1/chat/completions", body, model, stream=True)
+        response = self._post(config, "/v1/chat/completions", body, model, stream=True, retry=True)
         think = ThinkStreamFilter()
         try:
             for line in response.iter_lines():
@@ -178,7 +187,7 @@ class OpenAICompatibleGateway:
         config = self._provider()
         url = f"data:{_sniff_mime(image_bytes)};base64,{base64.b64encode(image_bytes).decode()}"
         messages = [{"role": "user", "content": [{"type": "text", "text": prompt}, {"type": "image_url", "image_url": {"url": url}}]}]
-        response = self._post(config, "/v1/chat/completions", self._payload(model, messages, dict(opts)), model)
+        response = self._post(config, "/v1/chat/completions", self._payload(model, messages, dict(opts)), model, retry=True)
         try:
             return response.json()["choices"][0]["message"]["content"] or ""
         except (ValueError, KeyError, IndexError, TypeError) as exc:

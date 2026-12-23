@@ -3,7 +3,7 @@
 
 use docket_proto::client;
 use docketd::config::Config;
-use docketd::kernel::{KernelConfig, Model};
+use docketd::kernel::{KernelConfig, Model, Retry};
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -166,7 +166,7 @@ impl World {
             key_cmd: None,
             embed: None,
             dir: root.join("kernel"),
-            model: Model { addr, name: "scripted".into(), gen_log: Some(root.join("generations.jsonl")), gen_cap: cap, timeout: T },
+            model: Model { addr, name: "scripted".into(), gen_log: Some(root.join("generations.jsonl")), gen_cap: cap, timeout: T, retry: Retry::NONE },
             mailbox: mail.then(|| {
                 let at = root.join("mailbox.json");
                 if !at.exists() {

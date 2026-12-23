@@ -6,7 +6,7 @@ use docket_proto::client;
 use docketd::config::Config;
 use docketd::kernel::pageread::PageReadConfig;
 use docketd::kernel::web::WebConfig;
-use docketd::kernel::{KernelConfig, Model};
+use docketd::kernel::{KernelConfig, Model, Retry};
 use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::os::unix::fs::PermissionsExt;
@@ -91,7 +91,7 @@ impl World {
         let web = WebConfig { launcher: "/bin/false".into(), site: "studio".into(), headed: false, shots: false, vision: None };
         let kernel = KernelConfig {
             consent_window: None, key_cmd: None, embed: None, dir: root.join("kernel"),
-            model: Model { addr, name: "scripted".into(), gen_log: Some(root.join("generations.jsonl")), gen_cap: Some(20), timeout: T },
+            model: Model { addr, name: "scripted".into(), gen_log: Some(root.join("generations.jsonl")), gen_cap: Some(20), timeout: T, retry: Retry::NONE },
             mailbox: None, browser: None, gmail: None, web: Some(web), pageread, computer: None, interpret: false, cognition: false, actions: None, workspace: None,
         };
         let sock = cfg.socket.clone();

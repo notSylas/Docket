@@ -252,6 +252,37 @@ def _generation_refused(exc: BaseException) -> bool:
     return False
 
 
+def is_transient(exc: BaseException) -> bool:
+    """A failure of the connection or the service itself, before any reply: worth asking again. Never the generation guard's
+    refusal, never a 4xx (the request was understood and refused), never anything that is not a transport or 5xx/408/429 error."""
+    import httpx
+
+    if _generation_refused(exc):
+        return False
+    if isinstance(exc, (ConnectionError, TimeoutError, httpx.ConnectError, httpx.RemoteProtocolError, httpx.ReadError,
+                        httpx.WriteError, httpx.TimeoutException)):
+        return True
+    status = getattr(exc, "status_code", None)
+    if not isinstance(status, int):
+        status = getattr(getattr(exc, "response", None), "status_code", None)
+    return isinstance(status, int) and (status in (408, 429) or 500 <= status < 600)
+
+
+def call_with_retry(call: Callable, *, retries: int, backoff: float, sleep: Callable[[float], None] = time.sleep):
+    """`call()`, repeated after a transient failure up to `retries` times with a doubling pause. Whatever is not transient, and the
+    failure that outlasts the repeats, propagate unchanged for the caller to translate."""
+    attempt = 0
+    while True:
+        try:
+            return call()
+        except Exception as exc:  # noqa: BLE001 -- classified below; anything not transient is re-raised as it was
+            if attempt >= max(0, int(retries)) or not is_transient(exc):
+                raise
+            logger.warning("transient inference failure (%s); repeating (%d of %d)", type(exc).__name__, attempt + 1, retries)
+            sleep(max(0.0, float(backoff)) * 2 ** attempt)
+            attempt += 1
+
+
 def _translate_error(exc: Exception, model: str) -> InferenceError:
     """Map an exception raised by the `ollama` package to an `InferenceError`."""
     # ollama-python raises the builtin ConnectionError when the underlying
@@ -334,11 +365,10 @@ class OllamaGateway:
         if opts.get("think") is not None and model in self._think_unsupported:
             opts.pop("think")
         backend = self._backend()
+        retry = self._retry()
         try:
             try:
-                return backend.generate(
-                    model=model, system=system, prompt=prompt, **opts
-                )
+                return call_with_retry(lambda: backend.generate(model=model, system=system, prompt=prompt, **opts), **retry)
             except _ollama.ResponseError as exc:
                 if opts.get("think") is None or "think" not in str(getattr(exc, "error", exc)).lower():
                     raise
@@ -348,11 +378,13 @@ class OllamaGateway:
                 )
                 self._think_unsupported.add(model)
                 opts.pop("think")
-                return backend.generate(
-                    model=model, system=system, prompt=prompt, **opts
-                )
+                return call_with_retry(lambda: backend.generate(model=model, system=system, prompt=prompt, **opts), **retry)
         except Exception as exc:
             raise _translate_error(exc, model) from exc
+
+    def _retry(self) -> dict:
+        return {"retries": int(getattr(self._settings, "inference_retries", 0) or 0),
+                "backoff": float(getattr(self._settings, "inference_retry_backoff_seconds", 0.5))}
 
     def generate(self, *, system: str, prompt: str, **opts) -> str:
         response = self._generate_response(system=system, prompt=prompt, **opts)
@@ -379,16 +411,17 @@ class OllamaGateway:
             first = next(it, None)
             return first, it
 
+        retry = self._retry()  # only the opening of the stream is repeated: a stream that has produced text is never restarted
         try:
             try:
-                first, it = open_stream(opts)
+                first, it = call_with_retry(lambda: open_stream(opts), **retry)
             except _ollama.ResponseError as exc:
                 if opts.get("think") is None or "think" not in str(getattr(exc, "error", exc)).lower():
                     raise
                 logger.warning("model %r rejected think=%r (%s); retrying without it", model, opts["think"], exc)
                 self._think_unsupported.add(model)
                 opts.pop("think")
-                first, it = open_stream(opts)
+                first, it = call_with_retry(lambda: open_stream(opts), **retry)
             chunks: Iterable = ([] if first is None else [first])
             for chunk in _chain(chunks, it):
                 piece = think_filter.feed(chunk["response"] or "")

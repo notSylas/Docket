@@ -62,7 +62,7 @@ use axum::{Json, Router};
 use docket_proto::api::{AskRequest, AskResult, Scope};
 use docket_proto::documents::{DocumentStatus, DocumentsResponse};
 use docket_proto::task::{CancelSource, TaskEventBody};
-pub use model::Model;
+pub use model::{Model, Retry};
 use model::ModelError;
 use provenance::{Arg, Origin, Value as Figure};
 use serde::Deserialize;
@@ -161,7 +161,8 @@ impl KernelConfig {
             None => None,
         };
         Ok(Some(Self { pageread: pageread::PageReadConfig::from_env(), computer: computer::ComputerConfig::from_env()?, consent_window: var("DOCKET_KERNEL_CONSENT_WINDOW").map(PathBuf::from), key_cmd: var("DOCKET_KERNEL_KEY_CMD"), embed, workspace, actions, gmail, interpret: var("DOCKET_KERNEL_INTERPRET").as_deref() == Some("on"), cognition: var("DOCKET_KERNEL_COGNITION").as_deref() == Some("on"), dir, model: Model { addr, name: var("DOCKET_KERNEL_MODEL").unwrap_or_else(|| "qwen3:14b".into()),
-            gen_log: var("ALPHA_GEN_LOG").map(PathBuf::from), gen_cap, timeout: Duration::from_secs(120) },
+            gen_log: var("ALPHA_GEN_LOG").map(PathBuf::from), gen_cap, timeout: Duration::from_secs(120),
+            retry: Retry { repeats: var("DOCKET_KERNEL_MODEL_RETRIES").and_then(|v| v.parse().ok()).unwrap_or(2).min(4), ..Retry::default() } },
             mailbox: var("DOCKET_KERNEL_MAILBOX").map(PathBuf::from), browser: var("DOCKET_KERNEL_BROWSER").map(PathBuf::from),
             web: var("DOCKET_KERNEL_WEB").map(|launcher| web::WebConfig { launcher: PathBuf::from(launcher), site: var("DOCKET_KERNEL_WEB_SITE").unwrap_or_else(|| "studio".into()),
                 headed: var("DOCKET_KERNEL_WEB_HEADED").as_deref() == Some("1"), shots: var("DOCKET_KERNEL_WEB_SHOTS").as_deref() == Some("1"),
