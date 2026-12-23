@@ -69,7 +69,7 @@ if [ -x /mnt/xvfb/Xvfb ]; then
   export DISPLAY=$DISP
   info "windows on the display before launch: $(win)"
   t=$(now); setsid $I/bin/docket-desktop > $W/desktop.log 2>&1 & LP=$!
-  if wait_window 450; then pass "Renaissance window appeared ($(since $t) s from launch, includes service and worker start)"; else fail "window did not appear" "$(tail -5 $W/desktop.log)"; fi
+  if wait_window 450; then pass "Renaissance window appeared ($(since $t) s from launch: service answering and window visible; the worker starts on demand)"; else fail "window did not appear" "$(tail -5 $W/desktop.log)"; fi
   info "launcher age $(ps -o etimes= -p $LP | tr -d ' ') s, window process age $(ps -eo etimes=,args= | awk '/[d]ocket-kivon/ {print $1; exit}') s, window list: $(DISPLAY=$DISP python3 $W/xdrive.py windows | cut -c1-60 | tr '\n' ';')"
   sleep 3; shot 01-renaissance-window-start
   grep -q "docket-kivon" <(ps -eo args) && pass "window process is the installed docket-kivon" || fail "docket-kivon not running"
