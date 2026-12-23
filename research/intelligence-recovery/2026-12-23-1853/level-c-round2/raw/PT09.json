@@ -1,0 +1,394 @@
+{
+ "meta": {
+  "id": "PT09",
+  "category": "PDF table reasoning",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 1.479,
+  "ledger_before": 435,
+  "ledger_after": 436,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 436, \"t\": 1798049796.6325102, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f3f43439e2542f-15",
+  "response": {
+   "answer": "Where Destination / Amsterdam is Lisbon:\n- Passengers / 53: 341 thousands [harlow_airport_operations_report_2024.pdf #chk_a87cf629]\nNote: unit thousands stated in the source as 'Table 2: Top 40 routes by passengers, 2024 (passengers in thousands; movements in number)' (table: table caption (#/texts/9, page 1)).\nComputed by Docket from the table in harlow_airport_operations_report_2024.pdf.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[harlow_airport_operations_report_2024.pdf #chk_a87cf629]",
+     "source_display_name": "harlow_airport_operations_report_2024.pdf",
+     "chunk_id": "chk_a87cf62901403c60bba6d42a5508c9986286e8513106dcb5e0b34ed5d6ba860b",
+     "excerpt": "## Route network\nThe table below lists the forty busiest routes and continues across pages.\nTable 2: Top 40 routes by passengers, 2024 (passengers in thousands; movements in number)\n| Destination - Amsterdam | Passengers - 53 | Movements - 41 |\n|---|---|---|\n| Dublin | 258 | 44 |\n| Madrid | 294 | 45 |\n| Frankfurt | 95 | 44 |\n| Paris | 261 | 47 |\n| Rome | 287 | 48 |\n| Lisbon | 341 | 50 |\n| Vienna |",
+     "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+     "evidence_version_id": "ev_f8e4d17d66f4402aaffa390c0859476b"
+    }
+   ],
+   "timings": {
+    "total_s": 1.477,
+    "by_phase": {
+     "citation_validation": 0.0,
+     "compute": 1.431,
+     "doc_identity": 0.0,
+     "generation": 0.0,
+     "overhead": 0.042,
+     "prompt_assembly": 0.0,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.0
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_f8e4d17d66f4402aaffa390c0859476b"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_f8e4d17d66f4402aaffa390c0859476b"
+      ]
+     ],
+     "figures_named": [
+      "2024"
+     ],
+     "periods_named": [
+      "2024"
+     ],
+     "route": "table"
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": true,
+      "stage": "table_engine",
+      "table_id": "st_3282dc29693a2cabf2ea1c43"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_cd7606f9a732689ce7c7030c"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_2954bf53c02650303e55bfff"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_a87cf62901403c60bba6d42a5508c9986286e8513106dcb5e0b34ed5d6ba860b",
+      "document": "harlow_airport_operations_report_2024.pdf",
+      "label": "[harlow_airport_operations_report_2024.pdf #chk_a87cf629]",
+      "resolved": true,
+      "version_id": "ev_f8e4d17d66f4402aaffa390c0859476b"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 32,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "53",
+       "341"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[harlow_airport_operations_report_2024.pdf #chk_a87cf629]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": "answered",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [],
+    "excerpts_included": false,
+    "execution": {
+     "answer_status": "complete",
+     "operands": [
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_a87cf62901403c60bba6d42a5508c9986286e8513106dcb5e0b34ed5d6ba860b"
+       ],
+       "column": "Passengers / 53",
+       "column_id": "sc_6df0de16c7039ada45f159c1",
+       "locator": {
+        "bbox": {
+         "b": 520.45,
+         "l": 356.15,
+         "origin": "TOPLEFT",
+         "r": 370.33,
+         "t": 510.25
+        },
+        "page": 1,
+        "parser_row": 7,
+        "part": 0
+       },
+       "number": "341",
+       "original": "341",
+       "role": "value",
+       "row_id": "sr_638d8ba1e5ac3238bda8045b",
+       "unit": "thousands",
+       "unit_info": {
+        "conflicts": [],
+        "sources": [
+         {
+          "applies_to": [
+           "passenger"
+          ],
+          "currency": [],
+          "measure": [],
+          "origin": "table caption (#/texts/9, page 1)",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "table",
+          "text": "Table 2: Top 40 routes by passengers, 2024 (passengers in thousands; movements in number)"
+         }
+        ],
+        "status": "stated",
+        "unit": "thousands"
+       }
+      }
+     ],
+     "requirements": [
+      {
+       "evidence": [
+        "chk_a87cf62901403c60bba6d42a5508c9986286e8513106dcb5e0b34ed5d6ba860b"
+       ],
+       "kind": "operands",
+       "requirement": "every requested value was read from the table",
+       "satisfied": true
+      },
+      {
+       "evidence": [
+        "chk_a87cf62901403c60bba6d42a5508c9986286e8513106dcb5e0b34ed5d6ba860b"
+       ],
+       "kind": "period",
+       "requirement": "the period 2024 is covered",
+       "satisfied": true
+      },
+      {
+       "evidence": [
+        "chk_a87cf62901403c60bba6d42a5508c9986286e8513106dcb5e0b34ed5d6ba860b"
+       ],
+       "kind": "entity",
+       "requirement": "lisbon is covered",
+       "satisfied": true
+      }
+     ],
+     "result": null,
+     "status": "answered",
+     "verification": "verified"
+    },
+    "plan": {
+     "contract": {
+      "class": "computed",
+      "numeric": true,
+      "reason": "executed by the table engine"
+     },
+     "proposed_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Destination / Amsterdam\", \"op\": \"eq\", \"value\": \"Lisbon\"}], \"columns\": [\"Passengers / 53\"]}",
+     "validated": {
+      "columns": [
+       "Passengers / 53"
+      ],
+      "filters": [
+       {
+        "column": "Destination / Amsterdam",
+        "op": "eq",
+        "row_ids": null,
+        "value": "Lisbon",
+        "values": null
+       }
+      ],
+      "operation": "lookup",
+      "table": "st_3282dc29693a2cabf2ea1c43"
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 1225,
+       "chunk_id": "chk_a87cf62901403c60bba6d42a5508c9986286e8513106dcb5e0b34ed5d6ba860b",
+       "document": "harlow_airport_operations_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Route network (pages 1-2)",
+       "rank": 1,
+       "score": 0.032522,
+       "section": "Route network",
+       "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+       "stage": "table_search",
+       "text_hash": "3b77c26bec2c",
+       "version_id": "ev_f8e4d17d66f4402aaffa390c0859476b"
+      },
+      {
+       "chars": 168,
+       "chunk_id": "chk_397042415a1f22d4b206c3ecef274c59913345098903a14719340e21271a904b",
+       "document": "harlow_airport_operations_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Harlow Airport - Annual Operations Report 2024 (page 1)",
+       "rank": 2,
+       "score": 0.032522,
+       "section": "Harlow Airport - Annual Operations Report 2024",
+       "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+       "stage": "table_search",
+       "text_hash": "65ac19f5ac16",
+       "version_id": "ev_f8e4d17d66f4402aaffa390c0859476b"
+      },
+      {
+       "chars": 769,
+       "chunk_id": "chk_32931ea4e8548b1768bb1c24d019d72a9d04d4cb106c6285daeb745961c54d8c",
+       "document": "harlow_airport_operations_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Passenger traffic; Table: Table 1: Passengers by terminal and month, 2024 (thousand passengers) (page 1)",
+       "rank": 3,
+       "score": 0.031746,
+       "section": "Passenger traffic",
+       "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+       "stage": "table_search",
+       "text_hash": "6d8addcac1ee",
+       "version_id": "ev_f8e4d17d66f4402aaffa390c0859476b"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_a87cf62901403c60bba6d42a5508c9986286e8513106dcb5e0b34ed5d6ba860b",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_397042415a1f22d4b206c3ecef274c59913345098903a14719340e21271a904b",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_32931ea4e8548b1768bb1c24d019d72a9d04d4cb106c6285daeb745961c54d8c",
+         "rank": 3
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 3,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_397042415a1f22d4b206c3ecef274c59913345098903a14719340e21271a904b",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_a87cf62901403c60bba6d42a5508c9986286e8513106dcb5e0b34ed5d6ba860b",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_32931ea4e8548b1768bb1c24d019d72a9d04d4cb106c6285daeb745961c54d8c",
+         "rank": 3
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 3,
+       "stage": "table_search"
+      }
+     ],
+     "params": {
+      "table_search": {
+       "pool_k": 30,
+       "returned": 3,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "documents": 1,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   },
+   "resolved_value": {
+    "number": "341",
+    "unit": "thousands"
+   }
+  },
+  "question": "How many passengers flew the Lisbon route from Harlow in 2024?",
+  "authorized": [
+   "harlow_airport_operations_report_2024.pdf"
+  ],
+  "document_ids": [
+   "doc_bd2aa4fa43cc81ff0687a51a5a287cff"
+  ],
+  "status": "complete",
+  "answer": "Where Destination / Amsterdam is Lisbon:\n- Passengers / 53: 341 thousands [harlow_airport_operations_report_2024.pdf #chk_a87cf629]\nNote: unit thousands stated in the source as 'Table 2: Top 40 routes by passengers, 2024 (passengers in thousands; movements in number)' (table: table caption (#/texts/9, page 1)).\nComputed by Docket from the table in harlow_airport_operations_report_2024.pdf.",
+  "abstained": false,
+  "citations": [
+   "harlow_airport_operations_report_2024.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

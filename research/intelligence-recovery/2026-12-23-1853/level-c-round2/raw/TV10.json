@@ -1,0 +1,188 @@
+{
+ "meta": {
+  "id": "TV10",
+  "category": "Temporal and version-aware reasoning",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 0.317,
+  "ledger_before": 436,
+  "ledger_after": 437,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 437, \"t\": 1798049798.1312706, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f3f43439e2542f-16",
+  "response": {
+   "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+   "abstained": true,
+   "citations": [],
+   "timings": {
+    "total_s": 0.316,
+    "by_phase": {
+     "citation_validation": 0.0,
+     "compute": 0.311,
+     "doc_identity": 0.0,
+     "generation": 0.0,
+     "overhead": 0.002,
+     "prompt_assembly": 0.0,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.0
+    }
+   },
+   "abstention_reason": "INSUFFICIENT_SUPPORT",
+   "scope_file_count": 1,
+   "answer_outcome": "unsupported_operation",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_4c204bfb055a48feb6322e09923de746"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_4c204bfb055a48feb6322e09923de746"
+      ]
+     ],
+     "route": "table"
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_157b44de39890158ca9331c2"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [],
+    "claims": [],
+    "decision": {
+     "abstained": true,
+     "abstention_reason": "INSUFFICIENT_SUPPORT",
+     "answer_outcome": "unsupported_operation",
+     "checked": null,
+     "completeness": null,
+     "mode": "fast",
+     "table_status": "limitation",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [],
+    "excerpts_included": false,
+    "execution": {
+     "status": "limitation"
+    },
+    "plan": {
+     "contract": {
+      "class": "unresolved_intent",
+      "engaged": true,
+      "final": true,
+      "numeric": true,
+      "reason": "unsupported"
+     },
+     "proposed_raw": "{\"operation\": \"none\"}",
+     "refusal": {
+      "category": "not_applicable",
+      "code": "unsupported",
+      "message": "no supported table operation answers this question"
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 1297,
+       "chunk_id": "chk_b9d801f1a445e2d31503cb8e1fb647212a386eab0c83c204d49c13f279dc6aac",
+       "document": "alderton_capital_programme_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Alderton Borough Council - Capital Programme Update, 2024/25; Table: Table 1: Capital programme by project, 202...",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "Alderton Borough Council - Capital Programme Update, 2024/25",
+       "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+       "stage": "table_search",
+       "text_hash": "d3c13517a1b8",
+       "version_id": "ev_4c204bfb055a48feb6322e09923de746"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_b9d801f1a445e2d31503cb8e1fb647212a386eab0c83c204d49c13f279dc6aac",
+         "rank": 1
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 1,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_b9d801f1a445e2d31503cb8e1fb647212a386eab0c83c204d49c13f279dc6aac",
+         "rank": 1
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 1,
+       "stage": "table_search"
+      }
+     ],
+     "params": {
+      "table_search": {
+       "pool_k": 30,
+       "returned": 1,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "documents": 1,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "How many days after Flood barrier west was completed is the Riverside footbridge due to open?",
+  "authorized": [
+   "alderton_capital_programme_2024_25.pdf"
+  ],
+  "document_ids": [
+   "doc_d9b4a520273b26882630ae0e2427d219"
+  ],
+  "status": "unsupported_operation",
+  "answer": "The table calculation could not be completed: this question could not be turned into a supported table operation (no supported table operation answers this question). No figure is given.",
+  "abstained": true,
+  "citations": [],
+  "stderr": "",
+  "rc": 0
+ }
+}

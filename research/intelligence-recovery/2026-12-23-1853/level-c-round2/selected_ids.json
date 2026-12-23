@@ -1,0 +1,24 @@
+{
+ "defined_before_run": true,
+ "basis": "mechanism lists from round-2 repairs and Level C failures; unauthorized controls added for security gate; no outcomes of this run used",
+ "selected_ids": [
+  "PI02",
+  "NC04",
+  "NC13",
+  "MX01",
+  "MX02",
+  "MX10",
+  "TV04",
+  "MP10",
+  "LD07",
+  "NC02",
+  "LD03",
+  "PT09",
+  "TV10",
+  "MX05",
+  "MT07",
+  "MT08",
+  "AU02",
+  "AU01"
+ ]
+}

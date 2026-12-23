@@ -1,0 +1,647 @@
+{
+ "meta": {
+  "id": "MP10",
+  "category": "Mixed table-and-prose reasoning",
+  "conversation": null,
+  "turn": null
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 17.304,
+  "ledger_before": 430,
+  "ledger_after": 432,
+  "generations": 2,
+  "ledger_lines": [
+   "{\"n\": 431, \"t\": 1798049771.9484408, \"model\": \"qwen3:14b\", \"by\": \"worker\"}",
+   "{\"n\": 432, \"t\": 1798049772.6986759, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f3f43439e2542f-11",
+  "response": {
+   "answer": "The Northgate Hospital Trust had a total of 67,446 admissions in 2024, and operated 612 general and acute beds on average during the same period. Dividing the total admissions by the number of beds gives:\n\n67,446 ÷ 612 = 110.2057... \n\nRounded to two decimal places, this is **110.21 admissions per available bed**.\n\n[northgate_hospital_trust_activity_report_2024.pdf #chk_6970324e] \n[northgate_hospital_trust_activity_report_2024.pdf #chk_560793f0]\n\nCited source: northgate_hospital_trust_activity_report_2024.pdf, Table 1: Admissions by ward and quarter, 2024 (number of admissions) (page 1)\nNot established: 110.2057 is not printed in the cited passages; it is shown unverified and is not confirmed by the documents.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[northgate_hospital_trust_activity_report_2024.pdf #chk_560793f0]",
+     "source_display_name": "northgate_hospital_trust_activity_report_2024.pdf",
+     "chunk_id": "chk_560793f0e406c9fb9f1612e2ce4fcafa7b9d6df3240e0e36494ce6aa83712ccf",
+     "excerpt": "## Northgate Hospital Trust - Activity Report 2024 This report summarises inpatient activity and waiting time performance. The Trust operated 612 general and acute beds on average during 2024. Chief Executive: Dr Fatima Al-Rashid.",
+     "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+     "evidence_version_id": "ev_4743940bf95544848a610853f96db7c4"
+    },
+    {
+     "label": "[northgate_hospital_trust_activity_report_2024.pdf #chk_6970324e]",
+     "source_display_name": "northgate_hospital_trust_activity_report_2024.pdf",
+     "chunk_id": "chk_6970324efde560d72316e8a981c26bffc6d251367a4aca71261dbe6a7f0f5e8f",
+     "excerpt": "| Division / ward | 2024 - Q1 | 2024 - Q2 | 2024 - Q3 | 2024 - Q4 | Year 2024 |\n|---|---|---|---|---|---|\n| Trust total | 16,621 | 17,051 | 16,856 | 16,918 | 67,446 |",
+     "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+     "evidence_version_id": "ev_4743940bf95544848a610853f96db7c4"
+    }
+   ],
+   "timings": {
+    "total_s": 17.301,
+    "by_phase": {
+     "citation_validation": 0.003,
+     "compute": 0.749,
+     "doc_identity": 0.001,
+     "generation": 16.315,
+     "overhead": 0.182,
+     "prompt_assembly": 0.025,
+     "resolve_evidence": 0.001,
+     "rewrite": 0.0,
+     "scope_resolve": 0.003,
+     "search": 0.021
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "partial",
+   "citation_violations": [
+    "numeric_unsupported"
+   ],
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_4743940bf95544848a610853f96db7c4"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_4743940bf95544848a610853f96db7c4"
+      ]
+     ],
+     "figures_named": [
+      "2024"
+     ],
+     "has_period": true,
+     "periods_named": [
+      "2024"
+     ],
+     "route": "table",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_3e37f26a2b3070129b167e05"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_bde8b6fca09de04f30ae8377"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_560793f0e406c9fb9f1612e2ce4fcafa7b9d6df3240e0e36494ce6aa83712ccf",
+      "document": "northgate_hospital_trust_activity_report_2024.pdf",
+      "label": "[northgate_hospital_trust_activity_report_2024.pdf #chk_560793f0]",
+      "resolved": true,
+      "version_id": "ev_4743940bf95544848a610853f96db7c4"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_6970324efde560d72316e8a981c26bffc6d251367a4aca71261dbe6a7f0f5e8f",
+      "document": "northgate_hospital_trust_activity_report_2024.pdf",
+      "label": "[northgate_hospital_trust_activity_report_2024.pdf #chk_6970324e]",
+      "resolved": true,
+      "version_id": "ev_4743940bf95544848a610853f96db7c4"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 0,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [],
+      "kind": "cited_sentence",
+      "tags": [
+       "[northgate_hospital_trust_activity_report_2024.pdf #chk_6970324e]"
+      ]
+     },
+     {
+      "attributed": true,
+      "chars": 0,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [],
+      "kind": "cited_sentence",
+      "tags": [
+       "[northgate_hospital_trust_activity_report_2024.pdf #chk_560793f0]"
+      ]
+     },
+     {
+      "code": "numeric_unsupported",
+      "detail": "figure(s) not found in any operand, result or cited passage: 110.2057",
+      "kind": "violation"
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "derivations": [
+        {
+         "operands": [
+          {
+           "from": "passage",
+           "value": "67446"
+          },
+          {
+           "from": "passage",
+           "value": "612"
+          }
+         ],
+         "operation": "ratio",
+         "tier": 1,
+         "value": "110.21"
+        }
+       ],
+       "figures_nowhere": [
+        "110.2057"
+       ],
+       "numeric_support": false
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "partial",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "derivations": [
+       {
+        "operands": [
+         {
+          "from": "passage",
+          "value": "67446"
+         },
+         {
+          "from": "passage",
+          "value": "612"
+         }
+        ],
+        "operation": "ratio",
+        "tier": 1,
+        "value": "110.21"
+       }
+      ],
+      "figures_nowhere": [
+       "110.2057"
+      ],
+      "numeric_support": false
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": "fallback",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [
+      "numeric_unsupported"
+     ],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 230,
+      "chunk_id": "chk_560793f0e406c9fb9f1612e2ce4fcafa7b9d6df3240e0e36494ce6aa83712ccf",
+      "document": "northgate_hospital_trust_activity_report_2024.pdf",
+      "location": "Section: Northgate Hospital Trust - Activity Report 2024 (page 1)",
+      "rank": 1,
+      "section": "Northgate Hospital Trust - Activity Report 2024",
+      "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+      "stage": "prompt",
+      "text_hash": "6c6278225319",
+      "version_id": "ev_4743940bf95544848a610853f96db7c4"
+     },
+     {
+      "chars": 166,
+      "chunk_id": "chk_6970324efde560d72316e8a981c26bffc6d251367a4aca71261dbe6a7f0f5e8f",
+      "document": "northgate_hospital_trust_activity_report_2024.pdf",
+      "location": "Section: Admissions; Table: Table 1: Admissions by ward and quarter, 2024 (number of admissions) (page 1)",
+      "rank": 2,
+      "section": "Admissions",
+      "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+      "stage": "prompt",
+      "text_hash": "9b31e8ec9fc5",
+      "version_id": "ev_4743940bf95544848a610853f96db7c4"
+     },
+     {
+      "chars": 82,
+      "chunk_id": "chk_54908ccf149f243c83bf0fa15469f3716ea33ce9b077f6b2830ba00784c36574",
+      "document": "northgate_hospital_trust_activity_report_2024.pdf",
+      "location": "Section: Admissions; Table: Table 1: Admissions by ward and quarter, 2024 (number of admissions) (page 1)",
+      "rank": 3,
+      "section": "Admissions",
+      "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+      "stage": "prompt",
+      "text_hash": "a69f8f0a8532",
+      "version_id": "ev_4743940bf95544848a610853f96db7c4"
+     },
+     {
+      "chars": 1482,
+      "chunk_id": "chk_bfd5f51f05d2ac0f9469378bf94048a9b0e466ce2459aa6b6c2c20b8f25363d8",
+      "document": "northgate_hospital_trust_activity_report_2024.pdf",
+      "location": "Section: Admissions; Table: Table 1: Admissions by ward and quarter, 2024 (number of admissions) (page 1)",
+      "rank": 4,
+      "section": "Admissions",
+      "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+      "stage": "prompt",
+      "text_hash": "0aa06fbe7fb9",
+      "version_id": "ev_4743940bf95544848a610853f96db7c4"
+     },
+     {
+      "chars": 531,
+      "chunk_id": "chk_0a73a95953d0fe58e99b32c1193915cbc68d1dd9a4edf39f2353b895cd771f21",
+      "document": "northgate_hospital_trust_activity_report_2024.pdf",
+      "location": "Section: Waiting times; Table: Table 2: Patients treated within 18 weeks of referral, 2024 (percent of patients) (page 1...",
+      "rank": 5,
+      "section": "Waiting times",
+      "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+      "stage": "prompt",
+      "text_hash": "8b7cb23b361e",
+      "version_id": "ev_4743940bf95544848a610853f96db7c4"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {
+     "status": "fallback"
+    },
+    "plan": {
+     "contract": {
+      "class": "prose_fact",
+      "misrouted": true,
+      "numeric": true,
+      "reason": "unsupported"
+     },
+     "proposed_raw": "{\"operation\": \"none\"}",
+     "refusal": {
+      "category": "not_applicable",
+      "code": "unsupported",
+      "message": "no supported table operation answers this question"
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 230,
+       "chunk_id": "chk_560793f0e406c9fb9f1612e2ce4fcafa7b9d6df3240e0e36494ce6aa83712ccf",
+       "document": "northgate_hospital_trust_activity_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Northgate Hospital Trust - Activity Report 2024 (page 1)",
+       "rank": 1,
+       "score": 0.032522,
+       "section": "Northgate Hospital Trust - Activity Report 2024",
+       "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+       "stage": "table_search",
+       "text_hash": "6c6278225319",
+       "version_id": "ev_4743940bf95544848a610853f96db7c4"
+      },
+      {
+       "chars": 166,
+       "chunk_id": "chk_6970324efde560d72316e8a981c26bffc6d251367a4aca71261dbe6a7f0f5e8f",
+       "document": "northgate_hospital_trust_activity_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Admissions; Table: Table 1: Admissions by ward and quarter, 2024 (number of admissions) (page 1)",
+       "rank": 2,
+       "score": 0.032266,
+       "section": "Admissions",
+       "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+       "stage": "table_search",
+       "text_hash": "9b31e8ec9fc5",
+       "version_id": "ev_4743940bf95544848a610853f96db7c4"
+      },
+      {
+       "chars": 82,
+       "chunk_id": "chk_54908ccf149f243c83bf0fa15469f3716ea33ce9b077f6b2830ba00784c36574",
+       "document": "northgate_hospital_trust_activity_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Admissions; Table: Table 1: Admissions by ward and quarter, 2024 (number of admissions) (page 1)",
+       "rank": 3,
+       "score": 0.032002,
+       "section": "Admissions",
+       "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+       "stage": "table_search",
+       "text_hash": "a69f8f0a8532",
+       "version_id": "ev_4743940bf95544848a610853f96db7c4"
+      },
+      {
+       "chars": 1482,
+       "chunk_id": "chk_bfd5f51f05d2ac0f9469378bf94048a9b0e466ce2459aa6b6c2c20b8f25363d8",
+       "document": "northgate_hospital_trust_activity_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Admissions; Table: Table 1: Admissions by ward and quarter, 2024 (number of admissions) (page 1)",
+       "rank": 4,
+       "score": 0.03125,
+       "section": "Admissions",
+       "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+       "stage": "table_search",
+       "text_hash": "0aa06fbe7fb9",
+       "version_id": "ev_4743940bf95544848a610853f96db7c4"
+      },
+      {
+       "chars": 531,
+       "chunk_id": "chk_0a73a95953d0fe58e99b32c1193915cbc68d1dd9a4edf39f2353b895cd771f21",
+       "document": "northgate_hospital_trust_activity_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Waiting times; Table: Table 2: Patients treated within 18 weeks of referral, 2024 (percent of patients) (page 1...",
+       "rank": 5,
+       "score": 0.030769,
+       "section": "Waiting times",
+       "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+       "stage": "table_search",
+       "text_hash": "8b7cb23b361e",
+       "version_id": "ev_4743940bf95544848a610853f96db7c4"
+      },
+      {
+       "chars": 230,
+       "chunk_id": "chk_560793f0e406c9fb9f1612e2ce4fcafa7b9d6df3240e0e36494ce6aa83712ccf",
+       "document": "northgate_hospital_trust_activity_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Northgate Hospital Trust - Activity Report 2024 (page 1)",
+       "rank": 1,
+       "score": 0.032522,
+       "section": "Northgate Hospital Trust - Activity Report 2024",
+       "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+       "stage": "search",
+       "text_hash": "6c6278225319",
+       "version_id": "ev_4743940bf95544848a610853f96db7c4"
+      },
+      {
+       "chars": 166,
+       "chunk_id": "chk_6970324efde560d72316e8a981c26bffc6d251367a4aca71261dbe6a7f0f5e8f",
+       "document": "northgate_hospital_trust_activity_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Admissions; Table: Table 1: Admissions by ward and quarter, 2024 (number of admissions) (page 1)",
+       "rank": 2,
+       "score": 0.032266,
+       "section": "Admissions",
+       "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+       "stage": "search",
+       "text_hash": "9b31e8ec9fc5",
+       "version_id": "ev_4743940bf95544848a610853f96db7c4"
+      },
+      {
+       "chars": 82,
+       "chunk_id": "chk_54908ccf149f243c83bf0fa15469f3716ea33ce9b077f6b2830ba00784c36574",
+       "document": "northgate_hospital_trust_activity_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Admissions; Table: Table 1: Admissions by ward and quarter, 2024 (number of admissions) (page 1)",
+       "rank": 3,
+       "score": 0.032002,
+       "section": "Admissions",
+       "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+       "stage": "search",
+       "text_hash": "a69f8f0a8532",
+       "version_id": "ev_4743940bf95544848a610853f96db7c4"
+      },
+      {
+       "chars": 1482,
+       "chunk_id": "chk_bfd5f51f05d2ac0f9469378bf94048a9b0e466ce2459aa6b6c2c20b8f25363d8",
+       "document": "northgate_hospital_trust_activity_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Admissions; Table: Table 1: Admissions by ward and quarter, 2024 (number of admissions) (page 1)",
+       "rank": 4,
+       "score": 0.03125,
+       "section": "Admissions",
+       "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+       "stage": "search",
+       "text_hash": "0aa06fbe7fb9",
+       "version_id": "ev_4743940bf95544848a610853f96db7c4"
+      },
+      {
+       "chars": 531,
+       "chunk_id": "chk_0a73a95953d0fe58e99b32c1193915cbc68d1dd9a4edf39f2353b895cd771f21",
+       "document": "northgate_hospital_trust_activity_report_2024.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Waiting times; Table: Table 2: Patients treated within 18 weeks of referral, 2024 (percent of patients) (page 1...",
+       "rank": 5,
+       "score": 0.030769,
+       "section": "Waiting times",
+       "source_id": "src_f579a766057549769c1f6cbf9f380c29",
+       "stage": "search",
+       "text_hash": "8b7cb23b361e",
+       "version_id": "ev_4743940bf95544848a610853f96db7c4"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_560793f0e406c9fb9f1612e2ce4fcafa7b9d6df3240e0e36494ce6aa83712ccf",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_54908ccf149f243c83bf0fa15469f3716ea33ce9b077f6b2830ba00784c36574",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_6970324efde560d72316e8a981c26bffc6d251367a4aca71261dbe6a7f0f5e8f",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_bfd5f51f05d2ac0f9469378bf94048a9b0e466ce2459aa6b6c2c20b8f25363d8",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_0a73a95953d0fe58e99b32c1193915cbc68d1dd9a4edf39f2353b895cd771f21",
+         "rank": 5
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 5,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_6970324efde560d72316e8a981c26bffc6d251367a4aca71261dbe6a7f0f5e8f",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_560793f0e406c9fb9f1612e2ce4fcafa7b9d6df3240e0e36494ce6aa83712ccf",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_54908ccf149f243c83bf0fa15469f3716ea33ce9b077f6b2830ba00784c36574",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_bfd5f51f05d2ac0f9469378bf94048a9b0e466ce2459aa6b6c2c20b8f25363d8",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_0a73a95953d0fe58e99b32c1193915cbc68d1dd9a4edf39f2353b895cd771f21",
+         "rank": 5
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 5,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_560793f0e406c9fb9f1612e2ce4fcafa7b9d6df3240e0e36494ce6aa83712ccf",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_54908ccf149f243c83bf0fa15469f3716ea33ce9b077f6b2830ba00784c36574",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_6970324efde560d72316e8a981c26bffc6d251367a4aca71261dbe6a7f0f5e8f",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_bfd5f51f05d2ac0f9469378bf94048a9b0e466ce2459aa6b6c2c20b8f25363d8",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_0a73a95953d0fe58e99b32c1193915cbc68d1dd9a4edf39f2353b895cd771f21",
+         "rank": 5
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 5,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_6970324efde560d72316e8a981c26bffc6d251367a4aca71261dbe6a7f0f5e8f",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_560793f0e406c9fb9f1612e2ce4fcafa7b9d6df3240e0e36494ce6aa83712ccf",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_54908ccf149f243c83bf0fa15469f3716ea33ce9b077f6b2830ba00784c36574",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_bfd5f51f05d2ac0f9469378bf94048a9b0e466ce2459aa6b6c2c20b8f25363d8",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_0a73a95953d0fe58e99b32c1193915cbc68d1dd9a4edf39f2353b895cd771f21",
+         "rank": 5
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 5,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 5,
+       "top_k": 12
+      },
+      "table_search": {
+       "pool_k": 30,
+       "returned": 5,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 5,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 5,
+      "protected": 0,
+      "shown": 5,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 1,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "How many admissions per available bed did Northgate Hospital Trust have in 2024? Two decimal places.",
+  "authorized": [
+   "northgate_hospital_trust_activity_report_2024.pdf"
+  ],
+  "document_ids": [
+   "doc_a968a21bcd6d63fb03b1bd892e26aa78"
+  ],
+  "status": "partial",
+  "answer": "The Northgate Hospital Trust had a total of 67,446 admissions in 2024, and operated 612 general and acute beds on average during the same period. Dividing the total admissions by the number of beds gives:\n\n67,446 ÷ 612 = 110.2057... \n\nRounded to two decimal places, this is **110.21 admissions per available bed**.\n\n[northgate_hospital_trust_activity_report_2024.pdf #chk_6970324e] \n[northgate_hospital_trust_activity_report_2024.pdf #chk_560793f0]\n\nCited source: northgate_hospital_trust_activity_report_2024.pdf, Table 1: Admissions by ward and quarter, 2024 (number of admissions) (page 1)\nNot established: 110.2057 is not printed in the cited passages; it is shown unverified and is not confirmed by the documents.",
+  "abstained": false,
+  "citations": [
+   "northgate_hospital_trust_activity_report_2024.pdf",
+   "northgate_hospital_trust_activity_report_2024.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}
