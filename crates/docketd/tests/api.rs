@@ -50,6 +50,7 @@ fn base_config(dir: &Path, cmd: Vec<String>) -> Config {
         tasks_enabled: true,
         cancel_grace: Duration::from_millis(500),
         task_tail: 1024,
+        diag_trace: false,
         retained_tasks: 16,
         max_queued: 1,
         // Off by default so existing tests see no extra worker traffic.

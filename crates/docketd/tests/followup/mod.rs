@@ -405,15 +405,36 @@ async fn figures_from_table_form_answers_are_carried_as_typed_values_for_the_dif
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_kernel_turn_carries_the_workers_opt_in_trace_only_when_the_worker_sent_one() {
-    let w = World::start().await;
+async fn a_kernel_turn_carries_the_workers_opt_in_trace_only_when_the_daemon_opted_in_and_the_worker_sent_one() {
+    let mut w = World::start().await;
     w.will(ask_doc("What was expenditure in March?"));
     let r = w.say("c1", "expenditure in March?").await;
     assert!(r["turn"].get("diagnostic_trace").is_none(), "no trace unless the worker produced one: {r}");
+    // A worker that produces a trace under a daemon that has not opted in: nothing reaches the client, the task result or the store.
     std::fs::write(w.dir.path().join("trace"), "").unwrap();
     w.will(ask_doc("What was expenditure in April?"));
     let r = w.say("c1", "And April?").await;
+    assert!(r["turn"].get("diagnostic_trace").is_none(), "the daemon did not opt in: {r}");
+    // Opted in (`DOCKET_DIAG_TRACE=1`, here the config flag the test sets before the restart): the trace is passed on.
+    std::fs::write(w.dir.path().join("diag_trace"), "").unwrap();
+    w.restart().await;
+    w.will(ask_doc("What was expenditure in April?"));
+    let r = w.say("c2", "expenditure in April?").await;
     assert_eq!(r["turn"]["diagnostic_trace"], json!({"schema": 1, "evidence_selected": []}), "{r}");
-    let (_, conv) = w.http("GET", "/v1/kernel/conversations/c1", None).await;
-    assert!(turns(&conv)[0].get("diagnostic_trace").is_none());
+    let (_, conv) = w.http("GET", "/v1/kernel/conversations/c2", None).await;
+    assert!(turns(&conv)[0].get("diagnostic_trace").is_none(), "a trace is never stored with the conversation");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_oversized_trace_is_cut_to_a_stub_that_says_so() {
+    let mut w = World::start().await;
+    for f in ["trace", "trace_big", "diag_trace"] {
+        std::fs::write(w.dir.path().join(f), "").unwrap();
+    }
+    w.restart().await;
+    w.will(ask_doc("What was expenditure in March?"));
+    let r = w.say("c1", "expenditure in March?").await;
+    let t = &r["turn"]["diagnostic_trace"];
+    assert_eq!(t["truncated"], true, "{t}");
+    assert!(t["bytes"].as_u64().unwrap() > 200_000 && r.to_string().len() < 70_000, "the filler must not travel: {} bytes", r.to_string().len());
 }

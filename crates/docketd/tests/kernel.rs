@@ -89,6 +89,11 @@ async fn model_server(script: Arc<Mutex<Script>>) -> std::net::SocketAddr {
     addr
 }
 
+/// A flag file the test wrote into the scratch folder before the service (re)started.
+fn dir_flag(root: &std::path::Path, name: &str) -> bool {
+    root.join(name).exists()
+}
+
 impl World {
     async fn start() -> World {
         Self::start_capped(None).await
@@ -155,6 +160,7 @@ impl World {
             tasks_enabled: true,
             cancel_grace: Duration::from_millis(500),
             task_tail: 1024,
+            diag_trace: dir_flag(&root, "diag_trace"),
             retained_tasks: 16,
             max_queued: 1,
             health_interval: Duration::ZERO,

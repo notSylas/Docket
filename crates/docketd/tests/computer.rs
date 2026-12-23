@@ -33,7 +33,7 @@ impl World {
             worker_cmd: vec!["python3".into(), concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/kernel_worker.py").into(), root.display().to_string()],
             import_cmd: vec![], data_dir: None, ask_timeout: Duration::from_secs(10), call_timeout: Duration::from_secs(5), startup_timeout: Duration::from_secs(10),
             ping_interval: Duration::from_millis(200), backoff_base: Duration::from_millis(100), backoff_max: Duration::from_millis(400), tasks_enabled: true,
-            cancel_grace: Duration::from_millis(500), task_tail: 1024, retained_tasks: 16, max_queued: 1, health_interval: Duration::ZERO,
+            cancel_grace: Duration::from_millis(500), task_tail: 1024, diag_trace: false, retained_tasks: 16, max_queued: 1, health_interval: Duration::ZERO,
             health_stale: Duration::from_millis(600), health_timeout: Duration::from_secs(2), evidence_timeout: Duration::from_secs(3), import_stall: Duration::ZERO,
         };
         let kernel = KernelConfig {

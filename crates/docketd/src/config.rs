@@ -34,6 +34,9 @@ pub struct Config {
     pub cancel_grace: Duration,
     /// Events retained per task for `Last-Event-ID` replay.
     pub task_tail: usize,
+    /// Pass the worker's opt-in development trace (`diagnostic_trace`) on to clients. Off unless `DOCKET_DIAG_TRACE=1`: when off the
+    /// daemon drops any trace a worker sent.
+    pub diag_trace: bool,
     /// Finished tasks kept for listing and replay.
     pub retained_tasks: usize,
     /// Tasks allowed to wait behind the running one (`POST /v1/tasks` only).
@@ -143,6 +146,7 @@ impl Config {
             ),
             cancel_grace: env_ms("DOCKET_CANCEL_GRACE_MS", 750),
             task_tail: env_usize("DOCKET_TASK_TAIL", 4096),
+            diag_trace: docket_proto::api::AskResult::trace_enabled(),
             retained_tasks: env_usize("DOCKET_RETAINED_TASKS", 16),
             max_queued: env_usize("DOCKET_MAX_QUEUED_TASKS", 1),
             health_interval,

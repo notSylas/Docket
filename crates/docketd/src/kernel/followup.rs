@@ -466,7 +466,15 @@ impl Run<'_> {
                 return self.stop_switch(turn, Status::Cancelled, "That was cancelled, so there is no answer.");
             }
             let Ran { result, error, cancelled, .. } = ran;
-            let Some(r) = result.map(|mut r| { r.enforce_verification(); r }) else {
+            let result = match result {
+                Some(mut r) => {
+                    r.enforce_verification();
+                    self.guard_trace(&mut r).await;
+                    Some(r)
+                }
+                None => None,
+            };
+            let Some(r) = result else {
                 if cancelled {
                     turn.outcome = Some("cancelled".into());
                     return self.stop_switch(turn, Status::Cancelled, "That was cancelled, so there is no answer.");
@@ -516,7 +524,9 @@ impl Run<'_> {
         }
         turn.grounding = "documents".into();
         if !traces.is_empty() {
-            turn.diagnostic_trace = Some(serde_json::Value::Array(traces));
+            let all = serde_json::Value::Array(traces);
+            let bytes = all.to_string().len();
+            turn.diagnostic_trace = Some(if bytes > docket_proto::api::AskResult::TRACE_MAX_BYTES { serde_json::json!({"truncated": true, "bytes": bytes}) } else { all });
         }
         let all = answered == chain.questions.len();
         turn.outcome = Some(if all { if outcomes.iter().any(|o| o != "complete") { "partial".to_string() } else { "complete".to_string() } }

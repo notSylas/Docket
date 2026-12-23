@@ -78,7 +78,7 @@ impl AppState {
         let ask_slot = Arc::new(Semaphore::new(1));
         let registry = Registry::new(cfg.task_tail, cfg.retained_tasks, cfg.max_queued);
         Self {
-            tasks: Tasks::new(registry, worker.clone(), ask_slot.clone(), cfg.ask_timeout),
+            tasks: Tasks::new(registry, worker.clone(), ask_slot.clone(), cfg.ask_timeout, cfg.diag_trace),
             worker,
             ask_slot,
             tasks_enabled: cfg.tasks_enabled,

@@ -202,6 +202,12 @@ fn move_clock(w: &World, days: u64) {
     std::fs::write(w.dir.path().join("kernel/clock-offset-ms"), (days * 86_400_000).to_string()).unwrap();
 }
 
+/// Put the kernel's clock at an absolute instant (milliseconds since the epoch).
+fn move_clock_to(w: &World, instant_ms: u64) {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+    std::fs::write(w.dir.path().join("kernel/clock-offset-ms"), (instant_ms as i64 - now as i64).to_string()).unwrap();
+}
+
 async fn notices(w: &World, conv: &str) -> String {
     text(&w.say(conv, "any notifications?").await).to_string()
 }
@@ -223,7 +229,9 @@ async fn until(w: &World, conv: &str, wanted: &str) -> String {
 async fn a_deadline_reminder_fires_once_and_not_again_after_a_restart() {
     let mut w = World::start().await;
     let calls = w.model_calls().len();
-    let soon = docketd::kernel::clock::date(docketd::kernel::clock::Clock::new(w.dir.path()).now() + 10 * 86_400_000);
+    use docketd::kernel::clock;
+    let in_ten_days = clock::Clock::new(w.dir.path()).now() + 10 * 86_400_000;
+    let (deadline, soon) = (clock::local(in_ten_days), clock::date(in_ten_days));
     w.say("a", &format!("remember that the Atlas testing deadline is {soon}")).await;
     w.say("a", "save it").await;
     let r = w.say("a", "remind me about the Atlas testing deadline").await;
@@ -231,7 +239,10 @@ async fn a_deadline_reminder_fires_once_and_not_again_after_a_restart() {
     assert!(text(&w.say("b", "what reminders are active?").await).contains("Nothing is scheduled"), "not before it is agreed");
     assert!(text(&w.say("a", "schedule it").await).starts_with("Scheduled."));
     assert!(notices(&w, "b").await.contains("No notifications"));
-    move_clock(&w, 9);
+    // The reminder is set for 09:00 on the day before the deadline, local time. Moving the clock by a whole number of days
+    // reaches that instant only when the test itself runs after 09:00 (it failed between midnight and 09:00 local). Move it to
+    // 10:00 on the day before the deadline instead, whatever time of day the test runs.
+    move_clock_to(&w, clock::at(deadline.year, deadline.month, deadline.day - 1, 10, 0));
     let got = until(&w, "b", "Reminder").await;
     assert_eq!(got.matches("Reminder").count(), 1, "{got}");
     w.restart().await;

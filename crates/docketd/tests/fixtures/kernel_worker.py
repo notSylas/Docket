@@ -78,6 +78,11 @@ def answer(q, scope=None):
     res = table_form(_answer(q, scope))
     if flag("trace"):  # the worker's opt-in development trace (DOCKET_DIAG_TRACE=1)
         res["diagnostic_trace"] = {"schema": 1, "evidence_selected": []}
+        if flag("trace_leak"):  # a worker that (wrongly) names documents outside the selection, in a value and in a key
+            res["diagnostic_trace"]["candidate_documents"] = [{"name": n, "id": i} for i, n in SECRET_DOCS] + [{"name": "Orchard-Lease.pdf", "id": "doc_lease"}]
+            res["diagnostic_trace"]["by_name"] = {SECRET_DOCS[0][1]: 3, "Orchard-Lease.pdf": 1}
+        if flag("trace_big"):
+            res["diagnostic_trace"]["filler"] = "x" * 200_000
     return res
 
 

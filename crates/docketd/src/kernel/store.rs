@@ -248,7 +248,16 @@ impl Store {
     }
 
     fn write(&self, c: &Conversation) -> std::io::Result<()> {
-        self.vault.write(&self.path(&c.id), &serde_json::to_vec(c).map_err(std::io::Error::other)?)
+        // The development trace belongs to the response of the turn that asked for it; it is never kept with the conversation.
+        let mut record = serde_json::to_value(c).map_err(std::io::Error::other)?;
+        if let Some(turns) = record.get_mut("turns").and_then(|t| t.as_array_mut()) {
+            for t in turns {
+                if let Some(o) = t.as_object_mut() {
+                    o.remove("diagnostic_trace");
+                }
+            }
+        }
+        self.vault.write(&self.path(&c.id), &serde_json::to_vec(&record).map_err(std::io::Error::other)?)
     }
 
     /// Erase what every turn took from a connected mail account (`None`: from any). Returns how many were erased.

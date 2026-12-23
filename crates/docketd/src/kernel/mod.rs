@@ -973,6 +973,21 @@ impl Run<'_> {
         Ok(self.k.library().await?.into_iter().filter(|d| self.authz.permits(d)).collect())
     }
 
+    /// The worker's opt-in trace, bounded and scoped to this turn's authorization before it reaches the turn: any string naming a
+    /// document outside the client's selection is replaced, and with the library unreadable no trace is kept (the check cannot be made).
+    pub(super) async fn guard_trace(&self, r: &mut AskResult) {
+        if r.diagnostic_trace.is_none() {
+            return;
+        }
+        match self.k.library().await {
+            Ok(all) => {
+                let withheld: Vec<String> = all.into_iter().filter(|d| !self.authz.permits(d)).flat_map(|d| [d.name, d.document_id]).collect();
+                r.guard_trace(true, &withheld);
+            }
+            Err(()) => r.diagnostic_trace = None,
+        }
+    }
+
     pub(super) async fn inventory(&self) -> Result<Vec<(String, String)>, ()> {
         Ok(self.library().await?.into_iter().map(|d| (d.document_id, d.name)).collect())
     }
@@ -1729,7 +1744,15 @@ impl Run<'_> {
             turn.outcome = Some("cancelled".into());
             return self.finish(turn, Status::Cancelled, "That was cancelled, so there is no answer.");
         }
-        match result.map(|mut r| { r.enforce_verification(); r }) {
+        let result = match result {
+            Some(mut r) => {
+                r.enforce_verification();
+                self.guard_trace(&mut r).await;
+                Some(r)
+            }
+            None => None,
+        };
+        match result {
             Some(r) => {
                 turn.outcome = r.answer_outcome.clone();
                 turn.diagnostic_trace = r.diagnostic_trace.clone();

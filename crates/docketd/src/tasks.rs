@@ -567,6 +567,8 @@ pub struct Tasks {
     /// One running question at a time.
     pub slot: Arc<Semaphore>,
     max_deadline: Duration,
+    /// Whether the worker's opt-in diagnostic trace may be passed on (`Config::diag_trace`).
+    diag_trace: bool,
 }
 
 pub enum SubmitError {
@@ -579,12 +581,14 @@ impl Tasks {
         worker: WorkerHandle,
         slot: Arc<Semaphore>,
         max_deadline: Duration,
+        diag_trace: bool,
     ) -> Self {
         Self {
             registry,
             worker,
             slot,
             max_deadline,
+            diag_trace,
         }
     }
 
@@ -705,7 +709,7 @@ impl Tasks {
             )
             .await;
         let _ = fwd.await;
-        let (state, events) = outcome(out, &cancel);
+        let (state, events) = outcome(out, &cancel, self.diag_trace);
         reg.finish(&id, state, events);
     }
 }
@@ -734,7 +738,7 @@ fn cancelled(worker: Option<docket_proto::task::WorkerExit>) -> (TaskState, Vec<
 }
 
 /// Turn the end of a worker call into the task's final state and events.
-fn outcome(out: Result<Value, CallError>, cancel: &CancelToken) -> (TaskState, Vec<TaskEventBody>) {
+fn outcome(out: Result<Value, CallError>, cancel: &CancelToken, diag_trace: bool) -> (TaskState, Vec<TaskEventBody>) {
     match out {
         Ok(_) if cancel.is_cancelled() => {
             // The user's cancel won the race: the answer is discarded and
@@ -748,6 +752,7 @@ fn outcome(out: Result<Value, CallError>, cancel: &CancelToken) -> (TaskState, V
             // is never published as an answer, whatever the worker did with it.
             Ok(mut r) => {
                 r.enforce_verification();
+                r.guard_trace(diag_trace, &[]);
                 (
                     TaskState::Succeeded,
                     vec![
@@ -1033,7 +1038,7 @@ mod tests {
             ..Default::default()
         })
         .unwrap();
-        let (st, ev) = outcome(Ok(v), &tok);
+        let (st, ev) = outcome(Ok(v), &tok, true);
         assert_eq!(st, TaskState::Cancelled);
         let (r, id) = run(st, ev);
         assert_eq!(r.grant_lookup(&id, "c1"), GrantLookup::NotCited);
@@ -1042,7 +1047,7 @@ mod tests {
     #[test]
     fn an_answer_that_still_carries_an_unsupported_figure_is_never_published_as_an_answer() {
         let publish = |v: serde_json::Value| {
-            let (st, ev) = outcome(Ok(v), &CancelToken::new());
+            let (st, ev) = outcome(Ok(v), &CancelToken::new(), true);
             assert_eq!(st, TaskState::Succeeded);
             ev.into_iter().find_map(|e| match e { TaskEventBody::Result { result } => Some(*result), _ => None }).expect("result published")
         };
@@ -1071,7 +1076,7 @@ mod tests {
             "answer": "a", "abstained": false, "answer_outcome": "partial",
             "unmet_requirements": ["units"]
         });
-        let (st, ev) = outcome(Ok(v.clone()), &tok);
+        let (st, ev) = outcome(Ok(v.clone()), &tok, true);
         assert_eq!(st, TaskState::Succeeded);
         let sent = ev.iter().find_map(|e| match e {
             TaskEventBody::Result { result } => Some(result.clone()),
@@ -1082,12 +1087,12 @@ mod tests {
         assert_eq!(sent.unmet_requirements, vec!["units".to_string()]);
         // a worker result that says "cancelled" is not published either, even if the daemon never asked
         let said = serde_json::to_value(AskResult { answer: "a".into(), answer_outcome: Some("cancelled".into()), ..Default::default() }).unwrap();
-        let (st, ev) = outcome(Ok(said), &CancelToken::new());
+        let (st, ev) = outcome(Ok(said), &CancelToken::new(), true);
         assert_eq!(st, TaskState::Cancelled);
         assert!(!ev.iter().any(|e| matches!(e, TaskEventBody::Result { .. })));
         // a cancelled task never carries a result, so it can never read as a success
         tok.cancel(CancelSource::User);
-        let (st, ev) = outcome(Ok(v), &tok);
+        let (st, ev) = outcome(Ok(v), &tok, true);
         assert_eq!(st, TaskState::Cancelled);
         assert!(!ev.iter().any(|e| matches!(e, TaskEventBody::Result { .. })));
     }

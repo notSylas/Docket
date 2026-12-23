@@ -168,6 +168,55 @@ impl AskResult {
             && self.answer_outcome.as_deref().is_none_or(|o| matches!(o, "complete" | "partial"))
     }
 
+    /// Largest serialized diagnostic trace a client is sent.
+    pub const TRACE_MAX_BYTES: usize = 64 * 1024;
+
+    /// Whether the development trace is switched on (`DOCKET_DIAG_TRACE=1`), the only way to opt in.
+    pub fn trace_enabled() -> bool {
+        matches!(std::env::var("DOCKET_DIAG_TRACE").ok().as_deref().map(|v| v.trim().to_ascii_lowercase()).as_deref(), Some("1" | "true" | "yes" | "on"))
+    }
+
+    /// The daemon's own bounds on the worker's opt-in trace, applied before it goes anywhere: dropped unless `enabled`; every
+    /// string that names a document in `withheld` (display names and ids of documents outside the question's authorization) is
+    /// replaced by `[withheld]`, as is any key that does; and one larger than `TRACE_MAX_BYTES` is replaced by a stub that says
+    /// it was cut. Idempotent. The worker already scopes its own trace; this does not rely on it.
+    pub fn guard_trace(&mut self, enabled: bool, withheld: &[String]) {
+        let Some(mut trace) = self.diagnostic_trace.take() else { return };
+        if !enabled {
+            return;
+        }
+        let needles: Vec<String> = withheld.iter().filter(|w| w.trim().len() >= 3).map(|w| w.to_lowercase()).collect();
+        fn hit(s: &str, needles: &[String]) -> bool {
+            let low = s.to_lowercase();
+            needles.iter().any(|n| low.contains(n.as_str()))
+        }
+        fn scrub(v: &mut serde_json::Value, needles: &[String]) {
+            match v {
+                serde_json::Value::String(s) if hit(s, needles) => *s = "[withheld]".into(),
+                serde_json::Value::Array(a) => a.iter_mut().for_each(|x| scrub(x, needles)),
+                serde_json::Value::Object(o) => {
+                    let keys: Vec<String> = o.keys().cloned().collect();
+                    for k in keys {
+                        if let Some(mut x) = o.remove(&k) {
+                            scrub(&mut x, needles);
+                            o.insert(if hit(&k, needles) { "[withheld]".to_string() } else { k }, x);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        if !needles.is_empty() {
+            scrub(&mut trace, &needles);
+        }
+        let bytes = trace.to_string().len();
+        self.diagnostic_trace = Some(if bytes > Self::TRACE_MAX_BYTES {
+            serde_json::json!({"schema": trace.get("schema").cloned().unwrap_or(serde_json::Value::Null), "truncated": true, "bytes": bytes})
+        } else {
+            trace
+        });
+    }
+
     /// The daemon's own enforcement of verification: an answer that still carries an unsupported figure is replaced, whole, by a
     /// withdrawal that states no figure and cites nothing (the typed value, the citations and the unmet requirements of the draft go
     /// with it). It does not rely on the worker having done this. Returns whether it acted. Idempotent.
@@ -421,6 +470,33 @@ mod tests {
         assert!(none.resolved_value.is_none() && !serde_json::to_string(&none).unwrap().contains("resolved_value"));
         let with: AskResult = serde_json::from_value(json!({"answer":"a","abstained":false,"resolved_value":{"number":"1090","unit":"mwh"}})).unwrap();
         assert_eq!(with.resolved_value, Some(ResolvedValue { number: "1090".into(), unit: Some("mwh".into()) }));
+    }
+
+    fn with_trace(trace: serde_json::Value) -> AskResult {
+        serde_json::from_value(json!({"answer": "a", "abstained": false, "diagnostic_trace": trace})).unwrap()
+    }
+
+    #[test]
+    fn guard_trace_is_opt_in_scoped_and_bounded() {
+        let mut r = with_trace(json!({"schema": 1}));
+        r.guard_trace(false, &[]);
+        assert!(r.diagnostic_trace.is_none(), "dropped unless the daemon opted in");
+
+        let mut r = with_trace(json!({"schema": 1, "docs": ["Orchard.pdf", "SECRET-ledger.xlsx", {"id": "doc_secret", "note": "see Secret-Ledger.xlsx p2"}],
+                                      "by": {"secret-LEDGER.xlsx": 2, "ok": 1}}));
+        r.guard_trace(true, &["SECRET-ledger.xlsx".into(), "doc_secret".into(), "ab".into()]);
+        let t = r.diagnostic_trace.clone().unwrap().to_string();
+        assert!(!t.to_lowercase().contains("secret") && t.contains("Orchard.pdf") && t.contains("\"ok\":1"), "{t}");
+        // idempotent
+        let before = r.diagnostic_trace.clone();
+        r.guard_trace(true, &["SECRET-ledger.xlsx".into()]);
+        assert_eq!(r.diagnostic_trace, before);
+
+        let mut r = with_trace(json!({"schema": 1, "filler": "x".repeat(AskResult::TRACE_MAX_BYTES + 1)}));
+        r.guard_trace(true, &[]);
+        let t = r.diagnostic_trace.unwrap();
+        assert_eq!((t["truncated"].clone(), t["schema"].clone()), (json!(true), json!(1)));
+        assert!(t.to_string().len() < 200);
     }
 
     #[test]
