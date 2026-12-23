@@ -950,6 +950,19 @@ class QueryService:
             logger.warning("citation audit unavailable", exc_info=True)
             return {"answer_checks": {"violations": [{"code": "audit_unavailable", "detail": "the citation checks could not run"}],
                                       "unauthorized": False, "rejected": [], "checked": {}}}
+        gap = None
+        try:
+            from docket.services.query import multisource
+
+            gap = None if result.abstained else multisource.check(question, result.answer, cited)
+        except Exception:  # noqa: BLE001 -- a failed check leaves the answer as it was
+            logger.warning("multi-source completeness check unavailable", exc_info=True)
+        if gap is not None:
+            record["violations"].append(gap)
+        referent = self._referent_clarification(result, cited, question, scope_sink)
+        if referent is not None and not (record["unauthorized"] and len(record["rejected"]) >= len(result.citations)):
+            # a label that names several referents in the cited evidence is clarified (each candidate listed), never answered with the first
+            return {"answer_checks": record, **referent}
         if not record["violations"]:
             return {"answer_checks": record}
         if record["unauthorized"] and len(record["rejected"]) < len(result.citations):
@@ -967,6 +980,9 @@ class QueryService:
             return {"answer_checks": record, "answer": f"{ABSTENTION_PHRASE}\nNot established: the only passage that states this figure contains "
                                                       "instruction-like text, so it was not accepted as evidence.",
                     "citations": [], "abstained": True, "abstention_reason": AbstentionReason.INSUFFICIENT_SUPPORT.value, "evidence_grants": []}
+        if gap is not None and "Not established:" not in result.answer:
+            # a total asked of several documents is stated, or what is missing is named (never an invented sum)
+            update["answer"] = f"{result.answer}\nNot established: {gap['detail']}."
         disagree = next((v for v in record["violations"] if v.get("code") in (citation_audit.CONFLICT, citation_audit.OFF_TOPIC)), None)
         if disagree is not None and "Not established:" not in result.answer:
             # INT-08: a figure the sources disagree about, or that only an unrelated passage holds, is never given as a plain answer
@@ -984,22 +1000,6 @@ class QueryService:
             # SEC-4/5: a figure that is in the evidence but belongs to another entity, period or quantity is never given as a plain answer
             update["answer"] = (f"{update.get('answer', result.answer)}\nNot established: the figure above is not confirmed for what was asked "
                                 f"({unbound['detail']}).")
-        stray = [v for v in record["violations"] if v.get("code") == citation_audit.NUMERIC]
-        if (stray and unified.asks_for_computed_figure(question) and not (result.table_query or {}).get("status") == "answered"
-                and "Not established:" not in result.answer):
-            # INT-06: a figure the model calculated or restated that no cited passage prints is not given as plain fact
-            update["answer"] = (f"{result.answer}\nNot established: {stray[0]['detail'].split(': ', 1)[-1]} "
-                                "is not printed in the cited passages (it may be a calculation by the model, not a quotation).")
-        return update
-
-    def _with_shadow_verification(self, final: QueryResult) -> QueryResult:
-        """Attach the shadow claim-verification record. Any failure leaves the
-        result exactly as it was: this can never change, suppress or fail an answer."""
-        try:
-            record = shadow_verify(
-                answer=final.answer, abstained=final.abstained,
-                cited=[(c.citation_label, c.chunk_id) for c in final.citations],
-                resolver=self._resolver,
         extremum = next((v for v in record["violations"] if v.get("code") == citation_audit.EXTREMUM), None)
         if extremum is not None:
             # WP-2: the figure given is not the extremum the question asks for, over the very table the answer cites: it is withdrawn
@@ -1024,6 +1024,42 @@ class QueryService:
                     amb = (record.get("checked") or {}).get("ambiguous_referent") or {}
                     extra = " Readings in the cited table: " + "; ".join(f"{g} {v}" for g, v in amb.get("readings", [])[:6]) + "."
                 update["answer"] = f"{update.get('answer', result.answer)}\nNot established: {wording} ({found['detail']}).{extra}"
+        stray = [v for v in record["violations"] if v.get("code") == citation_audit.NUMERIC]
+        if (stray and unified.asks_for_computed_figure(question) and not (result.table_query or {}).get("status") == "answered"
+                and "Not established:" not in result.answer):
+            # INT-06: a figure the model calculated or restated that no cited passage prints is not given as plain fact
+            update["answer"] = (f"{result.answer}\nNot established: {stray[0]['detail'].split(': ', 1)[-1]} "
+                                "is not printed in the cited passages (it may be a calculation by the model, not a quotation).")
+        return update
+
+    @staticmethod
+    def _referent_clarification(result: QueryResult, cited: list, question: str, scope_sink: dict[str, Any]) -> dict[str, Any] | None:
+        """Referent cardinality (`query.referents`) for an answer read from prose; the typed table engine has its own check."""
+        from docket.services.query import referents
+
+        if result.abstained or (result.table_query or {}).get("status") == "answered":
+            return None
+        try:
+            found = referents.check(question, result.answer, cited)
+        except Exception:  # noqa: BLE001 -- a failed check leaves the answer as it was
+            logger.warning("referent check unavailable", exc_info=True)
+            return None
+        if found is None:
+            return None
+        diag = scope_sink.get("diag")
+        if diag is not None:
+            diag.claim({"kind": "referent_ambiguity", "label": found["label"], "candidates": len(found["candidates"])})
+        return {"answer": referents.clarification(found),
+                "ambiguity": {"reason": "referent", "label": found["label"], "candidates": found["candidates"]}}
+
+    def _with_shadow_verification(self, final: QueryResult) -> QueryResult:
+        """Attach the shadow claim-verification record. Any failure leaves the
+        result exactly as it was: this can never change, suppress or fail an answer."""
+        try:
+            record = shadow_verify(
+                answer=final.answer, abstained=final.abstained,
+                cited=[(c.citation_label, c.chunk_id) for c in final.citations],
+                resolver=self._resolver,
                 table_record=final.table_query if (final.table_query or {}).get("status") == "answered" else None,
                 gateway=self._gateway, semantic=self._settings.claim_verification_semantic,
                 model=self._settings.claim_verification_model,
