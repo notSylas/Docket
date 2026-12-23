@@ -987,7 +987,7 @@ class QueryService:
         no longer resolves, is rejected and the answer is withdrawn; any other violation leaves the answer and records it
         in ``answer_checks`` (the answer's outcome is then ``partial``). Never raises."""
         from docket.infra.retrieval.authorization import permits
-        from docket.services.query import citation_audit
+        from docket.services.query import citation_audit, direction
 
         try:
             if result.abstained and not result.citations:
@@ -1022,6 +1022,7 @@ class QueryService:
                 retrieved=scope_sink.get("retrieved_passages") or (),
                 binding=bool(getattr(getattr(self, "_settings", None), "answer_binding_enabled", True)),
                 trace=diag,
+                version_roles=direction.version_roles(getattr(self._resolver, "_session_factory", None), cited),
             )
         except Exception:  # noqa: BLE001 -- the audit must never fail a question, but an unchecked answer is not "complete"
             logger.warning("citation audit unavailable", exc_info=True)

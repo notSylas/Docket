@@ -20,7 +20,7 @@ from typing import Any, Iterable
 
 import logging
 
-from docket.services.query import binding, conflict, derivation, hardening, injection, verification
+from docket.services.query import binding, conflict, derivation, direction, hardening, injection, verification
 from docket.services.query.citations import CITATION_TAG_RE
 
 logger = logging.getLogger(__name__)
@@ -98,6 +98,7 @@ def audit(
     binding: bool = True,
     trace: Any = None,
     derive: bool = True,
+    version_roles: dict[str, str] | None = None,
 ) -> dict:
     """Audit one answer. ``cited``: resolved passages (``citation_label``, ``chunk_id``, ``evidence_version_id``, ``text``).
     ``allowed_version_ids``: the evidence versions the question was authorized to read (None: no restriction was set).
@@ -106,7 +107,7 @@ def audit(
     Returns ``{"violations": [...], "unauthorized": bool, "rejected": [chunk ids], "checked": {...}}``."""
     record = _audit(answer, cited, allowed_version_ids=allowed_version_ids, unresolved=unresolved, question=question,
                     table_record=table_record, allowance=allowance, abstained=abstained, injected=injected,
-                    retrieved=retrieved, binding=binding, trace=trace, derive=derive)
+                    retrieved=retrieved, binding=binding, trace=trace, derive=derive, version_roles=version_roles)
     if trace is not None:
         try:  # opt-in diagnostics only; never changes the record
             for v in record["violations"]:
@@ -119,7 +120,7 @@ def audit(
 
 
 def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_record, allowance, abstained, injected,
-           retrieved, binding, trace, derive=True) -> dict:
+           retrieved, binding, trace, derive=True, version_roles=None) -> dict:
     cited = list(cited)
     retrieved = list(retrieved or ())
     violations: list[dict] = []
@@ -221,6 +222,12 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
     _selection_checks(violations, checked, question, lines, cited, table_record, set(asked), derived_results)
     if unverified:
         checked["operands_not_cited"] = unverified
+    # a stated direction or version role that the cited figures contradict: the claim's figures are unsupported (see `direction`)
+    contradictions = direction.check(lines, question, cited, version_roles)
+    if contradictions:
+        checked["direction_figures"] = sorted({format(d, "f") for c in contradictions for d in c["figures"]})
+        for c in contradictions[:3]:
+            violations.append(_violation(c["code"], c["detail"]))
     if stray and not (table_record and table_record.get("status") == "answered" and not cited):
         violations.append(_violation(NUMERIC, "figure(s) not found in any operand, result or cited passage: " + ", ".join(format(d, "f") for d in stray[:5])))
     table_answer = bool(table_record and table_record.get("status") == "answered")
@@ -270,6 +277,8 @@ def _unsupported_figures(violations: list[dict], checked: dict, stray: Iterable[
         out |= {format(d, "f") for d in stray}
     if UNBOUND in codes:
         out |= set(checked.get("figure_unbound") or ())
+    if codes & direction.CODES:
+        out |= set(checked.get("direction_figures") or ())
     for v in violations:
         text = str(v.get("detail") or "")
         if v["code"] in (CELL_UNBOUND, OFF_TOPIC):
