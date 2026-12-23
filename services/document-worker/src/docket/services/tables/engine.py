@@ -34,9 +34,10 @@ from docket.services.structure.reader import StructureReader
 from docket.services.tables import adjust, integrity
 from docket.infra.retrieval.authorization import restrict_versions
 from docket.services.tables.errors import Refusal
+from docket.services.tables.periods import aggregate_rows
 from docket.services.tables.plan import (
     RowAggregate,
-    Aggregate, ColumnsSum, Count, Filter, GroupBy, Lookup, Pairwise, Plan, Select, parse_plan,
+    Aggregate, ColumnsSum, Count, ExtremumLookup, Filter, GroupBy, Lookup, Pairwise, Plan, Select, parse_plan,
 )
 from docket.services.tables.units import (
     Number, Unit, accounting_prefix, cell_text, common_unit, describe_row, fold, is_label_column, is_missing, parse_amount,
@@ -515,6 +516,8 @@ class TableEngine:
             return self._group(ctx, plan)
         if isinstance(plan, ColumnsSum):
             return self._columns_sum(ctx, plan)
+        if isinstance(plan, ExtremumLookup):
+            return self._extremum_lookup(ctx, plan)
         assert isinstance(plan, Aggregate)
         return self._aggregate(ctx, plan)
 
@@ -633,7 +636,10 @@ class TableEngine:
                 "ambiguous_row", f"{len(rows)} rows have {said}, for example "
                 + " and ".join(describe_row(r) for r in rows[:2]), row_ids=[r["id"] for r in rows[:20]],
             )
-        row = rows[0]
+        return self._trusted(ctx, rows[0])
+
+    def _trusted(self, ctx: _Context, row: dict) -> tuple[dict, str, list[str]]:
+        """How far one chosen row can be trusted (traceable passages; for a PDF, read soundly and agreeing with its page)."""
         if row["coverage"] < 0.999 or not row["passages"]:
             raise Refusal("incomplete_data", f"{describe_row(row)} cannot be traced to a citable passage")
         if not ctx.is_pdf:
@@ -1042,6 +1048,57 @@ class TableEngine:
         return self._result(ctx, plan, rows=rows, columns=_unique([*also, *([column] if column else [])]), operands=operands,
                             notes=notes, value=value, unit=unit, rounded=rounded, groups=groups)
 
+    def _extremum_lookup(self, ctx: _Context, plan: ExtremumLookup) -> OperationResult:
+        """Argmax or argmin, then a lookup: the one row with the largest or smallest (signed, exact) value of ``by``, and its
+        ``columns``. Section headings and printed total or subtotal lines do not compete. A row without a number in ``by``
+        makes the extreme unknowable, so it refuses; a tie for the extreme is an ambiguity, never a pick; values in
+        different units are not compared."""
+        by = ctx.column(plan.by)
+        columns = [ctx.column(name) for name in plan.columns]
+        keys = [ctx.column(f.column) for f in plan.filters]
+        rows = _matching(ctx, list(plan.filters), every_row_must_be_decided=True) if plan.filters else list(ctx.table["rows"])
+        totals = aggregate_rows(ctx.table)
+        notes: list[str] = []
+        pool, skipped = [], []
+        for r in rows:
+            if r.get("role") in ("section", "subheading") or _heading_only(r):
+                continue
+            if r["id"] in totals or integrity.summary_reason(r, [by]):
+                skipped.append(r)
+                continue
+            pool.append(r)
+        if skipped:
+            notes.append(f"{len(skipped)} total or subtotal line(s) were not compared: " + "; ".join(describe_row(r) for r in skipped[:3]))
+        if len(pool) < 2:
+            raise Refusal("no_matching_row", "fewer than two rows compete for the extreme")
+        hidden = [r["id"] for r in pool if r["locator"].get("hidden")]
+        if hidden:
+            raise Refusal("incomplete_data", f"{len(hidden)} of the rows are hidden in the sheet, and whether they compete is not clear",
+                          row_ids=hidden[:20])
+        missing = [r for r in pool if is_missing(_cell(r, by))]
+        if missing:
+            raise Refusal("missing_values", f"{by['name']} has no value in {len(missing)} of {len(pool)} rows (first: "
+                          f"{describe_row(missing[0])}); the {'highest' if plan.pick == 'max' else 'lowest'} cannot be known",
+                          row_ids=[r["id"] for r in missing[:20]])
+        qualifiers = unit_columns(ctx.table, ctx.table["rows"])
+        numbers = {r["id"]: ctx.number(by, r, qualifiers) for r in pool}
+        unit = common_unit(list(numbers.values()))  # refuses values in different units
+        best = (max if plan.pick == "max" else min)(n.value for n in numbers.values())
+        winners = [r for r in pool if numbers[r["id"]].value == best]
+        if len(winners) > 1:
+            raise Refusal("ambiguous_row", f"{len(winners)} rows tie for the {'highest' if plan.pick == 'max' else 'lowest'} "
+                          f"{by['name']} ({format(best, 'f')}), for example " + " and ".join(describe_row(r) for r in winners[:2]),
+                          row_ids=[r["id"] for r in winners[:20]])
+        row, verification, more = self._trusted(ctx, winners[0])
+        label_col = ctx.table["columns"][0]
+        also = [*keys, label_col]
+        figures = {c["id"]: ctx.number(c, row, qualifiers) if ctx.figures else None for c in columns}
+        operands = [self._operand(ctx, "ranked", row, by, numbers[row["id"]], also=also)]
+        operands += [self._operand(ctx, "value", row, c, figures[c["id"]], also=[*also, by]) for c in columns]
+        notes.append(f"{'highest' if plan.pick == 'max' else 'lowest'} {by['name']} of {len(pool)} rows: {format(best, 'f')}")
+        return self._result(ctx, plan, rows=[row], columns=_unique([*also, by, *columns]), operands=operands,
+                            verification=verification, notes=notes + more, value=format(best, "f"), unit=unit)
+
     def _columns_sum(self, ctx: _Context, plan: ColumnsSum) -> OperationResult:
         """The sum of every value of the listed columns over the selected rows; the columns must share one unit."""
         columns = [ctx.column(name) for name in plan.columns]
@@ -1061,6 +1118,12 @@ class TableEngine:
         operands = [self._operand(ctx, "value", r, c, n, also=[*keys, *qualifiers]) for r, c, n in cells]
         return self._result(ctx, plan, rows=rows, columns=_unique([*keys, *columns, *qualifiers]), operands=operands,
                             value=format(total, "f"), unit=unit)
+
+
+def _heading_only(row: dict) -> bool:
+    """A region or group heading line: a label and no value in any other column (a row with some figures is never one)."""
+    filled = [c for c in row["cells"] if not is_missing(c) and cell_text(c).strip()]
+    return len(filled) <= 1 and len(row["cells"]) > 1
 
 
 def _reduce(operation: str, values: list[Decimal]) -> tuple[Decimal, str | None]:

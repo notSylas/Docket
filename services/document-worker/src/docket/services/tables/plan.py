@@ -139,6 +139,28 @@ class RowAggregate(_Plan):
         return self
 
 
+class ExtremumLookup(_Plan):
+    """A dependent two-step: the ONE row holding the highest (``pick`` "max") or lowest ("min") value of the ``by`` column
+    (signed, so -0.9 is lower than 0.4; printed total or subtotal lines are never candidates), then the ``columns`` of that
+    row ("the full-year sales of the store with the weakest growth"). ``filters`` (optional) restrict the rows that compete.
+    A tie for the extreme is a clarification, never a pick."""
+
+    operation: Literal["extremum_lookup"]
+    pick: Literal["max", "min"]
+    by: _Name
+    columns: Annotated[list[_Name], Field(min_length=1, max_length=MAX_COLUMNS)]
+    filters: Annotated[list[Filter], Field(max_length=MAX_FILTERS)] = []
+
+    @model_validator(mode="after")
+    def _checked(self) -> "ExtremumLookup":
+        _no_in(self.filters, "an extremum lookup")
+        if self.by.strip().casefold() in {c.strip().casefold() for c in self.columns}:
+            raise ValueError("the column that ranks the rows is not one of the columns returned (use max or min for that)")
+        if len({c.strip().casefold() for c in self.columns}) != len(self.columns):
+            raise ValueError("each column is listed once")
+        return self
+
+
 class Count(_Plan):
     """Matching rows; with ``column``, those of them that have a value in it."""
 
@@ -198,7 +220,7 @@ class Pairwise(_Plan):
     right: Side
 
 
-Plan = Union[Lookup, Select, Aggregate, RowAggregate, Count, Pairwise, GroupBy, ColumnsSum]
+Plan = Union[Lookup, Select, Aggregate, RowAggregate, Count, Pairwise, GroupBy, ColumnsSum, ExtremumLookup]
 _ADAPTER: TypeAdapter = TypeAdapter(Annotated[Plan, Field(discriminator="operation")])
 
 
@@ -236,6 +258,8 @@ def plan_columns(plan: Plan) -> list[str]:
     """Every column name the plan mentions, filters included."""
     if isinstance(plan, Pairwise):
         wanted = [plan.left.column, plan.right.column]
+    elif isinstance(plan, ExtremumLookup):
+        wanted = [plan.by, *plan.columns]
     elif isinstance(plan, (Lookup, Select, RowAggregate, ColumnsSum)):
         wanted = list(plan.columns)
     elif isinstance(plan, GroupBy):

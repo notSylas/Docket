@@ -68,9 +68,19 @@ _CLAUSE_RE = re.compile(
 _QUOTED_RE = re.compile(r"[\"“]([^\"”]{4,60})[\"”]")
 
 
+# A dependent extremum: "the sales of the store WITH THE weakest growth", "the manager of the region that has the highest
+# turnover": a row is picked by a superlative of one column and another column of it is asked for. Only a routing signal
+# (the route also needs in-scope tabular evidence, and the planner and validators still decide).
+_DEPENDENT_EXTREMUM_RE = re.compile(
+    r"\b(?:with|has|had|having|have|that (?:has|had|have)|where)\s+the\s+(?:[\w-]+\s+){0,3}?"
+    r"(?:highest|lowest|largest|smallest|greatest|biggest|weakest|strongest|worst|best|fewest|least|most|poorest|slowest|fastest)\b",
+    re.IGNORECASE,
+)
+
+
 def table_intent(question: str) -> bool:
     """True when the question states an operation over table values or names a row identifier."""
-    return bool(_OPERATION_RE.search(question) or _ID_RE.search(question))
+    return bool(_OPERATION_RE.search(question) or _ID_RE.search(question) or _DEPENDENT_EXTREMUM_RE.search(question))
 
 
 # "What did <a stored row> cost in September?" asks for an amount without naming an operation: the amount nouns/verbs below

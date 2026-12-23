@@ -45,7 +45,7 @@ def apply_result(result, question: str):
     from dataclasses import replace
 
     places = requested_places(question)
-    if places is None or result.value is None or result.operation in ("lookup", "filter", "count", "compare", "group"):
+    if places is None or result.value is None or result.operation in ("lookup", "filter", "count", "compare", "group", "extremum_lookup"):
         return result
     short = quantize(result.value, places)
     return replace(result, rounded=short) if short is not None else result

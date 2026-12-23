@@ -165,8 +165,8 @@ def _matching_labels(table: dict, question: str, limit: int = 8) -> list[str]:
 
 
 _SUPERLATIVE_OPERATIONS = {
-    "high": frozenset({"max", "row_max", "group", "difference", "compare"}),
-    "low": frozenset({"min", "row_min", "group", "difference", "compare"}),
+    "high": frozenset({"max", "row_max", "group", "difference", "compare", "extremum_lookup"}),
+    "low": frozenset({"min", "row_min", "group", "difference", "compare", "extremum_lookup"}),
 }
 
 

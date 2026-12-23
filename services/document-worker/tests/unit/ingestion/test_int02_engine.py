@@ -204,7 +204,7 @@ def test_superlative_questions_are_not_offered_lookup_or_filter():
     assert _offered_operations("What was the total output in June?") is None
     schema = plan_json_schema(1, operations=ops)
     offered = {o for b in schema["oneOf"] for o in b["properties"]["operation"].get("enum", [])}
-    assert offered == {"max", "row_max", "group", "difference", "compare", "none"} & (offered | {"none"})
+    assert offered == {"max", "row_max", "group", "difference", "compare", "extremum_lookup", "none"} & (offered | {"none"})
     assert "lookup" not in offered and "group" in offered
 
 

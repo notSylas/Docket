@@ -89,7 +89,7 @@ def plan_json_schema(tables: int, *, combine: bool = False, period_combines: boo
     branches = []
     for item in raw["oneOf"]:
         branch = _inline(item, defs)
-        several = branch["properties"]["operation"].get("const") not in ("lookup",) and "left" not in branch["properties"]
+        several = branch["properties"]["operation"].get("const") not in ("lookup", "extremum_lookup") and "left" not in branch["properties"]
         branch = _swap_filters(branch, _filter_forms(_inline(defs["Filter"], defs), several=several))
         branches.append(_branch(branch, labels))
     if operations is not None:
@@ -126,7 +126,7 @@ def _enumerate_columns(node, names: list[str]):
     if isinstance(node, dict):
         out = {}
         for key, value in node.items():
-            if key in ("column", "group_by") and isinstance(value, dict) and value.get("type") == "string":
+            if key in ("column", "group_by", "by") and isinstance(value, dict) and value.get("type") == "string":
                 out[key] = {"enum": list(names)}
             elif key == "columns" and isinstance(value, dict) and value.get("type") == "array":
                 out[key] = {**value, "items": {"enum": list(names)}}

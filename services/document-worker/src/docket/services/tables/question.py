@@ -43,7 +43,7 @@ from docket.services.tables.entities import check_entity_plan, check_entity_resu
 from docket.services.tables.engine import _SUBPART_MARK, OperationResult
 from docket.services.tables.adjust import file_version_kind, select_as_of
 from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import ColumnsSum, GroupBy, Lookup, Pairwise, Plan, RowAggregate, Select, plan_columns, plan_filters
+from docket.services.tables.plan import ColumnsSum, ExtremumLookup, GroupBy, Lookup, Pairwise, Plan, RowAggregate, Select, plan_columns, plan_filters
 from docket.services.tables.units import cell_text, fold, is_label_column, parse_amount, strip_accounting_prefix
 
 _NUMBERED_RE = re.compile(r"[^\s?!;:()\"']*\d[^\s?!;:()\"']*")
@@ -73,6 +73,10 @@ _HIGHEST_RE = re.compile(r"\b(?:highest|largest|greatest|maximum|biggest|most ex
 # Superlatives that name a measure ("deepest" = highest depth): only read when spreadsheet recovery is on.
 _HIGHEST_WIDE_RE = re.compile(r"\b(?:deepest|longest|tallest|heaviest|widest|fastest|strongest|oldest|newest|hottest)\b")
 _LOWEST_WIDE_RE = re.compile(r"\b(?:shallowest|shortest|lightest|narrowest|slowest|weakest|youngest|coldest)\b")
+# Synonyms for the end of a column that ranks a row in a dependent extremum ("the store with the weakest growth"). Weak, low and
+# poor words map to the minimum; strong, high and good words to the maximum. A question that matches both is ambiguous: refused.
+EXTREMUM_HIGH_RE = re.compile(r"\b(?:highest|largest|greatest|biggest|maximum|strongest|best|top|most|peak|fastest|leading)\b")
+EXTREMUM_LOW_RE = re.compile(r"\b(?:lowest|smallest|least|minimum|weakest|worst|poorest|fewest|slowest|bottom|lagging)\b")
 _LOWEST_RE = re.compile(r"\b(?:lowest|smallest|minimum|cheapest|earliest|fewest|(?<!at )least)\b")
 _DIFFERENCE_RE = re.compile(r"\b(?:difference|how much (?:more|less|higher|lower|bigger|smaller))\b")
 _CURRENCY_WORDS = {
@@ -352,7 +356,7 @@ def _average_modifies_measure(asked: str, asked_words: list[str], operation: str
 def _measure_columns(plan: Plan) -> list[str]:
     if isinstance(plan, Pairwise):
         return [plan.left.column, plan.right.column]
-    if isinstance(plan, (Lookup, Select, RowAggregate, ColumnsSum)):
+    if isinstance(plan, (Lookup, Select, RowAggregate, ColumnsSum, ExtremumLookup)):
         return list(plan.columns)
     return [plan.column] if plan.column else []
 
@@ -781,7 +785,8 @@ def check_operation_intent(plan: Plan, question: str) -> None:
     intent = operation_intent(question)
     if intent is None:
         return
-    operation = plan.aggregate if isinstance(plan, GroupBy) else "sum" if isinstance(plan, ColumnsSum) else plan.operation.removeprefix("row_")
+    operation = (plan.aggregate if isinstance(plan, GroupBy) else "sum" if isinstance(plan, ColumnsSum)
+                 else plan.pick if isinstance(plan, ExtremumLookup) else plan.operation.removeprefix("row_"))
     stored = {"average": r"\b(?:avg|average|mean)", "total": r"\b(?:total|sum)"}.get(intent)
     if stored and any(re.search(stored, fold(c).replace("_", " ")) for c in plan_columns(plan)):
         return  # the column itself is the stored measure the question names ("avg_stay_days"): its max or min is still that measure
@@ -818,6 +823,8 @@ def _check_plan(
         operation = plan.pick if plan.pick != "all" else plan.aggregate
     elif isinstance(plan, ColumnsSum):
         operation = "sum"
+    elif isinstance(plan, ExtremumLookup):  # judged by the extreme it picks (the figures it then reads are stored, not computed)
+        operation = plan.pick
     filters = plan_filters(plan)
     names = _names(record, table)
     headers = _header_text(plan, table)
@@ -851,7 +858,7 @@ def _check_plan(
         if relaxed and phrase in ("percent of", "per cent of") and percent_base(plan, question) is not None:
             continue  # a difference expressed as a share of one named operand: derived by code after execution
         stored_text = " | ".join([headers, _stored_blocks(plan, asked_words, table), *(fold(c) for c in context)])
-        stored = operation in ("lookup", "filter") and phrase in stored_text.replace("percentage", "percent")
+        stored = (operation in ("lookup", "filter") or isinstance(plan, ExtremumLookup)) and phrase in stored_text.replace("percentage", "percent")
         if not stored or _COMPUTE_RE.search(asked):
             raise Refusal("unsupported", "the question asks for a calculation that is not supported")
     amounts = _amounts(question)
@@ -919,8 +926,10 @@ def _check_plan(
     if operation == "average" and not _AVERAGE_RE.search(asked):
         mismatch("the question does not ask for an average")
     highest, lowest = bool(_HIGHEST_RE.search(asked)), bool(_LOWEST_RE.search(asked))
-    if wide_superlatives or isinstance(plan, GroupBy):
+    if wide_superlatives or isinstance(plan, (GroupBy, ExtremumLookup)):
         highest, lowest = highest or bool(_HIGHEST_WIDE_RE.search(asked)), lowest or bool(_LOWEST_WIDE_RE.search(asked))
+    if isinstance(plan, ExtremumLookup):  # the superlative names which end of the column ranks the row (see EXTREMUM_HIGH/LOW)
+        highest, lowest = highest or bool(EXTREMUM_HIGH_RE.search(asked)), lowest or bool(EXTREMUM_LOW_RE.search(asked))
     if isinstance(plan, GroupBy):  # "which month had the most": the superlative names the group to pick
         highest = highest or bool(re.search(r"\b(?:the|had|has|have|with) most\b", asked))
     if not highest and not lowest and _HIGHEST_PICK.search(asked):  # INT-07: "which month had the most / busiest ..."

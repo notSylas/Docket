@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from docket.services.tables.engine import MAX_CITED_PASSAGES, VERIFIED, OperationResult, Operand
 from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Aggregate, ColumnsSum, Count, Filter, GroupBy, Pairwise, RowAggregate
+from docket.services.tables.plan import Aggregate, ColumnsSum, Count, ExtremumLookup, Filter, GroupBy, Pairwise, RowAggregate
 
 _SIGNS = {"eq": "is", "ne": "is not", "gt": "is over", "gte": "is at least", "lt": "is under", "lte": "is at most", "in": "is one of"}
 _AGGREGATES = {"sum": "Sum", "average": "Average", "min": "Lowest", "max": "Highest"}
@@ -127,6 +127,17 @@ def render(result: OperationResult, *, percents: dict[tuple[str, str], str] | No
             value = _amount(result.rounded or result.value, result.unit)
             lines.append(f"{names} has the {word} {measure} by {_clean(plan.group_by)}{where}: {value} {cites(*members)}")
             lines.append(f"Compared across {len(result.row_ids)} rows; every group's values are in the calculation record.")
+    elif isinstance(plan, ExtremumLookup):
+        word = "highest" if plan.pick == "max" else "lowest"
+        ranked, shown = operands[0], operands[1:]
+        label = _clean(result.row_labels.get(ranked.row_id, ranked.row_id))
+        where = f" among the rows where {_said(list(plan.filters))}" if plan.filters else ""
+        lines.append(f"{label} has the {word} {_clean(ranked.column)}{where}: {_clean(_shown(ranked))} {cites(ranked)}")
+        for o in shown:
+            lines.append(
+                f"- {_clean(o.column)} of {label}: {_EMPTY if not (o.original or '').strip() else _clean(_shown(o))}"
+                f"{f' {o.unit}' if (units or _source_states_unit(o)) and o.unit and o.unit not in ('no stated unit', '%') and (o.original or '').strip() else ''} {cites(o)}"
+            )
     elif isinstance(plan, ColumnsSum):
         where = f" where {_said(list(plan.filters))}" if plan.filters else ""
         value = _amount(result.value, result.unit)
