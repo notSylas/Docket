@@ -184,16 +184,43 @@ def _question_terms(question: str) -> list[str]:
     return seen[:_MAX_TERMS]
 
 
-def _obligations(terms: list[str], doc_text_chunks: list[str]) -> list[_Obligation]:
+_CAPTION = re.compile(r"^\W*(?:table|figure|fig\.|chart|appendix|exhibit|source|note|notes|page)\s*[\dA-Z]{0,4}\s*[:.\-\u2013)]", re.I)
+_HEADING_MARK = re.compile(r"^\s*(?:#{1,6}\s|\*\*[^*]+\*\*\s*$)")
+
+
+def _is_caption_or_header(sentence: str) -> bool:
+    """A table caption, a heading or a table row fragment is not a statement the answer owes the reader: it names what follows."""
+    s = sentence.strip()
+    if _CAPTION.match(s) or _HEADING_MARK.match(s):
+        return True
+    if s.startswith("|"):  # a table line none of whose cells is a figure is the column heading, not a fact
+        cells = [c.strip().strip("*") for c in s.strip("|").split("|")]
+        residue = [re.sub(r"(?i)\b(?:19|20)\d{2}(?:/\d{2})?\b|\b[qh][1-4]\b|\bfy\s?\d{2,4}\b", "", c) for c in cells]
+        return not any(re.search(r"\d", c) for c in residue)
+    words = re.findall(r"[A-Za-z0-9'-]+", s)
+    return len(words) <= 12 and not re.search(r"[.!?]\s*$", s) and not any(ch.isdigit() for ch in s) and s[:1].isupper() and not re.search(r"\b(?:is|are|was|were|has|have|had|will|shall|must|may)\b", s, re.I)
+
+
+_REFERENCE = re.compile(r"(?i)\b(?:table|figure|fig\.|section|page|pages|chart|appendix|note)\s+[A-Z]?\d+(?:[.-]\d+)*\b")
+_DATELIKE = re.compile(r"(?i)\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(?:\d{1,2},?\s+)?(?:19|20)\d{2}\b|\b(?:published|dated|issued|effective|released|supersedes?)\b")
+
+
+def _non_year(tokens: set[str]) -> set[str]:
+    """A bare year is a locator ("published in 2024"), not a fact the answer owes; the other numeric tokens stay."""
+    return {t for t in tokens if not (len(t) == 4 and t.isdigit() and 1900 <= int(t) <= 2100)}
+
+
+def _obligations(terms: list[str], doc_text_chunks: list[str], names: frozenset[str] = frozenset()) -> list[_Obligation]:
     sents: list[str] = []
     for chunk in doc_text_chunks:
-        sents.extend(_sentences(chunk))
+        sents.extend(x for x in _sentences(chunk) if not _is_caption_or_header(x))
     if not sents:
         return []
     info = []
     for s in sents:
         stems = _content_stems(s)
-        info.append((s, stems, _number_tokens(s, answer_side=False)))
+        toks = _number_tokens(_REFERENCE.sub(" ", s), answer_side=False)
+        info.append((s, stems, _non_year(toks) if _DATELIKE.search(s) else toks))
     # terms that match most of a longer document say nothing about which sentence matters
     use = [t for t in terms if not (len(sents) >= 4 and sum(t in i[1] for i in info) * 10 >= 6 * len(sents))]
     tset = set(use)
@@ -203,7 +230,7 @@ def _obligations(terms: list[str], doc_text_chunks: list[str]) -> list[_Obligati
         extra = len(stems - tset)
         if nums and overlap >= 1:
             elig.append((idx, overlap, extra))
-        elif not nums and overlap >= 2 and extra >= 1:
+        elif not nums and len(stems & (tset - names)) >= 2 and extra >= 1:  # prose: two question terms that are not just the project's name
             elig.append((idx, overlap, extra))
     out: dict[frozenset[int], _Obligation] = {}
     for t in use:
@@ -231,8 +258,50 @@ def _segments_by_doc(answer: str, labels_by_doc: list[list[str]]) -> list[str]:
     return out
 
 
+_GENERIC_NAME = frozenset("""report reports annual quarterly monthly results result summary document documents file final draft revised
+revision original copy version guide manual agreement agreements contract contracts policy policies msa statement statements
+update updates the and of for pdf docx xlsx csv txt md html""".split())
+
+
+def _name_tokens(display_name: str) -> list[str]:
+    stem = re.sub(r"\.[A-Za-z0-9]{2,4}$", "", display_name)
+    return [t for t in re.findall(r"[a-z]+", stem.casefold()) if len(t) >= 3 and t not in _GENERIC_NAME]
+
+
+_COMPARATIVE = re.compile(r"(?i)\b(?:compar\w*|each|both|between|versus|vs\.?|respectively|differ\w*|all (?:of )?the|every|list|across|and)\b")
+
+
+def _relevant_groups(question: str, answer: str, resolved: list, groups: list[tuple[str, ...]]) -> list[tuple[str, ...]]:
+    """Completeness is owed for the documents the question names or the answer cites, not for every look-alike or unrelated file
+    that happened to be in scope. A question that names no document keeps every group (the original behaviour)."""
+    q_tokens = {_stem(w) for w in re.findall(r"[A-Za-z]+", question.casefold())}
+    answer_labels = answer
+    named: set[int] = set()
+    cited: set[int] = set()
+    any_name = False
+    for gi, g in enumerate(groups):
+        evs = [ev for ev in resolved if ev.evidence_version_id in g]
+        for ev in evs:
+            lead = _name_tokens(ev.source_display_name or "")
+            if lead and _stem(lead[0]) in q_tokens:
+                named.add(gi)
+            if ev.citation_label and ev.citation_label in answer_labels:
+                cited.add(gi)
+    comparative = bool(_COMPARATIVE.search(question))
+    if not comparative and cited:
+        return [g for gi, g in enumerate(groups) if gi in cited]  # a question that does not compare owes nothing for a document the answer does not use
+    any_name = bool(named)
+    if not any_name:
+        return list(groups)
+    keep = named | cited
+    return [g for gi, g in enumerate(groups) if gi in keep]
+
+
 def check_completeness(question: str, answer: str, resolved: list, groups: list[tuple[str, ...]]) -> CompletenessReport | None:
     """None when the check does not apply (fewer than two required documents)."""
+    if len(groups) < 2:
+        return None
+    groups = _relevant_groups(question, answer, resolved, groups)
     if len(groups) < 2:
         return None
     group_of = {v: gi for gi, g in enumerate(groups) for v in g}
@@ -247,7 +316,8 @@ def check_completeness(question: str, answer: str, resolved: list, groups: list[
         labels[gi].append(ev.citation_label)
         names[gi] = names[gi] or ev.source_display_name
     terms = _question_terms(question)
-    obligations = [_obligations(terms, t) for t in texts]
+    q_names = frozenset(_stem(m.group(0).lower()) for m in re.finditer(r"(?<![.!?]\s)(?<!^)\b[A-Z][A-Za-z0-9'-]{2,}\b", question))
+    obligations = [_obligations(terms, t, q_names) for t in texts]
     stripped = CITATION_TAG_RE.sub(" ", answer)
     ans_tokens = _number_tokens(stripped, answer_side=True)
     ans_stems = {_stem(m.group(0).lower()) for m in _WORD.finditer(stripped)}

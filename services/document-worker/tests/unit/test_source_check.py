@@ -124,15 +124,15 @@ built = service_tests.built
 
 def test_with_the_flag_off_an_unsupported_answer_is_unchanged(migrated_sqlite_engine, tmp_path, request, monkeypatch):
     result, label = _run(migrated_sqlite_engine, tmp_path, request, monkeypatch, "The figure is 777 [T].", False, "The limit is 12 units.")
-    assert result.answer == f"The figure is 777 {label}." and not result.doc_layer
+    # WP-2: a looked-up figure that no retrieved passage prints is invented, not misplaced: it is withdrawn whatever the source-check flag says
+    assert result.abstained and "777 appears in no passage" in result.answer and not result.doc_layer
 
 
 def test_with_the_flag_on_an_unsupported_figure_is_noted_not_rewritten(migrated_sqlite_engine, tmp_path, request, monkeypatch):
     result, label = _run(migrated_sqlite_engine, tmp_path, request, monkeypatch, "The figure is 777 [T].", True, "The limit is 12 units.")
-    assert result.answer.startswith(f"The figure is 777 {label}.")  # the model's claim is kept as written
-    assert "none of the cited passages contains the figure(s) stated above (777)" in result.answer
+    # WP-2: the figure is in no retrieved passage at all, so the claim is withdrawn (it used to be kept with a note)
+    assert result.abstained and "777 appears in no passage" in result.answer
     assert result.doc_layer == {"source_check": {"unsupported": ["777"]}}
-    assert [c.chunk_id for c in result.citations] == [c.chunk_id for c in result.citations] and not result.abstained
 
 
 def test_with_the_flag_on_a_supported_figure_is_left_untouched(migrated_sqlite_engine, tmp_path, request, monkeypatch):

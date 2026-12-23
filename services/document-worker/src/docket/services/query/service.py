@@ -1000,6 +1000,30 @@ class QueryService:
                 answer=final.answer, abstained=final.abstained,
                 cited=[(c.citation_label, c.chunk_id) for c in final.citations],
                 resolver=self._resolver,
+        extremum = next((v for v in record["violations"] if v.get("code") == citation_audit.EXTREMUM), None)
+        if extremum is not None:
+            # WP-2: the figure given is not the extremum the question asks for, over the very table the answer cites: it is withdrawn
+            # and the table's own extremum is shown, not asserted as the answer
+            return {"answer_checks": record, "answer": f"{ABSTENTION_PHRASE}\nNot established: the answer picked a value that is not the one asked for "
+                                                      f"({extremum['detail']}).",
+                    "citations": [], "abstained": True, "abstention_reason": AbstentionReason.INSUFFICIENT_SUPPORT.value, "evidence_grants": []}
+        grounded = [v for v in record["violations"] if v.get("code") == citation_audit.NUMERIC]
+        nowhere = (record.get("checked") or {}).get("figures_nowhere") or []
+        if (grounded and nowhere and not unified.asks_for_computed_figure(question) and not (result.table_query or {}).get("status") == "answered"
+                and "derivations" not in (record.get("checked") or {})):
+            # WP-2: a looked-up figure that is in no passage the model was shown (not just no CITED passage) is invented, not misplaced: withdrawn
+            return {"answer_checks": record, "answer": f"{ABSTENTION_PHRASE}\nNot established: the figure {nowhere[0]} appears in no passage of the documents "
+                                                      "searched, so it was not accepted as evidence.",
+                    "citations": [], "abstained": True, "abstention_reason": AbstentionReason.INSUFFICIENT_SUPPORT.value, "evidence_grants": []}
+        for code, wording in ((citation_audit.AMBIGUOUS, "the question does not say which reading is meant"), (citation_audit.CELL_UNBOUND, "the figure is not bound to the row and column asked about"),
+                              (citation_audit.UNIT_MISMATCH, "the unit does not belong to the measure asked about")):
+            found = next((v for v in record["violations"] if v.get("code") == code), None)
+            if found is not None and "Not established:" not in update.get("answer", result.answer):
+                extra = ""
+                if code == citation_audit.AMBIGUOUS:
+                    amb = (record.get("checked") or {}).get("ambiguous_referent") or {}
+                    extra = " Readings in the cited table: " + "; ".join(f"{g} {v}" for g, v in amb.get("readings", [])[:6]) + "."
+                update["answer"] = f"{update.get('answer', result.answer)}\nNot established: {wording} ({found['detail']}).{extra}"
                 table_record=final.table_query if (final.table_query or {}).get("status") == "answered" else None,
                 gateway=self._gateway, semantic=self._settings.claim_verification_semantic,
                 model=self._settings.claim_verification_model,

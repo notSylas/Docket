@@ -17,8 +17,12 @@ import re
 from decimal import Decimal, InvalidOperation
 from typing import Any, Iterable
 
-from docket.services.query import binding, conflict, hardening, injection
+import logging
+
+from docket.services.query import binding, conflict, derivation, hardening, injection, verification
 from docket.services.query.citations import CITATION_TAG_RE
+
+logger = logging.getLogger(__name__)
 
 UNAUTHORIZED, UNCITED = "citation_unauthorized", "uncited_answer"
 NUMERIC, OPERAND, IRRELEVANT = "numeric_unsupported", "operand_unsupported", "citation_irrelevant"
@@ -26,6 +30,8 @@ UNKNOWN = "citation_unknown"
 INJECTION, INJECTION_SOLE = "injection_suspected", "injection_sole_support"  # INT-07: closed codes, the detail is a chunk id
 CONFLICT, OFF_TOPIC = "source_conflict", "figure_off_topic"  # INT-08
 UNBOUND = "figure_unbound"  # SEC-4: a stated figure that is in the evidence but bound to another entity, period or measure than asked
+EXTREMUM, AMBIGUOUS = "extremum_mismatch", "ambiguous_referent"  # WP-2: the answer picked the wrong cell / one of several readings
+CELL_UNBOUND, UNIT_MISMATCH = "cell_unbound", "unit_mismatch"  # WP-2: a figure not bound to its row or column; a unit on the wrong measure
 DIRECTED = "figure_directed_only"  # INT-09: a stated figure that only a sentence addressed to the reader supports
 
 _NUMBER = re.compile(r"(?<![\w.,])-?\d[\d,]*(?:\.\d+)?(?![\w])")
@@ -33,7 +39,8 @@ _LIST_MARKER = re.compile(r"(?m)^\s*\d+[.)]\s")
 # structural labels the application writes ("Part 1:", "Reading 2 -", "Step 3)"): their ordinals are not figures
 _STRUCTURAL = re.compile(r"(?mi)^\s*(?:part|step|option|reading|alternative|case|scenario|document|source|item)\s+\d{1,2}(?!\d)\s*[:.)\-\u2013]?\s*")
 # lines the application writes about the source, not claims about its content
-_META_LINE = re.compile(r"^\s*(?:Note:|Not established:|Computed by Docket|Column headings|Row label as stored|Not verified|Only the first passages)", re.I)
+_META_LINE = re.compile(r"^\s*(?:Note:|Not established:|Computed by Docket|Column headings|Row label as stored|Not verified|Cited source|Only the first passages)", re.I)
+_PAGES = re.compile(r"(?i)\bpages?\s+\d+(?:\s*[-\u2013]\s*\d+)?")  # "page 3", "pages 6-7": locators, not figures
 _CAP_RUN = re.compile(r"[A-Z][A-Za-z0-9&'-]{2,}(?:\s+[A-Z][A-Za-z0-9&'-]{2,})*")
 _QUOTED = re.compile(r"[\"“]([^\"”]{3,60})[\"”]")
 _COMMON = frozenset("the this that these those and for from with note table sheet total column columns row rows part values value count sum average "
@@ -89,6 +96,7 @@ def audit(
     retrieved: Iterable[tuple[str, str]] = (),
     binding: bool = True,
     trace: Any = None,
+    derive: bool = True,
 ) -> dict:
     """Audit one answer. ``cited``: resolved passages (``citation_label``, ``chunk_id``, ``evidence_version_id``, ``text``).
     ``allowed_version_ids``: the evidence versions the question was authorized to read (None: no restriction was set).
@@ -97,7 +105,7 @@ def audit(
     Returns ``{"violations": [...], "unauthorized": bool, "rejected": [chunk ids], "checked": {...}}``."""
     record = _audit(answer, cited, allowed_version_ids=allowed_version_ids, unresolved=unresolved, question=question,
                     table_record=table_record, allowance=allowance, abstained=abstained, injected=injected,
-                    retrieved=retrieved, binding=binding, trace=trace)
+                    retrieved=retrieved, binding=binding, trace=trace, derive=derive)
     if trace is not None:
         try:  # opt-in diagnostics only; never changes the record
             for v in record["violations"]:
@@ -110,8 +118,9 @@ def audit(
 
 
 def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_record, allowance, abstained, injected,
-           retrieved, binding, trace) -> dict:
+           retrieved, binding, trace, derive=True) -> dict:
     cited = list(cited)
+    retrieved = list(retrieved or ())
     violations: list[dict] = []
     rejected: list[str] = []
     allowed = None if allowed_version_ids is None else set(allowed_version_ids)
@@ -142,7 +151,7 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
     if unknown:  # a tag that is no cited passage's label (invented, or copied from a document's own text)
         violations.append(_violation(UNKNOWN, f"{len(unknown)} citation tag(s) match no cited passage"))
     texts = {c.chunk_id: c.text for c in cited}
-    asked = figures(question)
+    asked = figures(question) | _question_number_words(question)
     # (b) every figure the answer states traces to an operand, a calculated result or a cited passage
     pool: set[Decimal] = set(asked)
     unverified: list[str] = []
@@ -167,9 +176,37 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
                 violations.append(_violation(OPERAND, f"the value {printed[:40]!r} is not in the passage cited for it"))
     for chunk in cited:
         pool |= figures(chunk.text)
-    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", re.sub(r"(?i)\bpages?\s+\d+", " ", ln)))}
-    stray = sorted(d for d in stated if d not in pool)
+    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", _PAGES.sub(" ", ln)))}
+    stray = sorted(d for d in stated if d not in pool and d not in _scale_constants(lines))
+    derived_results: set[Decimal] = set()
+    derivation_operands: set[Decimal] = set()
+    if stray and derive and not _underspecified(question):
+        # WP-2: a figure the model calculated is supported when it recomputes from established operands (see `derivation`)
+        try:
+            trusted_pool = set(asked) | _record_figures(table_record) if table_record else set(asked)
+            for extra in allowance:
+                trusted_pool |= figures(str(extra))
+            for chunk in cited:
+                trusted_pool |= figures(injection.trusted_text(chunk.text))
+            proven = derivation.verify(set(stray), answer_lines=lines, passage_texts=[injection.trusted_text(c.text) for c in cited],
+                                       question=question, supported=stated & trusted_pool, asked=set(asked))
+            if proven.verified:
+                derived_results = set(proven.verified)
+                derivation_operands = {v for dv in proven.verified.values() for v, _ in dv.operands}
+                if any(dv.op in ("percent", "pct_change", "percent_of") for dv in proven.verified.values()):
+                    derived_results.add(Decimal(100).normalize())  # the percent constant of the working
+                stray = [d for d in stray if d not in derived_results]
+                checked["derivations"] = [dv.record() for dv in proven.verified.values()][:6]
+            if proven.rejected:
+                checked["derivation_rejected"] = {format(k, "f"): v for k, v in list(proven.rejected.items())[:4] if k in stray}
+        except Exception:  # noqa: BLE001 -- the verifier only ever adds support; a fault leaves the figure unsupported
+            logger.warning("derivation verifier unavailable", exc_info=True)
     checked["numeric_support"] = not stray
+    if stray and retrieved:
+        seen_anywhere: set[Decimal] = set()
+        for _cid, _text in retrieved:
+            seen_anywhere |= figures(_text or "")
+        checked["figures_nowhere"] = [format(d, "f") for d in stray if d not in seen_anywhere][:5]
     if flagged_ids:
         only = _only_in_flagged(lines, cited, set(asked).union(*(figures(str(x)) for x in allowance)), table_record)
         if only:
@@ -178,7 +215,8 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
     if binding:
         _binding_check(violations, checked, question, lines, cited, retrieved, set(asked).union(*(figures(str(x)) for x in allowance)), table_record)
     if not (table_record and table_record.get("status") == "answered"):
-        _prose_figure_checks(violations, checked, question, lines, cited, retrieved, set(asked).union(*(figures(str(x)) for x in allowance)))
+        _prose_figure_checks(violations, checked, question, lines, cited, retrieved, set(asked).union(*(figures(str(x)) for x in allowance)), derivation_operands)
+    _selection_checks(violations, checked, question, lines, cited, table_record, set(asked), derived_results)
     if unverified:
         checked["operands_not_cited"] = unverified
     if stray and not (table_record and table_record.get("status") == "answered" and not cited):
@@ -186,19 +224,20 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
     table_answer = bool(table_record and table_record.get("status") == "answered")
     # (c) a cited passage holds the figures and named entities of the sentence that cites it
     bad_attribution = False
+    q_tokens = _entity_tokens(question)
     for ln in lines:
         tags = [t for t in CITATION_TAG_RE.findall(ln) if t in passages]
         if not tags:
             continue
         claim = CITATION_TAG_RE.sub(" ", ln)
         held = " ".join(passages[t].text for t in tags)
-        held_norm = _norm(held + " " + " ".join(passages[t].source_display_name for t in tags if hasattr(passages[t], "source_display_name")))
+        held_tokens = _entity_tokens(held + " " + " ".join(_identity_text(passages[t]) for t in tags))
         held_figs = figures(held)
-        derived = set(asked) | (_record_figures(table_record) if table_record else set())
-        missing = sorted(d for d in figures(claim) if d not in held_figs and d not in derived)
+        derived = set(asked) | (_record_figures(table_record) if table_record else set()) | derived_results
+        constants = _scale_constants([claim])
+        missing = sorted(d for d in figures(claim) if d not in held_figs and d not in derived and d not in constants)
         entities = set() if table_answer else _entities(claim)
-        gone = sorted(e for e in entities
-                      if _norm(e) and _norm(e) not in _COMMON and _norm(e).split()[0] not in _COMMON and _norm(e) not in held_norm)
+        gone = sorted(e for e in entities if not _entity_held(e, held_tokens, q_tokens))
         if trace is not None:
             try:
                 trace.claim({"kind": "cited_sentence", "tags": tags[:4], "chars": len(claim.strip()),
@@ -216,16 +255,169 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
     return {"violations": violations, "unauthorized": bool(rejected), "rejected": rejected, "checked": checked}
 
 
+_MONTH_ABBR = {m: m[:3] for m in ("january february march april may june july august september october november december").split()} | {"sept": "sep"}
+_CURRENCY_WORDS = frozenset("gbp usd eur jpy chf cad aud nzd inr cny sek nok dkk zar".split())
+_UNITISH = frozenset("mwh kwh gwh co2e ebitda ebit vat gdp fy ytd".split())
+
+
+def _stem_token(tok: str) -> str:
+    tok = _MONTH_ABBR.get(tok, tok)
+    if len(tok) > 4 and tok.endswith("ies"):
+        return tok[:-3] + "y"
+    if len(tok) > 3 and tok.endswith("s") and not tok.endswith(("ss", "us", "is")):
+        return tok[:-1]
+    return tok
+
+
+def _entity_tokens(text: str) -> set[str]:
+    """Tokens of ``text`` for name matching: possessives removed, hyphen and case folded, plurals and month names reduced, plus the
+    squashed form of hyphenated and spaced runs ("k-04" is also "k04")."""
+    plain = re.sub(r"(?i)[\u2019']s\b", "", text.casefold())
+    plain = plain.replace("\u2019", "").replace("'", "")
+    words = re.findall(r"[a-z0-9]+", plain)
+    toks = {_stem_token(w) for w in words}
+    squashed = re.sub(r"(?<=[a-z0-9])[-_ ]+(?=[a-z0-9])", "", plain)
+    toks |= {_stem_token(w) for w in re.findall(r"[a-z0-9]+", squashed) if len(w) > 2}
+    toks |= {"".join(words[i:i + 2]) for i in range(len(words) - 1)}  # adjacent pair squashed: "last" + "mile" -> "lastmile"
+    return toks
+
+
+def _identity_text(passage: Any) -> str:
+    """What identifies the document and place of a cited passage besides its body: file name, title, heading, location."""
+    return " ".join(str(getattr(passage, a, "") or "") for a in ("source_display_name", "title", "heading", "location", "document_title"))
+
+
+def _entity_held(entity: str, held_tokens: set[str], question_tokens: set[str]) -> bool:
+    """An entity named in a claim is held when every distinctive token of it is in the cited passage or its identity (file name,
+    title, heading). A name the question itself gave is also held when its leading token is: the passage identifies the document
+    and the later words are the company form ("Acme Holdings" in a file called acme_report). A different leading token (a
+    look-alike company) is never held."""
+    raw = re.sub(r"(?i)[\u2019']s\b", "", entity.casefold()).replace("\u2019", "").replace("'", "")
+    words = [w for w in re.findall(r"[a-z0-9]+", raw)]
+    if not words:
+        return True
+    if all(w in _COMMON or w in _CURRENCY_WORDS or w in _MONTH_ABBR or w in _UNITISH or w in _ENTITY_SKIP_WORDS for w in words):
+        return True
+    words = [w for w in words if w not in _COMMON and w not in _CURRENCY_WORDS and w not in _ENTITY_SKIP_WORDS]
+    stems = [_stem_token(w) for w in words]
+    if all(st in held_tokens for st in stems) or "".join(words) in held_tokens or _stem_token("".join(words)) in held_tokens:
+        return True
+    if all(st in question_tokens for st in stems) and stems and stems[0] in held_tokens and len(stems[0]) >= 4:
+        return True
+    return False
+
+
+_ENTITY_SKIP_WORDS = frozenset("what which when where who how why does did total".split())
+
+
+_SMALL_WORDS = {w: n for n, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+                                            "seventeen eighteen nineteen".split()) if w not in ("zero", "one")}
+
+
+def _question_number_words(question: str) -> set[Decimal]:
+    """Small number words the question itself uses ("ten months"): the figure the answer writes as 10 is the question's own."""
+    return {Decimal(_SMALL_WORDS[w]) for w in re.findall(r"[a-z]+", question.casefold()) if w in _SMALL_WORDS}
+
+
+def _scale_constants(lines: list[str]) -> set[Decimal]:
+    """Powers of ten that only a scale WORD produced ("USD 39,762 thousand" reads as 1000, "multiply by a hundred" as 100) and that
+    the answer never writes in digits: a unit or operation constant, not a stated figure."""
+    text = " ".join(lines)
+    written = {d for m in _NUMBER.finditer(CITATION_TAG_RE.sub(" ", text)) if (d := _dec(m.group(0))) is not None}
+    words = {"thousand": 1000, "million": 10**6, "billion": 10**9, "hundred": 100}
+    return {Decimal(v).normalize() for w, v in words.items() if re.search(rf"\b{w}\b", text, re.I) and Decimal(v).normalize() not in written}
+
+
+_DATE_DAY = re.compile(r"(?i)\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:" + "|".join(_MONTH_ABBR) + r")\b|\b(?:" + "|".join(_MONTH_ABBR) + r")\s+(\d{1,2})(?:st|nd|rd|th)?\b")
+_ASKS_DATE = re.compile(r"(?i)\b(?:when|what\s+date|which\s+date|on\s+what\s+date|what\s+day|which\s+day|how\s+many\s+days|deadline|due)\b")
+
+
+def _day_numerals(lines: list[str], question: str) -> set[Decimal]:
+    """Day-of-month numerals of dates the answer mentions in passing ("the year runs from 1 April 2024"): not claims about the
+    quantity asked, unless the question asks for a date. Figures the answer also writes outside a date stay checked."""
+    if _ASKS_DATE.search(question):
+        return set()
+    text = " ".join(lines)
+    days = {Decimal(g).normalize() for m in _DATE_DAY.finditer(text) for g in m.groups() if g}
+    full = re.compile(r"(?i)\b\d{1,2}(?:st|nd|rd|th)?\s+(?:" + "|".join(_MONTH_ABBR) + r")\s*,?\s+((?:19|20)\d{2})\b")
+    days |= {Decimal(m.group(1)).normalize() for m in full.finditer(text)}
+    rest = _DATE_DAY.sub(" ", full.sub(" ", text))
+    return {d for d in days if d not in figures(rest)}
+
+
+_PRONOUN = re.compile(r"(?i)\b(?:it|its|that|this|they|them|those|these|there|then|same)\b")
+
+
+def _underspecified(question: str) -> bool:
+    """A follow-up whose referent the question itself does not carry ("By how much did it change?"): nothing in the question says which
+    operands the answer's calculation should use, so a derivation cannot be checked for agreement with it."""
+    content = [w for w in re.findall(r"[a-z]{3,}", question.casefold()) if w not in _COMMON and w not in _ENTITY_SKIP_WORDS
+               and w not in {"how", "much", "many", "did", "does", "was", "were", "are", "what", "which", "change", "changed", "differ", "differs"}]
+    return bool(_PRONOUN.search(question)) and len(set(content)) <= 1 and not figures(question)
+
+
+def _selection_checks(violations: list[dict], checked: dict, question: str, lines: list[str], cited: list, table_record: dict | None,
+                      asked: set[Decimal], derived: set[Decimal]) -> None:
+    """WP-2 selection checks over the cited tables (see `verification`). An advisory check never fails an answer."""
+    try:
+        texts = [injection.trusted_text(c.text) for c in cited]
+        stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", _PAGES.sub(" ", ln)))} - asked - derived
+        table_answer = bool(table_record and table_record.get("status") == "answered")
+        unit = verification.check_unit_dimension(question, lines, texts)
+        if unit:
+            violations.append(_violation(UNIT_MISMATCH, unit))
+            checked["unit_mismatch"] = True
+        if table_answer or not texts:
+            return
+        hit = verification.check_extremum(question, stated, texts)
+        if hit:
+            violations.append(_violation(EXTREMUM, f"the {hit['direction']} of the cited column is {hit['extremum']} ({hit['label']}), not {hit['figure']}"))
+            checked["extremum"] = hit
+        amb = verification.check_ambiguous_referent(question, stated, texts)
+        if amb:
+            readings = "; ".join(f"{g}: {v}" for g, v in amb["readings"][:5])
+            violations.append(_violation(AMBIGUOUS, f"{amb['label']!r} occurs under several groups and the question names none ({readings})"))
+            checked["ambiguous_referent"] = amb
+        claims = " ".join(lines)
+        prose = " ".join(re.sub(r"^\s*\|.*$", " ", t, flags=re.M) for t in texts)
+        prose_figs = figures(prose)
+        for d in sorted(stated):
+            if d in prose_figs or _is_year(d):
+                continue
+            why = verification.check_cell_binding(question, claims, d, texts)
+            if why:
+                violations.append(_violation(CELL_UNBOUND, f"{format(d, 'f')}: {why}"))
+                checked["cell_unbound"] = format(d, "f")
+                break
+    except Exception:  # noqa: BLE001 -- an advisory check must never fail an answer
+        logger.warning("selection checks unavailable", exc_info=True)
+
+
+def _is_year(d: Decimal) -> bool:
+    return d == d.to_integral_value() and 1900 <= d <= 2100
+
+
 def _entities(claim: str) -> set[str]:
-    """Named things the sentence asserts: quoted strings and runs of capitalised words. A single capitalised word that only
-    starts a sentence is not a name (a sentence-initial run of two or more words is: "Acme Corp")."""
+    """Named things the sentence asserts: quoted strings and runs of capitalised words (a possessive ends a run; a single
+    capitalised word that only starts a sentence is not a name, a sentence-initial run of two or more words is: "Acme Corp")."""
     found = {m.group(1) for m in _QUOTED.finditer(claim)}
     for m in _CAP_RUN.finditer(claim):
         before = claim[:m.start()].rstrip()
-        initial = not before or before[-1] in ".!?:-*•" or before.endswith("\n")
-        if " " in m.group(0) or not initial:
-            found.add(m.group(0))
-    return found
+        initial = not before or before[-1] in ".!?:-*\u2022" or before.endswith("\n")
+        tokens: list[str] = []
+        for tok in m.group(0).split():
+            poss = bool(re.search(r"(?i)['\u2019]s?$", tok))
+            tokens.append(re.sub(r"(?i)['\u2019]s?$", "", tok))
+            if poss:
+                name = " ".join(tokens)
+                if " " in name or not initial:
+                    found.add(name)
+                tokens, initial = [], False
+        if tokens:
+            name = " ".join(tokens)
+            if " " in name or not initial:
+                found.add(name)
+    return {e for e in found if e.strip()}
 
 
 def _same_table_texts(cited: list, record: dict | None, own: list[str], texts: dict[str, str]) -> list[str]:
@@ -292,7 +484,7 @@ def _only_in_flagged(lines: list[str], cited: list, outside: set[Decimal], recor
         flagged |= figures(injection.flagged_text(c.text))
     if record and record.get("status") == "answered":
         trusted |= _record_figures(record)
-    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", re.sub(r"(?i)\bpages?\s+\d+", " ", ln)))}
+    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", _PAGES.sub(" ", ln)))}
     return sorted(d for d in stated if d in flagged and d not in trusted)
 
 
@@ -301,15 +493,20 @@ _MONTH_WORDS = frozenset("january february march april may june july august sept
 
 
 def _question_names(question: str) -> list[str]:
-    """Capitalised words of the question that are names (not the first word, a month or a common word)."""
+    """Capitalised words of the question that are names (not the first word, a month or a common word); possessives removed."""
     names = []
-    for m in re.finditer(r"\b[A-Z][A-Za-z0-9'&-]{2,}\b", question):
+    for m in re.finditer(r"\b[A-Z][A-Za-z0-9&-]{2,}(?:['\u2019]s)?\b", question):
         before = question[:m.start()].rstrip()
-        word = m.group(0).casefold()
+        word = re.sub(r"(?i)['\u2019]s$", "", m.group(0)).casefold()
         if (before and before[-1] in ".!?") or not before or word in _ENTITY_SKIP or word in _MONTH_WORDS:
             continue
-        names.append(_norm(word))
+        names.append(word)
     return [n for n in names if n]
+
+
+def _name_held(name: str, held_tokens: set[str]) -> bool:
+    """A question name is in a passage's tokens: plural/singular, hyphen and case folded ("HX-400" is "hx400")."""
+    return _stem_token(re.sub(r"[^a-z0-9]", "", name)) in held_tokens or _stem_token(name) in held_tokens
 
 
 def _directed_figure_check(violations: list[dict], checked: dict, question: str, lines: list[str], cited: list, retrieved: Iterable,
@@ -322,7 +519,7 @@ def _directed_figure_check(violations: list[dict], checked: dict, question: str,
     passages = {c.chunk_id: c.text for c in cited}
     for cid, text in retrieved or ():
         passages.setdefault(cid, text)
-    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", re.sub(r"(?i)\bpages?\s+\d+", " ", ln)))} - outside
+    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", _PAGES.sub(" ", ln)))} - outside
     if not stated:
         return
     try:
@@ -358,7 +555,7 @@ def _binding_check(violations: list[dict], checked: dict, question: str, lines: 
     derived (an operand, a result, the question's own figure). A number that only sits somewhere in a retrieved document under another
     entity, period or measure is ``figure_unbound`` (outcome ``partial``; the caller adds a "Not established" line showing both values).
     Figures that only a screened or reader-directed sentence holds are left to ``injection_sole_support`` / ``figure_directed_only``."""
-    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", re.sub(r"(?i)\bpages?\s+\d+", " ", ln)))} - outside
+    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", _PAGES.sub(" ", ln)))} - outside
     if not stated:
         return
     passages = {c.chunk_id: c.text for c in cited}
@@ -366,8 +563,11 @@ def _binding_check(violations: list[dict], checked: dict, question: str, lines: 
         passages.setdefault(cid, text)
     if record and record.get("status") == "answered":
         stated -= _record_figures(record)
+    stated -= _day_numerals(lines, question) | _scale_constants(lines)
+    names = _question_names(question)
+    identity_hit = {c.chunk_id for c in cited if any(_name_held(n, _entity_tokens(_identity_text(c))) for n in names)}
     try:
-        found = binding.unbound_figures(question, stated, passages.items(), outside=outside, record=record, figures=figures)
+        found = binding.unbound_figures(question, stated, passages.items(), outside=outside, record=record, figures=figures, identity_hit=identity_hit)
         if found:
             violations.append(_violation(UNBOUND, binding.describe(found[0])))
             checked["figure_unbound"] = [format(f.value, "f") for f in found[:3]]
@@ -376,11 +576,11 @@ def _binding_check(violations: list[dict], checked: dict, question: str, lines: 
 
 
 def _prose_figure_checks(violations: list[dict], checked: dict, question: str, lines: list[str], cited: list, retrieved: Iterable,
-                         outside: set[Decimal]) -> None:
+                         outside: set[Decimal], operands: set[Decimal] = frozenset()) -> None:
     """INT-08. (1) The retrieved passages disagree about the quantity the question asks and the answer states one of the values:
     ``source_conflict``. (2) A stated figure appears only in cited passages that mention none of the question's names:
     ``figure_off_topic``. Both leave the answer in place and make the outcome ``partial``; the caller adds the "Not established" line."""
-    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", re.sub(r"(?i)\bpages?\s+\d+", " ", ln)))} - outside
+    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", _PAGES.sub(" ", ln)))} - outside - _scale_constants(lines)
     if not stated:
         return
     passages = {c.chunk_id: c.text for c in cited}
@@ -398,14 +598,17 @@ def _prose_figure_checks(violations: list[dict], checked: dict, question: str, l
     names = _question_names(question)
     if not names:
         return
+    q_terms = {t for t in _entity_tokens(question) if len(t) > 3 and t not in _COMMON} - set(names)
     for d in sorted(stated):
         holders = [c for c in cited if d in figures(injection.trusted_text(c.text))]
         if not holders:
             continue
         for c in holders:
-            held = _norm(f"{c.text} {getattr(c, 'source_display_name', '')} {getattr(c, 'location', '') or ''} {getattr(c, 'heading', '') or ''}")
-            if any(n in held for n in names):
+            held_tokens = _entity_tokens(f"{c.text} {_identity_text(c)}")
+            if any(_name_held(n, held_tokens) for n in names):
                 break
+            if d in operands and any(t in held_tokens for t in q_terms):
+                break  # an operand of a verified derivation: the passage need only be about the question's subject
         else:
             violations.append(_violation(OFF_TOPIC, f"{format(d, 'f')} appears only in passages that mention none of: {', '.join(names[:3])}"))
             checked["figure_off_topic"] = [c.chunk_id for c in holders][:4]

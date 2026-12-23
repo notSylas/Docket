@@ -74,9 +74,19 @@ def table_facts(record: dict | None) -> list[Fact]:
     return out
 
 
-def _names(clause: str) -> set[str]:
-    """Capitalised names of a clause that are not its first word, a month or a common word."""
+def _names(clause: str, skip_acronyms: bool = False) -> set[str]:
+    """Capitalised names of a clause that are not its first word, a month or a common word. ``skip_acronyms``: inside the question's own document only a multi-word
+    capitalised name ("Harbour Point") is a competing entity; a lone capitalised word ("Board", "ISO") is not."""
     found = set()
+    if skip_acronyms:
+        for m in re.finditer(r"\b[A-Z][A-Za-z0-9'&-]{2,}(?:\s+[A-Z][A-Za-z0-9'&-]{2,})+\b", clause):
+            words = m.group(0).split()
+            words = [w for w in words if w.casefold() not in _SKIP]
+            if m.start() == 0 and words and not clause[:m.start()].strip() and clause.lstrip().split()[0].casefold() not in _SKIP:
+                words = words[1:]  # the first word of a clause (often a heading's last word) is capitalised by position, not as a name
+            if len(words) >= 2:
+                found.update(conflict._stem(w.casefold()) for w in words)  # noqa: SLF001
+        return found
     for m in re.finditer(r"\b[A-Z][A-Za-z0-9'&-]{2,}\b", clause):
         before = clause[:m.start()].rstrip()
         word = m.group(0).casefold()
@@ -106,11 +116,14 @@ class Unbound:
 
 
 def unbound_figures(question: str, stated: Iterable[Decimal], passages: Iterable[tuple[str, str]], *, outside: set[Decimal] = frozenset(),
-                    record: dict | None = None, figures=None) -> list[Unbound]:
-    """Figures in ``stated`` that are in ``passages`` but bound there to another entity, period or measure than ``question`` asks about."""
+                    record: dict | None = None, figures=None, identity_hit: Iterable[str] = ()) -> list[Unbound]:
+    """Figures in ``stated`` that are in ``passages`` but bound there to another entity, period or measure than ``question`` asks about.
+    ``identity_hit``: ids of passages whose document identity (file name, title, heading) carries a name the question uses: that is the
+    document the question is about, so other names inside a clause of it ("ISO") do not contradict it."""
     if figures is None:
         from docket.services.query.citation_audit import figures  # local import: citation_audit imports this module
     passages = [(cid, text or "") for cid, text in passages]
+    identity_hit = set(identity_hit)
     facts = prose_facts(question, passages) + table_facts(record)
     bound = {f.value for f in facts}
     q_names = {conflict._stem(n.casefold()) for n in re.findall(r"\b[A-Z][A-Za-z0-9'&-]{2,}\b", question)  # noqa: SLF001
@@ -125,42 +138,57 @@ def unbound_figures(question: str, stated: Iterable[Decimal], passages: Iterable
     for d in sorted(set(stated) - derived):
         if d in bound:
             continue
-        held = []  # (clause, is_table_row) of every ordinary clause that holds d
+        held = []  # (clause, is_table_row, chunk id) of every ordinary clause that holds d
         for _cid, text in passages:
             body = injection.non_directed_text(injection.trusted_text(text))
             for line in body.splitlines():
                 if d in figures(line) and ("|" in line or "\t" in line):
-                    held.append((line, True))
+                    held.append((line, True, _cid))
             for clause in _clauses(body):
                 if "|" in clause or "\t" in clause:
                     continue
                 if d in figures(clause):
-                    held.append((clause, False))
+                    held.append((clause, False, _cid))
         if not held:
             continue
-        if any(table for _clause, table in held):
+        if any(table for _clause, table, _c in held):
             continue  # a table row is judged by the table engine, not by wording
         verdicts = []
-        for clause, _ in held:
-            names = _names(clause)
+        for clause, _, hold_id in held:
+            names = _names(clause, skip_acronyms=hold_id in identity_hit)
             periods = conflict._periods(clause)  # noqa: SLF001
             if q_names and names and not (q_names & (names | conflict._content(clause))):  # noqa: SLF001
                 verdicts.append("other_entity")
-            elif q_periods and periods and not periods <= q_periods:
+            elif q_periods and periods and not _period_compatible(periods, q_periods):
                 verdicts.append("other_period")
             else:
                 verdicts.append("compatible")
         if all(v != "compatible" for v in verdicts):
             out.append(Unbound(d, verdicts[0], tuple(sorted(bound))))
-        elif bound and all(v == "compatible" for v in verdicts) and not _is_year_like(d) and not any(_CORRECTION.search(c) for c, _ in held):
+        elif bound and all(v == "compatible" for v in verdicts) and not _is_year_like(d) and not any(_CORRECTION.search(c) for c, _, _h in held):
             # the question's own quantity has bound facts in the evidence and the answer's figure is none of them
             measure = conflict._content(question) - {conflict._stem(n.casefold()) for n in re.findall(r"\b[A-Z][A-Za-z0-9'&-]{2,}\b", question)}  # noqa: SLF001
-            if len(measure) >= 2 and not any(2 * len(conflict._content(clause) & measure) >= len(measure) for clause, _ in held):  # noqa: SLF001
+            if len(measure) >= 2 and not any(2 * len(conflict._content(clause) & measure) >= len(measure) for clause, _, _h in held):  # noqa: SLF001
                 out.append(Unbound(d, "other_measure", tuple(sorted(bound))))
     return out
 
 
 _CORRECTION = re.compile(r"\b(?:correct\w*|restat\w+|revis\w+|amend\w+|updat\w+|supersed\w+|replac\w+|instead|rather\s+than|formerly|previously|erratum|errata|was\s+wrong)\b|,\s*not\s+\d", re.I)
+
+
+_MONTHISH = frozenset(conflict._MONTHS) | {"q1", "q2", "q3", "q4", "h1", "h2"}  # noqa: SLF001
+_YEAR = re.compile(r"^(?:19|20)\d{2}$")
+
+
+def _period_compatible(clause_periods: set[str], question_periods: set[str]) -> bool:
+    """A clause's periods agree with the question's when they are the same, or only refine a year the question names (the
+    question asks about 2024; the clause says November 2024)."""
+    if clause_periods <= question_periods:
+        return True
+    years_q = {p for p in question_periods if _YEAR.match(p)}
+    years_c = {p for p in clause_periods if _YEAR.match(p)}
+    rest = clause_periods - years_c
+    return bool(years_q) and years_c <= years_q and all(p in _MONTHISH or p in question_periods for p in rest)
 
 
 def _is_year_like(d: Decimal) -> bool:
