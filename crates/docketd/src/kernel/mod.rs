@@ -671,7 +671,16 @@ impl Kernel {
         let mut envelope = docket_proto::turn::TurnEnvelope::new(turn.id.clone(), req.utterance.clone());
         envelope.session_id = Some(session.clone());
         envelope.context = Some(docket_proto::turn::ConversationRef { store: "kernel".into(), conversation_id: conv.clone() });
-        envelope.scope = docket_proto::turn::EvidenceScope { source_id: req.source_id.clone(), document_ids: req.documents.clone() };
+        // What the turn actually read: the client's own selection, else the one version the turn was bound to (named in the
+        // question, chosen in a follow-up, or kept from an earlier choice). Nothing is claimed for a turn that read the whole library.
+        envelope.scope = docket_proto::turn::EvidenceScope {
+            source_id: req.source_id.clone(),
+            document_ids: if req.documents.is_empty() {
+                turn.thread.as_ref().and_then(|t| t.pin.as_ref()).map(|(id, _)| vec![id.clone()]).unwrap_or_default()
+            } else {
+                req.documents.clone()
+            },
+        };
         envelope.cancel_id = Some(turn.request_id.clone());
         envelope.generations.calls_used = calls;
         envelope.capability = turn.action.as_ref().map(|a| a.tool.clone());
@@ -681,6 +690,9 @@ impl Kernel {
         envelope.outcome = turn.outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse);
         let mut followup = lock(&self.followups).remove(&turn.id).unwrap_or_default();
         envelope::note_replacements(&mut followup, turn.action.as_ref().map(|a| a.evidence.as_slice()).unwrap_or_default());
+        if let Some(stored) = self.store.load(&conv) {
+            followup.superseded = envelope::superseded_by(&stored.turns, &turn.id);
+        }
         envelope.followup = Some(followup);
         self.store.journal("turn_finished", json!({"conversation": conv, "turn": turn.id, "status": turn.status, "model_calls": calls, "outcome": envelope.outcome}));
         let notices = if turn.grounding == "tasks" { vec![] } else { self.notices(&conv) };
@@ -1622,6 +1634,9 @@ impl Run<'_> {
             turn.notes.push(format!("the version you chose earlier, {name}, was used"));
             pinned = Some((id, name));
         }
+        if pinned.is_none() && scope.source_id.is_none() && scope.documents.is_none() && self.remembered_version_question(req, turn, context, &question).await {
+            return;
+        }
         if !self.dispatch(turn, "documents.ask", recorded) {
             return;
         }
@@ -1648,7 +1663,9 @@ impl Run<'_> {
                 turn.outcome = r.answer_outcome.clone();
                 self.note_thread(req, turn, &question, &r, pinned).await;
                 let no_fallback = r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse).is_some_and(|o| !o.allows_fallback());
-                let status = if r.abstained { Status::Abstained } else { Status::Answered };
+                // One vocabulary: an engine that asks which table or version is meant has asked a question, whatever else it says.
+                let asks = r.abstained && r.answer_outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse) == Some(docket_proto::turn::AnswerOutcome::ClarificationRequired);
+                let status = if asks { Status::NeedsClarification } else if r.abstained { Status::Abstained } else { Status::Answered };
                 if let Some(a) = &mut turn.action {
                     if !r.abstained && !r.citations.is_empty() {
                         a.values = provenance::figures(&r.answer);

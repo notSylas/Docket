@@ -141,6 +141,17 @@ pub struct DroppedRef {
 pub struct FollowUp {
     pub bound: Vec<BoundRef>,
     pub dropped: Vec<DroppedRef>,
+    /// Earlier turns that this turn replaced by switching the document version: their figures are never carried forward.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub superseded: Vec<SupersededRef>,
+}
+
+/// An earlier turn replaced by this turn's scope switch (the turn is kept in the store, marked superseded).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SupersededRef {
+    pub turn_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

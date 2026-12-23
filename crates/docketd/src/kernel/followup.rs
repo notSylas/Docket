@@ -276,6 +276,35 @@ impl Run<'_> {
         });
     }
 
+    /// A continuation ("And April?") of a conversation whose last document question is still waiting for the user to say which
+    /// version to read: the engine is not asked again, because nothing has changed that could make it choose. The new question
+    /// joins the waiting ones, so that the reply that names a version answers every one of them. Only a short continuation that
+    /// names no library document qualifies; anything that stands on its own goes to the engine as before.
+    pub(super) async fn remembered_version_question(&mut self, req: &TurnRequest, turn: &mut Turn, context: &Context, question: &str) -> bool {
+        if !super::semantics::leans(&turn.original, true) {
+            return false;
+        }
+        let Some(open) = chain(&context.turns).filter(|c| c.pending) else { return false };
+        // About the same thing as a question that is waiting; a different subject ("And the rent?") is the engine's to answer.
+        if !open.questions.iter().any(|q| super::semantics::related(q, question)) {
+            return false;
+        }
+        let Some(pending) = context.turns.iter().rev().filter(|t| threaded(t)).find_map(|t| t.thread.as_ref().filter(|x| !x.pending.is_empty()).map(|x| x.pending.clone())) else { return false };
+        let Ok(library) = self.scoped_library(req).await else { return false };
+        if library.iter().any(|d| provenance::names_document(&turn.original, &d.name) || provenance::names_document(question, &d.name)) || selects(&words(&turn.original)) {
+            return false;
+        }
+        turn.path = "deterministic".into();
+        turn.notes.push("the version question from the previous turn is still open, so the engine was not asked again".into());
+        turn.outcome = Some("clarification_required".into());
+        turn.grounding = "none".into();
+        let cands: Vec<Doc> = pending.iter().map(|(id, name)| Doc { id: id.clone(), name: name.clone() }).collect();
+        turn.thread = Some(Thread { kind: "ask".into(), facts: vec![Fact { question: question.to_string(), value: None, versions: vec![] }], pending, pin: None, docs: vec![], difference: false, superseded_by: None });
+        let say = format!("More than one version could answer ({}), so no figure has been given. Tell me which version to use.", names(&cands));
+        self.end(turn, Status::NeedsClarification, &say);
+        true
+    }
+
     pub(super) async fn followup_turn(&mut self, req: &TurnRequest, turn: &mut Turn, context: &Context) -> bool {
         let Some(m) = classify(&turn.normalized) else { return false };
         match m {

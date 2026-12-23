@@ -63,6 +63,14 @@ pub fn resolve_followup(turns: &[Turn], scope: &ScopeVersions) -> FollowUp {
     out
 }
 
+/// The earlier turns that `by` replaced through a scope switch, oldest first.
+pub fn superseded_by(turns: &[Turn], by: &str) -> Vec<docket_proto::turn::SupersededRef> {
+    turns.iter()
+        .filter(|t| t.thread.as_ref().and_then(|x| x.superseded_by.as_deref()) == Some(by))
+        .map(|t| docket_proto::turn::SupersededRef { turn_id: t.id.clone(), action_id: t.action.as_ref().map(|a| a.id.clone()) })
+        .collect()
+}
+
 /// How a finished turn ended, in the closed vocabulary. `stored` is the worker's own `answer_outcome`.
 /// `None` while the turn is still running. A cancelled, failed or denied turn is never a success, and a
 /// stored terminal-failure outcome overrides an `Answered` status.
