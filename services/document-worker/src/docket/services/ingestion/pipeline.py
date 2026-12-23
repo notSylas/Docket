@@ -724,8 +724,23 @@ class IngestionPipeline:
                 if parsed.text_with_page_markers is not None
                 else parsed.text
             )
-            units, chunks = chunk_document(chunking_text, recipe)
+            units, chunks = self._chunk_document(chunking_text, recipe, parsed)
         return units, chunks
+
+    def _chunk_document(self, text: str, recipe: ChunkRecipe, parsed):
+        """Docling-family chunking: from the parser's document tree when `native_document_chunking` is on and the
+        parse kept it, else from Markdown (also the fallback when the tree cannot be read)."""
+        body = getattr(parsed, "structure", None)
+        if getattr(self._settings, "native_document_chunking", False) and body:
+            try:
+                from docket.infra.parsing.native_chunker import native_sections
+
+                sections = native_sections(body)
+                if sections:
+                    return chunk_document(text, recipe, native=sections)
+            except Exception:  # noqa: BLE001 - the Markdown reading is always available
+                logger.warning("Native chunking failed; reading the Markdown instead", exc_info=True)
+        return chunk_document(text, recipe)
 
     def _version_status(self, evidence_version_id: str) -> VersionStatus | None:
         with self._session_factory() as session:

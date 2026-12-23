@@ -130,6 +130,11 @@ class Settings(BaseSettings):
     # on, as separate files in the evidence store. On by default (DOCKET_STRUCTURED_EVIDENCE=false turns it off); chunks,
     # citations and the database are the same either way.
     structured_evidence: bool = True
+    # Native document chunking (default off; DOCKET_NATIVE_DOCUMENT_CHUNKING=true turns it on): Word and PDF files are cut
+    # into sections, tables and pages from the parser's own document tree (heading hierarchy, table cells and spans, page
+    # numbers, boxes) instead of from its Markdown export. Chunks, and so chunk ids, differ from the Markdown path for
+    # the same file, so the flag is part of the chunk recipe: files read with it are not mixed with files read without.
+    native_document_chunking: bool = False
     # Copy the PDF table rows a question names to the end of the context, say so
     # when such a row was read badly, and check the answer's numbers against it
     # (env DOCKET_TABLE_ROW_GROUNDING=0 disables). Query time only: stored

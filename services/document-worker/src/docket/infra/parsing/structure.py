@@ -344,12 +344,22 @@ def join_page_fragment(previous: dict, first: dict, num_cols: int) -> bool:
     return True
 
 
-def extract_docling(document: Any, parser_tables: dict[str, list[dict]] | None = None) -> dict:
+def extract_docling(
+    document: Any, parser_tables: dict[str, list[dict]] | None = None, native: bool = False
+) -> dict:
     """The body of a Docling document (after any table repairs). Tables that
-    carry on across pages under the same headings become one logical table."""
+    carry on across pages under the same headings become one logical table.
+
+    ``native`` (``DOCKET_NATIVE_DOCUMENT_CHUNKING``) additionally keeps, on each text block, the parser's own tree
+    position: ``parent_ref`` (the item it hangs under) and ``table_content`` (text that is the content of a table cell,
+    which the table already holds). The extra keys change no id and are absent when ``native`` is off."""
     from docling_core.types.doc import ContentLayer, TableItem
 
     parser_tables = parser_tables or {}
+    in_table = {
+        getattr(ref, "cref", None)
+        for t in (getattr(document, "tables", None) or []) for ref in (getattr(t, "children", None) or [])
+    } if native else set()
     blocks: list[dict] = []
     tables: list[dict] = []
     previous = None  # the table item directly before, in body order
@@ -465,6 +475,11 @@ def extract_docling(document: Any, parser_tables: dict[str, list[dict]] | None =
             block["original_text"] = original_text
         if getattr(item, "marker", None):
             block["marker"] = item.marker
+        if native:
+            parent = getattr(getattr(item, "parent", None), "cref", None)
+            block["parent_ref"] = parent
+            if parent in in_table:
+                block["table_content"] = True
         if kind == "heading":
             block["parser_level"] = getattr(item, "level", 1)
         blocks.append(block)

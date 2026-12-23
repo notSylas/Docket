@@ -1,0 +1,1 @@
+{"false": {"rows": 120, "min_cov": 1.0, "mean_cov": 1.0, "chunks": 18, "units": 2, "pages": [1, 2, 3, 4, 5, 6], "split_rows": 2, "header_repeated": true}, "true": {"rows": 120, "min_cov": 1.0, "mean_cov": 1.0, "chunks": 16, "units": 2, "pages": [1, 2, 3, 4, 5, 6], "split_rows": 2, "header_repeated": true}}

@@ -12,7 +12,7 @@ os.environ.setdefault("DOCKET_EMBED_TOKENIZER", "heuristic")
 # state any flag they exercise themselves. Tests that need a release default pass it to Settings explicitly.
 for _flag in ("STRUCTURED_EVIDENCE", "TABLE_QUERY_ENABLED", "UNIFIED_ENGINE_ENABLED", "TABLE_ROW_YEARS_NEED_TABLE",
               "SPREADSHEET_RECOVERY_ENABLED", "PDF_TABLE_CAPTION_CONTEXT", "EXPLICIT_SOURCE_RESOLUTION",
-              "ADAPTIVE_THINKING_ENABLED", "DETERMINISTIC_CITATIONS"):
+              "ADAPTIVE_THINKING_ENABLED", "DETERMINISTIC_CITATIONS", "NATIVE_DOCUMENT_CHUNKING"):
     os.environ.setdefault("DOCKET_" + _flag, "false")
 
 # Ordinary tests never reach the model. A live-model run says so, and names the ledger and the cap it is counted against.

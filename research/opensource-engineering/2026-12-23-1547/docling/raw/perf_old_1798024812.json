@@ -1,0 +1,45 @@
+{
+ "path": "old",
+ "mode": "perf",
+ "files": [
+  "report_0.pdf",
+  "report_1.pdf",
+  "report_2.pdf",
+  "report_3.pdf",
+  "report_0.docx",
+  "report_1.docx",
+  "report_2.docx",
+  "report_3.docx"
+ ],
+ "runs": [
+  {
+   "parse_s": 14.006338448000406,
+   "chunk_s": 0.002349001000766293,
+   "total_s": 14.15416440900026
+  },
+  {
+   "parse_s": 13.071964050999668,
+   "chunk_s": 0.0021781549999104755,
+   "total_s": 13.205802120000044
+  },
+  {
+   "parse_s": 13.216468732000067,
+   "chunk_s": 0.0021514949999072996,
+   "total_s": 13.345372433000193
+  },
+  {
+   "parse_s": 13.530698036000103,
+   "chunk_s": 0.0021734359997935826,
+   "total_s": 13.662919933000012
+  },
+  {
+   "parse_s": 13.416095145001236,
+   "chunk_s": 0.0021901879999859375,
+   "total_s": 13.568442479999703
+  }
+ ],
+ "median_total_s": 13.5684,
+ "median_parse_s": 13.4161,
+ "median_chunk_s": 0.0022,
+ "peak_rss_mb": 3891.8
+}

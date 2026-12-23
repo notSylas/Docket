@@ -75,11 +75,15 @@ def docling_recipe(settings, parser_name: str, parser_version: str) -> ChunkReci
         chunk_size=settings.chunk_size_words,
         overlap=settings.chunk_overlap_words,
         # The cap moves chunk boundaries, so it is part of the recipe identity.
-        splitter=f"{DEFAULT_SPLITTER}:max_tokens={settings.chunk_max_tokens}",
+        splitter=f"{DEFAULT_SPLITTER}:max_tokens={settings.chunk_max_tokens}"
+        + (NATIVE_DOCUMENT if getattr(settings, "native_document_chunking", False) else ""),
         parser_name=parser_name,
         parser_version=parser_version,
     )
 
+
+#: Marks documents chunked from the parser's document tree (`native_chunker`). Bump when that chunking changes.
+NATIVE_DOCUMENT = ":native_doc=1"
 
 #: Marks PDF chunks read with the table repair (`table_regrid`, `table_repair`).
 #: Bump the number when the repair changes what it produces.

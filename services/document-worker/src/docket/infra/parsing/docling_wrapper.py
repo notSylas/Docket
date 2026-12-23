@@ -365,10 +365,10 @@ def pdf_has_text_layer(path, *, min_chars: int = 40, min_fraction: float = 0.9) 
         return False
 
 
-def _capture(document: object, parser_tables: dict | None, path: Path) -> dict | None:
+def _capture(document: object, parser_tables: dict | None, path: Path, native: bool = False) -> dict | None:
     """The document's structure; a failure here never fails the parse."""
     try:
-        return extract_docling(document, parser_tables)
+        return extract_docling(document, parser_tables, native=native)
     except Exception:  # noqa: BLE001
         logger.warning("Could not capture the structure of %s", path.name, exc_info=True)
         return None
@@ -390,6 +390,7 @@ class DoclingParser:
         repair_pdf_tables: bool = True,
         capture_structure: bool = False,
         format_marks: bool = False,
+        native_structure: bool = False,
     ) -> None:
         from docling.document_converter import DocumentConverter, PdfFormatOption
         from docling.datamodel.base_models import InputFormat
@@ -412,6 +413,8 @@ class DoclingParser:
         self._generate_page_images = generate_page_images
         self._repair_pdf_tables = repair_pdf_tables
         self._capture_structure = capture_structure
+        # Also keep the parser's tree position of each block (`extract_docling(native=True)`); implies a capture.
+        self._native_structure = native_structure
         self._format_marks = format_marks
         self._max_pages = max_pages
         self._converter = DocumentConverter(
@@ -463,7 +466,8 @@ class DoclingParser:
                 result = converter.convert(str(path), max_num_pages=max_pages)
             else:
                 result = converter.convert(str(path))
-            capture = getattr(self, "_capture_structure", False)
+            native = getattr(self, "_native_structure", False)
+            capture = getattr(self, "_capture_structure", False) or native
             # Before the repairs below, which change the tables in place.
             parser_tables = snapshot_tables(result.document) if capture else None
             if getattr(self, "_repair_pdf_tables", False) and Path(path).suffix.lower() == ".pdf":
@@ -495,7 +499,7 @@ class DoclingParser:
             text_with_page_markers = unescape_markdown(annotated_markdown)
             formula_regions = _formula_regions(result.document)
             page_images = _page_images(result.document) if getattr(self, "_generate_page_images", True) else {}
-            structure = _capture(result.document, parser_tables, path) if capture else None
+            structure = _capture(result.document, parser_tables, path, native) if capture else None
         except Exception as exc:  # noqa: BLE001 -- intentionally broad, see docstring
             raise ParseError(source_id, path, exc) from exc
 

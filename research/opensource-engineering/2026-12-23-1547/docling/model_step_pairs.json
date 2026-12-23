@@ -1,0 +1,74 @@
+{
+ "fixtures": "python fixtures.py <dir> builds docx/ and pdf/ report_0..3",
+ "questions": [
+  {
+   "id": "r0-q0",
+   "doc": "report_0",
+   "question": "What was Northern region revenue in Q3 for Northwind Ltd?",
+   "gold_answer": "418",
+   "must_cite_text": [
+    "Northern",
+    "418"
+   ]
+  },
+  {
+   "id": "r0-q1",
+   "doc": "report_0",
+   "question": "What is the total Q3 revenue across all regions for Northwind Ltd?",
+   "gold_answer": "1865",
+   "must_cite_text": [
+    "Northern",
+    "Western",
+    "418",
+    "451",
+    "484",
+    "512"
+   ]
+  },
+  {
+   "id": "r2-q2",
+   "doc": "report_2",
+   "question": "How many people did the Eastern region of Pinecrest plc employ at year end?",
+   "gold_answer": "46",
+   "must_cite_text": [
+    "Eastern region employed 46"
+   ]
+  },
+  {
+   "id": "r2-q3",
+   "doc": "report_2",
+   "question": "What late fee percentage does Birch Logistics charge Pinecrest plc?",
+   "gold_answer": "2.5",
+   "must_cite_text": [
+    "Birch Logistics",
+    "2.5"
+   ]
+  },
+  {
+   "id": "r3-q0",
+   "doc": "report_3",
+   "question": "What was Northern region revenue in Q3 for Redwood Group?",
+   "gold_answer": "469",
+   "must_cite_text": [
+    "Northern",
+    "469"
+   ]
+  },
+  {
+   "id": "r1-q1",
+   "doc": "report_1",
+   "question": "What is the total Q3 revenue across all regions for Harbor Foods?",
+   "gold_answer": "1933",
+   "must_cite_text": [
+    "Northern",
+    "Western",
+    "435",
+    "468",
+    "501",
+    "529"
+   ]
+  }
+ ],
+ "scoring": "strict: gold_answer appears as the figure answered, citation points at the named report, no other report's figure",
+ "generations": "6 questions x 2 paths (flag off, flag on) = 12 generations; PDF fixtures"
+}

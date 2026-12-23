@@ -226,6 +226,7 @@ class AppContext:
             repair_pdf_tables=self.settings.pdf_table_repair,
             capture_structure=self.settings.structured_evidence,
             format_marks=self.settings.pdf_format_marks,
+            native_structure=self.settings.native_document_chunking,
         )
 
     @cached_property
@@ -247,6 +248,7 @@ class AppContext:
                 repair_pdf_tables=self.settings.pdf_table_repair,
                 capture_structure=self.settings.structured_evidence,
                 format_marks=self.settings.pdf_format_marks,
+                native_structure=self.settings.native_document_chunking,
             ),
             workers=self.settings.parse_workers,
             timeout_s=self.settings.parse_timeout_s,

@@ -165,7 +165,9 @@ def _iter_sections(markdown_text: str) -> list[tuple[str | None, str, list[str]]
     return sections
 
 
-def _heading_locator(heading_path: list[str], context: list[str] | None = None) -> str | None:
+def _heading_locator(
+    heading_path: list[str], context: list[str] | None = None, regions: list[dict] | None = None
+) -> str | None:
     """`locator_json` for a Docling section unit: its heading path as
     structure (the leaf stays in `heading`), plus the printed table caption as
     index ``context`` when there is one. `None` when there is neither."""
@@ -174,6 +176,8 @@ def _heading_locator(heading_path: list[str], context: list[str] | None = None) 
         locator["heading_path"] = heading_path
     if context:
         locator["context"] = context
+    if regions:
+        locator["regions"] = regions
     return json.dumps(locator, sort_keys=True) if locator else None
 
 
@@ -540,6 +544,7 @@ def chunk_document(
     recipe: ChunkRecipe,
     counter: TokenCounter | None = None,
     max_tokens: int | None = None,
+    native: "list | None" = None,
 ) -> tuple[list[EvidenceUnitDraft], list[ChunkDraft]]:
     """Split ``markdown_text`` into units, then sub-chunk each unit by
     ``recipe.chunk_size`` words with ``recipe.overlap`` words of sliding
@@ -567,7 +572,13 @@ def chunk_document(
     current_page: int | None = None
     ordinal = 0
 
-    for heading, raw_section, heading_path in _iter_sections(markdown_text):
+    extras = {}
+    if native is not None:
+        sections = [(n.heading, n.raw, n.heading_path) for n in native]
+        extras = {i: n for i, n in enumerate(native)}
+    else:
+        sections = _iter_sections(markdown_text)
+    for section_index, (heading, raw_section, heading_path) in enumerate(sections):
         # Always walk the section for its page marker(s) -- even one that
         # ends up producing no unit (e.g. a marker-only preamble) still
         # advances the running page tracker for every section after it.
@@ -579,6 +590,9 @@ def chunk_document(
         unit_index = len(units)
         segments = _segment_section(raw_section)
         caption = _table_caption(segments, heading) if settings.pdf_table_caption_context else None
+        extra = extras.get(section_index)
+        if extra is not None and extra.caption and settings.pdf_table_caption_context:
+            caption = extra.caption
         units.append(
             EvidenceUnitDraft(
                 unit_index=unit_index,
@@ -587,7 +601,9 @@ def chunk_document(
                 content_hash=_sha256_hex(clean_text),
                 page_start=word_pages[0] if word_pages else None,
                 page_end=word_pages[-1] if word_pages else None,
-                locator_json=_heading_locator(heading_path, [caption] if caption else None),
+                locator_json=_heading_locator(
+                    heading_path, [caption] if caption else None, extra.regions if extra is not None else None
+                ),
             )
         )
 
