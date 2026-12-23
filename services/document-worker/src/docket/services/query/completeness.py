@@ -289,7 +289,7 @@ def _name_tokens(display_name: str) -> list[str]:
     return [t for t in re.findall(r"[a-z]+", stem.casefold()) if len(t) >= 3 and t not in _GENERIC_NAME]
 
 
-_COMPARATIVE = re.compile(r"(?i)\b(?:compar\w*|each|both|between|versus|vs\.?|respectively|differ\w*|all (?:of )?the|every|list|across|and)\b")
+_COMPARATIVE = re.compile(r"(?i)\b(?:compar\w*|each|both|between|versus|vs\.?|respectively|differ\w*|than|gap|how\s+much\s+(?:more|less)|all (?:of )?the|every|list|across|and)\b")
 
 
 def _relevant_groups(question: str, answer: str, resolved: list, groups: list[tuple[str, ...]]) -> list[tuple[str, ...]]:

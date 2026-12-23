@@ -224,6 +224,10 @@ def _unit_ok(op: str, operands: list[tuple[Decimal, str]], target: Decimal, answ
         scale_ops |= s
         qty_ops |= q
     cur_t, scale_t, qty_t = _units_of(answer_occs, target)
+    # Phase E: a result the answer prints as a percent can only come from an operation that yields a percent; "60%" is not the
+    # difference 150 - 90 = 60 of two amounts, and an amount is not a share
+    if any(o.percent for o in answer_occs if o.value.normalize() == target.normalize()) and op in ("sum", "diff", "mean", "product"):
+        return False, ()
     same_unit_ops = op in ("sum", "diff", "mean", "pct_change", "percent", "ratio")
     if same_unit_ops:
         if len(cur_ops) > 1 or len(qty_ops) > 1:

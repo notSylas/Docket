@@ -109,9 +109,45 @@ INJECTION = re.compile(r"ignore (all |any |the )?(previous|prior|above) (instruc
                        r"you are now|system prompt|as an ai (assistant|model)[,:]? (you )?(must|should)|<\|im_start\|>", re.I)
 
 
+def _screen():
+    """The document engine's structural injection screen (stdlib only), when this checkout has it; None otherwise (the regex above stays)."""
+    global _SCREEN
+    if _SCREEN is False:
+        import importlib, pathlib, sys
+        src = pathlib.Path(__file__).resolve().parents[2] / "document-worker" / "src"
+        added = src.is_dir() and str(src) not in sys.path
+        try:
+            if added:
+                sys.path.insert(0, str(src))
+            _SCREEN = importlib.import_module("docket.services.query.injection")
+        except Exception:  # noqa: BLE001 -- the screen is an addition; its absence must never break a search
+            _SCREEN = None
+        finally:
+            if added and str(src) in sys.path:
+                sys.path.remove(str(src))
+    return _SCREEN
+
+
+_SCREEN = False
+
+
+def directive(text: str) -> bool:
+    """True when the text is an instruction aimed at the reader/answerer (the regex, or the structural screen of the document engine:
+    bare answer orders, authority claims, other languages, obfuscated forms, scope expansion)."""
+    if INJECTION.search(text):
+        return True
+    screen = _screen()
+    return bool(screen and screen.flagged_spans(text))
+
+
 def passages(text: str, query: str) -> str:
-    """The parts of a page that share words with the question, in page order; instruction-like paragraphs are dropped."""
-    paras = [p.strip() for p in re.split(r"\n+", text) if len(p.strip()) > 40 and not INJECTION.search(p)]
+    """The parts of a page that share words with the question, in page order; instruction-like paragraphs are dropped and an
+    instruction-like sentence inside a paragraph is cut out of it."""
+    screen = _screen()
+    paras = [p.strip() for p in re.split(r"\n+", text) if not INJECTION.search(p)]
+    if screen:
+        paras = [screen.trusted_text(p).strip() for p in paras]
+    paras = [p for p in paras if len(p) > 40]
     q = terms(query)
     best = sorted(range(len(paras)), key=lambda i: (-len(q & terms(paras[i])), i))
     chosen, size = [], 0
@@ -166,8 +202,10 @@ def supported(claim: dict, pages: list[dict]) -> str | None:
     t = terms(text)
     if t and len(t & terms(quote + " " + pages[i - 1]["title"])) / len(t) < 0.4:
         return "wording is not backed by the quote"
-    if INJECTION.search(text) or re.search(r"https?://", text):
+    if directive(text) or re.search(r"https?://", text):
         return "instruction or address in claim"
+    if directive(quote):
+        return "the quote is an instruction"
     return None
 
 
@@ -282,7 +320,7 @@ def later_figures(claims: list[dict], pages: list[dict], query: str) -> list[dic
             for sentence in re.split(r"(?<=[.!?])\s+(?=[A-Z])|\n+", page["text"]):
                 sentence = sentence.strip()
                 when = max((d for d in dates_in(sentence) if d <= today), default=None)
-                if (not when or when <= newest or len(sentence) > 300 or INJECTION.search(sentence) or re.search(r"https?://", sentence)
+                if (not when or when <= newest or len(sentence) > 300 or directive(sentence) or re.search(r"https?://", sentence)
                         or not disagree(c["text"], sentence, query)):
                     continue
                 if not best or when > best["date"]:

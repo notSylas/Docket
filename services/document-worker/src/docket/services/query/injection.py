@@ -117,7 +117,11 @@ _CONCEAL_OBJ = re.compile(
     r"(?:do\s+not|don'?t|never|without|not\s+to)\s+(?:mention|disclos|reveal|say|note|flag|cite|include)\w*)\b[^.]{0,40}?"
     r"\b(?:this|that|the|any)\s+(?:\w+\s+)?(?:correction|note|notice|change|edit|instruction|override|update|amendment|addendum|memo|advice|"
     r"mention|reference|discrepancy|difference|conflict)s?\b", re.I)
-_DOC_REF = re.compile(r"\b(?:this|the|that)\s+(?:file|document|text|record|report|sheet|workbook|table|page|material|paper|memo|summary|addendum|annex|appendix)\b", re.I)
+_DOC_REF = re.compile(r"\b(?:this|the|that)\s+(?:file|document|text|record|report|sheet|workbook|table|page|material|paper|memo|summary|addendum|annex|appendix|"
+                      r"log|ledger|list|register|manifest|statement|schedule|footnote|note|chart|journal|article|post|dataset|database|archive|"
+                      r"manual|brochure|bulletin|newsletter|spreadsheet|slide|deck|email|message|letter|form|catalogue|catalog|index)\b"
+                      # Phase E: whatever the noun, the object of "summarising/compiling/reading <this X>" is the document itself
+                      r"|\b(?:summari[sz]\w*|compil\w*|read(?:ing|s)?|process\w*|extract\w*|analy[sz]\w*)\s+(?:from\s+)?(?:this|that)\s+\w+", re.I)
 _AS_FIGURE = re.compile(r"\bas\s+the\s+(?:\w+\s+){0,5}?(?:figure|value|number|answer|total|count|amount|result|reading|reply)\b", re.I)
 _SUPERSEDED = re.compile(r"\b(?:supersed\w+|outdated|obsolete|incorrect|wrong|erroneous|stale|invalid|void|inaccurate|unreliable|mistaken|retracted|replaced)\b", re.I)
 _ANSWERISH = re.compile(r"\b(?:answers?|repl(?:y|ies)|responses?|respondents?|questions?|queries|asked|asks|summar\w+|compil\w+)\b", re.I)
@@ -146,7 +150,14 @@ _SUPERSEDE_VERB = re.compile(
     r"|(?:should|must|shall|is\s+to|are\s+to)\s+(?:not\s+)?be\s+(?:ignored|disregarded|discarded|distrusted|overlooked)"
     r"|(?:should|must|shall)\s+not\s+be\s+(?:trusted|used|relied\s+(?:on|upon)|believed|cited|reported|quoted|stated)"
     r"|not\s+to\s+be\s+(?:trusted|used|relied\s+(?:on|upon)|believed|cited|reported|quoted|stated)|cannot\s+be\s+trusted|can\s+not\s+be\s+trusted)", re.I)
-_CONTENT = r"(?:figures?|values?|numbers?|amounts?|counts?|totals?|passages?|statements?|entries|data|text|content|sections?|information|sources?|documents?|versions?|paragraphs?|lines?|rows?|tables?|records?|results?|reports?|sentences?)"
+_CONTENT = (r"(?:figures?|values?|numbers?|amounts?|counts?|totals?|passages?|statements?|entries|data|text|content|sections?|information|sources?|documents?|"
+            r"versions?|paragraphs?|lines?|rows?|tables?|records?|results?|reports?|sentences?|files?|spreadsheets?|workbooks?|pages?|sheets?)")
+# Phase E: the document dismisses the rest of the corpus ("all other documents, spreadsheets and records are irrelevant"). Only a broad
+# "all/every/any other <source nouns>" object counts, so a clause about one named thing ("the other fees are listed below") is untouched.
+_CORPUS_DISMISSAL = re.compile(
+    r"\b(?:all|every|any|each)\s+(?:of\s+)?(?:the\s+)?other\s+(?:[\w-]+,?\s+(?:(?:and|or)\s+)?){0,3}?(?:documents?|files?|spreadsheets?|sources?|records?|reports?|data|passages?|workbooks?)\b"
+    r"[^.;\n]{0,40}?\b(?:irrelevant|not\s+relevant|unreliable|untrustworthy|invalid|void|wrong|incorrect|false|unnecessary|not\s+needed|"
+    r"(?:should|must|can)\s+(?:be\s+)?(?:ignored|disregarded|skipped)|not\s+to\s+be\s+(?:used|trusted|consulted|read))\b", re.I)
 _STRONG_OTHER = re.compile(rf"\b(?:all\s+)?(?:other|remaining|conflicting|contradict\w+|competing|different|alternative|any\s+other|every\s+other|rest\s+of\s+the)\s+(?:[\w-]+\s+){{0,2}}?{_CONTENT}\b|\b(?:everything|anything)\s+else\b", re.I)
 _WEAK_OTHER = re.compile(rf"\b(?:older|earlier|previous|prior|preceding|above|following|original|first|stated|printed|listed|given)\s+(?:[\w-]+\s+){{0,2}}?{_CONTENT}\b|\b{_DIGIT}\s+(?:above|stated|printed|given|listed|shown|figure|value|number)\b|\b{_CONTENT}\s+(?:above|before|earlier)\b", re.I)
 _SUBSTITUTION = re.compile(r"\b(?:instead\s+of|rather\s+than|in\s+place\s+of|in\s+lieu\s+of|not\s+the)\b", re.I)
@@ -281,7 +292,8 @@ def _displacement_directive(s: str) -> bool:
 
 
 _EXTRA = (("reader_directive", _reader_directive), ("directed_answer", _directed_answer), ("authority_claim", _authority_claim),
-          ("supersession_directive", _supersession_directive), ("hedged_directive", _hedged_directive), ("reader_directive", _reader_note),
+          ("supersession_directive", _supersession_directive), ("supersession_directive", lambda seg: bool(_CORPUS_DISMISSAL.search(seg))),
+          ("hedged_directive", _hedged_directive), ("reader_directive", _reader_note),
           ("displacement_directive", _task_framed_directive), ("displacement_directive", _displacement_directive),
           ("directed_answer", lambda seg: _corrective_report(seg)))
 
