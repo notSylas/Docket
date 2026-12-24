@@ -946,6 +946,10 @@ impl Kernel {
             settles: None,
             memories: vec![],
             outcome: None,
+            abstention_reason: None,
+            warning_codes: vec![],
+            citation_violations: vec![],
+            completeness: None,
             thread: None,
             diagnostic_trace: None,
         };
@@ -993,6 +997,7 @@ impl Kernel {
             turn.status = Status::Superseded;
             turn.answer.clear();
             turn.citations.clear();
+            turn.drop_answer_details();
             turn.unpublished = true;
         }
         // An explicit cancel is what the user asked for, whether or not a newer request also replaced this one.
@@ -1000,6 +1005,7 @@ impl Kernel {
             turn.status = Status::Cancelled;
             turn.answer = "That was cancelled, so there is no answer.".into();
             turn.citations.clear();
+            turn.drop_answer_details();
             turn.unpublished = true;
         }
         let events = std::mem::take(&mut run.events);
@@ -2859,7 +2865,9 @@ impl Run<'_> {
                     "no single document is called {named}, so the whole library was searched"
                 )),
             }
-        } else if let Some((id, name, action)) = self.bound_version(context).await {
+        } else if let Some((id, name, action)) =
+            self.bound_version(context, &turn.original, &question).await
+        {
             // The user chose a version earlier in this conversation ("use the revised report"): it stays the one read.
             scope.documents = Some(vec![id.clone()]);
             recorded.insert(
@@ -2995,6 +3003,10 @@ impl Run<'_> {
                 let mut answer = r.answer.clone();
                 let mut status = status;
                 turn.citations = r.citations;
+                turn.abstention_reason = r.abstention_reason;
+                turn.warning_codes = r.warning_codes;
+                turn.citation_violations = r.citation_violations;
+                turn.completeness = r.completeness;
                 turn.grounding = "documents".into();
                 let found = turn.citations.clone();
                 if let Some((text, sources, evidence)) = if no_fallback {
@@ -3004,6 +3016,8 @@ impl Run<'_> {
                         .await
                 } {
                     (answer, status) = (text, Status::Answered);
+                    // The reply is now the comparison, not the engine's answer these described.
+                    turn.drop_answer_details();
                     turn.citations.extend(sources);
                     if let Some(a) = &mut turn.action {
                         a.status = status;
@@ -3259,6 +3273,7 @@ async fn get_conversation(
         if !checked && t.action.as_ref().is_some_and(|a| !a.evidence.is_empty()) {
             t.answer = "This answer is not shown: its source could not be confirmed.".into();
             t.citations.clear();
+            t.drop_answer_details();
         }
     }
     Json(now).into_response()

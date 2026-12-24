@@ -94,6 +94,9 @@ pub struct Citation {
     /// Only for alias remaps: the chunk id the citation was resolved to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolved_chunk_id: Option<String>,
+    /// A caveat about the cited file as it is now (its original changed or is gone). The excerpt is still the indexed text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

@@ -12,6 +12,7 @@ fn cite(id: &str) -> Citation {
         source_id: None,
         evidence_version_id: None,
         resolved_chunk_id: None,
+        note: None,
     }
 }
 fn ok() -> EvidenceOk {

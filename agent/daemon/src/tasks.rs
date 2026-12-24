@@ -1160,6 +1160,7 @@ mod tests {
             source_id: src.map(Into::into),
             evidence_version_id: ver.map(Into::into),
             resolved_chunk_id: None,
+            note: None,
         }
     }
 
@@ -1330,6 +1331,7 @@ mod tests {
         let only_src = cit("co", Some("s1"), None);
         let bad_resolved = Citation {
             resolved_chunk_id: Some("x\0".into()),
+            note: None,
             ..good("cr")
         };
         let ok_long = cit(&"k".repeat(200), Some(&"s".repeat(200)), Some("v1"));
@@ -1403,6 +1405,7 @@ mod tests {
     fn alias_resolved_chunk_is_retained_and_excerpt_truncated_on_char_boundary() {
         let c = Citation {
             resolved_chunk_id: Some("new".into()),
+            note: None,
             excerpt: "é".repeat(1500),
             ..good("old")
         };

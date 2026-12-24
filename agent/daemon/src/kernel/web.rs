@@ -1122,6 +1122,7 @@ impl Run<'_> {
             source_id: Some("web".into()),
             evidence_version_id: Some(version.clone()),
             resolved_chunk_id: None,
+            note: None,
         }];
         if let Some(a) = &mut turn.action {
             a.evidence = vec![Evidence {
@@ -1995,6 +1996,7 @@ impl Run<'_> {
             source_id: Some("web".into()),
             evidence_version_id: Some(format!("web:{}:{}", o.session, o.version)),
             resolved_chunk_id: None,
+            note: None,
         });
     }
 

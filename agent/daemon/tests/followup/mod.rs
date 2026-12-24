@@ -953,3 +953,36 @@ async fn an_oversized_trace_is_cut_to_a_stub_that_says_so() {
         r.to_string().len()
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn naming_a_file_once_does_not_hide_the_others_from_the_next_question() {
+    let w = World::start().await;
+    w.will(json!({"action": "documents.ask", "relation": "new", "arguments": {"question": "How much is the rent in the Orchard lease?", "document": "Orchard-Lease"}}));
+    w.say("c1", "How much is the rent in the Orchard lease?")
+        .await;
+    // An elliptical follow-up stays with it; a question that stands on its own searches everything.
+    w.will(ask_doc("And the deposit?"));
+    w.say("c1", "And the deposit?").await;
+    w.will(ask_doc("When are flour invoices payable to Millstone?"));
+    w.say("c1", "When are flour invoices payable to Millstone?")
+        .await;
+    assert_eq!(
+        scopes(&w),
+        [json!(["doc_lease"]), json!(["doc_lease"]), Value::Null]
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_partial_answer_keeps_what_the_engine_said_was_missing() {
+    let w = World::start().await;
+    let q = "How much is the rent? [outcome=partial] [violations=figure_withheld] [coverage]";
+    w.will(ask_doc(q));
+    w.say("c1", q).await;
+    let (_, c) = w.http("GET", "/v1/kernel/conversations/c1", None).await;
+    let t = &c["turns"][0];
+    assert_eq!(t["outcome"], "partial", "{t}");
+    assert_eq!(t["citation_violations"], json!(["figure_withheld"]));
+    assert_eq!(t["warning_codes"], json!(["no_citations"]));
+    assert_eq!(t["abstention_reason"], "INSUFFICIENT_SUPPORT");
+    assert_eq!(t["completeness"]["documents"][0]["status"], "incomplete");
+}

@@ -139,6 +139,7 @@ fn mail_sources(mb: &Mailbox, used: &[(String, String)]) -> Vec<Citation> {
             source_id: Some("mail".into()),
             evidence_version_id: Some(format!("mail:{account}:{}", mail::fingerprint(m))),
             resolved_chunk_id: None,
+            note: None,
         })
         .collect()
 }

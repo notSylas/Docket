@@ -158,6 +158,16 @@ pub struct Turn {
     /// The worker's own closed `answer_outcome` for a document answer, passed through unchanged.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outcome: Option<String>,
+    /// Why a document answer is partial or missing, as the engine recorded it: closed codes, and per-document coverage of
+    /// a question about several files. The window puts them in words.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub abstention_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warning_codes: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub citation_violations: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub completeness: Option<Box<docket_proto::api::Completeness>>,
     /// Structured follow-up state of a document turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thread: Option<Thread>,
@@ -535,10 +545,21 @@ impl Store {
     }
 }
 
+impl Turn {
+    /// An answer that is withheld keeps no account of itself either; coverage names the files it came from.
+    pub(super) fn drop_answer_details(&mut self) {
+        self.abstention_reason = None;
+        self.warning_codes.clear();
+        self.citation_violations.clear();
+        self.completeness = None;
+    }
+}
+
 /// Drop everything a turn took from its source. What the user said stays.
 pub(super) fn erase(t: &mut Turn) {
     t.answer.clear();
     t.citations.clear();
+    t.drop_answer_details();
     t.proposal = None;
     t.clarification = None;
     if let Some(th) = &mut t.thread {

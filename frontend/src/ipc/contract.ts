@@ -1,10 +1,13 @@
 // The shapes that cross from the Rust adapter. Every string in them is untrusted text and is only ever rendered as text.
-export interface Citation { label: string; source_display_name: string; chunk_id: string; excerpt?: string }
+export interface Citation { label: string; source_display_name: string; chunk_id: string; excerpt?: string; note?: string | null }
 export interface TurnRecord {
   id: string; request_id: string; original: string; status: string; answer: string; grounding: string;
   citations?: Citation[]; action?: { task_id?: string | null } | null; revoked?: boolean;
   /** The daemon's closed answer status: complete, partial, clarification_required, insufficient_evidence, unsupported_operation, authorization_failure, cancelled, infrastructure_failure. */
   outcome?: string | null;
+  /** Why a document answer is partial or missing: the engine's closed codes, and coverage per file. */
+  abstention_reason?: string | null; warning_codes?: string[]; citation_violations?: string[];
+  completeness?: { status: string; documents?: { name: string; status: string }[] } | null;
 }
 export type TurnEvent =
   | { event: 'turn_accepted'; conversation_id?: string; turn_id?: string }

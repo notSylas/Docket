@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initial, reduce, orbState, tidy, citationNames, shownTurn, statusLabel, type State } from '../src/state/store.ts';
+import { initial, reduce, orbState, tidy, citationNames, citationNotes, shownTurn, statusLabel, type State } from '../src/state/store.ts';
 
 const record = (status: string, answer: string) => ({ id: 't', request_id: 'r1', original: 'q', status, answer, grounding: 'model' });
 const asked = (): State => reduce(initial, { type: 'asked', requestId: 'r1', question: 'q' });
@@ -93,4 +93,13 @@ test('repeated source names are shown once in text and numbered as buttons', () 
   assert.equal(tidy('> ## Terms\n# kept'), '> Terms\n# kept');
   const c = (n: string) => ({ label: n, source_display_name: n, chunk_id: n });
   assert.deepEqual(citationNames([c('a'), c('b'), c('a')]), ['a (1)', 'b', 'a (2)']);
+});
+
+test('a partial answer says why, and a changed original is named', () => {
+  const turn = shownTurn({ ...record('answered', 'x'), grounding: 'documents', outcome: 'partial', citation_violations: ['figure_withheld', 'not_a_code'],
+    completeness: { status: 'incomplete', documents: [{ name: 'a.pdf', status: 'incomplete' }, { name: 'b.pdf', status: 'complete' }] } });
+  assert.deepEqual(turn.details, ['A figure that could not be checked was left out.', 'Not fully covered: a.pdf.']);
+  assert.deepEqual(shownTurn({ ...record('answered', 'x'), revoked: true, abstention_reason: 'NO_EVIDENCE' }).details, []);
+  const cite = { label: 'l', source_display_name: 'a.pdf', chunk_id: 'c', note: 'the original changed' };
+  assert.deepEqual(citationNotes([cite, { ...cite, chunk_id: 'd' }]), ['a.pdf: the original changed']);
 });
