@@ -1,0 +1,358 @@
+{
+ "cases": [
+  {
+   "expected": {
+    "rejected": {},
+    "verified": {
+     "300": {
+      "displayed_decimals": 0,
+      "operands": [
+       {
+        "from": "passage",
+        "value": "100"
+       },
+       {
+        "from": "passage",
+        "value": "200"
+       }
+      ],
+      "operation": "sum",
+      "rounding": "rounded",
+      "tier": 1,
+      "value": "300"
+     }
+    }
+   },
+   "input": {
+    "answer_lines": [
+     "Combined revenue is 300 (100 + 200)."
+    ],
+    "asked": [],
+    "passage_texts": [
+     "North revenue 100. South revenue 200."
+    ],
+    "question": "What is the combined revenue of the two regions?",
+    "stray": [
+     "300"
+    ],
+    "supported": [
+     "100",
+     "200"
+    ]
+   },
+   "name": "sum_two_passage_figures"
+  },
+  {
+   "expected": {
+    "rejected": {
+     "0.4": "operation mean does not match what the question asks"
+    },
+    "verified": {
+     "0.4": {
+      "displayed_decimals": 1,
+      "operands": [
+       {
+        "from": "passage",
+        "value": "200"
+       },
+       {
+        "from": "passage",
+        "value": "500"
+       }
+      ],
+      "operation": "ratio",
+      "rounding": "rounded",
+      "tier": 1,
+      "value": "0.4"
+     }
+    }
+   },
+   "input": {
+    "answer_lines": [
+     "The ratio is 0.4 (200 / 500)."
+    ],
+    "asked": [],
+    "passage_texts": [
+     "Costs 200. Revenue 500."
+    ],
+    "question": "What is the ratio of costs to revenue?",
+    "stray": [
+     "0.4"
+    ],
+    "supported": [
+     "200",
+     "500"
+    ]
+   },
+   "name": "ratio_rounded_one_decimal"
+  },
+  {
+   "expected": {
+    "rejected": {},
+    "verified": {
+     "40": {
+      "displayed_decimals": 0,
+      "operands": [
+       {
+        "from": "passage",
+        "value": "200"
+       },
+       {
+        "from": "passage",
+        "value": "500"
+       }
+      ],
+      "operation": "percent",
+      "rounding": "rounded",
+      "tier": 1,
+      "value": "40"
+     }
+    }
+   },
+   "input": {
+    "answer_lines": [
+     "Cost is 40% of revenue."
+    ],
+    "asked": [],
+    "passage_texts": [
+     "Costs 200. Revenue 500."
+    ],
+    "question": "What percentage of revenue is cost?",
+    "stray": [
+     "40"
+    ],
+    "supported": [
+     "200",
+     "500"
+    ]
+   },
+   "name": "percent_of"
+  },
+  {
+   "expected": {
+    "rejected": {},
+    "verified": {
+     "150": {
+      "displayed_decimals": 0,
+      "operands": [
+       {
+        "from": "passage",
+        "value": "1000"
+       },
+       {
+        "from": "passage",
+        "value": "850"
+       }
+      ],
+      "operation": "diff",
+      "rounding": "rounded",
+      "tier": 1,
+      "value": "150"
+     }
+    }
+   },
+   "input": {
+    "answer_lines": [
+     "The difference is 150."
+    ],
+    "asked": [],
+    "passage_texts": [
+     "Sales 2023: 850. Sales 2024: 1,000."
+    ],
+    "question": "What is the difference between 2023 and 2024 sales?",
+    "stray": [
+     "150"
+    ],
+    "supported": [
+     "1000",
+     "850"
+    ]
+   },
+   "name": "difference"
+  },
+  {
+   "expected": {
+    "rejected": {},
+    "verified": {}
+   },
+   "input": {
+    "answer_lines": [
+     "Headcount is 777."
+    ],
+    "asked": [],
+    "passage_texts": [
+     "Staff in Leeds 120. Staff in York 80."
+    ],
+    "question": "What is total headcount?",
+    "stray": [
+     "777"
+    ],
+    "supported": [
+     "120",
+     "80"
+    ]
+   },
+   "name": "invented_figure_has_no_derivation"
+  },
+  {
+   "expected": {
+    "rejected": {
+     "1850": "operation sum does not match what the question asks"
+    },
+    "verified": {}
+   },
+   "input": {
+    "answer_lines": [
+     "It rose by 1,850."
+    ],
+    "asked": [],
+    "passage_texts": [
+     "Sales 2023: 850. Sales 2024: 1,000."
+    ],
+    "question": "What is the percentage change from 2023 to 2024?",
+    "stray": [
+     "1850"
+    ],
+    "supported": [
+     "1000",
+     "850"
+    ]
+   },
+   "name": "sum_forbidden_by_question_cue"
+  },
+  {
+   "expected": [
+    {
+     "currency": "gbp",
+     "decimals": 0,
+     "end": 18,
+     "percent": false,
+     "quantity": null,
+     "scale": null,
+     "start": 13,
+     "truncated": false,
+     "value": "1234"
+    },
+    {
+     "currency": null,
+     "decimals": 1,
+     "end": 31,
+     "percent": true,
+     "quantity": null,
+     "scale": null,
+     "start": 27,
+     "truncated": false,
+     "value": "12.5"
+    },
+    {
+     "currency": null,
+     "decimals": 0,
+     "end": 40,
+     "percent": false,
+     "quantity": null,
+     "scale": null,
+     "start": 36,
+     "truncated": false,
+     "value": "2023"
+    }
+   ],
+   "input": {
+    "text": "Revenue was £1,234.50m, up 12.5% on 2023."
+   },
+   "name": "occurrences:Revenue was £1,234.50m, up 12."
+  },
+  {
+   "expected": [
+    {
+     "currency": null,
+     "decimals": 4,
+     "end": 14,
+     "percent": false,
+     "quantity": null,
+     "scale": null,
+     "start": 6,
+     "truncated": true,
+     "value": "110.2058"
+    }
+   ],
+   "input": {
+    "text": "about 110.2058... units"
+   },
+   "name": "occurrences:about 110.2058... units"
+  },
+  {
+   "expected": [
+    {
+     "currency": "usd",
+     "decimals": 1,
+     "end": 4,
+     "percent": false,
+     "quantity": null,
+     "scale": 9,
+     "start": 1,
+     "truncated": false,
+     "value": "3.2"
+    },
+    {
+     "currency": null,
+     "decimals": 0,
+     "end": 19,
+     "percent": false,
+     "quantity": "mwh",
+     "scale": null,
+     "start": 17,
+     "truncated": false,
+     "value": "40"
+    }
+   ],
+   "input": {
+    "text": "$3.2 billion and 40 mwh"
+   },
+   "name": "occurrences:$3.2 billion and 40 mwh"
+  },
+  {
+   "expected": [
+    "product",
+    "sum"
+   ],
+   "input": {
+    "question": "What is the combined revenue?"
+   },
+   "name": "allowed_operations:What is the combined revenue?"
+  },
+  {
+   "expected": [
+    "diff",
+    "pct_change",
+    "percent",
+    "percent_of",
+    "ratio"
+   ],
+   "input": {
+    "question": "What is the percentage change?"
+   },
+   "name": "allowed_operations:What is the percentage change?"
+  },
+  {
+   "expected": [
+    "pct_change",
+    "percent",
+    "percent_of",
+    "ratio"
+   ],
+   "input": {
+    "question": "How much is the ratio of A to B?"
+   },
+   "name": "allowed_operations:How much is the ratio of A to "
+  },
+  {
+   "expected": null,
+   "input": {
+    "question": "State the revenue."
+   },
+   "name": "allowed_operations:State the revenue."
+  }
+ ],
+ "generator": "dump_golden.py",
+ "suite": "derivation"
+}

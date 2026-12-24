@@ -31,7 +31,7 @@ from docket.knowledge.retrieval.resolver import EvidenceResolver, ResolvedEviden
 from docket.core.db.models import EvidenceVersion
 from docket.documents.structure.passages import load_chunks
 from docket.documents.structure.reader import StructureReader
-from docket.intelligence.tables import adjust, executor, integrity
+from docket.intelligence.tables import adjust, executor, integrity, semantics
 from docket.knowledge.retrieval.authorization import restrict_versions
 from docket.intelligence.tables.errors import Refusal
 from docket.intelligence.tables.periods import aggregate_rows
@@ -156,6 +156,7 @@ class _Context:
     logged: dict = field(default_factory=dict)  # (row id, column id) -> adjustment record of a cell read through the overlay
     pending: dict = field(default_factory=dict)  # same, for cells whose update was NOT applied
     allowed: tuple[str, ...] = ()  # the authorized versions of this request
+    question: str = ""  # what was asked; what the Rust core checks the operands against
 
     @property
     def is_pdf(self) -> bool:
@@ -471,7 +472,7 @@ class TableEngine:
 
     def execute(
         self, plan: Plan | dict | str, allowed_version_ids: Iterable[str], *,
-        records: dict[str, dict] | None = None, figures: bool = False, as_of: str | None = None,
+        records: dict[str, dict] | None = None, figures: bool = False, as_of: str | None = None, question: str = "",
     ) -> OperationResult:
         """Run ``plan`` within ``allowed_version_ids``; raises `Refusal`.
         ``records`` may pass what `records` returned for the same scope. ``as_of`` ("revised" or "original", from
@@ -505,6 +506,7 @@ class TableEngine:
         ctx.problem = problem
         ctx.as_of = as_of
         ctx.allowed = tuple(sorted(allowed))
+        ctx.question = question
         try:
             stated = adjust.extract_adjustments(record, table, version_id=version_id)
         except Exception:  # noqa: BLE001 -- reading the prose around a table never stops a calculation
@@ -692,7 +694,8 @@ class TableEngine:
 
     # -- evidence -------------------------------------------------------------
 
-    def _chunks_for(self, ctx: _Context, row: dict, columns: list[dict]) -> list[str]:
+    @staticmethod
+    def _chunks_for(ctx: _Context, row: dict, columns: list[dict]) -> list[str]:
         if ctx.record["kind"] != "csv":
             return list(row["passages"])
         wanted = {c["index"] + 1 for c in columns}
@@ -879,9 +882,10 @@ class TableEngine:
             return executor.Computed(value=format(left - right, "f"), relation=relation, unit=unit)
 
         def bound():
-            cells = [_bound(ctx, row, ctx.column(side.column), number)
-                     for side, row, number in zip((plan.left, plan.right), rows, sides)]
-            return cells, _constraints(ctx, 2)
+            read = [ctx.column(side.column) for side in (plan.left, plan.right)]
+            cells = [_bound(ctx, row, column, number) for row, column, number in zip(rows, read, sides)]
+            return _request(ctx, cells, read, 2, same_entity=rows[0]["id"] == rows[1]["id"],
+                            same_measure=read[0]["id"] == read[1]["id"])
 
         computed, execution = executor.run(plan.operation, reference, bound, precision=60)
         verification = INFERRED if INFERRED in levels else UNCHECKED if UNCHECKED in levels else VERIFIED
@@ -908,7 +912,8 @@ class TableEngine:
         qualifiers = unit_columns(ctx.table, ctx.table["rows"])
         numbers = [ctx.number(c, row, qualifiers) for c in columns]
         base = plan.operation.removeprefix("row_")
-        cells = lambda: ([_bound(ctx, row, c, n) for c, n in zip(columns, numbers)], _constraints(ctx, len(columns)))  # noqa: E731
+        cells = lambda: _request(  # noqa: E731
+            ctx, [_bound(ctx, row, c, n) for c, n in zip(columns, numbers)], columns, len(columns), same_entity=True)
         computed, execution = executor.run(base, lambda: _aggregated(base, [f"{row['id']}/{c['id']}" for c in columns], numbers),
                                            cells, precision=60)
         unit, rounded, result = computed.unit, computed.rounded, Decimal(computed.value)
@@ -981,7 +986,7 @@ class TableEngine:
         operands = [self._operand(ctx, "value", r, shown, also=keys) for r in counted]
         computed, execution = executor.run(
             "count", lambda: executor.Computed(value=str(len(counted))),
-            lambda: ([_bound(ctx, r, shown, None) for r in counted], _constraints(ctx, len(counted))),
+            lambda: _request(ctx, [_bound(ctx, r, shown, None) for r in counted], [shown], len(counted)),
         )
         return self._result(
             ctx, plan, rows=rows, columns=_unique([*keys, shown]), operands=operands, notes=notes,
@@ -1008,7 +1013,7 @@ class TableEngine:
             labelled = [f for f in plan.filters if f.op == "in"]
             cells = [_bound(ctx, r, column, n, filters=labelled, total_line=bool(integrity.summary_reason(r, [column])))
                      for r, n in zip(rows, numbers)]
-            return cells, _constraints(ctx, len(rows), labelled)
+            return _request(ctx, cells, [column], len(rows), labelled, same_measure=True)
 
         computed, execution = executor.run(plan.operation, lambda: _aggregated(plan.operation, [f"{r['id']}/{column['id']}" for r in rows], numbers),
                                            bound, precision=60)
@@ -1082,7 +1087,7 @@ class TableEngine:
             labelled = [f for f in plan.filters if f.op == "in"]
             cells = [_bound(ctx, r, shown_column, numbers.get(r["id"]), filters=labelled, group=names[key_of[r["id"]]],
                             total_line=bool(integrity.summary_reason(r, [shown_column]))) for r in rows]
-            return cells, _constraints(ctx, len(rows), labelled)
+            return _request(ctx, cells, [shown_column], len(rows), labelled, same_measure=True)
 
         computed, execution = executor.run("group", reference, bound, aggregate=plan.aggregate, pick=plan.pick, precision=60)
         unit = computed.unit if numbers else None
@@ -1153,7 +1158,8 @@ class TableEngine:
         try:
             computed, execution = executor.run(
                 f"arg{plan.pick}", reference,
-                lambda: ([_bound(ctx, r, by, numbers[r["id"]]) for r in pool], _constraints(ctx, len(pool))), precision=60)
+                lambda: _request(ctx, [_bound(ctx, r, by, numbers[r["id"]]) for r in pool], [by], len(pool), same_measure=True),
+                precision=60)
         except Refusal as refusal:
             tied = [r for r in pool if r["id"] in refusal.details.get("row_ids", [])]
             if refusal.code != "ambiguous_row" or not tied:
@@ -1189,8 +1195,9 @@ class TableEngine:
 
         def bound():
             labelled = [f for f in plan.filters if f.op == "in"]
-            return ([_bound(ctx, r, c, n, filters=labelled, total_line=bool(integrity.summary_reason(r, [c]))) for r, c, n in cells],
-                    _constraints(ctx, len(rows) * len(columns), labelled))
+            bound_cells = [_bound(ctx, r, c, n, filters=labelled, total_line=bool(integrity.summary_reason(r, [c])))
+                           for r, c, n in cells]
+            return _request(ctx, bound_cells, columns, len(rows) * len(columns), labelled)
 
         computed, execution = executor.run(
             "sum", lambda: _aggregated("sum", [f"{r['id']}/{c['id']}" for r, c, _ in cells], [n for _, _, n in cells]),
@@ -1238,21 +1245,29 @@ def _aggregated(operation: str, ids: list[str], numbers: list[Number]) -> execut
 def _bound(
     ctx: _Context, row: dict, column: dict, number: Number | None, *, filters: list[Filter] | None = None, **extra,
 ) -> dict:
-    """One cell as an operand of the Rust core, with the members of an ``in`` filter it stands for."""
+    """One cell as an operand of the Rust core: whose it is, what it measures, when, where it was read, and the members of an
+    ``in`` filter it stands for."""
     members = [
         fold(wanted) for item in filters or [] for wanted in item.values
         if (cell := _cell(row, ctx.column(item.column))) is not None and _same_value(ctx, ctx.column(item.column), row, cell, wanted)
     ]
     return executor.operand(
         f"{row['id']}/{column['id']}", None if number is None else number.value, None if number is None else number.unit,
-        version_id=ctx.version_id, **({"members": members} if members else {}), **extra,
+        version_id=ctx.version_id, **({"members": members} if members else {}),
+        **semantics.facts(ctx.table, row, column),
+        evidence=semantics.evidence(ctx.version_id, ctx.table, row, column, TableEngine._chunks_for(ctx, row, [column])),
+        **extra,
     )
 
 
-def _constraints(ctx: _Context, expected: int, filters: list[Filter] | None = None) -> dict:
-    return {
+def _request(
+    ctx: _Context, cells: list[dict], columns: list[dict], expected: int, filters: list[Filter] | None = None, **same,
+) -> tuple[list[dict], dict]:
+    """The operands with what must hold of them. The requirements come from the plan and the question, not from the operands."""
+    return cells, {
         "authorized_versions": list(ctx.allowed), "expected_operands": expected, "same_version": True,
         "required_members": [fold(v) for item in filters or [] for v in item.values],
+        **semantics.requirements(ctx.question, ctx.table, columns, cells), **{k: v for k, v in same.items() if v},
     }
 
 

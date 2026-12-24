@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from decimal import ROUND_DOWN, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, InvalidOperation
 
 from docket.intelligence.query import datediff
+from docket.intelligence.tables import executor
 
 _NUM = re.compile(r"(?<![\w.,])(-?)\s?((?:\d[\d,]*)(?:\.\d+)?)(?![\w])")
 _CURRENCY_SYMBOL = {"£": "gbp", "$": "usd", "€": "eur", "¥": "jpy"}
@@ -269,8 +270,8 @@ def verify(stray: set[Decimal], *, answer_lines: list[str], passage_texts: list[
         passage_figs |= figures(t)
     allowed = allowed_operations(question)
 
-    def provenance(v: Decimal) -> str:
-        if v in result.verified:
+    def provenance(v: Decimal, verified: dict) -> str:
+        if v in verified:
             return "derived"
         if v in asked:
             return "question"
@@ -282,6 +283,56 @@ def verify(stray: set[Decimal], *, answer_lines: list[str], passage_texts: list[
             first, second = (date.fromisoformat(span["from"]), date.fromisoformat(span["to"]))
             result.verified[target] = Derivation(target, "date_diff", [(Decimal(first.toordinal()), "passage"), (Decimal(second.toordinal()), "passage")],
                                                  1, note=f"{span['from']} to {span['to']}")
+    def reference() -> Result:
+        return _recompute(Result(dict(result.verified)), stray, occs=occs, q_occs=q_occs, supported=supported,
+                          provenance=provenance, allowed=allowed, claims=claims)
+
+    def request() -> dict:
+        usable = supported | set(result.verified)
+        return {
+            "stray": [_text(v) for v in stray], "supported": [_text(v) for v in supported], "asked": [_text(v) for v in asked],
+            "passage_figures": [_text(v) for v in passage_figs if v in usable], "established": [_text(v) for v in result.verified],
+            "answer": [_wire(o) for o in occs], "question": [_wire(o) for o in q_occs],
+            "allowed": None if allowed is None else sorted(allowed), "equations": _equations(claims),
+        }
+
+    def read(reply: dict) -> Result:
+        out = Result(dict(result.verified))
+        for found in reply["verified"]:
+            value = Decimal(found["value"])
+            out.verified[value] = Derivation(value, found["operation"], [(Decimal(o["value"]), o["from"]) for o in found["operands"]],
+                                             1, decimals=found["displayed_decimals"], rounding=found["rounding"])
+        out.rejected = {Decimal(r["value"]): r["reason"] for r in reply["rejected"]}
+        return out
+
+    # day counts above stay here (they read dates from text); the arithmetic is the core's under `rust_execution` = rust
+    return executor.verify_task("derive", reference, request, read, result)
+
+
+def _text(value: Decimal) -> str:
+    return format(value, "f")
+
+
+def _wire(o: Occurrence) -> dict:
+    return {"value": _text(o.value), "decimals": o.decimals, "currency": o.currency, "scale": o.scale, "quantity": o.quantity,
+            "percent": o.percent, "truncated": o.truncated}
+
+
+def _equations(claims: str) -> list[dict]:
+    """The calculations the answer writes out, with the kind of operator each one writes."""
+    out = []
+    for m in _EQUATION.finditer(claims):
+        try:
+            a, b, t = (Decimal(m.group(i).replace(",", "")) for i in (1, 3, 4))
+        except InvalidOperation:
+            continue
+        out.append({"a": _text(a), "b": _text(b), "t": _text(t), "class": _OP_CLASS.get(m.group(2), "")})
+    return out
+
+
+def _recompute(result: Result, stray: set[Decimal], *, occs: list[Occurrence], q_occs: list[Occurrence], supported: set[Decimal],
+               provenance, allowed: frozenset[str] | None, claims: str) -> Result:
+    """The reference arithmetic. ``provenance`` reads the result being built, so a derived operand is named as one."""
     stray = {d for d in stray if d not in result.verified}
     ordered_stray = sorted(stray, key=lambda d: (abs(d), d))
     progress = True
@@ -292,7 +343,7 @@ def verify(stray: set[Decimal], *, answer_lines: list[str], passage_texts: list[
             operands_pool = sorted((s for s in supported | set(result.verified) if s != target), key=lambda d: (abs(d), d))
             decimals = max([o.decimals for o in occs if o.value.normalize() == target.normalize()] or [0])
             truncated = any(o.truncated for o in occs if o.value.normalize() == target.normalize() and o.decimals == decimals)
-            pool_t = [(v, provenance(v)) for v in operands_pool][:_MAX_OPERANDS]
+            pool_t = [(v, provenance(v, result.verified)) for v in operands_pool][:_MAX_OPERANDS]
             hit = _search(target, pool_t, decimals, allowed, occs + q_occs, result=result, truncated=truncated, claims=claims)
             if hit is not None:
                 result.verified[target] = hit

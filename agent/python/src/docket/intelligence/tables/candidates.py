@@ -1662,7 +1662,7 @@ class CandidateEngine:
                 return self._limitation(record, document, refusal)
             return TableOutcome("answered", {**scanned, **record, "status": "answered"}, text, evidence, document=document)
         try:
-            result = self._engine.execute(best.plan, allowed, records=records)
+            result = self._engine.execute(best.plan, allowed, records=records, question=question)
         except Refusal as refusal:
             record["refusal"] = refusal.to_record()
             return self._limitation(record, document, refusal)

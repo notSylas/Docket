@@ -291,7 +291,7 @@ def run(engine, gateway, records, question, ranked_ids, settings):
         raise Refusal("invalid_plan", "the structured proposal is not JSON") from None
     plan, semantic, chosen = bind(proposal, cat, question)
     check_only_table(semantic, question, chosen, records)
-    result = engine.execute(plan, records.keys(), records=records)
+    result = engine.execute(plan, records.keys(), records=records, question=question)
     if result.verification != "verified":
         raise Refusal("unverified_data", "selected operands could not be verified against the source")
     check_result(replace(result, plan=semantic), question, chosen[1], chosen[2])

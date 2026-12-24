@@ -313,7 +313,7 @@ class _Engine:
     def records(self, allowed):
         return {"v1": self.record}
 
-    def execute(self, plan, allowed, records=None):
+    def execute(self, plan, allowed, records=None, question=""):
         self.executed = plan
         raise Refusal("no_matching_row", "no row has the requested values")
 

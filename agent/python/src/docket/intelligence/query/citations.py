@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from docket.prompts.shared import ABSTENTION_PHRASE
 from docket.knowledge.retrieval.resolver import ResolvedEvidence
 from docket.intelligence.query import hardening, injection
+from docket.intelligence.tables import executor
 
 
 def build_context_block(resolved_chunks: list[ResolvedEvidence], *, typed: bool = False) -> str:
@@ -91,13 +92,28 @@ def validate_citations(answer: str, resolved_chunks: list[ResolvedEvidence]) -> 
       `resolved_chunks`'s citation_labels -- a sign the model fabricated or
       mangled a citation instead of reusing a real one verbatim.
     """
+    def request() -> dict:
+        return {"answer": answer, "abstention_phrase": ABSTENTION_PHRASE, "offered": [
+            {"id": c.chunk_id, "version_id": c.evidence_version_id, "label": c.citation_label} for c in resolved_chunks]}
+
+    def read(reply: dict) -> ValidationResult:
+        labels = {c.chunk_id: c.citation_label for c in resolved_chunks}
+        return ValidationResult(reply["is_abstention"], [labels[i] for i in reply["cited"]], reply["uncited"], reply["unknown"])
+
+    stripped = answer.strip()
+    closed = ValidationResult(stripped == ABSTENTION_PHRASE, [], bool(stripped) and stripped != ABSTENTION_PHRASE, [])
+    return executor.verify_task("citations", lambda: _validate(answer, resolved_chunks), request, read, closed)
+
+
+def _validate(answer: str, resolved_chunks: list[ResolvedEvidence]) -> ValidationResult:
     stripped = answer.strip()
     is_abstention = stripped == ABSTENTION_PHRASE
 
+    # one entry per passage, however many times it was offered
     valid_labels = {chunk.citation_label for chunk in resolved_chunks}
-    cited_labels = [
+    cited_labels = list(dict.fromkeys(
         chunk.citation_label for chunk in resolved_chunks if chunk.citation_label in answer
-    ]
+    ))
 
     # Answer-wide on purpose: this verdict abstains (and may regenerate) on the draft. Coverage of each claim is the final
     # audit's finding, and no line is published without its own proof (`prose_support`).

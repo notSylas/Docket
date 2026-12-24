@@ -19,7 +19,7 @@ import re
 from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
 
-from docket.intelligence.tables import executor
+from docket.intelligence.tables import executor, semantics
 from docket.intelligence.tables.engine import OperationResult
 from docket.intelligence.tables.errors import Refusal
 from docket.intelligence.tables.units import fold, Unit
@@ -355,7 +355,8 @@ def _computed(kind: str, parts: list[OperationResult], values, units, factors, p
             cells = ",".join(sorted(f"{o.row_id}/{o.column_id}" for o in part.operands))
             operands.append(executor.operand(
                 f"{part.table.get('table_id')}|{part.operation}|{cells}", value, _contract_unit(unit),
-                version_id=part.table.get("evidence_version_id") or "", factor=format(factor, "f")))
+                version_id=part.table.get("evidence_version_id") or "", factor=format(factor, "f"),
+                evidence=semantics.part_evidence(part)))
         allowed = set(parts[0].authorized) & set(parts[1].authorized)
         return operands, {"authorized_versions": sorted(allowed), "expected_operands": 2,
                           "aligned_by_factor": True, "physical_conversion": physical}

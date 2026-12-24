@@ -32,7 +32,7 @@ from dataclasses import replace as dataclass_replace
 from typing import Any, Callable
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from sqlalchemy import Engine, text
 
 from docket.intelligence.query.authorization import authorize_query
@@ -231,6 +231,12 @@ def _grant_field_ok(value: object) -> bool:
     return isinstance(value, str) and 0 < len(value) <= _MAX_GRANT_FIELD and "\x00" not in value
 
 
+def unique_citations(citations: list) -> list:
+    """One citation per passage. The chunk id is content-addressed, so it is the passage's stable identity whichever path
+    offered it (retrieval, a table result, an added identity passage)."""
+    return list({c.chunk_id: c for c in citations}.values())
+
+
 class QueryResult(BaseModel):
     question: str
     answer: str
@@ -295,6 +301,11 @@ class QueryResult(BaseModel):
     completeness: dict[str, Any] | None = None
     # Opt-in development diagnostic trace (None unless explicitly requested; see `query.diag_trace`).
     diagnostic_trace: dict[str, Any] | None = None
+
+    @field_validator("citations")
+    @classmethod
+    def _one_citation_per_passage(cls, citations: list) -> list:
+        return unique_citations(citations)
 
 
 # Tools whose successful results make chunks citable on the agent path.
@@ -989,7 +1000,7 @@ class QueryService:
             if not added:
                 return result
             extra = [Citation(citation_label=e.citation_label, chunk_id=e.chunk_id, source_display_name=e.source_display_name) for e in added]
-            return result.model_copy(update={"answer": answer, "citations": [*result.citations, *extra]})
+            return result.model_copy(update={"answer": answer, "citations": unique_citations([*result.citations, *extra])})
         except Exception:  # noqa: BLE001
             logger.warning("figure re-attribution unavailable", exc_info=True)
             return result
@@ -1010,7 +1021,7 @@ class QueryService:
             tag = next((e for e in retrieved if e.citation_label in replacement and e.chunk_id in by_id), None)
             extra = [] if tag is None or tag.chunk_id in cited else [
                 Citation(citation_label=tag.citation_label, chunk_id=tag.chunk_id, source_display_name=tag.source_display_name)]
-            return result.model_copy(update={"answer": replacement, "citations": [*result.citations, *extra]})
+            return result.model_copy(update={"answer": replacement, "citations": unique_citations([*result.citations, *extra])})
         except Exception:  # noqa: BLE001
             logger.warning("range clause repair unavailable", exc_info=True)
             return result
@@ -2652,7 +2663,7 @@ class QueryService:
                          source_display_name=e.source_display_name)
                 for e in resolved if e.chunk_id in cited_ids or e.citation_label in added
             ]
-            return result.model_copy(update={"answer": answer, "citations": citations})
+            return result.model_copy(update={"answer": answer, "citations": unique_citations(citations)})
         except Exception:  # noqa: BLE001
             logger.warning("party citations unavailable; answer unchanged", exc_info=True)
             return result

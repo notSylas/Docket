@@ -245,7 +245,7 @@ def test_engine_reports_embed_calls_and_semantic_error(monkeypatch):
         def table_context(self, *args):
             return ()
 
-        def execute(self, plan, allowed, records=None):
+        def execute(self, plan, allowed, records=None, question=""):
             raise AssertionError("not reached when the program is not selected")
 
     for embedder in (Broken("raise"), None):

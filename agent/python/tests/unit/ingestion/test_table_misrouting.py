@@ -40,7 +40,7 @@ class FakeEngine:
     def records(self, allowed):
         return {"v1": self._record}
 
-    def execute(self, plan, allowed, records=None):
+    def execute(self, plan, allowed, records=None, question=""):
         self.executed.append(plan)
         raise AssertionError("not reached in these tests")
 

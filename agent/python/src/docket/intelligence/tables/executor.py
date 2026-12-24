@@ -30,7 +30,8 @@ CONTRACT_VERSION = 1
 TIMEOUT_S = 10.0
 # A `docketd` built before the `execute` subcommand ignores the argument and starts as the daemon. These make such a binary
 # fail to start instead: an impossible socket and data directory, and no worker.
-_HARMLESS = {"DOCKET_SOCKET": "/dev/null/docket-exec", "DOCKET_DATA_DIR": "/dev/null/docket-exec", "DOCKET_WORKER_CMD": "/bin/false"}
+_HARMLESS = {"DOCKET_SOCKET": "/dev/null/docket-exec", "DOCKET_DATA_DIR": "/dev/null/docket-exec", "DOCKET_WORKER_CMD": "/bin/false",
+             "DOCKET_IMPORT_CMD": "/bin/false"}
 
 # Rust refusal code -> the engine's. A rejection stays a limitation, so that no retrieval or model path answers in its place;
 # "unsupported" (an undefined operation, such as a change from zero) keeps the meaning it already has here.
@@ -54,6 +55,7 @@ class Computed:
     unit: Unit = field(default_factory=Unit)
     winners: list[str] = field(default_factory=list)
     groups: list[dict] = field(default_factory=list)  # {"group", "value", "rounded", "members"}
+    evidence: list[str] = field(default_factory=list)  # Rust only: the passages behind the operands, each once
 
 
 class ExecutorUnavailable(Exception):
@@ -120,8 +122,13 @@ def operand(ident: str, value, unit: Unit | None = None, *, version_id: str, **e
     }
 
 
+def ask(request: dict) -> dict:
+    """One request to the core, whatever its kind. Raises `ExecutorUnavailable`."""
+    return _process.ask(request)
+
+
 def _ask(operation: str, operands: list[dict], constraints: dict, extra: dict) -> Computed:
-    reply = _process.ask({
+    reply = ask({
         "v": CONTRACT_VERSION, "operation": operation, "operands": operands, "constraints": constraints, **extra,
     })
     try:
@@ -134,9 +141,40 @@ def _ask(operation: str, operands: list[dict], constraints: dict, extra: dict) -
         return Computed(
             value=reply["value"], rounded=reply["rounded"], relation=reply["relation"], unit=Unit(**reply["unit"]),
             winners=list(reply["winners"]), groups=list(reply["groups"]),
+            evidence=[e["id"] for e in reply["evidence"]],
         )
     except (KeyError, TypeError) as exc:
         raise ExecutorUnavailable("unreadable reply") from exc
+
+
+def verify_task(task: str, reference: Callable, request: Callable[[], dict], read: Callable[[dict], object], closed: object):
+    """One deterministic verification under the configured mode. ``reference`` is the Python check; ``request`` builds what the
+    core receives; ``read`` turns its reply into what ``reference`` returns. In rust mode an unavailable core or a refusal gives
+    ``closed``, the answer that verifies nothing; in shadow mode Python's result stands and a difference is logged."""
+    mode = settings.rust_execution
+    if mode == "python":
+        return reference()
+    started = time.perf_counter()
+    try:
+        reply = ask({"task": task, **request()})
+        if reply.get("status") != "ok":
+            raise ExecutorUnavailable(f"refused: {reply.get('code')}")
+        theirs = read(reply)
+    except (ExecutorUnavailable, KeyError, TypeError) as exc:
+        log.error("rust verification unavailable: task=%s (%s)", task, type(exc).__name__)
+        theirs, failed = closed, True
+    else:
+        failed = False
+    microseconds = int((time.perf_counter() - started) * 1e6)
+    if mode == "rust":
+        log.info("rust verification: task=%s ok=%s microseconds=%d", task, not failed, microseconds)
+        return theirs
+    mine = reference()
+    if failed or mine != theirs:
+        log.warning("rust shadow differs: task=%s", task)  # no document content in the log
+    else:
+        log.info("rust shadow agrees: task=%s", task)
+    return mine
 
 
 def _differences(mine: Computed, theirs: Computed) -> list[str]:
@@ -145,6 +183,12 @@ def _differences(mine: Computed, theirs: Computed) -> list[str]:
         return sorted(v) if name == "winners" else v
 
     return [name for name in _FIELDS if shown(mine, name) != shown(theirs, name)]
+
+
+def _checked(constraints: dict) -> dict:
+    """What the core was asked to hold the operands to, for the record."""
+    held = {k: v for k, v in constraints.items() if (k.startswith("required_") and v) or (k.startswith("same_") and v is True)}
+    return {"checked": held} if held else {}
 
 
 def run(
@@ -165,7 +209,8 @@ def run(
         except ExecutorUnavailable as exc:
             log.error("rust execution unavailable (%s): %s refused", exc, operation)
             raise Refusal("unverified_data", "the calculation could not be verified because the execution core is unavailable") from exc
-        return result, {**record, "microseconds": int((time.perf_counter() - started) * 1e6)}
+        return result, {**record, **_checked(constraints), "evidence": result.evidence,
+                        "microseconds": int((time.perf_counter() - started) * 1e6)}
 
     # shadow: the Python outcome, refusal included, stands
     mine = theirs = mine_code = their_code = None
@@ -181,6 +226,7 @@ def run(
     except ExecutorUnavailable:
         their_code = "executor_unavailable"
     differs = _differences(mine, theirs) if mine and theirs else ([] if mine_code == their_code else ["refusal"])
+    record.update(**_checked(constraints), **({"evidence": theirs.evidence} if theirs else {}))
     record.update(agree=not differs, microseconds=int((time.perf_counter() - started) * 1e6))
     if differs:
         record.update(differs=differs, python_refusal=mine_code, rust_refusal=their_code)

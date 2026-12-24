@@ -376,7 +376,7 @@ class _AlternativesMixin:
                    context=self._context(version_id, table, allowed), heading_min_run=self._heading_min_run,
                    source_grounding=self._source_grounding, derived_columns=derived, period_binding=self._period_binding,
                    temporal_normalization=self._temporal_normalization)
-        result = self._engine.execute(plan, allowed, records=records)
+        result = self._engine.execute(plan, allowed, records=records, question=question)
         check_result(result, question, record, table, absence_guard=True)
         return result
 
@@ -747,7 +747,7 @@ class TableQuery(_AlternativesMixin):
                 run_plan, relabelled = labels_module.resolve(run_plan, chosen[2], chosen[1])
                 if relabelled or set_aside:
                     record.setdefault("normalized", []).extend([*set_aside, *relabelled])
-            result = self._engine.execute(run_plan, allowed, records=records, figures=True,
+            result = self._engine.execute(run_plan, allowed, records=records, figures=True, question=question,
                                           **({"as_of": found} if (found := select_as_of(question)) else {}))
             if set_aside:
                 result.notes.append("Set aside the printed total line(s) " + ", ".join(repr(x["row"]) for x in set_aside)
@@ -927,7 +927,7 @@ class TableQuery(_AlternativesMixin):
                                context=self._context(chosen[0], table, allowed), heading_min_run=self._heading_min_run,
                                source_grounding=self._source_grounding, relaxed=self._recovery, bindings=[],
                                period_binding=self._period_binding, temporal_normalization=self._temporal_normalization)
-                    self._engine.execute(wide, allowed, records=records, **({"as_of": a} if (a := select_as_of(question)) else {}))
+                    self._engine.execute(wide, allowed, records=records, question=question, **({"as_of": a} if (a := select_as_of(question)) else {}))
                 except Refusal:
                     widened = None
                 else:
@@ -969,13 +969,13 @@ class TableQuery(_AlternativesMixin):
                     record.setdefault("normalized", []).extend(relabelled)
             if set_aside:  # the plan reads every row and the table prints its own total: the total is not one of the rows asked about
                 record.setdefault("normalized", []).extend(set_aside)
-            result = self._engine.execute(run_plan, allowed, records=records, **as_of)
+            result = self._engine.execute(run_plan, allowed, records=records, question=question, **as_of)
             if set_aside:
                 result.notes.append("Set aside the printed total line(s) " + ", ".join(repr(x["row"]) for x in set_aside)
                                     + " so that nothing is counted twice; the figure is computed from the other rows.")
             if self._period_binding and result.operation == "lookup":
                 try:  # read the cells as figures so that the answer states their unit; a cell that is no figure stays as printed
-                    result = self._engine.execute(run_plan, allowed, records=records, figures=True, **as_of)
+                    result = self._engine.execute(run_plan, allowed, records=records, figures=True, question=question, **as_of)
                 except Refusal:
                     pass
             check_result(result, question, table_record, table, absence_guard=self._alternatives)

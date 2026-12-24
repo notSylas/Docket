@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""One document question through a running `docketd` and its worker with `rust_execution=rust`, in scratch folders.
+
+The model is the QA stand-in (`performance/scripted_model.py`): the one planning request is answered with a fixed plan, so no
+generation reaches a model and nothing is counted in the real ledger. The worker is given a pass-through in front of
+`docketd execute` that keeps each request and reply, so what the Rust core was asked and answered can be checked.
+
+    agent/python/.venv/bin/python scripts/qa/rust/e2e.py [--mode rust|shadow|python] [--keep DIR]
+"""
+import argparse, json, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, time
+
+HERE = pathlib.Path(__file__).resolve()
+ROOT = HERE.parents[3]
+sys.path[:0] = [str(HERE.parents[1] / "performance"), str(ROOT / "agent/python"), str(ROOT / "agent/python/tests/e2e")]
+import scripted_model  # noqa: E402
+from tests.isolation import development_docketd  # noqa: E402
+
+QUESTION = "What is the total Units in the orders table?"
+CSV = "Company,Units,Revenue\nAcme,120,1200.50\nBeta,80,640.00\nCanto,45,310.25\n"
+
+
+class Planner(scripted_model.Server):
+    """Answers the table planner with a sum over the offered table's Units column."""
+
+    def __init__(self):
+        scripted = scripted_model.scripted_answer
+        self.planned = []
+
+        def answer(prompt):
+            if "Units" in prompt and re.search(r"\bT1\b", prompt):
+                plan = {"operation": "sum", "table": "T1", "column": "Units", "filters": []}
+                self.planned.append(plan)
+                return json.dumps(plan)
+            return scripted(prompt)
+
+        scripted_model.scripted_answer = answer
+        super().__init__(upstream=None)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mode", default="rust", choices=("rust", "shadow", "python"))
+    parser.add_argument("--keep", help="keep the scratch folder here")
+    args = parser.parse_args()
+    binary = development_docketd()
+    if binary is None:
+        print("no usable development build: cargo build -p docketd", file=sys.stderr)
+        return 2
+    base = pathlib.Path(args.keep or tempfile.mkdtemp(prefix="dk-rust-e2e-"))
+    base.mkdir(parents=True, exist_ok=True)
+    (base / "home").mkdir(exist_ok=True)
+    (base / "orders.csv").write_text(CSV)
+    traffic, shim, worker = base / "core", base / "execute.sh", base / "worker.sh"
+    python = ROOT / "agent/python/.venv/bin/python"
+    shim.write_text(f"#!/bin/sh\ntee -a {traffic}.requests | {binary} execute | tee -a {traffic}.replies\n")
+    # the daemon names its own binary for the worker; this wrapper puts the pass-through in front of it
+    worker.write_text(f"#!/bin/sh\nexport DOCKET_RUST_EXECUTION_BIN={shim}\nexec {python} -m docket \"$@\"\n")
+    for script in (shim, worker):
+        script.chmod(0o700)
+    model = Planner()
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("DOCKET_", "ALPHA_", "XDG_"))}
+    env.update(
+        HOME=str(base / "home"), XDG_RUNTIME_DIR=str(base), PYTHONPATH=f"{ROOT}/scripts/alpha:{ROOT}/agent/python/src",
+        DOCKET_ISOLATED="1", DOCKET_DATA_DIR=str(base / "data"), DOCKET_SOCKET=str(base / "d.sock"),
+        DOCKET_WORKER_CMD=f"{worker} worker", DOCKET_IMPORT_CMD=f"{worker} import-run",
+        DOCKET_EMBED_TOKENIZER="heuristic", DOCKET_RUST_EXECUTION=args.mode, DOCKET_HEALTH_INTERVAL_MS="0",
+        OLLAMA_HOST=model.url, ALPHA_GEN_LOG=str(base / "standin-calls.jsonl"), HF_HUB_OFFLINE="1")
+    import harness
+
+    daemon = harness.Daemon.__new__(harness.Daemon)  # its HTTP and event-stream client, on this socket
+    daemon.sock = str(base / "d.sock")
+    log = open(base / "docketd.log", "ab")
+    proc = subprocess.Popen([str(binary)], env=env, stdout=log, stderr=log, start_new_session=True)
+    try:
+        def until(what, test, limit=120):
+            end = time.monotonic() + limit
+            while time.monotonic() < end:
+                if proc.poll() is not None:
+                    break
+                try:
+                    if (found := test()):
+                        return found
+                except OSError:
+                    pass
+                time.sleep(0.05)
+            raise RuntimeError(f"{what}: " + (base / "docketd.log").read_text(errors="replace")[-2000:])
+
+        until("the worker did not come up", lambda: daemon.status()["worker"]["state"] == "up")
+        code, body = daemon.request("POST", "/v1/imports", {"paths": [str(base / "orders.csv")]})
+        assert code in (200, 202), body
+        imported = until("the import did not finish", lambda: (
+            state := daemon.request("GET", f"/v1/imports/{body['import_id']}")[1])["state"] in
+            ("succeeded", "partial", "failed") and state)
+        assert imported["state"] == "succeeded", imported
+        task = daemon.ask(QUESTION)
+        result = task.result or {}
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(15)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, signal.SIGKILL)  # the group this script started
+        model.close()
+        log.close()
+
+    def read(suffix):
+        path = pathlib.Path(f"{traffic}.{suffix}")
+        return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+    report = {
+        "mode": args.mode, "docketd": str(binary), "state": task.state, "answer": result.get("answer"),
+        "abstained": result.get("abstained"), "citations": result.get("citations"), "planned": model.planned,
+        "standin_model_requests": model.generations, "core_requests": read("requests"), "core_replies": read("replies"),
+    }
+    print(json.dumps(report, indent=1))
+    answered = task.state == "succeeded" and result.get("abstained") is False and "245" in (result.get("answer") or "")
+    cited = [c["chunk_id"] for c in result.get("citations") or []]
+    computed = any(r.get("operation") == "sum" for r in report["core_requests"])
+    ok = answered and len(cited) == len(set(cited)) > 0 and computed == (args.mode != "python")
+    print("PASS" if ok else "FAIL", file=sys.stderr)
+    if ok and not args.keep:
+        shutil.rmtree(base, ignore_errors=True)
+    else:
+        print(f"scratch folder: {base}", file=sys.stderr)
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
