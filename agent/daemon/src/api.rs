@@ -313,7 +313,9 @@ fn read_error(error: ReadError, message: &str, rid: &str) -> Response {
             "reading the library took too long",
             rid,
         ),
-        ReadError::Failed => api_error(StatusCode::BAD_GATEWAY, "worker_error", message, rid),
+        ReadError::Failed | ReadError::Unsupported => {
+            api_error(StatusCode::BAD_GATEWAY, "worker_error", message, rid)
+        }
     }
 }
 

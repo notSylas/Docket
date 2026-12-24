@@ -1,10 +1,10 @@
-//! The library screens' reads over stdin/stdout, for the parity check against the Python worker
-//! (`scripts/qa/rust/library_parity.py`). One `{"method", "params"}` per line in, one result per line out.
+//! The library screens' reads and document analysis over stdin/stdout, for the parity checks against the Python worker
+//! (`scripts/qa/rust/library_parity.py`, `analysis_parity.py`). One `{"method", "params"}` per line in, one result per line out.
 
 use std::io::BufRead;
 use std::path::PathBuf;
 
-use docket_knowledge::{CitationRead, DocumentQuery};
+use docket_knowledge::{Analysis, CitationRead, DocumentQuery};
 use serde_json::{json, Value};
 
 fn text(value: &Value) -> Option<String> {
@@ -47,6 +47,18 @@ fn main() {
                     before: number("before").unwrap_or(1) as u8,
                     after: number("after").unwrap_or(1) as u8,
                     answer_excerpt: text(&params["answer_excerpt"]),
+                },
+            ),
+            Some("documents.analyze") => docket_knowledge::analyze_documents(
+                &data_dir,
+                &match params["mode"].as_str() {
+                    Some("coverage") => Analysis::Coverage {
+                        query: text(&params["query"]).expect("query"),
+                        ids: list(&params["ids"]),
+                    },
+                    _ => Analysis::Observations {
+                        ids: list(&params["ids"]),
+                    },
                 },
             ),
             Some("recovery_needed") => Ok(json!(docket_knowledge::recovery_needed(&data_dir))),

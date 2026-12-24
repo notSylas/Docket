@@ -9,6 +9,7 @@ use super::provider::{self, MailError};
 use super::{
     browser, provenance, semantics, Arg, Context, Evidence, Origin, Run, Status, Turn, TurnRequest,
 };
+use crate::library_reads::ReadError;
 use crate::worker::CallOpts;
 use docket_proto::api::Citation;
 use serde_json::{json, Value};
@@ -279,7 +280,20 @@ impl Run<'_> {
         }
     }
 
+    /// `documents.analyze`: read by the daemon itself in native mode, else (and for what it cannot read) by the worker.
     async fn analyze(&self, params: Value) -> Result<Vec<Value>, &'static str> {
+        let documents = |v: Value| v["documents"].as_array().cloned().unwrap_or_default();
+        if let Some(library) = self.k.library.as_ref().filter(|l| l.usable()) {
+            match self
+                .unless_stopped(library.analyze(&params, self.k.call_timeout))
+                .await
+            {
+                None => return Err("cancelled"),
+                Some(Ok(v)) => return Ok(documents(v)),
+                Some(Err(ReadError::Unsupported)) => {}
+                Some(Err(_)) => return Err("the document engine did not answer"),
+            }
+        }
         if !self
             .k
             .worker
@@ -297,7 +311,7 @@ impl Run<'_> {
         );
         match self.unless_stopped(call).await {
             None => Err("cancelled"),
-            Some(Ok(v)) => Ok(v["documents"].as_array().cloned().unwrap_or_default()),
+            Some(Ok(v)) => Ok(documents(v)),
             Some(Err(_)) => Err("the document engine did not answer"),
         }
     }
@@ -402,7 +416,20 @@ impl Run<'_> {
         if !self.dispatch(turn, "documents.observe", args) {
             return;
         }
-        let ids: Vec<&String> = narrowed.iter().map(|d| &d.0).collect();
+        let mut ids: Vec<&String> = narrowed.iter().map(|d| &d.0).collect();
+        // The client's selection bounds what is analysed, not only what may be named.
+        if ids.is_empty() && self.authz.selected() {
+            let mut permitted: Vec<&(String, String)> = inventory.iter().collect();
+            permitted.sort_by_key(|d| d.1.to_lowercase());
+            ids = permitted.iter().take(50).map(|d| &d.0).collect();
+            if ids.is_empty() {
+                return self.finish(
+                    turn,
+                    Status::Abstained,
+                    "No document you selected can be read just now.",
+                );
+            }
+        }
         let params = if ids.is_empty() {
             json!({"mode": "analyze"})
         } else {

@@ -3,6 +3,7 @@
 //! The library is the one the Python package writes (`docket.sqlite3`, `lancedb/`, `evidence_store/`). Nothing here
 //! creates, migrates, compacts or rebuilds any of it. [`Library`] implements [`docket_core::query::Knowledge`].
 
+mod analysis;
 mod citation_read;
 mod eligibility;
 mod evidence;
@@ -25,6 +26,7 @@ mod storage;
 mod tables;
 mod vectors;
 
+pub use analysis::{analyze_documents, Analysis};
 pub use citation_read::{read_citation, CitationRead};
 pub use eligibility::document_id;
 pub use fts::{embedding_text, match_expression};
