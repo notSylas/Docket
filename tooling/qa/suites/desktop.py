@@ -62,6 +62,9 @@ class Session:
         import x11
         import ax
         self.tag = tag
+        # Embeddings run on the GPU: wait for it here, not inside a product request that has its own time limit.
+        self.gpu = qalib.gpu_lock()
+        self.gpu.__enter__()
         self.d = E.Desktop(suite.dir / "logs" / tag)
         try:
             self.d.open_display()
@@ -106,10 +109,22 @@ class Session:
     def close(self):
         if hasattr(self, "server"):
             self.server.shutdown()
-        self.d.close()
+        try:
+            self.d.close()
+        finally:
+            if self.gpu:
+                self.gpu.__exit__(None, None, None)
+                self.gpu = None
 
     # --- input
     def click(self, node):
+        x, y = node.centre
+        width, height = self.x.windows("Docket")[0][1:]
+        if not (0 <= x < width and 0 <= y < height):  # in a scrolled column: bring it into view, as a wheel would
+            import ax
+            node.obj.get_component_iface().scroll_to(ax.Atspi.ScrollType.ANYWHERE)
+            time.sleep(0.6)
+            node = next(n for n in self.app.nodes() if n.role == node.role and n.label == node.label)
         check("SHOWING" in node.states, f"{node.label!r} is not showing")
         self.x.click(*node.centre)
 
@@ -376,16 +391,11 @@ def renaissance():
             count = len(s.articles())
             s.press("Settings")
             combo = s.app.wait("animation select", 10, role="combo box")
-            s.x.click(*combo.centre)  # WebKit does not mark the closed select as showing
-            time.sleep(0.8)
-            for _ in range(3):
-                s.x.key("Down")
+            combo.obj.get_component_iface().grab_focus()
+            time.sleep(0.5)
+            s.x.type("Reduced")  # type-ahead on the focused select
             s.x.key("Return")
-            time.sleep(0.8)
-            chosen = s.app.find(role="combo box").label
-            node = s.app.find(label="Reduced motion")
-            chosen_ok = "Reduced" in chosen or (node is not None)
-            check(chosen_ok, f"could not choose Reduced motion (combo shows {chosen!r})")
+            E.wait("the choice to apply", 10, lambda: "Reduced motion" in s.app.find(role="combo box").label)
             before = s.shot("settings-reduced-1440x900")
             s.x.close(s.window)
             s.d.launcher.wait(30)
@@ -395,10 +405,8 @@ def renaissance():
             s.press("Settings")
             s.app.wait_text("RUNTIME", 15)
             after = s.shot("settings-after-restart-1440x900")
-            stored = s.app.find(role="combo box")
-            selected = [n.label for n in s.app.nodes() if n.role in ("menu item", "list item") and "PRESSED" in n.states]
-            shown = stored.label + " " + " ".join(selected)
-            check("Reduced" in shown or combo_value(s) == "Reduced motion", f"after restart the animation setting shows {shown!r}")
+            shown = s.app.wait("animation select", 10, role="combo box").label
+            check("Reduced motion" in shown, f"after restart the animation setting shows {shown!r}")
             return "the chosen animation setting survives a restart", [before, after]
         step(s, "kivon.settings-persist", "Settings persist across restart", restart_keeps)
 
@@ -416,21 +424,6 @@ def renaissance():
         step(s, "kivon.shutdown-close", "Closing the window leaves no service, worker or window", lambda: shutdown(s, "close"))
     finally:
         s.close()
-
-
-def combo_value(s):
-    node = s.app.find(role="combo box")
-    if node is None:
-        return ""
-    iface = node.obj.get_selection_iface()
-    if iface is None:
-        return node.label
-    try:
-        import ax
-        child = ax.Atspi.Selection.get_selected_child(iface, 0)
-        return child.get_name() if child else node.label
-    except Exception:
-        return node.label
 
 
 def open_evidence(s):
@@ -833,7 +826,7 @@ def main():
             continue
         result = suite.dir / f"parts/{name}.json"
         try:
-            rc = subprocess.run([sys.executable, __file__, "--out", str(suite.dir.parent), "--part", name], timeout=2400).returncode
+            rc = subprocess.run([sys.executable, __file__, "--out", str(suite.dir.parent), "--part", name], timeout=7200).returncode
         except subprocess.TimeoutExpired:
             rc = "timeout"
         if result.exists():
