@@ -3,7 +3,8 @@ import pathlib, re, subprocess, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 CI = (ROOT / ".github/workflows/ci.yml").read_text()
-ROOT_MEMBERS = ("agent/protocol", "agent/daemon", "agent/intelligence/core", "desktop/legacy")  # covered by --workspace
+ROOT_MEMBERS = ("agent/protocol", "agent/daemon", "agent/intelligence/core", "agent/intelligence/knowledge",
+                "desktop/legacy")  # covered by --workspace
 # Test entry points that are not found from a manifest, with the text that runs each.
 COMMANDS = {
     "root Rust workspace": "cargo test --workspace --locked",
