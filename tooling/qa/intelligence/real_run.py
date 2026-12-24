@@ -11,7 +11,7 @@ import json, os, pathlib, shutil, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-ALLOC = json.loads((HERE / "allocation.json").read_text())
+ALLOC = json.loads(pathlib.Path(os.environ.get("DOCKET_QA_ALLOC") or HERE / "allocation_closure.json").read_text())
 LEDGER = pathlib.Path(ALLOC["ledger"])
 MAIN = pathlib.Path("/home/pc/Desktop/Rajdeep_Dev/Docket")
 GOLD = pathlib.Path(os.environ.get("DOCKET_QA_GOLD") or "/home/pc/Desktop/Rajdeep_Dev/qualification-withheld-2026-12-23-1726")
@@ -69,8 +69,8 @@ def ask(candidate, run, orders) -> None:
             continue
         conversation = "-"
         for qid in [*item.get("context", []), item["id"]]:
-            q = qs[qid]
-            argv = ["ask_turn.sh", conversation, q["text"], *q["authorized"]] if q["conversation"] else ["ask_single.sh", q["text"], *q["authorized"]]
+            q = item if "text" in item else qs[qid]
+            argv = ["ask_turn.sh", conversation, q["text"], *q["authorized"]] if q.get("conversation") else ["ask_single.sh", q["text"], *q["authorized"]]
             p = kit(candidate, run, *argv, check=False)
             try:
                 rec = json.loads(p.stdout)
@@ -97,7 +97,7 @@ def main(argv) -> None:
         print(kit(candidate, run, "start_env.sh", str(run / "data"), str(ALLOC["ledger_cap"]), str(LEDGER)).stderr)
         print(kit(candidate, run, "config.sh", check=False).stdout, file=open(run / "config_printout.txt", "w"))
         before = lines()
-        print(kit(candidate, run, "import_corpus.sh", str(GOLD / "corpus")).stdout)
+        print(kit(candidate, run, "import_corpus.sh", os.environ.get("DOCKET_QA_CORPUS") or str(GOLD / "corpus")).stdout)
         assert lines() == before, "ingestion spent generations"
     elif cmd == "ask":
         ask(candidate, run, argv[3:])

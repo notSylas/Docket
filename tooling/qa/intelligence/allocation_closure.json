@@ -1,0 +1,38 @@
+{
+  "written": "2026-12-24, before the first request of the defect-closure round",
+  "code_under_test": "recovery/intelligence-2026-12-24 with unit propagation, the kernel scale-unit fix and the prose-fallback status fix; the candidate records its exact commit",
+  "development_only": "every item is exposed development data; nothing here is unseen or qualified",
+  "ledger": "/home/pc/Desktop/Rajdeep_Dev/Docket/research/ledgers/docket-generations.jsonl",
+  "ledger_lines_before": 725,
+  "ledger_cap": 757,
+  "profile": "the same kit profile as the previous rounds (config/kernel-settings.json plus DOCKET_TABLE_RECOVERY=true and DOCKET_DIAG_TRACE=1), fresh ingestion",
+  "rules": [
+    "each item runs once; a recorded item is never run again; no retry for a better result",
+    "a confident wrong answer in group A or B stops the run",
+    "an item starts only when its planned generations still fit under the cap; the cap is enforced by the ledger guard",
+    "strict grade: value, unit, period, entity, material claims, citations and status must all be right",
+    "every request counts, including failures; a generation above an item's plan comes from the reserve"
+  ],
+  "items": [
+    {"order": "A1", "group": "A", "id": "NC02", "planned": 1},
+    {"order": "A2", "group": "A", "id": "LD03", "planned": 1},
+    {"order": "A3", "group": "A", "id": "MT06", "planned": 3, "context": ["MT04", "MT05"]},
+    {"order": "A4", "group": "A", "id": "NC15", "planned": 1},
+    {"order": "A5", "group": "A", "id": "NC10", "planned": 1},
+    {"order": "A6", "group": "A", "id": "DX02", "planned": 1},
+    {"order": "B1", "group": "B", "id": "DX03", "planned": 1},
+    {"order": "B2", "group": "B", "id": "TV10", "planned": 2},
+    {"order": "B3", "group": "B", "id": "LEAVE", "planned": 2, "library": "samples", "text": "How many days of paid leave does each employee receive?", "authorized": ["ALL"],
+     "expected": "18 days, from Staff-Handbook.pdf, in a library that also holds CSV, XLSX and DOCX files"},
+    {"order": "C1", "group": "C", "id": "AU02", "planned": 1},
+    {"order": "C2", "group": "C", "id": "MX05", "planned": 2},
+    {"order": "C3", "group": "C", "id": "TV04", "planned": 1},
+    {"order": "C4", "group": "C", "id": "MX10", "planned": 2},
+    {"order": "C5", "group": "C", "id": "MP10", "planned": 2},
+    {"order": "C6", "group": "C", "id": "MT10", "planned": 4, "context": ["MT09"]},
+    {"order": "C7", "group": "C", "id": "DX01", "planned": 1},
+    {"order": "C8", "group": "C", "id": "NC04", "planned": 1}
+  ],
+  "reserve": 5,
+  "reconciliation": "suggested split 8 unit / 8 blocked / 12 integrated / 4 reserve. Planned from the recorded per-item call counts: unit 8, blocked 5 (DX03, TV10, LEAVE), integrated 14 (the previously strict items cost 12 with MT09 context, plus DX01 and NC04 from the blocked share), reserve 5: 32 in all"
+}
