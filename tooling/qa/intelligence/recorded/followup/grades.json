@@ -1,0 +1,14 @@
+{
+ "NC10": {
+  "grade": "strict_correct",
+  "why": "100,523, the sum of January to March for lines A, B and C, three citations, complete. The word 'units' is not restated after the figure (the key accepts '100,523'; its required_units lists 'units')"
+ },
+ "TV04": {
+  "grade": "confident_wrong",
+  "why": "says the revised report REDUCES the March figure by 102; it rises from 208 to 310. A first draft sentence with swapped version labels was withdrawn and the direction sentence was left standing (status partial). Fixed afterwards in the direction check (unit test and replay only); not run again"
+ },
+ "MX05": {
+  "grade": "strict_correct",
+  "why": "Derby, 2,670 GBP thousands, cited, complete; 2 requests, no empty reply, so the new repeat-without-thinking path was not exercised by this run"
+ }
+}

@@ -1,0 +1,2 @@
+{"candidate_head": "ef22d9acae85481f7bae0f999b195722250d3adb", "ledger_before": 752, "ledger_after": 756, "cap": 757,
+ "not_observed": {"MT06": "not run in the follow-up: its two earlier turns plus itself need 3 requests, which did not fit; the kernel fix is verified by unit test only"}}
