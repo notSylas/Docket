@@ -11,6 +11,18 @@ bubblewrap sandbox, off by default.
 - The service validates the URL (http/https only; no credentials; no private, loopback, link-local or metadata addresses), owns
   the timeout, the byte cap (256 KB default, `DOCKET_KERNEL_PAGEREAD_MAX_BYTES`, at most 4 MB) and cancellation. Pages above the cap
   are refused whole, not truncated.
-- Reproducible build: `packaging/obscura/OBSCURA.lock` pins the upstream commit, features and toolchain;
-  `packaging/obscura/build-obscura.sh` rebuilds it from a checkout (`OBSCURA_SRC`) or a repository URL you supply (`OBSCURA_REPO`),
-  and `package-obscura.sh` produces the archive. Verification record: research/intelligence-engineering/2026-12-24-0030/Q7_OBSCURA_REPORT.md.
+- Verification record: research/intelligence-engineering/2026-12-24-0030/Q7_OBSCURA_REPORT.md (unpatched build).
+
+## Source, licence and Docket's patch
+- Upstream: https://github.com/h4ckf0r0day/obscura, commit `0f9348591242e319a7c08f20ac55f96d58a403dc`, Apache-2.0
+  (licence text: `LICENSE` in the archive).
+- Docket ships a **modified** build. `patches/0001-visible-text-and-table-grid.patch` changes only the Markdown dump
+  (`crates/obscura-js/src/markdown.rs`): text hidden by computed style (`display:none`, `visibility:hidden`), the `hidden`
+  attribute or a closed `<details>` is left out, and tables with `rowspan`/`colspan` are laid out on a grid so each body cell
+  keeps its column. The output is still untrusted page text. The archive carries the patch as `docket.patch`.
+
+## Rebuilding
+The recipe is `packaging/obscura/` in the source tree and `share/obscura/` in an installation. `OBSCURA.lock` pins the
+repository, commit, patch checksum, features and toolchain. `build-obscura.sh` fetches the pinned commit (or uses a checkout
+given as `OBSCURA_SRC`), applies the patch, builds, and calls `package-obscura.sh`, which refuses a binary that lacks the patch.
+It needs network once for the Rust crates and the prebuilt V8 archive. Builds are not bit-reproducible.

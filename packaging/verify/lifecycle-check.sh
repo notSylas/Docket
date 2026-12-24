@@ -30,8 +30,8 @@ check() { local n="$1"; shift; if "$@" >/dev/null 2>&1; then pass "$n"; else fai
 session_pids() {
   local me="$$" pid
   for d in /proc/[0-9]*; do pid="${d#/proc/}"; [ "$pid" = "$me" ] && continue
-    if tr '\0' ' ' < "$d/cmdline" 2>/dev/null | grep -qF "$W"; then echo "$pid"
-    elif tr '\0' '\n' < "$d/environ" 2>/dev/null | grep -qxF "DOCKET_DATA_DIR=$W/data"; then echo "$pid"; fi
+    if tr '\0' ' ' 2>/dev/null < "$d/cmdline" | grep -qF "$W"; then echo "$pid"
+    elif tr '\0' '\n' 2>/dev/null < "$d/environ" | grep -qxF "DOCKET_DATA_DIR=$W/data"; then echo "$pid"; fi
   done | sort -un
 }
 survivors() { session_pids | grep -vxF "$$" || true; }

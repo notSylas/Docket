@@ -2,7 +2,8 @@
 # Builds the Docket Linux package from the COMMITTED state of this checkout (git archive HEAD into a scratch folder), so
 # uncommitted or concurrent edits never enter it and the recorded commit is exactly what was built.
 #   OUT=/path/to/outdir  PIP=/path/to/pip  WHEEL_SOURCE=<wheelhouse>  LOCK=packaging/requirements-lock-cpu.txt \
-#   CARGO_TARGET_DIR=<scratch>  WITH_MODELS=0  [VOICE_SYSROOT=<folder holding usr/ with speexdsp+webrtc dev files>]  ./packaging/build-dev-preview.sh
+#   CARGO_TARGET_DIR=<scratch>  WITH_MODELS=0  [VOICE_SYSROOT=<folder holding usr/ with speexdsp+webrtc dev files>]
+#   [OBSCURA_ARCHIVE=<patched docket-obscura-*.tar.gz>]  ./packaging/build-dev-preview.sh
 # Builds (offline, release, --locked): docketd + docket-app (egui), docket-kivon (Tauri window; needs node + `npm ci --offline`
 # from the npm cache, and libwebkit2gtk-4.1-dev + libgtk-3-dev), docket-voice-rd (needs VOICE_SYSROOT, else the voice runtime is left out).
 # Paths of the build machine are removed from the binaries (--remap-path-prefix). FROM_WORKTREE=1 builds the working tree instead
@@ -72,7 +73,8 @@ cp "$ROOT/packaging/install.sh" "$ROOT/packaging/uninstall.sh" "$ROOT/packaging/
    "$ROOT/packaging/KNOWN-LIMITATIONS.md" "$STAGE/"
 cp -a "$ROOT"/packaging/launcher/. "$STAGE/launcher/"
 cp "$ROOT"/packaging/docs/*.md "$STAGE/docs/"
-mkdir -p "$STAGE/share/obscura" && cp "$ROOT"/packaging/obscura/{OBSCURA.lock,build-obscura.sh,package-obscura.sh} "$STAGE/share/obscura/"
+# The whole recipe (lock, scripts, licence, patches): build-obscura.sh and package-obscura.sh read the patch and licence.
+mkdir -p "$STAGE/share/obscura" && cp -a "$ROOT"/packaging/obscura/. "$STAGE/share/obscura/"
 cp "$ROOT/config/kernel-settings.json" "$STAGE/share/"
 cp "$ROOT/services/voice/kivon/kivon.toml" "$STAGE/share/"
 cp "$ROOT/LICENSE" "$STAGE/licenses/LICENSE"
@@ -131,3 +133,11 @@ PY
 ( cd "$STAGE" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS )
 ( cd "$OUT" && tar -cf "$NAME.tar" "$NAME" && sha256sum "$NAME.tar" > "$NAME.tar.sha256" )
 echo "$OUT/$NAME.tar"; cat "$OUT/$NAME.tar.sha256"
+# OBSCURA_ARCHIVE=<docket-obscura-*.tar.gz>: place the optional page reader beside the package. Only an archive built with
+# the patch recorded in OBSCURA.lock is accepted.
+if [ -n "${OBSCURA_ARCHIVE:-}" ]; then
+  want="$(sed -n 's/^patch_sha256=//p' "$ROOT/packaging/obscura/OBSCURA.lock")"
+  got="$(tar -xzOf "$OBSCURA_ARCHIVE" --wildcards '*/docket.patch' | sha256sum | cut -d' ' -f1)"
+  [ "$got" = "$want" ] || { echo "error: $OBSCURA_ARCHIVE does not carry the patch pinned in OBSCURA.lock" >&2; exit 1; }
+  cp "$OBSCURA_ARCHIVE" "$OUT/"; ( cd "$OUT" && sha256sum "$(basename "$OBSCURA_ARCHIVE")" > "$(basename "$OBSCURA_ARCHIVE").sha256" )
+fi

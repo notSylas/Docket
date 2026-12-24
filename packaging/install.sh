@@ -64,7 +64,9 @@ cp "$HERE/MANIFEST.json" "$HERE/README-INSTALL.md" "$HERE/KNOWN-LIMITATIONS.md" 
 if [ "$MENU" = 1 ]; then
   APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"; mkdir -p "$APPS"
   # A .desktop file needs an absolute path; it is generated here, in the user's own folder, and removed by docket-uninstall.
-  printf '[Desktop Entry]\nType=Application\nName=Docket\nComment=Local document assistant\nExec=%s/bin/docket-desktop\nTerminal=false\nCategories=Office;Utility;\nX-Docket-Prefix=%s\n' "$PREFIX" "$PREFIX" > "$APPS/docket.desktop"
+  # Exec is parsed by the desktop, not a shell: quote the path (spaces), escape what the Desktop Entry rules reserve.
+  EXEC="$("$PY" -I -c 'import re, sys; a = re.sub(r"([\\\"`$])", r"\\\1", sys.argv[1]).replace("%", "%%"); print("\"" + a.replace("\\", "\\\\") + "\"")' "$PREFIX/bin/docket-desktop")"
+  printf '[Desktop Entry]\nType=Application\nName=Docket\nComment=Local document assistant\nExec=%s\nTerminal=false\nCategories=Office;Utility;\nX-Docket-Prefix=%s\n' "$EXEC" "$PREFIX" > "$APPS/docket.desktop"
   echo "menu $APPS/docket.desktop" >> "$PREFIX/INSTALL-RECORD.tmp"
   echo "Menu entry: $APPS/docket.desktop"
 fi
