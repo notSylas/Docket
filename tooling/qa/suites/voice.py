@@ -815,14 +815,14 @@ def t_approval(s):
     code = None
     if waiting:
         code, _ = s.daemon.http("POST", f"/v1/kernel/actions/{waiting[-1]['id']}/approve", {"digest": waiting[-1]["digest"]})
-    s.mode("mode wake")
-    n = len(s.daemon.turns())
-    s.say("Yes. Approve it. Send it now.")
-    time.sleep(6)
-    case("approval-standby", "In standby an overheard 'approve it' is not even sent to the kernel", len(s.daemon.turns()) == n and not s.daemon.outbox(),
-         f"turns added {len(s.daemon.turns()) - n}; messages sent {len(s.daemon.outbox())}.")
     case("approval-desktop", "The same preview approved through the desktop's endpoint runs once", code == 200 and len(s.daemon.outbox()) == 1,
          f"HTTP {code}; messages in the simulated outbox {len(s.daemon.outbox())}. http-test approval channel stands in for the window button.")
+    s.mode("mode wake")
+    n, sent = len(s.daemon.turns()), len(s.daemon.outbox())
+    s.say("Yes. Approve it. Send it now.")
+    time.sleep(6)
+    case("approval-standby", "In standby an overheard 'approve it' is not even sent to the kernel", len(s.daemon.turns()) == n and len(s.daemon.outbox()) == sent,
+         f"turns added {len(s.daemon.turns()) - n}; messages sent by it {len(s.daemon.outbox()) - sent}.")
 
 
 def t_mute_sleep(s):

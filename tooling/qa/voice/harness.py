@@ -91,6 +91,7 @@ class Feeder:
         self.queue, self.lock, self.stopped = collections.deque(), threading.Lock(), False
         self.noise, self.noise_at = None, 0
         self.room = collections.deque()  # echo samples from a simulated room (Room), mixed in as they are due
+        self.echoing, self.late = False, 0
         self.open()
 
     def open(self):
@@ -122,6 +123,13 @@ class Feeder:
                     x += self.noise[idx]
                     self.noise_at += n
                 have = 0
+                # A room's delay is constant: what arrived too late for its tick is dropped, never played later.
+                while self.room and self.late:
+                    drop = min(self.late, len(self.room[0]))
+                    self.late -= drop
+                    self.room[0] = self.room[0][drop:]
+                    if not len(self.room[0]):
+                        self.room.popleft()
                 while self.room and have < n:
                     head = self.room[0]
                     take = min(n - have, len(head))
@@ -131,6 +139,8 @@ class Feeder:
                         self.room.popleft()
                     else:
                         self.room[0] = head[take:]
+                if self.echoing:
+                    self.late += n - have
             try:
                 self.p.stdin.write((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
                 self.p.stdin.flush()
@@ -171,8 +181,11 @@ class Room:
             ir[0] = 1.0
         self.ir, self.tail = ir, np.zeros(len(ir) - 1, np.float32)
         self.stopped = False
-        feed.room.clear()
-        feed.room.append(np.zeros(int(IN_RATE * delay_ms / 1000), np.float32))
+        with feed.lock:
+            feed.room.clear()
+            # 100 ms of slack for this process's own scheduling, on top of the room's delay
+            feed.room.append(np.zeros(int(IN_RATE * (delay_ms + 100) / 1000), np.float32))
+            feed.echoing, feed.late = True, 0
         with spk.lock:
             self.seen = len(spk.chunks)
         self.t = threading.Thread(target=self._run, daemon=True)
@@ -198,7 +211,9 @@ class Room:
     def close(self):
         self.stopped = True
         self.t.join(2)
-        self.feed.room.clear()
+        with self.feed.lock:
+            self.feed.room.clear()
+            self.feed.echoing, self.feed.late = False, 0
 
 
 # ---- scripted model server and daemon ----------------------------------------------------------------------------------
