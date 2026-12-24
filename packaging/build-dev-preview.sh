@@ -17,12 +17,14 @@ WITH_MODELS="${WITH_MODELS:-1}"
 if [ "$WITH_MODELS" = 1 ]; then
   RAPIDOCR_MODELS="${RAPIDOCR_MODELS:?set RAPIDOCR_MODELS to a rapidocr/models directory that already holds the OCR models (or WITH_MODELS=0)}"
 fi
-SHA="$(git -C "$REPO" rev-parse --short=12 HEAD)"
-if [ "${FROM_WORKTREE:-0}" = 1 ]; then
-  if [ -n "$(git -C "$REPO" status --porcelain --untracked-files=no -- crates apps services/document-worker services/voice packaging config Cargo.toml Cargo.lock)" ]; then echo "error: tracked files that go into the package are modified; commit first." >&2; exit 1; fi
+# The commit is read ONCE, here at the start, and recorded as built (a later concurrent commit cannot change it).
+FULL_SHA="$(git -C "$REPO" rev-parse HEAD)"; SHA="${FULL_SHA:0:12}"; export FULL_SHA
+# Fail if tracked files in packaged paths differ from HEAD (staged or unstaged), in either mode.
+if [ -n "$(git -C "$REPO" status --porcelain --untracked-files=no -- crates apps services/document-worker services/voice packaging config Cargo.toml Cargo.lock)" ]; then echo "error: tracked files that go into the package are modified; commit first." >&2; exit 1; fi
+if [ "${FROM_WORKTREE:-0}" = 1 ]; then :
 else
   EXPORT="$(mktemp -d "${TMPDIR:-/tmp}/docket-export.XXXXXX")"; trap 'rm -rf "$EXPORT"' EXIT
-  git -C "$REPO" archive HEAD | tar -x -C "$EXPORT"; ROOT="$EXPORT"
+  git -C "$REPO" archive "$FULL_SHA" | tar -x -C "$EXPORT"; ROOT="$EXPORT"
 fi
 LOCK="${LOCK:-$ROOT/packaging/requirements-lock.txt}"
 EXTRA_WHEELS="${EXTRA_WHEELS:-}"   # optional directory of wheels to add (for example CPU-only torch)
@@ -108,7 +110,7 @@ for d, _, fs in os.walk(stage):
             for b in iter(lambda: fh.read(1 << 20), b""): h.update(b)
         files[r] = h.hexdigest()
 manifest = {
-    "name": "docket-dev-preview", "version": "0.1.0", "commit": sh(["git", "-C", repo, "rev-parse", "HEAD"]),
+    "name": "docket-dev-preview", "version": "0.1.0", "commit": os.environ["FULL_SHA"],
     "short_commit": sha, "target": "linux-x86_64 (Ubuntu 24.04)",
     "rustc": sh(["rustc", "--version"]), "cargo": sh(["cargo", "--version"]), "python_required": "3.12",
     "built_with_python": sh(["python3", "--version"]),
