@@ -64,8 +64,36 @@ such as whisper or parakeet) under `PREFIX/voice/models` (or `VOICE_RD_ROOT`); a
 desktop and run `PREFIX/bin/docket-voice`. `docket doctor` reports each missing piece. Voice has not been verified with a person at a microphone.
 
 ## Document-analysis models
-PDF layout/table models (Docling) and OCR models are not in this package. Without them a PDF import fails; text, Office and spreadsheets work.
-On a machine with network access that failed PDF import first tries to download the OCR models (about 30 MB) from `www.modelscope.cn`
-into the private environment; document contents are not sent.
-Place a Hugging Face cache with `models--docling-project--docling-layout-heron` and `models--docling-project--docling-models` under `PREFIX/models/hf/hub`
-(or set `HF_HOME`). The embedding tokenizer falls back to a character heuristic when its files are absent (chunk sizes then differ slightly).
+PDF import needs models that are not in this package: the layout and table-structure models (Docling, about 500 MB) and, for
+scanned pages, the OCR models (RapidOCR, about 30 MB). Docket never downloads them itself. Text, Office and spreadsheet files
+do not need them.
+
+| Installed | What a PDF import does |
+|---|---|
+| no layout/table models | every PDF fails, with a message naming this file |
+| layout/table models, no OCR models | a PDF whose pages carry their own text is read; a scanned or mixed PDF fails, with a message naming this file |
+| all of them | text and scanned PDFs are read |
+
+`PREFIX/bin/docket doctor` says which set is missing. To install them, run these yourself on a machine with network access
+(the models come from huggingface.co and www.modelscope.cn under their own licences):
+
+```
+P=~/.local/opt/docket-preview    # your PREFIX
+
+# layout and table-structure models, into PREFIX/models/hf (where Docket's launchers point HF_HOME)
+HF_HOME="$P/models/hf" HF_HUB_OFFLINE=0 "$P/venv/bin/python" -c 'from huggingface_hub import snapshot_download as get
+get("docling-project/docling-layout-heron", revision="main")
+get("docling-project/docling-models", revision="v2.3.0")'
+
+# OCR models, into the OCR library's own folder inside PREFIX
+"$P/venv/bin/docling-tools" models download rapidocr --rapidocr-backend-lang torch:en -o "$P/models/ocr-download"
+cp "$P"/models/ocr-download/RapidOcr/* "$P"/venv/lib/python3.12/site-packages/rapidocr/models/
+rm -r "$P/models/ocr-download"
+```
+
+For a machine without network access, copy the same files from one that has it. Copy the two folders
+`models--docling-project--docling-layout-heron` and `models--docling-project--docling-models` into `PREFIX/models/hf/hub/` with
+`cp -rL` (follow links: a Hugging Face cache can keep the large files outside these folders), and
+`PP-OCRv6_det_small.pth`, `PP-OCRv6_rec_small.pth`, `ch_ptocr_mobile_v2.0_cls_mobile.pth` and `ppocrv6_dict.txt` into
+`PREFIX/venv/lib/python3.12/site-packages/rapidocr/models/`. Restart Docket afterwards. Uninstalling removes these with PREFIX.
+The embedding tokenizer is also optional: without it chunk sizes are estimated from characters.

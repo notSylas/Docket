@@ -52,14 +52,50 @@ def test_voice_runtime_absent_installed_without_models_and_complete(tmp_path):
     assert ec.voice_runtime_check({"DOCKET_VOICE_BIN": str(exe)}).status == "OK"
 
 
-def test_document_models_offline_cache_missing_is_explained(tmp_path):
-    check = ec.document_models_check({"HF_HOME": str(tmp_path)})
-    if check.name == "Document analysis" and check.status == "WARN" and "packages are missing" not in check.detail:
-        assert "HF_HOME" in check.detail and check.fix
-    hub = tmp_path / "hub" / "models--docling-project--docling-layout-heron"
-    hub.mkdir(parents=True)
-    ok = ec.document_models_check({"HF_HOME": str(tmp_path)})
-    assert ok.status in ("OK", "WARN")  # WARN only if the analysis packages themselves are not installed here
+def test_document_models_each_missing_set_is_reported(tmp_path, monkeypatch):
+    ocr = tmp_path / "rapidocr-models"
+    ocr.mkdir()
+    monkeypatch.setattr(ec, "_module_missing", lambda names: ["onnxruntime"] if "onnxruntime" in names else [])
+    monkeypatch.setattr(ec, "_ocr_models_dir", lambda: ocr)
+    env = {"HF_HOME": str(tmp_path)}
+
+    def check():
+        return ec.document_models_check(env)
+
+    assert check().status == "WARN" and "layout and table structure" in check().detail and "HF_HOME" in check().detail
+    def install(repo):
+        weights = tmp_path / "hub" / f"models--{repo}" / "snapshots" / "abc" / ec._WEIGHTS[repo]
+        weights.parent.mkdir(parents=True)
+        return weights
+
+    # a copied cache whose link points nowhere is not an installed model
+    weights = install(ec._LAYOUT_REPO)
+    weights.symlink_to(tmp_path / "absent")
+    assert "layout and table structure" in check().detail
+    weights.unlink()
+    weights.write_text("x")
+    assert check().status == "WARN" and "table structure" in check().detail and "layout" not in check().detail
+    install(ec._TABLE_REPO).write_text("x")
+    # layout and table models present, OCR checkpoints absent: not OK
+    assert check().status == "WARN" and "OCR" in check().detail and "PP-OCRv6_det_small.pth" in check().detail
+    for name in ec._OCR_TORCH[:-1]:
+        (ocr / name).write_text("x")
+    assert check().status == "WARN" and ec._OCR_TORCH[-1] in check().detail
+    (ocr / ec._OCR_TORCH[-1]).write_text("x")
+    assert check().status == "OK"
+
+
+def test_document_models_follow_docling_artifacts_path_and_onnx(tmp_path, monkeypatch):
+    monkeypatch.setattr(ec, "_module_missing", lambda names: [])  # onnxruntime present: the ONNX checkpoints
+    env = {"DOCLING_ARTIFACTS_PATH": str(tmp_path)}
+    for repo, weights in ec._WEIGHTS.items():
+        (tmp_path / repo / weights).parent.mkdir(parents=True)
+        (tmp_path / repo / weights).write_text("x")
+    assert ec.document_models_check(env).status == "WARN"
+    (tmp_path / "RapidOcr").mkdir()
+    for name in ec._OCR_ONNX:
+        (tmp_path / "RapidOcr" / name).write_text("x")
+    assert ec.document_models_check(env).status == "OK"
 
 
 def test_environment_checks_run_read_only_and_never_block_on_optional_parts(tmp_path):

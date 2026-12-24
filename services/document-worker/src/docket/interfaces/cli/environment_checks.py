@@ -41,20 +41,51 @@ def python_check() -> list[Check]:
     return out
 
 
+_LAYOUT_REPO, _TABLE_REPO = "docling-project--docling-layout-heron", "docling-project--docling-models"
+# The weights inside each: a folder whose weight file is absent (a partial download, or a copied cache whose links point
+# nowhere) does not count.
+_WEIGHTS = {_LAYOUT_REPO: "model.safetensors", _TABLE_REPO: "model_artifacts/tableformer/accurate/tableformer_accurate.safetensors"}
+# The RapidOCR checkpoints Docling asks for by default: the ONNX set when onnxruntime imports, else the Torch set.
+_OCR_ONNX = ("PP-OCRv6_det_small.onnx", "PP-OCRv6_rec_small.onnx", "ch_ppocr_mobile_v2.0_cls_mobile.onnx")
+_OCR_TORCH = ("PP-OCRv6_det_small.pth", "PP-OCRv6_rec_small.pth", "ch_ptocr_mobile_v2.0_cls_mobile.pth", "ppocrv6_dict.txt")
+
+
+def _ocr_models_dir() -> Path | None:
+    """Where RapidOCR looks by default: its own package folder. Found without importing it."""
+    spec = importlib.util.find_spec("rapidocr")
+    where = list(spec.submodule_search_locations or []) if spec else []
+    return Path(where[0]) / "models" if where else None
+
+
 def document_models_check(env) -> Check:
     """Document analysis (PDF layout, tables, OCR) needs models that are not part of the program files."""
     missing = _module_missing(_DOCUMENT_MODULES)
     if missing:
         return Check("Document analysis", "WARN", "PDF and image analysis packages are missing: " + ", ".join(missing) + ".",
                      "Reinstall Docket; text, Office and spreadsheet files are not affected.")
-    hf = Path(env.get("HF_HOME") or Path.home() / ".cache" / "huggingface")
-    hub = hf / "hub"
-    layout = list(hub.glob("models--docling-project--docling-layout-heron")) if hub.is_dir() else []
-    if not layout:
+    fix = "Models are not shipped. See README-INSTALL.md, section Document-analysis models."
+    artifacts = env.get("DOCLING_ARTIFACTS_PATH")
+    if artifacts:  # docling then reads every model from this one folder
+        where = f"{artifacts} (DOCLING_ARTIFACTS_PATH)"
+        present = [(Path(artifacts) / repo / weights).is_file() for repo, weights in _WEIGHTS.items()]
+        ocr_dir = Path(artifacts) / "RapidOcr"
+    else:
+        hf = Path(env.get("HF_HOME") or Path.home() / ".cache" / "huggingface")
+        where = f"{hf} (HF_HOME)"
+        present = [any(p.is_file() for p in (hf / "hub" / f"models--{repo}" / "snapshots").glob(f"*/{weights}"))
+                   for repo, weights in _WEIGHTS.items()]
+        ocr_dir = _ocr_models_dir()
+    absent = [name for name, there in zip(("layout", "table structure"), present) if not there]
+    if absent:
         return Check("Document analysis", "WARN",
-                     f"The PDF layout models are not in {hf} (HF_HOME); with HF_HUB_OFFLINE=1 a PDF will fail to import.",
-                     "Install them once (docling-tools models download -o <folder>, or copy a Hugging Face cache) and point HF_HOME at it. See README-INSTALL.md.")
-    return Check("Document analysis", "OK", "PDF layout models are present.")
+                     f"The PDF {' and '.join(absent)} models are not in {where}; a PDF will fail to import.", fix)
+    needed = _OCR_TORCH if _module_missing(("onnxruntime",)) else _OCR_ONNX
+    lost = [name for name in needed if ocr_dir is None or not (ocr_dir / name).is_file()]
+    if lost:
+        return Check("Document analysis", "WARN",
+                     f"Text recognition (OCR) models are not in {ocr_dir}: {', '.join(lost)}. PDFs with their own text are "
+                     "read; scanned or mixed PDFs will fail to import.", fix)
+    return Check("Document analysis", "OK", "PDF layout, table structure and OCR models are present.")
 
 
 def libreoffice_check(settings, env) -> Check:

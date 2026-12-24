@@ -289,7 +289,7 @@ def check_first_launch_and_menu(run, session):
              bool(low and high and int(high[1]) - int(low[1]) > 60), f"luma {low and low[1]}..{high and high[1]}",
              "virtual-device", [shot] if shot.is_file() else [])
     run.case("PKG17", "first-launch diagnostics report the missing optional models",
-             "speech models are not in" in text and "PDF layout models" in text, text[-900:])
+             "speech models are not in" in text and "PDF layout and table structure models" in text, text[-900:])
     run.case("PKG18", "the launched application used the saved local endpoint", "GET /api/tags" in log.read_text(),
              log.read_text()[-400:], "scripted-model")
     running = session.processes()
@@ -354,14 +354,68 @@ def check_documents(run, session):
         run.case(f"PKG{n}", f"installed worker imports {name.split('.')[-1]}",
                  e.get("status") == "ingested" and e.get("chunks", 0) > 0, e, "scripted-model", [path])
     pdf = done.get("warranty.pdf", {})
-    run.case("PKG26", "PDF without the unbundled Docling models fails for that file only, with a message",
-             pdf.get("status") == "failed" and bool(pdf.get("message")), pdf, artifacts=[path])
-    hosts = sorted(set(re.findall(r"Initiating download: https?://([^/\s]+)", out)))
-    run.case("PKG27", "PDF import makes no network request of its own (local-first; models are not bundled)", not hosts,
-             f"tried to download OCR models from {hosts} (blocked here by the network namespace)" if hosts else "",
-             artifacts=[path])
+    run.case("PKG26", "PDF without the unbundled layout/table models fails for that file only and says why",
+             pdf.get("status") == "failed" and "PDF analysis models are not installed" in (pdf.get("message") or "")
+             and "README-INSTALL.md" in pdf["message"], pdf, artifacts=[path])
+    run.case("PKG27", "PDF import makes no network request of its own (local-first; models are not bundled)",
+             not downloads(out), downloads(out), artifacts=[path])
     run.case("PKG28", "embedding requests went to the configured local endpoint", "POST /api/embed" in log.read_text(),
              log.read_text()[-300:], "scripted-model")
+
+
+def downloads(output):
+    """Signs that a library tried to fetch a model."""
+    return sorted(set(re.findall(r"Initiating download[^\n]*|modelscope\.cn|MaxRetryError|NameResolutionError", output)))
+
+
+def check_pdf_models(run, session):
+    """The two states a user reaches by installing models as README-INSTALL.md says. The files are copied from this
+    machine's caches into the documented folders; nothing is downloaded."""
+    hub = pathlib.Path(os.environ.get("DOCKET_QA_HF_HUB") or pathlib.Path.home() / ".cache/huggingface/hub")
+    repos = [hub / f"models--docling-project--{n}" for n in ("docling-layout-heron", "docling-models")]
+    source = RESOURCES / "services/document-worker/.venv/lib/python3.12/site-packages/rapidocr/models"
+    ocr_files = ("PP-OCRv6_det_small.pth", "PP-OCRv6_rec_small.pth", "ch_ptocr_mobile_v2.0_cls_mobile.pth", "ppocrv6_dict.txt")
+    if not all(r.is_dir() for r in repos) or not all((source / f).is_file() for f in ocr_files):
+        for case_id in ("PKG34", "PKG35", "PKG36", "PKG37"):
+            run.case(case_id, "PDF import with locally installed models", "SKIP", f"no local model copies under {hub} and {source}")
+        return
+    code = r'''
+import sys, pathlib
+from PIL import Image, ImageDraw, ImageFont
+d = pathlib.Path(sys.argv[1])
+image = Image.new("RGB", (1240, 1754), "white")
+ImageDraw.Draw(image).text((100, 150), "The service fee is 750 dollars.", fill="black", font=ImageFont.load_default(size=56))
+image.save(d/"scan.pdf", resolution=150)
+'''
+    rc, out = sh([session.prefix / "venv/bin/python", "-I", "-c", code, session.w / "docs"], env=session.env)
+    files = [session.w / "docs/warranty.pdf", session.w / "docs/scan.pdf"]
+    if rc:
+        run.case("PKG34", "scanned PDF fixture", "BLOCKED", out)
+        return
+    for repo in repos:
+        shutil.copytree(repo, session.prefix / "models/hf/hub" / repo.name)  # follows links, as README says
+
+    def attempt(name):
+        env = {"OLLAMA_HOST": "http://127.0.0.1:18556", "DOCKET_DATA_DIR": str(session.w / f"data-{name}")}
+        _, out, done = import_run(session, files, env)
+        _, doctor = session.cmd("docket", "doctor", "--brief", env=env)
+        return done.get("warranty.pdf", {}), done.get("scan.pdf", {}), doctor, out, run.log(f"{name}.log", out + doctor)
+
+    text, scan, doctor, out, log = attempt("pdf-no-ocr")
+    run.case("PKG34", "with layout/table models and no OCR models: a text PDF is read, a scanned one fails and says why",
+             text.get("status") == "ingested" and scan.get("status") == "failed"
+             and "OCR) models are not installed" in (scan.get("message") or "") and not downloads(out),
+             f"text={text}; scan={scan}; downloads={downloads(out)}", "scripted-model", [log])
+    run.case("PKG35", "doctor reports the missing OCR models",
+             "OCR) models are not in" in doctor, doctor[-700:], artifacts=[log])
+    for name in ocr_files:
+        shutil.copy(source / name, session.prefix / "venv/lib/python3.12/site-packages/rapidocr/models" / name)
+    text, scan, doctor, out, log = attempt("pdf-all-models")
+    run.case("PKG36", "with all models in the documented folders: text and scanned PDFs are read",
+             text.get("status") == "ingested" and scan.get("status") == "ingested" and scan.get("chunks", 0) > 0
+             and not downloads(out), f"text={text}; scan={scan}; downloads={downloads(out)}", "scripted-model", [log])
+    run.case("PKG37", "doctor reports no document-model problem once all are installed",
+             "Document analysis" not in doctor, doctor[-700:], artifacts=[log])
 
 
 def check_remote(run, session):
@@ -497,7 +551,7 @@ def main():
                      "for a person to look at; not judged", "virtual-device", [png])
         session = Session(run, work / "s", tree)
         if session.ok:
-            for check in (check_dependencies, check_first_launch_and_menu, check_documents, check_remote, check_voice):
+            for check in (check_dependencies, check_first_launch_and_menu, check_documents, check_pdf_models, check_remote, check_voice):
                 try:
                     check(run, session)
                 except Exception as error:  # a broken check must not hide the others

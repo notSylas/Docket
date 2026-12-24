@@ -44,7 +44,7 @@ OLLAMA_HOST=http://127.0.0.1:18999 $I/bin/docket doctor --brief > $W/doctor-down
 OLLAMA_HOST=http://192.0.2.5:11434 $I/bin/docket doctor --brief > $W/doctor-remote.txt 2>&1
 grep -q 'DOCKET_ALLOW_REMOTE_INFERENCE' $W/doctor-remote.txt && pass "a remote host is refused unless explicitly allowed" || fail "remote host handling"
 check "voice runtime found by doctor, models reported missing" grep -q "speech models are not in" $W/doctor.txt
-check "document-model absence reported with a fix" grep -q "PDF layout models" $W/doctor.txt
+check "document-model absence reported with a fix" grep -q "PDF layout and table structure models" $W/doctor.txt
 
 # ---- 4. headless service: import, ask, SIGTERM -------------------------------------------------------------------------
 t=$(now); setsid $I/bin/docket-daemon > $W/daemon.log 2>&1 & DP=$!
