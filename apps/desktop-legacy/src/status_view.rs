@@ -1257,5 +1257,57 @@ pub fn answer_meta(r: &AskResult) -> AnswerMeta {
     }
 }
 
+/// How an answer is presented, decided only from the runtime's closed outcome (never from the sentence).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OutcomeTone {
+    /// Every applicable check passed.
+    Complete,
+    /// Anything less than complete: shown in the warning colour.
+    Caution,
+    /// Not an answer: the service failed, or the work was stopped.
+    Problem,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OutcomeView {
+    pub heading: &'static str,
+    pub tone: OutcomeTone,
+    /// One plain sentence under the heading; `None` only for a complete answer.
+    pub note: Option<String>,
+    /// Whether the text is an answer to show with its citations (false: a statement of why there is none).
+    pub is_answer: bool,
+}
+
+/// The status of an answer, in the closed vocabulary. A missing or unrecognised status is never presented as complete,
+/// and an answer that says it abstained, or lists unmet requirements, is never more favourable than that.
+pub fn outcome_view(r: &AskResult) -> OutcomeView {
+    let named = r.answer_outcome.as_deref().map(str::trim);
+    let (heading, tone, note, is_answer): (&'static str, OutcomeTone, Option<String>, bool) = match named {
+        _ if r.abstained && !matches!(named, Some("unsupported_operation" | "authorization_failure" | "infrastructure_failure" | "cancelled")) => (
+            "Insufficient evidence", OutcomeTone::Caution, None, false),
+        Some("complete") if !r.unmet_requirements.is_empty() || !r.citation_violations.is_empty() => (
+            "Partial answer", OutcomeTone::Caution,
+            Some("Not every check passed: part of what was asked is not established by the documents.".into()), true),
+        Some("complete") => ("Library response", OutcomeTone::Complete, None, true),
+        Some("partial") => ("Partial answer", OutcomeTone::Caution,
+            Some("Only part of what you asked is established by the documents. Check the sources before relying on it.".into()), true),
+        Some("clarification_required") => ("Needs clarification", OutcomeTone::Caution,
+            Some("Docket needs one more detail before it can answer.".into()), true),
+        Some("insufficient_evidence") => ("Insufficient evidence", OutcomeTone::Caution, None, false),
+        Some("unsupported_operation") => ("Not supported", OutcomeTone::Caution,
+            Some("Docket cannot do that with the documents.".into()), false),
+        Some("authorization_failure") => ("Not permitted", OutcomeTone::Problem,
+            Some("This was not allowed, so nothing was done.".into()), false),
+        Some("cancelled") => ("Stopped", OutcomeTone::Problem, Some("This was stopped, so there is no answer.".into()), false),
+        Some("infrastructure_failure") => ("Service problem", OutcomeTone::Problem,
+            Some("The service could not finish, so there is no answer.".into()), false),
+        None => ("Library response", OutcomeTone::Caution,
+            Some("This service did not record whether the answer is complete.".into()), true),
+        Some(_) => ("Response", OutcomeTone::Caution,
+            Some("The service reported a status this version does not recognise, so the answer is not shown as complete.".into()), true),
+    };
+    OutcomeView { heading, tone, note, is_answer }
+}
+
 #[cfg(test)]
 mod tests;

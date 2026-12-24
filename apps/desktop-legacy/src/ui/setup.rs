@@ -270,6 +270,57 @@ impl DocketApp {
         let _ = t;
     }
 
+    /// The model endpoint: where the service finds Ollama (or a compatible server on this computer).
+    fn endpoint_card(&mut self, ui: &mut egui::Ui, t: Tokens) {
+        components::card(t).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.label(RichText::new("Model endpoint").strong());
+            shell::caption(
+                ui,
+                format!(
+                    "Where Docket finds Ollama, as host:port on this computer. Empty means {}. It applies the next time Docket starts its own service; a service that is already running keeps the address it started with.",
+                    crate::settings::DEFAULT_ENDPOINT
+                ),
+                t,
+            );
+            ui.horizontal(|ui| {
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.endpoint_edit)
+                        .id_salt("model-endpoint")
+                        .hint_text(crate::settings::DEFAULT_ENDPOINT)
+                        .desired_width(260.0),
+                );
+                if components::button(ui, "Save endpoint", components::Variant::Outline).clicked() {
+                    self.save_endpoint();
+                }
+            });
+            if let Some((ok, note)) = &self.settings_note {
+                ui.add(egui::Label::new(RichText::new(note.as_str()).small().color(if *ok { t.success } else { t.danger })).wrap());
+            }
+        });
+    }
+
+    pub(super) fn save_endpoint(&mut self) {
+        let text = self.endpoint_edit.trim().to_string();
+        let candidate = crate::settings::Settings { model_endpoint: (!text.is_empty()).then(|| text.clone()) };
+        if !text.is_empty() {
+            if let Err(e) = crate::settings::parse_endpoint(&text) {
+                self.settings_note = Some((false, e));
+                return;
+            }
+        }
+        self.settings_note = Some(match crate::settings::path() {
+            None => (false, "There is no settings folder to save to.".into()),
+            Some(file) => match crate::settings::save(&file, &candidate) {
+                Ok(()) => {
+                    self.settings = candidate;
+                    (true, "Saved. It applies the next time Docket starts its own service.".into())
+                }
+                Err(e) => (false, e),
+            },
+        });
+    }
+
     pub(super) fn setup_view(&mut self, ui: &mut egui::Ui) {
         let t = self.shell.theme.tokens();
         let r = self.readiness();
@@ -323,6 +374,8 @@ impl DocketApp {
                     });
                     ui.add_space(components::space::XS);
                 }
+                ui.add_space(components::space::MD);
+                self.endpoint_card(ui, t);
                 ui.add_space(components::space::MD);
                 shell::caption(
                     ui,

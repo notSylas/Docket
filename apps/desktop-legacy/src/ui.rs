@@ -162,6 +162,10 @@ pub struct DocketApp {
     /// Capability captured for the submitted request, independent of later polls.
     active_tasks: bool,
     stop_error: Option<String>,
+    /// The app's own settings (model endpoint), the text being edited, and what the last save said.
+    settings: crate::settings::Settings,
+    endpoint_edit: String,
+    settings_note: Option<(bool, String)>,
     /// (message index, position in that answer's citation numbering)
     open_cite: Option<(usize, usize)>,
     focus_input: bool,
@@ -374,6 +378,7 @@ impl DocketApp {
         }
         let mut backend = Backend::new(socket, cc.egui_ctx.clone());
         backend.start();
+        let loaded_settings = crate::settings::path().map(|f| crate::settings::load(&f)).unwrap_or_default();
         Self {
             shell,
             library: library::LibraryState::default(),
@@ -423,6 +428,9 @@ impl DocketApp {
             alpha: Alpha::from_env(),
             active_tasks: false,
             stop_error: None,
+            endpoint_edit: loaded_settings.model_endpoint.clone().unwrap_or_default(),
+            settings: loaded_settings,
+            settings_note: None,
             open_cite: None,
             focus_input: true,
             auto_ask: hook_var!("DOCKET_APP_AUTOASK")
@@ -523,6 +531,7 @@ impl DocketApp {
                 }
             }
             Event::Status(s) => {
+                crate::kernel_client::note_advertised(s.as_ref().ok().map(|s| s.has_capability("kernel.v1")));
                 let available = s.as_ref().is_ok_and(|s| s.has_capability("evidence.v1"));
                 if self.evidence_available && !available {
                     self.backend.invalidate_evidence();
@@ -781,7 +790,7 @@ impl DocketApp {
         for m in earlier {
             match m {
                 Message::User(q) => question = Some(q),
-                Message::Answer { result, .. } if !result.abstained => {
+                Message::Answer { result, .. } if !result.abstained && status_view::outcome_view(result).is_answer => {
                     if let Some(q) = question.take() {
                         turns.push(docket_proto::api::Turn { question: q.clone(), answer: result.answer.chars().take(4000).collect() });
                     }
@@ -821,6 +830,8 @@ impl DocketApp {
         let changed = state.has_turns && if kernel { state.stamp != self.convs.stamp }
             else { state.current != self.convs.current || !self.conv_requested_done() };
         if changed {
+            // An open source passage stays open when the same citation is still in the rebuilt record.
+            let open = self.inspector.take();
             self.messages.clear();
             self.voice_spoken.clear();
             self.answer_tasks.clear();
@@ -838,6 +849,19 @@ impl DocketApp {
                     self.voice_spoken.insert(self.messages.len(), said);
                 }
                 self.messages.push(Message::Answer { result: result.clone(), wall_s: 0.0 });
+                // The rebuilt answer can still open its citations against the daemon.
+                if let Some(Some(task)) = state.tasks.get(n) {
+                    self.answer_tasks.insert(self.messages.len() - 1, task.clone());
+                }
+            }
+            if let Some(mut i) = open {
+                let still_there = matches!(self.messages.get(i.selection.0), Some(Message::Answer { result, .. })
+                    if result.citations.iter().any(|c| c.chunk_id == i.citation.chunk_id && c.source_id == i.citation.source_id));
+                if still_there {
+                    i.task = self.answer_tasks.get(&i.selection.0).cloned().or(i.task);
+                    self.open_cite = Some(i.selection);
+                    self.inspector = Some(i);
+                }
             }
             self.alpha.skip_voice_log();
         }
@@ -1758,18 +1782,16 @@ impl DocketApp {
 
     fn answer_card(&mut self, ui: &mut egui::Ui, idx: usize, result: &AskResult, wall_s: f64) {
         let t = self.shell.theme.tokens();
-        shell::response_heading(
-            ui,
-            if result.abstained {
-                "Insufficient evidence"
-            } else {
-                "Library response"
-            },
-            t,
-        );
+        let status = status_view::outcome_view(result);
+        shell::response_heading(ui, status.heading, t);
+        if let Some(note) = &status.note {
+            ui.add_space(4.0);
+            let colour = if status.tone == status_view::OutcomeTone::Problem { t.danger } else { t.warning };
+            ui.add(egui::Label::new(RichText::new(note.as_str()).small().color(colour)).wrap());
+        }
         ui.add_space(18.0);
         let (_, order) = model::layout(&result.answer, &result.citations);
-        if result.abstained {
+        if !status.is_answer && result.abstained {
             const STANDARD: &str = "I don't know based on the available evidence.";
             if result.answer.trim().is_empty() || result.answer.trim() == STANDARD {
                 // The service's refusal is the standard sentence: say it once.
@@ -1809,8 +1831,10 @@ impl DocketApp {
             });
         }
         ui.add_space(8.0);
-        if components::button(ui, "Copy answer with sources", components::Variant::Outline)
-            .clicked()
+        // Only an answer is copied as one: a refusal, a stop or a failure is not something to paste as the library's answer.
+        if status.is_answer
+            && components::button(ui, "Copy answer with sources", components::Variant::Outline)
+                .clicked()
         {
             ui.ctx().copy_text(Self::copy_answer(result));
         }
@@ -2560,6 +2584,9 @@ mod tests {
             alpha: Alpha::from_env(),
             active_tasks: false,
             stop_error: None,
+            settings: Default::default(),
+            endpoint_edit: String::new(),
+            settings_note: None,
             open_cite: None,
             focus_input: false,
             auto_ask: None,
@@ -2762,3 +2789,5 @@ mod memory_tests;
 mod home_tests;
 #[cfg(test)]
 mod tasks_tests;
+#[cfg(test)]
+mod q8_tests;

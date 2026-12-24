@@ -37,6 +37,23 @@ pub enum Started {
 /// Start `command` as the daemon. Its stdin is closed and its standard output discarded.
 pub fn spawn_command(mut command: Command, shared: bool) -> io::Result<Started> {
     command.stdin(Stdio::null()).stdout(Stdio::null()).process_group(0);
+    if !shared {
+        // An owned daemon must not outlive the app that owns it, even when the app is killed (SIGKILL, a crash, the OOM killer):
+        // none of the cleanup below can run then. The kernel sends the daemon SIGTERM when its parent thread ends, and the
+        // daemon's own SIGTERM path stops the worker. The spawning thread is the app's main thread, which lives as long as the app.
+        // SAFETY: prctl and getppid are async-signal-safe and touch no memory of the parent; this runs between fork and exec.
+        unsafe {
+            let parent = libc::getpid();
+            command.pre_exec(move || {
+                libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM as libc::c_ulong, 0, 0, 0);
+                // The parent may already be gone between fork and the prctl call.
+                if libc::getppid() != parent {
+                    libc::raise(libc::SIGTERM);
+                }
+                Ok(())
+            });
+        }
+    }
     let mut child = command.spawn()?;
     let pid = child.id();
     if shared {

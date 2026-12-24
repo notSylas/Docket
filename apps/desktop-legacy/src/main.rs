@@ -43,6 +43,7 @@ mod components;
 mod evidence;
 mod kernel_client;
 mod model;
+mod settings;
 mod shell;
 mod status_view;
 mod theme;

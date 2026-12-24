@@ -79,6 +79,8 @@ pub struct Backend {
     ctx: eframe::egui::Context,
     /// A question is running: do not refresh sources (it would queue behind it).
     asking: Arc<AtomicBool>,
+    /// This backend started the daemon it talks to, so it (and only it) stops it.
+    started_daemon: bool,
 }
 
 fn send(tx: &Sender<Event>, ctx: &eframe::egui::Context, ev: Event) -> bool {
@@ -180,6 +182,7 @@ impl Backend {
             rx,
             ctx,
             asking: Arc::new(AtomicBool::new(false)),
+            started_daemon: false,
         }
     }
 
@@ -212,7 +215,12 @@ impl Backend {
         let asking = self.asking.clone();
         if fetch_status(&socket).is_err() {
             // Owned by this process (stopped on exit, window close or SIGTERM/SIGINT/SIGHUP) unless DOCKET_SHARED_DAEMON=1.
-            match docket_proto::lifecycle::spawn_daemon(&daemon_binary()) {
+            let mut command = std::process::Command::new(daemon_binary());
+            if let Some(file) = crate::settings::path() {
+                crate::settings::apply(&crate::settings::load(&file), &mut command);
+            }
+            match docket_proto::lifecycle::spawn_command(command, docket_proto::lifecycle::shared_requested()) {
+                Ok(docket_proto::lifecycle::Started::Owned(_)) => self.started_daemon = true,
                 Ok(_) => {}
                 Err(e) => {
                     send(
@@ -770,6 +778,11 @@ impl Backend {
 impl Drop for Backend {
     /// Stop a daemon this app launched (and the worker in its process group); leave a pre-existing or shared one running.
     fn drop(&mut self) {
-        docket_proto::lifecycle::shutdown();
+        if self.started_daemon {
+            docket_proto::lifecycle::shutdown();
+        }
     }
 }
+
+#[cfg(test)]
+mod e2e_tests;

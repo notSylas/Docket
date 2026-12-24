@@ -11,8 +11,27 @@ pub const TASK_PREFIX: &str = "kernel:";
 
 const UNCHECKED: &str = "\n\n(Worded by the local model; not checked against your documents.)";
 
+/// Set from the service's own report (`kernel.v1` among its capabilities).
+static ADVERTISED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Record what the last answered status said about the kernel. A failed poll says nothing and changes nothing.
+pub fn note_advertised(reported: Option<bool>) {
+    if let Some(on) = reported {
+        ADVERTISED.store(on, std::sync::atomic::Ordering::Relaxed);
+    }
+}
+
+/// The kernel path is used when the service advertises it (`DOCKET_KERNEL_CLIENT=0` forces it off, `=1` forces it on).
 pub fn enabled() -> bool {
-    std::env::var("DOCKET_KERNEL_CLIENT").as_deref() == Ok("1")
+    decide(std::env::var("DOCKET_KERNEL_CLIENT").ok().as_deref(), ADVERTISED.load(std::sync::atomic::Ordering::Relaxed))
+}
+
+fn decide(env: Option<&str>, advertised: bool) -> bool {
+    match env {
+        Some("1") => true,
+        Some("0") => false,
+        _ => advertised,
+    }
 }
 
 fn stamp(kind: &str) -> String {
@@ -72,10 +91,14 @@ pub fn outcome(reply: &str) -> Outcome {
                 answer: format!("{answer}{label}"),
                 abstained: status == "abstained",
                 citations: serde_json::from_value(turn["citations"].clone()).unwrap_or_default(),
+                // The closed outcome as the runtime recorded it; never filled in here.
+                answer_outcome: turn["outcome"].as_str().or_else(|| v["answer_status"].as_str()).map(String::from),
                 ..AskResult::default()
             };
             Outcome::Answer(Box::new(result), turn["action"]["task_id"].as_str().map(String::from))
         }
+        // A refusal is a status of its own, shown as one, never as a failure to connect or as an answer.
+        "denied" => Outcome::Answer(Box::new(AskResult { answer, abstained: false, answer_outcome: Some("authorization_failure".into()), ..AskResult::default() }), None),
         "" => Outcome::Failed("unexpected response from the service".into()),
         _ => Outcome::Failed(answer),
     }
@@ -90,7 +113,7 @@ fn shown_turn(t: &Value) -> Value {
         _ if t["grounding"] == "model" => format!("{text}{UNCHECKED}"),
         _ => text.to_string(),
     };
-    json!({"question": t["original"], "answer": answer, "abstained": t["status"] == "abstained", "citations": t["citations"]})
+    json!({"question": t["original"], "answer": answer, "abstained": t["status"] == "abstained", "citations": t["citations"], "answer_outcome": t["outcome"], "task_id": t["action"]["task_id"]})
 }
 
 /// A conversation command against the kernel, answered in the shape the conversation menu already reads. `list` is the
@@ -638,6 +661,34 @@ mod tests {
         assert!(matches!(outcome(r#"{"turn":{"status":"failed","answer":"I couldn't."}}"#), Outcome::Failed(m) if m == "I couldn't."));
         assert!(matches!(outcome(r#"{"turn":{"status":"cancelled","answer":""}}"#), Outcome::Cancelled));
         assert!(matches!(outcome("{}"), Outcome::Failed(_)));
+    }
+
+    #[test]
+    fn the_closed_outcome_is_passed_on_unchanged_and_a_refusal_is_not_an_error() {
+        let turn = |status: &str, outcome: &str| format!(r#"{{"turn":{{"status":"{status}","grounding":"documents","answer":"text","outcome":"{outcome}"}}}}"#);
+        for (status, outcome) in [("answered", "partial"), ("answered", "complete"), ("abstained", "insufficient_evidence"), ("abstained", "unsupported_operation"),
+                                  ("needs_clarification", "clarification_required")] {
+            let Outcome::Answer(r, _) = outcome_of_reply(&turn(status, outcome)) else { panic!("{status}") };
+            assert_eq!(r.answer_outcome.as_deref(), Some(outcome));
+            assert_eq!(r.abstained, status == "abstained");
+        }
+        let Outcome::Answer(r, _) = outcome_of_reply(&turn("denied", "authorization_failure")) else { panic!() };
+        assert_eq!((r.answer_outcome.as_deref(), r.abstained), (Some("authorization_failure"), false));
+        // The envelope's answer_status is the fallback when the turn carries none.
+        let Outcome::Answer(r, _) = outcome_of_reply(r#"{"answer_status":"partial","turn":{"status":"answered","answer":"x"}}"#) else { panic!() };
+        assert_eq!(r.answer_outcome.as_deref(), Some("partial"));
+        assert!(matches!(outcome_of_reply(&turn("failed", "infrastructure_failure")), Outcome::Failed(_)));
+    }
+
+    fn outcome_of_reply(s: &str) -> Outcome {
+        outcome(s)
+    }
+
+    #[test]
+    fn the_kernel_path_follows_the_service_unless_forced() {
+        assert!(decide(None, true) && !decide(None, false));
+        assert!(decide(Some("1"), false) && !decide(Some("0"), true));
+        assert!(decide(Some(""), true));
     }
 
     #[test]

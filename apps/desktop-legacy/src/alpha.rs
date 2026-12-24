@@ -548,6 +548,9 @@ pub struct ConvState {
     /// What was said aloud for each turn (aligned with `turns`; empty for typed turns) and whether playback was cut short.
     /// It is what the voice runtime reported speaking, shown as a caption; it is never evidence.
     pub spoken: Vec<(Vec<String>, bool)>,
+    /// The daemon task each stored turn came from (aligned with `turns`), so a citation can be opened again after the screen
+    /// is rebuilt from the record. `None` for a turn with no task.
+    pub tasks: Vec<Option<String>>,
     pub has_turns: bool,
     /// Kernel mode: changes whenever the current conversation or its finished turns do.
     pub stamp: String,
@@ -564,6 +567,7 @@ pub fn parse_conversations(v: &serde_json::Value) -> Result<ConvState, String> {
         .unwrap_or_default();
     let mut turns = Vec::new();
     let mut spoken = Vec::new();
+    let mut tasks = Vec::new();
     for t in v["turns"].as_array().into_iter().flatten() {
         let citations = t["citations"]
             .as_array()
@@ -579,13 +583,14 @@ pub fn parse_conversations(v: &serde_json::Value) -> Result<ConvState, String> {
                 ..Default::default()
             })
             .collect();
+        tasks.push(t["task_id"].as_str().map(String::from));
         spoken.push((t["spoken"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(String::from)).collect(), t["interrupted"].as_bool().unwrap_or(false)));
         turns.push((
             text(t, "question"),
-            docket_proto::api::AskResult { answer: text(t, "answer"), abstained: t["abstained"].as_bool().unwrap_or(false), citations, ..Default::default() },
+            docket_proto::api::AskResult { answer: text(t, "answer"), abstained: t["abstained"].as_bool().unwrap_or(false), citations, answer_outcome: t["answer_outcome"].as_str().map(String::from), ..Default::default() },
         ));
     }
-    Ok(ConvState { current: v["current"].as_str().map(String::from), list, has_turns: v.get("turns").is_some(), turns, spoken,
+    Ok(ConvState { current: v["current"].as_str().map(String::from), list, has_turns: v.get("turns").is_some(), turns, spoken, tasks,
                    stamp: v["stamp"].as_str().unwrap_or("").to_string() })
 }
 
