@@ -113,6 +113,7 @@ impl World {
                 .into(),
                 root.display().to_string(),
             ],
+            worker_lifecycle: Default::default(),
             import_cmd: vec![],
             data_dir: None,
             ask_timeout: Duration::from_secs(10),

@@ -424,6 +424,10 @@ pub struct WorkerInfo {
     pub model: String,
     #[serde(default)]
     pub chunks: Option<u64>,
+    /// No worker process is running and none is needed: the next call that wants one starts it. `state` is then `up`.
+    /// Only ever true with `DOCKET_WORKER_LIFECYCLE=on_demand`, and absent from the JSON otherwise.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub standby: bool,
 }
 
 /// Response of `GET /v1/status`.
@@ -721,6 +725,7 @@ mod tests {
                 restarts: 2,
                 model: "qwen3:14b".into(),
                 chunks: Some(9),
+                standby: false,
             },
             busy: false,
             capabilities: vec![],

@@ -39,6 +39,7 @@ fn base_config(dir: &Path, cmd: Vec<String>) -> Config {
         socket: dir.join("rt").join("docket").join("docketd.sock"),
         socket_is_default: true,
         worker_cmd: cmd,
+        worker_lifecycle: Default::default(),
         import_cmd: vec![],
         data_dir: None,
         ask_timeout: Duration::from_secs(10),

@@ -800,7 +800,9 @@ async fn evidence_get(
     // c. Worker state. State is checked first: while a worker restarts its
     // feature list is momentarily empty and that must read as unavailable,
     // not as an old worker.
-    if st.worker.info().state != WorkerState::Up {
+    let state = st.worker.info().state;
+    let waking = st.worker.on_demand() && state == WorkerState::Starting;
+    if state != WorkerState::Up && !waking {
         return evidence_reply(EvidenceResponse::WorkerUnavailable);
     }
     if !st
@@ -817,7 +819,11 @@ async fn evidence_get(
         return evidence_reply(EvidenceResponse::Busy);
     }
     // e. Neither the ask slot nor any task state is touched. A soft timeout
-    // leaves the worker running.
+    // leaves the worker running. An on-demand worker is started first, so that
+    // the read's short limit does not have to cover the start.
+    if st.worker.wake(st.call_timeout).await.is_err() {
+        return evidence_reply(EvidenceResponse::WorkerUnavailable);
+    }
     let (sent, params) = evidence_params(&grant, &req);
     let res = st
         .worker

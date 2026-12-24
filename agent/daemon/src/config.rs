@@ -1,6 +1,31 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
+/// When the Python worker runs (`DOCKET_WORKER_LIFECYCLE`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum WorkerLifecycle {
+    /// Started with the daemon and kept running.
+    #[default]
+    Always,
+    /// Started by the first call that needs it, never by polling, and stopped after `idle` without such a call
+    /// (`DOCKET_WORKER_IDLE_MS`, default 5 minutes; zero: once started it stays).
+    OnDemand { idle: Duration },
+}
+
+impl WorkerLifecycle {
+    fn parse(mode: Option<&str>, idle: Duration) -> Result<Self, String> {
+        match mode {
+            None | Some("" | "always") => Ok(Self::Always),
+            Some("on_demand") => Ok(Self::OnDemand { idle }),
+            Some(_) => Err("DOCKET_WORKER_LIFECYCLE must be `always` or `on_demand`".into()),
+        }
+    }
+
+    pub fn on_demand(self) -> bool {
+        matches!(self, Self::OnDemand { .. })
+    }
+}
+
 /// Everything the daemon needs to run. `from_env` reads the documented
 /// variables; tests build it directly.
 #[derive(Debug, Clone)]
@@ -12,6 +37,7 @@ pub struct Config {
     pub socket_is_default: bool,
     /// Worker command and arguments (split on whitespace).
     pub worker_cmd: Vec<String>,
+    pub worker_lifecycle: WorkerLifecycle,
     /// Command that imports chosen files (`docket import-run`); `--manifest FILE` is appended.
     pub import_cmd: Vec<String>,
     /// Passed to the worker as `DOCKET_DATA_DIR` when set.
@@ -94,6 +120,7 @@ fn env_usize(name: &str, default: usize) -> usize {
 
 impl Config {
     /// Variables: `DOCKET_WORKER_CMD` (default `docket worker`),
+    /// `DOCKET_WORKER_LIFECYCLE` and `DOCKET_WORKER_IDLE_MS` (see [`WorkerLifecycle`]),
     /// `DOCKET_IMPORT_CMD` (default: the worker command with `worker` replaced by `import-run`),
     /// `DOCKET_DATA_DIR`, `DOCKET_SOCKET` (override), `XDG_RUNTIME_DIR`,
     /// plus millisecond tuning knobs `DOCKET_ASK_TIMEOUT_MS`,
@@ -136,6 +163,10 @@ impl Config {
             socket,
             socket_is_default,
             worker_cmd,
+            worker_lifecycle: WorkerLifecycle::parse(
+                std::env::var("DOCKET_WORKER_LIFECYCLE").ok().as_deref(),
+                env_ms("DOCKET_WORKER_IDLE_MS", 300_000),
+            )?,
             import_cmd,
             data_dir: std::env::var_os("DOCKET_DATA_DIR").map(PathBuf::from),
             ask_timeout: env_ms("DOCKET_ASK_TIMEOUT_MS", 300_000),
@@ -210,6 +241,27 @@ fn check_isolated(var: impl Fn(&str) -> Option<String>) -> Result<(), String> {
 }
 
 pub use docket_proto::client::default_socket_path;
+
+#[cfg(test)]
+mod lifecycle_tests {
+    use super::{Duration, WorkerLifecycle};
+
+    #[test]
+    fn the_default_is_always_and_a_misspelling_is_refused() {
+        let idle = Duration::from_secs(1);
+        for mode in [None, Some(""), Some("always")] {
+            assert_eq!(
+                WorkerLifecycle::parse(mode, idle),
+                Ok(WorkerLifecycle::Always)
+            );
+        }
+        assert_eq!(
+            WorkerLifecycle::parse(Some("on_demand"), idle),
+            Ok(WorkerLifecycle::OnDemand { idle })
+        );
+        assert!(WorkerLifecycle::parse(Some("on-demand"), idle).is_err());
+    }
+}
 
 #[cfg(test)]
 mod isolation_tests {
