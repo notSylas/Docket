@@ -26,7 +26,7 @@ Nothing below is in Git. A fresh clone has to provide each one, or point at an e
 | `services/document-worker/.venv-worker`, or `DOCKET_WORKER_PYTHON` | the launched service | `pip install -e ".[semantic-experiment]"` into its own environment |
 | `apps/desktop/node_modules` | web window | `npm ci` |
 | `services/browser-worker/.venv` | browser worker | see its `README.md`; must be a real folder inside the worker |
-| `services/visual-worker/vendor` | private display | `research/m91-spectra-completion/DISPLAY_FEASIBILITY.md` |
+| `services/visual-worker/vendor` | private display | `../Docket-Research/research/m91-spectra-completion/DISPLAY_FEASIBILITY.md` |
 | `services/voice/.venv*`, `models`, `build` | voice | `services/voice/README.md` |
 | `~/docket-m7-models`, `~/docket-m7-llama` (`QWEN4_DIR`, `LLAMA_SERVER`) | `--qwen4` | existing downloads |
 

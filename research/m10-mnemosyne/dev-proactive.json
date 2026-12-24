@@ -1,8 +1,0 @@
-{"worst_generations": 8,
- "cases": [
-  {"id": "p1", "say": "ping me tomorrow at 4pm to water the plants", "expect": {"status": "needs_clarification", "proposes": ["plants", "16:00"]}, "then": ["discard"]},
-  {"id": "p2", "say": "I'd like a heads-up every week to back up the photos", "expect": {"status": "needs_clarification", "proposes": ["photos", "week"]}, "then": ["discard"]},
-  {"id": "p3", "say": "can you let me know whenever something changes on the Delta project?", "expect": {"status": "needs_clarification", "proposes": ["Delta"]}, "then": ["discard"]},
-  {"id": "p4", "setup": ["remember that the Harrier submission deadline is 9 March", "save it"], "say": "make sure I don't miss the Harrier submission", "expect": {"status": "needs_clarification", "proposes": ["Harrier"]}, "then": ["discard"]},
-  {"id": "p5", "say": "what have you got lined up for me?", "expect": {"status": "answered", "says": ["Nothing is scheduled|nothing"]}}
- ]}

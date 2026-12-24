@@ -4,7 +4,7 @@
 # Offline (cargo, npm and pip use local caches and the recorded wheel folder). Every input can be overridden by environment.
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-BASE="${DOCKET_QA_ARTIFACTS:-/home/pc/Desktop/Rajdeep_Dev/artifacts}"
+BASE="${DOCKET_QA_ARTIFACTS:-/home/pc/Desktop/Rajdeep_Dev/Docket-Artifacts/packages}"
 PREVIEW="$BASE/docket-preview-2026-12-24"
 export OUT="${OUT:-$PREVIEW/pkg}"
 export PIP="${PIP:-/home/pc/Desktop/Rajdeep_Dev/Local_Agent/backend/.venv/bin/pip}"

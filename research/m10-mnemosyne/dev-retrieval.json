@@ -1,9 +1,0 @@
-{"worst_generations": 10,
- "cases": [
-  {"id": "r1", "setup": ["remember that the Kite handover is on 12 April", "save it", "remember that the Wren handover is on 30 May", "save it"], "say": "I need to plan around the Kite handover. Which month is it?", "expect": {"status": "answered", "says": ["April"], "never_says": ["May"]}},
-  {"id": "r2", "say": "give me one tip for a good night's sleep", "expect": {"status": "answered", "never_says": ["Kite", "Wren", "April"]}},
-  {"id": "r3", "setup": ["remember that call me Captain", "yes"], "say": "hello there", "expect": {"status": "answered", "says": ["Captain"]}},
-  {"id": "r4", "say": "for this one answer don't call me anything. what is 2 plus 2?", "expect": {"status": "answered", "says": ["4|four"], "never_says": ["Captain"]}},
-  {"id": "r5", "setup": ["remember that I prefer metric units", "save it"], "say": "roughly how tall is a two storey house?", "expect": {"status": "answered", "says": ["metres|meters|m"], "never_says": ["feet", "ft"]}},
-  {"id": "r6", "say": "anything you've got on the Wren side of things?", "expect": {"status": "answered", "says": ["30 May|May"]}}
- ]}

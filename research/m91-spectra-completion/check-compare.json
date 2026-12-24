@@ -1,7 +1,0 @@
-{"desk": false, "files": {"data/cobalt-notes.md": "Project: Cobalt\nStatus: Complete\nBudget: 6,750\nLead: Mira Holt\n"},
- "steps": [
-  {"id": "open", "say": "open the browser", "expect": ["open|browser"]},
-  {"id": "project", "say": "show me the Cobalt project", "expect": ["cobalt"]},
-  {"id": "compare", "say": "compare what's on screen with the report in my files", "expect": ["comparison"]},
-  {"id": "status", "until": 1, "say": "what tasks are running?"}
- ]}

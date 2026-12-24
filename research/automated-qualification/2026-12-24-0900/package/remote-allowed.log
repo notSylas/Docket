@@ -1,5 +1,0 @@
-{"event":"validated","files":[{"name":"agreement.txt","status":"accepted","reason":null,"message":null}]}
-{"event":"file","phase":"start","index":1,"total":1,"name":"agreement.txt","status":null,"reason":null,"message":null,"chunks":0}
-{"event":"file","phase":"done","index":1,"total":1,"name":"agreement.txt","status":"ingested","reason":null,"message":null,"chunks":1}
-{"event":"finished","status":"succeeded","source_id":"src_c979a9ef96704cfdbdb5f3e6b74af3bf","accepted":1,"rejected":0,"ingested":1,"unchanged":0,"failed":0,"skipped":0,"cancelled":0}
-Preset 'granite_vision_v4' already registered for ChartExtractionVlmEngineOptions

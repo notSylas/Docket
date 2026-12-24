@@ -13,7 +13,7 @@ import pytests  # noqa: E402
 suite = Suite("security")
 TARGET = pathlib.Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "target")
 ENV = dict(os.environ, CARGO_TARGET_DIR=str(TARGET), DOCKET_OCR_VENV=str(live.VENV))
-OBSCURA = pathlib.Path(os.environ.get("DOCKET_QA_OBSCURA") or ROOT.parent / "artifacts/obscura/0f93485-docket1/obscura")
+OBSCURA = pathlib.Path(os.environ.get("DOCKET_QA_OBSCURA") or ROOT.parent / "Docket-Artifacts/packages/obscura/0f93485-docket1/obscura")
 
 
 def cargo(case_id, title, cwd, args, evidence="scripted-model", env=None):

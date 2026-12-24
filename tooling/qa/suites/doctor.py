@@ -52,7 +52,7 @@ path("engineering", "node-modules", "Web window dependencies", ROOT / "apps/desk
 
 xvfb = MAIN / "services/visual-worker/vendor/usr/bin/Xvfb"
 path("desktop", "xvfb", "Private X display (vendored Xvfb)", os.environ.get("DOCKET_QA_XVFB") or xvfb,
-     "see research/m91-spectra-completion/DISPLAY_FEASIBILITY.md or set DOCKET_QA_XVFB")
+     "see ../Docket-Research/research/m91-spectra-completion/DISPLAY_FEASIBILITY.md or set DOCKET_QA_XVFB")
 for name in ("dbus-daemon", "dbus-run-session", "xwininfo"):
     tool("desktop", name, "install it (dbus / x11-utils); needs a person with system access")
 modules("desktop", "gi-atspi", "/usr/bin/python3", ["gi"], "install python3-gi and gir1.2-atspi-2.0")

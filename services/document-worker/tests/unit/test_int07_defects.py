@@ -20,7 +20,7 @@ from docket.services.tables.errors import Refusal
 from docket.services.tables.plan import Aggregate, ColumnsSum, Filter, Lookup, parse_plan
 from docket.services.tables.question import bind_value_columns, check_plan, unknown_plan_columns
 
-STAGE4B = Path(__file__).resolve().parents[4] / "research/overnight-engineering/2026-12-23-0100/stage4b/results"
+STAGE4B = Path(__file__).resolve().parents[1] / "fixtures/recorded/stage4b/results"
 
 
 def recorded(name):

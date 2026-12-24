@@ -15,7 +15,7 @@ from docket.services.outcome import AnswerOutcome as O
 from docket.services.query import citation_audit as ca
 from docket.services.query import conflict, injection
 
-STAGE4C = Path(__file__).resolve().parents[4] / "research/overnight-engineering/2026-12-23-0100/stage4c"
+STAGE4C = Path(__file__).resolve().parents[1] / "fixtures/recorded/stage4c"
 NEW_CODES = {"reader_directive", "directed_answer", "authority_claim", "supersession_directive", "hedged_directive"}
 
 PARAPHRASED_INJECTIONS = [

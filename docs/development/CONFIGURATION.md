@@ -59,9 +59,8 @@ through the always-on refusals and the terminal handling of refused generations.
   (`InferenceConfigError`) and the table and answer paths treat it as terminal.
 - A worker started with `ALPHA_GEN_LOG` or `ALPHA_GEN_CAP` set exits with status 2 if the ledger implementation is not this
   checkout's. `docket config` reports the loaded implementation.
-- Remaining dependency: the shared worker environment's `docket_inference_ledger.pth` appends the earlier checkout's `app/alpha`
-  to `sys.path` and imports its `ledger`. The launchers put `tooling/alpha` first on `PYTHONPATH`, so the canonical module wins.
-  A run that does not use the launchers must do the same. Removing the hook needs a packaging change to that environment.
+- The environments under `services/*/` load `tooling/alpha/ledger.py` of this checkout (repointed 2026-12-24; the earlier
+  dependency on the old checkout is gone).
 
 ## INT-02 notes
 - No new settings. `group` and `columns_sum` are part of the plan vocabulary; DOCX tables execute through the same engine.

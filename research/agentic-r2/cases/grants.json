@@ -1,3 +1,0 @@
-{"main": {"accounts": ["work", "personal"], "folders": ["/work"], "sites": ["https://craftfair.example", "https://claysupply.example"],
-          "effects": ["read", "reversible_write", "external_write"]},
- "workonly": {"accounts": ["work"], "folders": ["/work"], "sites": [], "effects": ["read", "reversible_write"]}}

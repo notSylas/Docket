@@ -23,7 +23,7 @@ from docket.services.tables.adjust import select_as_of
 from docket.services.tables.plan import Aggregate, ColumnsSum, Filter, GroupBy, Lookup
 from docket.services.tables.question import drop_invented_extremum_filters
 
-RESULTS = Path(__file__).resolve().parents[3].parent / "research/overnight-engineering/2026-12-23-0100/stage4/results"
+RESULTS = Path(__file__).resolve().parents[1] / "fixtures/recorded/stage4/results"
 
 
 def recorded(name):

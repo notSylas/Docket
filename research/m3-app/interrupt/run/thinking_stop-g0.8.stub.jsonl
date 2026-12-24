@@ -1,3 +1,0 @@
-{"t": 1797653587.4317439, "kind": "turn", "body": {"channel": "voice", "heard": {"confidence": 0.6501144766807556, "raw": "Hey Kivan, slowly, what does the handbook say about the morning routine?", "second": null}, "request_id": "voice-18f28c69d40fb5a5-1", "stream": true, "utterance": "slowly, what does the handbook say about the morning routine?"}}
-{"t": 1797653587.826001, "kind": "cancel", "body": {"request_id": "voice-18f28c69d40fb5a5-1", "scope": "task"}}
-{"t": 1797653587.8325229, "kind": "client_gone", "request_id": "voice-18f28c69d40fb5a5-1"}

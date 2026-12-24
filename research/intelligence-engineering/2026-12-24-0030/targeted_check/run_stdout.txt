@@ -1,5 +1,0 @@
-MX05 complete 15.137 2
-TV04 complete 18.613 1
-MT10 needs_clarification 2.776 1
-MX10 partial 24.828 2
-finished

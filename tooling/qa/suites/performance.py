@@ -295,7 +295,7 @@ def window_checks(binary, docketd, base, model):
 
 def recorded_traces():
     """Real-model wall times recorded by earlier qualification runs (no model call here)."""
-    pattern = str(MAIN / "research/intelligence-recovery/*/closure/regression43_final5/raw/*.json")
+    pattern = str(ROOT / "tooling/qa/fixtures/recorded_latency/*.json")
     values = []
     for path in glob.glob(pattern):
         with contextlib.suppress(Exception):

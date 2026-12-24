@@ -10,14 +10,17 @@ Docket is a local-first, evidence-backed work assistant. Point it at your folder
 | `crates/` | `docketd` (the trusted Rust service) and `docket-proto` (the shared protocol) |
 | `services/` | `document-worker` (Python engine and `docket` command), browser, visual and workspace workers, `inference`, `voice` |
 | `tooling/`, `config/`, `tests/fixtures/` | launchers and developer scripts, runtime settings, synthetic fixtures |
-| `evals/`, `research/`, `archive/`, `design/`, `docs/`, `packaging/` | evaluation, records of past work, documentation and release files |
+| `evals/`, `docs/`, `packaging/` | development evaluation, current documentation and release files |
+| `research/ledgers/` | record of real model requests (past research is in `../Docket-Research`) |
 
 ```bash
 make doctor                    # what is installed and what is missing
 make -j4 test                  # every suite; no model is called
-./docket start --demo          # the product, on made-up data in ~/docket-demo
-./docket stop --demo
+./docket start --ui web --data ~/docket-try   # the product on a scratch library; needs Ollama
+./docket stop --data ~/docket-try
 ```
+
+The current state is experimental and not qualified: reworded answers are often shown as quotations from the source, and voice is off unless enabled. Agent rules are in [AGENTS.md](AGENTS.md).
 
 Start with [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) and [docs/development/DEVELOPMENT.md](docs/development/DEVELOPMENT.md). The rest of this page is about the `docket` command for your own documents.
 
@@ -258,7 +261,7 @@ New question results and eval question records include optional `latency_by_phas
 
 Two windows use the same local service (`crates/docketd`): the egui app in [`apps/desktop-legacy/`](apps/desktop-legacy/) (the default) and the experimental Tauri and React window in [`apps/desktop/`](apps/desktop/). Neither is packaged or supported for everyday use yet; the CLI above is the supported way to work with your own documents. Start them with `./docket start --demo` or `./docket start --demo --ui web`.
 
-The earlier Tauri + React prototype in [`archive/desktop-tauri/`](archive/desktop-tauri/) is legacy and paused; it does not work with the current backend.
+The earlier Tauri + React prototype was moved out of the repository (it remains in Git history) and does not work with the current backend.
 
 ## License
 

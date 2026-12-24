@@ -1,4 +1,0 @@
-{"t": 1797653623.9624252, "kind": "turn", "body": {"channel": "voice", "heard": {"confidence": 0.6501144766807556, "raw": "Hey Kivan, slowly, what does the handbook say about the morning routine?", "second": null}, "request_id": "voice-18f28c7255761e40-1", "stream": true, "utterance": "slowly, what does the handbook say about the morning routine?"}}
-{"t": 1797653625.162025, "kind": "cancel", "body": {"request_id": "voice-18f28c7255761e40-1", "scope": "task"}}
-{"t": 1797653625.1634984, "kind": "client_gone", "request_id": "voice-18f28c7255761e40-1"}
-{"t": 1797653626.7266068, "kind": "turn", "body": {"channel": "voice", "heard": {"confidence": 0.5780142545700073, "raw": "Kivon, what is the deposit?", "second": null}, "request_id": "voice-18f28c72fa36d919-2", "stream": true, "utterance": "what is the deposit?"}}

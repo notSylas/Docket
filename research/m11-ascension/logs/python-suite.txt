@@ -1,7 +1,0 @@
-py-eval.log: 304 passed in 17.52s
-py-ingestion.log: 1024 passed in 201.24s (0:03:21)
-py-other.log: 30 passed, 22 skipped in 79.91s (0:01:19)
-py-tui.log: 210 passed in 124.07s (0:02:04)
-py-unit0.log: 1056 passed, 1 skipped in 127.32s (0:02:07)
-py-unit1.log: 1092 passed in 129.20s (0:02:09)
-py-unit2.log: 988 passed, 3 skipped in 78.97s (0:01:18)

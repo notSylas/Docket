@@ -48,7 +48,7 @@ diagnose() {
   echo "For --demo:"
   have "browser environment" "test -x '$repo/services/browser-worker/.venv/bin/python'" "services/browser-worker/README.md"
   have "bubblewrap sandbox" "command -v bwrap"
-  have "private display (Xvfb)" "test -x '$repo/services/visual-worker/vendor/usr/bin/Xvfb'" "research/m91-spectra-completion/DISPLAY_FEASIBILITY.md"
+  have "private display (Xvfb)" "test -x '$repo/services/visual-worker/vendor/usr/bin/Xvfb'" "../Docket-Research/research/m91-spectra-completion/DISPLAY_FEASIBILITY.md"
   have "picture text reader (RapidOCR)" "'$repo/services/document-worker/.venv/bin/python' -c 'import rapidocr'"
   echo "For --qwen4:"
   have "llama-server" "test -x '$llama'"

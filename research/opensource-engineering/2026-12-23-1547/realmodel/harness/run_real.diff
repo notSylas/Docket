@@ -1,4 +1,0 @@
-4c4
-< LIMIT = 136  # absolute ledger line ceiling for Stage 4c
----
-> LIMIT = int(os.environ["A_LIMIT"])

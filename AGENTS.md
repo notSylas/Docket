@@ -1,17 +1,35 @@
-# Instructions for coding agents
+# Docket: shared rules for coding agents (Claude, Codex and others)
 
-Read `docs/architecture/OVERVIEW.md` for the layout and `docs/development/DEVELOPMENT.md` for commands.
+## Source of truth
+- Repository: `/home/pc/Desktop/Rajdeep_Dev/Docket` (standalone). Remote `origin`: github.com/notSylas/Docket (nothing is pushed without being asked).
+- Branch: `main`. Start every change from it on a short-lived `feat/`, `fix/`, `migration/` or `release/` branch, then merge back.
+- Other checkouts (`Local_Agent`, `Docket-Archive/worktrees/*`) are history. Do not develop there.
+- One agent per branch and working folder. Parallel work uses `git worktree add` with non-overlapping files; commit with explicit paths.
 
-## Check your work
-- `make doctor`, then the suites for what you touched; `make -j4 test` before a checkpoint.
-- Python runs with `PYTHONPATH=services/document-worker/src:tooling/alpha` (the `Makefile` sets it).
-- `make lint` has findings that predate the current layout; do not add to them.
+## Where things live
+| Path | What |
+|---|---|
+| `apps/` | `desktop` (Tauri, the main window), `desktop-legacy` (egui fallback), `cli` |
+| `crates/` | `docketd` (trusted Rust service), `docket-proto` |
+| `services/` | `document-worker` (Python engine), browser, visual, workspace, `inference`, `voice` |
+| `config/`, `tests/`, `testapps/`, `evals/` | runtime settings, fixtures, development evaluation |
+| `tooling/`, `packaging/`, `docs/` | launchers and QA, release files, current documentation |
+| `research/ledgers/docket-generations.jsonl` | append-only ledger of real model requests; never rewrite it |
+| `../Docket-Research`, `../Docket-Archive`, `../Docket-Artifacts` | past research, legacy code and backups, packages and QA output |
+| `../Docket-Independent-Audit`, `../Docket-Independent-Qualification`, `../qualification-*` | independent review; never open answer keys or withheld corpora |
+
+## Commands
+- Launch: `./docket start --ui web --data ~/docket-try` (stop: `./docket stop --data ~/docket-try`). Needs Ollama.
+- Check: `make doctor`, then the suites for what you touched; `make -j4 test` before merging. See `docs/development/DEVELOPMENT.md`.
+- Python runs with `PYTHONPATH=tooling/alpha:services/document-worker/src`.
 
 ## Rules
-- Test data only. Never open, move or migrate the real library, real mail, credentials or a browser profile. Use a new scratch folder with `--data`.
-- Do not read or run sealed evaluation sets. Do not edit recorded evidence in `research/` or `evals/`.
-- No model calls unless the person has authorized a number; cap them with `ALPHA_GEN_CAP`.
-- Do not weaken a sandbox or an approval check, and do not add shell or file access to a web window.
-- No dependency upgrades or new frameworks without approval.
-- Stage files by name. No push, merge, reset, clean or force without being asked.
-- Stop only processes you started. A Qwen4 server may belong to someone else's running session.
+- Test data only. Never open, move or migrate the real library (`~/.local/share/docket`), the installed copy (`~/.local/opt`), real mail, credentials or a browser profile.
+- Count real model calls: `ALPHA_GEN_LOG` = the ledger, `ALPHA_GEN_CAP` = the number the person authorized. No calls without one.
+- Verification fails closed. Do not weaken a sandbox, approval check, validator or grader, and do not add shell or file access to a web window.
+- Stage files by name. No push, merge to remote, reset, clean or force without being asked. No attribution lines in commits.
+- No dependency upgrades or new frameworks without approval. Stop only processes you started.
+
+## Rust migration
+Not started. Rust owns the service, protocol and kernel; Python stays for document and model work. Do not begin a wholesale migration;
+`docs/architecture/RUST_PLATFORM_ARCHITECTURE.md` is the reference.

@@ -1,8 +1,0 @@
-Frozen 2026-12-20T11:02:22+05:30 before any final-category generation
-d030b20c08e24747e84aeaee4c3ff288355fe7a8
-169b29f4db7c67a01781a8d9986f02589151bb5390e82bd5b2f83f73d5293c3c  research/m8-nexus/final.py
-8de57aecfc4c98281e444160585b23ffcdc1352593fa269f8f2a7194beb50485  research/m8-nexus/run.py
-851b59410c4da446208f60923600f464f793187e0bdf955f2efe144c418cb278  research/m8-nexus/gate.py
-69048828ac0494675984a21e4172c37cb312403ca6a8982303595ada59595662  app/target/release/docketd
-210fbdc27fd0386f58059cbd5b03afcd5db628f140efd9ba779e538f505929da  voice-rd/runtime/target/release/docket-voice-rd
-eaff1fca8250404accfbb327cb11c65088e42560a4b039833cfc5db87b188254  app sources (docketd, browser)

@@ -1,5 +1,0 @@
-docket: start-up checks (full list: docket doctor):
-  WARN · Document analysis: The PDF layout models are not in /tmp/dqp-azcc_xyr/s/prefix with space/docket-preview/models/hf (HF_HOME); with HF_HUB_OFFLINE=1 a PDF will fail to import.
-    Fix: Install them once (docling-tools models download -o <folder>, or copy a Hugging Face cache) and point HF_HOME at it. See README-INSTALL.md.
-  WARN · Voice runtime (optional): The voice program is installed but its speech models are not in /tmp/dqp-azcc_xyr/s/prefix with space/docket-preview/voice: models/silero_vad.onnx, a speech recognizer under models/ (whisper or parakeet).
-    Fix: Speech models are not shipped. Copy them into that folder or set VOICE_RD_ROOT. See README-INSTALL.md.

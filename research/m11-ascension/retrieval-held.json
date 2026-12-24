@@ -1,8 +1,0 @@
-{"facts": ["the Juniper warehouse move is planned for 9 May", "the Saltmarsh grant is worth 40000 pounds", "Dmitri looks after the Basalt rollout",
-  "Fennel prototype reviews happen on the first Tuesday", "the lab fridge is emptied on the last day of each month", "we agreed to stop supporting the old Kite API in September",
-  "the Larch licence renews on 2 August", "my sister's flight lands on Sunday evening", "the Mistral report goes to the board quarterly", "Ines holds the spare office keys"],
- "asks": [["when do we relocate the storage site?", 0], ["how big is the Saltmarsh funding?", 1], ["who should I ask about shipping Basalt?", 2], ["when do we look over the early Fennel build?", 3],
-  ["when does someone clear out the refrigerator?", 4], ["when are we retiring that legacy interface?", 5], ["when will we have to pay for Larch again?", 6], ["what time should I pick my sibling up from the airport?", 7],
-  ["how often do the directors get the Mistral numbers?", 8], ["who can let me in if I'm locked out?", 9],
-  ["how far away is the moon?", null], ["give me a haiku about rain", null], ["what does HTTP stand for?", null], ["when is the Sorrel warehouse move?", null],
-  ["how do I reverse a string?", null], ["is it going to snow?", null], ["what is compound interest?", null], ["tell me a joke", null], ["how much is the Tamarisk grant?", null], ["good morning", null]]}
