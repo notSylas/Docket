@@ -44,6 +44,15 @@ _QUALIFIES = re.compile(r"\b(?:no|not|never|none|neither|nor|without|unless|exce
 # Lines Docket's own code appends to an answer (fixed wording).
 _DOCKET_NOTE = re.compile(r"(?:Not established: |Note: (?:none of the cited passages|the answer names|where the answer says|only |the retrieved evidence))")
 _LEAD_IN = re.compile(r"(?:To |Here |The calculation|Calculation|Thus|In summary|Based on|Using |The following|We )[^.!?]{0,80}:$")
+_UNITS = {"day", "week", "month", "year", "hour", "minute", "gbp", "usd", "eur", "inr", "percent", "per"}
+_EVERY = re.compile(r"\b(?:(?:each|per|every)\s+(?:calendar\s+|financial\s+)?(hour|day|week|month|quarter|year)|(hour|dai|week|month|quarter|year|annual)(?:ly))\b", re.I)
+
+
+def _cadence(text: str) -> set[str]:
+    """How often something is said to happen: "per day", "each calendar year", "monthly"."""
+    return {{"dai": "day", "annual": "year"}.get(w, w) for found in _EVERY.findall(text) for w in [(found[0] or found[1]).casefold()]}
+
+
 _ORDINALS = {"first": "1", "second": "2", "third": "3", "fourth": "4"}
 _TOKEN = re.compile(r"(?<![A-Za-z0-9])-?\d+(?:[.,:]\d+)*%?|[A-Za-z]+\d*|\d+|%")
 
@@ -115,6 +124,30 @@ def _extractive(claim: str, passages: list[str]) -> bool:
             following = sentences[i + 1] if i + 1 < len(sentences) else ""
             if not _QUALIFIER.match(following):
                 return True
+    return False
+
+
+_PASSIVE = re.compile(r"(?P<what>[A-Za-z][\w '-]*?) (?:is|are) (?P<verb>[a-z]+?)(?:d|ed) by (?P<who>[A-Z][\w.'-]*(?: [A-Z][\w.'-]*)*)\.?")
+
+
+def _active_form(claim: str, passage: Any) -> bool:
+    """"Maria Lopez approves laptop loans" for the whole sentence "Loans are approved by Maria Lopez" under the heading
+    "Laptops": the same three parts, nothing added but words of the passage's own heading before the thing acted on."""
+    said = [t for t in _tokens(claim) if t not in _ARTICLES]
+    heading = set(_tokens(getattr(passage, "heading", None) or ""))
+    sentences = _sentences(passage.text)
+    for i, sentence in enumerate(sentences):
+        m = _PASSIVE.fullmatch(sentence.strip())
+        if not m or _QUALIFIES.search(sentence) or (i + 1 < len(sentences) and _QUALIFIER.match(sentences[i + 1])):
+            continue
+        who = _tokens(m["who"])
+        what = [t for t in _tokens(m["what"]) if t not in _ARTICLES]
+        if said[:len(who)] != who or said[-len(what):] != what or len(said) <= len(who) + len(what):
+            continue
+        verb, between = said[len(who)], said[len(who) + 1:len(said) - len(what)]
+        stem = m["verb"]
+        if verb in _tokens(f"{stem}s {stem}es {stem}e {stem}es") and set(between) <= heading:
+            return True
     return False
 
 
@@ -221,14 +254,22 @@ def _figure_statement(claim: str, sources: list[Any], derived: dict[Decimal, set
     if not figures <= printed:
         return False
     words = [t for t in _tokens(claim) if t not in _NEUTRAL | _ARTICLES]
+    # where one figure is stated, it and its unit may move ("the fee is 5 GBP per day" / "the fee per day is 5 GBP"); the
+    # order that must hold is that of the named things
+    single = len(citation_audit.figures(claim)) == 1
     holding = [s for c in sources for s in _sentences(c.text) if figures & citation_audit.figures(s)]
     if any(_QUALIFIES.search(s) for s in holding):
         return False
+    said, there_often = _cadence(claim), {w for s in holding for w in _cadence(s)}
+    if said and there_often and not said <= there_often:
+        return False  # "each year" for what the source gives each week
     orders = []
     for sentence in holding:
         there = [t for t in _tokens(sentence) if t not in _NEUTRAL | _ARTICLES]
         shared = set(words) & set(there)
         if len(shared) >= 3:
+            if single:
+                shared = {t for t in shared if t not in _UNITS and not t[0].isdigit()}
             named = [t for t in there if t in shared]
             # a heading wrapped onto the sentence repeats its words, so the last mention of each counts as well as the first
             orders.append(list(dict.fromkeys(t for t in words if t in shared))
@@ -251,7 +292,7 @@ def _supported(answer: str, cited: list[Any], clean: list[Any], derived: dict[De
             continue
         tags = [t for t in CITATION_TAG_RE.findall(part) if t in labels]
         pool = [c for c in clean if not tags or c.citation_label in tags]
-        found = next((c for c in pool if _extractive(claim, [c.text]) or _cell_statement(claim, c)), None)
+        found = next((c for c in pool if _extractive(claim, [c.text]) or _cell_statement(claim, c) or _active_form(claim, c)), None)
         if found is None and not _figure_statement(claim, pool, derived):
             return None
         claims += 1

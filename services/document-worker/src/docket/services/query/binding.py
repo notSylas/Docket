@@ -180,11 +180,19 @@ _MONTHISH = frozenset(conflict._MONTHS) | {"q1", "q2", "q3", "q4", "h1", "h2"}  
 _YEAR = re.compile(r"^(?:19|20)\d{2}$")
 
 
+# "annual leave" in a question and "each calendar year" in the source name one cadence, not two periods
+_CADENCE = {"annual": "year", "weeks": "week", "weekly": "week", "monthly": "month", "daily": "day", "today": "day"}
+
+
 def _period_compatible(clause_periods: set[str], question_periods: set[str]) -> bool:
     """A clause's periods agree with the question's when they are the same, or only refine a year the question names (the
     question asks about 2024; the clause says November 2024)."""
+    clause_periods = {_CADENCE.get(p, p) for p in clause_periods}
+    question_periods = {_CADENCE.get(p, p) for p in question_periods}
     if clause_periods <= question_periods:
         return True
+    if question_periods == {"year"} and all(p == "year" or _YEAR.match(p) for p in clause_periods):
+        return True  # "annual revenue", stated for a year
     years_q = {p for p in question_periods if _YEAR.match(p)}
     years_c = {p for p in clause_periods if _YEAR.match(p)}
     rest = clause_periods - years_c
