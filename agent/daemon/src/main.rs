@@ -23,6 +23,15 @@ fn bound_allocator() {
 fn bound_allocator() {}
 
 fn main() {
+    // `docketd pdf-check`: the isolated reader of one untrusted PDF, started in a sandbox by this service itself. No
+    // configuration, storage or threads.
+    if std::env::args().nth(1).as_deref() == Some("pdf-check") {
+        docket_knowledge::pdf_helper_main();
+        return;
+    }
+    if let Ok(program) = std::env::current_exe() {
+        docket_knowledge::use_pdf_helper(program);
+    }
     bound_allocator();
     run();
 }

@@ -1,5 +1,7 @@
 //! The text layer of a PDF, read with the PDFium library that the Python importer reads it with (`pypdfium2`), so both
 //! see the same characters in the same places. Loaded at run time; without it no PDF table is vouched for.
+//!
+//! PDFium parses untrusted files: [`with`] is only for the isolated helper process (`pdf_helper`), never the service.
 
 use std::cell::OnceCell;
 use std::ffi::{c_char, c_double, c_int, c_ushort, c_void};
@@ -62,7 +64,7 @@ fn inside(environment: &Path) -> Option<PathBuf> {
 
 /// `DOCKET_PDFIUM_LIB`, else the copy of the installed environment (`DOCKET_PREFIX`, as the launcher sets it), else of
 /// the environment the configured worker command runs from.
-fn location() -> Option<PathBuf> {
+pub(crate) fn location() -> Option<PathBuf> {
     if let Some(named) = std::env::var_os("DOCKET_PDFIUM_LIB") {
         return Some(PathBuf::from(named)).filter(|p| p.is_file());
     }
@@ -76,8 +78,7 @@ fn location() -> Option<PathBuf> {
     inside(program.parent().filter(|p| p.is_absolute())?.parent()?)
 }
 
-fn open() -> Option<Api> {
-    let path = location()?;
+fn open(path: &Path) -> Option<Api> {
     // SAFETY: the library is PDFium as shipped with pypdfium2, and every symbol below is declared with the signature of
     // PDFium's public C headers (fpdfview.h, fpdf_text.h).
     unsafe {
@@ -137,8 +138,12 @@ pub(crate) struct Document {
 const MAX_PAGES: c_int = 2_000;
 
 /// Runs `read` over the document; `None` when PDFium is not available or cannot open the file.
-pub(crate) fn with<T>(bytes: Vec<u8>, read: impl FnOnce(&Document) -> T) -> Option<T> {
-    let api = API.get_or_init(open).as_ref()?;
+pub(crate) fn with<T>(
+    library: &Path,
+    bytes: Vec<u8>,
+    read: impl FnOnce(&Document) -> T,
+) -> Option<T> {
+    let api = API.get_or_init(|| open(library)).as_ref()?;
     let _one = LOCK.lock().unwrap_or_else(PoisonError::into_inner);
     // SAFETY: the bytes outlive the document (both are dropped together, the document first), handles are checked for
     // null and closed once, and the lock keeps every call on one thread at a time.
