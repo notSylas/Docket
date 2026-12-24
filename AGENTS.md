@@ -2,7 +2,7 @@
 
 ## Source of truth
 - Repository: `/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket` (standalone; `Local_Agent/` is a plain workspace folder). Remote `origin`: github.com/notSylas/Docket (nothing is pushed without being asked).
-- Branch: `main`. Start every change from it on a short-lived `feat/`, `fix/`, `migration/` or `release/` branch, then merge back.
+- Branch: `rust-app`, the canonical development baseline (and the default branch on GitHub). Start every change from it on a short-lived `feat/`, `fix/`, `migration/` or `release/` branch, then merge back. `main` is kept as it is; do not merge into it unless asked.
 - Other checkouts (everything under `../Archive`) are history. Do not develop there.
 - One agent per branch and working folder. Parallel work uses `git worktree add` with non-overlapping files; commit with explicit paths.
 
