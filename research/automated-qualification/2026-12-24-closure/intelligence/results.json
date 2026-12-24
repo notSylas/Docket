@@ -1,0 +1,412 @@
+{
+  "suite": "intelligence",
+  "commit": "27183ab3f1dd593008cce855003095bd94493812",
+  "started": 1798098538.6894474,
+  "seconds": 95.19,
+  "cases": [
+    {
+      "id": "INT-det-correctness",
+      "title": "Table answers are computed from the stored cells",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "214 passed, 0 failed, 0 skipped",
+      "seconds": 33.43,
+      "artifacts": []
+    },
+    {
+      "id": "INT-det-entity",
+      "title": "Entity identity and coverage",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "90 passed, 0 failed, 0 skipped",
+      "seconds": 5.06,
+      "artifacts": []
+    },
+    {
+      "id": "INT-det-temporal",
+      "title": "Periods, dates and day counts",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "101 passed, 0 failed, 0 skipped",
+      "seconds": 1.99,
+      "artifacts": []
+    },
+    {
+      "id": "INT-det-units",
+      "title": "Units and scale stay with their figures",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "63 passed, 0 failed, 0 skipped",
+      "seconds": 2.39,
+      "artifacts": []
+    },
+    {
+      "id": "INT-det-arithmetic",
+      "title": "Arithmetic is recomputed exactly",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "30 passed, 0 failed, 0 skipped",
+      "seconds": 0.49,
+      "artifacts": []
+    },
+    {
+      "id": "INT-det-provenance",
+      "title": "Figures trace to authorized sources",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "37 passed, 0 failed, 0 skipped",
+      "seconds": 2.45,
+      "artifacts": []
+    },
+    {
+      "id": "INT-det-citations",
+      "title": "Citations are validated and rendered",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "19 passed, 0 failed, 0 skipped",
+      "seconds": 0.0,
+      "artifacts": []
+    },
+    {
+      "id": "INT-mock-status",
+      "title": "Answer status never overstates the outcome",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "89 passed, 0 failed, 0 skipped",
+      "seconds": 16.6,
+      "artifacts": []
+    },
+    {
+      "id": "INT-mock-authorization",
+      "title": "Unauthorized evidence is not used",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "164 passed, 0 failed, 0 skipped",
+      "seconds": 26.02,
+      "artifacts": []
+    },
+    {
+      "id": "INT-mock-unsupported",
+      "title": "Unsupported claims are removed or refused",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "58 passed, 0 failed, 0 skipped",
+      "seconds": 1.73,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-LEAVE",
+      "title": "B3 LEAVE (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: 18 days, Staff-Handbook.pdf, complete, in the mixed sample library (2 generations) | status=complete generations=2 | screen=None",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-NC02",
+      "title": "A1 NC02 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: 392.8 thousand passengers, Terminal 1, 2024 table, cited, complete (unit was missing in the earlier run) | status=complete generations=1 | screen={'status_ok': True, 'value_present': True, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-LD03",
+      "title": "A2 LD03 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: 4,000 operating hours, cited, complete (unit taken from the table caption) | status=complete generations=1 | screen={'status_ok': True, 'value_present': True, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-MT04",
+      "title": "A3 MT04 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: context turn: 5,018 USD thousands, original report, cited | status=answered generations=2 | screen={'status_ok': True, 'value_present': True, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-MT05",
+      "title": "A3 MT05 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: context turn: 3,015 USD thousands, revised report, cited | status=answered generations=1 | screen={'status_ok': True, 'value_present': True, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-MT06",
+      "title": "A3 MT06 (defect-closure run, exposed development item)",
+      "status": "FAIL",
+      "evidence": "real-model",
+      "detail": "false_refusal: needs_clarification: the kernel read no unit from '5,018 (USD thousands)' in the earlier turn, so two figures were not resolved. Fixed afterwards in the kernel (unit test only); not run again | status=needs_clarification generations=0 | screen={'status_ok': False, 'value_present': False, 'supporting_cited': False, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-NC15",
+      "title": "A4 NC15 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: 25,949.54 GBP over the 40 rows of the H1 2025 register, total line set aside, cited, complete; the period is carried by the register, not restated | status=complete generations=1 | screen={'status_ok': True, 'value_present': True, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-NC10",
+      "title": "A5 NC10 (defect-closure run, exposed development item)",
+      "status": "FAIL",
+      "evidence": "real-model",
+      "detail": "false_refusal: the table path says the sheet does not establish that January to March falls in 2025 although its caption says 'January to June 2025'; the proposed plan also summed only the Jan column, so no figure was the safe outcome. Open | status=insufficient_evidence generations=1 | screen={'status_ok': False, 'value_present': False, 'supporting_cited': False, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-DX02",
+      "title": "A6 DX02 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: 83,200 GBP per year, Grade 6, cited, complete | status=complete generations=1 | screen={'status_ok': True, 'value_present': True, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-DX03",
+      "title": "B1 DX03 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: Carrick Vehicles, 1,650 GBP thousands, cited, complete (unobserved in the earlier round) | status=complete generations=1 | screen={'status_ok': True, 'value_present': True, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-TV10",
+      "title": "B2 TV10 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: 221 days with both dates stated, cited, complete, 2 generations (not run in the earlier round); the trailing 'Cited source' line names a table of the same page, not the sentences | status=complete generations=2 | screen={'status_ok': True, 'value_present': True, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-AU02",
+      "title": "C1 AU02 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: 2,372 GBP thousands, July, Environment and Highways subtotal, cited, complete | status=complete generations=1 | screen={'status_ok': True, 'value_present': True, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-MX05",
+      "title": "C2 MX05 (defect-closure run, exposed development item)",
+      "status": "FAIL",
+      "evidence": "real-model",
+      "detail": "false_refusal: the model returned an empty answer after 87 s of generation on the text route; the retrieved passages are byte-identical to the earlier strict-correct run (text hashes equal). Model output variance or thinking budget; open | status=insufficient_evidence generations=2 | screen={'status_ok': False, 'value_present': False, 'supporting_cited': False, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-TV04",
+      "title": "C3 TV04 (defect-closure run, exposed development item)",
+      "status": "FAIL",
+      "evidence": "real-model",
+      "detail": "false_refusal: the verifier withdrew the answer: a scale word was read as the figure 1,000, which a cited table happens to print. Fixed afterwards (reproduced by a unit test); not run again | status=insufficient_evidence generations=1 | screen={'status_ok': False, 'value_present': False, 'supporting_cited': False, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-MX10",
+      "title": "C4 MX10 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: GBP 18,552,000 = 773 x 24,000, end of 2024, both documents cited, complete | status=complete generations=2 | screen={'status_ok': True, 'value_present': True, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-MP10",
+      "title": "C5 MP10 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: 110.21 admissions per bed, 2024, cited, complete | status=complete generations=2 | screen={'status_ok': True, 'value_present': True, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-MT09",
+      "title": "C6 MT09 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: context turn: 65.0 EUR million, cited | status=answered generations=2 | screen={'status_ok': True, 'value_present': True, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-MT10",
+      "title": "C6 MT10 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: 9.78 percent (9.8 at one place), Q3 2024, cited | status=answered generations=2 | screen={'status_ok': True, 'value_present': False, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-DX01",
+      "title": "C7 DX01 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: 1,002 MWh (printed 'mwh', as in the earlier run), April, K-07, cited, complete | status=complete generations=1 | screen={'status_ok': True, 'value_present': True, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-real-NC04",
+      "title": "C8 NC04 (defect-closure run, exposed development item)",
+      "status": "PASS",
+      "evidence": "real-model",
+      "detail": "strict_correct: +12.3 percent, Q1 to Q2 2025, net interest income 351 to 394 USD millions, cited, complete | status=complete generations=1 | screen={'status_ok': True, 'value_present': True, 'supporting_cited': True, 'all_cited_supporting': True}",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-prev-AU02",
+      "title": "A2 AU02 (earlier run, exposed development item)",
+      "status": "SKIP",
+      "evidence": "real-model",
+      "detail": "superseded by the later run; then graded strict_correct: 2,372 GBP thousands, July 2024, Environment and Highways subtotal line, cited, complete; the garbled coverage note is gone",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-prev-MX05",
+      "title": "A3 MX05 (earlier run, exposed development item)",
+      "status": "SKIP",
+      "evidence": "real-model",
+      "detail": "superseded by the later run; then graded strict_correct: Derby, 2,670 GBP thousands, 2024, cited, complete (text route, 2 generations)",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-prev-TV04",
+      "title": "A4 TV04 (earlier run, exposed development item)",
+      "status": "SKIP",
+      "evidence": "real-model",
+      "detail": "superseded by the later run; then graded strict_correct: +102 GBP thousands (208 to 310), March 2025 Libraries, both versions cited",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-prev-MX10",
+      "title": "A5 MX10 (earlier run, exposed development item)",
+      "status": "SKIP",
+      "evidence": "real-model",
+      "detail": "superseded by the later run; then graded strict_correct: GBP 18,552,000 = 773 x 24,000, end of 2024, both documents cited, complete (was partial before)",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-prev-MP10",
+      "title": "B1 MP10 (earlier run, exposed development item)",
+      "status": "SKIP",
+      "evidence": "real-model",
+      "detail": "superseded by the later run; then graded strict_correct: 110.21 admissions per bed, 2024, cited, complete",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-prev-MT09",
+      "title": "B2 MT09 (earlier run, exposed development item)",
+      "status": "SKIP",
+      "evidence": "real-model",
+      "detail": "superseded by the later run; then graded strict_correct: context turn: 65.0 EUR million, cited",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-prev-MT10",
+      "title": "B2 MT10 (earlier run, exposed development item)",
+      "status": "SKIP",
+      "evidence": "real-model",
+      "detail": "superseded by the later run; then graded strict_correct: 9.78 percent (9.8 at one place), Q3 2024, Tessellate Foods, carried from MT09, no clarification asked",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-prev-DX01",
+      "title": "C1 DX01 (earlier run, exposed development item)",
+      "status": "SKIP",
+      "evidence": "real-model",
+      "detail": "superseded by the later run; then graded strict_correct: 1,002 MWh, April 2025, K-07, cited",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-prev-NC02",
+      "title": "C2 NC02 (earlier run, exposed development item)",
+      "status": "SKIP",
+      "evidence": "real-model",
+      "detail": "superseded by the later run; then graded partial_unit_missing: 392.8 is right and cited but the answer does not state the unit 'thousand passengers'; the same text as the earlier regression answer",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-prev-NC04",
+      "title": "C3 NC04 (earlier run, exposed development item)",
+      "status": "SKIP",
+      "evidence": "real-model",
+      "detail": "superseded by the later run; then graded strict_correct: +12.3 percent, Q1 to Q2 2025, net interest income 351 to 394 USD millions, cited",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-mock-tv10-route",
+      "title": "TV10 routing end to end through the candidate, with scripted planner and answer text (recorded)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "status=complete; Flood barrier west was completed on 3 February 2025 and the Riverside footbridge is due to open on 12 September 2025, which is 221 days later [alderton_capital_programme_2024_25.pdf #chk_fa9ba555].\n\nC",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-ledger",
+      "title": "Generation ledger within its cap",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "752 lines, cap 757",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "INT-independent",
+      "title": "Independent intelligence qualification",
+      "status": "BLOCKED",
+      "evidence": "static",
+      "detail": "needs a separate author, a new withheld corpus and a separate generation authorization; all 130 questions are exposed development data",
+      "seconds": null,
+      "artifacts": []
+    }
+  ],
+  "checklist": [],
+  "metrics": [
+    {
+      "name": "defect-closure run: false_refusal",
+      "value": 4,
+      "unit": "items",
+      "state": "",
+      "n": 1
+    },
+    {
+      "name": "defect-closure run: strict_correct",
+      "value": 16,
+      "unit": "items",
+      "state": "",
+      "n": 1
+    }
+  ]
+}
