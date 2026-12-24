@@ -165,8 +165,8 @@
     "Q2"
    ],
    "acceptance": "Executable parity tests where possible; no migration started",
-   "status": "QUEUED",
-   "progress": "",
+   "status": "IMPLEMENTED",
+   "progress": "RUST_MIGRATION_PREP.md, 12 JSON schemas, 104 golden cases (commit 8ae7e91); no migration",
    "commits": [],
    "tests": "",
    "blockers": [],
@@ -181,11 +181,13 @@
     "Q2"
    ],
    "acceptance": "Handoff ready; NOT executed; needs independent author and new withheld corpus (owner participation)",
-   "status": "QUEUED",
-   "progress": "handoff doc being written by agent",
+   "status": "IMPLEMENTED",
+   "progress": "QUALIFICATION_HANDOFF.md written (8ae7e91); qualification NOT started; needs independent author + corpus + generation authorisation",
    "commits": [],
    "tests": "",
-   "blockers": [],
+   "blockers": [
+    "owner participation"
+   ],
    "next_action": ""
   },
   {

@@ -3,13 +3,11 @@
  "deadline": "2026-12-25T00:30:00+05:30",
  "phase": "E/generalisation",
  "branch": "recovery/intelligence-2026-12-24",
- "last_commit": "HEAD",
+ "last_commit": "8ae7e91",
  "ledger_lines": 709,
  "generations_used_since_437": 272,
- "active_agents": [
-  "Q10/Q11 docs"
- ],
- "next_action": "await Q10/Q11 agent; then queue Q2 (Phase C comparison) needs generations (16 left): do deterministic work only; Q3-Q9 product tasks need owner priority. Final verdict NOT READY recorded.",
+ "active_agents": [],
+ "next_action": "OWNER INPUT NEEDED: independent author/corpus + generation allowance (Q11); priority for Q2 (needs <=16 gens), Q3-Q9. Deterministic-only options: Q4 tail latency analysis, Q8/Q9 desktop+packaging verification.",
  "blockers": [
   "tmux not installed; session is a VS Code extension; supervisor start was denied by the auto-mode classifier (undermining oversight)",
   "supervisor deadline arg is still 2026-12-24T16:30 (restart needs owner-approved command to extend)"
