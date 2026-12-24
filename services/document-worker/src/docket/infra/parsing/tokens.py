@@ -60,7 +60,7 @@ class HFTokenCounter:
 def _load_hf(model: str) -> HFTokenCounter:
     from transformers import AutoTokenizer
 
-    tokenizer = AutoTokenizer.from_pretrained(model)
+    tokenizer = AutoTokenizer.from_pretrained(model, local_files_only=True)  # never fetched
     # Chunks are counted, never fed to the model here; silence the
     # "sequence longer than max length" warning for long inputs.
     tokenizer.model_max_length = 10**9

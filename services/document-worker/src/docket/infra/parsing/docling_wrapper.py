@@ -16,6 +16,12 @@ from importlib.metadata import version
 
 from docket.infra.parsing.filecheck import check_file_signature
 from docket.infra.parsing.normalize import unescape_markdown
+from docket.infra.parsing.offline import (
+    OcrModelsMissing,
+    block_rapidocr_downloads,
+    missing_models,
+    readable_without_ocr,
+)
 from docket.infra.parsing.structure import extract_docling, snapshot_tables
 from docket.infra.parsing.table_regrid import regrid_tables
 from docket.infra.parsing.table_text_recovery import recover_damaged_tables
@@ -448,6 +454,7 @@ class DoclingParser:
         self._native_structure = native_structure
         self._format_marks = format_marks
         self._max_pages = max_pages
+        self._ocr_missing = False  # set once a conversion finds the OCR models absent
         self._converter = self._build_converter(True)
         self._parser_name = "docling"
         self._parser_version = self._detect_version()
@@ -460,6 +467,7 @@ class DoclingParser:
         from docling.datamodel.pipeline_options import PdfPipelineOptions
         from docling.document_converter import DocumentConverter, PdfFormatOption
 
+        block_rapidocr_downloads()
         options = PdfPipelineOptions(**self._options, **({} if do_ocr else {"do_ocr": False}))
         return DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
 
@@ -480,6 +488,41 @@ class DoclingParser:
     def parser_version(self) -> str:
         return self._parser_version
 
+    def _no_ocr_converter(self):
+        if self._converter_no_ocr is None:
+            self._converter_no_ocr = self._build_converter(False)
+        return self._converter_no_ocr
+
+    def _convert(self, converter, path: Path):
+        max_pages = getattr(self, "_max_pages", 0)
+        if max_pages and max_pages > 0:
+            return converter.convert(str(path), max_num_pages=max_pages)
+        return converter.convert(str(path))
+
+    def _convert_locally(self, converter, path: Path):
+        """Convert with the models on this computer. Without the OCR models a PDF whose pages all carry their own
+        text is read without OCR; any other file fails with `OcrModelsMissing`, never with partial text."""
+        try:
+            if converter is self._converter and getattr(self, "_ocr_missing", False):
+                if not readable_without_ocr(path):
+                    raise OcrModelsMissing()
+                converter = self._no_ocr_converter()
+            try:
+                return self._convert(converter, path)
+            except Exception as exc:
+                if converter is not self._converter or not isinstance(missing_models(exc), OcrModelsMissing):
+                    raise
+                self._ocr_missing = True
+                if not readable_without_ocr(path):
+                    raise OcrModelsMissing() from exc
+                logger.warning("OCR models are not installed; reading %s from its text layer only", path.name)
+                return self._convert(self._no_ocr_converter(), path)
+        except Exception as exc:
+            missing = missing_models(exc)
+            if missing is None or missing is exc:
+                raise
+            raise missing from exc
+
     def parse(self, source_id: str, path: Path) -> ParsedDocument:
         """Run Docling's ``DocumentConverter`` on ``path`` and export markdown.
 
@@ -499,14 +542,9 @@ class DoclingParser:
                 and Path(path).suffix.lower() == ".pdf"
                 and pdf_has_text_layer(path)
             ):
-                if self._converter_no_ocr is None:
-                    self._converter_no_ocr = self._build_converter(False)
-                converter = self._converter_no_ocr
+                converter = self._no_ocr_converter()
             max_pages = getattr(self, "_max_pages", 0)
-            if max_pages and max_pages > 0:
-                result = converter.convert(str(path), max_num_pages=max_pages)
-            else:
-                result = converter.convert(str(path))
+            result = self._convert_locally(converter, path)
             native = getattr(self, "_native_structure", False)
             capture = getattr(self, "_capture_structure", False) or native
             # Before the repairs below, which change the tables in place.
