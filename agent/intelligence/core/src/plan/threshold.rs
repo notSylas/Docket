@@ -89,27 +89,70 @@ fn after(asked: &[String], at: usize) -> Option<Sign> {
     })
 }
 
-/// The one comparison in the question. `Err` when there are two, or the number carries a scale word.
-pub fn find(asked: &[String], claimed: &[bool]) -> Result<Option<Threshold>, &'static str> {
-    let mut found = None;
-    for at in 0..asked.len() {
-        let token = &asked[at];
-        if claimed[at]
-            || !token.starts_with(|c: char| c.is_ascii_digit())
-            || period::year(token).is_some()
+/// "between 100 and 200", starting at the word "between": both ends, inclusive.
+fn range(asked: &[String], claimed: &[bool], at: usize) -> Option<Vec<Threshold>> {
+    if asked[at] != "between"
+        || asked.get(at + 2)? != "and"
+        || claimed[at..at + 4].iter().any(|c| *c)
+    {
+        return None;
+    }
+    let end = |i: usize| {
+        let token = asked.get(i)?;
+        if !token.starts_with(|c: char| c.is_ascii_digit()) || period::year(token).is_some() {
+            return None;
+        }
+        let number = value::amount(token).and_then(|a| Decimal::parse(&a.number).ok())?;
+        Some(Threshold {
+            sign: if i == at + 1 {
+                Sign::AtLeast
+            } else {
+                Sign::AtMost
+            },
+            said: token.clone(),
+            number,
+            percent: false,
+            start: at,
+            end: at + 4,
+        })
+    };
+    Some(vec![end(at + 1)?, end(at + 3)?])
+}
+
+/// The comparisons in the question, at most two (both must hold). `Err` for more, or a number with a scale word.
+pub fn find(asked: &[String], claimed: &[bool]) -> Result<Vec<Threshold>, &'static str> {
+    let mut found: Vec<Threshold> = Vec::new();
+    let mut at = 0;
+    while at < asked.len() {
+        if let Some(ends) = claimed
+            .get(at..at + 4)
+            .and_then(|_| range(asked, claimed, at))
         {
+            found.extend(ends);
+            at += 4;
             continue;
         }
-        let Some(number) = value::amount(token).and_then(|a| Decimal::parse(&a.number).ok()) else {
+        let token = &asked[at];
+        let number = (!claimed[at]
+            && token.starts_with(|c: char| c.is_ascii_digit())
+            && period::year(token).is_none())
+        .then(|| value::amount(token).and_then(|a| Decimal::parse(&a.number).ok()))
+        .flatten();
+        let Some(number) = number else {
+            at += 1;
             continue;
         };
         let (sign, start, mut end) = match (before(asked, at), after(asked, at)) {
             (Some((sign, start)), None) => (sign, start, at + 1),
             (None, Some(sign)) => (sign, at, at + 3),
-            (None, None) => continue,
+            (None, None) => {
+                at += 1;
+                continue;
+            }
             (Some(_), Some(_)) => return Err("the threshold is stated two ways"),
         };
         if (start..end).any(|i| claimed[i]) {
+            at += 1;
             continue;
         }
         let percent = asked.get(end).is_some_and(|w| w == "percent");
@@ -117,10 +160,7 @@ pub fn find(asked: &[String], claimed: &[bool]) -> Result<Option<Threshold>, &'s
         if asked.get(end).is_some_and(|w| SCALES.contains(&w.as_str())) {
             return Err("a threshold with a scale word is not supported");
         }
-        if found.is_some() {
-            return Err("two thresholds at once are not supported");
-        }
-        found = Some(Threshold {
+        found.push(Threshold {
             sign,
             said: token.clone(),
             number,
@@ -128,6 +168,16 @@ pub fn find(asked: &[String], claimed: &[bool]) -> Result<Option<Threshold>, &'s
             start,
             end,
         });
+        at = end;
+    }
+    if found.len() > 2 {
+        return Err("more than two thresholds at once are not supported");
+    }
+    if let [first, second] = &found[..] {
+        let between = first.end.min(second.start)..second.start;
+        if asked[between].iter().any(|w| w == "or") {
+            return Err("a choice between thresholds is not supported");
+        }
     }
     Ok(found)
 }

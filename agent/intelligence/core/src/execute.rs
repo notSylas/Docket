@@ -52,13 +52,19 @@ fn arity(operation: Operation) -> Option<usize> {
     }
 }
 
+/// A share of a total: the operands marked `part` over all of them.
+fn summed_share(request: &ExecutionRequest) -> bool {
+    request.operation == Operation::PercentOfTotal && request.aggregate == Some(Aggregate::Sum)
+}
+
 /// Operations whose operands all feed one figure, so a printed total among them would be counted twice.
 fn combines_rows(request: &ExecutionRequest) -> bool {
     use Operation::*;
-    matches!(
-        request.operation,
-        Sum | Average | Min | Max | Argmin | Argmax | Group | Count
-    )
+    summed_share(request)
+        || matches!(
+            request.operation,
+            Sum | Average | Min | Max | Argmin | Argmax | Group | Count
+        )
 }
 
 fn check(request: &ExecutionRequest) -> Result<(), Refusal> {
@@ -75,7 +81,7 @@ fn check(request: &ExecutionRequest) -> Result<(), Refusal> {
             "there is nothing to compute over",
         );
     }
-    if arity(request.operation).is_some_and(|n| n != operands.len()) {
+    if !summed_share(request) && arity(request.operation).is_some_and(|n| n != operands.len()) {
         return refuse(
             RefusalCode::InvalidPlan,
             "the operation takes a different number of operands",
@@ -573,7 +579,32 @@ pub fn execute(request: &ExecutionRequest) -> Result<VerifiedResult, Refusal> {
             result_unit = Unit::default();
         }
         PercentOfTotal => {
-            let (part, whole) = (&values[0], &values[1]);
+            let (part, whole) = if summed_share(request) {
+                let part: Vec<&Decimal> = request
+                    .operands
+                    .iter()
+                    .zip(&values)
+                    .filter(|(o, _)| o.group.as_deref() == Some("part"))
+                    .map(|(_, v)| v)
+                    .collect();
+                if part.is_empty() || unit.percent {
+                    return refuse(
+                        RefusalCode::Unsupported,
+                        "there is no part to take, or percentages would be added",
+                    );
+                }
+                // a negative figure would make "a share of the total" mean nothing
+                if values.iter().any(Decimal::is_negative) {
+                    return refuse(
+                        RefusalCode::Unsupported,
+                        "the total includes negative figures",
+                    );
+                }
+                (sum(&part, precision)?, sum(&refs, precision)?)
+            } else {
+                (values[0].clone(), values[1].clone())
+            };
+            let (part, whole) = (&part, &whole);
             if whole.is_negative()
                 || whole.is_zero()
                 || part.is_negative()

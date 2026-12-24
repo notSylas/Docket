@@ -111,7 +111,8 @@ async fn formats_compute_natively_as_the_python_engine_does() {
         let question = case["question"].as_str().expect("question");
         let (found, lines) = ask(question, &named(file), &boundary);
         let wanted = case["native"].as_str().expect("native");
-        if !found.starts_with(wanted) {
+        let said = case["lines"].as_str().unwrap_or_default();
+        if !found.starts_with(wanted) || !lines.join("\n").contains(said) {
             failures.push(format!(
                 "{file}: {question}\n  wanted {wanted}\n  found  {found}\n  {lines:?}"
             ));

@@ -8,7 +8,7 @@ use crate::query::Table;
 
 use super::text::{clean, fold};
 use super::view::{cell, View};
-use super::Plan;
+use super::{Plan, Rank};
 
 const MAX_LISTED: usize = 20;
 
@@ -59,6 +59,36 @@ fn amount(number: &str, unit: &Unit) -> String {
     }
 }
 
+/// The groups in order with their positions, cut to the positions asked. "Top 3" counts every group that is not beaten by
+/// three others; "second highest" is the second different figure. Ties are all listed.
+fn ranked(groups: &[GroupResult], rank: Rank) -> Vec<(usize, &GroupResult)> {
+    let figure = |g: &GroupResult| Decimal::parse(&g.value).unwrap_or_else(|_| Decimal::zero());
+    let mut order: Vec<&GroupResult> = groups.iter().collect();
+    order.sort_by(|a, b| {
+        let found = figure(a).compare(&figure(b));
+        if rank.descending {
+            found.reverse()
+        } else {
+            found
+        }
+    });
+    let ordinal = rank.from > 1;
+    let mut position = 0;
+    let mut previous: Option<Decimal> = None;
+    let mut kept = Vec::new();
+    for (i, g) in order.into_iter().enumerate() {
+        let value = figure(g);
+        if previous.as_ref() != Some(&value) {
+            position = if ordinal { position + 1 } else { i + 1 };
+        }
+        previous = Some(value);
+        if (rank.from..=rank.to).contains(&position) {
+            kept.push((position, g));
+        }
+    }
+    kept
+}
+
 pub fn phrase(plan: &Plan, table: &Table, result: &VerifiedResult) -> Phrased {
     let view = View::new(table);
     let info = &table.info;
@@ -101,6 +131,14 @@ pub fn phrase(plan: &Plan, table: &Table, result: &VerifiedResult) -> Phrased {
             .find(|r| r.row_id == c.row_id)
             .map_or_else(String::new, |r| clean(cell(r, c.column)))
     };
+    let columns_read: Vec<String> = {
+        let mut seen = BTreeSet::new();
+        plan.cells
+            .iter()
+            .filter(|c| seen.insert(c.column))
+            .map(|c| column(c.column))
+            .collect()
+    };
     let value = result.value.as_deref().unwrap_or("");
     let shown = result.rounded.as_deref().unwrap_or(value);
     let approx = if result.rounded.is_some() {
@@ -112,6 +150,38 @@ pub fn phrase(plan: &Plan, table: &Table, result: &VerifiedResult) -> Phrased {
     let mut line = |text: String, chunk_ids: Vec<String>| lines.push(Line { text, chunk_ids });
     use Operation::*;
     match plan.operation {
+        PercentOfTotal => {
+            let exact = Decimal::parse(value).unwrap_or_else(|_| Decimal::zero());
+            let short = exact.quantize(2, true);
+            let approx = if short == exact { "" } else { " (rounded)" };
+            if plan.part.is_empty() {
+                for (i, c) in plan.cells.iter().enumerate() {
+                    line(
+                        format!(
+                            "- {} of {}: {}",
+                            column(c.column),
+                            name(&c.row_id),
+                            printed(i)
+                        ),
+                        of(std::slice::from_ref(&result.lineage[i])),
+                    );
+                }
+                line(
+                    format!("The first as a percentage of the second: {short}%{approx}"),
+                    all.clone(),
+                );
+            } else {
+                line(
+                    format!(
+                        "Share of the total {}{where_} ({} of {} rows): {short}%{approx}",
+                        column(first),
+                        plan.part.len(),
+                        plan.cells.len()
+                    ),
+                    all.clone(),
+                );
+            }
+        }
         Lookup => {
             line(
                 format!("{}{where_}: {}", column(first), amount(value, &result.unit)),
@@ -127,7 +197,7 @@ pub fn phrase(plan: &Plan, table: &Table, result: &VerifiedResult) -> Phrased {
                         name(&c.row_id),
                         printed(i)
                     ),
-                    of(std::slice::from_ref(&c.row_id)),
+                    of(std::slice::from_ref(&result.lineage[i])),
                 );
             }
             let text = match (plan.operation, result.relation.as_deref()) {
@@ -151,16 +221,18 @@ pub fn phrase(plan: &Plan, table: &Table, result: &VerifiedResult) -> Phrased {
         }
         Count if plan.listed => {
             line(format!("{value} rows{where_}:"), all.clone());
-            for c in &plan.cells {
+            for (i, c) in plan.cells.iter().enumerate() {
                 let held = table
                     .rows
                     .iter()
                     .find(|r| r.row_id == c.row_id)
                     .map_or_else(String::new, |r| clean(cell(r, c.column)));
-                line(
-                    format!("- {}: {} {held}", name(&c.row_id), column(c.column)),
-                    of(std::slice::from_ref(&c.row_id)),
-                );
+                let text = if Some(c.column) == plan.label_column {
+                    format!("- {}", name(&c.row_id))
+                } else {
+                    format!("- {}: {} {held}", name(&c.row_id), column(c.column))
+                };
+                line(text, of(std::slice::from_ref(&result.lineage[i])));
             }
         }
         Count => line(format!("Count of rows{where_}: {value}"), all.clone()),
@@ -179,6 +251,7 @@ pub fn phrase(plan: &Plan, table: &Table, result: &VerifiedResult) -> Phrased {
                     .find(|r| fold(cell(r, by)) == folded)
                     .map_or_else(|| clean(folded), |r| clean(cell(r, by)))
             };
+            // a ranked row's only figure is the column itself, not an aggregate of it
             let measure = match aggregate {
                 Aggregate::Count => "rows".to_string(),
                 Aggregate::Sum => format!("total {}", column(first)),
@@ -197,7 +270,23 @@ pub fn phrase(plan: &Plan, table: &Table, result: &VerifiedResult) -> Phrased {
                     amount(g.rounded.as_ref().unwrap_or(&g.value), &result.unit)
                 )
             };
-            if pick == Pick::All {
+            if let Some(rank) = plan.rank {
+                line(
+                    format!(
+                        "By {}{where_}, ranked from the {} {}:",
+                        column(by),
+                        if rank.descending { "highest" } else { "lowest" },
+                        column(first)
+                    ),
+                    all.clone(),
+                );
+                for (position, g) in ranked(&result.groups, rank) {
+                    line(
+                        format!("{position}. {}: {}", title(&g.group), shown(g)),
+                        of(&g.members),
+                    );
+                }
+            } else if pick == Pick::All {
                 line(
                     format!("By {}{where_}, {measure}:", column(by)),
                     all.clone(),
@@ -277,17 +366,22 @@ pub fn phrase(plan: &Plan, table: &Table, result: &VerifiedResult) -> Phrased {
             line(
                 format!(
                     "{word} of {} over {} rows{where_}: {}{approx}{holders}",
-                    column(first),
-                    plan.cells.len(),
+                    columns_read.join(" and "),
+                    plan.cells.len() / columns_read.len().max(1),
                     amount(shown, &result.unit)
                 ),
                 all.clone(),
             );
             if !plan.conditions.is_empty() && plan.cells.len() <= MAX_LISTED {
                 for (i, c) in plan.cells.iter().enumerate() {
+                    let which = if columns_read.len() > 1 {
+                        format!(", {}", column(c.column))
+                    } else {
+                        String::new()
+                    };
                     line(
-                        format!("- {}: {}", name(&c.row_id), printed(i)),
-                        of(std::slice::from_ref(&c.row_id)),
+                        format!("- {}{which}: {}", name(&c.row_id), printed(i)),
+                        of(std::slice::from_ref(&result.lineage[i])),
                     );
                 }
             }

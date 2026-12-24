@@ -132,10 +132,8 @@ fn never_drops_a_condition() {
         "What is the total net sales in March?",
         "What is the total net sales for North and East?",
         "What is the total online net sales?",
-        "What is the total net sales excluding North?",
         "What is the total net sales last month?",
         "What is the median net sales?",
-        "What share of net sales is North?",
         "What is the average total net sales?",
         "What is the total net sales for the East region?",
     ] {
@@ -354,7 +352,6 @@ fn a_threshold_keeps_only_the_rows_that_meet_it() {
         "Which items have daily units over 100?",
         "Which items sell more than 30?",
         "What is the total daily units over 30 thousand?",
-        "Which items have daily units over 20 and price under 5?",
     ] {
         assert!(
             matches!(
@@ -386,7 +383,6 @@ fn groups_rows_and_picks_a_group() {
     for question in [
         "What is the highest net sales by region?",
         "What is the change in net sales by region?",
-        "What are the total net sales over 100 by region?",
     ] {
         assert!(
             matches!(kind(question, &t), "clarify" | "unsupported"),
@@ -394,4 +390,106 @@ fn groups_rows_and_picks_a_group() {
             kind(question, &t)
         );
     }
+}
+
+#[test]
+fn exclusion_share_and_two_conditions_over_the_sales_table() {
+    let t = sales();
+    assert_eq!(
+        value("What is the total net sales excluding North?", &t),
+        "135"
+    );
+    let share = lines("What share of net sales is North?", &t);
+    assert!(share.contains("60.87% (rounded)"), "{share}");
+    let filtered = lines("What are the total net sales over 100 by region?", &t);
+    assert!(
+        filtered.contains("North: 120 USD") && !filtered.contains("South:"),
+        "{filtered}"
+    );
+}
+
+fn shops() -> Table {
+    table(
+        "shops.csv",
+        "Shop|Region|Units|Revenue (USD)|Cost (USD)
+         Alder|North|120|1200|700
+         Birch|North|80|640|410
+         Cedar|South|45|310|150
+         Dogwood|South|200|2100|1300
+         Elm|West|120|990|500",
+    )
+}
+
+fn lines(question: &str, table: &Table) -> String {
+    let plan = plan(question, std::slice::from_ref(table));
+    let request = bind(&plan, table, &["v1".into()]).unwrap();
+    let result = execute(&request).unwrap();
+    let phrased = phrase(&plan, table, &result);
+    let said: Vec<String> = phrased.lines.into_iter().map(|l| l.text).collect();
+    said.join("\n")
+}
+
+#[test]
+fn conditions_that_narrow_the_rows_are_applied_and_stated() {
+    let t = shops();
+    let total = "What is the total revenue";
+    assert_eq!(value(&format!("{total} except North?"), &t), "3400");
+    assert_eq!(
+        value(&format!("{total} excluding Alder and Birch?"), &t),
+        "3400"
+    );
+    assert_eq!(value(&format!("{total} other than South?"), &t), "2830");
+    let between = format!("{total} for shops with units over 50 and under 150?");
+    assert_eq!(value(&between, &t), "2830");
+    let said = lines(&between, &t);
+    assert!(
+        said.contains("Units is over 50 and Units is under 150"),
+        "{said}"
+    );
+    assert_eq!(
+        kind(&format!("{total} with units over 100 or under 50?"), &[t]),
+        "unsupported"
+    );
+}
+
+#[test]
+fn ranking_lists_positions_and_every_tie() {
+    let t = shops();
+    let top = lines("Which are the top 3 shops by revenue?", &t);
+    assert!(
+        top.contains("1. Dogwood") && top.contains("3. Elm") && !top.contains("Birch"),
+        "{top}"
+    );
+    let second = lines("Which shop has the second highest units?", &t);
+    assert!(
+        second.contains("2. Alder") && second.contains("2. Elm") && !second.contains("Dogwood"),
+        "{second}"
+    );
+    // rows sharing a name are only ranked as totals or averages when the question says which
+    assert_eq!(
+        kind(
+            "Which are the top 2 regions by revenue?",
+            std::slice::from_ref(&t)
+        ),
+        "clarify"
+    );
+    let regions = lines("Which are the top 2 regions by total revenue?", &t);
+    assert!(
+        regions.contains("1. South: 2,410 USD") && regions.contains("2. North: 1,840 USD"),
+        "{regions}"
+    );
+}
+
+#[test]
+fn shares_and_added_columns_are_computed_only_when_the_words_say_so() {
+    let t = shops();
+    let share = lines("What percentage of total revenue is North?", &t);
+    assert!(share.contains("35.11% (rounded)"), "{share}");
+    let own = lines("What is cost as a percentage of revenue for Cedar?", &t);
+    assert!(own.contains("48.39%"), "{own}");
+    assert_eq!(value("What is revenue plus cost for Alder?", &t), "1900");
+    assert_eq!(
+        kind("What is the total revenue and cost for Alder?", &[t]),
+        "clarify"
+    );
 }

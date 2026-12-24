@@ -232,7 +232,7 @@ fn format_currency(format: &str) -> std::result::Result<BTreeSet<String>, ()> {
     Ok(found)
 }
 
-/// Headings that count things: a money note printed with the table does not say whether they are money.
+/// Headings that count things. A note in a currency is not about them; a bare scale note may or may not be.
 const COUNTED: [&str; 24] = [
     "units",
     "unit",
@@ -286,6 +286,13 @@ fn figure(
     let unreadable =
         || format!("{title} holds {value:?}, which is not a number that can be read one way");
     let mut unit = column.unit.clone();
+    // a note in a currency is about money, not about how many of something there are
+    let none = Stated::default();
+    let notes = if column.counted && !notes.currencies.is_empty() {
+        &none
+    } else {
+        notes
+    };
     let found = match cell["value_type"].as_str() {
         Some("number") => {
             let number = cell["derived"]["number"].as_str().ok_or_else(unreadable)?;
@@ -323,7 +330,7 @@ fn figure(
         let adds = (money && !notes.currencies.is_empty()) || (scaled && !notes.scales.is_empty());
         if adds && column.counted {
             return Err(format!(
-                "a note gives a money unit and {title} may be a count; its unit cannot be told"
+                "a note gives a scale and {title} may be a count; its unit cannot be told"
             ));
         }
         let lower = title.to_lowercase();

@@ -5,12 +5,14 @@ use std::collections::BTreeSet;
 use crate::contract::Operation;
 use crate::query::{Table, TableInfo};
 
-use super::group::{self, Grouping};
+use super::group;
 use super::intent::{self, Cues};
 use super::period::{self, Part, Period};
+use super::refine;
+use super::reshape::Asked;
 use super::select::{self, Candidate};
 use super::text::{clean, fold, same, words};
-use super::threshold::{self, Threshold};
+use super::threshold;
 use super::view::{cell, period_words, Kind, View};
 use super::{Cell, Decision, Plan};
 
@@ -90,7 +92,7 @@ struct Reading {
     outcome: Outcome,
 }
 
-enum Outcome {
+pub(super) enum Outcome {
     Plan(Box<Plan>),
     Choose(Vec<Candidate>),
     Clarify(String),
@@ -164,12 +166,12 @@ fn find(asked: &[String], claimed: &[bool], phrase: &[String]) -> Option<usize> 
 }
 
 #[derive(Debug, Clone)]
-struct Named {
-    at: usize,
-    column: usize,
-    rows: BTreeSet<usize>,
-    said: String,
-    period: Option<Period>,
+pub(super) struct Named {
+    pub at: usize,
+    pub column: usize,
+    pub rows: BTreeSet<usize>,
+    pub said: String,
+    pub period: Option<Period>,
 }
 
 /// Rows the question names by a printed value. Longer values claim their words first.
@@ -321,12 +323,12 @@ fn named_periods(
     Ok(found)
 }
 
-struct Measure {
-    column: usize,
+pub(super) struct Measure {
+    pub column: usize,
     /// Where the question names it.
-    at: usize,
-    full: bool,
-    matched: BTreeSet<usize>,
+    pub at: usize,
+    pub full: bool,
+    pub matched: BTreeSet<usize>,
 }
 
 /// A file named in full ("Harbor Menu Prices") is not also a column ("Price") when another column is asked about.
@@ -455,6 +457,24 @@ fn read(asked: &[String], table: &Table) -> Reading {
     let headed = headed_columns(&view, asked, &mut claimed);
     let periods = named_periods(&view, asked, &mut claimed);
     claim_file_name(&view, asked, &mut claimed);
+    let spoken: Vec<(usize, usize)> = values
+        .iter()
+        .chain(&periods)
+        .flatten()
+        .map(|n| (n.at, n.said.split_whitespace().count()))
+        .collect();
+    let left_out = refine::exclusions(asked, &mut claimed, &spoken);
+    let mut without: Vec<Named> = Vec::new();
+    let mut keep = |named: Result<Vec<Named>, String>| {
+        named.map(|list| {
+            let (excluded, kept): (Vec<Named>, Vec<Named>) =
+                list.into_iter().partition(|n| left_out.contains(&n.at));
+            without.extend(excluded);
+            kept
+        })
+    };
+    let values = keep(values);
+    let periods = keep(periods);
     let mut measures = measures(&view, asked, &claimed);
     measures.extend(headed);
     measures.sort_by_key(|m| m.at);
@@ -465,8 +485,9 @@ fn read(asked: &[String], table: &Table) -> Reading {
     }
     let engaged = !measures.is_empty()
         || values.as_ref().is_ok_and(|v| !v.is_empty())
-        || periods.as_ref().is_ok_and(|p| !p.is_empty());
-    let threshold = match threshold::find(asked, &claimed) {
+        || periods.as_ref().is_ok_and(|p| !p.is_empty())
+        || !without.is_empty();
+    let thresholds = match threshold::find(asked, &claimed) {
         Ok(found) => found,
         Err(why) if engaged => {
             return Reading {
@@ -474,13 +495,34 @@ fn read(asked: &[String], table: &Table) -> Reading {
                 outcome: Outcome::Unsupported(why.into()),
             }
         }
-        Err(_) => None,
+        Err(_) => vec![],
     };
-    if let Some(t) = &threshold {
+    for t in &thresholds {
         claimed[t.start..t.end].fill(true);
     }
+    // a column of percentages is asked for by name: "percentage" then says nothing about a share
+    let percentages = measures.iter().any(|m| {
+        view.columns[m.column].unit.percent
+            || table
+                .rows
+                .first()
+                .is_some_and(|r| view.unit(r, m.column).is_ok_and(|u| u.percent))
+    });
+    let share = (engaged && !percentages)
+        .then(|| refine::share(asked, &mut claimed))
+        .flatten();
+    let rank = match refine::ranking(asked, &mut claimed) {
+        Ok(found) => found,
+        Err(why) => {
+            return Reading {
+                score: claimed.iter().filter(|c| **c).count(),
+                outcome: Outcome::Unsupported(why.into()),
+            }
+        }
+    };
     let cues = intent::cues(asked, &mut claimed);
-    let numeric = cues.any() || cues.how_much || threshold.is_some();
+    let numeric =
+        cues.any() || cues.how_much || !thresholds.is_empty() || share.is_some() || rank.is_some();
     // "how many months", "number of rows": the rows themselves are counted
     let counted_rows = (2..asked.len()).any(|i| {
         matches!(
@@ -573,7 +615,10 @@ fn read(asked: &[String], table: &Table) -> Reading {
     if !unknown.is_empty() {
         // an enumerated reading would drop the condition or the grouping
         if measures.is_empty()
-            && threshold.is_none()
+            && thresholds.is_empty()
+            && without.is_empty()
+            && share.is_none()
+            && rank.is_none()
             && grouping.is_none()
             && unknown.len() <= MAX_UNKNOWN_FOR_MODEL
             && (numeric || engaged)
@@ -594,29 +639,62 @@ fn read(asked: &[String], table: &Table) -> Reading {
             nothing(score)
         };
     }
-    if threshold.is_some() || grouping.is_some() {
-        if !engaged && !(numeric && grouping.is_some()) {
+    let spans: Vec<(usize, usize)> = measures
+        .iter()
+        .map(|m| (m.at, m.matched.iter().next_back().map_or(m.at, |l| l + 1)))
+        .collect();
+    let added = measures.len() > 1
+        && cues.sum
+        && thresholds.is_empty()
+        && share.is_none()
+        && measures.iter().all(|m| m.full)
+        && refine::adds_columns(asked, &spans);
+    if !thresholds.is_empty()
+        || grouping.is_some()
+        || !without.is_empty()
+        || share.is_some()
+        || rank.is_some()
+        || added
+    {
+        if !engaged && !(numeric && (grouping.is_some() || rank.is_some())) {
             return nothing(score);
         }
-        return outcome(
-            match conditioned(
-                &view,
-                asked,
-                &cues,
-                &measures,
-                &values,
-                &periods,
-                threshold.as_ref(),
-                grouping,
-                counted_rows,
-            ) {
-                Ok(plan) => match view.unreadable() {
-                    Some(why) => Outcome::Unsupported(why),
-                    None => Outcome::Plan(Box::new(plan)),
-                },
-                Err(other) => other,
+        let asked_for = Asked {
+            view: &view,
+            asked,
+            cues: &cues,
+            measures: &measures,
+            values: &values,
+            periods: &periods,
+            without: &without,
+            thresholds: &thresholds,
+            counted_rows,
+        };
+        let built = match (share, rank) {
+            (Some(_), Some(_)) => Err(Outcome::Unsupported(
+                "a share and a ranking at once are not supported".into(),
+            )),
+            (Some(share), None) if grouping.is_none() => asked_for.share(share),
+            (Some(_), None) => Err(Outcome::Unsupported(
+                "shares per group are not supported".into(),
+            )),
+            (None, Some(rank)) => asked_for.ranked(rank),
+            (None, None) if added => asked_for.added_columns(),
+            (None, None) => asked_for.conditioned(grouping),
+        };
+        return outcome(match built {
+            Ok(plan) => match view.unreadable() {
+                Some(why) => Outcome::Unsupported(why),
+                None => Outcome::Plan(Box::new(plan)),
             },
-        );
+            Err(other) => other,
+        });
+    }
+    // two figures added only when the words say so
+    if measures.len() > 1 && cues.sum && !cues.difference && !cues.compare && !cues.percent {
+        return outcome(Outcome::Clarify(
+            "say whether you want each total separately or the columns added together".into(),
+        ));
     }
     // "by region" asks for one figure per group
     let grouped = (1..asked.len()).any(|i| asked[i - 1] == "by" && names_rows(&view, &asked[i]));
@@ -703,124 +781,6 @@ fn read(asked: &[String], table: &Table) -> Reading {
         }),
         Err(other) => outcome(other),
     }
-}
-
-/// A plan with a threshold on the rows, groups of rows, or both refused: each column it needs must be named in full.
-#[allow(clippy::too_many_arguments)]
-fn conditioned(
-    view: &View,
-    asked: &[String],
-    cues: &Cues,
-    measures: &[Measure],
-    values: &[Named],
-    periods: &[Named],
-    threshold: Option<&Threshold>,
-    grouping: Option<Result<(Grouping, Vec<usize>), &'static str>>,
-    counted_rows: bool,
-) -> Result<Plan, Outcome> {
-    use Operation::*;
-    let unsupported = |why: &str| Outcome::Unsupported(why.into());
-    let clarify = |why: &str| Outcome::Clarify(why.into());
-    let grouping = match grouping {
-        Some(Ok((g, _))) => Some(g),
-        Some(Err(why)) => return Err(clarify(why)),
-        None => None,
-    };
-    if threshold.is_some() && grouping.is_some() {
-        return Err(unsupported(
-            "a threshold together with grouping is not supported",
-        ));
-    }
-    if measures.iter().any(|m| !m.full) {
-        return Err(clarify("name the column in full"));
-    }
-    let columns: Vec<usize> = measures.iter().map(|m| m.column).collect();
-    if let Some(g) = grouping {
-        let column = match columns[..] {
-            [one] => one,
-            [] if g.aggregate == crate::contract::Aggregate::Count => g.column,
-            [] => return Err(clarify("name the column to calculate per group")),
-            _ => return Err(unsupported("one column at a time can be calculated")),
-        };
-        // every selected row, then regrouped
-        let mut plan = assemble(view, Sum, &Cues::default(), &[column], values, periods)?;
-        plan.operation = Group;
-        plan.grouping = Some((g.column, g.aggregate, g.pick));
-        return Ok(plan);
-    }
-    let Some(wanted) = threshold else {
-        return Err(unsupported("this condition is not supported"));
-    };
-    // the column the comparison follows ("price is over 5") or precedes ("over 30 daily units")
-    let linking = |w: &String| {
-        matches!(
-            w.as_str(),
-            "is" | "was" | "are" | "were" | "of" | "value" | "figure"
-        )
-    };
-    let ends = |m: &Measure| m.matched.iter().next_back().map_or(0, |l| l + 1);
-    let beside = measures
-        .iter()
-        .find(|m| ends(m) <= wanted.start && asked[ends(m)..wanted.start].iter().all(linking))
-        .or_else(|| measures.iter().find(|m| m.at == wanted.end));
-    let Some(beside) = beside.map(|m| m.column) else {
-        return Err(clarify("say which column the threshold applies to"));
-    };
-    let others: Vec<usize> = columns.iter().copied().filter(|&c| c != beside).collect();
-    let calculating = cues.sum || cues.average || cues.max || cues.min;
-    let counting = counted_rows || (cues.count && !calculating && others.is_empty());
-    let listing = !calculating
-        && !counting
-        && others.is_empty()
-        && asked
-            .iter()
-            .any(|w| matches!(w.as_str(), "which" | "list" | "show"));
-    if cues.difference || cues.change || cues.percent || cues.compare {
-        return Err(unsupported(
-            "a comparison under a threshold is not supported",
-        ));
-    }
-    let operation = if counting || listing {
-        if !others.is_empty() || calculating {
-            return Err(unsupported("counting and calculating at once"));
-        }
-        Count
-    } else {
-        cues.operation(true).map_err(unsupported)?
-    };
-    let column = match others[..] {
-        [] => beside,
-        [one] => one,
-        _ => return Err(unsupported("one column at a time can be calculated")),
-    };
-    // the rows the rest of the question selects, without printed totals
-    let mut plan = assemble(view, Sum, &Cues::default(), &[beside], values, periods)?;
-    let rows: Vec<usize> = plan
-        .cells
-        .iter()
-        .filter_map(|c| view.table.rows.iter().position(|r| r.row_id == c.row_id))
-        .collect();
-    let kept = threshold::filter(view, beside, &rows, wanted).map_err(Outcome::Clarify)?;
-    if kept.is_empty() {
-        return Err(clarify("no row meets that threshold"));
-    }
-    plan.operation = operation;
-    plan.periods.clear();
-    plan.listed = listing;
-    plan.cells = kept
-        .into_iter()
-        .map(|r| Cell {
-            row_id: view.table.rows[r].row_id.clone(),
-            column,
-        })
-        .collect();
-    plan.conditions.push(format!(
-        "{} {} {}",
-        clean(&view.table.info.columns[beside]),
-        wanted.sign.said(),
-        wanted.said
-    ));
-    Ok(plan)
 }
 
 fn names_rows(view: &View, word: &str) -> bool {
@@ -962,7 +922,7 @@ fn expand_range(view: &View, periods: &mut Vec<Named>) -> Result<(), Outcome> {
     Ok(())
 }
 
-fn assemble(
+pub(super) fn assemble(
     view: &View,
     operation: Operation,
     cues: &Cues,
@@ -1134,6 +1094,8 @@ fn assemble(
         grouping: None,
         listed: false,
         heading_chunk_ids: vec![],
+        rank: None,
+        part: vec![],
     })
 }
 

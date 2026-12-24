@@ -2,7 +2,7 @@
 //! see the same characters in the same places. Loaded at run time; without it no PDF table is vouched for.
 
 use std::ffi::{c_char, c_double, c_int, c_ushort, c_void};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use libloading::Library;
@@ -45,15 +45,9 @@ struct Api {
 static LOCK: Mutex<()> = Mutex::new(());
 static API: OnceLock<Option<Api>> = OnceLock::new();
 
-/// `DOCKET_PDFIUM_LIB`, else the copy inside the environment of the configured worker interpreter.
-fn location() -> Option<PathBuf> {
-    if let Some(named) = std::env::var_os("DOCKET_PDFIUM_LIB") {
-        return Some(PathBuf::from(named)).filter(|p| p.is_file());
-    }
-    let command = std::env::var("DOCKET_WORKER_CMD").ok()?;
-    let interpreter = PathBuf::from(command.split_whitespace().next()?);
-    let lib = interpreter.parent()?.parent()?.join("lib");
-    std::fs::read_dir(lib)
+/// The copy inside one Python environment, whatever its Python version.
+fn inside(environment: &Path) -> Option<PathBuf> {
+    std::fs::read_dir(environment.join("lib"))
         .ok()?
         .filter_map(|entry| {
             let found = entry
@@ -63,6 +57,22 @@ fn location() -> Option<PathBuf> {
             found.is_file().then_some(found)
         })
         .next()
+}
+
+/// `DOCKET_PDFIUM_LIB`, else the copy of the installed environment (`DOCKET_PREFIX`, as the launcher sets it), else of
+/// the environment the configured worker command runs from.
+fn location() -> Option<PathBuf> {
+    if let Some(named) = std::env::var_os("DOCKET_PDFIUM_LIB") {
+        return Some(PathBuf::from(named)).filter(|p| p.is_file());
+    }
+    let installed = std::env::var_os("DOCKET_PREFIX").map(|p| PathBuf::from(p).join("venv"));
+    if let Some(found) = installed.as_deref().and_then(inside) {
+        return Some(found);
+    }
+    let command = std::env::var("DOCKET_WORKER_CMD").ok()?;
+    let program = PathBuf::from(command.split_whitespace().next()?);
+    // a bare program name would have to be searched for on PATH, which is never done
+    inside(program.parent().filter(|p| p.is_absolute())?.parent()?)
 }
 
 fn open() -> Option<Api> {

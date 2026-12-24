@@ -229,7 +229,7 @@ pub fn cues(words: &[String], claimed: &mut [bool]) -> Cues {
         match word {
             "average" | "averaged" | "mean" | "avg" => found.average = true,
             "total" | "totals" | "sum" | "combined" | "altogether" | "overall" | "aggregate"
-            | "together" => found.sum = true,
+            | "together" | "plus" => found.sum = true,
             "count" | "number" => found.count = true,
             "many" if i > 0 && words[i - 1] == "how" => found.count = true,
             "highest" | "largest" | "greatest" | "biggest" | "maximum" | "max" | "peak"
