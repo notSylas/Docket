@@ -5,16 +5,21 @@ edition = "2021"
 license.workspace = true
 publish.workspace = true
 
+[features]
+# Builds the protobuf compiler Lance needs from source (no system package required; about half of a clean build's time).
+# Without it, `protoc` is taken from PATH or `PROTOC`.
+default = ["vendored-protoc"]
+vendored-protoc = ["lance/protoc", "lance-datafusion/protoc"]
+
 [dependencies]
 docket-core = { path = "../core" }
 # Read-only access to the Python package's SQLite database. Bundled so FTS5 and the JSON functions are always present.
 rusqlite = { version = "0.37", features = ["bundled"] }
 # The vector table is a Lance dataset. Python lancedb 0.39.0 is built on Lance 12.0.0, so this reads with exactly the
 # writer's version. The `lancedb` Rust crate is not used: its Lance 12 and 13 releases (0.39.0, 0.40.0) do not compile
-# without the `remote` HTTP client. Cloud stores are left off; `protoc` builds the protobuf compiler, which is not a
-# system package here.
-lance = { version = "=12.0.0", default-features = false, features = ["protoc"] }
-lance-datafusion = { version = "=12.0.0", default-features = false, features = ["protoc"] }
+# without the `remote` HTTP client. Cloud stores are left off.
+lance = { version = "=12.0.0", default-features = false }
+lance-datafusion = { version = "=12.0.0", default-features = false }
 arrow-array = "58"
 futures-util = "0.3"
 tokio = { version = "1", features = ["rt"] }

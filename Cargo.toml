@@ -13,3 +13,13 @@ publish = false
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+
+# Both measured in docs/development/RUST_PERFORMANCE.md (`scripts/qa/rust/build_variants.py`).
+# One codegen unit: docketd 228 MiB -> 139 MiB with no slower answers, for more build memory (5.9 -> 7.4 GiB).
+[profile.release]
+codegen-units = 1
+
+# Backtraces keep file and line; a debug docketd is 750 MiB instead of 1.9 GiB. For a debugger session with variables, set
+# CARGO_PROFILE_DEV_DEBUG=2.
+[profile.dev]
+debug = "line-tables-only"
