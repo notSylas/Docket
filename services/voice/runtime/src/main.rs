@@ -53,7 +53,7 @@ const HELP: &str = "docket-voice-rd <command> [options]
              --turn-model on|off     hands-free: wait for a sentence that sounds unfinished (default on)
              --keep-audio DIR        save each utterance (off by default: these are recordings of you)
              --barge-in              hands-free: allow talking over the reply (needs --aec; experimental)\n             --voice-stop on|off     without --barge-in: the wake name or \"stop\" still cuts a reply off (default on)
-             --aec none|speex|webrtc   canceller for recognition; --spot-aec (default webrtc) is the one that hears \"stop\"
+             --aec none|speex|webrtc   canceller for recognition; --spot-aec (default speex-linear) is the one that hears \"stop\"
   bench    timed turns with injected recordings:  --turns N | --minutes M, --interrupt-every K, --report F, WAV...
   aec-sim  simulated echo over files (no audio device): --far WAV --near WAV [--aec speex,webrtc --delay-ms 40 --echo-gain 0.4 --near-start 3 --out DIR]
   echo     play WAV on the loudspeaker, capture the microphone, compare cancellers:  --wav F [--keep DIR]
@@ -1202,7 +1202,7 @@ fn main() -> anyhow::Result<()> {
     }
 
     let aec = aec::Aec::new(args.get("aec", "none"))?;
-    let spot_aec = (args.get("aec", "none") == "none" && !args.has("barge-in")).then(|| aec::Aec::new(args.get("spot-aec", "webrtc"))).transpose()?;
+    let spot_aec = (args.get("aec", "none") == "none" && !args.has("barge-in")).then(|| aec::Aec::new(args.get("spot-aec", "speex-linear"))).transpose()?;
     let (_in, mic_rx, mic_rate, script_end) = match &sim {
         Some(path) => {
             let speech = dsp::read_wav(path, 16000)?;

@@ -23,6 +23,8 @@ const SPEEX_PREPROCESS_SET_ECHO_STATE: c_int = 24;
 
 pub enum Aec {
     None,
+    /// `pre` is null for `speex-linear`: only the linear estimate of the echo is subtracted. Nothing is suppressed, so a voice
+    /// talking over the echo survives, which is what the "stop" spotter needs (the suppressors removed it with the echo).
     Speex { echo: *mut c_void, pre: *mut c_void },
     WebRtc(*mut c_void),
 }
@@ -41,14 +43,17 @@ impl Aec {
     pub fn new(kind: &str) -> anyhow::Result<Self> {
         Ok(match kind {
             "none" => Aec::None,
-            "speex" => unsafe {
+            "speex" | "speex-linear" => unsafe {
                 // 250 ms tail covers device buffering plus the room.
                 let echo = speex_echo_state_init(FRAME as c_int, 4000);
-                let pre = speex_preprocess_state_init(FRAME as c_int, 16000);
-                anyhow::ensure!(!echo.is_null() && !pre.is_null(), "speexdsp init failed");
+                let linear = kind == "speex-linear";
+                let pre = if linear { std::ptr::null_mut() } else { speex_preprocess_state_init(FRAME as c_int, 16000) };
+                anyhow::ensure!(!echo.is_null() && (linear || !pre.is_null()), "speexdsp init failed");
                 let mut rate: c_int = 16000;
                 speex_echo_ctl(echo, SPEEX_ECHO_SET_SAMPLING_RATE, &mut rate as *mut _ as *mut c_void);
-                speex_preprocess_ctl(pre, SPEEX_PREPROCESS_SET_ECHO_STATE, echo);
+                if !linear {
+                    speex_preprocess_ctl(pre, SPEEX_PREPROCESS_SET_ECHO_STATE, echo);
+                }
                 Aec::Speex { echo, pre }
             },
             "webrtc" => {
@@ -56,7 +61,7 @@ impl Aec {
                 anyhow::ensure!(!h.is_null(), "webrtc audio processing init failed");
                 Aec::WebRtc(h)
             }
-            other => anyhow::bail!("unknown echo canceller {other} (none|speex|webrtc)"),
+            other => anyhow::bail!("unknown echo canceller {other} (none|speex|speex-linear|webrtc)"),
         })
     }
 
@@ -68,7 +73,9 @@ impl Aec {
             Aec::None => return mic.to_vec(),
             Aec::Speex { echo, pre } => unsafe {
                 speex_echo_cancellation(*echo, m.as_ptr(), f.as_ptr(), out.as_mut_ptr());
-                speex_preprocess_run(*pre, out.as_mut_ptr());
+                if !pre.is_null() {
+                    speex_preprocess_run(*pre, out.as_mut_ptr());
+                }
             },
             Aec::WebRtc(h) => unsafe {
                 if wa_process(*h, m.as_ptr(), f.as_ptr(), out.as_mut_ptr(), delay_ms) != 0 {
@@ -86,7 +93,9 @@ impl Drop for Aec {
             match self {
                 Aec::None => {}
                 Aec::Speex { echo, pre } => {
-                    speex_preprocess_state_destroy(*pre);
+                    if !pre.is_null() {
+                        speex_preprocess_state_destroy(*pre);
+                    }
                     speex_echo_state_destroy(*echo);
                 }
                 Aec::WebRtc(h) => wa_free(*h),
