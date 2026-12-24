@@ -7,9 +7,9 @@
 //! | `run` | one question's lifecycle: cancellation, deadline, progress |
 //! | `context` | history for reference resolution only; the authorized boundary of this turn |
 //! | `retrieve` | hybrid search inside the boundary |
-//! | `planner` | the seam to the semantic planner: prose, execution, clarification or unsupported |
+//! | `planner` | routing through `docket_core::plan`: prose, a table figure, clarification or unsupported |
 //! | `prose` | prompt, generation, publication |
-//! | `structured` | evidence binding and exact execution of a planned operation |
+//! | `structured` | exact execution of a planned operation and its citations |
 //! | `publish` | the fail-closed checks on a generated draft |
 //! | `respond` | the reply in the worker's `query.ask` shape |
 //! | `model` | `ModelProvider` over the daemon's Ollama clients |
@@ -41,7 +41,6 @@ pub struct NativeQuery {
     /// `None` until a library is connected: every question then says it is unsupported.
     pub knowledge: Option<Arc<dyn Knowledge>>,
     pub model: Arc<dyn ModelProvider>,
-    pub planner: Arc<dyn planner::Planner>,
 }
 
 #[derive(Clone)]
@@ -65,11 +64,10 @@ impl QueryExecution {
     }
 }
 
-/// The one place the integrator connects the knowledge layer (`docket-knowledge`) and the planner (`docket_core::plan`).
+/// The one place the integrator connects the knowledge layer (`docket-knowledge`).
 fn native_from_env() -> Result<NativeQuery, String> {
     Ok(NativeQuery {
         knowledge: None,
         model: Arc::new(model::OllamaProvider::from_env()?),
-        planner: Arc::new(planner::ProseOnly),
     })
 }

@@ -1,7 +1,7 @@
 //! One question's lifecycle. Cancelling or passing the deadline drops the work in progress, which closes the connection to
 //! the model and stops the generation.
 
-use super::planner::{Plan, PlanInput};
+use super::planner::{self, Route};
 use super::publish::citations::ABSTENTION;
 use super::request::Question;
 use super::respond::{Outcome, Reply};
@@ -114,28 +114,22 @@ impl Turn<'_> {
         self.clock.enter("rewrite");
         let standalone = context::standalone(model, question, &history).await?;
         self.clock.enter("plan");
-        let tables = self.knowledge.tables(boundary).await?;
-        let plan = self
-            .native
-            .planner
-            .plan(PlanInput {
-                question,
-                standalone: standalone.as_deref(),
-                follow_up: !history.is_empty(),
-                tables: &tables,
-                boundary,
-                knowledge: self.knowledge,
-                model,
-            })
-            .await?;
-        match plan {
-            Plan::Clarify(text) => Ok(Reply::abstain(text, Outcome::ClarificationRequired)),
-            Plan::Unsupported(what) => Err(QueryError::Unsupported(what)),
-            Plan::Execute(planned) => {
+        let route = planner::route(
+            self.knowledge,
+            model,
+            question,
+            standalone.as_deref(),
+            boundary,
+        )
+        .await?;
+        match route {
+            Route::Clarify(text) => Ok(Reply::abstain(text, Outcome::ClarificationRequired)),
+            Route::Unsupported(what) => Err(QueryError::Unsupported(what)),
+            Route::Table(planned) => {
                 self.clock.enter("compute");
-                structured::answer(self.knowledge, *planned, boundary).await
+                Ok(structured::answer(&planned.0, &planned.1, boundary))
             }
-            Plan::Prose => {
+            Route::Prose => {
                 self.clock.enter("search");
                 let mut queries = vec![question.as_str()];
                 queries.extend(standalone.as_deref());
