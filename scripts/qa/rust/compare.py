@@ -58,16 +58,18 @@ def write_filler(folder: pathlib.Path, files: int) -> list[pathlib.Path]:
 
 
 def planner() -> "e2e.Planner":
-    """`e2e.Planner`, choosing the offered table that has a Units column (a larger library offers several)."""
+    """The `e2e.Planner` server with other replies: a sum over whichever offered table has a Units column (a larger library offers
+    several), and otherwise the QA stand-in's own rule (quote the passage line closest to the question), not the fixed
+    two-region sum `e2e.Planner` gives, which does not answer the questions asked here."""
+    quoting = e2e.scripted_model.scripted_answer
     model = e2e.Planner()
-    fixed = e2e.scripted_model.scripted_answer
 
     def answer(prompt):
         for block in re.split(r"(?m)^(?=T\d+: )", prompt):
             label = re.match(r"(T\d+): ", block)
             if label and 'column "Units"' in block:
                 return json.dumps({"operation": "sum", "table": label[1], "column": "Units", "filters": []})
-        return fixed(prompt)
+        return quoting(prompt)
 
     e2e.scripted_model.scripted_answer = answer
     return model
