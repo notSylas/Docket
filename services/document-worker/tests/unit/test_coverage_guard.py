@@ -4,6 +4,7 @@ Pure tests plus `QueryService.ask` over the synthetic library (fake embeddings, 
 
 from __future__ import annotations
 
+import pytest
 import re
 from types import SimpleNamespace
 
@@ -130,6 +131,7 @@ def label_for(fx, chunk):  # noqa: F811
     return labels(fx, chunk)[0]
 
 
+@pytest.mark.without_publication_gate
 def test_unsupported_requirements_get_one_scoped_retry_then_a_limitation_the_model_and_the_answer_state(fx):  # noqa: F811
     fx.gw.canned_response = "Both agreements are described. " + label_for(fx, "ev_p_1")
     r = guard_svc(fx).ask(TERM_Q, mode=QueryMode.FAST)

@@ -1,10 +1,10 @@
 """Audit regressions. Scratch SQLite, scripted drafts; no network or models."""
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from types import SimpleNamespace as NS
 
 import pytest
 
-from docket.services import outcome
+from docket.services import outcome, status
 from docket.services.query import citation_audit, citations, multisource, verification
 from docket.services.query.prose_support import prove_or_quote
 from test_verification_enforcement import _service, _result, Q
@@ -21,7 +21,11 @@ def test_any_rejected_citation_withdraws_every_draft_surface(tmp_path):
     out = svc._audit_answer(draft, {}, None, {'ids': [version]}, Q)
     assert out['abstained'] and out['answer_checks']['unauthorized']
     assert out['citations'] == out['evidence_grants'] == []
-    assert 'PRIVATE-PHRASE' not in str(out) and two not in str(out)
+    # the rejected id stays in the worker's own audit record (never serialized); nothing publishable names it
+    public = draft.model_copy(update=out)
+    assert out['answer_checks']['rejected'] == [two]
+    assert 'PRIVATE-PHRASE' not in str(out) and two not in str({k: v for k, v in out.items() if k != 'answer_checks'})
+    assert two not in str(status.ask_metadata(public))
     assert outcome.classify(draft.model_copy(update=out)).value == 'authorization_failure'
 
 
@@ -42,8 +46,16 @@ def test_mandatory_check_failure_never_releases_the_draft(tmp_path, monkeypatch,
     assert outcome.classify(draft.model_copy(update=out)).value == 'infrastructure_failure'
 
 
+@dataclass
+class Passage:
+    text: str
+    chunk_id: str = 'c1'
+    citation_label: str = '[policy.txt #c1]'
+    evidence_version_id: str = 'v1'
+
+
 def passage(text):
-    return NS(chunk_id='c1', text=text, citation_label='[policy.txt #c1]', evidence_version_id='v1')
+    return Passage(text)
 
 
 @pytest.mark.parametrize('source,draft', [
@@ -199,7 +211,7 @@ def test_ask_publishes_only_a_cell_named_by_its_row_and_column(tmp_path, monkeyp
 
 
 def test_quotation_adds_only_arithmetic_it_has_recomputed():
-    c = passage("Admissions were 67446. Beds were 612.")
+    c = passage("Admissions were 67446. Beds were not 612.")
     derivation = {"operation": "ratio", "value": "110.21", "displayed_decimals": 2,
                   "operands": [{"from": "passage", "value": "67446"}, {"from": "passage", "value": "612"}]}
     draft = "That is 110.21 admissions per bed. " + c.citation_label
@@ -219,6 +231,23 @@ def test_ask_fails_closed_when_the_support_check_breaks(tmp_path, monkeypatch):
     assert meta["answer_outcome"] == "infrastructure_failure" and "SYNTHETIC" not in str(meta)
 
 
-def test_a_bare_value_is_answered_with_its_source_not_refused(tmp_path, monkeypatch):
+def test_a_bare_value_from_an_unqualified_sentence_is_delivered(tmp_path, monkeypatch):
     result, label, meta = ask(tmp_path, monkeypatch, HANDBOOK, "18 days LABEL", "How many days of paid leave?")
-    assert not result.abstained and "18 days of paid leave" in result.answer and meta["answer_outcome"] == "partial"
+    assert result.answer == "18 days " + label and meta["answer_outcome"] == "complete"
+
+
+@pytest.mark.parametrize("source,draft", [
+    ("The buyer pays the seller 500.", "The seller pays the buyer 500. LABEL"),
+    ("The fee is 500 unless it is waived.", "The fee is 500. LABEL"),
+    ("The limit is not 500.", "The limit is 500. LABEL"),
+    ("The fee is 500.", "The fee is 500 and may not be disclosed. LABEL"),
+    ("The fee is 500.", "The fee is 600. LABEL"),
+])
+def test_a_figure_does_not_carry_an_unestablished_claim(tmp_path, monkeypatch, source, draft):
+    result, label, meta = ask(tmp_path, monkeypatch, source, draft)
+    assert draft.replace("LABEL", label) not in result.answer and meta["answer_outcome"] != "complete"
+
+
+def test_the_gate_holds_draft_text_until_it_is_checked(tmp_path, monkeypatch):
+    result, _, _ = ask(tmp_path, monkeypatch, HANDBOOK, "The bakery never closes. LABEL")
+    assert "never closes" not in result.answer  # `ask` also asserts the only delta is the checked answer

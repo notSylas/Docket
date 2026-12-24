@@ -149,12 +149,6 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
         violations.append(_violation(UNCITED, "the answer states facts and cites no passage"))
         checked["cited"] = False
     passages = {c.citation_label: c for c in cited}
-    if not (table_record and table_record.get("status") == "answered"):
-        from docket.services.query.claim_coverage import uncovered
-
-        if uncovered(answer, passages) and not any(v["code"] == UNCITED for v in violations):
-            violations.append(_violation(UNCITED, "material claim(s) have no citation coverage"))
-            checked["cited"] = False
     unknown = sorted({t for t in CITATION_TAG_RE.findall(claims) if t not in passages})
     if unknown:  # a tag that is no cited passage's label (invented, or copied from a document's own text)
         violations.append(_violation(UNKNOWN, f"{len(unknown)} citation tag(s) match no cited passage"))
@@ -274,6 +268,18 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
             what = [*(format(d, "f") for d in missing[:3]), *gone[:3]]
             violations.append(_violation(IRRELEVANT, f"cited passage does not contain: {', '.join(what)}"))
     checked["attribution"] = not bad_attribution
+    if not (table_record and table_record.get("status") == "answered") and not any(v["code"] == UNCITED for v in violations):
+        # A04: each material claim needs its own tag. The one exception is a sentence that only states arithmetic this audit
+        # recomputed: every figure in it is an operand or a result of a verified derivation.
+        from docket.services.query.claim_coverage import uncovered
+
+        computed = {_dec(str(d.get("value"))) for d in checked.get("derivations") or []}
+        computed |= {_dec(str(o.get("value"))) for d in checked.get("derivations") or [] for o in d.get("operands") or []}
+        loose = [part for part in uncovered(answer, passages)
+                 if not _META_LINE.match(part) and not (figures(part) and figures(part) <= computed)]
+        if loose:
+            violations.append(_violation(UNCITED, "material claim(s) have no citation coverage"))
+            checked["cited"] = False
     named = _unsupported_figures(violations, checked, stray)
     if named:
         checked["unsupported_figures"] = named

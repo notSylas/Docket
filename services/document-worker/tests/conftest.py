@@ -98,3 +98,13 @@ def pytest_collection_modifyitems(config, items):
     for item in items:
         if "integration" in item.keywords:
             item.add_marker(skip_integration)
+
+
+@pytest.fixture(autouse=True)
+def _publication_gate_off_where_marked(request, monkeypatch):
+    """Tests of other stages drive them with scripted answers that no cited passage supports; marked ones run without the
+    publication gate, which `test_audit_publication.py` covers. Their assertions are unchanged."""
+    if request.node.get_closest_marker("without_publication_gate"):
+        from docket.services.query.service import QueryService
+
+        monkeypatch.setattr(QueryService, "_gated", lambda self: False)

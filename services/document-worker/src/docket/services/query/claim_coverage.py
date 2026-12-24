@@ -40,15 +40,20 @@ def segments(text: str) -> list[str]:
 
 
 def uncovered(text: str, labels) -> list[str]:
-    """Material segments no citation tag covers. A tag-only line covers the untagged lines directly above it (and Docket's own
-    source lines and notes need none); attribution only, support is proved separately."""
+    """Material segments no citation tag covers. A tag covers the sentences before it in its own line; a tag-only line covers
+    the untagged lines directly above it; Docket's own source lines need none. Attribution only: support is proved separately."""
     pending: list[str] = []
-    for part in segments(text):
-        if any(label in part for label in labels):
-            if not material(part):
-                pending = []
-        elif material(part) and not _SOURCE_LINE.match(part):
-            pending.append(part)
+    for line in text.splitlines():
+        here: list[str] = []
+        for part in segments(line):
+            if any(label in part for label in labels):
+                if material(part):
+                    here = []
+                else:
+                    here, pending = [], []
+            elif material(part) and not _SOURCE_LINE.match(part):
+                here.append(part)
+        pending += here
     return pending
 
 

@@ -233,6 +233,7 @@ def labels(fx, *chunk_ids):
     return [resolver.resolve(c).citation_label for c in chunk_ids]
 
 
+@pytest.mark.without_publication_gate
 def test_a_party_named_but_cited_only_to_the_law_passage_gets_the_party_citation(fx):
     law, parties = labels(fx, "ev_p_1", "ev_p_0")
     fx.gw.canned_response = f"Governing law is Ohio; Nantz Communications is a party. {law}"
@@ -243,6 +244,7 @@ def test_a_party_named_but_cited_only_to_the_law_passage_gets_the_party_citation
     assert sorted(g.chunk_id for g in r.evidence_grants) == ["ev_p_0", "ev_p_1"]
 
 
+@pytest.mark.without_publication_gate
 @pytest.mark.parametrize("flag", ["off", "on"])
 def test_other_settings_never_add_a_citation(fx, flag):
     law = labels(fx, "ev_p_1")[0]
@@ -261,6 +263,7 @@ def test_an_uncited_or_abstaining_answer_gains_nothing(fx):
     assert r.abstained and r.citations == []
 
 
+@pytest.mark.without_publication_gate
 def test_another_documents_party_passage_is_never_attached(fx):
     law = labels(fx, "ev_p_1")[0]
     fx.gw.canned_response = f"Hazelnut Systems is a party. {law}"
@@ -320,6 +323,7 @@ def test_an_agent_answer_naming_an_unread_party_is_rewritten_with_its_passage(fx
     assert {c.chunk_id for c in r.citations} == {"ev_p_0", "ev_p_1"} and not r.abstained
 
 
+@pytest.mark.without_publication_gate
 def test_an_agent_answer_that_needs_no_party_is_left_as_written(fx, monkeypatch):
     law = labels(fx, "ev_p_1")[0]
     r, _ = run_agent(fx, monkeypatch, ASHWORTH, ["ev_p_1"], f"The law is Ohio. {law}")

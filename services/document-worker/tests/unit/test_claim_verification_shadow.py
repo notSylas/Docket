@@ -3,6 +3,7 @@ verifier cannot break it, and the default configuration leaves it untouched."""
 
 from __future__ import annotations
 
+import pytest
 import json
 from pathlib import Path
 
@@ -84,6 +85,7 @@ def test_abstention_is_not_verified_and_stays_an_abstention(migrated_sqlite_engi
 PARAPHRASE = "RRF merges several ranked result lists into a single list. {label}"
 
 
+@pytest.mark.without_publication_gate
 def test_semantic_flag_only_adds_calls_after_the_answer(migrated_sqlite_engine, tmp_path, built):
     off, g_off = _ask(migrated_sqlite_engine, tmp_path, built, Settings(), PARAPHRASE)
     on, g_on = _ask(migrated_sqlite_engine, tmp_path / "on", built,

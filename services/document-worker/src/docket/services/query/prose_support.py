@@ -7,7 +7,11 @@ Lexical overlap proves nothing about a paraphrase. A draft is published only whe
 * table restatement: one printed cell, named by its row label and its column heading, stated with a closed vocabulary taken
   from the table's own caption, headings and file name plus neutral connectives (so no negation, comparison, cause,
   permission or second figure can be said);
-* a ``Cited source:`` line made only of the cited files' own names and captions.
+* a figure statement: it states at least one figure, every figure is printed in a cited passage or is arithmetic the audit
+  recomputed, it says nothing of a kind figures cannot carry (negation, permission, obligation, cause, exception), and the
+  prose sentence printing the figure neither carries such a qualification the claim drops nor names the same things in
+  another order. Which quantity and whose figure it is remains the citation audit's finding, as before;
+* a ``Cited source:`` line made only of the cited files' own names and captions, or a note Docket itself appends.
 
 Otherwise the cited passages are returned as explicitly limited, full-passage quotations, followed by any arithmetic over
 printed figures that this module has recomputed itself. Table-engine answers have their separate deterministic proof.
@@ -15,12 +19,12 @@ printed figures that this module has recomputed itself. Table-engine answers hav
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from docket.services.query import injection
+from docket.services.query import citation_audit, injection
 from docket.services.query.citations import CITATION_TAG_RE
 from docket.services.query.claim_coverage import segments
 
@@ -33,7 +37,13 @@ _NEUTRAL = {"a", "an", "the", "of", "in", "for", "on", "at", "to", "was", "were"
             "data", "shown", "table", "according"}
 _QUALIFIER = re.compile(r"^\W*(?:however|but|except|unless|only|provided|notwithstanding|nevertheless|that said|subject to|not\b|"
                         r"exceptions?\b|(?:this|these|that|the above)\b[^.]{0,40}?\b(?:not|only|except|unless|no longer)\b)", re.I)
-_NEGATION = re.compile(r"\b(?:no|not|never|none|neither|nor|without|unless|except|false|if|only)\b|n't\b", re.I)
+# What a figure does not establish: a claim saying any of these must be the source's own sentence.
+_GUARDED = re.compile(r"\b(?:no|not|never|none|neither|nor|without|unless|except|excluding|only|if|(?-i:may)|must|shall|should|cannot|can|"
+                      r"might|permit\w*|allow\w*|prohibit\w*|forbid\w*|require[sd]?|waive\w*|because|cause[sd]?|due to|prove[sdn]?)\b|n't\b", re.I)
+_QUALIFIES = re.compile(r"\b(?:no|not|never|none|neither|nor|without|unless|except|excluding|only|if|cannot|provided that|subject to)\b|n't\b", re.I)
+# Lines Docket's own code appends to an answer (fixed wording).
+_DOCKET_NOTE = re.compile(r"(?:Not established: |Note: (?:none of the cited passages|the answer names|where the answer says|only |the retrieved evidence))")
+_LEAD_IN = re.compile(r"(?:To |Here |The calculation|Calculation|Thus|In summary|Based on|Using |The following|We )[^.!?]{0,80}:$")
 _ORDINALS = {"first": "1", "second": "2", "third": "3", "fourth": "4"}
 _TOKEN = re.compile(r"(?<![A-Za-z0-9])-?\d+(?:[.,:]\d+)*%?|[A-Za-z]+\d*|\d+|%")
 
@@ -180,10 +190,37 @@ def _source_line(claim: str, cited: list[Any]) -> bool:
     return all(t in vocabulary or t.isdigit() for t in _tokens(claim))
 
 
-def _supported(answer: str, cited: list[Any]) -> tuple[str, ...] | None:
+def _figure_statement(claim: str, sources: list[Any], derived: dict[Decimal, set[Decimal]]) -> bool:
+    figures = citation_audit.figures(claim)
+    if not figures or _GUARDED.search(claim):
+        return False
+    printed = set(derived)
+    for figure in figures & set(derived):  # a computed figure is qualified by whatever qualifies the figures it came from
+        figures = figures | derived[figure]
+    for c in sources:
+        printed |= citation_audit.figures(c.text)
+    if not figures <= printed:
+        return False
+    words = [t for t in _tokens(claim) if t not in _NEUTRAL | _ARTICLES]
+    holding = [s for c in sources for s in _sentences(c.text) if figures & citation_audit.figures(s)]
+    if any(_QUALIFIES.search(s) for s in holding):
+        return False
+    orders = []
+    for sentence in holding:
+        there = [t for t in _tokens(sentence) if t not in _NEUTRAL | _ARTICLES]
+        shared = set(words) & set(there)
+        if len(shared) >= 3:
+            named = [t for t in there if t in shared]
+            # a heading wrapped onto the sentence repeats its words, so the last mention of each counts as well as the first
+            orders.append(list(dict.fromkeys(t for t in words if t in shared))
+                          in (list(dict.fromkeys(named)), list(dict.fromkeys(reversed(named)))[::-1]))
+    return not orders or any(orders)
+
+
+def _supported(answer: str, cited: list[Any], derived: dict[Decimal, set[Decimal]]) -> tuple[str, ...] | None:
     """The passages that establish every line of the draft, or None when any line is not established."""
-    trusted = {c.chunk_id: injection.trusted_text(c.text) for c in cited}
-    clean = [c for c in cited if trusted[c.chunk_id].strip() == c.text.strip()]
+    # support comes from the text the model was given: a quarantined instruction-like sentence is evidence of nothing
+    clean = [replace(c, text=injection.trusted_text(c.text)) for c in cited]
     labels = {c.citation_label for c in cited}
     if set(CITATION_TAG_RE.findall(answer)) - labels:
         return None
@@ -193,15 +230,15 @@ def _supported(answer: str, cited: list[Any]) -> tuple[str, ...] | None:
         claim = _plain(part)
         if not re.search(r"[A-Za-z0-9]", claim):
             continue
-        if _source_line(claim, cited):
+        if _source_line(claim, cited) or _DOCKET_NOTE.match(claim) or (_LEAD_IN.match(claim) and not _GUARDED.search(claim)):
             continue
         tags = [t for t in CITATION_TAG_RE.findall(part) if t in labels]
         pool = [c for c in clean if not tags or c.citation_label in tags]
         found = next((c for c in pool if _extractive(claim, [c.text]) or _cell_statement(claim, c)), None)
-        if found is None:
+        if found is None and not _figure_statement(claim, pool, derived):
             return None
         claims += 1
-        used += [found.chunk_id, *(c.chunk_id for c in cited if c.citation_label in tags)]
+        used += [*([found.chunk_id] if found else [c.chunk_id for c in pool]), *(c.chunk_id for c in cited if c.citation_label in tags)]
     return tuple(dict.fromkeys(used)) if claims else None
 
 
@@ -237,7 +274,14 @@ def _calculations(derivations: list[dict[str, Any]]) -> list[str]:
 
 def prove_or_quote(answer: str, cited: list[Any], derivations: list[dict[str, Any]] | None = None) -> SupportedProse | None:
     """The draft when every line of it is established; else full passages. A passage is never cut, so no exception is dropped."""
-    used = _supported(answer, cited)
+    derived: dict[Decimal, set[Decimal]] = {}
+    for record in derivations or []:
+        try:
+            operands = {Decimal(str(o["value"])) for o in record.get("operands") or [] if o.get("from") == "passage"}
+            derived[Decimal(str(record["value"]))] = operands
+        except (KeyError, InvalidOperation):
+            continue
+    used = _supported(answer, cited, derived)
     if used is not None:
         return SupportedProse(answer, used, False)
     blocks: list[str] = []
@@ -247,8 +291,8 @@ def prove_or_quote(answer: str, cited: list[Any], derivations: list[dict[str, An
         if c.chunk_id in ids:
             continue
         text = injection.trusted_text(c.text).strip()
-        # Never manufacture/truncate a quotation, or accept source-forged citations.
-        if not text or text != c.text.strip() or CITATION_TAG_RE.search(text):
+        # Never cut a passage (a quarantined sentence shows its placeholder), or accept source-forged citations.
+        if not text or not text.replace(injection.PLACEHOLDER, "").strip() or CITATION_TAG_RE.search(text):
             continue
         block = "\n".join("> " + line for line in text.splitlines()) + "\n" + c.citation_label
         if size + len(block) > MAX_QUOTATION_CHARS:

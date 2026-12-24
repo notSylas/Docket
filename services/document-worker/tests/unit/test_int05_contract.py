@@ -337,7 +337,7 @@ def test_service_withdraws_an_answer_citing_a_version_outside_the_question_scope
         assert out["answer_checks"]["rejected"] == [c2] and "1,250" not in plain(out["answer"])
         r = _query_result(svc, c2, "x").model_copy(update=out)
         assert oc.classify(r) is O.AUTHORIZATION_FAILURE
-        # one authorized and one rejected citation: the answer stays, the rejection is recorded, the outcome is partial
+        # one authorized and one rejected citation (audit A02): generated prose may rest on the rejected passage, so all of it goes
         from docket.services.query.service import Citation
 
         mixed = _query_result(svc, c1, "Acme Corp revenue was 1,250 LABEL")
@@ -345,8 +345,9 @@ def test_service_withdraws_an_answer_citing_a_version_outside_the_question_scope
         mixed = mixed.model_copy(update={"citations": [*mixed.citations, Citation(
             citation_label=ev2.citation_label, chunk_id=c2, source_display_name=ev2.source_display_name)]})
         part = svc._audit_answer(mixed, {}, None, {"ids": [v1]}, "q")
-        assert "answer" not in part and part["answer_checks"]["rejected"] == [c2]
-        assert oc.classify(mixed.model_copy(update=part)) is O.PARTIAL
+        assert part["abstained"] is True and part["citations"] == [] and part["answer_checks"]["rejected"] == [c2]
+        assert "1,250" not in plain(part["answer"])
+        assert oc.classify(mixed.model_copy(update=part)) is O.AUTHORIZATION_FAILURE
         # an empty authorized set authorizes nothing
         empty = svc._audit_answer(_query_result(svc, c1, "Acme Corp revenue was 1,250 LABEL"), {}, None, {"ids": []}, "q")
         assert empty["abstained"] is True
