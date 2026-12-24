@@ -4,6 +4,7 @@ use crate::config::Config;
 use crate::health::{self, HealthCache};
 use crate::imports::{self, Imports};
 use crate::kernel::{Kernel, KernelConfig};
+use crate::library_reads::{NativeReads, ReadError};
 use crate::tasks::{CancelOutcome, Grant, GrantLookup, Pull, Registry, SubmitError, Tasks};
 use crate::worker::{CallError, CallOpts, WorkerHandle};
 use axum::body::Bytes;
@@ -67,6 +68,8 @@ pub struct AppState {
     imports: Imports,
     /// The experimental agent kernel; `None` unless `DOCKET_KERNEL=on`.
     kernel: Option<Arc<Kernel>>,
+    /// Library reads answered here; `None` leaves them with the worker.
+    library: Option<NativeReads>,
 }
 
 impl AppState {
@@ -96,7 +99,19 @@ impl AppState {
             health: HealthCache::default(),
             imports: Imports::new(cfg, boot),
             kernel: None,
+            library: NativeReads::from_env(cfg.data_dir.as_deref()),
         }
+    }
+
+    /// `new` reads the setting from the environment; this chooses it directly.
+    pub fn with_native_reads(mut self, library: NativeReads) -> Self {
+        self.library = Some(library);
+        self
+    }
+
+    /// The native reader, when this daemon reads the library itself and can do so now.
+    fn native(&self) -> Option<&NativeReads> {
+        self.library.as_ref().filter(|l| l.usable())
     }
 
     /// Serve `/v1/kernel/...` as well. Existing routes are unchanged.
@@ -108,6 +123,7 @@ impl AppState {
             self.worker.clone(),
             timeouts.0,
             timeouts.1,
+            self.library.clone(),
         )?);
         Ok(self)
     }
@@ -257,13 +273,15 @@ async fn status(State(st): State<AppState>) -> Json<StatusResponse> {
     if v2 {
         capabilities.push("status.v2".to_string());
     }
-    if st.tasks_enabled && meta.features.iter().any(|f| f == EVIDENCE_FEATURE) {
+    let native = st.library.is_some();
+    if st.tasks_enabled && (native || meta.features.iter().any(|f| f == EVIDENCE_FEATURE)) {
         capabilities.push(EVIDENCE_FEATURE.to_string());
     }
     if st.tasks_enabled {
         capabilities.push(IMPORT_FEATURE.to_string());
-        if meta.features.iter().any(|f| f == DOCUMENTS_FEATURE)
-            && meta.features.iter().any(|f| f == DOCUMENTS_SEARCH_FEATURE)
+        if native
+            || (meta.features.iter().any(|f| f == DOCUMENTS_FEATURE)
+                && meta.features.iter().any(|f| f == DOCUMENTS_SEARCH_FEATURE))
         {
             capabilities.push(DOCUMENTS_FEATURE.to_string());
         }
@@ -286,7 +304,55 @@ async fn status(State(st): State<AppState>) -> Json<StatusResponse> {
     })
 }
 
+/// A native read failure, in the words the worker path uses for the same thing.
+fn read_error(error: ReadError, message: &str, rid: &str) -> Response {
+    match error {
+        ReadError::Timeout => api_error(
+            StatusCode::GATEWAY_TIMEOUT,
+            "timeout",
+            "reading the library took too long",
+            rid,
+        ),
+        ReadError::Failed => api_error(StatusCode::BAD_GATEWAY, "worker_error", message, rid),
+    }
+}
+
+/// On demand, a cold start does not fit in a read's own time limit.
+async fn wake_for_read(st: &AppState) {
+    // A failed start is reported by the call that follows.
+    let _ = st.worker.wake(st.cfg.startup_timeout).await;
+}
+
+/// Typed pass-through: only closed-set codes and counts survive.
+fn sources_reply(value: Value, rid: &str) -> Response {
+    let Ok(mut s) = serde_json::from_value::<SourcesResponse>(value) else {
+        return api_error(
+            StatusCode::BAD_GATEWAY,
+            "bad_worker_response",
+            "unexpected worker response",
+            rid,
+        );
+    };
+    for src in &mut s.sources {
+        if let Some(c) = &mut src.counts {
+            c.sanitize();
+        }
+        src.anomalies = std::mem::take(&mut src.anomalies)
+            .into_iter()
+            .map(|a| docket_proto::status::sanitize_code(&a))
+            .collect();
+    }
+    Json(s).into_response()
+}
+
 async fn sources(State(st): State<AppState>, Extension(rid): Extension<RequestId>) -> Response {
+    if let Some(library) = st.native() {
+        return match library.sources(st.call_timeout).await {
+            Ok(v) => sources_reply(v, &rid.0),
+            Err(e) => read_error(e, "source listing failed", &rid.0),
+        };
+    }
+    wake_for_read(&st).await;
     match st
         .worker
         .call(
@@ -296,27 +362,7 @@ async fn sources(State(st): State<AppState>, Extension(rid): Extension<RequestId
         )
         .await
     {
-        Ok(v) => match serde_json::from_value::<SourcesResponse>(v) {
-            Ok(mut s) => {
-                // Typed pass-through: only closed-set codes and counts survive.
-                for src in &mut s.sources {
-                    if let Some(c) = &mut src.counts {
-                        c.sanitize();
-                    }
-                    src.anomalies = std::mem::take(&mut src.anomalies)
-                        .into_iter()
-                        .map(|a| docket_proto::status::sanitize_code(&a))
-                        .collect();
-                }
-                Json(s).into_response()
-            }
-            Err(_) => api_error(
-                StatusCode::BAD_GATEWAY,
-                "bad_worker_response",
-                "unexpected worker response",
-                &rid.0,
-            ),
-        },
+        Ok(v) => sources_reply(v, &rid.0),
         Err(e) => {
             let (status, body) = call_error(e, &rid.0);
             (status, Json(ApiError { error: body })).into_response()
@@ -797,6 +843,18 @@ async fn evidence_get(
         GrantLookup::Unsupported => return evidence_reply(EvidenceResponse::Unsupported),
         GrantLookup::Granted(g) => g,
     };
+    if let Some(library) = st.native() {
+        // The same answer as the worker path while a question holds the slot (a removal holds it too).
+        if st.ask_slot.available_permits() == 0 {
+            return evidence_reply(EvidenceResponse::Busy);
+        }
+        let (sent, params) = evidence_params(&grant, &req);
+        let res = library
+            .evidence(&params, st.evidence_timeout)
+            .await
+            .map_err(ReadError::into_call_error);
+        return evidence_reply(map_evidence_result(res, &grant, &sent));
+    }
     // c. Worker state. State is checked first: while a worker restarts its
     // feature list is momentarily empty and that must read as unavailable,
     // not as an old worker.
@@ -821,7 +879,7 @@ async fn evidence_get(
     // e. Neither the ask slot nor any task state is touched. A soft timeout
     // leaves the worker running. An on-demand worker is started first, so that
     // the read's short limit does not have to cover the start.
-    if st.worker.wake(st.call_timeout).await.is_err() {
+    if st.worker.wake(st.cfg.startup_timeout).await.is_err() {
         return evidence_reply(EvidenceResponse::WorkerUnavailable);
     }
     let (sent, params) = evidence_params(&grant, &req);
@@ -1009,6 +1067,18 @@ async fn remove_document(
     }
 }
 
+fn documents_reply(value: Value, rid: &str) -> Response {
+    match serde_json::from_value::<docket_proto::documents::DocumentsResponse>(value) {
+        Ok(r) => Json(r).into_response(),
+        Err(_) => api_error(
+            StatusCode::BAD_GATEWAY,
+            "bad_worker_reply",
+            "the worker sent an unexpected reply",
+            rid,
+        ),
+    }
+}
+
 async fn documents(
     State(st): State<AppState>,
     Extension(rid): Extension<RequestId>,
@@ -1018,6 +1088,12 @@ async fn documents(
         Ok(p) => p,
         Err(m) => return api_error(StatusCode::BAD_REQUEST, "bad_request", m, &rid.0),
     };
+    if let Some(library) = st.native() {
+        return match library.documents(&params, st.call_timeout).await {
+            Ok(v) => documents_reply(v, &rid.0),
+            Err(e) => read_error(e, "document listing failed", &rid.0),
+        };
+    }
     if !st
         .worker
         .meta()
@@ -1032,20 +1108,13 @@ async fn documents(
             &rid.0,
         );
     }
+    wake_for_read(&st).await;
     match st
         .worker
         .call("documents.list", params, CallOpts::timeout(st.call_timeout))
         .await
     {
-        Ok(v) => match serde_json::from_value::<docket_proto::documents::DocumentsResponse>(v) {
-            Ok(r) => Json(r).into_response(),
-            Err(_) => api_error(
-                StatusCode::BAD_GATEWAY,
-                "bad_worker_reply",
-                "the worker sent an unexpected reply",
-                &rid.0,
-            ),
-        },
+        Ok(v) => documents_reply(v, &rid.0),
         Err(e) => {
             let (status, body) = call_error(e, &rid.0);
             (status, Json(ApiError { error: body })).into_response()
@@ -1078,6 +1147,7 @@ async fn config_effective(
             &rid.0,
         );
     }
+    wake_for_read(&st).await;
     match st
         .worker
         .call(

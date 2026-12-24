@@ -897,8 +897,16 @@ def import_run(
 
     emit = importer.make_emitter(importer.reserve_stdout())
     if recover_only:
+        from docket.knowledge.sources.removal import resume_removals
+
         try:
-            status, recovered = importer.recover_managed(build_context())
+            context = build_context()
+            # An interrupted removal too: with no standing worker nothing else would finish it until a question.
+            try:
+                resume_removals(context)
+            except Exception as exc:  # noqa: BLE001 -- retried by the worker; the import recovery still runs
+                typer.echo(f"a document removal is still pending: {type(exc).__name__}", err=True)
+            status, recovered = importer.recover_managed(context)
         except (WriterLockBusyError, LibraryReplacedError):
             status, recovered = "busy", 0
         emit({"event": "recovery", "status": status, "recovered": recovered})

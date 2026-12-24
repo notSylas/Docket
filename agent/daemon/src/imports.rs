@@ -152,7 +152,24 @@ impl Imports {
     /// left PENDING. The backend holds the managed folder's import lock while it
     /// does so, so an import that is actually running (even an orphan of a crashed
     /// daemon) is never touched. Failures only log; nothing here blocks start-up.
+    ///
+    /// Nothing is launched when the named library provably needs nothing (`docket_knowledge::recovery_needed`): no
+    /// migration, no interrupted removal or import. With no named library the daemon cannot look, so it asks.
     pub async fn recover_on_start(&self) {
+        if let Some(dir) = self.cfg.data_dir.clone() {
+            let check =
+                tokio::task::spawn_blocking(move || docket_knowledge::recovery_needed(&dir));
+            match check.await {
+                Ok(None) => {
+                    info!(target: "docketd::import", "startup recovery not needed");
+                    return;
+                }
+                Ok(Some(reason)) => {
+                    info!(target: "docketd::import", reason, "startup recovery needed")
+                }
+                Err(_) => warn!(target: "docketd::import", "startup recovery check failed"),
+            }
+        }
         let Some((exe, args)) = self.cfg.import_cmd.split_first() else {
             return;
         };

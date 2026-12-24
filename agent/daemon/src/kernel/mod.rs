@@ -53,8 +53,9 @@ mod workflows;
 pub mod workspace;
 mod workspace_turn;
 
+use crate::library_reads::{NativeReads, ReadError};
 use crate::tasks::{Pull, Tasks};
-use crate::worker::{CallOpts, CancelToken, WorkerHandle};
+use crate::worker::{CallError, CallOpts, CancelToken, WorkerHandle};
 use axum::extract::{Path, RawQuery, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
@@ -278,6 +279,8 @@ pub struct Kernel {
     store: store::Store,
     tasks: Tasks,
     worker: WorkerHandle,
+    /// Set when this daemon reads the library itself: listing and citation checks then start no worker.
+    library: Option<NativeReads>,
     call_timeout: Duration,
     ask_timeout: Duration,
     active: Mutex<HashMap<String, Vec<Arc<Active>>>>,
@@ -631,6 +634,7 @@ impl Kernel {
         worker: WorkerHandle,
         call_timeout: Duration,
         ask_timeout: Duration,
+        library: Option<NativeReads>,
     ) -> std::io::Result<Arc<Self>> {
         let web = cfg.web.clone().map(|w| {
             Arc::new(web::Web::new(
@@ -725,6 +729,7 @@ impl Kernel {
             store,
             tasks,
             worker,
+            library,
             call_timeout,
             ask_timeout,
             active: Mutex::new(HashMap::new()),
@@ -1226,12 +1231,14 @@ impl Kernel {
         if e.version_id.starts_with("mail:") {
             return self.mail.unchanged(e).await;
         }
-        if !self
-            .worker
-            .meta()
-            .features
-            .iter()
-            .any(|f| f == "evidence.v1")
+        let native = self.library.as_ref().filter(|l| l.usable());
+        if native.is_none()
+            && !self
+                .worker
+                .meta()
+                .features
+                .iter()
+                .any(|f| f == "evidence.v1")
         {
             return None;
         }
@@ -1239,15 +1246,15 @@ impl Kernel {
             return Some(true);
         }
         let params = json!({"chunk_id": e.chunk_id, "allowed_version_ids": [e.version_id], "before": 0, "after": 0});
-        let out = self
-            .worker
-            .call(
-                "evidence.get",
-                params,
-                CallOpts::soft(self.call_timeout.min(Duration::from_secs(3))),
-            )
-            .await
-            .ok()?;
+        let limit = self.call_timeout.min(Duration::from_secs(3));
+        let out = match native {
+            Some(library) => library.evidence(&params, limit).await.ok()?,
+            None => self
+                .worker
+                .call("evidence.get", params, CallOpts::soft(limit))
+                .await
+                .ok()?,
+        };
         Some(out["outcome"] == "ok")
     }
 
@@ -1408,11 +1415,7 @@ impl Kernel {
     async fn titles(&self, authz: &Authz) -> Vec<String> {
         // The wait is bounded here: a call queued behind a long question has not started its own timeout yet.
         let limit = if authz.selected() { 500 } else { 30 };
-        let call = self.worker.call(
-            "documents.list",
-            json!({"limit": limit}),
-            CallOpts::soft(self.call_timeout),
-        );
+        let call = self.list_call(limit, CallOpts::soft(self.call_timeout));
         let got = tokio::time::timeout(Duration::from_millis(300), call).await;
         if let Some(d) = got
             .ok()
@@ -1436,15 +1439,22 @@ impl Kernel {
             .collect()
     }
 
+    /// `documents.list`, from the daemon's own reader in native mode, else from the worker.
+    async fn list_call(&self, limit: u64, opts: CallOpts) -> Result<Value, CallError> {
+        let params = json!({ "limit": limit });
+        match self.library.as_ref().filter(|l| l.usable()) {
+            Some(library) => library
+                .documents(&params, opts.timeout)
+                .await
+                .map_err(ReadError::into_call_error),
+            None => self.worker.call("documents.list", params, opts).await,
+        }
+    }
+
     /// The documents that can be asked about now, as the worker lists them.
     async fn library(&self) -> Result<Vec<docket_proto::documents::DocumentInfo>, ()> {
         let mut got = self
-            .worker
-            .call(
-                "documents.list",
-                json!({"limit": 500}),
-                CallOpts::timeout(self.call_timeout),
-            )
+            .list_call(500, CallOpts::timeout(self.call_timeout))
             .await;
         for _ in 0..10 {
             if got.is_ok() {
@@ -1452,12 +1462,7 @@ impl Kernel {
             }
             tokio::time::sleep(Duration::from_millis(300)).await;
             got = self
-                .worker
-                .call(
-                    "documents.list",
-                    json!({"limit": 500}),
-                    CallOpts::timeout(self.call_timeout),
-                )
+                .list_call(500, CallOpts::timeout(self.call_timeout))
                 .await;
         }
         let v = got.map_err(|_| ())?;
