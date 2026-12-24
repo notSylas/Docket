@@ -194,7 +194,8 @@ async fn a_follow_up_cannot_widen_the_selection_it_was_asked_under() {
     for (i, said) in ["And what about the other file?", "What about that one instead?", "And the same in the SCADA export?"].into_iter().enumerate() {
         w.will(ask_doc(if i == 2 { "What was the scada reading?" } else { "How much is the deposit?" }));
         let r = w.say_with(json!({"conversation_id": "c1", "utterance": said, "documents": sel})).await;
-        assert!(!r.to_string().contains("77") && !r.to_string().contains(MARKER) && !r.to_string().contains("SCADA-export"), "{said}: {r}");
+        // The secret reading, as text or as a stored value. Not the bare digits: ids and timestamps in the reply can spell "77".
+        assert!(!r.to_string().contains("77 units") && !r.to_string().contains("\"77\"") && !r.to_string().contains(MARKER) && !r.to_string().contains("SCADA-export"), "{said}: {r}");
     }
     for a in w.asked() {
         assert_eq!(a["scope"]["documents"], json!(["doc_lease"]), "{a}");
