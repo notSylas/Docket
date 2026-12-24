@@ -132,7 +132,16 @@ def perform(req):
         return {"ok": True} if Atspi.EditableText.insert_text(n, pos, t, len(t.encode("utf-8"))) else fail("insert refused")
     if op == "scroll":
         kind = Atspi.ScrollType.BOTTOM_EDGE if req["dy"] > 0 else Atspi.ScrollType.TOP_EDGE
-        return {"ok": True} if Atspi.Component.scroll_to(n, kind) else fail("scroll refused by toolkit")
+        # Ask the target itself, then its nearest ancestors (a row inside a scrolled window is scrolled by the window).
+        cur, hops = n, 0
+        while cur is not None and hops < 6:
+            try:
+                if Atspi.Component.scroll_to(cur, kind):
+                    return {"ok": True}
+            except Exception:
+                pass
+            cur, hops = cur.get_parent(), hops + 1
+        return fail("scroll refused by toolkit")
     return fail("unsupported operation")
 
 

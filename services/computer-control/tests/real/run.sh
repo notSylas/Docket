@@ -12,11 +12,12 @@ DNUM="${DNUM:-77}"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$crate/target}"
 inner() {
   "$XVFB" ":$DNUM" -screen 0 800x600x24 -nolisten tcp -xkbdir /usr/share/X11/xkb >/dev/null 2>&1 & X=$!
-  trap 'kill $X ${A:-} ${L:-} 2>/dev/null || true' EXIT
+  trap 'kill $X ${A:-} ${B:-} ${L:-} 2>/dev/null || true' EXIT
   sleep 1
   /usr/libexec/at-spi-bus-launcher --launch-immediately >/dev/null 2>&1 & L=$!
   sleep 1
   DISPLAY=":$DNUM" GTK_A11Y=atspi GIO_USE_VFS=local /usr/bin/python3 "$here/test_app.py" >/dev/null 2>&1 & A=$!
+  DISPLAY=":$DNUM" GTK_A11Y=atspi GIO_USE_VFS=local /usr/bin/python3 "$here/test_app.py" docket-other-app >/dev/null 2>&1 & B=$!
   sleep 3
   env -u DBUS_SESSION_BUS_ADDRESS DOCKET_COMPUTER_DISPOSABLE=1 DOCKET_COMPUTER_DISPLAY=":$DNUM" DOCKET_COMPUTER_DBUS="$DBUS_SESSION_BUS_ADDRESS" DOCKET_COMPUTER_APPS=docket-test-app \
     cargo test --offline --test linux_real -- --ignored --nocapture --test-threads=1

@@ -1,8 +1,9 @@
 """Disposable GTK3 test application for the linux-atspi acceptance run. Launch only on a private display and bus."""
+import sys
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib
-GLib.set_prgname("docket-test-app")
+GLib.set_prgname(sys.argv[1] if len(sys.argv) > 1 else "docket-test-app")
 w = Gtk.Window(title="Docket Test App")
 w.set_default_size(320, 300)
 box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)

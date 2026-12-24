@@ -131,3 +131,83 @@ fn scroll_via_accessibility_reports_toolkit_support_honestly() {
     let r = b.perform(&Action::Scroll { target: Target { node_id: row.id.clone(), role: row.role, name: row.name.clone(), snapshot_hash: s.hash.clone() }, dy: 1 });
     println!("scroll result: {r:?} (role {:?})", row.role);
 }
+
+const OTHER: &str = "docket-other-app";
+
+struct CancelAfterFirst<'a> {
+    inner: &'a mut LinuxAtspi,
+    cancel: CancelToken,
+    performed: usize,
+}
+impl Backend for CancelAfterFirst<'_> {
+    fn observe(&mut self) -> Result<Snapshot, BackendError> {
+        self.inner.observe()
+    }
+    fn perform(&mut self, a: &Action) -> Result<(), BackendError> {
+        let r = self.inner.perform(a);
+        self.performed += 1;
+        self.cancel.cancel(); // the owner presses stop while the batch is running
+        r
+    }
+    fn sleep_ms(&mut self, ms: u64) {
+        self.inner.sleep_ms(ms)
+    }
+    fn now_ms(&self) -> u64 {
+        self.inner.now_ms()
+    }
+}
+
+#[test]
+#[ignore]
+fn app_outside_the_allow_list_is_invisible_and_its_nodes_are_refused() {
+    let (mut b, _) = backend();
+    let s = b.observe().unwrap();
+    assert!(s.roots.iter().all(|r| r.app_id == APP), "only the allow-listed app is observed");
+    // A second backend that is (wrongly) allowed to see the other disposable app still cannot get a batch through policy.
+    let mut cfg = LinuxConfig::from_env().unwrap();
+    cfg.apps = vec![OTHER.to_string()];
+    let mut other = LinuxAtspi::new(cfg, Revocation::default());
+    let os = other.observe().unwrap();
+    let save = find(&os, Role::Button, "Save");
+    let batch = approved(ActionBatch::new("other-1", &os.hash, vec![Step { action: Action::Click { target: tgt(&os, save) }, expect: Expectation::None }]), &ALL);
+    let r = execute(&mut other, &policy(), &batch, &os, &mut BTreeSet::new(), &CancelToken::new());
+    assert!(matches!(r.outcome, Outcome::Refused { .. }), "{r:?}");
+    assert!(r.log.is_empty(), "no input was attempted");
+}
+
+#[test]
+#[ignore]
+fn wrong_target_name_is_refused_with_no_input() {
+    let (mut b, _) = backend();
+    let s = b.observe().unwrap();
+    let save = find(&s, Role::Button, "Save");
+    let mut t = tgt(&s, save);
+    t.name = "Delete everything".into(); // the plan names a different control than the one at this node
+    let label = |s: &Snapshot| s.flat().into_iter().map(|(n, _)| n.clone()).find(|n| n.role == Role::Label && (n.name == "idle" || n.name.starts_with("saved:"))).map(|n| n.name);
+    let before = label(&s);
+    let e = b.perform(&Action::Click { target: t });
+    assert!(e.is_err(), "identity mismatch must refuse: {e:?}");
+    let after = b.observe().unwrap();
+    assert_eq!(label(&after), before, "nothing happened");
+}
+
+#[test]
+#[ignore]
+fn cancel_mid_batch_stops_before_the_second_input() {
+    let (mut b, _) = backend();
+    let s = b.observe().unwrap();
+    let (name, agree) = (find(&s, Role::TextField, "Name"), find(&s, Role::Checkbox, "Agree").clone());
+    let agree = &agree;
+    let steps = vec![
+        Step { action: Action::Focus { target: tgt(&s, name) }, expect: Expectation::Focused { node_id: name.id.clone() } },
+        Step { action: Action::Click { target: tgt(&s, agree) }, expect: Expectation::Checked { node_id: agree.id.clone(), value: !agree.checked } },
+    ];
+    let batch = approved(ActionBatch::new("cancel-1", &s.hash, steps), &ALL);
+    let cancel = CancelToken::new();
+    let mut w = CancelAfterFirst { inner: &mut b, cancel: cancel.clone(), performed: 0 };
+    let r = execute(&mut w, &policy(), &batch, &s, &mut BTreeSet::new(), &cancel);
+    assert_eq!(w.performed, 1, "exactly one input before the stop: {r:?}");
+    assert!(matches!(r.outcome, Outcome::Cancelled { .. } | Outcome::StoppedAfterStep { .. }), "{r:?}");
+    let after = b.observe().unwrap();
+    assert_eq!(find(&after, Role::Checkbox, "Agree").checked, agree.checked, "the second step never ran");
+}
