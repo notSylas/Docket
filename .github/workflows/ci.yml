@@ -1,5 +1,13 @@
 # Mandatory CPU-only CI (lane A). No GPU, no Ollama, no model calls, no secrets.
 # The GPU lane (marker `gpu`) is run locally: `tooling/ci-local.sh --gpu`.
+# tooling/qa/tests/test_ci_coverage.py fails when a shipped component or profile is missing here.
+#
+# A green run does NOT cover these. Each needs a prepared machine and stays unproven until run there:
+#   NOT COVERED: packaging/build-dev-preview.sh (package build, clean-host install and launch: make qa-package)
+#   NOT COVERED: services/browser-worker/test_adapter.py (needs a browser and unprivileged user namespaces)
+#   NOT COVERED: services/visual-worker/test_desk.py (needs the vendored Xvfb and unprivileged user namespaces)
+#   NOT COVERED: services/voice/tools/run_tests.py (needs local speech models)
+#   NOT COVERED: microphones, speakers, a real desktop session (AT-SPI), GPU and real-model behaviour
 name: ci
 
 on:
@@ -11,7 +19,7 @@ permissions:
 
 jobs:
   python-unit:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       matrix:
         python-version: ["3.12"]
@@ -32,7 +40,7 @@ jobs:
         run: PYTHONPATH="$GITHUB_WORKSPACE/tooling/alpha" python -m pytest tests/unit -m "not gpu and not integration" -q
 
   rust-workspace:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: System libraries for the egui app
@@ -51,3 +59,76 @@ jobs:
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: cargo test --workspace (locked dependencies)
         run: cargo test --workspace --locked
+
+  # Separate Cargo workspaces (and computer-control's own tests): `cargo test --workspace` above does not select them.
+  computer-control:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Computer-control engine tests (simulated application)
+        run: cargo test --locked --manifest-path services/computer-control/Cargo.toml
+
+  web-window:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: System libraries for Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Web window unit tests, type check and bundle
+        run: |
+          npm --prefix apps/desktop ci
+          npm --prefix apps/desktop test
+          npm --prefix apps/desktop run build
+      - name: Web window shell (Tauri) tests
+        run: cargo test --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
+
+  voice-runtime:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audio development files
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libasound2-dev libspeexdsp-dev libwebrtc-audio-processing-dev pkg-config
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Voice runtime tests (simulated recogniser, speech and echo; no audio device)
+        run: cargo test --release --locked --manifest-path services/voice/runtime/Cargo.toml
+        env:
+          DOCKET_VOICE_SYSROOT: /
+
+  # The product as it is shipped: the release settings and the core profile on the real service, scripted model.
+  release-profiles:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/document-worker/pyproject.toml
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Worker environment
+        run: |
+          python -m venv .venv-ci
+          .venv-ci/bin/python -m pip install --upgrade pip
+          .venv-ci/bin/python -m pip install -e "services/document-worker[dev]"
+      - name: Build the service
+        run: cargo build --locked -p docketd
+      - name: QA gates, core profile and release settings (a missing prerequisite fails)
+        run: .venv-ci/bin/python -m unittest discover -s tooling/qa/tests -v
+        env:
+          DOCKET_QA_REQUIRE: "1"
+          DOCKET_OCR_VENV: ${{ github.workspace }}/.venv-ci
+      - name: Generation ledger, inference gate and package wheelhouse checks
+        run: |
+          PYTHONPATH="$PWD/services/document-worker/src:$PWD/tooling/alpha" .venv-ci/bin/python -m pytest -q tooling/alpha/test_ledger.py
+          .venv-ci/bin/python services/inference/test_gate.py
+          .venv-ci/bin/python packaging/test_wheelhouse.py
