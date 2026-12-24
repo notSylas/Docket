@@ -106,50 +106,68 @@ impl Kernel {
                         });
                         continue;
                     }
-                    let active = Arc::new(Active {
-                        turn: self.id("tk"),
-                        request: t.id.clone(),
-                        stop: CancelToken::new(),
-                        model: CancelToken::new(),
-                        superseded: AtomicBool::new(false),
-                        task: Mutex::new(None),
+                    self.start_task(&t.id, |t| {
+                        t.state = State::Running;
+                        t.error.clear();
                     });
-                    lock(&self.running).insert(t.id.clone(), active.clone());
-                    if self
-                        .work
-                        .update(&t.id, |t| {
-                            t.state = State::Running;
-                            t.error.clear();
-                        })
-                        .is_none()
-                    {
-                        lock(&self.running).remove(&t.id);
-                        continue;
-                    }
-                    let (k, id) = (self.clone(), t.id.clone());
-                    tokio::spawn(async move {
-                        // Kept apart so that a panic in a step ends that task and frees its place.
-                        let work = tokio::spawn({
-                            let (k, id, active) = (k.clone(), id.clone(), active.clone());
-                            async move { k.run_task(&id, &active).await }
-                        });
-                        if work.await.is_err() {
-                            k.finish_task(
-                                &id,
-                                State::Failed,
-                                "A step failed unexpectedly. Nothing further was done.",
-                            );
-                        }
-                        lock(&k.running).remove(&id);
-                        if active.stop.is_cancelled() {
-                            k.store.journal("task_released", json!({"task": id}));
-                        }
-                        k.wake.notify_one();
+                }
+                // No runner holds it (its step could not be recorded, say): said so, never left "working" for good.
+                State::Running | State::Verifying if self.orphaned(&t.id) => {
+                    self.work.update(&t.id, |t| {
+                        t.state = State::Interrupted;
+                        t.error = "This stopped before it finished. Resume it to continue.".into();
+                        t.announced = false;
                     });
                 }
                 _ => {}
             }
         }
+    }
+
+    /// Still working on record, with nothing running it. Read again: a runner that has just left may have settled it.
+    fn orphaned(&self, id: &str) -> bool {
+        !lock(&self.running).contains_key(id)
+            && self
+                .work
+                .get(id)
+                .is_some_and(|t| matches!(t.state, State::Running | State::Verifying))
+    }
+
+    /// Move a task into work and run its steps away from the supervisor loop, which goes on with reminders, other tasks
+    /// and approvals meanwhile. A panic in a step ends that task and frees its place.
+    fn start_task(self: &Arc<Self>, id: &str, enter: impl FnOnce(&mut Task)) {
+        let active = Arc::new(Active {
+            turn: self.id("tk"),
+            request: id.to_string(),
+            stop: CancelToken::new(),
+            model: CancelToken::new(),
+            superseded: AtomicBool::new(false),
+            task: Mutex::new(None),
+        });
+        lock(&self.running).insert(id.to_string(), active.clone());
+        if self.work.update(id, enter).is_none() {
+            lock(&self.running).remove(id);
+            return;
+        }
+        let (k, id) = (self.clone(), id.to_string());
+        tokio::spawn(async move {
+            let work = tokio::spawn({
+                let (k, id, active) = (k.clone(), id.clone(), active.clone());
+                async move { k.run_task(&id, &active).await }
+            });
+            if work.await.is_err() {
+                k.finish_task(
+                    &id,
+                    State::Failed,
+                    "A step failed unexpectedly. Nothing further was done.",
+                );
+            }
+            lock(&k.running).remove(&id);
+            if active.stop.is_cancelled() {
+                k.store.journal("task_released", json!({"task": id}));
+            }
+            k.wake.notify_one();
+        });
     }
 
     pub(super) fn finish_task(&self, id: &str, state: State, text: &str) -> Option<Task> {
@@ -469,7 +487,20 @@ impl Kernel {
 
     /// A task parked on an approval moves only when the action journal says the action has moved.
     async fn settle(self: &Arc<Self>, t: &Task) {
-        let Some(actions) = &self.actions else { return };
+        let Some(actions) = &self.actions else {
+            // Restarted with changes switched off: the approval it waits for can never come.
+            self.work.update(&t.id, |t| {
+                t.state = State::Interrupted;
+                t.action = None;
+                t.error = "Changes are switched off now, so the prepared change cannot be approved. Nothing was changed."
+                    .into();
+                t.announced = false;
+                for s in t.steps.iter_mut().filter(|s| s.state == StepState::Running) {
+                    s.state = StepState::Pending;
+                }
+            });
+            return;
+        };
         let Some(r) = t.action.as_ref().and_then(|a| actions.journal.get(a)) else {
             self.finish_task(
                 &t.id,
@@ -490,32 +521,14 @@ impl Kernel {
                 }
             }
             ActionState::Executing | ActionState::Verifying => {}
-            _ if applied => {
-                if self
-                    .work
-                    .update(&t.id, |t| {
-                        t.state = State::Verifying;
-                        for s in t.steps.iter_mut().filter(|s| s.state == StepState::Running) {
-                            s.state = StepState::Done;
-                            s.note = "Approved and carried out.".into();
-                            s.ended_ms = now_ms();
-                        }
-                    })
-                    .is_some()
-                {
-                    let active = Arc::new(Active {
-                        turn: self.id("tk"),
-                        request: t.id.clone(),
-                        stop: CancelToken::new(),
-                        model: CancelToken::new(),
-                        superseded: AtomicBool::new(false),
-                        task: Mutex::new(None),
-                    });
-                    lock(&self.running).insert(t.id.clone(), active.clone());
-                    self.clone().run_task(&t.id, &active).await;
-                    lock(&self.running).remove(&t.id);
+            _ if applied => self.start_task(&t.id, |t| {
+                t.state = State::Verifying;
+                for s in t.steps.iter_mut().filter(|s| s.state == StepState::Running) {
+                    s.state = StepState::Done;
+                    s.note = "Approved and carried out.".into();
+                    s.ended_ms = now_ms();
                 }
-            }
+            }),
             ActionState::Rejected => {
                 let summary = t
                     .outputs

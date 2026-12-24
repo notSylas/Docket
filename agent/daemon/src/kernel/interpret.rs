@@ -133,6 +133,10 @@ fn series(line: &str) -> Option<(String, bool)> {
 pub fn accept(summary: &str, observations: &[String]) -> Option<String> {
     let summary = summary.trim().trim_matches('"').trim();
     let all = observations.join("\n");
+    // A model that says it cannot answer has not summarised anything; it must not stand above the figures as if it had.
+    if !figures(&all).is_empty() && figures(summary).is_empty() {
+        return None;
+    }
     if summary.is_empty()
         || summary.len() > MAX_CHARS
         || summary
@@ -324,6 +328,14 @@ mod plain_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_abstention_is_not_a_summary_of_figures() {
+        let seen = vec!["Revenue rose from 9200 in January to 11200 in April.".to_string()];
+        let none = "I don't have enough information in the provided documents to answer that.";
+        assert_eq!(accept(none, &seen), None);
+        assert!(accept("Revenue rose from 9200 to 11200.", &seen).is_some());
+    }
 
     #[test]
     fn a_summary_may_reword_but_not_add_swap_reverse_or_explain() {
