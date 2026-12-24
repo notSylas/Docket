@@ -1,9 +1,10 @@
 //! Library screens answered by the daemon itself when questions are (`DOCKET_QUERY_EXECUTION=rust`): the document list,
-//! the source list and citation opening, read from the library with no worker process. The replies have the worker's
+//! the source list, citation opening and the kernel's document analysis, read from the library with no worker process. The replies have the worker's
 //! shape. Anything that needs a write first (a schema migration, an interrupted removal) is left to the worker.
 
 use crate::worker::CallError;
-use docket_knowledge::{CitationRead, DocumentQuery};
+use docket_core::query::QueryError;
+use docket_knowledge::{Analysis, CitationRead, DocumentQuery};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -13,6 +14,8 @@ use tracing::{info, warn};
 pub enum ReadError {
     Timeout,
     Failed,
+    /// This layer cannot do it; the worker can.
+    Unsupported,
 }
 
 impl ReadError {
@@ -20,7 +23,9 @@ impl ReadError {
     pub fn into_call_error(self) -> CallError {
         match self {
             Self::Timeout => CallError::Timeout,
-            Self::Failed => CallError::Unavailable("library read failed".into()),
+            Self::Failed | Self::Unsupported => {
+                CallError::Unavailable("library read failed".into())
+            }
         }
     }
 }
@@ -59,13 +64,17 @@ impl NativeReads {
     async fn run(
         &self,
         limit: Duration,
-        read: impl FnOnce(&Path) -> Result<Value, docket_core::query::QueryError> + Send + 'static,
+        read: impl FnOnce(&Path) -> Result<Value, QueryError> + Send + 'static,
     ) -> Result<Value, ReadError> {
         let data_dir = self.data_dir.clone();
         let work = tokio::task::spawn_blocking(move || read(&data_dir));
         match tokio::time::timeout(limit, work).await {
             Err(_) => Err(ReadError::Timeout),
             Ok(Ok(Ok(value))) => Ok(value),
+            Ok(Ok(Err(QueryError::Unsupported(reason)))) => {
+                info!(target: "docketd::library", reason, "library read left to the worker");
+                Err(ReadError::Unsupported)
+            }
             // The error names a storage step, never document content.
             Ok(Ok(Err(error))) => {
                 warn!(target: "docketd::library", ?error, "library read failed");
@@ -92,6 +101,30 @@ impl NativeReads {
         };
         self.run(limit, move |dir| {
             docket_knowledge::list_documents(dir, &request)
+        })
+        .await
+    }
+
+    /// `documents.analyze` with the parameters the kernel built.
+    pub async fn analyze(&self, params: &Value, limit: Duration) -> Result<Value, ReadError> {
+        let ids = params["ids"].as_array().map(|ids| {
+            ids.iter()
+                .filter_map(|i| i.as_str().map(String::from))
+                .collect()
+        });
+        let request = match (params["mode"].as_str(), params["query"].as_str()) {
+            // The worker's limit on the query.
+            (Some("coverage"), Some(query)) if (1..=8000).contains(&query.chars().count()) => {
+                Analysis::Coverage {
+                    query: query.to_string(),
+                    ids,
+                }
+            }
+            (Some("analyze"), _) => Analysis::Observations { ids },
+            _ => return Err(ReadError::Failed),
+        };
+        self.run(limit, move |dir| {
+            docket_knowledge::analyze_documents(dir, &request)
         })
         .await
     }

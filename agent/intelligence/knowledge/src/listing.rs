@@ -212,6 +212,26 @@ fn chunk_counts(connection: &Connection, page: &[&Current]) -> Result<HashMap<St
     Ok(counts)
 }
 
+/// A document that can be asked about now.
+pub(crate) struct Ready {
+    pub document_id: String,
+    pub version_id: String,
+    pub name: String,
+}
+
+/// The current version of each document, where it is ready.
+pub(crate) fn current_ready(connection: &Connection) -> Result<Vec<Ready>> {
+    Ok(current(connection, None)?
+        .into_iter()
+        .filter(|d| status(d) == "ready")
+        .map(|d| Ready {
+            name: basename(&d.path).to_string(),
+            document_id: d.document_id,
+            version_id: d.version_id,
+        })
+        .collect())
+}
+
 /// The `documents.list` result. A library with no database holds no documents.
 pub fn list_documents(data_dir: &Path, request: &DocumentQuery) -> Result<Value> {
     let database = data_dir.join("docket.sqlite3");

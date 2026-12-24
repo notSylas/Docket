@@ -28,6 +28,7 @@ pub use candidates::{decide, shortlist};
 pub use elsewhere::{text_need, TextNeed};
 pub use phrase::{phrase, Line, Phrased};
 pub use select::{accept, Selection};
+pub use value::{amount, Amount};
 
 /// One figure the plan reads: a row and a column (by position) of its table.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
