@@ -1,0 +1,56 @@
+  [PASS] startup-main: ready in 5.6 s; recogniser whisper.cpp ggml-large-v3-turbo-q5_0.bin (GPU); voice pocket (george).
+-- dispatch
+  [PASS] kernel-dispatch: deterministic answer with 0 model calls; document question -> worker asked ['what was the expenditure in March?'] -> 'Expenditure in March was 8,000 rupees. [Kiln-Sales.xlsx#1]'; channels ['voice'].
+  [PASS] spoken-response: spoken: ['Looking into that.', 'Expenditure in March was eight thousand rupees.', "That's from the Kiln Sales spreadsheet."]; first audio 1.613 s; longest gap inside the reply 0.8 s.
+-- pause
+  [PASS] pause-1s: transcripts ['Hey Kivan, what was the total revenue for April 2? September']; turn model held the first half: True; spoke before the sentence was finished: False.
+  [PASS] pause-2s: transcripts ['Hey Kivon, what is the notice period in the Orchard Lease']; turn model held the first half: True; spoke before the sentence was finished: False.
+-- followup
+  [PASS] followup-standby: turns added 0; state standby.
+  [PASS] followup-wake: heard 'Hey Kivan and April' -> 'Expenditure in April was 6,500 rupees. [Kiln-'.
+  [PASS] followup: first 'Expenditure in March was 8,000 rupees. [Kiln-', follow-up heard 'and April.' -> 'Expenditure in April was 6,500 rupees. [Kiln-'; model calls for follow-up 1, earlier turn in the request: True; worker asked ['What was the expenditure in April?']; continuous conversation switched on for this case. The wording of the follow-up's tool call is scripted.
+  [PASS] conversation-shared: HTTP 200; conversation holds voice and webview turns: True. API level only: the desktop window was not opened.
+-- stop
+  [PASS] stop-playback: 3/3 stopped; silence after the word ended: [-0.118, -0.24, -0.104] s (negative = while still being said); resumed 0; heard ['Stop.', 'Stop.', 'Stop.']. Target in the checklist is about 0.5 s.
+-- name
+  [PASS] name-interrupt: reply was playing=True; interrupted by ['Name']; old reply continued=False; new answer ['The deposit is 126,000 rupees. [Orchard-Lease.pdf#1]']; spoken "One moment. The deposit is one hundred twenty-six thousand rupees. That's from the Orchard Lease document.".
+-- thinking
+  [FAIL] thinking-stop: late answer spoken=True; kernel turn status ['answered']; sound more than 1 s after the word: True.
+  [PASS] thinking-new: late answer spoken=False; kernel turn status ['cancelled']; sound more than 1 s after the word: False.
+-- echo
+  [PASS] echo-no-self-interrupt: interruptions []; requests taken from the echo []. Simulated linear echo, not a loudspeaker in a room.
+  [PASS] echo-stop: 5/5 stopped; silence after the word ended [0.036, 0.049, 0.065, 0.053, 0.035] s. Simulated linear echo.
+-- cancel
+  [PASS] cancel-desktop: playing=True; sound later than 0.4 s after the command: False; state standby.
+  [PASS] cancel-key: playing=True; sound later than 0.4 s after the command: False; state standby.
+  [PASS] cancel-processing: late answer spoken=False; kernel turn status ['cancelled'].
+-- states
+  [PASS] states: idle standby/wake; file showed ['standby', 'processing', 'speaking', 'interrupting', 'cancelled', 'standby']; log showed ['processing', 'speaking', 'processing', 'speaking', 'interrupting', 'cancelled', 'standby'].
+-- standby
+  [PASS] standby-tv: turns sent []; wake events 0.
+  [PASS] standby-speakers: turns sent []; wake events 0.
+  [PASS] standby-music: turns sent []; wake events 0.
+  [PASS] standby-accidental: turns sent []; wake events 0.
+  [PASS] standby-commands: turns sent []; wake events 0.
+-- modes
+  [PASS] ptt: wake phrase ignored=True; while held state=activated/ptt; turns from the press 1.
+  [PASS] continuous: state while on {'continuous_remaining_s': 45, 'mode': 'continuous', 'pid': 130520, 'state': 'activated', 'updated_ms': 1798110181486, 'version': 1}; answers 'There are 2 documents.\n- Kiln-', 'Expenditure in March was 8,000 rupees. ['.
+  [PASS] continuous-off: turns added 0; state standby/wake.
+  [PASS] continuous-bounded: ended=True; turns added after 0; mode wake.
+  [PASS] disabled: events while off []; state disabled; answered after True.
+-- approval
+  [PASS] approval-spoken-yes: preview waiting=True; after two spoken approvals: action states ['awaiting_approval'], messages sent 0; asked to send: spoken "I've prepared a reply to dana@northwind.example, on Deployment window. Nothing is sent yet. It can't be undone. Check it on screen before you approve."; reply to 'yes': "I can't take an approval from a message or from speech. Review it in the desktop"; to 'approve it': 'That is already prepared. Nothing has been changed yet.\nOperation: Send this rep'.
+  [PASS] approval-preview-spoken: spoken: "I've prepared a reply to dana@northwind.example, on Deployment window. Nothing is sent yet. It can't be undone. Check it on screen before you approve."
+  [PASS] approval-desktop: HTTP 200; messages in the simulated outbox 1. http-test approval channel stands in for the window button.
+  [PASS] approval-standby: turns added 0; messages sent by it 0.
+-- sleep
+  [PASS] mute: events while muted: [].
+  [PASS] unmute: answer 'There are 2 documents.\n- Kiln-Sales.xlsx\n- Orchard-Lease.pdf'.
+  [PASS] go-to-sleep: standby event (asked)=True; reply ''; a later sentence without the name was acted on: [].
+-- background
+  [PASS] background-standby: reached standby=True; turns sent [].
+  [PASS] background-awake: listening returns to standby after a reply: turns sent []. There is no speaker identification.
+  [PASS] cleanup-main: exit 0; left [].
+-- defaults
+  [PASS] safe-defaults: state standby/ptt; turns from the wake phrase 0.
+-- endpoint

@@ -71,6 +71,6 @@ A UI should only append to the file, never truncate it while the voice program r
 Both were measured only with synthetic speech on virtual audio devices and a software model of a room. Nothing here shows how
 they behave with a real microphone and loudspeaker.
 
-- Ending a turn: on the held-out set 4 of 30 unfinished sentences with a 1-2 s pause were still sent early (criterion: none),
+- Ending a turn: on the held-out set (run before recognition moved off the control loop) 4 of 30 unfinished sentences with a 1-2 s pause were still sent early (criterion: none),
   and the 95th percentile of end-of-speech to commit was above its 1.6 s target.
 - "Stop" over a reply: about 1 in 7 was missed across simulated echo paths (criterion: none).
