@@ -2,7 +2,7 @@
 import os, pathlib, subprocess, sys, time
 
 HERE = pathlib.Path(__file__).resolve().parent
-ORDER = ["doctor", "intelligence", "security", "desktop", "voice", "computer", "browser", "performance", "package"]
+ORDER = ["doctor", "engineering", "intelligence", "security", "desktop", "voice", "computer", "browser", "performance", "package"]
 
 
 def run_dir():

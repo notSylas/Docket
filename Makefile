@@ -69,9 +69,9 @@ stop:
 
 QA_PYTHON ?= python3
 
-.PHONY: qa-doctor qa-desktop qa-voice qa-intelligence qa-computer qa-browser qa-security qa-performance qa-package qa-all qa-report
+.PHONY: qa-doctor qa-engineering qa-desktop qa-voice qa-intelligence qa-computer qa-browser qa-security qa-performance qa-package qa-all qa-report
 
-qa-doctor qa-desktop qa-voice qa-intelligence qa-computer qa-browser qa-security qa-performance qa-package:
+qa-doctor qa-engineering qa-desktop qa-voice qa-intelligence qa-computer qa-browser qa-security qa-performance qa-package:
 	$(QA_PYTHON) tooling/qa/run.py $(patsubst qa-%,%,$@)
 
 qa-all:
