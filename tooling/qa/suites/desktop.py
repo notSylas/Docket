@@ -393,8 +393,7 @@ def renaissance():
             combo = s.app.wait("animation select", 10, role="combo box")
             combo.obj.get_component_iface().grab_focus()
             time.sleep(0.5)
-            s.x.type("Reduced")  # type-ahead on the focused select
-            s.x.key("Return")
+            s.x.type("Reduced")  # type-ahead on the focused, closed select (Return would open its popup)
             E.wait("the choice to apply", 10, lambda: "Reduced motion" in s.app.find(role="combo box").label)
             before = s.shot("settings-reduced-1440x900")
             s.x.close(s.window)
