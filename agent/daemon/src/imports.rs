@@ -7,6 +7,8 @@
 //! go to the subprocess through a private manifest file and never come back.
 
 use crate::config::Config;
+use crate::ingest::preflight;
+use crate::ingest::recovery::{self, Recovery};
 use docket_proto::import::{
     ImportFile, ImportFileState, ImportState, ImportStatus, MAX_IMPORT_FILES, MAX_IMPORT_PATH_BYTES,
 };
@@ -67,6 +69,8 @@ pub struct Imports {
     /// Held while startup recovery runs: the backend takes the import lock then,
     /// so an import started alongside it would be refused as "already running".
     recovery: Arc<tokio::sync::Mutex<()>>,
+    /// Refuse hopeless imports natively.
+    preflight: bool,
 }
 
 #[derive(Deserialize)]
@@ -130,6 +134,7 @@ impl Imports {
             cfg: Arc::new(cfg.clone()),
             boot,
             recovery: Arc::default(),
+            preflight: std::env::var("DOCKET_IMPORT_PREFLIGHT").is_ok_and(|v| v == "rust"),
         }
     }
 
@@ -165,7 +170,12 @@ impl Imports {
                     return;
                 }
                 Ok(Some(reason)) => {
-                    info!(target: "docketd::import", reason, "startup recovery needed")
+                    info!(target: "docketd::import", reason, "startup recovery needed");
+                    if matches!(reason, "pending_import" | "stale_copy")
+                        && self.settle_natively().await
+                    {
+                        return;
+                    }
                 }
                 Err(_) => warn!(target: "docketd::import", "startup recovery check failed"),
             }
@@ -207,6 +217,28 @@ impl Imports {
             .is_err()
         {
             warn!(target: "docketd::import", "startup recovery timed out");
+        }
+    }
+
+    /// The repair that needs no index change. `false` leaves it to the Python process, having changed no row.
+    async fn settle_natively(&self) -> bool {
+        let Some(dir) = self.cfg.data_dir.clone() else {
+            return false;
+        };
+        match tokio::task::spawn_blocking(move || recovery::settle_interrupted(&dir)).await {
+            Ok(Recovery::Settled(recovered)) => {
+                info!(target: "docketd::import", recovered, "startup recovery, native");
+                true
+            }
+            Ok(Recovery::Busy) => {
+                info!(target: "docketd::import", "startup recovery skipped: library busy");
+                true
+            }
+            Ok(Recovery::NeedsPython(reason)) => {
+                info!(target: "docketd::import", reason, "startup recovery needs the backend");
+                false
+            }
+            Err(_) => false,
         }
     }
 
@@ -254,6 +286,9 @@ impl Imports {
             }
             id
         };
+        if self.refuse_natively(&id, &paths) {
+            return Ok(id);
+        }
         if self.recovery.try_lock().is_ok() {
             return match self.spawn(&id, &paths).await {
                 Ok(()) => Ok(id),
@@ -274,6 +309,36 @@ impl Imports {
             }
         });
         Ok(id)
+    }
+
+    /// With `DOCKET_IMPORT_PREFLIGHT=rust`, an import none of whose files can be accepted ends here, without starting
+    /// the import process.
+    fn refuse_natively(&self, id: &str, paths: &[String]) -> bool {
+        if !self.preflight {
+            return false;
+        }
+        let Some(files) = preflight::all_refused(paths) else {
+            return false;
+        };
+        {
+            let Ok(mut g) = self.inner.lock() else {
+                return false;
+            };
+            if let Some(job) = g.jobs.get_mut(id) {
+                job.status.total = files.len() as u64;
+                job.status.done = job.status.total;
+                job.status.files = files
+                    .into_iter()
+                    .map(|mut f| {
+                        f.name = clean(&f.name, 200);
+                        f
+                    })
+                    .collect();
+                job.outcome = Some(ImportState::Failed);
+            }
+        }
+        self.conclude(id, true, None);
+        true
     }
 
     fn cancel_requested(&self, id: &str) -> bool {
