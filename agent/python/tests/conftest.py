@@ -39,7 +39,10 @@ else:
 # BEFORE `docket.core.config.settings` is imported; individual tests still
 # override DOCKET_DATA_DIR with their own tmp_path via monkeypatch.
 _REAL_DATA_DIR = Path.home() / ".local" / "share" / "docket"
-os.environ["DOCKET_DATA_DIR"] = tempfile.mkdtemp(prefix="docket-tests-data-")
+# The same holds for the socket, the runtime folder and the programs: nothing is taken from the person's session or PATH.
+from tests.isolation import isolate  # noqa: E402
+
+isolate()
 
 
 @pytest.fixture(autouse=True)

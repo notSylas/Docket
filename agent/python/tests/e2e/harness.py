@@ -20,10 +20,10 @@ from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[2]
 REPO = BACKEND.parents[1]
-DOCKETD = REPO / "target" / "debug" / "docketd"
 WORKER = Path(__file__).resolve().parent / "e2e_worker.py"
 sys.path.insert(0, str(BACKEND / "tests" / "unit"))
 
+from tests.isolation import development_docketd  # noqa: E402
 from test_evidence_get import Lib  # noqa: E402  (synthetic scratch library helper, reused)
 
 from docket.core.config import Settings  # noqa: E402
@@ -31,6 +31,8 @@ from docket.core.db.engine import get_engine, get_session_factory  # noqa: E402
 from docket.core.db.identity import compute_chunk_id, compute_recipe_id  # noqa: E402
 from docket.core.db.models import AuthorizedSource, ChunkRecipe, Workspace  # noqa: E402
 from docket.interfaces.cli.context import ensure_schema  # noqa: E402
+
+DOCKETD = development_docketd() or REPO / "target" / "debug" / "no-usable-docketd"
 
 
 class E2ELib(Lib):
@@ -124,6 +126,7 @@ class Daemon:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("DOCKET_", "E2E_"))}
         env.update(
             PYTHONPATH=str(BACKEND / "src"),
+            DOCKET_ISOLATED="1",
             DOCKET_DATA_DIR=str(self.data_dir),
             DOCKET_SOCKET=self.sock,
             DOCKET_WORKER_CMD=f"{sys.executable} {WORKER}",

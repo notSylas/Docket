@@ -2417,6 +2417,8 @@ impl Proc {
             .env("PATH", std::env::var("PATH").unwrap_or_default())
             .env("DOCKET_SOCKET", &sock)
             .env("DOCKET_WORKER_CMD", cmd)
+            .env("DOCKET_DATA_DIR", dir.path().join("data"))
+            .env("DOCKET_ISOLATED", "1")
             .env("DOCKET_LOG", "debug")
             .stderr(std::fs::File::create(&log).unwrap())
             .stdout(std::process::Stdio::null());

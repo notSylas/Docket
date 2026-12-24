@@ -104,8 +104,12 @@ impl Config {
     /// status `DOCKET_HEALTH_INTERVAL_MS` (15000; 0 = off), `DOCKET_HEALTH_STALE_MS`
     /// (3x the interval) and `DOCKET_HEALTH_TIMEOUT_MS` (2000), and for evidence
     /// reads `DOCKET_EVIDENCE_TIMEOUT_MS` (3000; accepted range 100..=60000, a
-    /// value outside it is a start-up error).
+    /// value outside it is a start-up error). `DOCKET_ISOLATED=1` (tests and development harnesses) refuses to start unless
+    /// the data, socket and worker are named explicitly and none of them is the person's installation or library.
     pub fn from_env() -> Result<Self, String> {
+        if std::env::var_os("DOCKET_ISOLATED").is_some_and(|v| v == "1") {
+            check_isolated(|name| std::env::var(name).ok())?;
+        }
         let (socket, socket_is_default) = match std::env::var_os("DOCKET_SOCKET") {
             Some(p) => (PathBuf::from(p), false),
             None => (default_socket_path()?, true),
@@ -161,4 +165,101 @@ impl Config {
     }
 }
 
+/// What an isolated run must not reach, under the person's home: the library, the installed builds and the installed CLI.
+const INSTALLED: [&str; 4] = [
+    ".local/share/docket",
+    ".local/share/pipx",
+    ".local/opt",
+    ".local/bin",
+];
+
+fn check_isolated(var: impl Fn(&str) -> Option<String>) -> Result<(), String> {
+    let refuse = |what: String| Err(format!("isolated run refused: {what}"));
+    let home = var("HOME").map(PathBuf::from);
+    let mut named = vec![];
+    for name in ["DOCKET_DATA_DIR", "DOCKET_SOCKET", "DOCKET_WORKER_CMD"] {
+        match var(name).filter(|v| !v.trim().is_empty()) {
+            Some(value) => named.push((name, value)),
+            None => return refuse(format!("{name} is not set")),
+        }
+    }
+    named.extend(var("DOCKET_IMPORT_CMD").map(|v| ("DOCKET_IMPORT_CMD", v)));
+    for (name, value) in named {
+        if name.ends_with("_CMD")
+            && value
+                .split_whitespace()
+                .next()
+                .is_some_and(|program| matches!(program, "docket" | "docketd"))
+        {
+            return refuse(format!("{name} would run whatever `docket` is on PATH"));
+        }
+        for word in value.split_whitespace() {
+            let installed = home.as_deref().is_some_and(|home| {
+                let path = std::fs::canonicalize(word).unwrap_or_else(|_| PathBuf::from(word));
+                INSTALLED.iter().any(|dir| {
+                    path.starts_with(home.join(dir))
+                        || std::path::Path::new(word).starts_with(home.join(dir))
+                })
+            });
+            if installed {
+                return refuse(format!("{name} points into the installed application"));
+            }
+        }
+    }
+    Ok(())
+}
+
 pub use docket_proto::client::default_socket_path;
+
+#[cfg(test)]
+mod isolation_tests {
+    use super::check_isolated;
+    use std::collections::HashMap;
+
+    fn check(changes: &[(&str, Option<&str>)]) -> Result<(), String> {
+        let mut env: HashMap<&str, &str> = HashMap::from([
+            ("HOME", "/home/someone"),
+            ("DOCKET_DATA_DIR", "/tmp/t/data"),
+            ("DOCKET_SOCKET", "/tmp/t/d.sock"),
+            ("DOCKET_WORKER_CMD", "/usr/bin/python3 fake_worker.py"),
+        ]);
+        for (name, value) in changes {
+            match value {
+                Some(v) => env.insert(name, v),
+                None => env.remove(name),
+            };
+        }
+        check_isolated(|name| env.get(name).map(|v| v.to_string()))
+    }
+
+    #[test]
+    fn an_explicit_scratch_environment_is_accepted() {
+        assert_eq!(check(&[]), Ok(()));
+    }
+
+    #[test]
+    fn nothing_is_taken_from_a_default() {
+        for name in ["DOCKET_DATA_DIR", "DOCKET_SOCKET", "DOCKET_WORKER_CMD"] {
+            assert!(check(&[(name, None)]).is_err(), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_installed_application_and_library_are_refused() {
+        for (name, value) in [
+            ("DOCKET_WORKER_CMD", "docket worker"),
+            ("DOCKET_IMPORT_CMD", "docket import-run"),
+            (
+                "DOCKET_WORKER_CMD",
+                "/home/someone/.local/bin/docket worker",
+            ),
+            (
+                "DOCKET_WORKER_CMD",
+                "/home/someone/.local/opt/docket/python -m docket worker",
+            ),
+            ("DOCKET_DATA_DIR", "/home/someone/.local/share/docket"),
+        ] {
+            assert!(check(&[(name, Some(value))]).is_err(), "{value}");
+        }
+    }
+}

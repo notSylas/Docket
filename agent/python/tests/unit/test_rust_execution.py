@@ -5,8 +5,6 @@ from __future__ import annotations
 import random
 from dataclasses import asdict
 from decimal import ROUND_HALF_UP, Decimal, localcontext
-from pathlib import Path
-
 import pytest
 
 from docket.core.config import settings
@@ -15,11 +13,9 @@ from docket.intelligence.tables.combine import combine_results
 from docket.intelligence.tables.engine import Operand, OperationResult
 from docket.intelligence.tables.errors import Refusal
 from docket.intelligence.tables.units import Unit
+from tests.isolation import development_docketd
 
-_ROOT = Path(__file__).resolve().parents[4]
-# only a build that has the `execute` subcommand (an older docketd would try to start as the daemon)
-_BINARY = next((p for p in (_ROOT / "target/debug/docketd", _ROOT / "target/release/docketd")
-                if p.is_file() and b"docketd execute" in p.read_bytes()), None)
+_BINARY = development_docketd()
 needs_binary = pytest.mark.skipif(_BINARY is None, reason="docketd is not built (cargo build -p docketd)")
 
 

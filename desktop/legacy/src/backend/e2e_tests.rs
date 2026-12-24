@@ -157,10 +157,15 @@ fn answer_of(events: &[Event]) -> &AskResult {
 fn the_desktop_backend_drives_the_real_daemon_and_leaves_nothing_running() {
     let exe = std::env::current_exe().unwrap();
     // Cargo's build folder layout differs between versions, so search upwards from the test executable.
+    // `cargo test` here does not rebuild the daemon, so a build from before the isolation guard may be lying in the folder:
+    // it would ignore the guard, so it is not run.
     let daemon = exe
         .ancestors()
         .map(|d| d.join("docketd"))
-        .find(|p| p.is_file());
+        .find(|p| p.is_file())
+        .filter(|p| {
+            std::fs::read(p).is_ok_and(|bytes| bytes.windows(15).any(|w| w == b"DOCKET_ISOLATED"))
+        });
     let python = Command::new("python3").arg("--version").output().is_ok();
     let Some(daemon) = daemon.filter(|_| python) else {
         assert!(
@@ -205,6 +210,7 @@ fn the_desktop_backend_drives_the_real_daemon_and_leaves_nothing_running() {
             "DOCKET_DATA_DIR",
             scratch.join("data").display().to_string(),
         ),
+        ("DOCKET_ISOLATED", "1".into()),
         ("DOCKET_KERNEL", "on".into()),
         (
             "DOCKET_KERNEL_DIR",
