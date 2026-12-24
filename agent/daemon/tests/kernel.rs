@@ -4660,6 +4660,14 @@ async fn a_test_application_opens_only_the_approved_file_in_a_sandbox_and_only_i
 }
 
 fn workspace_daemon(dir: &std::path::Path, model: std::net::SocketAddr) -> std::process::Child {
+    workspace_daemon_with(dir, model, "on")
+}
+
+fn workspace_daemon_with(
+    dir: &std::path::Path,
+    model: std::net::SocketAddr,
+    actions: &str,
+) -> std::process::Child {
     let worker = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/tests/fixtures/kernel_worker.py"
@@ -4678,7 +4686,7 @@ fn workspace_daemon(dir: &std::path::Path, model: std::net::SocketAddr) -> std::
         .env("DOCKET_KERNEL_MODEL_ADDR", model.to_string())
         .env("DOCKET_KERNEL_MODEL", "scripted")
         .env("DOCKET_KERNEL_COGNITION", "on")
-        .env("DOCKET_KERNEL_ACTIONS", "on")
+        .env("DOCKET_KERNEL_ACTIONS", actions)
         .env("DOCKET_KERNEL_APPROVAL", "http-test")
         .env("DOCKET_KERNEL_WORKSPACE", dir.join("data/workspace"))
         .stdout(std::process::Stdio::null())

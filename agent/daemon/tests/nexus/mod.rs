@@ -657,6 +657,37 @@ async fn a_restart_interrupts_a_waiting_task_and_resuming_needs_a_new_approval()
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_waiting_task_is_not_left_waiting_when_changes_are_switched_off() {
+    let dir = tempfile::tempdir().unwrap();
+    let script = Arc::new(Mutex::new(Script::default()));
+    let addr = model_server(script.clone()).await;
+    let mut child = workspace_daemon(dir.path(), addr);
+    let (stop, _rx) = oneshot::channel::<()>();
+    let w = World {
+        sock: dir.path().join("rt/docket/docketd.sock"),
+        dir,
+        script,
+        _stop: stop,
+        make: Box::new(|| unreachable!("this world is not restarted")),
+    };
+    up(&w).await;
+    w.will(json!({"facts": []}));
+    w.http("POST", "/v1/kernel/work", Some(json!({"template": "workspace_report", "params": {"item": "Atlas"}, "goal": "report on Atlas", "request_id": "r1"}))).await;
+    w.until(1, "waiting_approval").await;
+    child.kill().unwrap();
+    child.wait().unwrap();
+
+    let mut child = workspace_daemon_with(w.dir.path(), addr, "off");
+    up(&w).await;
+    let t = w.until(1, "interrupted").await;
+    assert!(t["error"].as_str().unwrap().contains("switched off"), "{t}");
+    assert!(w.disk("reports/Atlas-summary.md").is_none());
+    assert_eq!(w.verb(&t, "cancel").await.0, 200);
+    child.kill().unwrap();
+    child.wait().unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn status_and_cancellation_come_from_the_supervisor_whatever_the_model_reads() {
     let w = world(false).await;
     let new = |n: usize, item: &str| json!({"template": "workspace_report", "params": {"item": item}, "goal": format!("report on {item}"), "request_id": format!("s{n}")});
