@@ -93,7 +93,8 @@ class Session:
             # The endpoint comes only from the saved provider file, as after `docket-provider set-endpoint`.
             conf = self.d.root / "config/docket"
             conf.mkdir(parents=True, exist_ok=True)
-            (conf / "provider.env").write_text(f"OLLAMA_HOST=http://127.0.0.1:{self.server.server_port}\n")
+            if not (conf / "provider.env").exists():  # a later boot keeps what the window saved
+                (conf / "provider.env").write_text(f"OLLAMA_HOST=http://127.0.0.1:{self.server.server_port}\n")
             env = self.d.product_env(self.server.server_port, extra)
             env.pop("OLLAMA_HOST")
             prefix = self.d.prefix(self.window_kind)
@@ -299,6 +300,8 @@ def renaissance():
             s.app.wait_text("Back to conversation", 20)
             text = s.app.wait_text("Either party may end", 20)
             check(Q1_FIGURE in text, "cited passage lacks the figure")
+            check("##" not in text, "the inspector shows raw Markdown heading markers")
+            check("Harbor Lane Bakery: Supplier Agreement" in text, "the heading words were lost")
             shot = s.shot("evidence-1440x900")
             s.x.key("Escape")
             time.sleep(0.8)
@@ -573,15 +576,69 @@ def endpoint_and_states():
                     f"received {s.model.chats} model calls through the packaged launcher"), [s.shot("endpoint-provider-file-1440x900")]
         step(s, "kivon.endpoint-provider-file", "Ollama endpoint configuration via the saved provider file", endpoint)
 
-        def no_control():
-            s.press("Close panel")
-            s.press("Settings")
-            s.app.wait_text("RUNTIME", 15)
-            entries = [n for n in s.app.nodes() if n.role == "entry" and "SHOWING" in n.states and n.rect[0] > 700]
-            check(entries or "endpoint" in s.app.text().lower(),
-                  "Settings has no model endpoint control (checklist D6 cannot be performed in this window)")
-            return "endpoint control present", []
-        step(s, "kivon.endpoint-control", "Model endpoint setting in the Renaissance window", no_control)
+        def control():
+            conf = s.d.root / "config/docket/provider.env"
+            first = f"127.0.0.1:{s.server.server_port}"
+            other = model_server.State(s.d.logs / "model-second.log")
+            second_server = model_server.serve(other)
+            second = f"127.0.0.1:{second_server.server_port}"
+
+            def settings():
+                s.press("Close panel") if s.app.find(label="Close panel") else None
+                s.press("Settings")
+                return s.app.wait("endpoint field", 15, role="entry", label="Model endpoint address")
+
+            def value():  # the field's content; its accessible name is the label
+                return s.app.wait("endpoint field", 15, role="entry", label="Model endpoint address").text
+
+            def enter(address):
+                field = s.app.wait("endpoint field", 15, role="entry", label="Model endpoint address")
+                s.click(field)
+                s.x.key("a", ("Control_L",))
+                s.x.key("BackSpace")
+                s.x.type(address)
+                time.sleep(0.4)
+                s.press("Save address")
+
+            try:
+                settings()
+                E.wait("the saved address in the field", 10, lambda: value() == first)
+                before = conf.read_text()
+                enter("10.0.0.5:11434")
+                s.app.wait_text("must be on this computer", 10)
+                check(conf.read_text() == before, "a refused address changed the saved file")
+                refused = s.shot("endpoint-refused-1440x900")
+                enter(second)
+                s.app.wait_text("keeps its old address, " + first, 10)
+                saved = conf.read_text()
+                check(f"OLLAMA_HOST=http://{second}" in saved.splitlines(), f"not saved: {saved!r}")
+                check("ALLOW_REMOTE" not in saved, "the remote opt-in was written")
+                changed = s.shot("endpoint-saved-1440x900")
+                calls = s.model.chats
+                s.press("Close panel")
+                article = s.ask(Q1)
+                check(s.model.chats > calls and other.chats == 0 and Q1_FIGURE in article,
+                      f"the running service did not keep its address ({s.model.chats - calls} old, {other.chats} new)")
+                s.x.close(s.window)
+                s.d.launcher.wait(30)
+                E.wait("everything to stop", 15, lambda: not s.d.survivors())
+                s.boot()
+                settings()
+                E.wait("the saved address after restart", 10, lambda: value() == second)
+                check("keeps its old address" not in s.app.text(), "the restarted service reports an old address")
+                restarted = s.shot("endpoint-after-restart-1440x900")
+                calls = s.model.chats
+                s.press("Close panel")
+                s.press("New conversation")
+                article = s.ask(Q1)
+                check(other.chats > 0 and s.model.chats == calls and Q1_FIGURE in article,
+                      f"the saved address was not used after restart ({other.chats} new, {s.model.chats - calls} old)")
+                return (f"typed in Settings: a non-loopback address is refused and nothing saved; {second} saved to provider.env; "
+                        f"the running service kept {first} and the window said so; after restart through the packaged launcher "
+                        f"{other.chats} model calls reached the new address"), [refused, changed, restarted]
+            finally:
+                second_server.shutdown()
+        step(s, "kivon.endpoint-control", "Model endpoint setting in the Renaissance window", control)
     finally:
         s.close()
 
@@ -610,6 +667,14 @@ def unavailable_screen():
             command = next((line for line in text.splitlines() if "start" in line and "--ui web" in line), "")
             check(command, "no recovery command shown")
             check((E.ROOT / command.split()[0]).exists(), f"the recovery screen names a command that does not exist: {command!r}")
+            check("docket-desktop" in text and (E.ROOT / "packaging/launcher/docket-desktop").exists(), "no installed launcher named")
+            check("app/docket.sh" not in text, "the stale developer command is still shown")
+            blocks = [app.find(contains=c) for c in ("Voice not connected", "Waiting for it", "From a source checkout", command)]
+            blocks.append(app.find(role="entry"))
+            check(all(blocks), "a part of the screen is missing")
+            rects = [b.rect for b in blocks]
+            check(all(u[1] + u[3] <= l[1] + 1 for u, l in zip(rects, rects[1:])) and rects[-1][1] + rects[-1][3] <= 900,
+                  f"text runs into its neighbour or off the window (caption, message, note, command, composer): {rects}")
             record("kivon.unavailable", "No service: recovery screen names a working command", "PASS", command, "deterministic", [path])
         except Fail as error:
             record("kivon.unavailable", "No service: recovery screen names a working command", "FAIL", str(error), "deterministic", [path])
@@ -779,7 +844,7 @@ def checklist():
          "Status line and absence of a figure shown; whether a real model invents a figure is not tested. Renaissance wording: 'Not answered: the evidence did not support an answer.'"),
         ("D5", ["kivon.cancel"], False, "Renaissance shows 'Cancelled.' with headline 'Stopped.'"),
         ("D6", ["kivon.endpoint-control"], False,
-         "The Renaissance window has no model endpoint control. The saved provider file (kivon.endpoint-provider-file) and the egui card (egui.tests) work."),
+         "Set in the Renaissance window's Settings, saved to provider.env, applied by the packaged launcher at the next start."),
         ("D7", ["kivon.followup", "kivon.conversations"], False, "Follow-up wording by the stand-in; same conversation and status lines verified."),
         ("D8", ["kivon.keyboard", "egui.tests"], True,
          "Reachability and a visible pixel change on focus verified in the Renaissance window's only (dark) theme; whether rings are clearly visible to a person is not judged; both themes only in egui."),

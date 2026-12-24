@@ -1,4 +1,5 @@
 import type { Status } from '../ipc/contract.ts';
+import { ModelEndpoint } from './ModelEndpoint.tsx';
 
 export type Motion = 'auto' | 'reduced' | 'low' | 'full';
 
@@ -27,6 +28,7 @@ export function SettingsPanel({ status, motion, onMotion, lowered }: { status: S
           {status?.problem && <p role="alert">{status.problem}</p>}
         </div>
       </div>
+      <ModelEndpoint />
       <div className="section">
         <div className="section-title">Capabilities</div>
         {capabilities.map((c, i) => <div className="item" key={i}><div className="row"><strong>{c.name}</strong><span className="tag">{c.state}</span></div><p>{c.note}</p></div>)}

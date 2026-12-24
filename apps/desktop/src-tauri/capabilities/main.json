@@ -6,6 +6,7 @@
     "allow-status", "allow-conversations", "allow-conversation-open", "allow-conversation-new", "allow-conversation-delete",
     "allow-ask", "allow-cancel", "allow-evidence", "allow-documents", "allow-activity", "allow-work-cancel",
     "allow-notice-dismiss", "allow-action-reject", "allow-action-review",
-    "allow-consent-review", "allow-consent-discard"
+    "allow-consent-review", "allow-consent-discard",
+    "allow-endpoint", "allow-endpoint-save"
   ]
 }

@@ -35,3 +35,10 @@
 @media(max-height:850px){#app .orb-stage{height:230px;margin:10px 0}#app .orb{width:170px;height:170px}.dock{margin:17px 0 8px}}
 @media(max-height:750px){#app .orb-stage{height:170px;margin:6px 0}#app .orb{width:128px;height:128px}.headline{font-size:22px}}
 @media(max-height:600px){.center{padding:8px 12px}#app .orb-stage{height:92px;margin:2px 0}#app .orb{width:80px;height:80px}.headline{font-size:19px}.hint{display:none}.dock{margin:6px 0 2px;padding:5px 12px}.suggest{margin-top:2px}}
+.recovery p{margin:0}
+.recovery code+p{margin-top:10px}
+.recovery code{margin-top:6px}
+.endpoint input{user-select:text}
+/* Without a service the column also holds the recovery text: the orb gives up room so nothing runs into the composer. */
+@media(min-height:601px){#app.unavailable .orb-stage{height:150px;margin:6px 0}#app.unavailable .orb{width:112px;height:112px}#app.unavailable .stage{min-height:0}#app.unavailable .dock{margin:14px 0 8px}#app.unavailable .recovery{margin:14px auto}}
+.document h4{font-size:15px;margin:12px 0 6px}

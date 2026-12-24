@@ -1,5 +1,5 @@
 import { invoke, Channel } from '@tauri-apps/api/core';
-import type { Activity, Conversation, Conversations, Documents, Evidence, Status, TurnEvent } from './contract.ts';
+import type { Activity, Conversation, Conversations, Documents, Endpoint, Evidence, Status, TurnEvent } from './contract.ts';
 
 // The whole surface of the native side, by name. There is deliberately no command that approves.
 export const bridge = {
@@ -15,6 +15,8 @@ export const bridge = {
   },
   cancel: (requestId: string) => invoke<unknown>('cancel', { requestId }),
   evidence: (taskId: string, chunkId: string) => invoke<Evidence>('evidence', { taskId, chunkId }),
+  endpoint: () => invoke<Endpoint>('endpoint'),
+  saveEndpoint: (address: string) => invoke<Endpoint>('endpoint_save', { address }),
   documents: () => invoke<Documents>('documents'),
   activity: () => invoke<Activity>('activity'),
   cancelWork: (id: string) => invoke<unknown>('work_cancel', { id }),

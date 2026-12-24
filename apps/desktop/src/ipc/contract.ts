@@ -35,4 +35,6 @@ export interface Activity {
 }
 export interface Passage { chunk_id: string; source_display_name: string; text: string; heading?: string; location?: string; page_start?: number; truncated?: boolean }
 export interface Evidence { passage?: Passage; context_before?: Passage[]; context_after?: Passage[]; notice?: string; status?: string; message?: string }
+/** `saved` is in the provider file; `running` is the address of the service that opened this window, when one did. */
+export interface Endpoint { saved: string | null; effective: string; running: string | null; file: string }
 export interface Documents { documents: { document_id: string; name: string; file_type: string; source_name: string }[]; total: number }
