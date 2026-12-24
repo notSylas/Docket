@@ -4,6 +4,9 @@ folders inside a private user+network namespace (loopback only, plus 192.0.2.5 o
 server), so nothing can reach a real model server, the network or the user's installation. Model servers are scripted
 stand-ins: no generation. The window runs on a private Xvfb with its own session bus.
 
+Model dependency checks install from copies already on this machine (nothing is downloaded: the namespace has no network),
+and one spoken request goes through the installed voice program on a private virtual microphone and speaker.
+
 DOCKET_QA_PACKAGE   package tar (default: newest under .../artifacts/docket-preview-2026-12-24/pkg/)
 DOCKET_QA_OBSCURA   optional page reader archive (default: the patched 0f93485-docket1 build)
 """
@@ -368,6 +371,98 @@ def downloads(output):
     return sorted(set(re.findall(r"Initiating download[^\n]*|modelscope\.cn|MaxRetryError|NameResolutionError", output)))
 
 
+def hf_hub():
+    return pathlib.Path(os.environ.get("DOCKET_QA_HF_HUB") or pathlib.Path.home() / ".cache/huggingface/hub")
+
+
+RAPIDOCR = RESOURCES / "services/document-worker/.venv/lib/python3.12/site-packages/rapidocr/models"
+OCR_FILES = ("PP-OCRv6_det_small.pth", "PP-OCRv6_rec_small.pth", "ch_ptocr_mobile_v2.0_cls_mobile.pth", "ppocrv6_dict.txt")
+NO_DEFAULTS = {"DOCKET_MODEL_NO_DEFAULT_SOURCES": "1"}
+
+
+def models_cmd(session, *args, env=None, timeout=900):
+    return session.cmd("docket", "models", *args, env={**NO_DEFAULTS, **(env or {})}, timeout=timeout)
+
+
+def models_json(session, *args, **kw):
+    rc, out = models_cmd(session, *args, "--json", **kw)
+    try:
+        return rc, json.loads(out[out.index("{"):]), out
+    except ValueError:
+        return rc, {}, out
+
+
+def scan_fixture(session):
+    code = r'''
+import sys, pathlib
+from PIL import Image, ImageDraw, ImageFont
+d = pathlib.Path(sys.argv[1])
+image = Image.new("RGB", (1240, 1754), "white")
+ImageDraw.Draw(image).text((100, 150), "The service fee is 750 dollars.", fill="black", font=ImageFont.load_default(size=56))
+image.save(d/"scan.pdf", resolution=150)
+'''
+    return sh([session.prefix / "venv/bin/python", "-I", "-c", code, session.w / "docs"], env=session.env)
+
+
+def check_model_manager(run, session):
+    """`docket models` in the installed program: honest readiness, no download without consent, offline install from
+    copies on this machine, checksum verification and repair. Leaves the prefix as it found it."""
+    rc, data, out = models_json(session, "list")
+    features = {f["id"]: f for f in data.get("features", [])}
+    run.case("PKG63", "a fresh installation reports PDF import and voice as not ready, with the command to run",
+             rc == 0 and all(not features.get(i, {"ready": True})["ready"] and "docket models install" in features[i]["action"]
+                             for i in ("pdf_text", "pdf_scanned", "voice")), out[-900:] if rc else json.dumps(features),
+             artifacts=[run.log("models-list-fresh.json", out)])
+    run.case("PKG64", "the installer itself says what works now and what needs models",
+             "docket models list" in (run.suite.dir / "install.log").read_text()
+             and "NOT INSTALLED" in (run.suite.dir / "install.log").read_text(), (run.suite.dir / "install.log").read_text()[-700:],
+             artifacts=[run.suite.dir / "install.log"])
+    hf = session.prefix / "models/hf"
+    before = sorted(str(p) for p in hf.rglob("*"))
+    rc, out = models_cmd(session, "install", "--profile", "documents")
+    run.case("PKG65", "without consent nothing is downloaded and nothing changes (exit 2, size shown)",
+             rc == 2 and "To download:" in out and "Nothing was done" in out and sorted(str(p) for p in hf.rglob("*")) == before,
+             out[-900:], artifacts=[run.log("models-no-consent.log", out)])
+    if not hf_hub().is_dir() or not all((RAPIDOCR / f).is_file() for f in OCR_FILES):
+        for case_id in ("PKG66", "PKG67", "PKG68"):
+            run.case(case_id, "offline install of the document models", "SKIP", f"no local copies under {hf_hub()} and {RAPIDOCR}")
+        return
+    ocr = session.prefix / "venv/lib/python3.12/site-packages/rapidocr/models"
+    ocr_before = {p.name for p in ocr.iterdir()} if ocr.is_dir() else set()
+    started = time.time()
+    rc, out = models_cmd(session, "install", "--profile", "documents", "--optional", "--from", hf_hub(), "--from", RAPIDOCR)
+    run.suite.metric("offline install of document models", round(time.time() - started, 1), "s", "cold")
+    vrc, verified, vout = models_json(session, "verify", "--profile", "documents")
+    run.case("PKG66", "`docket models install --profile documents --from DIR` installs offline and every checksum verifies",
+             rc == 0 and vrc == 0 and verified.get("ok") is True, out[-900:] + vout[-300:],
+             artifacts=[run.log("models-install-documents.log", out), run.log("models-verify-documents.json", vout)])
+    log = stand_in(run, session, "127.0.0.1", 18558)
+    made, why = scan_fixture(session)
+    env = {"OLLAMA_HOST": "http://127.0.0.1:18558", "DOCKET_DATA_DIR": str(session.w / "data-managed")}
+    _, out, done = import_run(session, [session.w / "docs/warranty.pdf", session.w / "docs/scan.pdf"], env)
+    _, doctor = session.cmd("docket", "doctor", "--brief", env=env)
+    path = run.log("models-pdf-import.log", out + doctor)
+    text, scan = done.get("warranty.pdf", {}), done.get("scan.pdf", {})
+    run.case("PKG67", "after the managed install a text PDF and a scanned PDF are imported and doctor shows both ready",
+             text.get("status") == "ingested" and scan.get("status") == "ingested" and scan.get("chunks", 0) > 0
+             and "PDF import" not in doctor and "Document analysis" not in doctor and not downloads(out),
+             f"text={text}; scan={scan}; doctor={doctor[-500:]}", "scripted-model", [path])
+    weights = next(hf.glob("hub/models--docling-project--docling-layout-heron/snapshots/*/preprocessor_config.json"))
+    original = weights.read_bytes()
+    weights.write_bytes(original[:-1] + bytes([original[-1] ^ 1]))
+    vrc, verified, vout = models_json(session, "verify", "--profile", "documents")
+    status = {c["id"]: c["status"] for c in verified.get("components", [])}
+    rc, repaired = models_cmd(session, "install", "--profile", "documents", "--from", hf_hub())
+    run.case("PKG68", "verify finds a one-bit corruption and installing again repairs it",
+             vrc == 1 and status.get("docling-layout") == "corrupt" and rc == 0 and weights.read_bytes() == original,
+             f"verify exit {vrc}, {status}; repair exit {rc}", artifacts=[run.log("models-repair.log", vout + repaired)])
+    # back to the state the following checks expect: no models
+    shutil.rmtree(hf / "hub", ignore_errors=True)
+    for p in (ocr.iterdir() if ocr.is_dir() else ()):
+        if p.name not in ocr_before:
+            p.unlink()
+
+
 def check_pdf_models(run, session):
     """The two states a user reaches by installing models as README-INSTALL.md says. The files are copied from this
     machine's caches into the documented folders; nothing is downloaded."""
@@ -467,10 +562,86 @@ def check_voice(run, session):
     daemon.send_signal(signal.SIGTERM)
     run.case("PKG44", "headless service ends on SIGTERM and leaves no process", session.gone(15), session.processes())
     session.sweep()
-    run.info["voice"] = ("program and launcher shipped; not shipped: speech models, ONNX Runtime; needs libasound2t64, "
-                         "libspeexdsp1, libwebrtc-audio-processing1; no audio or microphone was exercised here")
-    run.case("PKG45", "speech through the packaged voice program", "SKIP",
-             "no speech models or ONNX Runtime in the package; audio behaviour belongs to the voice suite", "virtual-device")
+    check_packaged_speech(run, session)
+
+
+def check_packaged_speech(run, session):
+    """Speech models and engines are copied from this machine with the manager, then one spoken request goes through the
+    installed docket-voice on a private virtual microphone and speaker."""
+    run.info["voice"] = ("program, launcher and helper scripts shipped; speech models and engines are installed by "
+                         "`docket models install --profile voice`; system libraries libasound2t64, libspeexdsp1, "
+                         "libwebrtc-audio-processing1; verified on virtual devices with synthetic speech only")
+    voice = RESOURCES / "services/voice"
+    sources = [voice / "models", *sorted(voice.glob(".venv*/lib/python3*/site-packages"))]
+    runner = voice / ".venv/bin/python"  # the harness's own environment (synthetic speaker), not the program under test
+    missing = [t for t in ("pipewire", "wireplumber", "pactl", "parec", "pacat", "ffmpeg", "dbus-daemon") if not shutil.which(t)]
+    if len(sources) < 2 or not runner.exists() or missing:
+        for case_id in ("PKG70", "PKG45"):
+            run.case(case_id, "speech through the packaged voice program", "BLOCKED",
+                     f"local speech models/engines at {voice}: {len(sources)} folders; runner {runner.exists()}; "
+                     f"missing tools: {missing}", "virtual-device")
+        return
+    started = time.time()
+    args = [a for d in sources for a in ("--from", d)]
+    rc, out = models_cmd(session, "install", "--profile", "voice", *args)
+    run.suite.metric("offline install of voice models and engines", round(time.time() - started, 1), "s", "cold")
+    vrc, verified, vout = models_json(session, "verify", "--profile", "voice")
+    ok = run.case("PKG70", "`docket models install --profile voice --from DIR` installs models and engines and they verify",
+                  rc == 0 and vrc == 0 and verified.get("ok") is True, out[-900:] + " | " + vout[-600:],
+                  artifacts=[run.log("models-install-voice.log", out), run.log("models-verify-voice.json", vout)])
+    title = "a spoken request is heard, sent to the service and answered aloud by the packaged voice program"
+    if not ok:
+        run.case("PKG45", title, "BLOCKED", "the voice profile did not install (PKG70)", "virtual-device")
+        return
+    out_dir = run.suite.dir / "packaged-voice"
+    out_dir.mkdir(exist_ok=True)
+    env = dict(session.env, DOCKET_SOCKET=str(session.w / "run/voice.sock"), DOCKET_DATA_DIR=str(session.w / "data-voice"))
+    rc, out = sh([runner, ROOT / "tooling/qa/package/voice_run.py", session.prefix, out_dir], env=env, timeout=420)
+    run.log("packaged-voice/run.log", out)
+    line = next((l for l in out.splitlines() if l.startswith("RESULT ")), "RESULT {}")
+    result = json.loads(line[7:])
+    good = (result.get("started") and "warranty" in (result.get("transcript") or "").lower()
+            and any("twenty" in (x or "").lower() or "24" in (x or "") for x in result.get("spoken", []))
+            and result.get("audible_chunks", 0) > 0 and result.get("exit") == 0)
+    if result.get("startup_s"):
+        run.suite.metric("packaged voice startup", result["startup_s"], "s", "cold")
+    clip = out_dir / "packaged-voice.ogg"
+    run.case("PKG45", title, bool(good), json.dumps(result) if result else out[-1500:], "virtual-device",
+             [p for p in (clip, out_dir / "run.log", out_dir / "voice.events.jsonl") if p.is_file()])
+    left = session.gone(15)
+    run.case("PKG71", "the voice program, its speech engines and the service leave no process behind", left,
+             session.processes(), "virtual-device")
+    session.sweep()
+
+
+EXPECTED_TEXT = {  # words a correctly rendered window shows; read back with the local OCR model
+    "first-launch": ("KIVON", "Library", "Ask"),
+    "01-renaissance-window-start": ("KIVON", "Library", "Ask"),
+    "02-renaissance-question-through-window": ("KIVON", "What is the notice period", "Conversation"),
+    "03-egui-fallback-window": ("Docket", "Library", "Ask"),
+}
+
+
+def check_screenshot_content(run):
+    """Automated content checks of the screenshots. They do not replace a person looking at them (ISO-shot-*)."""
+    shots = [p for p in [run.suite.dir / "first-launch.png", *sorted((run.suite.dir / "isolated-shots").glob("*.png"))] if p.is_file()]
+    python = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or RESOURCES / "services/document-worker/.venv") / "bin/python"
+    rc, out = sh([python, "-I", ROOT / "tooling/qa/package/ocr.py", *shots], timeout=400)
+    texts = dict(json.loads(l[4:]) for l in out.splitlines() if l.startswith("OCR "))
+    for shot in shots:
+        _, stats = sh(["ffmpeg", "-loglevel", "info", "-i", shot, "-vf", "signalstats,metadata=print", "-f", "null", "-"])
+        low, high = (re.search(rf"{k}=(\d+)", stats) for k in ("YMIN", "YMAX"))
+        run.case(f"PKG80-{shot.stem}", f"screenshot {shot.stem} is not blank", bool(low and high and int(high[1]) - int(low[1]) > 60),
+                 f"luma {low and low[1]}..{high and high[1]}", "virtual-device", [shot])
+        expected = EXPECTED_TEXT.get(shot.stem)
+        if expected is None:
+            continue
+        text = texts.get(shot.name)
+        squeeze = lambda t: re.sub(r"[^a-z0-9]", "", t.lower())
+        missing = [w for w in expected if text is None or squeeze(w) not in squeeze(text)]
+        run.case(f"PKG81-{shot.stem}", f"screenshot {shot.stem} shows the expected words (OCR)",
+                 "BLOCKED" if text is None else not missing, out[-600:] if text is None else f"missing {missing}; read: {text}",
+                 "virtual-device", [shot])
 
 
 def check_obscura(run, session, archive, lock):
@@ -551,7 +722,7 @@ def main():
                      "for a person to look at; not judged", "virtual-device", [png])
         session = Session(run, work / "s", tree)
         if session.ok:
-            for check in (check_dependencies, check_first_launch_and_menu, check_documents, check_pdf_models, check_remote, check_voice):
+            for check in (check_dependencies, check_first_launch_and_menu, check_documents, check_model_manager, check_pdf_models, check_remote, check_voice):
                 try:
                     check(run, session)
                 except Exception as error:  # a broken check must not hide the others
@@ -559,6 +730,10 @@ def main():
                     session.sweep()
             check_obscura(run, session, archive, lock)
             check_uninstall(run, session)
+        try:
+            check_screenshot_content(run)
+        except Exception as error:
+            run.case("PKG80", "automated screenshot checks", False, repr(error))
     finally:
         if session:
             session.sweep()

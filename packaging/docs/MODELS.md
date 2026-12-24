@@ -52,7 +52,9 @@ Uninstalling Docket removes everything under PREFIX. Ollama's models stay.
 `docket models list --json` carries for every component its licence, where that licence statement was found, the source,
 the revision, and each file's size and SHA-256 (measured from the copies on the build machine). `UNKNOWN` means the build
 machine holds no evidence; check before redistributing. Docket redistributes none of these files. A component without a
-verified download address can only be installed with `--from`. Voice also needs the system packages `libasound2t64`,
+verified download address can only be installed with `--from`. Addresses were checked on 2026-12-24 with header requests
+only: the large Hugging Face and ModelScope files report the same SHA-256 as recorded here, the small text files the same
+size, and every pinned Python version exists on PyPI. Voice also needs the system packages `libasound2t64`,
 `libspeexdsp1` and `libwebrtc-audio-processing1`. The GPU speech recogniser (whisper.cpp) is not part of the package and
 is not managed here; the packaged voice program uses the CPU recogniser.
 
