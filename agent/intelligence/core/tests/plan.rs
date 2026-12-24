@@ -132,9 +132,7 @@ fn never_drops_a_condition() {
         "What is the total net sales for North and East?",
         "What is the total online net sales?",
         "What is the total net sales excluding North?",
-        "What is the total net sales over 100?",
         "What is the total net sales last month?",
-        "What is the average net sales per region?",
         "What is the median net sales?",
         "What share of net sales is North?",
         "What is the average total net sales?",
@@ -278,7 +276,6 @@ fn does_not_take_a_near_miss_for_the_column() {
         "How many regions are there?",
         "How many months had net sales?",
         "Which region had the highest net sales?",
-        "What are the total net sales by region?",
         "What is the total net sales from North to South?",
     ] {
         assert_eq!(kind(question, &t), "unsupported", "{question}");
@@ -302,4 +299,98 @@ fn a_figure_cites_the_cell_it_was_read_from() {
     assert_eq!(row.cell_chunk(1), None, "never the row's passage instead");
     row.cell_chunk_ids.clear();
     assert_eq!(row.cell_chunk(1).map(String::as_str), Some("row"));
+}
+
+fn said(question: &str, table: &Table) -> (Vec<String>, Vec<String>) {
+    let chosen = plan(question, std::slice::from_ref(table));
+    let result = execute(&bind(&chosen, table, &["v1".into()]).unwrap()).unwrap();
+    let phrased = phrase(&chosen, table, &result);
+    let lines = phrased.lines.into_iter().map(|l| l.text).collect();
+    (lines, phrased.chunk_ids)
+}
+
+fn menu() -> Table {
+    table(
+        "Harbor-Menu-Prices.csv",
+        "Item|Price (USD)|Daily Units
+         Sourdough loaf|7.50|40
+         Rye loaf|8.25|22
+         Cinnamon roll|4.00|65
+         Almond croissant|5.25|30",
+    )
+}
+
+#[test]
+fn a_file_named_in_full_is_not_a_second_column() {
+    let t = menu();
+    assert_eq!(
+        value("What is the total Daily Units in Harbor Menu Prices?", &t),
+        "157"
+    );
+    assert_eq!(value("Total Price in Harbor Menu Prices", &t), "25.00");
+}
+
+#[test]
+fn a_threshold_keeps_only_the_rows_that_meet_it() {
+    let t = menu();
+    let (lines, chunks) = said("Which items have daily units over 30?", &t);
+    assert_eq!(lines[0], "2 rows where Daily Units is over 30:");
+    assert_eq!(lines[2], "- Cinnamon roll: Daily Units 65");
+    assert_eq!(chunks.len(), 2);
+    assert_eq!(
+        value("How many items have daily units of at least 30?", &t),
+        "3"
+    );
+    assert_eq!(
+        value(
+            "What is the total daily units for items with price under 8?",
+            &t
+        ),
+        "135"
+    );
+    let t = [t];
+    for question in [
+        "Which items have daily units over 100?",
+        "Which items sell more than 30?",
+        "What is the total daily units over 30 thousand?",
+        "Which items have daily units over 20 and price under 5?",
+    ] {
+        assert!(
+            matches!(
+                kind(question, &t),
+                "clarify" | "unsupported" | "not applicable"
+            ),
+            "{question}: {}",
+            kind(question, &t)
+        );
+    }
+}
+
+#[test]
+fn groups_rows_and_picks_a_group() {
+    let t = sales();
+    let (lines, _) = said("What are the total net sales by region?", &t);
+    assert_eq!(lines[0], "By Region, total Net Sales (USD):");
+    assert_eq!(lines[1], "- North: 210 USD");
+    assert_eq!(lines[2], "- South: 135 USD");
+    let (lines, chunks) = said("Which region had the highest total net sales?", &t);
+    assert_eq!(
+        lines[0],
+        "North has the highest total Net Sales (USD) by Region: 210 USD"
+    );
+    assert_eq!(chunks.len(), 4);
+    let (lines, _) = said("What is the average net sales per region?", &t);
+    assert_eq!(lines[2], "- South: 67.5 USD");
+    let t = [t];
+    for question in [
+        "What is the highest net sales by region?",
+        "What is the change in net sales by region?",
+        "What are the total net sales over 100 by region?",
+    ] {
+        assert!(
+            matches!(kind(question, &t), "clarify" | "unsupported"),
+            "{question}: {}",
+            kind(question, &t)
+        );
+    }
 }

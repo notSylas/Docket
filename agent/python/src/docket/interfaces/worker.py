@@ -525,8 +525,7 @@ def run() -> None:
     from docket.core.privacy import RedactedLogStream
 
     sys.stderr = RedactedLogStream(sys.stderr)
-    from docket.interfaces.cli.context import build_context
-    from docket.interfaces.cli.interactive.session import _default_factory
+    from docket.interfaces.cli.context import build_context, query_service
 
     context = build_context()
     _startup_checks(context.settings)
@@ -537,7 +536,7 @@ def run() -> None:
             resume_removals(context)
         except Exception as exc:  # noqa: BLE001 -- retried before the next question
             print(f"worker: a document removal is still pending: {type(exc).__name__}", file=sys.stderr, flush=True)
-        serve(build_methods(context, _default_factory), sys.stdin, proto)
+        serve(build_methods(context, query_service), sys.stdin, proto)
     finally:
         try:
             if "query_reader" in context.__dict__:

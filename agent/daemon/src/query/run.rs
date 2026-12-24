@@ -213,6 +213,8 @@ impl Turn<'_> {
             (self.emit)(Event::Phase(Phase::Validating));
         })
         .await
+        // The person's own wording, never a rewrite, decides whether one reading was picked for them.
+        .map(|reply| super::referent::review(&self.question.text, reply))
     }
 
     /// Everything read must still be readable when the answer is released. A reply without citations that is not the
@@ -306,7 +308,7 @@ impl NativeQuery {
             biased;
             _ = cancel.cancelled() => Err(QueryError::Cancelled.into()),
             _ = tokio::time::sleep_until(deadline) => Err(QueryError::TimedOut.into()),
-            reply = turn.answer() => Ok(reply?),
+            reply = retrieve::once_per_turn(turn.answer()) => Ok(reply?),
         }
     }
 }

@@ -5,7 +5,9 @@
 use super::context::Focus;
 use docket_core::query::{Boundary, Knowledge, ModelProvider, Passage, QueryError};
 use docket_knowledge::references::{asks_document_metadata, front_matter, identifiers, mentions};
+use std::cell::RefCell;
 use std::collections::BTreeSet;
+use std::future::Future;
 
 pub const TOP_K: usize = 12;
 const RRF_K: f64 = 60.0;
@@ -225,6 +227,28 @@ async fn with_identifiers(
     Ok(passages)
 }
 
+type Found = Option<Vec<Passage>>;
+
+/// Everything a search depends on within one turn.
+#[derive(PartialEq)]
+struct Asked {
+    question: String,
+    standalone: Option<String>,
+    versions: Vec<String>,
+    groups: Vec<Vec<String>>,
+    documents: Vec<String>,
+}
+
+tokio::task_local! {
+    static SEARCHED: RefCell<Vec<(Asked, Found)>>;
+}
+
+/// Run one turn so that a search it asks for twice (the planner looks at the text before the prose path does) runs once.
+/// Nothing is kept after the turn, and what an answer cites is still checked against the library when it is released.
+pub async fn once_per_turn<T>(turn: impl Future<Output = T>) -> T {
+    SEARCHED.scope(RefCell::default(), turn).await
+}
+
 /// The evidence for a question, best first. `None` when a required document has nothing to offer.
 pub async fn search(
     knowledge: &dyn Knowledge,
@@ -232,7 +256,36 @@ pub async fn search(
     question: &str,
     standalone: Option<&str>,
     focus: &Focus,
-) -> Result<Option<Vec<Passage>>, QueryError> {
+) -> Result<Found, QueryError> {
+    let asked = Asked {
+        question: question.to_string(),
+        standalone: standalone.map(str::to_string),
+        versions: focus.boundary.version_ids.clone(),
+        groups: focus.groups.clone(),
+        documents: focus.documents.clone(),
+    };
+    let held = SEARCHED.try_with(|s| {
+        let held = s.borrow();
+        held.iter()
+            .find(|(a, _)| *a == asked)
+            .map(|(_, f)| f.clone())
+    });
+    if let Ok(Some(found)) = held {
+        return Ok(found);
+    }
+    let found = fresh(knowledge, model, question, standalone, focus).await?;
+    // outside a turn nothing is remembered
+    let _ = SEARCHED.try_with(|s| s.borrow_mut().push((asked, found.clone())));
+    Ok(found)
+}
+
+async fn fresh(
+    knowledge: &dyn Knowledge,
+    model: &dyn ModelProvider,
+    question: &str,
+    standalone: Option<&str>,
+    focus: &Focus,
+) -> Result<Found, QueryError> {
     let mut queries = vec![];
     for query in std::iter::once(question).chain(standalone) {
         let vector = model
@@ -248,4 +301,60 @@ pub async fn search(
     with_identifiers(knowledge, question, &focus.boundary, found)
         .await
         .map(Some)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::fakes::{passage, Library, Script};
+    use super::*;
+    use docket_core::query::{Pending, ScopeRequest, Table, TableInfo};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct Counting(Library, AtomicUsize);
+
+    impl Knowledge for Counting {
+        fn boundary<'a>(&'a self, scope: &'a ScopeRequest) -> Pending<'a, Boundary> {
+            self.0.boundary(scope)
+        }
+        fn search<'a>(
+            &'a self,
+            question: &'a str,
+            vector: Option<&'a [f32]>,
+            boundary: &'a Boundary,
+            limit: usize,
+        ) -> Pending<'a, Vec<Passage>> {
+            self.1.fetch_add(1, Ordering::SeqCst);
+            self.0.search(question, vector, boundary, limit)
+        }
+        fn tables<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<TableInfo>> {
+            self.0.tables(boundary)
+        }
+        fn table<'a>(&'a self, id: &'a str, boundary: &'a Boundary) -> Pending<'a, Table> {
+            self.0.table(id, boundary)
+        }
+    }
+
+    #[tokio::test]
+    async fn one_turn_searches_the_same_thing_once() {
+        let knowledge = Counting(
+            Library::with(vec![passage("c1", "v1", "Loans last 14 days.")]),
+            AtomicUsize::new(0),
+        );
+        let model = Script::default();
+        let focus = Focus {
+            boundary: Boundary {
+                version_ids: vec!["v1".into()],
+            },
+            ..Focus::default()
+        };
+        let ask = || search(&knowledge, &model, "How long do loans last?", None, &focus);
+        once_per_turn(async {
+            let first = ask().await.unwrap();
+            assert_eq!(ask().await.unwrap(), first);
+        })
+        .await;
+        assert_eq!(knowledge.1.load(Ordering::SeqCst), 1);
+        ask().await.unwrap();
+        assert_eq!(knowledge.1.load(Ordering::SeqCst), 2);
+    }
 }

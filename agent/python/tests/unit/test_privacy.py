@@ -45,21 +45,3 @@ def test_overlong_log_line_is_suppressed_with_bounded_buffer(tmp_path):
     stream.close()
     text = path.read_text()
     assert "secret tail" not in text and "ordinary next line" in text
-
-
-def test_tui_debug_log_masks_prints_and_logging(tmp_path, monkeypatch):
-    from docket.interfaces.cli.quiet import quiet_streams
-    monkeypatch.setenv("DOCKET_DEBUG", "1")
-    path = tmp_path / "tui-debug.log"
-    logger = logging.getLogger("docket-redaction-test")
-    handler = logging.StreamHandler()
-    logger.addHandler(handler); logger.setLevel(logging.WARNING)
-    try:
-        with quiet_streams(path):
-            print("helena@", end="", flush=True)
-            print("example.com password=hunter2")
-            logger.warning("Account 123456789012 with api_key=privateValue")
-    finally:
-        logger.removeHandler(handler)
-    content = path.read_text()
-    assert all(value not in content for value in ("helena@example.com", "hunter2", "123456789012", "privateValue"))

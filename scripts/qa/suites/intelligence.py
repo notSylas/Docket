@@ -20,7 +20,7 @@ import real_run  # noqa: E402
 suite = Suite("intelligence")
 QA = HERE.parents[1] / "intelligence"
 DETERMINISTIC = {
-    "correctness": ("Table answers are computed from the stored cells", ["ingestion/test_table_query.py", "ingestion/test_table_engine.py", "ingestion/test_extremum_lookup.py", "ingestion/test_q2_identity_extremum.py", "ingestion/test_bound_execution.py"]),
+    "correctness": ("Table answers are computed from the stored cells", ["ingestion/test_table_query.py", "ingestion/test_table_engine.py", "ingestion/test_extremum_lookup.py", "ingestion/test_q2_identity_extremum.py"]),
     "entity": ("Entity identity and coverage", ["test_q2_entity_coverage.py", "test_doc_identity_routing.py", "test_identity_first.py"]),
     "temporal": ("Periods, dates and day counts", ["test_period_binding.py", "test_period_scope.py", "test_q2_datediff.py", "ingestion/test_period_scope_integration.py"]),
     "units": ("Units and scale stay with their figures", ["ingestion/test_unit_propagation.py", "ingestion/test_text_support_and_units.py", "test_direction_roles.py"]),

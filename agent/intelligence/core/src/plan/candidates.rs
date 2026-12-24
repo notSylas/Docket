@@ -5,10 +5,12 @@ use std::collections::BTreeSet;
 use crate::contract::Operation;
 use crate::query::{Table, TableInfo};
 
+use super::group::{self, Grouping};
 use super::intent::{self, Cues};
 use super::period::{self, Part, Period};
 use super::select::{self, Candidate};
 use super::text::{clean, fold, same, words};
+use super::threshold::{self, Threshold};
 use super::view::{cell, period_words, Kind, View};
 use super::{Cell, Decision, Plan};
 
@@ -327,6 +329,23 @@ struct Measure {
     matched: BTreeSet<usize>,
 }
 
+/// A file named in full ("Harbor Menu Prices") is not also a column ("Price") when another column is asked about.
+fn claim_file_name(view: &View, asked: &[String], claimed: &mut [bool]) {
+    let file = view.table.info.source_name.to_lowercase();
+    let stem = words(
+        file.rsplit_once('.')
+            .map_or(file.as_str(), |(stem, _)| stem),
+    );
+    let Some(at) = find(asked, claimed, &stem).filter(|_| stem.len() > 1) else {
+        return;
+    };
+    let mut without = claimed.to_vec();
+    without[at..at + stem.len()].fill(true);
+    if !measures(view, asked, &without).is_empty() {
+        claimed.copy_from_slice(&without);
+    }
+}
+
 /// Figure columns whose heading words the question uses. Among overlapping headings the fullest match wins; headings
 /// that tie on the same words are all returned.
 fn measures(view: &View, asked: &[String], claimed: &[bool]) -> Vec<Measure> {
@@ -404,8 +423,8 @@ fn headed_columns(view: &View, asked: &[String], claimed: &mut [bool]) -> Vec<Me
     found
 }
 
-/// "over 1000", "at least 5": a threshold no plan here can express.
-fn threshold(asked: &[String], claimed: &[bool]) -> bool {
+/// A comparison with a number that no plan here expresses.
+fn unread_threshold(asked: &[String], claimed: &[bool]) -> bool {
     (1..asked.len()).any(|i| {
         !claimed[i]
             && asked[i].starts_with(|c: char| c.is_ascii_digit())
@@ -435,6 +454,7 @@ fn read(asked: &[String], table: &Table) -> Reading {
     // a column headed by a period is named before the same words are read as a row's period
     let headed = headed_columns(&view, asked, &mut claimed);
     let periods = named_periods(&view, asked, &mut claimed);
+    claim_file_name(&view, asked, &mut claimed);
     let mut measures = measures(&view, asked, &claimed);
     measures.extend(headed);
     measures.sort_by_key(|m| m.at);
@@ -446,8 +466,34 @@ fn read(asked: &[String], table: &Table) -> Reading {
     let engaged = !measures.is_empty()
         || values.as_ref().is_ok_and(|v| !v.is_empty())
         || periods.as_ref().is_ok_and(|p| !p.is_empty());
+    let threshold = match threshold::find(asked, &claimed) {
+        Ok(found) => found,
+        Err(why) if engaged => {
+            return Reading {
+                score: claimed.iter().filter(|c| **c).count(),
+                outcome: Outcome::Unsupported(why.into()),
+            }
+        }
+        Err(_) => None,
+    };
+    if let Some(t) = &threshold {
+        claimed[t.start..t.end].fill(true);
+    }
     let cues = intent::cues(asked, &mut claimed);
-    let numeric = cues.any() || cues.how_much;
+    let numeric = cues.any() || cues.how_much || threshold.is_some();
+    // "how many months", "number of rows": the rows themselves are counted
+    let counted_rows = (2..asked.len()).any(|i| {
+        matches!(
+            (asked[i - 2].as_str(), asked[i - 1].as_str()),
+            ("how", "many") | ("number", "of")
+        ) && (names_rows(&view, &asked[i]) || asked[i] == "rows")
+    });
+    let grouping = group::find(&view, asked, &cues, !measures.is_empty(), counted_rows);
+    if let Some(Ok((_, said))) = &grouping {
+        for &i in said {
+            claimed[i] = true;
+        }
+    }
     // words that name the table or what its rows are
     let around: Vec<String> = table
         .info
@@ -487,9 +533,9 @@ fn read(asked: &[String], table: &Table) -> Reading {
             !claimed[i] && !intent::filler(&asked[i]) && intent::unsupported(&asked[i]).is_none()
         })
         .collect();
-    if let Some(why) = unsupported
-        .or_else(|| threshold(asked, &claimed).then_some("a threshold condition is not supported"))
-    {
+    if let Some(why) = unsupported.or_else(|| {
+        unread_threshold(asked, &claimed).then_some("a threshold condition is not supported")
+    }) {
         return if engaged {
             outcome(Outcome::Unsupported(why.into()))
         } else {
@@ -525,7 +571,13 @@ fn read(asked: &[String], table: &Table) -> Reading {
         }
     };
     if !unknown.is_empty() {
-        if measures.is_empty() && unknown.len() <= MAX_UNKNOWN_FOR_MODEL && (numeric || engaged) {
+        // an enumerated reading would drop the condition or the grouping
+        if measures.is_empty()
+            && threshold.is_none()
+            && grouping.is_none()
+            && unknown.len() <= MAX_UNKNOWN_FOR_MODEL
+            && (numeric || engaged)
+        {
             let candidates = enumerate(&view, &cues, &values, &periods);
             return if candidates.is_empty() {
                 nothing(score)
@@ -542,15 +594,33 @@ fn read(asked: &[String], table: &Table) -> Reading {
             nothing(score)
         };
     }
+    if threshold.is_some() || grouping.is_some() {
+        if !engaged && !(numeric && grouping.is_some()) {
+            return nothing(score);
+        }
+        return outcome(
+            match conditioned(
+                &view,
+                asked,
+                &cues,
+                &measures,
+                &values,
+                &periods,
+                threshold.as_ref(),
+                grouping,
+                counted_rows,
+            ) {
+                Ok(plan) => match view.unreadable() {
+                    Some(why) => Outcome::Unsupported(why),
+                    None => Outcome::Plan(Box::new(plan)),
+                },
+                Err(other) => other,
+            },
+        );
+    }
     // "by region" asks for one figure per group
     let grouped = (1..asked.len()).any(|i| asked[i - 1] == "by" && names_rows(&view, &asked[i]));
     // "how many months had sales" counts rows that meet a condition; it does not add the figures up
-    let counted_rows = (2..asked.len()).any(|i| {
-        matches!(
-            (asked[i - 2].as_str(), asked[i - 1].as_str()),
-            ("how", "many") | ("number", "of")
-        ) && (names_rows(&view, &asked[i]) || asked[i] == "rows")
-    });
     if grouped || counted_rows && !measures.is_empty() {
         return if engaged {
             outcome(Outcome::Unsupported(
@@ -633,6 +703,124 @@ fn read(asked: &[String], table: &Table) -> Reading {
         }),
         Err(other) => outcome(other),
     }
+}
+
+/// A plan with a threshold on the rows, groups of rows, or both refused: each column it needs must be named in full.
+#[allow(clippy::too_many_arguments)]
+fn conditioned(
+    view: &View,
+    asked: &[String],
+    cues: &Cues,
+    measures: &[Measure],
+    values: &[Named],
+    periods: &[Named],
+    threshold: Option<&Threshold>,
+    grouping: Option<Result<(Grouping, Vec<usize>), &'static str>>,
+    counted_rows: bool,
+) -> Result<Plan, Outcome> {
+    use Operation::*;
+    let unsupported = |why: &str| Outcome::Unsupported(why.into());
+    let clarify = |why: &str| Outcome::Clarify(why.into());
+    let grouping = match grouping {
+        Some(Ok((g, _))) => Some(g),
+        Some(Err(why)) => return Err(clarify(why)),
+        None => None,
+    };
+    if threshold.is_some() && grouping.is_some() {
+        return Err(unsupported(
+            "a threshold together with grouping is not supported",
+        ));
+    }
+    if measures.iter().any(|m| !m.full) {
+        return Err(clarify("name the column in full"));
+    }
+    let columns: Vec<usize> = measures.iter().map(|m| m.column).collect();
+    if let Some(g) = grouping {
+        let column = match columns[..] {
+            [one] => one,
+            [] if g.aggregate == crate::contract::Aggregate::Count => g.column,
+            [] => return Err(clarify("name the column to calculate per group")),
+            _ => return Err(unsupported("one column at a time can be calculated")),
+        };
+        // every selected row, then regrouped
+        let mut plan = assemble(view, Sum, &Cues::default(), &[column], values, periods)?;
+        plan.operation = Group;
+        plan.grouping = Some((g.column, g.aggregate, g.pick));
+        return Ok(plan);
+    }
+    let Some(wanted) = threshold else {
+        return Err(unsupported("this condition is not supported"));
+    };
+    // the column the comparison follows ("price is over 5") or precedes ("over 30 daily units")
+    let linking = |w: &String| {
+        matches!(
+            w.as_str(),
+            "is" | "was" | "are" | "were" | "of" | "value" | "figure"
+        )
+    };
+    let ends = |m: &Measure| m.matched.iter().next_back().map_or(0, |l| l + 1);
+    let beside = measures
+        .iter()
+        .find(|m| ends(m) <= wanted.start && asked[ends(m)..wanted.start].iter().all(linking))
+        .or_else(|| measures.iter().find(|m| m.at == wanted.end));
+    let Some(beside) = beside.map(|m| m.column) else {
+        return Err(clarify("say which column the threshold applies to"));
+    };
+    let others: Vec<usize> = columns.iter().copied().filter(|&c| c != beside).collect();
+    let calculating = cues.sum || cues.average || cues.max || cues.min;
+    let counting = counted_rows || (cues.count && !calculating && others.is_empty());
+    let listing = !calculating
+        && !counting
+        && others.is_empty()
+        && asked
+            .iter()
+            .any(|w| matches!(w.as_str(), "which" | "list" | "show"));
+    if cues.difference || cues.change || cues.percent || cues.compare {
+        return Err(unsupported(
+            "a comparison under a threshold is not supported",
+        ));
+    }
+    let operation = if counting || listing {
+        if !others.is_empty() || calculating {
+            return Err(unsupported("counting and calculating at once"));
+        }
+        Count
+    } else {
+        cues.operation(true).map_err(unsupported)?
+    };
+    let column = match others[..] {
+        [] => beside,
+        [one] => one,
+        _ => return Err(unsupported("one column at a time can be calculated")),
+    };
+    // the rows the rest of the question selects, without printed totals
+    let mut plan = assemble(view, Sum, &Cues::default(), &[beside], values, periods)?;
+    let rows: Vec<usize> = plan
+        .cells
+        .iter()
+        .filter_map(|c| view.table.rows.iter().position(|r| r.row_id == c.row_id))
+        .collect();
+    let kept = threshold::filter(view, beside, &rows, wanted).map_err(Outcome::Clarify)?;
+    if kept.is_empty() {
+        return Err(clarify("no row meets that threshold"));
+    }
+    plan.operation = operation;
+    plan.periods.clear();
+    plan.listed = listing;
+    plan.cells = kept
+        .into_iter()
+        .map(|r| Cell {
+            row_id: view.table.rows[r].row_id.clone(),
+            column,
+        })
+        .collect();
+    plan.conditions.push(format!(
+        "{} {} {}",
+        clean(&view.table.info.columns[beside]),
+        wanted.sign.said(),
+        wanted.said
+    ));
+    Ok(plan)
 }
 
 fn names_rows(view: &View, word: &str) -> bool {
@@ -943,6 +1131,9 @@ fn assemble(
         conditions,
         excluded_totals: excluded,
         periods: required,
+        grouping: None,
+        listed: false,
+        heading_chunk_ids: vec![],
     })
 }
 

@@ -24,7 +24,9 @@ fn refused(code: RefusalCode, message: &str) -> Reply {
 }
 
 fn label(table: &Table, chunk: &str) -> String {
-    format!("[{} #{chunk}]", table.info.source_name)
+    // the same short id the passage labels and the Python path print
+    let short: String = chunk.chars().take(12).collect();
+    format!("[{} #{short}]", table.info.source_name)
 }
 
 /// The passage behind a citation as the table prints it: each of its rows with the column names.
@@ -82,6 +84,7 @@ pub fn answer(plan: &Plan, table: &Table, boundary: &Boundary) -> Reply {
             .chunk_ids
             .iter()
             .all(|c| showable(&printed(table, c)))
+        || !table.info.columns.iter().all(|c| showable(c))
     {
         return refused(
             RefusalCode::InvalidPlan,
@@ -110,13 +113,35 @@ pub fn answer(plan: &Plan, table: &Table, boundary: &Boundary) -> Reply {
             phrased.chunk_ids.len() - cited.len()
         ));
     }
+    // the headings the figures were read under, within the same limit of cited passages
+    let headings: Vec<&(usize, String)> = plan
+        .heading_chunk_ids
+        .iter()
+        .take(MAX_CITED_ROWS - cited.len())
+        .collect();
+    let heading_text = |column: usize| table.info.columns.get(column).cloned().unwrap_or_default();
+    if !headings.is_empty() {
+        let tags: Vec<String> = headings.iter().map(|(_, c)| label(table, c)).collect();
+        if let Some(footer) = lines
+            .iter_mut()
+            .find(|l| l.starts_with("Computed by Docket"))
+        {
+            footer.push_str(&format!(" Column headings: {}", tags.join(" ")));
+        }
+    }
     let citations = cited
         .iter()
-        .map(|chunk| Cite {
+        .map(|chunk| (chunk, printed(table, chunk)))
+        .chain(
+            headings
+                .iter()
+                .map(|(column, chunk)| (chunk, heading_text(*column))),
+        )
+        .map(|(chunk, text)| Cite {
             label: label(table, chunk),
             source_display_name: table.info.source_name.clone(),
             chunk_id: chunk.clone(),
-            text: printed(table, chunk),
+            text,
             source_id: table.info.source_id.clone(),
             version_id: table.info.version_id.clone(),
             document_id: None,

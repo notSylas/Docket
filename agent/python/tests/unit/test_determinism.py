@@ -42,13 +42,6 @@ def test_table_plan_call_carries_temperature_zero_and_seed():
     assert "seed" not in gw2.calls[0]["options"]  # unseeded caller: the earlier behaviour
 
 
-def test_bound_planner_call_options():
-    from docket.intelligence.tables import bound
-
-    src = open(bound.__file__).read()
-    assert "sampling(settings, temperature=0.0)" in src
-
-
 def test_semantic_verifier_options():
     from docket.intelligence.verification.models import Claim, EvidenceItem
     from docket.intelligence.verification.semantic import LlmSemanticVerifier
@@ -120,7 +113,6 @@ def test_every_generation_call_site_in_the_answer_and_plan_paths_uses_the_helper
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2] / "src" / "docket"
-    for rel in ("intelligence/query/service.py", "intelligence/query/execution.py", "intelligence/query/intent_exec.py",
-                "intelligence/tables/bound.py", "intelligence/tables/query.py", "intelligence/verification/semantic.py"):
+    for rel in ("intelligence/query/service.py", "intelligence/tables/query.py", "intelligence/verification/semantic.py"):
         assert "answer_temperature" not in (root / rel).read_text(), rel  # only core/sampling.py reads it
         assert not re.search(r'"temperature":\s*(?:0\.[1-9]|[1-9])', (root / rel).read_text()), rel

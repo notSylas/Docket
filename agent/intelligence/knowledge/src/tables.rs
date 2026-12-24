@@ -201,6 +201,34 @@ pub(crate) fn table(
     }))
 }
 
+/// The heading passage of each column of a CSV table; other formats repeat their headings inside the row passages.
+pub(crate) fn headings(
+    connection: &Connection,
+    record: &Value,
+    version: &str,
+    table_id: &str,
+) -> Result<Vec<Option<String>>> {
+    let Some(table) = list(record, "tables")
+        .iter()
+        .find(|t| t["id"] == table_id)
+        .filter(|_| record["kind"] == "csv")
+    else {
+        return Ok(vec![]);
+    };
+    let chunks = chunk_locators(connection, version)?;
+    Ok(list(table, "columns")
+        .iter()
+        .map(|column| {
+            let number = column["index"].as_u64().map(|i| i + 1);
+            list(table, "header_passages")
+                .iter()
+                .filter_map(Value::as_str)
+                .find(|p| number.is_some() && chunks.get(*p).is_some_and(|c| *c == number))
+                .map(str::to_string)
+        })
+        .collect())
+}
+
 /// Number formats that only say how many places are shown.
 const PLAIN_FORMATS: [&str; 5] = ["General", "0", "0.00", "#,##0", "#,##0.00"];
 

@@ -59,7 +59,8 @@ case "$data/" in "$(realpath -m "$REAL_LIB")"/*) die "refusing: $data is the rea
 if [ -e "$data" ] && [ -n "$(ls -A "$data" 2>/dev/null)" ] && [ ! -f "$data/.docket-kernel-scratch" ]; then
   die "refusing: $data is not empty and is not a kernel scratch directory."; fi
 alive() { [ -f "$st/docketd.pid" ] && kill -0 "$(cat "$st/docketd.pid")" 2>/dev/null; }
-client() { "$PY" "$repo/agent/cli/chat.py" --socket "$sock" "$@"; }
+cli="$repo/target/release/docket-cli"       # the Rust terminal client (agent/cli), built by `start`
+client() { [ -x "$cli" ] || die "the terminal client is not built; start the service first"; "$cli" "$1" --socket "$sock" "${@:2}"; }
 # The app starts and stops the voice companion itself, through this script; typed and spoken turns share the kernel's
 # current conversation.
 run_app() {
@@ -76,17 +77,16 @@ run_app() {
 }
 case "$cmd" in
 help|-h|--help) sed -n 2,24p "$0"; exit 0 ;;
-status) alive && { echo "docketd with kernel: running (pid $(cat "$st/docketd.pid"))"; client --status; } || echo "stopped"; exit 0 ;;
+status) alive && { echo "docketd with kernel: running (pid $(cat "$st/docketd.pid"))"; client status; } || echo "stopped"; exit 0 ;;
 gens) wc -l < "$(cat "$st/genlog" 2>/dev/null)" 2>/dev/null || echo 0; exit 0 ;;
 stop)
   alive || { echo "not running"; exit 0; }
   kill "$(cat "$st/docketd.pid")"; for _ in $(seq 150); do alive || break; sleep 0.1; done
   alive && die "docketd did not exit (pid $(cat "$st/docketd.pid"))"; echo "stopped"; exit 0 ;;
 config) alive || die "not running; start it first"
-  curl -fsS --unix-socket "$sock" http://localhost/v1/config \
-    | PYTHONPATH="$repo/agent/python/src" "$PY" -c 'import sys,json;from docket.core.effective_config import render;print(render(json.load(sys.stdin), show_all="--all" in sys.argv))' "${rest[@]}"; exit $? ;;
-chat) alive || die "not running; start it first"; client; exit $? ;;
-ask) alive || die "not running; start it first"; client "${rest[@]}"; exit $? ;;
+  client config "${rest[@]}"; exit $? ;;
+chat) alive || die "not running; start it first"; client chat; exit $? ;;
+ask) alive || die "not running; start it first"; client chat "${rest[@]}"; exit $? ;;
 app) alive || die "not running; start it first"; run_app; exit $? ;;
 up) alive && { run_app; exit $?; }
   args=(start --data "$data"); [ "$sample" = 1 ] && args+=(--sample); [ "$mail" = 1 ] && args+=(--mail); [ -n "$cap" ] && args+=(--cap "$cap"); [ -n "$genlog" ] && args+=(--gen-log "$genlog")
@@ -121,17 +121,11 @@ alive && die "already running for $data"
 [ -x "$PY" ] || die "worker python missing: $PY"
 curl -fsS -m 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 || die "Ollama is not answering on 127.0.0.1:11434"
 echo "building (offline, release)..." >&2
-(cd "$repo" && cargo build --release --offline -q -p docketd -p docket-app) || die "cargo build failed"
+(cd "$repo" && cargo build --release --offline -q -p docketd -p docket-app -p docket-proto) || die "cargo build failed"
 [ "${KERNEL_UI:-egui}" != web ] || build_web
 for v in $(env | grep -o '^DOCKET_[A-Z0-9_]*'); do unset "$v"; done
-eval "$("$PY" - "$SETTINGS" <<'PYE'
-import json,sys,shlex
-for k,v in json.load(open(sys.argv[1])).items():
-    if v is None or k in ('data_dir','embed_tokenizer'): continue
-    v=str(v).lower() if isinstance(v,bool) else (json.dumps(v) if isinstance(v,(list,dict)) else str(v))
-    print(f"export DOCKET_{k.upper()}={shlex.quote(v)}")
-PYE
-)"
+exports="$("$cli" env "$SETTINGS")" || die "could not read $SETTINGS"
+eval "$exports"
 export DOCKET_DATA_DIR="$data" DOCKET_SOCKET="$sock" DOCKET_NO_HISTORY=1 DOCKET_EMBED_TOKENIZER=heuristic
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OLLAMA_HOST="http://${KERNEL_MODEL_ADDR:-127.0.0.1:11434}"
 # Evaluation only: a loopback gate that records and counts what reaches the model, and another local model to plan with.
@@ -213,6 +207,6 @@ done
 if [ "$sample" = 1 ]; then
   folders=("$repo/scripts/alpha/sample-docs"); [ "$mail" = 1 ] && folders+=("$repo/tests/fixtures/project-docs")
   [ "$web" = 1 ] && folders+=("$repo/browser/docs")
-  client --import "${folders[@]}" || die "sample import failed (see $st/docketd.log)"
+  client import "${folders[@]}" || die "sample import failed (see $st/docketd.log)"
 fi
 echo "kernel: running. library $data. next: scripts/launch/kernel.sh chat --data $data" >&2

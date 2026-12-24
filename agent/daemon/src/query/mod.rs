@@ -6,6 +6,8 @@
 //! | `request` | the request as `query.ask` accepts it |
 //! | `run` | one question's lifecycle: cancellation, deadline, progress |
 //! | `context` | history for reference resolution only; the authorized boundary of this turn |
+//! | `intent` | whether the wording asks for a lookup or an investigation, without a model call |
+//! | `referent` | an answer whose subject names several rows of its cited table asks which |
 //! | `library` | the indexed library (`docket-knowledge`), opened per call |
 //! | `retrieve` | hybrid search inside the boundary |
 //! | `planner` | routing through `docket_core::plan`: prose, a table figure, clarification or unsupported |
@@ -16,17 +18,21 @@
 //! | `model` | `ModelProvider` over the daemon's Ollama clients |
 
 pub mod context;
+pub mod intent;
 pub mod library;
 pub mod model;
 pub mod planner;
 pub mod prose;
 pub mod publish;
+pub mod referent;
 pub mod request;
 pub mod respond;
 pub mod retrieve;
 pub mod run;
 pub mod structured;
 
+#[cfg(test)]
+mod context_parity;
 #[cfg(test)]
 pub(crate) mod fakes;
 #[cfg(test)]

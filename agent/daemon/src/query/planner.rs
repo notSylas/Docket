@@ -73,6 +73,14 @@ pub async fn route(
         let reply = model.generate(&selection.request()).await?;
         decision = accept(&selection, &reply)?;
     }
+    if let Decision::Plan(plan) = &mut decision {
+        let headings = knowledge.headings(&plan.table_id, boundary).await?;
+        let read: std::collections::BTreeSet<usize> = plan.cells.iter().map(|c| c.column).collect();
+        plan.heading_chunk_ids = read
+            .into_iter()
+            .filter_map(|c| Some((c, headings.get(c)?.clone()?)))
+            .collect();
+    }
     Ok(match decision {
         Decision::NotApplicable => Route::Prose,
         Decision::Clarify(text) => Route::Clarify(text),

@@ -58,14 +58,18 @@ fn is_loopback_host(host: &str) -> bool {
 }
 
 /// The words pydantic reads as a boolean in the Python settings.
-fn flag(var: &impl Fn(&str) -> Option<String>, name: &str) -> Result<bool, String> {
-    let Some(value) = var(name) else {
-        return Ok(false);
-    };
+pub(crate) fn boolean(value: &str) -> Option<bool> {
     match value.trim().to_ascii_lowercase().as_str() {
-        "1" | "true" | "yes" | "on" | "t" | "y" => Ok(true),
-        "0" | "false" | "no" | "off" | "f" | "n" => Ok(false),
-        _ => Err(format!("{name} must be true or false")),
+        "1" | "true" | "yes" | "on" | "t" | "y" => Some(true),
+        "0" | "false" | "no" | "off" | "f" | "n" => Some(false),
+        _ => None,
+    }
+}
+
+fn flag(var: &impl Fn(&str) -> Option<String>, name: &str) -> Result<bool, String> {
+    match var(name) {
+        None => Ok(false),
+        Some(value) => boolean(&value).ok_or_else(|| format!("{name} must be true or false")),
     }
 }
 

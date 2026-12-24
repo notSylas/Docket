@@ -3,10 +3,14 @@
 use super::context::history_block;
 use super::publish::citations::ABSTENTION;
 use super::publish::completeness::{self, Report};
-use super::publish::{publish, screen, Published};
+use super::publish::screen::{self, Screener};
+use super::publish::{publish_screened, Published};
 use super::respond::{Cite, Outcome, Reply};
-use docket_core::query::{Boundary, Generation, Knowledge, ModelProvider, Passage, QueryError};
+use docket_core::query::{
+    Boundary, Generation, Knowledge, ModelProvider, Passage, QueryError, VersionRecord,
+};
 use docket_proto::api::Turn;
+use std::sync::Arc;
 
 const SYSTEM: &str = include_str!("prompts/system.txt");
 const HISTORY_NOTE: &str = include_str!("prompts/history_note.txt");
@@ -18,10 +22,10 @@ fn tokens(text: &str) -> usize {
     text.chars().count().div_ceil(3)
 }
 
-fn block(passage: &Passage) -> String {
+fn block(screener: &Screener, passage: &Passage) -> String {
     let mut location = String::new();
     if let Some(section) = passage.section.as_deref().filter(|s| !s.is_empty()) {
-        location = format!("Section: {}", screen::screen(section).0.replace('\n', " "));
+        location = format!("Section: {}", screener.screen(section).0.replace('\n', " "));
     }
     if let Some(page) = passage.page {
         location = if location.is_empty() {
@@ -36,12 +40,13 @@ fn block(passage: &Passage) -> String {
     format!(
         "{}\n{location}{}",
         passage.citation_label,
-        screen::screen(&passage.text).0
+        screener.screen(&passage.text).0
     )
 }
 
 /// The request and the passages it holds (a prefix of the ranking). `None` when not even the best one fits.
 pub fn prompt(
+    screener: &Screener,
     question: &str,
     history: &[Turn],
     passages: &[Passage],
@@ -54,8 +59,9 @@ pub fn prompt(
     }
     let mut used = tokens(&system) + tokens(&head) + tokens(question) + 16;
     let mut blocks = vec![];
+    screener.prepare(passages.iter().map(|p| p.text.as_str()));
     for passage in passages {
-        let text = block(passage);
+        let text = block(screener, passage);
         used += tokens(&text) + 1;
         if used > NUM_CTX - ANSWER_RESERVE {
             break;
@@ -135,19 +141,41 @@ pub struct Ask<'a> {
     pub boundary: &'a Boundary,
 }
 
-/// How completely `published` uses the required documents. A quoted or abstaining answer is not a synthesis to measure.
-fn measured(ask: &Ask, published: &Published, offered: &[Passage]) -> Option<Report> {
-    if published.abstained || published.violations.contains(&"prose_limited") {
-        return None;
+/// What a draft is judged against, owned so that the checks run off the async threads.
+struct Case {
+    question: String,
+    offered: Vec<Passage>,
+    groups: Vec<Vec<String>>,
+    boundary: Boundary,
+    versions: Vec<VersionRecord>,
+}
+
+impl Case {
+    /// The draft after every check, and how completely it uses the required documents. A quoted or abstaining answer is
+    /// not a synthesis to measure.
+    fn judge(&self, screener: &Screener, draft: &str) -> (Published, Option<Report>) {
+        let published = publish_screened(
+            screener,
+            &self.question,
+            without_thinking(draft),
+            &self.offered,
+            &self.boundary,
+            &self.versions,
+        );
+        if published.abstained || published.violations.contains(&"prose_limited") {
+            return (published, None);
+        }
+        let trusted: Vec<Passage> = self
+            .offered
+            .iter()
+            .map(|p| Passage {
+                text: screener.evidence(p).trusted,
+                ..p.clone()
+            })
+            .collect();
+        let report = completeness::check(&self.question, &published.answer, &trusted, &self.groups);
+        (published, report)
     }
-    let trusted: Vec<Passage> = offered
-        .iter()
-        .map(|p| Passage {
-            text: screen::trusted_text(&p.text),
-            ..p.clone()
-        })
-        .collect();
-    completeness::check(ask.question, &published.answer, &trusted, ask.groups)
 }
 
 /// `checking` is called once the draft exists and before it is examined.
@@ -155,13 +183,22 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
     if ask.passages.is_empty() {
         return Ok(Reply::abstain(ABSTENTION, Outcome::InsufficientEvidence).because("NO_EVIDENCE"));
     }
-    let Some((mut request, kept)) = prompt(ask.question, ask.history, ask.passages) else {
+    let screener = Arc::new(Screener::default());
+    let built = {
+        let (question, history) = (ask.question.to_string(), ask.history.to_vec());
+        let passages = ask.passages.to_vec();
+        screen::off_thread(&screener, move |s| {
+            prompt(s, &question, &history, &passages)
+        })
+        .await?
+    };
+    let Some((mut request, kept)) = built else {
         return Ok(Reply::abstain(ABSTENTION, Outcome::InsufficientEvidence)
             .because("CONTEXT_BUDGET_EXCEEDED"));
     };
     let draft = ask.model.generate(&request).await?;
     checking();
-    let offered = &ask.passages[..kept];
+    let offered = ask.passages[..kept].to_vec();
     let mut readable: Vec<String> = offered
         .iter()
         .map(|p| p.version_id.clone())
@@ -169,18 +206,18 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
         .collect();
     readable.sort();
     readable.dedup();
-    let versions = ask.library.version_records(&readable).await?;
-    let judge = |draft: &str| {
-        publish(
-            ask.question,
-            without_thinking(draft),
-            offered,
-            ask.boundary,
-            &versions,
-        )
+    let case = Arc::new(Case {
+        versions: ask.library.version_records(&readable).await?,
+        question: ask.question.to_string(),
+        offered,
+        groups: ask.groups.to_vec(),
+        boundary: ask.boundary.clone(),
+    });
+    let judge = |draft: String| {
+        let case = Arc::clone(&case);
+        screen::off_thread(&screener, move |s| case.judge(s, &draft))
     };
-    let mut published = judge(&draft);
-    let mut report = measured(&ask, &published, offered);
+    let (mut published, mut report) = judge(draft).await?;
     if let Some(first) = report
         .as_ref()
         .filter(|r| r.status == completeness::INCOMPLETE)
@@ -188,17 +225,15 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
         // one repair over the same context; kept only if it passes every check and omits less
         request.prompt.push_str(&first.repair_instruction());
         if let Ok(again) = ask.model.generate(&request).await {
-            let candidate = judge(&again);
-            if candidate.violations.is_empty() {
-                if let Some(second) = measured(&ask, &candidate, offered) {
-                    if second.weight() < first.weight() {
-                        (published, report) = (candidate, Some(second));
-                    }
-                }
+            let (candidate, second) = judge(again).await?;
+            if candidate.violations.is_empty()
+                && second.as_ref().is_some_and(|s| s.weight() < first.weight())
+            {
+                (published, report) = (candidate, second);
             }
         }
     }
-    let mut reply = reply(published, offered);
+    let mut reply = reply(published, &case.offered);
     if let Some(report) = report {
         if report.status != completeness::VERIFIED {
             reply.outcome = Outcome::Partial;

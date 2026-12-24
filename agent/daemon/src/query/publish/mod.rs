@@ -22,6 +22,7 @@ use docket_core::audit::{self, dates, Audit, Evidence, Proof};
 use docket_core::decimal::Decimal;
 use docket_core::derive::DeriveResult;
 use docket_core::query::{Boundary, Passage, VersionRecord};
+use screen::Screener;
 use support::{prove_or_quote, Support};
 use withhold::{withhold, Withheld, PARTIAL_NOTE, WITHDRAWN_NOTE};
 
@@ -174,6 +175,25 @@ pub fn publish(
     boundary: &Boundary,
     versions: &[VersionRecord],
 ) -> Published {
+    publish_screened(
+        &Screener::default(),
+        question,
+        draft,
+        offered,
+        boundary,
+        versions,
+    )
+}
+
+/// [`publish`] with the verdicts already reached for this question's passages.
+pub fn publish_screened(
+    screener: &Screener,
+    question: &str,
+    draft: &str,
+    offered: &[Passage],
+    boundary: &Boundary,
+    versions: &[VersionRecord],
+) -> Published {
     let draft = citations::compile(draft, offered);
     let verdict = citations::check(&draft, offered, boundary);
     if verdict.is_abstention {
@@ -196,7 +216,7 @@ pub fn publish(
     let evidence: Vec<Evidence> = offered
         .iter()
         .filter(|p| boundary.version_ids.contains(&p.version_id))
-        .map(screen::evidence)
+        .map(|p| screener.evidence(p))
         .collect();
     let all: Vec<&Evidence> = evidence.iter().collect();
     let read: Vec<&Evidence> = evidence
