@@ -61,3 +61,10 @@ said. Full regression, packaging and qualification wait for a release milestone.
   environment (`pypdfium2`) and is updated only with it. The Python path still parses PDFs unsandboxed.
 - The first question on a PDF table opens and checks the whole file; not measured on large libraries.
 - The revision-word scan over-refuses. Stated updates and adjustments are not applied (Python applies some).
+
+## Launch and packaging (25 December 2026, portability)
+- `docket-cli` panics ("Broken pipe") when its output is piped into a reader that exits early; the launchers now capture first.
+- The package's conversation planner and memory search take a loopback model server only, so a remote server still needs a
+  local Ollama for the desktop conversation.
+- `scripts/launch/alpha.sh` (legacy) still assumes Ollama on 127.0.0.1:11434.
+- The package was not rebuilt or install-checked after `docket-cli` and the launcher changes (`packaging/verify/lifecycle-check.sh`).

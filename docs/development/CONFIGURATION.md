@@ -15,7 +15,18 @@ The report shows: the precedence rules; the matching **profile**; the **active e
 2. `DOCKET_<NAME>` in the process environment. No `.env` or settings file is read.
 3. Defaults in `agent/python/src/docket/core/config.py`.
 
-`scripts/launch/kernel.sh` first removes every inherited `DOCKET_*` variable, then exports `config/kernel-settings.json`, then its own fixed values. A value exported in your shell does not reach the service it starts.
+`scripts/launch/kernel.sh` first removes every inherited `DOCKET_*` variable, then exports `config/kernel-settings.json`, then its own values. A value exported in your shell does not reach the service it starts, except the ones below.
+
+## Choosing the model server, models and query path (source checkout)
+| `./docket start` option | Also read from the environment | Default |
+|---|---|---|
+| `--ollama URL` (`host`, `host:port` or `http(s)://...`) | `DOCKET_INFERENCE_HOST`, then `OLLAMA_HOST` (`0.0.0.0` is read as `127.0.0.1`) | `http://127.0.0.1:11434` |
+| `--model NAME` (answers and the conversation planner) | `DOCKET_GEN_MODEL` | `qwen3:14b` |
+| `--embed-model NAME` (search; reindex a library before changing it) | `DOCKET_EMBED_MODEL` | `qwen3-embedding:0.6b` |
+| `--allow-remote` | `KERNEL_ALLOW_REMOTE_INFERENCE=true` (an ambient `DOCKET_ALLOW_REMOTE_INFERENCE` is not read) | off |
+| `--rust-query` | `KERNEL_QUERY_EXECUTION=rust`, `KERNEL_WORKER_LIFECYCLE=on_demand` | Python worker |
+
+`DOCKET_PDFIUM_LIB`, `DOCKET_INFERENCE_AUTH_ENV` and `DOCKET_INFERENCE_AUTH_FILE` are passed through. Without `DOCKET_PDFIUM_LIB` the service uses the PDFium that `pypdfium2` ships in the worker environment (installed package: in `PREFIX/venv`). A remote server also has to be `https`, or `KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE=true`; the conversation planner and memory search stay on this machine. `CARGO_TARGET_DIR` is honoured. The first build from a fresh clone needs `cargo fetch` once, because the launcher builds offline.
 
 The Rust kernel reads its `DOCKET_KERNEL*` variables once at start. **Only the exact word enables a feature**: `on` for `DOCKET_KERNEL`, `_ACTIONS`, `_INTERPRET`, `_COGNITION`; `1` for `_WEB_HEADED`, `_WEB_SHOTS`; `http-test` for `_APPROVAL`. `true`, `yes` or `1` are silently off, and the report says so.
 

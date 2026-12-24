@@ -25,12 +25,16 @@ retrieved passages of your documents and the text to be embedded to that host. `
 
 ## Limits to know
 The desktop's agent kernel (the planner behind the Renaissance window) connects to its model on a **loopback address only**
-(`DOCKET_KERNEL_MODEL_ADDR`, derived from a local `OLLAMA_HOST`). Remote inference therefore applies to the document worker
-(imports, retrieval, answers from `docket query`), not to the kernel planner; a remote `OLLAMA_HOST` leaves the kernel on 127.0.0.1:11434.
+(`DOCKET_KERNEL_MODEL_ADDR`, derived from a local `DOCKET_INFERENCE_HOST` or `OLLAMA_HOST`). Remote inference therefore applies to
+imports, retrieval and document answers (by the Python worker, or by the service with `DOCKET_QUERY_EXECUTION=rust`), not to the
+kernel planner: with a remote server the planner stays on 127.0.0.1:11434 and needs a local Ollama for the desktop conversation.
+The Rust query path speaks Ollama only, and needs `DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE=true` as well for a remote `http`
+address (that variable is read from the environment, not from `provider.env`).
 
 ## Where the settings are read
 The launchers (`docket-desktop`, `docket-daemon`, `docket`) pass your environment through; they set a default only for
-`OLLAMA_HOST` (local). `docket config` prints the effective configuration, where each value came from, and findings.
+`OLLAMA_HOST` (local). A source checkout (`./docket start`) takes `--ollama`, `--model`, `--embed-model` and
+`--allow-remote`; see `docs/development/CONFIGURATION.md`. `docket config` prints the effective configuration, where each value came from, and findings.
 Run it with the same environment as the service to see what the service sees.
 
 ## What the start-up check covers

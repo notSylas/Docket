@@ -17,17 +17,28 @@
 #   --data DIR   default ~/docket-product (or ~/docket-demo with --demo). Never your real Docket library.
 #   --ui NAME    egui (default, the fallback) or web: the experimental KIVON window (Tauri; needs `npm ci` in frontend).
 #   --no-app     leave the service running without a window.
+#   --rust-query EXPERIMENTAL: document questions are answered by the Rust service itself; the Python worker starts only
+#                when something needs it. Importing documents still uses Python.
+#   --ollama URL        model server (default: OLLAMA_HOST, else http://127.0.0.1:11434)
+#   --model NAME        answer and planner model (default qwen3:14b)
+#   --embed-model NAME  search model (default qwen3-embedding:0.6b; a library keeps the one it was indexed with)
+#   --allow-remote      permit a model server that is not this machine: questions and document passages are sent to it
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
 VERSION="0.11.0-experimental"
 die() { echo "docket: $*" >&2; exit 1; }
 cmd="${1:-help}"; shift || true
-demo=0; qwen4=0; encrypt=0; data=""; noapp=0; ui=egui; rest=()
+demo=0; qwen4=0; encrypt=0; data=""; noapp=0; ui=egui; rest=(); rustq=0
 while [ $# -gt 0 ]; do case "$1" in
   --demo) demo=1; shift ;; --qwen4) qwen4=1; shift ;; --encrypt) encrypt=1; shift ;; --data) data="${2:-}"; [ -n "$data" ] || die "--data needs a folder"; shift 2 ;;
-  --ui) ui="${2:-}"; shift 2 ;; --no-app) noapp=1; shift ;; *) rest+=("$1"); shift ;; esac; done
+  --ui) ui="${2:-}"; shift 2 ;; --no-app) noapp=1; shift ;; --rust-query) rustq=1; shift ;;
+  --ollama) [ -n "${2:-}" ] || die "--ollama needs an address"; export KERNEL_INFERENCE_HOST="$2"; shift 2 ;;
+  --model) [ -n "${2:-}" ] || die "--model needs a name"; export KERNEL_GEN_MODEL="$2"; shift 2 ;;
+  --embed-model) [ -n "${2:-}" ] || die "--embed-model needs a name"; export KERNEL_EMBED_MODEL="$2"; shift 2 ;;
+  --allow-remote) export KERNEL_ALLOW_REMOTE_INFERENCE=true; shift ;; *) rest+=("$1"); shift ;; esac; done
 case "$ui" in egui|web) export KERNEL_UI="$ui" ;; *) die "--ui must be egui or web" ;; esac
 if [ -z "$data" ]; then data="$HOME/docket-product"; [ "$demo" = 1 ] && data="$HOME/docket-demo"; fi
+. "$here/inference.sh"
 models="${QWEN4_DIR:-$HOME/docket-m7-models}"; llama="${LLAMA_SERVER:-$HOME/docket-m7-llama/bin/llama-server}"
 run_qwen="${XDG_RUNTIME_DIR:-/tmp}/docket-qwen4"
 # The way the service was started decides how it is stopped.
@@ -40,15 +51,24 @@ diagnose() {
   missing=0
   echo "Docket $VERSION"
   echo "Required:"
-  have "Ollama on 127.0.0.1:11434" "curl -fsS -m 3 http://127.0.0.1:11434/api/tags" "start Ollama"
-  for m in qwen3:14b qwen3-embedding:0.6b; do have "model $m" "ollama show $m" "ollama pull $m"; done
-  have "document worker environment" "test -x '${DOCKET_WORKER_PYTHON:-$repo/agent/python/.venv-worker/bin/python}'"
+  local url tags m full py
+  url="$(docket_configured_url)"
+  have "model server at $url" "docket_model_answers '$url'" "start Ollama, or --ollama URL"
+  tags="$(curl -fsS -m 5 "$url/api/tags" 2>/dev/null)"   # asked of that server, not of the local `ollama` program
+  for m in "${KERNEL_GEN_MODEL:-${DOCKET_GEN_MODEL:-qwen3:14b}}" "${KERNEL_EMBED_MODEL:-${DOCKET_EMBED_MODEL:-qwen3-embedding:0.6b}}"; do
+    case "$m" in *:*) full="$m" ;; *) full="$m:latest" ;; esac
+    have "model $m" 'grep -qF "\"$full\"" <<<"$tags"' "ollama pull $m"
+  done
+  py="${DOCKET_WORKER_PYTHON:-$repo/.venv-docket/bin/python}"
+  [ -x "$py" ] || py="${DOCKET_WORKER_PYTHON:-$repo/agent/python/.venv-worker/bin/python}"
+  have "document worker environment" 'test -x "$py"' "scripts/launch/make-venv.sh"
+  have "PDFium (PDF tables)" 'if [ -n "${DOCKET_PDFIUM_LIB:-}" ]; then test -f "$DOCKET_PDFIUM_LIB"; else compgen -G "${py%/bin/*}/lib/python3*/site-packages/pypdfium2_raw/libpdfium.so"; fi' "DOCKET_PDFIUM_LIB"
   have "Rust toolchain (to build)" "command -v cargo"
   have "curl" "command -v curl"
   echo "For --demo:"
   have "browser environment" "test -x '$repo/browser/.venv/bin/python'" "browser/README.md"
   have "bubblewrap sandbox" "command -v bwrap"
-  have "private display (Xvfb)" "test -x '$repo/computer-control/visual/vendor/usr/bin/Xvfb'" "../Research/research/m91-spectra-completion/DISPLAY_FEASIBILITY.md"
+  have "private display (Xvfb)" "test -x '$repo/computer-control/visual/vendor/usr/bin/Xvfb'" "computer-control/visual/vendor"
   have "picture text reader (RapidOCR)" "'$repo/agent/python/.venv/bin/python' -c 'import rapidocr'"
   echo "For --qwen4:"
   have "llama-server" "test -x '$llama'"
@@ -69,7 +89,7 @@ diagnose() {
   return "$missing"
 }
 case "$cmd" in
-help|-h|--help) sed -n 2,21p "$0"; exit 0 ;;
+help|-h|--help) sed -n '2,/^set /{/^set /!p}' "$0"; exit 0 ;;
 version) echo "$VERSION ($(git -C "$repo" rev-parse --short HEAD 2>/dev/null || echo unknown))"; exit 0 ;;
 diagnose) diagnose; exit $? ;;
 audio)
@@ -89,7 +109,14 @@ start) ;;
 *) die "unknown command '$cmd' (./docket help)" ;;
 esac
 [ ${#rest[@]} -eq 0 ] || die "unknown option '${rest[0]}'"
-curl -fsS -m 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 || die "Ollama is not answering on 127.0.0.1:11434 (./docket diagnose)"
+# Stopping "what a failed start left" must never stop a service that was already there.
+state="$("$here/kernel.sh" status --data "$data" 2>/dev/null)"   # captured: a pipe into grep -q fails under pipefail
+case "$state" in *": running"*) die "already running for $data (./docket stop --data $data)" ;; esac
+[ "$qwen4" = 1 ] && [ -n "${KERNEL_GEN_MODEL:-}" ] && die "--model and --qwen4 name two different models"
+[ "$qwen4" = 1 ] && [ -n "${KERNEL_INFERENCE_HOST:-}" ] && die "--qwen4 runs its own server; --ollama cannot be combined with it"
+if [ "$rustq" = 1 ]; then
+  export KERNEL_QUERY_EXECUTION=rust KERNEL_WORKER_LIFECYCLE="${KERNEL_WORKER_LIFECYCLE:-on_demand}"
+fi
 args=(start --data "$data")
 [ "$encrypt" = 1 ] && args+=(--encrypt)
 [ -n "${KERNEL_CAP:-}" ] && args+=(--cap "$KERNEL_CAP")   # evaluation only: refuse generations beyond this

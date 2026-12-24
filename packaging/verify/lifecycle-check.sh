@@ -59,11 +59,11 @@ t0=$(date +%s); "${E[@]}" bash "$PKG/install.sh" --prefix "$I" --menu --link-bin
 info "install rc=$rc in $(( $(date +%s)-t0 )) s; installed size $(du -sh "$I" | cut -f1)"
 [ $rc = 0 ] && pass "install into a scratch prefix (path with a space) with scratch HOME/XDG" || { fail "install" "$(tail -5 "$W/install.log")"; exit 1; }
 check "default prefix is ~/.local/opt/docket-preview (documented in --help)" grep -q '.local/opt/docket-preview' "$PKG/install.sh"
-for f in docketd docket-kivon docket-app; do check "binary present: $f" test -x "$I/bin/$f"; done
+for f in docketd docket-cli docket-kivon docket-app; do check "binary present: $f" test -x "$I/bin/$f"; done
 check "voice runtime present" test -x "$I/bin/docket-voice-rd"
 check "nothing written to the real data folder by install" bash -c "[ ! -e '$W/home/.local/share/docket' ]"
 check "no build-machine or worktree path in launchers, lib, share, docs" bash -c "! grep -rIl -e '/home/pc' -e 'Rajdeep_Dev' -e 'Local_Agent' -e 'Docket-product' '$I/bin' '$I/lib' '$I/share' '$I/docs' 2>/dev/null | grep -q ."
-check "no worktree path in any binary (path remapping)" bash -c "! grep -alE '/home/pc|Rajdeep_Dev' '$I'/bin/docketd '$I'/bin/docket-kivon '$I'/bin/docket-app '$I'/bin/docket-voice-rd"
+check "no worktree path in any binary (path remapping)" bash -c "! grep -alE '/home/pc|Rajdeep_Dev' '$I'/bin/docketd '$I'/bin/docket-cli '$I'/bin/docket-kivon '$I'/bin/docket-app '$I'/bin/docket-voice-rd"
 check "private Python venv exists and is the interpreter used" bash -c "'$I/venv/bin/python' -c 'import docket,sys; assert sys.prefix.startswith(\"$I\")'"
 check "worker package loads from the installed venv, not a worktree" bash -c "'$I/venv/bin/python' -I -c 'import docket,sys; sys.exit(0 if docket.__file__.startswith(\"$I/venv/\") else 1)'"
 check "INSTALL-RECORD lists the menu entry and the links" bash -c "grep -q '^menu ' '$I/INSTALL-RECORD' && grep -q '^link .*docket-desktop' '$I/INSTALL-RECORD'"

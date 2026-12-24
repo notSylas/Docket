@@ -5,6 +5,9 @@
 #   DOCKET_DATA_DIR          library folder (default ~/.local/share/docket)
 #   DOCKET_SOCKET            service socket (default $XDG_RUNTIME_DIR/docket/docketd.sock)
 #   OLLAMA_HOST / DOCKET_INFERENCE_HOST   model server (default http://127.0.0.1:11434); see docs/INFERENCE-CONFIG.md
+#   DOCKET_GEN_MODEL / DOCKET_EMBED_MODEL   answer and search models (defaults qwen3:14b, qwen3-embedding:0.6b)
+#   DOCKET_QUERY_EXECUTION=rust   EXPERIMENTAL: the service answers document questions itself (python, the default, asks the
+#                            worker); with DOCKET_WORKER_LIFECYCLE=on_demand no worker runs until something needs it
 #   DOCKET_SHARED_DAEMON=1   start the service for the whole session and leave it running when the window closes
 #   DOCKET_SKIP_DOCTOR=1     skip the start-up diagnostics
 #   DOCKET_PROFILE=core      documents only: voice, browser (and page reading) and computer control are disabled whatever
@@ -25,7 +28,7 @@ docket_load_provider_env() {
   [ -f "$f" ] || return 0
   while IFS='=' read -r k v || [ -n "$k" ]; do
     case "$k" in
-      OLLAMA_HOST|DOCKET_INFERENCE_HOST|DOCKET_INFERENCE_PROVIDER|DOCKET_GEN_MODEL|DOCKET_EMBED_MODEL|DOCKET_ALLOW_REMOTE_INFERENCE|DOCKET_INFERENCE_AUTH_ENV|DOCKET_KERNEL_MODEL_ADDR|DOCKET_KERNEL_EMBED|DOCKET_KERNEL_PAGEREAD|DOCKET_PROFILE) ;;
+      OLLAMA_HOST|DOCKET_INFERENCE_HOST|DOCKET_INFERENCE_PROVIDER|DOCKET_GEN_MODEL|DOCKET_EMBED_MODEL|DOCKET_ALLOW_REMOTE_INFERENCE|DOCKET_INFERENCE_AUTH_ENV|DOCKET_INFERENCE_AUTH_FILE|DOCKET_QUERY_EXECUTION|DOCKET_WORKER_LIFECYCLE|DOCKET_KERNEL_MODEL|DOCKET_KERNEL_MODEL_ADDR|DOCKET_KERNEL_EMBED|DOCKET_KERNEL_PAGEREAD|DOCKET_PROFILE) ;;
       *) continue ;;
     esac
     v="${v%\"}"; v="${v#\"}"
@@ -95,11 +98,14 @@ PYE
 docket_kernel_env() {
   export DOCKET_KERNEL=on DOCKET_KERNEL_INTERPRET=on DOCKET_KERNEL_COGNITION=on
   export DOCKET_KERNEL_CONSENT_WINDOW="${DOCKET_KERNEL_CONSENT_WINDOW:-$PREFIX/bin/docket-kivon}"
-  export DOCKET_KERNEL_EMBED="${DOCKET_KERNEL_EMBED:-qwen3-embedding:0.6b}"
+  # The planner and memory search use the models chosen for answers and search, when the user chose others.
+  [ -n "${DOCKET_GEN_MODEL:-}" ] && export DOCKET_KERNEL_MODEL="${DOCKET_KERNEL_MODEL:-$DOCKET_GEN_MODEL}"
+  export DOCKET_KERNEL_EMBED="${DOCKET_KERNEL_EMBED:-${DOCKET_EMBED_MODEL:-qwen3-embedding:0.6b}}"
   export OLLAMA_HOST="${OLLAMA_HOST:-http://127.0.0.1:11434}"
-  # The kernel's own model connection is loopback only (ip:port). Follow OLLAMA_HOST when that is a local address.
+  # The kernel's own model connection is loopback only (ip:port). Follow the configured server when that is a local address.
   if [ -z "${DOCKET_KERNEL_MODEL_ADDR:-}" ]; then
-    local h="${OLLAMA_HOST#*://}"; h="${h%%/*}"
+    local h="${DOCKET_INFERENCE_HOST:-$OLLAMA_HOST}"; h="${h#*://}"; h="${h%%/*}"
+    case "$h" in 0.0.0.0*) h="127.0.0.1${h#0.0.0.0}" ;; esac
     case "$h" in localhost*) h="127.0.0.1${h#localhost}" ;; esac
     case "$h" in 127.*) case "$h" in *:*) ;; *) h="$h:11434" ;; esac; export DOCKET_KERNEL_MODEL_ADDR="$h" ;; esac
   fi

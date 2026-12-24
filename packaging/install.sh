@@ -46,7 +46,7 @@ else
 fi
 cp -a "$HERE/models/hf" "$PREFIX/models/" 2>/dev/null || true
 
-for b in docketd docket-app docket-kivon docket-voice-rd; do
+for b in docketd docket-cli docket-app docket-kivon docket-voice-rd; do
   if [ -f "$HERE/bin/$b" ]; then install -m 0755 "$HERE/bin/$b" "$PREFIX/bin/"; fi
 done
 install -m 0755 "$HERE"/launcher/docket "$HERE"/launcher/docket-desktop "$HERE"/launcher/docket-desktop-egui \

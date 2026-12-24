@@ -10,6 +10,9 @@
 #   scripts/launch/kernel.sh voice [--data DIR] [--mic ID] [--tts E --voice V] [--rate N] [--no-wake] [--barge-in]   voice companion
 #   scripts/launch/kernel.sh status | stop | gens  [--data DIR]
 #   scripts/launch/kernel.sh config [--data DIR] [--all]                                what the running service is configured to do (read only; secrets replaced)
+#   Model server (start, up): OLLAMA_HOST (or DOCKET_INFERENCE_HOST), default http://127.0.0.1:11434. A server that is not
+#     this machine needs KERNEL_ALLOW_REMOTE_INFERENCE=true (document text leaves this machine). Models: DOCKET_GEN_MODEL,
+#     DOCKET_EMBED_MODEL. KERNEL_QUERY_EXECUTION=rust answers document questions in the service, without the Python worker.
 #   --encrypt: seal conversations, memory, reminders, tasks and action records with a key kept in the desktop keyring.
 #   --mail (with up or start): add the SIMULATED mailbox and an isolated local page view; no real account exists
 #   --gmail-client FILE [--gmail-account ADDRESS]: allow Gmail, read only, from this OAuth desktop client file. Nothing
@@ -30,12 +33,16 @@ SETTINGS="$repo/config/kernel-settings.json"
 # Worker interpreter: DOCKET_WORKER_PYTHON, else the project's own environment (scripts/launch/make-venv.sh), else the linked one.
 if [ -z "${DOCKET_WORKER_PYTHON:-}" ] && [ -x "$repo/.venv-docket/bin/python" ]; then DOCKET_WORKER_PYTHON="$repo/.venv-docket/bin/python"; fi
 PY="${DOCKET_WORKER_PYTHON:-$repo/agent/python/.venv-worker/bin/python}"
+case "$PY" in /*) ;; */*) PY="$PWD/$PY" ;; *) PY="$(command -v "$PY" || echo "$PY")" ;; esac   # PDFium is located from this path
+. "$here/inference.sh"
+target="$(realpath -m "${CARGO_TARGET_DIR:-$repo/target}")"
+web_target="$(realpath -m "${CARGO_TARGET_DIR:-$repo/desktop/tauri/target}")"
 REAL_LIB="${XDG_DATA_HOME:-$HOME/.local/share}/docket"
 die() { echo "kernel: $*" >&2; exit 1; }
 # KERNEL_UI=web (set by `docket.sh --ui web`) uses the KIVON window. DOCKET_* variables are cleared below, so the choice
 # deliberately travels under another name.
-web_bin="$repo/desktop/tauri/target/release/docket-kivon"
-app_bin() { if [ -n "${KERNEL_APP_BIN:-${DOCKET_APP_BIN:-}}" ]; then echo "${KERNEL_APP_BIN:-$DOCKET_APP_BIN}"; elif [ "${KERNEL_UI:-egui}" = web ]; then echo "$web_bin"; else echo "$repo/target/release/docket-app"; fi; }
+web_bin="$web_target/release/docket-kivon"
+app_bin() { if [ -n "${KERNEL_APP_BIN:-${DOCKET_APP_BIN:-}}" ]; then echo "${KERNEL_APP_BIN:-$DOCKET_APP_BIN}"; elif [ "${KERNEL_UI:-egui}" = web ]; then echo "$web_bin"; else echo "$target/release/docket-app"; fi; }
 build_web() {
   [ -d "$repo/frontend/node_modules" ] || die "web window: run \`npm ci\` in frontend first"
   (cd "$repo/frontend" && npm run -s build >/dev/null) || die "web window: the page did not build"
@@ -58,8 +65,14 @@ case "$data/" in "$(realpath -m "$REAL_LIB")"/*) die "refusing: $data is the rea
 [ "$data" = "$(realpath -m "$HOME")" ] && die "refusing: pick a dedicated scratch directory, not your home."
 if [ -e "$data" ] && [ -n "$(ls -A "$data" 2>/dev/null)" ] && [ ! -f "$data/.docket-kernel-scratch" ]; then
   die "refusing: $data is not empty and is not a kernel scratch directory."; fi
-alive() { [ -f "$st/docketd.pid" ] && kill -0 "$(cat "$st/docketd.pid")" 2>/dev/null; }
-cli="$repo/target/release/docket-cli"       # the Rust terminal client (agent/cli), built by `start`
+# A pid file outlives a killed service, and the number is later given to something else: only a docketd is ever signalled.
+alive() {
+  local pid argv0=""
+  [ -f "$st/docketd.pid" ] && pid="$(cat "$st/docketd.pid")" && kill -0 "$pid" 2>/dev/null || return 1
+  { IFS= read -r -d '' argv0 < "/proc/$pid/cmdline"; } 2>/dev/null
+  [ "${argv0##*/}" = docketd ]
+}
+cli="$target/release/docket-cli"       # the Rust terminal client (agent/cli), built by `start`
 client() { [ -x "$cli" ] || die "the terminal client is not built; start the service first"; "$cli" "$1" --socket "$sock" "${@:2}"; }
 # The app starts and stops the voice companion itself, through this script; typed and spoken turns share the kernel's
 # current conversation.
@@ -82,7 +95,7 @@ gens) wc -l < "$(cat "$st/genlog" 2>/dev/null)" 2>/dev/null || echo 0; exit 0 ;;
 stop)
   alive || { echo "not running"; exit 0; }
   kill "$(cat "$st/docketd.pid")"; for _ in $(seq 150); do alive || break; sleep 0.1; done
-  alive && die "docketd did not exit (pid $(cat "$st/docketd.pid"))"; echo "stopped"; exit 0 ;;
+  alive && die "docketd did not exit (pid $(cat "$st/docketd.pid"))"; rm -f "$st/docketd.pid"; echo "stopped"; exit 0 ;;
 config) alive || die "not running; start it first"
   client config "${rest[@]}"; exit $? ;;
 chat) alive || die "not running; start it first"; client chat; exit $? ;;
@@ -119,7 +132,26 @@ esac
 mkdir -p "$data" "$st"; chmod 700 "$st"; touch "$data/.docket-kernel-scratch"
 alive && die "already running for $data"
 [ -x "$PY" ] || die "worker python missing: $PY"
-curl -fsS -m 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 || die "Ollama is not answering on 127.0.0.1:11434"
+# A Unix socket path has a fixed limit, and the service's own message about it does not name the folder.
+[ "$(printf %s "$sock" | wc -c)" -le 107 ] || die "the data folder path is too long for a socket ($sock); use a shorter --data"
+# Where the models are, decided before the DOCKET_* variables are cleared.
+model_url="$(docket_configured_url)"
+model_addr="$(docket_loopback_addr "$model_url")"
+if [ -z "$model_addr" ] && [ "${KERNEL_ALLOW_REMOTE_INFERENCE:-}" != true ]; then
+  die "the model server $model_url is not this machine; document text would leave it. Allow that with ./docket start --allow-remote (or KERNEL_ALLOW_REMOTE_INFERENCE=true), or unset OLLAMA_HOST/DOCKET_INFERENCE_HOST"
+fi
+case "$model_url" in http://*)
+  [ -n "$model_addr" ] || [ "${KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE:-}" = true ] || die "$model_url is remote and not encrypted; use https, or set KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE=true" ;;
+esac
+gen_model="${KERNEL_GEN_MODEL:-${DOCKET_GEN_MODEL:-}}"; embed_model="${KERNEL_EMBED_MODEL:-${DOCKET_EMBED_MODEL:-}}"
+pdfium="${DOCKET_PDFIUM_LIB:-}"; auth_env="${DOCKET_INFERENCE_AUTH_ENV:-}"; auth_file="${DOCKET_INFERENCE_AUTH_FILE:-}"
+[ -z "$pdfium" ] || [ -f "$pdfium" ] || die "DOCKET_PDFIUM_LIB names no file: $pdfium"
+docket_model_answers "$model_url" || die "no model server answers at $model_url (start Ollama, or name another with --ollama URL / OLLAMA_HOST)"
+if [ -z "$model_addr" ]; then
+  echo "kernel: REMOTE model server $model_url: document questions and retrieved passages leave this machine." >&2
+  echo "kernel: the conversation planner and memory search stay on this machine and use 127.0.0.1:11434." >&2
+  docket_model_answers http://127.0.0.1:11434 || echo "kernel: WARNING: nothing answers on 127.0.0.1:11434, so the chat window cannot plan a request." >&2
+fi
 echo "building (offline, release)..." >&2
 (cd "$repo" && cargo build --release --offline -q -p docketd -p docket-app -p docket-proto) || die "cargo build failed"
 [ "${KERNEL_UI:-egui}" != web ] || build_web
@@ -127,17 +159,23 @@ for v in $(env | grep -o '^DOCKET_[A-Z0-9_]*'); do unset "$v"; done
 exports="$("$cli" env "$SETTINGS")" || die "could not read $SETTINGS"
 eval "$exports"
 export DOCKET_DATA_DIR="$data" DOCKET_SOCKET="$sock" DOCKET_NO_HISTORY=1 DOCKET_EMBED_TOKENIZER=heuristic
-export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OLLAMA_HOST="http://${KERNEL_MODEL_ADDR:-127.0.0.1:11434}"
-# Evaluation only: a loopback gate that records and counts what reaches the model, and another local model to plan with.
-[ -n "${KERNEL_MODEL_ADDR:-}" ] && export DOCKET_KERNEL_MODEL_ADDR="$KERNEL_MODEL_ADDR"
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OLLAMA_HOST="$model_url"
+# The planner and memory search follow a model server on this machine. KERNEL_MODEL_ADDR (evaluation gate, --qwen4) decides
+# the planner's address alone: memory search never goes through the gate. KERNEL_MODEL is another local model to plan with.
+if [ -n "${KERNEL_MODEL_ADDR:-}" ]; then export DOCKET_KERNEL_MODEL_ADDR="$KERNEL_MODEL_ADDR"
+elif [ -n "$model_addr" ]; then export DOCKET_KERNEL_MODEL_ADDR="$model_addr" DOCKET_KERNEL_EMBED_ADDR="$model_addr"; fi
+[ -n "$gen_model" ] && export DOCKET_GEN_MODEL="$gen_model" DOCKET_KERNEL_MODEL="$gen_model"
+[ -n "$embed_model" ] && export DOCKET_EMBED_MODEL="$embed_model"
 [ -n "${KERNEL_MODEL:-}" ] && export DOCKET_KERNEL_MODEL="$KERNEL_MODEL"
+[ -n "$pdfium" ] && export DOCKET_PDFIUM_LIB="$pdfium"
+[ -n "$auth_env" ] && export DOCKET_INFERENCE_AUTH_ENV="$auth_env"
+[ -n "$auth_file" ] && export DOCKET_INFERENCE_AUTH_FILE="$auth_file"
 # Who does table arithmetic: python (the settings file's default), shadow or rust (agent/intelligence/core/README.md).
 [ -n "${KERNEL_RUST_EXECUTION:-}" ] && export DOCKET_RUST_EXECUTION="$KERNEL_RUST_EXECUTION"
 # Who answers document questions: python (default) or rust, in the service itself; on_demand starts the Python worker only when
 # something needs it. A remote model server is used only with its own opt-in (and HTTPS unless the second one is given).
 [ -n "${KERNEL_QUERY_EXECUTION:-}" ] && export DOCKET_QUERY_EXECUTION="$KERNEL_QUERY_EXECUTION"
 [ -n "${KERNEL_WORKER_LIFECYCLE:-}" ] && export DOCKET_WORKER_LIFECYCLE="$KERNEL_WORKER_LIFECYCLE"
-[ -n "${KERNEL_INFERENCE_HOST:-}" ] && export DOCKET_INFERENCE_HOST="$KERNEL_INFERENCE_HOST"
 [ -n "${KERNEL_ALLOW_REMOTE_INFERENCE:-}" ] && export DOCKET_ALLOW_REMOTE_INFERENCE="$KERNEL_ALLOW_REMOTE_INFERENCE"
 [ -n "${KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE:-}" ] && export DOCKET_ALLOW_INSECURE_REMOTE_INFERENCE="$KERNEL_ALLOW_INSECURE_REMOTE_INFERENCE"
 # One generation counter for the document worker and the kernel's planner; --cap stops both.
@@ -147,7 +185,7 @@ export PYTHONPATH="$repo/agent/python/src:$repo/scripts/alpha" ALPHA_GEN_LOG="$g
 export DOCKET_WORKER_CMD="$PY $repo/scripts/alpha/worker.py" DOCKET_IMPORT_CMD="$PY -m docket import-run"
 export DOCKET_KERNEL=on DOCKET_KERNEL_DIR="$st/records" DOCKET_KERNEL_INTERPRET=on
 # Saved memory is also matched by meaning, with the embedding model the document library uses; never through the gate.
-[ "${KERNEL_SEMANTIC:-on}" = on ] && export DOCKET_KERNEL_EMBED="qwen3-embedding:0.6b"
+[ "${KERNEL_SEMANTIC:-on}" = on ] && export DOCKET_KERNEL_EMBED="${embed_model:-qwen3-embedding:0.6b}"
 # Records that were once sealed are only ever opened sealed.
 if [ "$encrypt" = 1 ] || [ -f "$st/records/vault.check" ]; then
   export DOCKET_KERNEL_KEY_CMD="${KERNEL_KEY_CMD:-/usr/bin/python3 $repo/scripts/keyring_key.py}"
@@ -190,13 +228,13 @@ if [ "$web" = 1 ]; then
   esac
   if [ "$desk" = 1 ]; then
     [ -n "$vision" ] && [ "$wsp" = 1 ] || die "--desk needs --vision and --workspace"
-    [ -x "$repo/computer-control/visual/vendor/usr/bin/Xvfb" ] || die "Xvfb missing: see ../Research/research/m91-spectra-completion/DISPLAY_FEASIBILITY.md"
+    [ -x "$repo/computer-control/visual/vendor/usr/bin/Xvfb" ] || die "Xvfb missing: it is expected in computer-control/visual/vendor/usr/bin"
     export DOCKET_KERNEL_DESK="$repo/computer-control/visual/desk.sh"
   fi
   [ "${KERNEL_WEB_SHOTS:-0}" = 1 ] && export DOCKET_KERNEL_WEB_SHOTS=1
 fi
 rm -f "$sock"
-setsid "$repo/target/release/docketd" > "$st/docketd.log" 2>&1 & echo $! > "$st/docketd.pid"
+setsid "$target/release/docketd" > "$st/docketd.log" 2>&1 & echo $! > "$st/docketd.pid"
 for _ in $(seq 150); do [ -S "$sock" ] && break; alive || { tail -5 "$st/docketd.log" >&2; die "docketd exited"; }; sleep 0.2; done
 [ -S "$sock" ] || die "docketd did not create its socket"
 # The socket exists before the kernel has opened its records: wait for an answer, and pass on why if there is none.
@@ -204,6 +242,7 @@ for _ in $(seq 150); do
   curl -fsS -m 3 --unix-socket "$sock" http://localhost/v1/kernel/about >/dev/null 2>&1 && break
   alive || { grep -v '^.\[' "$st/docketd.log" | tail -3 >&2; die "docketd exited"; }; sleep 0.2
 done
+curl -fsS -m 3 --unix-socket "$sock" http://localhost/v1/kernel/about >/dev/null 2>&1 || die "the service did not become ready (see $st/docketd.log)"
 if [ "$sample" = 1 ]; then
   folders=("$repo/scripts/alpha/sample-docs"); [ "$mail" = 1 ] && folders+=("$repo/tests/fixtures/project-docs")
   [ "$web" = 1 ] && folders+=("$repo/browser/docs")

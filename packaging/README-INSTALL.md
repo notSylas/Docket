@@ -13,7 +13,8 @@ Ubuntu 24.04 x86_64. Not a public release; unsigned (see docs/SIGNING-UPDATE-ARC
 ## What is in the package
 - **Docket desktop** (`docket-desktop`): the Renaissance window (Tauri + React, `docket-kivon`) on the agent kernel, with the local service
   (`docketd`) and the document worker. `docket-desktop-egui` is the earlier egui window, kept as a fallback.
-- **Command line** (`docket`): `doctor`, `config`, `import-run`, `query` and the rest of the Python CLI. **Headless service**: `docket-daemon`.
+- **Command line** (`docket`): `doctor`, `config`, `import-run`, `query` and the rest of the Python CLI. `docket chat` is a
+  terminal conversation with the running service (`docket-cli`, a native program). **Headless service**: `docket-daemon`.
 - **Voice runtime** (`docket-voice-rd`, launcher `docket-voice`): optional; needs models and libraries this package does not ship (below).
 - `docket-uninstall`, `docs/`, `licenses/`.
 - Not included: language models (Ollama), speech models and speech engines, Docling/OCR models, LibreOffice. Windows and macOS are not supported.
@@ -40,6 +41,12 @@ and are the only things the uninstaller removes outside PREFIX.
 Default `http://127.0.0.1:11434` (local Ollama; no model is bundled). Change it for good with `PREFIX/bin/docket-provider set-endpoint URL`
 (`show`, `set-model gen|embed NAME`, `set-provider`, `allow-remote on|off`, `reset`); the settings live in `~/.config/docket/provider.env`
 and an environment variable always wins. See `docs/INFERENCE-CONFIG.md`.
+
+## Rust query path (experimental)
+`DOCKET_QUERY_EXECUTION=rust` (in the environment or `provider.env`) makes the service answer document questions itself
+instead of asking the Python worker. Add `DOCKET_WORKER_LIFECYCLE=on_demand` so that no worker runs until something needs it
+(importing documents does). Remove both lines to go back to the Python path, which stays the default. Stop a running service
+(`docket-stop`) before switching.
 
 ## Core profile (documents only)
 `DOCKET_PROFILE=core` (in the environment, or as a line in `~/.config/docket/provider.env`) is the configuration for the
