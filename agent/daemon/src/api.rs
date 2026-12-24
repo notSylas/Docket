@@ -1019,6 +1019,22 @@ async fn remove_document(
             &rid.0,
         );
     };
+    // Without native writes, a worker that cannot remove is refused before anything is waited for.
+    let worker_removes = || {
+        let features = st.worker.meta().features;
+        features.iter().any(|f| f == REMOVE_FEATURE)
+    };
+    let unsupported = || {
+        api_error(
+            StatusCode::NOT_FOUND,
+            "unsupported",
+            "this worker cannot remove documents",
+            &rid.0,
+        )
+    };
+    if st.library.is_none() && !worker_removes() {
+        return unsupported();
+    }
     let slot = tokio::time::timeout(REMOVE_WAIT, st.ask_slot.clone().acquire_owned()).await;
     let Ok(Ok(slot)) = slot else {
         return busy(&rid.0);
@@ -1044,19 +1060,8 @@ async fn remove_document(
         Err(_) => (Err(CallError::Timeout), None),
         // No native library, or one only the worker can change.
         Ok(Ok(None)) => {
-            if !st
-                .worker
-                .meta()
-                .features
-                .iter()
-                .any(|f| f == REMOVE_FEATURE)
-            {
-                return api_error(
-                    StatusCode::NOT_FOUND,
-                    "unsupported",
-                    "this worker cannot remove documents",
-                    &rid.0,
-                );
+            if !worker_removes() {
+                return unsupported();
             }
             let slot = tokio::time::timeout(REMOVE_WAIT, st.ask_slot.clone().acquire_owned()).await;
             let Ok(Ok(slot)) = slot else {
