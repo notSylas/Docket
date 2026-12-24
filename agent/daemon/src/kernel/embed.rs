@@ -32,25 +32,29 @@ impl Embedder {
             s.write_all(body.as_bytes()).await.ok()?;
             let mut raw = Vec::new();
             s.take(64 << 20).read_to_end(&mut raw).await.ok()?;
-            let v: serde_json::Value =
-                serde_json::from_slice(&super::model::body_of(&raw)?).ok()?;
-            v["embeddings"]
-                .as_array()?
-                .iter()
-                .map(|e| {
-                    let v: Vec<f32> = e
-                        .as_array()?
-                        .iter()
-                        .map(|x| x.as_f64().map(|x| x as f32))
-                        .collect::<Option<_>>()?;
-                    let n = v.iter().map(|x| x * x).sum::<f32>().sqrt();
-                    (n > 0.0).then(|| v.iter().map(|x| x / n).collect())
-                })
-                .collect::<Option<Vec<Vec<f32>>>>()
+            Self::vectors(&raw, texts.len())
         };
         tokio::time::timeout(Duration::from_secs(20), call)
             .await
             .ok()?
-            .filter(|v| v.len() == texts.len())
+    }
+
+    /// The `count` unit vectors of a raw HTTP reply to `/api/embed`.
+    pub(crate) fn vectors(raw: &[u8], count: usize) -> Option<Vec<Vec<f32>>> {
+        let v: serde_json::Value = serde_json::from_slice(&super::model::body_of(raw)?).ok()?;
+        v["embeddings"]
+            .as_array()?
+            .iter()
+            .map(|e| {
+                let v: Vec<f32> = e
+                    .as_array()?
+                    .iter()
+                    .map(|x| x.as_f64().map(|x| x as f32))
+                    .collect::<Option<_>>()?;
+                let n = v.iter().map(|x| x * x).sum::<f32>().sqrt();
+                (n > 0.0).then(|| v.iter().map(|x| x / n).collect())
+            })
+            .collect::<Option<Vec<Vec<f32>>>>()
+            .filter(|v| v.len() == count)
     }
 }

@@ -5,6 +5,7 @@ pub mod api;
 pub mod config;
 pub mod health;
 pub mod imports;
+pub mod inference;
 pub mod kernel;
 pub mod query;
 pub mod socket;

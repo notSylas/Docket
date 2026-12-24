@@ -124,6 +124,24 @@ impl Model {
         max_tokens: u32,
         cancel: &CancelToken,
     ) -> Result<String, ModelError> {
+        self.chat_over(messages, schema, max_tokens, cancel, |body| self.send(body))
+            .await
+    }
+
+    /// `chat` over the caller's transport: the same request, counter, cap, timeout, repeats and cancellation. `send`
+    /// posts the body and returns the raw HTTP reply, or `Err` with whether asking again could help.
+    pub(crate) async fn chat_over<F, Fut>(
+        &self,
+        messages: Value,
+        schema: Option<Value>,
+        max_tokens: u32,
+        cancel: &CancelToken,
+        send: F,
+    ) -> Result<String, ModelError>
+    where
+        F: Fn(String) -> Fut,
+        Fut: std::future::Future<Output = Result<Vec<u8>, bool>>,
+    {
         // gpt-oss cannot switch reasoning off; its lowest level needs room beside the answer. Others run without it.
         let (think, max_tokens) = if self.name.starts_with("gpt-oss") {
             (json!("low"), max_tokens + 1200)
@@ -144,7 +162,12 @@ impl Model {
             self.reserve()?;
             let sent = tokio::select! {
                 _ = cancel.cancelled() => return Err(ModelError::Cancelled),
-                r = tokio::time::timeout(self.timeout, self.post(body.clone())) => r.unwrap_or(Attempt::Transient(ModelError::Timeout)),
+                r = tokio::time::timeout(self.timeout, send(body.clone())) => match r {
+                    Ok(Ok(raw)) => classify(&raw),
+                    Ok(Err(true)) => Attempt::Transient(ModelError::Failed),
+                    Ok(Err(false)) => Attempt::Terminal,
+                    Err(_) => Attempt::Transient(ModelError::Timeout),
+                },
             };
             match sent {
                 Attempt::Text(t) => return Ok(t),
@@ -162,43 +185,48 @@ impl Model {
         Err(ModelError::Failed)
     }
 
-    async fn post(&self, body: String) -> Attempt {
+    async fn send(&self, body: String) -> Result<Vec<u8>, bool> {
         let Ok(mut s) = tokio::net::TcpStream::connect(self.addr).await else {
-            return Attempt::Transient(ModelError::Failed);
+            return Err(true);
         };
         let head = format!("POST /api/chat HTTP/1.1\r\nHost: {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", self.addr, body.len());
         if s.write_all(head.as_bytes()).await.is_err()
             || s.write_all(body.as_bytes()).await.is_err()
         {
-            return Attempt::Transient(ModelError::Failed);
+            return Err(true);
         }
         let mut raw = Vec::new();
         if s.take(4 << 20).read_to_end(&mut raw).await.is_err() {
-            return Attempt::Transient(ModelError::Failed);
+            return Err(true);
         }
-        // Nothing came back at all, or the reply was cut off inside its head: the connection was dropped.
-        let Some(split) = raw.windows(4).position(|w| w == b"\r\n\r\n") else {
-            return Attempt::Transient(ModelError::Failed);
-        };
-        let status: u16 = String::from_utf8_lossy(&raw[..split])
-            .split_whitespace()
-            .nth(1)
-            .and_then(|c| c.parse().ok())
-            .unwrap_or(0);
-        if (500..600).contains(&status) || matches!(status, 408 | 429) {
-            return Attempt::Transient(ModelError::Failed);
-        }
-        let Some(text) = body_of(&raw) else {
-            return Attempt::Terminal;
-        };
-        match serde_json::from_slice::<Value>(&text).ok().and_then(|v| {
-            v["message"]["content"]
-                .as_str()
-                .map(|c| c.trim().to_string())
-        }) {
-            Some(c) => Attempt::Text(c),
-            None => Attempt::Terminal,
-        }
+        Ok(raw)
+    }
+}
+
+/// What a raw HTTP reply to a chat call came to.
+fn classify(raw: &[u8]) -> Attempt {
+    // Nothing came back at all, or the reply was cut off inside its head: the connection was dropped.
+    let Some(split) = raw.windows(4).position(|w| w == b"\r\n\r\n") else {
+        return Attempt::Transient(ModelError::Failed);
+    };
+    let status: u16 = String::from_utf8_lossy(&raw[..split])
+        .split_whitespace()
+        .nth(1)
+        .and_then(|c| c.parse().ok())
+        .unwrap_or(0);
+    if (500..600).contains(&status) || matches!(status, 408 | 429) {
+        return Attempt::Transient(ModelError::Failed);
+    }
+    let Some(text) = body_of(raw) else {
+        return Attempt::Terminal;
+    };
+    match serde_json::from_slice::<Value>(&text).ok().and_then(|v| {
+        v["message"]["content"]
+            .as_str()
+            .map(|c| c.trim().to_string())
+    }) {
+        Some(c) => Attempt::Text(c),
+        None => Attempt::Terminal,
     }
 }
 
