@@ -42,6 +42,7 @@ build_web() {
   (cd "$repo/apps/desktop/src-tauri" && cargo build --release --offline -q) || die "web window: cargo build failed"
 }
 cmd="${1:-help}"; shift || true
+profile="${DOCKET_PROFILE:-full}"; case "$profile" in full|core) ;; *) echo "kernel: unknown DOCKET_PROFILE '$profile' (use full or core)" >&2; exit 2 ;; esac
 data="${KERNEL_DATA:-$HOME/docket-kernel-scratch}"; sample=0; cap=""; genlog=""; mail=0; rest=(); gmail=""; gaccount=""
 web=0; site=studio; show=0; acts=0; cog=0; wsp=0; mic=""; speaker=""; encrypt=0; tts=""; vname=""; rate=""; wake=on; barge=0; vision=""; desk=0
 while [ $# -gt 0 ]; do case "$1" in
@@ -50,6 +51,9 @@ while [ $# -gt 0 ]; do case "$1" in
   --encrypt) encrypt=1; shift ;; --sample) sample=1; shift ;; --mail) mail=1; shift ;; --web) web=1; shift ;; --site) site="$2"; shift 2 ;; --show-browser) show=1; shift ;; --vision) vision="$2"; shift 2 ;; --desk) desk=1; shift ;; --actions) acts=1; shift ;; --cognition) cog=1; shift ;; --workspace) wsp=1; cog=1; shift ;; --cap) cap="$2"; shift 2 ;; --gmail-client) gmail="$(realpath -m "$2")"; shift 2 ;; --gmail-account) gaccount="$2"; shift 2 ;; --gen-log) genlog="$2"; shift 2 ;;
   *) rest+=("$1"); shift ;; esac; done
 data="$(realpath -m "$data")"; st="$data/.kernel"; sock="$st/d.sock"
+# The core profile has no voice, browser (or pictures of it) and no computer control (DOCKET_KERNEL_COMPUTER is cleared below).
+if [ "$profile" = core ] && { [ "$web" = 1 ] || [ -n "$vision" ] || [ "$desk" = 1 ] || [ "$cmd" = voice ] || [ "$cmd" = voices ]; }; then
+  die "voice and browser are disabled by DOCKET_PROFILE=core"; fi
 case "$data/" in "$(realpath -m "$REAL_LIB")"/*) die "refusing: $data is the real Docket library." ;; esac
 [ "$data" = "$(realpath -m "$HOME")" ] && die "refusing: pick a dedicated scratch directory, not your home."
 if [ -e "$data" ] && [ -n "$(ls -A "$data" 2>/dev/null)" ] && [ ! -f "$data/.docket-kernel-scratch" ]; then
