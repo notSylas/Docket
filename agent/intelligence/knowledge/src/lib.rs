@@ -1,7 +1,7 @@
-//! Read-only native access to the indexed library: authorization, evidence, tables and retrieval.
+//! Native access to the indexed library: authorization, evidence, tables, retrieval and document removal.
 //!
-//! The library is the one the Python package writes (`docket.sqlite3`, `lancedb/`, `evidence_store/`). Nothing here
-//! creates, migrates, compacts or rebuilds any of it. [`Library`] implements [`docket_core::query::Knowledge`].
+//! The library is the one the Python package writes (`docket.sqlite3`, `lancedb/`, `evidence_store/`). Reading changes
+//! nothing; removal writes under the library's one writer lock. Nothing here creates, migrates or rebuilds a library. [`Library`] implements [`docket_core::query::Knowledge`].
 
 mod analysis;
 mod citation_read;
@@ -20,11 +20,13 @@ mod paths;
 mod pyfmt;
 mod recovery;
 pub mod references;
+mod removal;
 mod scope;
 mod source_list;
 mod storage;
 mod tables;
 mod vectors;
+mod writer_lock;
 
 pub use analysis::{analyze_documents, Analysis};
 pub use citation_read::{read_citation, CitationRead};
@@ -34,5 +36,7 @@ pub use fusion::reciprocal_rank_fusion;
 pub use library::{Library, Options};
 pub use listing::{list_documents, DocumentQuery};
 pub use recovery::{native_read_blocker, recovery_needed};
+pub use removal::{finish_removals, remove_document, remove_document_with, Removal, Step};
 pub use source_list::list_sources;
 pub use vectors::IndexSpace;
+pub use writer_lock::{lock_library, WriterGuard, WRITER_WAIT};

@@ -8,7 +8,7 @@ use crate::storage::connect;
 /// The Alembic revision this build reads (held equal to the migrations folder by a test).
 pub(crate) const SCHEMA_HEAD: &str = "f6c9e3a18f47";
 
-/// An interrupted document removal (`removals/doc_*.json`), which only Python can finish.
+/// An interrupted document removal (`removals/doc_*.json`), which `finish_removals` or the worker completes.
 fn pending_removal(data_dir: &Path) -> bool {
     match std::fs::read_dir(data_dir.join("removals")) {
         Err(e) => e.kind() != std::io::ErrorKind::NotFound,
@@ -21,7 +21,7 @@ fn pending_removal(data_dir: &Path) -> bool {
     }
 }
 
-fn schema_is_current(database: &Path) -> bool {
+pub(crate) fn schema_is_current(database: &Path) -> bool {
     let revision = connect(database).ok().and_then(|connection| {
         connection
             .query_row("SELECT version_num FROM alembic_version", [], |r| {

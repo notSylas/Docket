@@ -1860,6 +1860,7 @@ name = "docket-knowledge"
 version = "0.1.0"
 dependencies = [
  "arrow-array",
+ "chrono",
  "docket-core",
  "fancy-regex 0.14.0",
  "futures-util",
@@ -1870,6 +1871,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "tokio",
+ "tracing",
 ]
 
 [[package]]
