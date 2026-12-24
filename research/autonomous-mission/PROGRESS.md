@@ -13,3 +13,5 @@
 - 2026-12-24 07:27 IST: owner authorized continuing Q3-Q9 and supervisor restart (deadline 2026-12-25T00:30+05:30, PID 2279495). Baseline verified 4356b67, ledger 709. Wave 1 agents launched: Q3+Q4, Q5, Q7.
 
 - 07:40 IST: Q5 IMPLEMENTED (de8b8c9). Wave 2 launched: Q6 voice, Q8 desktop.
+
+- Q7 IMPLEMENTED (b7c3a31). Obscura binary lives only in scratchpad; Q9 must decide packaging location.

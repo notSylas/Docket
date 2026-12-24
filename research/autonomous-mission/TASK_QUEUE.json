@@ -121,12 +121,13 @@
       "title": "Obscura read-only browser readiness measurements",
       "dependencies": [],
       "acceptance": "Memory/latency/extraction vs existing backend; isolation preserved",
-      "status": "RUNNING",
+      "status": "IMPLEMENTED",
       "progress": "",
       "commits": [],
       "tests": "",
       "blockers": [],
-      "next_action": ""
+      "next_action": "",
+      "note": "b7c3a31: Obscura ~13ms/<40MB PSS vs Chrome ~200ms/~400MB on loopback fixtures; open: rowspan/colspan, hidden display:none text, meta-refresh, 256KB cap; binary not packaged"
     },
     {
       "id": "Q8",
