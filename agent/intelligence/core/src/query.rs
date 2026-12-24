@@ -123,6 +123,15 @@ pub trait Knowledge: Send + Sync {
     fn tables<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<TableInfo>>;
     fn table<'a>(&'a self, table_id: &'a str, boundary: &'a Boundary) -> Pending<'a, Table>;
 
+    /// The passage that prints each column's heading, in column order, where headings are passages of their own.
+    fn headings<'a>(
+        &'a self,
+        _table_id: &'a str,
+        _boundary: &'a Boundary,
+    ) -> Pending<'a, Vec<Option<String>>> {
+        Box::pin(async { Ok(vec![]) })
+    }
+
     // The reads below only add to what a question sees; a library without them answers from search and tables alone.
 
     fn names<'a>(&'a self, _boundary: &'a Boundary) -> Pending<'a, Vec<DocumentName>> {

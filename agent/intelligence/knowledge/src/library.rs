@@ -310,9 +310,34 @@ impl Library {
         // Not among the documents that may be searched, whether or not it exists elsewhere.
         Err(QueryError::Unauthorized)
     }
+
+    fn read_headings(&self, table_id: &str, boundary: &Boundary) -> Result<Vec<Option<String>>> {
+        let connection = self.connect()?;
+        let now = eligible(&connection, &self.data_dir)?;
+        for version in within(boundary, &now.servable()) {
+            if let Some(record) = tables::record(&connection, &self.data_dir, version)? {
+                if tables::infos(&record, version)?
+                    .iter()
+                    .any(|t| t.table_id == table_id)
+                {
+                    return tables::headings(&connection, &record, version, table_id);
+                }
+            }
+        }
+        Err(QueryError::Unauthorized)
+    }
 }
 
 impl Knowledge for Library {
+    fn headings<'a>(
+        &'a self,
+        table_id: &'a str,
+        boundary: &'a Boundary,
+    ) -> Pending<'a, Vec<Option<String>>> {
+        let (library, boundary, id) = (self.clone(), boundary.clone(), table_id.to_string());
+        Box::pin(blocking(move || library.read_headings(&id, &boundary)))
+    }
+
     fn boundary<'a>(&'a self, scope: &'a ScopeRequest) -> Pending<'a, Boundary> {
         let (library, scope) = (self.clone(), scope.clone());
         Box::pin(blocking(move || {
