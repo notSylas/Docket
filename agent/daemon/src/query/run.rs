@@ -7,7 +7,9 @@ use super::publish::showable;
 use super::publish::{notes as answer_notes, originals};
 use super::request::Question;
 use super::respond::{Outcome, Reply};
-use super::{context, investigate, prose, retrieve, structured, NativeQuery};
+use super::{
+    context, contradiction, discussed, investigate, prose, retrieve, structured, NativeQuery,
+};
 use crate::worker::CancelToken;
 use docket_core::query::{Boundary, Knowledge, Passage, QueryError, ScopeRequest};
 use docket_proto::api::{AskRequest, Phase, Turn as HistoryTurn};
@@ -124,6 +126,10 @@ impl Turn<'_> {
             boundary,
         )
         .await?;
+        let focused = match focused {
+            Ok(focus) => discussed::resolve(self.knowledge, question, &history, focus).await?,
+            refused => refused,
+        };
         let focus = match focused {
             Ok(focus) => focus,
             Err(reply) => return Ok(*reply),
@@ -233,13 +239,14 @@ impl Turn<'_> {
             boundary: &focus.boundary,
             period_open: focus.documents.is_empty(),
         };
-        prose::answer(ask, || {
+        let reply = prose::answer(ask, || {
             self.clock.enter("citation_validation");
             (self.emit)(Event::Phase(Phase::Validating));
         })
-        .await
+        .await?;
         // The person's own wording, never a rewrite, decides whether one reading was picked for them.
-        .map(|reply| super::referent::review(&self.question.text, reply))
+        let reply = super::referent::review(&self.question.text, reply);
+        contradiction::review(self.knowledge, reply, passages).await
     }
 
     /// Everything read must still be readable when the answer is released. A reply without citations that is not the
