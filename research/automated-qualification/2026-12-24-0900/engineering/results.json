@@ -1,0 +1,98 @@
+{
+  "suite": "engineering",
+  "commit": "cea9047b4beb5a2291a8a79a2be1f68ffb636b0e",
+  "started": 1798082967.0647695,
+  "seconds": 828.64,
+  "cases": [
+    {
+      "id": "rust-workspace",
+      "title": "Rust workspace tests",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "627 passed, 0 failed, 8 ignored",
+      "seconds": 69.5,
+      "artifacts": [
+        "rust-workspace.log"
+      ]
+    },
+    {
+      "id": "python-unit",
+      "title": "Python worker unit tests",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "6046 passed, 5 skipped",
+      "seconds": 730.5,
+      "artifacts": [
+        "python-unit.log"
+      ]
+    },
+    {
+      "id": "web-unit",
+      "title": "Web window unit tests",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "exit 0 (no counted tests)",
+      "seconds": 0.4,
+      "artifacts": [
+        "web-unit.log"
+      ]
+    },
+    {
+      "id": "web-types",
+      "title": "Web window type check",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "exit 0 (no counted tests)",
+      "seconds": 0.7,
+      "artifacts": [
+        "web-types.log"
+      ]
+    },
+    {
+      "id": "tauri-rust",
+      "title": "Web window shell (Tauri) Rust tests",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "7 passed, 0 failed, 0 ignored",
+      "seconds": 25.4,
+      "artifacts": [
+        "tauri-rust.log"
+      ]
+    },
+    {
+      "id": "inference-gate",
+      "title": "Inference gate tests",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "exit 0 (no counted tests)",
+      "seconds": 1.5,
+      "artifacts": [
+        "inference-gate.log"
+      ]
+    },
+    {
+      "id": "ledger",
+      "title": "Generation ledger tests",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "exit 0 (no counted tests)",
+      "seconds": 0.1,
+      "artifacts": [
+        "ledger.log"
+      ]
+    },
+    {
+      "id": "qa-harness",
+      "title": "QA harness verdict tests",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "exit 0 (no counted tests)",
+      "seconds": 0.6,
+      "artifacts": [
+        "qa-harness.log"
+      ]
+    }
+  ],
+  "checklist": [],
+  "metrics": []
+}
