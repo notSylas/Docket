@@ -57,6 +57,21 @@ pub struct Row {
     pub row_id: String,
     pub chunk_id: Option<String>,
     pub cells: Vec<String>,
+    /// The passage that cites each cell, in column order (CSV evidence is one passage per cell).
+    #[serde(default)]
+    pub cell_chunk_ids: Vec<Option<String>>,
+}
+
+impl Row {
+    /// The passage that cites one cell. A library that records passages per cell never falls back to the row's: a cell
+    /// without its own passage cannot be cited.
+    pub fn cell_chunk(&self, column: usize) -> Option<&String> {
+        if self.cell_chunk_ids.is_empty() {
+            self.chunk_id.as_ref()
+        } else {
+            self.cell_chunk_ids.get(column)?.as_ref()
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

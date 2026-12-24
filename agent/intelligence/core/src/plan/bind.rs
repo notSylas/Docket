@@ -62,10 +62,10 @@ pub fn bind(
                 "a selected column is not in the table",
             );
         }
-        let Some(chunk) = &row.chunk_id else {
+        let Some(chunk) = row.cell_chunk(wanted.column) else {
             return refuse(
                 RefusalCode::IncompleteCoverage,
-                "a row cannot be traced to a citable passage",
+                "a figure cannot be traced to a citable passage",
             );
         };
         let missing = |message| Refusal {

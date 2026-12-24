@@ -374,6 +374,7 @@ fn sales() -> Table {
             .map(|(i, cells)| Row {
                 row_id: format!("r{i}"),
                 chunk_id: Some(format!("chk_{i}")),
+                cell_chunk_ids: vec![],
                 cells: cells.map(String::from).to_vec(),
             })
             .collect(),

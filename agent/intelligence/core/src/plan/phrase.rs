@@ -66,13 +66,14 @@ pub fn phrase(plan: &Plan, table: &Table, result: &VerifiedResult) -> Phrased {
         let mut seen = BTreeSet::new();
         ids.iter()
             .filter_map(|id| {
-                let row = id.rsplit_once('/').map_or(id.as_str(), |(r, _)| r);
+                let (row, column) = id.rsplit_once('/')?;
+                let column = column.strip_prefix("col")?.parse().ok()?;
                 table
                     .rows
                     .iter()
                     .find(|r| r.row_id == row)?
-                    .chunk_id
-                    .clone()
+                    .cell_chunk(column)
+                    .cloned()
             })
             .filter(|c| seen.insert(c.clone()))
             .collect()

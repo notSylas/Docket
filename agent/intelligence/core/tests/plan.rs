@@ -16,6 +16,7 @@ fn table(source: &str, csv: &str) -> Table {
         .map(|(i, cells)| Row {
             row_id: format!("{source}-r{i}"),
             chunk_id: Some(format!("{source}-c{i}")),
+            cell_chunk_ids: vec![],
             cells,
         })
         .collect();
@@ -286,4 +287,18 @@ fn does_not_take_a_near_miss_for_the_column() {
     assert!(phrase(&named, &t[0], &result).lines[0]
         .text
         .starts_with("February, North has the highest Net Sales (USD)"));
+}
+
+#[test]
+fn a_figure_cites_the_cell_it_was_read_from() {
+    let mut row = Row {
+        row_id: "r0".into(),
+        chunk_id: Some("row".into()),
+        cell_chunk_ids: vec![Some("name".into()), None],
+        cells: vec!["Acme".into(), "5".into()],
+    };
+    assert_eq!(row.cell_chunk(0).map(String::as_str), Some("name"));
+    assert_eq!(row.cell_chunk(1), None, "never the row's passage instead");
+    row.cell_chunk_ids.clear();
+    assert_eq!(row.cell_chunk(1).map(String::as_str), Some("row"));
 }

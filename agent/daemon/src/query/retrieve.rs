@@ -14,7 +14,9 @@ pub async fn search(
 ) -> Result<Vec<Passage>, QueryError> {
     let mut ranked: Vec<(Passage, f64)> = vec![];
     for query in queries {
-        let vector = model.embed(query).await?;
+        let vector = model
+            .embed(&docket_knowledge::embedding_text(query))
+            .await?;
         let found = knowledge
             .search(query, Some(&vector), boundary, TOP_K)
             .await?;

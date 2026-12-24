@@ -64,10 +64,15 @@ impl QueryExecution {
     }
 }
 
-/// The one place the integrator connects the knowledge layer (`docket-knowledge`).
+/// The library is only ever the one named by `DOCKET_DATA_DIR`: the native path has no default location of its own.
 fn native_from_env() -> Result<NativeQuery, String> {
+    let data_dir = std::env::var_os("DOCKET_DATA_DIR")
+        .filter(|v| !v.is_empty())
+        .ok_or("DOCKET_DATA_DIR must name the library for native questions")?;
+    let library = docket_knowledge::Library::open(data_dir)
+        .map_err(|e| format!("the library could not be opened: {e:?}"))?;
     Ok(NativeQuery {
-        knowledge: None,
+        knowledge: Some(Arc::new(library)),
         model: Arc::new(model::OllamaProvider::from_env()?),
     })
 }

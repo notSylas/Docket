@@ -25,6 +25,7 @@ fn table(name: &str, rows: &[Vec<String>]) -> Table {
             .map(|(i, cells)| Row {
                 row_id: format!("r{i}"),
                 chunk_id: Some(format!("c{i}")),
+                cell_chunk_ids: vec![],
                 cells: cells.clone(),
             })
             .collect(),
