@@ -7,7 +7,7 @@
  "ledger_lines": 756,
  "generations_used_since_437": 272,
  "active_agents": [],
- "next_action": "Queue order: S1 voice (running) -> S2 desktop -> AR1 audit remediation -> AR2 one full regression + QA -> AR3 one package build -> AR4 re-audit handoff. Ledger 756 of cap 757, no additional generations authorized. TV04 stays a critical confident-wrong regression until verified live (the one unused request is held for that, on the final candidate). MT06 unverified live.",
+ "next_action": "Accelerated closure (user 2026-12-24 ~18:15): cap 1057. Finish and merge audit remediation; real-model verification and exposed development regression on the integrated candidate (TV04, MT06, prose over-quoting, authz, unsupported claims, units, past confident-wrong); voice stays off/experimental and does not block core; then one full regression, one package build, frozen commit for Codex re-audit.",
  "blockers": [
   "tmux not installed; session is a VS Code extension; supervisor start was denied by the auto-mode classifier (undermining oversight)",
   "supervisor deadline arg is still 2026-12-24T16:30 (restart needs owner-approved command to extend)"
