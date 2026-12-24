@@ -70,6 +70,7 @@ cp "$ROOT/packaging/install.sh" "$ROOT/packaging/uninstall.sh" "$ROOT/packaging/
    "$ROOT/packaging/KNOWN-LIMITATIONS.md" "$STAGE/"
 cp -a "$ROOT"/packaging/launcher/. "$STAGE/launcher/"
 cp "$ROOT"/packaging/docs/*.md "$STAGE/docs/"
+mkdir -p "$STAGE/share/obscura" && cp "$ROOT"/packaging/obscura/{OBSCURA.lock,build-obscura.sh,package-obscura.sh} "$STAGE/share/obscura/"
 cp "$ROOT/config/kernel-settings.json" "$STAGE/share/"
 cp "$ROOT/services/voice/kivon/kivon.toml" "$STAGE/share/"
 cp "$ROOT/LICENSE" "$STAGE/licenses/LICENSE"
@@ -116,7 +117,7 @@ manifest = {
     "bundled": ["docketd", "docket-kivon (Renaissance window, Tauri)", "docket-app (egui fallback)"] + (["docket-voice-rd"] if voice else [])
         + ["python wheelhouse (pinned: requirements-lock.txt)", "launchers, doctor, uninstall, docs, licence inventory"]
         + (["docling layout and table-structure models", "RapidOCR OCR models", "Qwen3-Embedding tokenizer files"] if os.listdir(os.path.join(stage, "models", "rapidocr")) else []),
-    "not_bundled": ["ollama", "ollama models", "speech models", "onnxruntime", "python3.12 interpreter", "libreoffice", "GTK/WebKitGTK (system libraries)"]
+    "optional_not_bundled": ["obscura page reader (separate archive; packaging/obscura)"], "not_bundled": ["ollama", "ollama models", "speech models", "onnxruntime", "python3.12 interpreter", "libreoffice", "GTK/WebKitGTK (system libraries)"]
         + ([] if os.listdir(os.path.join(stage, "models", "rapidocr")) else ["docling and OCR model caches"]),
     "dependency_lock_sha256": files["requirements-lock.txt"],
     "cpu_only": "torch==2.14.0+cpu" in open(os.path.join(stage, "requirements-lock.txt")).read(),

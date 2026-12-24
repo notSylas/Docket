@@ -19,11 +19,21 @@ Ubuntu 24.04 x86_64. Not a public release; unsigned (see docs/SIGNING-UPDATE-ARC
 ## Install (no sudo, no network)
 ```
 tar -xf docket-*.tar && cd docket-*/
-./install.sh [PREFIX] [--menu]       # default ~/.local/share/docket-preview; --menu adds an application-menu entry
+./install.sh [--prefix PREFIX] [--menu] [--link-bin] [--with-obscura FILE]
+# default PREFIX ~/.local/opt/docket-preview; --menu adds an application-menu entry; --link-bin links the commands into ~/.local/bin
 PREFIX/bin/docket doctor             # checks the setup; changes nothing
 PREFIX/bin/docket-desktop            # starts the service and the window
 ```
-The folder can be moved or renamed after installation. The installer touches nothing outside PREFIX (and the menu entry if asked).
+The folder can be moved or renamed after installation. The installer touches nothing outside PREFIX except the menu entry and command links you ask for; both are listed in PREFIX/INSTALL-RECORD
+and are the only things the uninstaller removes outside PREFIX.
+
+## Model server (provider)
+Default `http://127.0.0.1:11434` (local Ollama; no model is bundled). Change it for good with `PREFIX/bin/docket-provider set-endpoint URL`
+(`show`, `set-model gen|embed NAME`, `set-provider`, `allow-remote on|off`, `reset`); the settings live in `~/.config/docket/provider.env`
+and an environment variable always wins. See `docs/INFERENCE-CONFIG.md`.
+
+## Optional page reader (Obscura)
+Not in this package (separate 45 MB archive). `PREFIX/bin/docket-obscura install FILE`, then `docket-obscura enable`. See `docs/OBSCURA.md`.
 
 ## Start-up checks
 `docket-desktop` runs `docket doctor --brief` first, prints anything that needs attention, keeps a copy in
@@ -31,7 +41,9 @@ The folder can be moved or renamed after installation. The installer touches not
 
 ## Stopping and what is left running
 Closing the window, or SIGTERM / SIGINT / SIGHUP to `docket-desktop`, stops the service and the worker that this launcher started,
-and everything in their process group. A service that was already running is never stopped. For a session shared by several windows or
+and everything in their process group. If the launcher is killed outright (SIGKILL, crash) or the service dies, a small guard process
+(`lib/docket-reaper.py`) ends the service and everything that descended from it (worker, window) within about a second and removes the socket.
+`DOCKET_NO_WINDOW=1 docket-desktop` runs the same supervised session without a window. A service that was already running is never stopped. For a session shared by several windows or
 the voice companion, start with `DOCKET_SHARED_DAEMON=1`: the service then stays running after the window closes; stop it with `PREFIX/bin/docket-stop`.
 
 ## Data

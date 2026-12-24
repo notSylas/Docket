@@ -1,13 +1,22 @@
 #!/usr/bin/env bash
 # Docket installer. User-level only: no sudo, no system files, no network.
-#   ./install.sh [PREFIX] [--menu]        (default PREFIX ~/.local/share/docket-preview)
-#   --menu   also add an application-menu entry (~/.local/share/applications/docket.desktop); removed by docket-uninstall
+#   ./install.sh [PREFIX | --prefix PREFIX] [--menu] [--link-bin] [--with-obscura FILE]
+#   default PREFIX ~/.local/opt/docket-preview
+#   --menu            also add an application-menu entry (~/.local/share/applications/docket.desktop)
+#   --link-bin        also link the commands into ~/.local/bin (docket, docket-desktop, docket-daemon, docket-stop, docket-provider,
+#                     docket-obscura, docket-uninstall); only links that point into PREFIX are ever removed
+#   --with-obscura F  install the optional page reader from F (binary or docket-obscura-*.tar.gz); reading stays off until enabled
+# Everything created outside PREFIX is listed in PREFIX/INSTALL-RECORD and removed by docket-uninstall, and nothing else.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PY="${PYTHON:-python3.12}"
-PREFIX=""; MENU=0
-for a in "$@"; do case "$a" in --menu) MENU=1 ;; -h|--help) sed -n 2,5p "$0"; exit 0 ;; -*) echo "error: unknown option $a" >&2; exit 2 ;; *) PREFIX="$a" ;; esac; done
-PREFIX="${PREFIX:-$HOME/.local/share/docket-preview}"
+PREFIX=""; MENU=0; LINK=0; OBSCURA=""
+while [ $# -gt 0 ]; do case "$1" in
+  --menu) MENU=1 ;; --link-bin) LINK=1 ;;
+  --prefix) PREFIX="${2:?--prefix needs a folder}"; shift ;;
+  --with-obscura) OBSCURA="$(readlink -f "${2:?--with-obscura needs a file}")"; shift ;;
+  -h|--help) sed -n 2,11p "$0"; exit 0 ;; -*) echo "error: unknown option $1" >&2; exit 2 ;; *) PREFIX="$1" ;; esac; shift; done
+PREFIX="${PREFIX:-$HOME/.local/opt/docket-preview}"
 
 if ! command -v "$PY" >/dev/null 2>&1; then
   echo "error: $PY not found. Docket needs Python 3.12 (apt packages python3.12 and python3.12-venv)." >&2; exit 1
@@ -20,6 +29,7 @@ if [ -e "$PREFIX/venv" ]; then echo "error: $PREFIX already holds an installatio
 ( cd "$HERE" && sha256sum --quiet -c SHA256SUMS ) || { echo "error: package checksum verification failed." >&2; exit 1; }
 
 mkdir -p "$PREFIX"/{bin,lib,share,docs,models,voice}
+: > "$PREFIX/INSTALL-RECORD.tmp"
 "$PY" -m venv "$PREFIX/venv"
 "$PREFIX/venv/bin/pip" install --quiet --disable-pip-version-check --no-index --only-binary=:all: --find-links "$HERE/wheelhouse" \
   -r "$HERE/requirements-lock.txt" docket
@@ -40,11 +50,14 @@ for b in docketd docket-app docket-kivon docket-voice-rd; do
   if [ -f "$HERE/bin/$b" ]; then install -m 0755 "$HERE/bin/$b" "$PREFIX/bin/"; fi
 done
 install -m 0755 "$HERE"/launcher/docket "$HERE"/launcher/docket-desktop "$HERE"/launcher/docket-desktop-egui \
-  "$HERE"/launcher/docket-daemon "$HERE"/launcher/docket-stop "$HERE"/launcher/docket-voice "$PREFIX/bin/"
+  "$HERE"/launcher/docket-daemon "$HERE"/launcher/docket-stop "$HERE"/launcher/docket-voice \
+  "$HERE"/launcher/docket-provider "$HERE"/launcher/docket-obscura "$PREFIX/bin/"
+install -m 0644 "$HERE/launcher/docket-reaper.py" "$PREFIX/lib/docket-reaper.py"
 install -m 0755 "$HERE/uninstall.sh" "$PREFIX/bin/docket-uninstall"
 install -m 0644 "$HERE/launcher/docket-env.sh" "$PREFIX/lib/docket-env.sh"
 install -m 0644 "$HERE/share/kernel-settings.json" "$HERE/share/kivon.toml" "$PREFIX/share/"
 cp -a "$HERE/docs/." "$PREFIX/docs/"
+[ ! -d "$HERE/share/obscura" ] || cp -a "$HERE/share/obscura" "$PREFIX/share/"
 cp -a "$HERE/licenses" "$PREFIX/licenses"
 cp "$HERE/MANIFEST.json" "$HERE/README-INSTALL.md" "$HERE/KNOWN-LIMITATIONS.md" "$PREFIX/"
 
@@ -52,11 +65,22 @@ if [ "$MENU" = 1 ]; then
   APPS="${XDG_DATA_HOME:-$HOME/.local/share}/applications"; mkdir -p "$APPS"
   # A .desktop file needs an absolute path; it is generated here, in the user's own folder, and removed by docket-uninstall.
   printf '[Desktop Entry]\nType=Application\nName=Docket\nComment=Local document assistant\nExec=%s/bin/docket-desktop\nTerminal=false\nCategories=Office;Utility;\nX-Docket-Prefix=%s\n' "$PREFIX" "$PREFIX" > "$APPS/docket.desktop"
+  echo "menu $APPS/docket.desktop" >> "$PREFIX/INSTALL-RECORD.tmp"
   echo "Menu entry: $APPS/docket.desktop"
 fi
+if [ "$LINK" = 1 ]; then
+  BINDIR="${XDG_BIN_HOME:-$HOME/.local/bin}"; mkdir -p "$BINDIR"
+  for c in docket docket-desktop docket-daemon docket-stop docket-provider docket-obscura docket-uninstall; do
+    if [ -e "$BINDIR/$c" ] || [ -L "$BINDIR/$c" ]; then echo "note: $BINDIR/$c already exists; not replaced."; continue; fi
+    ln -s "$PREFIX/bin/$c" "$BINDIR/$c" && echo "link $BINDIR/$c" >> "$PREFIX/INSTALL-RECORD.tmp"
+  done
+fi
+if [ -n "$OBSCURA" ]; then "$PREFIX/bin/docket-obscura" install "$OBSCURA" || echo "warning: the optional page reader was not installed."; fi
+mv "$PREFIX/INSTALL-RECORD.tmp" "$PREFIX/INSTALL-RECORD"
 echo "Installed to $PREFIX"
 echo "Run:    $PREFIX/bin/docket-desktop     (needs a model server; see $PREFIX/docs/INFERENCE-CONFIG.md)"
 echo "Check:  $PREFIX/bin/docket doctor"
+echo "Model:  $PREFIX/bin/docket-provider show   (endpoint default http://127.0.0.1:11434; set-endpoint to change)"
 echo "Remove: $PREFIX/bin/docket-uninstall   (your library is kept unless you ask otherwise)"
 
 # The desktop window loads these at run time, so a missing one only shows up when it fails to start. Report them;

@@ -5,7 +5,7 @@
 #   docket-uninstall [--prefix DIR] [--dry-run]                       remove the installation
 #   docket-uninstall --remove-data --confirm-delete-my-data           ALSO delete Docket's own data (listed first)
 #
-# Docket's data is the library (index, extracted text and copies of what was imported), the kernel records (conversations,
+# Docket's data is the saved provider settings (config folder), the library (index, extracted text and copies of what was imported), the kernel records (conversations,
 # memory, reminders) and the state folder (logs, diagnostics). Your original documents are never touched: Docket only reads them.
 set -euo pipefail
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
@@ -47,22 +47,31 @@ menu_is_ours() {
   [ -n "$rec" ] && { [ "$rec" = "$PREFIX" ] || [ ! -x "$rec/bin/docketd" ]; }
 }
 menu_is_ours && echo "Will remove the menu entry: $APPS"
+# Links this installation made (INSTALL-RECORD); a link is removed only if it still points into this prefix.
+LINKS=()
+if [ -f "$PREFIX/INSTALL-RECORD" ]; then
+  while read -r kind path; do
+    [ "$kind" = link ] && [ -L "$path" ] && case "$(readlink "$path")" in "$PREFIX"/*) LINKS+=("$path"); echo "Will remove the link: $path" ;; esac
+  done < "$PREFIX/INSTALL-RECORD"
+fi
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/docket"
 if [ "$RMDATA" = 1 ]; then
-  for p in "$DATA" "$STATE"; do [ -e "$p" ] && echo "Will DELETE your Docket data: $p ($(du -sh "$p" 2>/dev/null | cut -f1))"; done
+  for p in "$DATA" "$STATE" "$CONF"; do [ -e "$p" ] && echo "Will DELETE your Docket data: $p ($(du -sh "$p" 2>/dev/null | cut -f1))"; done
   [ -n "$SOCK" ] && [ -S "$SOCK" ] && echo "(a socket is present at $SOCK; it is not removed while a service answers on it)"
   if [ "$CONFIRM" != 1 ]; then
     echo "Nothing was removed. To delete the data as well, repeat with:  --remove-data --confirm-delete-my-data" >&2; exit 2
   fi
 else
-  echo "Your data stays where it is: $DATA (and $STATE). To delete it as well: --remove-data --confirm-delete-my-data"
+  echo "Your data stays where it is: $DATA (and $STATE, $CONF). To delete it as well: --remove-data --confirm-delete-my-data"
 fi
 [ "$DRY" = 1 ] && { echo "Dry run: nothing removed."; exit 0; }
 
 menu_is_ours && rm -f "$APPS"
+for l in "${LINKS[@]}"; do rm -f "$l"; done
 # Move out of the folder before deleting it.
 cd /
 if [ "$RMDATA" = 1 ] && [ "$CONFIRM" = 1 ]; then
-  for p in "$DATA" "$STATE"; do safe "$p" && [ -e "$p" ] && rm -rf --one-file-system -- "$p" && echo "Deleted $p"; done
+  for p in "$DATA" "$STATE" "$CONF"; do safe "$p" && [ -e "$p" ] && rm -rf --one-file-system -- "$p" && echo "Deleted $p"; done
 fi
 rm -rf --one-file-system -- "$PREFIX"
 echo "Removed $PREFIX"

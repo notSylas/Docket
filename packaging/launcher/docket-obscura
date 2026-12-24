@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Optional read-only page reader (Obscura). Not part of the base package; nothing is downloaded by this command.
+#   docket-obscura status
+#   docket-obscura install FILE      FILE is the obscura binary or a docket-obscura-*.tar.gz made by packaging/obscura/package-obscura.sh
+#   docket-obscura enable | disable  turn page reading on or off for the agent (saved in provider.env); off by default
+#   docket-obscura remove            delete the installed binary (and turn reading off)
+# The service validates every URL, refuses private addresses and runs the reader in a sandbox (bubblewrap); see docs/OBSCURA.md.
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
+BIN="$PREFIX/libexec/obscura"
+setflag() {  # on|off
+  "$PY" -I - "$CONFIG_DIR/provider.env" "$1" <<'PYE'
+import os, sys
+path, on = sys.argv[1], sys.argv[2] == "on"
+d = {}
+if os.path.exists(path):
+    for ln in open(path):
+        if "=" in ln and not ln.startswith("#"): k, v = ln.rstrip("\n").split("=", 1); d[k] = v
+if on: d["DOCKET_KERNEL_PAGEREAD"] = "on"
+else: d.pop("DOCKET_KERNEL_PAGEREAD", None)
+os.makedirs(os.path.dirname(path), exist_ok=True)
+with open(path + ".tmp", "w") as f:
+    f.write("# Written by docket-provider / docket-obscura. Allow-listed settings only.\n")
+    for k, v in sorted(d.items()): f.write(f"{k}={v}\n")
+os.chmod(path + ".tmp", 0o600); os.replace(path + ".tmp", path)
+PYE
+}
+case "${1:-status}" in
+  status)
+    if [ -x "$BIN" ]; then echo "binary    $BIN ($("$BIN" --version 2>&1 | head -1))"; else echo "binary    not installed (optional)"; fi
+    echo "reading   ${DOCKET_KERNEL_PAGEREAD:-off}"
+    command -v bwrap >/dev/null 2>&1 && echo "sandbox   bubblewrap found" || echo "sandbox   bubblewrap NOT found: the service will refuse to read pages (sudo apt install bubblewrap)" ;;
+  install)
+    src="${2:?usage: docket-obscura install FILE}"; [ -f "$src" ] || { echo "docket-obscura: $src not found" >&2; exit 1; }
+    tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+    case "$src" in
+      *.tar.gz|*.tgz) tar -xzf "$src" -C "$tmp"; ( cd "$tmp" && sha256sum --quiet -c SHA256SUMS ) || { echo "docket-obscura: checksum mismatch" >&2; exit 1; }
+                      cand="$(find "$tmp" -type f -name obscura | head -1)" ;;
+      *) cand="$src" ;;
+    esac
+    [ -n "$cand" ] && chmod +x "$cand" 2>/dev/null
+    v="$("$cand" --version 2>&1 | head -1)"
+    case "$v" in obscura\ *) ;; *) echo "docket-obscura: $src is not an obscura binary (--version said: $v)" >&2; exit 1 ;; esac
+    mkdir -p "$PREFIX/libexec"; install -m 0755 "$cand" "$BIN"
+    echo "installed $v at $BIN. Reading pages is still off: docket-obscura enable" ;;
+  enable)  [ -x "$BIN" ] || { echo "docket-obscura: not installed (docket-obscura install FILE)" >&2; exit 1; }
+           setflag on; echo "page reading enabled for the next start (settings: $CONFIG_DIR/provider.env)" ;;
+  disable) setflag off; echo "page reading disabled for the next start" ;;
+  remove)  setflag off; rm -f "$BIN"; rmdir "$PREFIX/libexec" 2>/dev/null; echo "removed" ;;
+  *) sed -n 2,7p "$0"; exit 2 ;;
+esac

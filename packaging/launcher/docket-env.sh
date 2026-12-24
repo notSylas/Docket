@@ -8,16 +8,38 @@
 #   DOCKET_SHARED_DAEMON=1   start the service for the whole session and leave it running when the window closes
 #   DOCKET_SKIP_DOCTOR=1     skip the start-up diagnostics
 #   HF_HOME                  document-analysis model cache (default <prefix>/models/hf)
+#   DOCKET_NO_WINDOW=1       docket-desktop: supervise the service without opening the window (headless session, tests)
+#   <config>/docket/provider.env   persistent provider settings (KEY=VALUE, allow-listed keys only), written by docket-provider;
+#                            <config> is $XDG_CONFIG_HOME or ~/.config. Anything already in the environment wins.
 docket_prefix() {
   local self; self="$(readlink -f "${BASH_SOURCE[1]:-$0}")"
   dirname "$(dirname "$self")"
 }
 PREFIX="${PREFIX:-$(docket_prefix)}"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/docket"
+# Persistent provider settings. Parsed, never sourced: only these names are read, nothing in the file is executed.
+docket_load_provider_env() {
+  local f="$CONFIG_DIR/provider.env" k v
+  [ -f "$f" ] || return 0
+  while IFS='=' read -r k v || [ -n "$k" ]; do
+    case "$k" in
+      OLLAMA_HOST|DOCKET_INFERENCE_HOST|DOCKET_INFERENCE_PROVIDER|DOCKET_GEN_MODEL|DOCKET_EMBED_MODEL|DOCKET_ALLOW_REMOTE_INFERENCE|DOCKET_INFERENCE_AUTH_ENV|DOCKET_KERNEL_MODEL_ADDR|DOCKET_KERNEL_EMBED|DOCKET_KERNEL_PAGEREAD) ;;
+      *) continue ;;
+    esac
+    v="${v%\"}"; v="${v#\"}"
+    [ -z "${!k+x}" ] && export "$k=$v"
+  done < "$f"
+  return 0
+}
+docket_load_provider_env
 export PATH="$PREFIX/venv/bin:$PATH"
 PY="$PREFIX/venv/bin/python"
 export DOCKET_WORKER_CMD="${DOCKET_WORKER_CMD:-python -m docket worker}"
 export DOCKETD_BIN="${DOCKETD_BIN:-$PREFIX/bin/docketd}"
 [ -x "$PREFIX/bin/docket-voice-rd" ] && export DOCKET_VOICE_BIN="${DOCKET_VOICE_BIN:-$PREFIX/bin/docket-voice-rd}"
+# Optional page reader (docket-obscura install): only the location is exported; reading pages stays off until
+# DOCKET_KERNEL_PAGEREAD=on (docket-obscura enable).
+[ -x "$PREFIX/libexec/obscura" ] && export DOCKET_KERNEL_PAGEREAD_OBSCURA="${DOCKET_KERNEL_PAGEREAD_OBSCURA:-$PREFIX/libexec/obscura}"
 export HF_HOME="${HF_HOME:-$PREFIX/models/hf}"
 export HF_HUB_OFFLINE="${HF_HUB_OFFLINE:-1}"
 export DOCKET_DATA_DIR="${DOCKET_DATA_DIR:-$HOME/.local/share/docket}"
@@ -95,4 +117,14 @@ docket_startup_diagnostics() {
     fi
   fi
   return 0
+}
+
+# Process-lifetime guard for a service this launcher owns. A small helper (lib/docket-reaper.py) outlives the launcher; when the
+# launcher or the service dies, however abruptly (SIGKILL included), it ends the service and everything that descended from it
+# (document worker, window, helpers), then removes the socket and pid file and exits itself.
+docket_start_reaper() {  # LAUNCHER_PID SERVICE_PID
+  [ -f "$PREFIX/lib/docket-reaper.py" ] || return 0
+  setsid "$PY" -I "$PREFIX/lib/docket-reaper.py" --launcher "$1" --service "$2" --socket "$DOCKET_SOCKET" --pidfile "$STATE/daemon.pid" \
+    </dev/null >/dev/null 2>&1 &
+  REAPER_PID=$!
 }

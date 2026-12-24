@@ -2,6 +2,8 @@
 # Docket desktop (the Renaissance window). Supervises the local service so that nothing is left running when you are done:
 #   * SIGTERM, SIGINT, SIGHUP or closing the window stop the service and the document worker THIS launcher started.
 #   * A service that was already running is never stopped.
+#   * SIGKILL of this launcher (nothing can be trapped) is covered by a small guard process (docket-reaper.py) that ends the
+#     service and all its descendants within about a second.
 #   * DOCKET_SHARED_DAEMON=1 starts a service for the whole session and leaves it running on exit.
 set -uo pipefail
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
@@ -42,7 +44,7 @@ else
   if [ "${DOCKET_SHARED_DAEMON:-0}" = 1 ]; then
     echo "docket: shared session: the service stays running after you quit (stop it with: docket-stop)." >&2
     disown "$DAEMON_PID" 2>/dev/null; OWNED=0
-  else OWNED=1; fi
+  else OWNED=1; docket_start_reaper "$$" "$DAEMON_PID"; fi
   for _ in $(seq 300); do
     docket_http GET /v1/kernel/about >/dev/null && break
     kill -0 "$DAEMON_PID" 2>/dev/null || { echo "docket: the service stopped while starting. Last lines of $STATE/docketd.log:" >&2; tail -5 "$STATE/docketd.log" >&2; exit 1; }
@@ -51,6 +53,12 @@ else
   docket_http GET /v1/kernel/about >/dev/null || { echo "docket: the service did not become ready (see $STATE/docketd.log)." >&2; exit 1; }
 fi
 
+if [ "${DOCKET_NO_WINDOW:-0}" = 1 ]; then
+  # Headless supervised session: no window; stay until told to stop or the service ends.
+  echo "docket: service ready on $DOCKET_SOCKET (no window)." >&2
+  while [ -z "$DAEMON_PID" ] || kill -0 "$DAEMON_PID" 2>/dev/null; do sleep 1 & wait $!; done
+  exit 1
+fi
 # The service starts the window itself (it hands the window its private approval channel) and we wait until it is closed.
 BEFORE=" $(window_pids | tr '\n' ' ') "
 docket_http POST /v1/kernel/approver >/dev/null || { echo "docket: the window could not be started (see $STATE/docketd.log)." >&2; exit 1; }

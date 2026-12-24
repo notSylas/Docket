@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Model-server (provider) settings that persist across launches. Never bundles or downloads a model.
+#   docket-provider show                       effective endpoint and where each value comes from
+#   docket-provider set-endpoint URL           e.g. http://127.0.0.1:11434 (default) or http://127.0.0.1:8080
+#   docket-provider set-provider ollama|openai_compatible
+#   docket-provider set-model gen|embed NAME   answer model / embedding model (embed change needs `docket reindex`)
+#   docket-provider allow-remote on|off        permit a model server that is not this machine (sends your text there)
+#   docket-provider reset                      delete the saved settings (defaults return)
+# Saved in <config>/docket/provider.env (KEY=VALUE, allow-listed names only; the launchers parse it, never execute it).
+# Something already set in the environment overrides the file.
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
+exec "$PY" -I - "$CONFIG_DIR/provider.env" "$@" <<'PYE'
+import os, re, sys, urllib.parse
+path, args = sys.argv[1], sys.argv[2:]
+KEYS = {"endpoint": "OLLAMA_HOST", "provider": "DOCKET_INFERENCE_PROVIDER", "gen": "DOCKET_GEN_MODEL", "embed": "DOCKET_EMBED_MODEL",
+        "remote": "DOCKET_ALLOW_REMOTE_INFERENCE"}
+def load():
+    d = {}
+    if os.path.exists(path):
+        for ln in open(path):
+            if "=" in ln and not ln.startswith("#"):
+                k, v = ln.rstrip("\n").split("=", 1); d[k] = v
+    return d
+def save(d):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        f.write("# Written by docket-provider. Allow-listed settings only.\n")
+        for k, v in sorted(d.items()): f.write(f"{k}={v}\n")
+    os.chmod(tmp, 0o600); os.replace(tmp, path)
+def die(m): print("docket-provider: " + m, file=sys.stderr); sys.exit(2)
+cmd = args[0] if args else "show"
+d = load()
+if cmd == "show":
+    eff = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
+    src = "environment" if "OLLAMA_HOST" in os.environ and d.get("OLLAMA_HOST") != eff else ("saved file" if "OLLAMA_HOST" in d else "default")
+    print(f"endpoint   {eff}   ({src})")
+    for n in ("provider", "gen", "embed", "remote"):
+        k = KEYS[n]; print(f"{n:<10} {os.environ.get(k) or d.get(k) or '(default)'}")
+    print(f"file       {path}{'' if os.path.exists(path) else ' (not created yet)'}")
+elif cmd == "set-endpoint" and len(args) == 2:
+    u = urllib.parse.urlparse(args[1])
+    if u.scheme not in ("http", "https") or not u.hostname or u.username or u.path not in ("", "/") or u.query or u.fragment:
+        die("give a plain http(s)://host[:port] address")
+    d["OLLAMA_HOST"] = f"{u.scheme}://{u.netloc}"; save(d); print("saved endpoint", d["OLLAMA_HOST"], "(run `docket doctor` to check it)")
+elif cmd == "set-provider" and len(args) == 2 and args[1] in ("ollama", "openai_compatible"):
+    d["DOCKET_INFERENCE_PROVIDER"] = args[1]; save(d); print("saved")
+elif cmd == "set-model" and len(args) == 3 and args[1] in ("gen", "embed") and re.fullmatch(r"[A-Za-z0-9._:/@-]{1,100}", args[2]):
+    d[KEYS[args[1]]] = args[2]; save(d); print("saved")
+elif cmd == "allow-remote" and len(args) == 2 and args[1] in ("on", "off"):
+    if args[1] == "on": d["DOCKET_ALLOW_REMOTE_INFERENCE"] = "true"
+    else: d.pop("DOCKET_ALLOW_REMOTE_INFERENCE", None)
+    save(d); print("saved" + (" (questions and retrieved passages may now be sent to a non-local server)" if args[1] == "on" else ""))
+elif cmd == "reset":
+    if os.path.exists(path): os.unlink(path)
+    print("saved settings removed")
+else:
+    die(__doc__ if False else "unknown or incomplete command; see the header of this file (docket-provider --help)")
+PYE
