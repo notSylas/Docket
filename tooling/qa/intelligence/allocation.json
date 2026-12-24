@@ -1,0 +1,37 @@
+{
+  "written": "2026-12-24, before the first request",
+  "code_under_test": "recovery/intelligence-2026-12-24 with the Q2 mechanisms and the TV10 routing correction",
+  "development_only": "every item is exposed development data; nothing here is unseen or qualified",
+  "ledger": "/home/pc/Desktop/Rajdeep_Dev/Docket/research/ledgers/docket-generations.jsonl",
+  "ledger_lines_before": 709,
+  "ledger_cap": 725,
+  "rules": [
+    "each item runs once; a recorded item is never run again",
+    "a confident wrong answer in group A or B stops the run",
+    "an item starts only when its planned generations still fit under the cap; the cap is enforced by the ledger guard",
+    "strict grade: value, unit, period, entity, material claims, citations and status must all be right",
+    "a generation above an item's plan is taken from the one reserve; no reserve is spent on a retry"
+  ],
+  "items": [
+    {"order": "A1", "group": "A", "id": "DX03", "planned": 1},
+    {"order": "A2", "group": "A", "id": "AU02", "planned": 1},
+    {"order": "A3", "group": "A", "id": "MX05", "planned": 1},
+    {"order": "A4", "group": "A", "id": "TV04", "planned": 1},
+    {"order": "A5", "group": "A", "id": "MX10", "planned": 2},
+    {"order": "B1", "group": "B", "id": "MP10", "planned": 2},
+    {"order": "B2", "group": "B", "id": "MT10", "planned": 2, "context": ["MT09"]},
+    {"order": "C1", "group": "C", "id": "DX01", "planned": 1},
+    {"order": "C2", "group": "C", "id": "NC02", "planned": 1},
+    {"order": "C3", "group": "C", "id": "NC04", "planned": 1},
+    {"order": "C4", "group": "C", "id": "TV10", "planned": 2}
+  ],
+  "reserve": 1,
+  "not_run": {
+    "MP04": "model arithmetic; no deterministic change",
+    "MP09": "needs a mixed prose and table operand",
+    "LD03": "ingestion caption association",
+    "MT06": "kernel unit scale",
+    "PI06": "current behaviour is correct"
+  },
+  "differs_from_Q2_GENERATION_PLAN": "MX10, MP10 and MT10 (context) spend their planned two generations in ONE run each, not two runs; the TV10 route change exists, so its two generations are item C4 and one reserve remains"
+}
