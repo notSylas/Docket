@@ -96,7 +96,11 @@ pub fn figures(text: &str) -> Vec<Value> {
         // Only words joined to the figure by spaces: punctuation ends the figure's own phrase.
         let mut next = after.split(|c: char| c.is_whitespace() || c == '*').filter(|w| !w.is_empty());
         let first = next.next().unwrap_or("");
-        let second = if first.ends_with([',', ';', ')', '.']) { "" } else { next.next().unwrap_or("") };
+        let mut second = if first.ends_with([',', ';', ')', '.']) { "" } else { next.next().unwrap_or("") };
+        // "5,018 USD (USD thousands)": the parenthesis restates the code before it and is the one that gives the scale.
+        if second.starts_with('(') && unit_of(first).is_some() && unit_of(second.trim_start_matches('(')) == unit_of(first) {
+            second = next.next().unwrap_or("");
+        }
         // "5,018 (USD thousands)" states the figure's unit; a year or a label ("FY2023 (USD thousands)") has none.
         let label = (raw.len() == 4 && (raw.starts_with("19") || raw.starts_with("20"))) || (start > 0 && chars[start - 1].is_alphabetic());
         let tidy = |w: &str| if label && w.starts_with('(') { "" } else { w.trim_start_matches('(') }.split([',', ';', ')']).next().unwrap_or("").trim_end_matches('.').to_string();
@@ -231,6 +235,9 @@ mod tests {
         let said = "In the original FY2023 report, revenue was 5,018 (USD thousands). \n[r.pdf #chk_a8]\n\nCited source: r.pdf, Table 1: Revenue, FY2023 (USD thousands) (page 1)";
         let held: Vec<(String, String)> = figures(said).into_iter().filter_map(|v| Some((v.number, v.unit?))).collect();
         assert_eq!(held, [("5018".to_string(), "USD thousands".to_string())]);
+        assert_eq!(unit("In the report it was 5,018 USD (USD thousands). [r.pdf #chk_f2]"), Some("USD thousands".into()));
+        assert_eq!(unit("It was 5,018 USD (USD millions)."), Some("USD millions".into()));
+        assert_eq!(unit("It was 5,018 USD (EUR thousands)."), Some("USD".into()));
         // mutation: no scale, another scale, or a scale after punctuation is a different unit
         assert_eq!(unit("Revenue was USD 5,018."), Some("USD".into()));
         assert_eq!(unit("Revenue was USD 5,018 million."), Some("USD millions".into()));
