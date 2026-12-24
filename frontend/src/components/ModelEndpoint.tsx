@@ -8,7 +8,7 @@ export function ModelEndpoint() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
-    bridge.endpoint().then(e => { setEndpoint(e); setText(e.effective); }, e => setError(String(e)));
+    bridge.endpoint().then(e => { setEndpoint(e); setText(e.saved === null && e.running !== null ? e.running : e.effective); }, e => setError(String(e)));
   }, []);
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -21,7 +21,8 @@ export function ModelEndpoint() {
       setSaved(true);
     } catch (e) { setError(String(e)); }
   };
-  const differs = endpoint?.running != null && endpoint.running !== endpoint.effective;
+  const mismatch = endpoint?.running != null && endpoint.running !== endpoint.effective;
+  const differs = mismatch && endpoint.saved !== null;
   return (
     <div className="section endpoint">
       <div className="section-title">Model endpoint</div>
@@ -35,6 +36,7 @@ export function ModelEndpoint() {
         </form>
         {error && <p role="alert">{error}</p>}
         {saved && !differs && <p>Saved. {endpoint?.running ? 'The running service already uses this address.' : 'It applies when the service starts.'}</p>}
+        {mismatch && !differs && <p>The running service uses {endpoint.running}, set in its environment. Nothing has been saved here.</p>}
         {differs && <p>{saved ? 'Saved. ' : ''}The running service keeps its old address, {endpoint.running}. The saved address applies when the service next starts: close Docket and start it again. If it still differs then, OLLAMA_HOST set in the environment is overriding it.</p>}
       </div>
     </div>

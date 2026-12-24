@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { Activity } from '../ipc/contract.ts';
 import { bridge } from '../ipc/bridge.ts';
 import { ActionPreview } from './ActionPreview.tsx';
@@ -7,14 +8,19 @@ import type { Confirmation } from './SecureConfirmationBridge.ts';
 const when = (ms?: number | null) => (ms ? new Date(ms).toLocaleString() : '');
 
 export function ActivityDrawer({ activity, error, confirmation, refresh }: { activity: Activity | null; error: string; confirmation: Confirmation; refresh: () => void }) {
+  const [failed, setFailed] = useState('');
   if (!activity) return <p>{error || 'Loading…'}</p>;
   const { memory, work, actions } = activity;
-  const act = (run: Promise<unknown>) => run.then(refresh, refresh);
+  const act = (run: Promise<unknown>) => {
+    setFailed('');
+    run.then(refresh, e => { setFailed(String(e)); refresh(); });
+  };
   const section = (title: string, rows: React.ReactNode[]) => (
     <div className="section"><div className="section-title">{title}</div>{rows.length ? rows : <p className="small">Nothing here.</p>}</div>
   );
   return (
     <>
+      {(failed || error) && <p role="alert">{failed || error}</p>}
       {section('Waiting for you', [
         ...actions.actions.filter(a => a.state === 'awaiting_approval').map(a => <ActionPreview key={a.id} action={a} confirmation={confirmation} />),
         ...memory.proposals.map(p => <ProposalCard key={p.id} proposal={p} confirmation={confirmation} />),

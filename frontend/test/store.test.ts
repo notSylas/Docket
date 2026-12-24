@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { initial, reduce, orbState, tidy, statusLabel, type State } from '../src/state/store.ts';
+import { initial, reduce, orbState, tidy, citationNames, shownTurn, statusLabel, type State } from '../src/state/store.ts';
 
 const record = (status: string, answer: string) => ({ id: 't', request_id: 'r1', original: 'q', status, answer, grounding: 'model' });
 const asked = (): State => reduce(initial, { type: 'asked', requestId: 'r1', question: 'q' });
@@ -38,6 +38,8 @@ test('a removed source leaves no answer or citation, and chunk ids are not shown
   const s = reduce(initial, { type: 'loaded', conversation: 'c', turns: [{ ...record('answered', 'secret'), revoked: true, citations: [{ label: 'a', source_display_name: 'f', chunk_id: 'x' }] }] });
   assert.match(s.turns[0].answer, /removed/);
   assert.equal(s.turns[0].citations.length, 0);
+  const withdrawn = shownTurn({ ...record('answered', 'secret'), grounding: 'documents', outcome: 'partial', revoked: true });
+  assert.equal(statusLabel(withdrawn), '');
   assert.equal(tidy('18 days. [Staff.pdf #chk_afa00c15]'), '18 days. [Staff.pdf]');
 });
 
@@ -72,4 +74,23 @@ test('the status travels from the daemon reply into the shown turn, and a cancel
   assert.equal(s.turns[0].outcome, 'cancelled');
   s = reduce(asked(), { type: 'failed', requestId: 'r1', message: 'x' });
   assert.equal(s.turns[0].outcome, 'infrastructure_failure');
+});
+
+test('chosen documents toggle, are limited to what the library holds, and are bounded', () => {
+  let s = reduce(initial, { type: 'choose', document: { id: 'd1', name: 'a' } });
+  s = reduce(s, { type: 'choose', document: { id: 'd2', name: 'b' } });
+  s = reduce(s, { type: 'choose', document: { id: 'd1', name: 'a' } });
+  assert.deepEqual(s.selected.map(d => d.id), ['d2']);
+  assert.equal(reduce(s, { type: 'library', ids: ['d2'] }), s);
+  assert.deepEqual(reduce(s, { type: 'library', ids: [] }).selected, []);
+  for (let i = 0; i < 60; i++) s = reduce(s, { type: 'choose', document: { id: `x${i}`, name: 'x' } });
+  assert.equal(s.selected.length, 50);
+  assert.deepEqual(reduce(s, { type: 'unchoose' }).selected, []);
+});
+
+test('repeated source names are shown once in text and numbered as buttons', () => {
+  assert.equal(tidy('Sum: 4 [a.xlsx #chk_1] [a.xlsx #chk_2] [b.pdf #chk_3]'), 'Sum: 4 [a.xlsx] [b.pdf]');
+  assert.equal(tidy('> ## Terms\n# kept'), '> Terms\n# kept');
+  const c = (n: string) => ({ label: n, source_display_name: n, chunk_id: n });
+  assert.deepEqual(citationNames([c('a'), c('b'), c('a')]), ['a (1)', 'b', 'a (2)']);
 });

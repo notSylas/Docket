@@ -8,10 +8,10 @@ export const bridge = {
   openConversation: (id: string) => invoke<Conversation>('conversation_open', { id }),
   newConversation: () => invoke<Conversations>('conversation_new'),
   deleteConversation: (id: string) => invoke<unknown>('conversation_delete', { id }),
-  ask(text: string, conversation: string | null, requestId: string, onEvent: (e: TurnEvent) => void) {
+  ask(text: string, conversation: string | null, requestId: string, documents: string[], onEvent: (e: TurnEvent) => void) {
     const channel = new Channel<TurnEvent>();
     channel.onmessage = onEvent;
-    return invoke<void>('ask', { text, conversation, requestId, onEvent: channel });
+    return invoke<void>('ask', { text, conversation, requestId, documents, onEvent: channel });
   },
   cancel: (requestId: string) => invoke<unknown>('cancel', { requestId }),
   evidence: (taskId: string, chunkId: string) => invoke<Evidence>('evidence', { taskId, chunkId }),
@@ -21,6 +21,8 @@ export const bridge = {
   importChoose: () => invoke<{ cancelled?: boolean; import_id?: string }>('import_choose'),
   importStatus: (id: string) => invoke<ImportStatus>('import_status', { id }),
   importCancel: (id: string) => invoke<unknown>('import_cancel', { id }),
+  /** The confirmation is a native dialog that names the document; the file on disk is never touched. */
+  removeDocument: (id: string) => invoke<{ removed: boolean }>('document_remove', { id }),
   voiceState: () => invoke<VoiceState>('voice_state'),
   voiceCommand: (command: VoiceCommand) => invoke<void>('voice_command', { command }),
   readiness: () => invoke<Readiness>('readiness'),

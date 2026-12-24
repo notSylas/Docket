@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { statusLabel, type Turn } from '../state/store.ts';
+import { citationNames, statusLabel, type Turn } from '../state/store.ts';
 import type { ActionView, Proposal } from '../ipc/contract.ts';
 import { ProposalCard } from './ProposalCard.tsx';
 import { ActionPreview } from './ActionPreview.tsx';
@@ -18,9 +18,9 @@ export function ConversationWorkspace({ turns, actions, proposals, confirmation,
           {t.stages.length > 0 && !t.done && <ul className="stages">{t.stages.map((s, i) => <li key={i} className={i === t.stages.length - 1 ? 'now' : ''}>{i === t.stages.length - 1 ? '…' : '✓'} {s}</li>)}</ul>}
           {t.answer && <div className="answer" aria-live="polite">{t.answer}</div>}
           {t.citations.length > 0 && (
-            <div>{t.citations.map((c, i) => (
+            <div>{citationNames(t.citations).map((name, i) => (
               <button key={i} className="citation" disabled={!t.taskId} title={t.taskId ? 'Open the cited passage' : 'The passage can no longer be opened'}
-                onClick={() => t.taskId && onEvidence(t.taskId, c.chunk_id)}>{c.source_display_name}</button>
+                onClick={() => t.taskId && onEvidence(t.taskId, t.citations[i].chunk_id)}>{name}</button>
             ))}</div>
           )}
           {t.done && t.grounding === 'model' && t.status === 'answered' && <div className="status">General answer from the model, not checked against your documents.</div>}

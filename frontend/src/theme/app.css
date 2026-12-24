@@ -43,3 +43,7 @@
 @media(min-height:601px){#app.unavailable .orb-stage{height:150px;margin:6px 0}#app.unavailable .orb{width:112px;height:112px}#app.unavailable .stage{min-height:0}#app.unavailable .dock{margin:14px 0 8px}#app.unavailable .recovery{margin:14px auto}}
 .document h4{font-size:15px;margin:12px 0 6px}
 .drawer-content button[aria-pressed=true]{background:#ffffff14;border-color:var(--accent)}
+.choose{display:flex;gap:8px;align-items:flex-start;min-width:0;cursor:pointer}
+.choose input{margin:3px 0 0;flex-shrink:0;accent-color:var(--accent)}
+.scope{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:0 auto 6px;max-width:640px;overflow-wrap:anywhere}
+.scope button{text-decoration:underline}

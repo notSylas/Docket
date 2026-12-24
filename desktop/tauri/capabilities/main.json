@@ -8,6 +8,6 @@
     "allow-notice-dismiss", "allow-action-reject", "allow-action-review",
     "allow-consent-review", "allow-consent-discard",
     "allow-endpoint", "allow-endpoint-save",
-    "allow-import-choose", "allow-import-status", "allow-import-cancel", "allow-voice-state", "allow-voice-command", "allow-readiness"
+    "allow-document-remove", "allow-import-choose", "allow-import-status", "allow-import-cancel", "allow-voice-state", "allow-voice-command", "allow-readiness"
   ]
 }
