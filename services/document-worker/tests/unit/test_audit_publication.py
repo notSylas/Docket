@@ -274,3 +274,34 @@ def test_a_heading_stored_on_the_same_line_does_not_hide_the_body(heading, body,
     assert out.limited is not published, out.answer
     if not published:
         assert f"> ## {heading} {body}" in out.answer
+
+
+SEGMENTS = ("## Segments\nTable 1: Revenue by segment, FY2023 (USD thousands)\n| Segment | Q1 | Q2 |\n|---|---|---|\n"
+            "| Customs brokerage | 4,900 | 5,018 |\n| Warehousing | 6,229 | 6,244 |\n")
+
+
+@pytest.mark.parametrize("draft,published", [
+    ("Customs brokerage revenue in Q2 was USD 5,018 thousand. LABEL", True),
+    ("In the original FY2023 report, Customs brokerage revenue in the second quarter was USD 5,018 thousand. LABEL", True),
+    ("In the revised FY2023 report, Customs brokerage revenue in the second quarter was USD 5,018 thousand. LABEL", False),
+    ("Customs brokerage revenue in Q2 was USD 5,018 million. LABEL", False),  # not the scale the source states
+    ("Warehousing revenue in Q2 was USD 5,018 thousand. LABEL", False),       # another row's figure
+    ("Customs brokerage revenue in Q2 was USD 4,900 thousand. LABEL", False),  # another column's
+    ("Customs brokerage revenue in Q2 was not USD 5,018 thousand. LABEL", False),
+])
+def test_a_scale_word_the_source_states_is_the_unit_not_a_figure(tmp_path, monkeypatch, draft, published):
+    result, label, _ = ask(tmp_path, monkeypatch, SEGMENTS, draft, "What was Customs brokerage revenue in Q2?")
+    assert (result.answer == draft.replace("LABEL", label)) is published, result.answer
+
+
+@pytest.mark.parametrize("draft", ["Warehousing revenue in Q2 was USD 5,018. LABEL", "Customs brokerage revenue in Q2 was 4,900. LABEL"])
+def test_another_cells_figure_is_not_published(tmp_path, monkeypatch, draft):
+    result, label, _ = ask(tmp_path, monkeypatch, SEGMENTS, draft, "What was revenue in Q2?")
+    assert result.answer != draft.replace("LABEL", label)
+
+
+def test_original_is_not_said_of_a_restated_table(tmp_path, monkeypatch):
+    draft = "In the original FY2023 report, Customs brokerage revenue in Q2 was USD 5,018 thousand. LABEL"
+    restated = SEGMENTS.replace("FY2023 (USD", "FY2023 (restated) (USD")
+    result, label, _ = ask(tmp_path, monkeypatch, restated, draft, "What was revenue in Q2?")
+    assert result.answer != draft.replace("LABEL", label)

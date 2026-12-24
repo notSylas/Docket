@@ -164,9 +164,15 @@ def _context(passage: Any) -> set[str]:
     return set(_tokens(" ".join([re.sub(r"[_.\-]", " ", name), *lines])))
 
 
+_LATER_VERSION = re.compile(r"revis|restate|amend|updat|correct|supersed|draft", re.I)
+
+
 def _cell_statement(claim: str, passage: Any) -> bool:
     tokens = _tokens(claim)
     context = _context(passage)
+    # "the original report": true of a file whose name, heading and captions mark it as no later version
+    head = [line for line in passage.text.splitlines() if re.match(r"\s*(?:#|\**Table \d)", line)]
+    version = set() if _LATER_VERSION.search(" ".join([passage.citation_label, *head])) else {"original"}
     for rows in _tables(passage.text):
         labels = [r.label.casefold() for r in rows]
         for row in rows:
@@ -189,7 +195,7 @@ def _cell_statement(claim: str, passage: Any) -> bool:
                 rest = list(tokens)
                 rest.remove(printed[0])
                 unit = {"percent"} if "%" in value else set()
-                if set(rest) <= _NEUTRAL | context | words | label | group | unit:
+                if set(rest) <= _NEUTRAL | context | words | label | group | unit | version:
                     return True
     return False
 
