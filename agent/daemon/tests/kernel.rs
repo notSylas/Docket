@@ -228,6 +228,7 @@ impl World {
                 socket: root.join("rt/docket/docketd.sock"),
                 socket_is_default: true,
                 worker_cmd: vec!["python3".into(), worker.into(), root.display().to_string()],
+                worker_lifecycle: Default::default(),
                 import_cmd: vec![],
                 data_dir: None,
                 ask_timeout: Duration::from_secs(10),

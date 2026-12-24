@@ -3,10 +3,15 @@
 //! One task owns the child. Callers send it `Call`s over a channel, so at most
 //! one request is on the wire at a time. It restarts a dead or hung worker
 //! with exponential backoff, pings it while idle, and shuts it down cleanly.
+//!
+//! With `WorkerLifecycle::OnDemand` no process runs until a call needs one:
+//! the daemon then reports `standby` (state `up`, so clients keep asking), a
+//! poll (`CallOpts::from_write`) or the idle ping never starts or keeps one,
+//! and it is stopped after the idle period, between calls only.
 //! A policy/approval layer can later wrap `WorkerHandle::call`: every tool
 //! invocation already goes through this one function.
 
-use crate::config::Config;
+use crate::config::{Config, WorkerLifecycle};
 use docket_proto::api::{WorkerInfo, WorkerState, WorkerStatus};
 use docket_proto::rpc::{self, Incoming, Request, RpcError};
 use docket_proto::task::{CancelSource, WorkerExit};
@@ -86,7 +91,8 @@ pub struct CallOpts {
     /// Absolute submission deadline, including channel admission and worker startup.
     pub deadline: Option<Instant>,
     /// Background upkeep nobody is waiting on (the health refresh): `timeout` counts from the write, not from submission, so the
-    /// caller holds at most one such call in the queue. Never set for a request a person is waiting on.
+    /// caller holds at most one such call in the queue. Never set for a request a person is waiting on. Such a call never
+    /// starts an on-demand worker and does not keep one running.
     pub from_write: bool,
     /// Set by the supervisor when the request is about to be written. A caller whose deadline passes after that waits for the
     /// supervisor's own answer (bounded by the same deadline), so the worker's state is settled before anyone acts on the timeout.
@@ -143,6 +149,26 @@ struct Call {
     reply: oneshot::Sender<Result<Value, CallError>>,
 }
 
+/// The optional methods of the worker shipped with this daemon (`FEATURES` in `interfaces/worker.py`, held equal by a
+/// test). On demand they are advertised before the first start, so that a client can make the call that starts it; the
+/// worker's own list replaces them once it has run.
+const BUNDLED_FEATURES: [&str; 10] = [
+    "health.v1",
+    "sources.counts.v1",
+    "ask.meta.v1",
+    "evidence.v1",
+    "documents.v1",
+    "documents.search.v1",
+    "scope.documents.v1",
+    "documents.remove.v1",
+    "documents.analyze.v1",
+    "config.v1",
+];
+
+/// Consecutive failed starts or crashes after which an on-demand worker is reported down instead of standing by. A later
+/// call still tries again (no sooner than the backoff allows); one success resets the count.
+const BROKEN_AFTER: u32 = 3;
+
 /// What the supervisor knows about the worker process beyond `WorkerInfo`.
 /// Read by `/v1/status`; never contains messages, only closed codes.
 #[derive(Debug, Clone, Default)]
@@ -173,6 +199,7 @@ pub struct WorkerHandle {
     tx: mpsc::Sender<Call>,
     info: Arc<Mutex<WorkerInfo>>,
     meta: Arc<Mutex<WorkerMeta>>,
+    on_demand: bool,
 }
 
 impl WorkerHandle {
@@ -182,14 +209,25 @@ impl WorkerHandle {
         shutdown: watch::Receiver<bool>,
     ) -> (Self, tokio::task::JoinHandle<()>) {
         let (tx, rx) = mpsc::channel(8);
+        let on_demand = cfg.worker_lifecycle.on_demand();
         let info = Arc::new(Mutex::new(WorkerInfo {
-            state: WorkerState::Down,
+            state: if on_demand {
+                WorkerState::Up
+            } else {
+                WorkerState::Down
+            },
             restarts: 0,
             model: String::new(),
             chunks: None,
+            standby: on_demand,
         }));
         let meta = Arc::new(Mutex::new(WorkerMeta {
             since_ms: now_ms(),
+            features: if on_demand {
+                BUNDLED_FEATURES.map(String::from).to_vec()
+            } else {
+                Vec::new()
+            },
             ..WorkerMeta::default()
         }));
         let sup = Supervisor {
@@ -202,9 +240,20 @@ impl WorkerHandle {
             failures: 0,
             retry_at: Instant::now(),
             starts: 0,
+            planned_stops: 0,
+            last_used: Instant::now(),
+            shutdown: shutdown.clone(),
         };
         let task = tokio::spawn(sup.run(rx, shutdown));
-        (Self { tx, info, meta }, task)
+        (
+            Self {
+                tx,
+                info,
+                meta,
+                on_demand,
+            },
+            task,
+        )
     }
 
     #[cfg(test)]
@@ -236,8 +285,10 @@ impl WorkerHandle {
                     restarts: 0,
                     model: "scripted".into(),
                     chunks: Some(1),
+                    standby: false,
                 })),
                 meta: Arc::new(Mutex::new(WorkerMeta::default())),
+                on_demand: false,
             },
             calls,
         )
@@ -249,7 +300,24 @@ impl WorkerHandle {
             restarts: 0,
             model: String::new(),
             chunks: None,
+            standby: false,
         })
+    }
+
+    pub fn on_demand(&self) -> bool {
+        self.on_demand
+    }
+
+    /// Start an on-demand worker ahead of a call whose own time limit is too short to include a start. Does nothing when
+    /// the worker already runs, or under `Always`. `limit` bounds only the wait.
+    pub async fn wake(&self, limit: Duration) -> Result<(), CallError> {
+        let info = self.info();
+        if !self.on_demand || (info.state == WorkerState::Up && !info.standby) {
+            return Ok(());
+        }
+        self.call("ping", Value::Null, CallOpts::soft(limit))
+            .await
+            .map(drop)
     }
 
     pub fn meta(&self) -> WorkerMeta {
@@ -284,6 +352,7 @@ impl WorkerHandle {
             return Err(CallError::Timeout);
         }
         let cancel = opts.cancel.clone();
+        let abandon = opts.cancel.clone().filter(|_| self.on_demand);
         let dispatched = opts.dispatched.clone();
         let (reply, mut rx) = oneshot::channel();
         let call = Call {
@@ -301,10 +370,27 @@ impl WorkerHandle {
                     .map_err(|_| CallError::Unavailable("service is shutting down".into()))?;
             }
         }
-        let answer = match timeout_at(deadline, &mut rx).await {
-            Ok(answer) => answer,
-            Err(_) if dispatched.load(Ordering::SeqCst) => rx.await,
-            Err(_) => return Err(CallError::Timeout),
+        // On demand, a call may be waiting for a start: a cancel before the request is written ends the wait at once.
+        let abandoned = async {
+            if let Some(c) = abandon {
+                let by = c.cancelled().await;
+                if !dispatched.load(Ordering::SeqCst) {
+                    return by;
+                }
+            }
+            std::future::pending().await
+        };
+        let reply = async {
+            match timeout_at(deadline, &mut rx).await {
+                Ok(answer) => Ok(answer),
+                Err(_) if dispatched.load(Ordering::SeqCst) => Ok((&mut rx).await),
+                Err(_) => Err(CallError::Timeout),
+            }
+        };
+        let answer = tokio::select! {
+            biased;
+            answer = reply => answer?,
+            by = abandoned => return Err(CallError::Cancelled { by, worker: None }),
         };
         answer.unwrap_or(Err(CallError::Unavailable(
             "service is shutting down".into(),
@@ -330,14 +416,34 @@ struct Supervisor {
     failures: u32,
     retry_at: Instant,
     starts: u64,
+    /// On-demand stops and cancels, so that the launches that follow them are not reported as restarts.
+    planned_stops: u64,
+    /// When the last call that was not a poll ended; the idle period counts from here.
+    last_used: Instant,
+    shutdown: watch::Receiver<bool>,
+}
+
+/// Resolves once the daemon is stopping.
+async fn stopping(mut shutdown: watch::Receiver<bool>) {
+    let _ = shutdown.wait_for(|stop| *stop).await;
 }
 
 impl Supervisor {
     fn set_state(&self, state: WorkerState) {
+        self.set_info(state, false);
+    }
+
+    /// On demand with no process: nothing is wrong, the next call starts one.
+    fn stand_by(&self) {
+        self.set_info(WorkerState::Up, true);
+    }
+
+    fn set_info(&self, state: WorkerState, standby: bool) {
         let changed = match self.info.lock() {
             Ok(mut i) => {
-                let changed = i.state != state;
+                let changed = i.state != state || i.standby != standby;
                 i.state = state;
+                i.standby = standby;
                 changed
             }
             Err(_) => false,
@@ -365,9 +471,15 @@ impl Supervisor {
     async fn run(mut self, mut rx: mpsc::Receiver<Call>, mut shutdown: watch::Receiver<bool>) {
         let mut tick = tokio::time::interval(self.cfg.ping_interval);
         tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
-        // Start eagerly so the first question does not pay for Python start-up.
+        // Start eagerly so the first question does not pay for Python start-up (not on demand).
         self.maintain().await;
         loop {
+            let idle_at = match self.cfg.worker_lifecycle {
+                WorkerLifecycle::OnDemand { idle } if self.child.is_some() && !idle.is_zero() => {
+                    self.last_used.checked_add(idle)
+                }
+                _ => None,
+            };
             tokio::select! {
                 biased;
                 _ = shutdown.changed() => break,
@@ -375,6 +487,10 @@ impl Supervisor {
                     Some(c) => self.handle(c).await,
                     None => break,
                 },
+                // Between calls only, and after any call already queued.
+                _ = tokio::time::sleep_until(idle_at.unwrap_or_else(Instant::now)), if idle_at.is_some() => {
+                    self.idle_stop().await;
+                }
                 _ = tick.tick() => self.maintain().await,
             }
         }
@@ -382,10 +498,22 @@ impl Supervisor {
         self.set_state(WorkerState::Down);
     }
 
-    /// Idle upkeep: (re)start when due, otherwise ping.
+    async fn idle_stop(&mut self) {
+        info!(target: "docketd::worker", generation = self.generation, "idle worker stopped");
+        self.stop_child().await;
+        self.planned_stops += 1;
+        self.stand_by();
+    }
+
+    /// Idle upkeep: (re)start when due, otherwise ping. On demand nothing is started here; after a failure the worker
+    /// stands by again once the backoff has passed, unless it keeps failing.
     async fn maintain(&mut self) {
         if self.child.is_none() {
-            if Instant::now() >= self.retry_at {
+            if self.cfg.worker_lifecycle.on_demand() {
+                if Instant::now() >= self.retry_at && self.failures < BROKEN_AFTER {
+                    self.stand_by();
+                }
+            } else if Instant::now() >= self.retry_at {
                 let _ = self.ensure_started().await;
             }
             return;
@@ -399,7 +527,7 @@ impl Supervisor {
         }
     }
 
-    async fn handle(&mut self, call: Call) {
+    async fn handle(&mut self, mut call: Call) {
         // Cancelled while still queued behind another call: the worker never
         // saw the request, so there is nothing to terminate.
         if let Some(by) = call.opts.cancel.as_ref().and_then(CancelToken::source) {
@@ -420,10 +548,37 @@ impl Supervisor {
             let _ = call.reply.send(Err(CallError::Timeout));
             return;
         }
+        let poll = call.opts.from_write;
+        if poll && self.child.is_none() && self.cfg.worker_lifecycle.on_demand() {
+            let _ = call.reply.send(Err(CallError::Unavailable(
+                "the worker is not running".into(),
+            )));
+            return;
+        }
         // Startup keeps its own limit: a short-lived caller (a health check) must not kill a worker that is still starting. That
         // caller has already been answered by its own deadline, and its expired request is never written.
-        let result = match self.ensure_started().await {
+        let on_demand = self.cfg.worker_lifecycle.on_demand();
+        let started = {
+            let start = self.ensure_started();
+            tokio::pin!(start);
+            tokio::select! {
+                biased;
+                started = &mut start => started,
+                // The caller gave up (deadline or cancel) while the worker starts. Its progress channel is dropped now, so
+                // that its task can finish and free the question slot; the start goes on for the next caller.
+                _ = call.reply.closed(), if on_demand => {
+                    call.opts.progress = None;
+                    start.await
+                }
+            }
+        };
+        let cancelled = call.opts.cancel.as_ref().and_then(CancelToken::source);
+        let result = match started {
             Ok(()) if expired(&call.reply) => Err(CallError::Timeout),
+            Ok(()) if cancelled.is_some() => Err(CallError::Cancelled {
+                by: cancelled.unwrap_or(CancelSource::User),
+                worker: None,
+            }),
             Ok(()) => {
                 call.opts.dispatched.store(true, Ordering::SeqCst);
                 self.exchange(&call.method, call.params, call.opts).await
@@ -434,7 +589,18 @@ impl Supervisor {
             Err(CallError::Cancelled { by, .. }) => Some(*by),
             _ => None,
         };
+        if !poll {
+            self.last_used = Instant::now();
+        }
         let _ = call.reply.send(result);
+        if self.cfg.worker_lifecycle.on_demand() {
+            // A cancel that ended the process: the next call starts another.
+            if cancelled_by.is_some() && self.child.is_none() {
+                self.planned_stops += 1;
+                self.stand_by();
+            }
+            return;
+        }
         // A user cancel is not a failure: bring the worker back immediately,
         // with no backoff. Not during shutdown.
         if cancelled_by.is_some_and(|b| b != CancelSource::Shutdown) && self.child.is_none() {
@@ -521,7 +687,10 @@ impl Supervisor {
         self.generation += 1;
         if let Ok(mut m) = self.meta.lock() {
             m.generation = self.generation;
-            m.features.clear();
+            // On demand the last known list stays, so a request that arrives during a start is not told it is unsupported.
+            if !self.cfg.worker_lifecycle.on_demand() {
+                m.features.clear();
+            }
         }
         self.child = Some(Running {
             pid: child.id(),
@@ -533,6 +702,25 @@ impl Supervisor {
         info!(target: "docketd::worker", starts = self.starts,
             generation = self.generation, "worker launched");
 
+        let stop = stopping(self.shutdown.clone());
+        let ready = tokio::select! {
+            biased;
+            _ = stop => None,
+            ready = self.handshake() => Some(ready),
+        };
+        match ready {
+            Some(ready) => ready,
+            // The daemon is stopping: do not wait out a slow start.
+            None => {
+                self.stop_child().await;
+                self.set_state(WorkerState::Down);
+                Err(CallError::Unavailable("service is shutting down".into()))
+            }
+        }
+    }
+
+    /// The first exchanges with a freshly launched process.
+    async fn handshake(&mut self) -> Result<(), CallError> {
         let startup = self.cfg.startup_timeout;
         match self
             .exchange("ping", Value::Null, CallOpts::timeout(startup))
@@ -575,7 +763,7 @@ impl Supervisor {
         }
         if self.starts > 1 {
             if let Ok(mut i) = self.info.lock() {
-                i.restarts = self.starts - 1;
+                i.restarts = (self.starts - 1).saturating_sub(self.planned_stops);
             }
         }
         Ok(())
@@ -786,6 +974,22 @@ async fn read_response(
 }
 
 #[cfg(test)]
+mod bundled_feature_tests {
+    #[test]
+    fn the_assumed_features_are_the_workers_own() {
+        let source = include_str!("../../python/src/docket/interfaces/worker.py");
+        let listed = source
+            .lines()
+            .find_map(|l| l.strip_prefix("FEATURES = "))
+            .expect("worker.py lists FEATURES on one line");
+        assert_eq!(
+            serde_json::from_str::<Vec<String>>(listed).unwrap(),
+            super::BUNDLED_FEATURES
+        );
+    }
+}
+
+#[cfg(test)]
 mod deadline_tests {
     use super::*;
 
@@ -797,8 +1001,10 @@ mod deadline_tests {
                 restarts: 0,
                 model: String::new(),
                 chunks: None,
+                standby: false,
             })),
             meta: Arc::new(Mutex::new(WorkerMeta::default())),
+            on_demand: false,
         }
     }
 
@@ -818,6 +1024,9 @@ mod deadline_tests {
             failures: 0,
             retry_at: Instant::now(),
             starts: 0,
+            planned_stops: 0,
+            last_used: Instant::now(),
+            shutdown: watch::channel(false).1,
         };
         let (reply, rx) = oneshot::channel();
         supervisor

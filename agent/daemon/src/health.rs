@@ -1,6 +1,7 @@
 //! Worker health cache and its background refresh.
 //!
-//! `GET /v1/status` never calls the worker: it reads this cache. A background
+//! `GET /v1/status` never calls the worker: it reads this cache. Nothing here
+//! starts or keeps an on-demand worker. A background
 //! task asks the worker for `health` only while no question is running and the
 //! worker is up, with a short call timeout. A question is never refused or
 //! cancelled for a refresh (the refresh does not take the ask permit); the only
@@ -90,7 +91,8 @@ impl HealthCache {
     ) -> StatusHealth {
         let stale_after = cfg.health_stale.as_millis() as u64;
         let g = self.lock();
-        let producer_gone = info.state != WorkerState::Up || g.generation != meta.generation;
+        let producer_gone =
+            info.state != WorkerState::Up || info.standby || g.generation != meta.generation;
         let mut sections = g.health.clone().unwrap_or_default();
         // A failed refresh (e.g. `health_timeout`) means what we hold is not
         // current, whatever its timestamp says.
@@ -110,7 +112,9 @@ impl HealthCache {
         let responsiveness = match info.state {
             WorkerState::Down => Responsiveness::Unresponsive,
             WorkerState::Starting => Responsiveness::Unknown,
-            WorkerState::Up if busy => Responsiveness::Busy,
+            WorkerState::Up if busy && !info.standby => Responsiveness::Busy,
+            // Not running, on demand: nothing to hear from, and nothing wrong.
+            WorkerState::Up if info.standby => Responsiveness::Responsive,
             WorkerState::Up => match last_ok_age {
                 Some(a) if a <= stale_after => Responsiveness::Responsive,
                 Some(_) => Responsiveness::Unresponsive,
@@ -170,7 +174,11 @@ pub async fn refresh_loop(
             _ = tick.tick() => {}
         }
         let meta = worker.meta();
-        if !meta.features.iter().any(|f| f == FEATURE) || worker.info().state != WorkerState::Up {
+        let info = worker.info();
+        if !meta.features.iter().any(|f| f == FEATURE)
+            || info.state != WorkerState::Up
+            || info.standby
+        {
             continue;
         }
         let due = last_attempt.is_none_or(|t| t.elapsed() >= cfg.health_interval)
@@ -205,6 +213,8 @@ pub async fn refresh_loop(
                 }
                 Err(_) => cache.fail("bad_worker_response"),
             },
+            // Stopped for idleness while the poll was queued: not a failure.
+            Err(_) if worker.info().standby => {}
             Err(e) => {
                 debug!(target: "docketd::health", code = error_code(&e), "health refresh failed");
                 if matches!(e, CallError::Timeout | CallError::Crashed) {
