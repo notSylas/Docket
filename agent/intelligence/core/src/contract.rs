@@ -169,6 +169,9 @@ pub struct BoundOperand {
     /// The source row is a printed total or subtotal.
     #[serde(default)]
     pub total_line: bool,
+    /// Where the value was read: the passages, with the document version they belong to.
+    #[serde(default)]
+    pub evidence: Vec<EvidenceRef>,
 }
 
 /// What must hold before a number is computed.
@@ -185,6 +188,12 @@ pub struct Constraints {
     pub required_members: Vec<String>,
     #[serde(default)]
     pub required_periods: Vec<String>,
+    /// The entities the question names. Every operand is one of them and each is covered.
+    #[serde(default)]
+    pub required_entities: Vec<String>,
+    /// The measures the plan reads. Every operand is one of them and each is covered.
+    #[serde(default)]
+    pub required_measures: Vec<String>,
     #[serde(default)]
     pub same_version: bool,
     #[serde(default)]
@@ -269,6 +278,8 @@ pub struct VerifiedResult {
     pub groups: Vec<GroupResult>,
     /// Every operand that went in, in operation order.
     pub lineage: Vec<String>,
+    /// The evidence behind the operands, each passage once (by document version and id), in operand order.
+    pub evidence: Vec<EvidenceRef>,
     pub formula: String,
 }
 

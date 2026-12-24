@@ -248,6 +248,34 @@ impl Decimal {
         }
     }
 
+    /// Python's `quantize` with `ROUND_DOWN`: the digits past `places` are cut off.
+    pub fn truncate(&self, places: u32) -> Self {
+        let target = -i64::from(places);
+        let coefficient = if self.exponent >= target {
+            self.scaled_to(target)
+        } else {
+            &self.coefficient / pow10((target - self.exponent) as u64)
+        };
+        Self {
+            negative: self.negative,
+            coefficient,
+            exponent: target,
+        }
+    }
+
+    /// Multiply by ten to the power `n`, keeping every digit.
+    pub fn scaleb(&self, n: i64) -> Self {
+        Self {
+            exponent: self.exponent + n,
+            ..self.clone()
+        }
+    }
+
+    /// Significant digits of the coefficient.
+    pub fn significant_digits(&self) -> usize {
+        digits(&self.coefficient)
+    }
+
     pub fn compare(&self, other: &Self) -> Ordering {
         let exponent = self.exponent.min(other.exponent);
         let (a, b) = (self.scaled_to(exponent), other.scaled_to(exponent));

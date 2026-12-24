@@ -142,6 +142,53 @@ fn check(request: &ExecutionRequest) -> Result<(), Refusal> {
             "a value belongs to a period that was not asked about",
         );
     }
+    type Field = fn(&BoundOperand) -> Option<&str>;
+    let named: [(&[String], Field, RefusalCode, &str); 2] = [
+        (
+            &constraints.required_entities,
+            |o| o.entity.as_deref(),
+            RefusalCode::EntityMismatch,
+            "entity",
+        ),
+        (
+            &constraints.required_measures,
+            |o| o.measure.as_deref(),
+            RefusalCode::MeasureMismatch,
+            "measure",
+        ),
+    ];
+    for (required, value, code, what) in named {
+        if required.is_empty() {
+            continue;
+        }
+        if let Some(o) = operands
+            .iter()
+            .find(|o| !value(o).is_some_and(|v| required.iter().any(|r| r == v)))
+        {
+            return refuse(
+                code,
+                format!(
+                    "operand {} is not for the {what} that was asked about",
+                    o.id
+                ),
+            );
+        }
+        if let Some(missing) = required
+            .iter()
+            .find(|r| !operands.iter().any(|o| value(o) == Some(r.as_str())))
+        {
+            return refuse(code, format!("no value covers the {what} {missing:?}"));
+        }
+    }
+    if operands
+        .iter()
+        .any(|o| o.evidence.iter().any(|e| e.version_id != o.version_id))
+    {
+        return refuse(
+            RefusalCode::VersionMismatch,
+            "a value is cited to another document version than the one it was read from",
+        );
+    }
     let one = |value: fn(&BoundOperand) -> Option<&str>| {
         operands.iter().map(value).collect::<BTreeSet<_>>().len() <= 1
     };
@@ -240,6 +287,17 @@ fn common_unit(request: &ExecutionRequest) -> Result<Unit, Refusal> {
     Ok(first.unit.clone())
 }
 
+/// A passage is one piece of evidence however many values were read from it.
+fn unique_evidence(operands: &[BoundOperand]) -> Vec<EvidenceRef> {
+    let mut seen = BTreeSet::new();
+    operands
+        .iter()
+        .flat_map(|o| &o.evidence)
+        .filter(|e| seen.insert((e.version_id.as_str(), e.id.as_str())))
+        .cloned()
+        .collect()
+}
+
 fn sum(values: &[&Decimal], precision: u32) -> Result<Decimal, Refusal> {
     values
         .iter()
@@ -320,6 +378,7 @@ pub fn execute(request: &ExecutionRequest) -> Result<VerifiedResult, Refusal> {
         winners: vec![],
         groups: vec![],
         lineage: ids.clone(),
+        evidence: unique_evidence(&request.operands),
         formula: String::new(),
     };
     // A count is not in the unit of what was counted, and needs no values.
