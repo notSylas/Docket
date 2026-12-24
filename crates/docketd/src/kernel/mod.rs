@@ -225,7 +225,8 @@ pub struct Kernel {
     /// Document names last listed, for when the engine is too busy to list them again.
     titles: Mutex<Vec<(String, String, String)>>,
     /// What each running turn's follow-up may still lean on, resolved from the conversation store when the turn began.
-    followups: Mutex<HashMap<String, docket_proto::turn::FollowUp>>,
+    /// Per running turn: what the follow-up bound and dropped, and the evidence earlier turns held before it was checked.
+    followups: Mutex<HashMap<String, (docket_proto::turn::FollowUp, Vec<store::Evidence>)>>,
     boot: u64,
     counter: AtomicU64,
     work: work::Tasks,
@@ -700,8 +701,8 @@ impl Kernel {
             tool: a.tool.clone(), status: format!("{:?}", a.status).to_lowercase(), action_id: Some(a.id.clone()) }).collect();
         envelope.state = docket_proto::turn::ExecutionState::Finished;
         envelope.outcome = turn.outcome.as_deref().and_then(docket_proto::turn::AnswerOutcome::parse);
-        let mut followup = lock(&self.followups).remove(&turn.id).unwrap_or_default();
-        envelope::note_replacements(&mut followup, turn.action.as_ref().map(|a| a.evidence.as_slice()).unwrap_or_default());
+        let (mut followup, held) = lock(&self.followups).remove(&turn.id).unwrap_or_default();
+        envelope::note_replacements(&mut followup, &held, turn.action.as_ref().map(|a| a.evidence.as_slice()).unwrap_or_default());
         // What stays out of scope is recorded by the action that leaned on it, never by the name or version of a document the client did not select.
         envelope::redact_out_of_scope(&mut followup);
         if let Some(stored) = self.store.load(&conv) {
@@ -808,7 +809,7 @@ impl Kernel {
         self.context_scoped(conv, session, before, None).await
     }
 
-    /// As `context`; `allowed` is the set of document names the client's own selection permits. Evidence from any other
+    /// As `context`; `allowed` is the set of stable document IDs the client's own selection permits. Evidence from any other
     /// document is not carried into the turn (it is neither revoked nor shown), and says so in the follow-up record.
     async fn context_scoped(&self, conv: &str, session: &str, before: Option<&str>, allowed: Option<&std::collections::HashSet<String>>) -> Context {
         let Some(c) = self.store.load(conv) else { return Context { turns: vec![], followup: Default::default(), lapsed: vec![], replaced: vec![] } };
@@ -845,12 +846,12 @@ impl Kernel {
         // valid and permitted is in scope; everything else a follow-up might lean on is recorded as dropped.
         let mut scope = envelope::ScopeVersions::new();
         for e in c.turns.iter().filter_map(|t| t.action.as_ref()).flat_map(|a| a.evidence.iter()) {
-            let permitted = allowed.is_none_or(|names| e.version_id.starts_with("mail:") || e.version_id.starts_with("web:") || names.contains(&e.name));
-            if !permitted || seen.get(&e.version_id) == Some(&Some(false)) {
+            let permitted = allowed.is_none_or(|names| e.version_id.starts_with("mail:") || e.version_id.starts_with("web:") || names.contains(&e.document_id));
+            if !permitted || seen.get(&e.version_id) != Some(&Some(true)) {
                 continue;
             }
             // Two valid versions of one name: the first keeps the name, later ones are kept under the version.
-            let key = if scope.contains_key(&e.name) && scope.get(&e.name) != Some(&e.version_id) { format!("{}#{}", e.name, e.version_id) } else { e.name.clone() };
+            let key = if e.document_id.is_empty() { e.version_id.clone() } else { e.document_id.clone() };
             scope.insert(key, e.version_id.clone());
         }
         let mut followup = envelope::resolve_followup(&c.turns, &scope);
@@ -874,7 +875,7 @@ impl Kernel {
             .filter(|t| t.action.as_ref().is_none_or(|a| !unsure.contains(&a.id) && !a.derived_from.iter().any(|d| unsure.contains(d))))
             .filter(|t| t.action.as_ref().is_none_or(|a| !barred.contains(&a.id)))
             // Nothing an earlier turn said about a document outside the client's selection reaches the planner.
-            .filter(|t| t.action.as_ref().is_none_or(|a| a.evidence.iter().all(|e| allowed.is_none_or(|names| e.version_id.starts_with("mail:") || e.version_id.starts_with("web:") || names.contains(&e.name)))))
+            .filter(|t| t.action.as_ref().is_none_or(|a| a.evidence.iter().all(|e| allowed.is_none_or(|names| e.version_id.starts_with("mail:") || e.version_id.starts_with("web:") || names.contains(&e.document_id)))))
             .collect();
         // A scope switch replaced these: the figures of the version the user left are never carried forward as context.
         let (turns, replaced): (Vec<Turn>, Vec<Turn>) = turns.into_iter().partition(|t| t.thread.as_ref().is_none_or(|th| th.superseded_by.is_none()));
@@ -1139,10 +1140,13 @@ impl Run<'_> {
         self.send("resolving", json!({}));
         // A client's own selection of documents bounds what earlier evidence may be carried into this turn.
         let allowed = if !self.authz.selected() { None } else {
-            Some(self.inventory().await.map(|d| d.into_iter().map(|(_, n)| n).collect()).unwrap_or_default())
+            Some(self.inventory().await.map(|d| d.into_iter().map(|(id, _)| id).collect()).unwrap_or_default())
         };
+        // Read before the check below removes evidence that is no longer valid: a replacement is matched by document identity.
+        let held: Vec<store::Evidence> = self.k.store.load(&self.conv).map(|c| c.turns).unwrap_or_default().into_iter()
+            .filter_map(|t| t.action).flat_map(|a| a.evidence).collect();
         let context = self.k.context_scoped(&self.conv, &self.session, Some(&turn.id), allowed.as_ref()).await;
-        lock(&self.k.followups).insert(turn.id.clone(), context.followup.clone());
+        lock(&self.k.followups).insert(turn.id.clone(), (context.followup.clone(), held));
         if let Some(h) = &req.heard {
             if semantics::doubtful(&said, h.confidence, h.second.as_deref(), !context.turns.is_empty()) {
                 turn.notes.push("the recogniser was unsure of a very short utterance".into());
@@ -1798,9 +1802,9 @@ impl Run<'_> {
                 let status = if asks { Status::NeedsClarification } else if !kept { Status::Abstained } else { Status::Answered };
                 if let Some(a) = &mut turn.action {
                     if kept && !r.citations.is_empty() {
-                        a.values = provenance::figures(&r.answer);
+                        a.values = if followup::quoted(&r) { vec![] } else { provenance::figures(&r.answer) };
                         a.evidence = r.citations.iter().filter_map(|c| c.evidence_version_id.as_ref().map(|v| Evidence {
-                            chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), name: c.source_display_name.clone() })).collect();
+                            chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), document_id: c.document_id.clone().unwrap_or_default(), name: c.source_display_name.clone() })).collect();
                     }
                 }
                 let mut answer = r.answer.clone();

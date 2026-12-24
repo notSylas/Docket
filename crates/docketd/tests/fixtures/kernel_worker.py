@@ -7,6 +7,20 @@ DOCS = [("doc_lease", "Orchard-Lease.pdf"), ("doc_sales", "Kiln-Sales.xlsx")]
 
 
 def send(obj):
+    def identities(value):
+        if isinstance(value, dict):
+            if "evidence_version_id" in value and "source_display_name" in value:
+                name = value["source_display_name"]
+                value["document_id"] = next((d for d, n in DOCS + SECRET_DOCS + [("doc_sales_rev", "Kiln-Sales_Revised.xlsx")] if n == name), "")
+                if flag("same_basename") and value["document_id"] == "doc_scada":
+                    value["source_display_name"] = "Orchard-Lease.pdf"
+                    value["label"] = "[Orchard-Lease.pdf#1]"
+            for child in value.values():
+                identities(child)
+        elif isinstance(value, list):
+            for child in value:
+                identities(child)
+    identities(obj)
     print(json.dumps(obj), flush=True)
 
 
@@ -21,7 +35,10 @@ def docs():
     # Two authorised versions of one report: the original and the revised file, both in the library.
     out = DOCS + [("doc_sales_rev", "Kiln-Sales_Revised.xlsx")] if flag("two_versions") else DOCS
     # Documents the test client never selects: their names carry a marker that must reach no model request and no reply.
-    return out + SECRET_DOCS if flag("secret") else out
+    out = out + SECRET_DOCS if flag("secret") else out
+    if flag("same_basename"):
+        out = [(d, "Orchard-Lease.pdf" if d == "doc_scada" else n) for d, n in out]
+    return out
 
 
 VERSIONS = {"doc_sales_zz": ("v_sales_zz", {"march": "1,111", "april": "2,222"}),

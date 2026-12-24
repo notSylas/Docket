@@ -204,3 +204,20 @@ async fn a_follow_up_cannot_widen_the_selection_it_was_asked_under() {
     assert!(!conv.to_string().contains(MARKER) && !conv.to_string().contains("doc_scada"), "the stored conversation names nothing outside the selection: {conv}");
     clean(&w, &[&r1]);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn same_basename_does_not_authorize_another_documents_history() {
+    let w = World::start().await;
+    secret(&w);
+    std::fs::write(w.dir.path().join("same_basename"), "").unwrap();
+    w.will(ask_doc("What was the scada reading?"));
+    let first = w.say("collision", "What was the scada reading?").await;
+    assert!(first["turn"]["answer"].as_str().unwrap().contains("77"), "{first}");
+    let before = w.model_calls().len();
+    w.will(ask_doc("How much is the rent?"));
+    let next = w.say_with(json!({"conversation_id": "collision", "utterance": "and the rent?", "documents": ["doc_lease"]})).await;
+    assert!(next["turn"]["answer"].as_str().unwrap().contains("42,000"), "{next}");
+    let later = w.model_calls()[before..].iter().map(Value::to_string).collect::<String>();
+    assert!(!later.to_lowercase().contains("scada") && !later.contains("77 units"), "{later}");
+    assert!(!next.to_string().contains("v_sales") && !next.to_string().contains("77 units"), "{next}");
+}

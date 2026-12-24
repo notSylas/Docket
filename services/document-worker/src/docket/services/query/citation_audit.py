@@ -149,6 +149,12 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
         violations.append(_violation(UNCITED, "the answer states facts and cites no passage"))
         checked["cited"] = False
     passages = {c.citation_label: c for c in cited}
+    if not (table_record and table_record.get("status") == "answered"):
+        from docket.services.query.claim_coverage import uncovered
+
+        if uncovered(answer, passages) and not any(v["code"] == UNCITED for v in violations):
+            violations.append(_violation(UNCITED, "material claim(s) have no citation coverage"))
+            checked["cited"] = False
     unknown = sorted({t for t in CITATION_TAG_RE.findall(claims) if t not in passages})
     if unknown:  # a tag that is no cited passage's label (invented, or copied from a document's own text)
         violations.append(_violation(UNKNOWN, f"{len(unknown)} citation tag(s) match no cited passage"))

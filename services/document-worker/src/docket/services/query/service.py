@@ -208,6 +208,7 @@ class CitationGrant(BaseModel):
     source_id: str
     evidence_version_id: str
     resolved_chunk_id: str | None = None
+    document_id: str = ""
 
 
 def _grant_field_ok(value: object) -> bool:
@@ -649,8 +650,11 @@ class QueryService:
         that file-name resolution (`_query_signals`) never sees a document outside an explicit selection."""
         token = _NAME_BOUNDARY.set(None)
         try:
-            return self._ask_impl(question, mode, history, scope, on_progress=on_progress, on_delta=on_delta,
-                                  diagnostics=diagnostics, diagnostics_excerpts=diagnostics_excerpts)
+            result = self._ask_impl(question, mode, history, scope, on_progress=on_progress, on_delta=None,
+                                    diagnostics=diagnostics, diagnostics_excerpts=diagnostics_excerpts)
+            if on_delta is not None:
+                on_delta(result.answer)
+            return result
         finally:
             _NAME_BOUNDARY.reset(token)
 
@@ -890,6 +894,7 @@ class QueryService:
                                               "basis": "prior user request; source operands revalidated"}
             update["table_query"] = contextual
         final = result.model_copy(update=update)
+        final = self._verify_prose(final, boundary, scope_sink)
         if getattr(getattr(self, "_settings", None), "claim_verification_shadow", False):
             final = self._with_shadow_verification(final)
         return self._diag_attach(diag, final, scope_sink, plan=plan, mode=mode)
@@ -919,6 +924,9 @@ class QueryService:
     def _diag_attach(self, diag: Any, result: QueryResult, scope_sink: dict[str, Any] | None, *, plan: Any = None,
                      mode: QueryMode | None = None) -> QueryResult:
         """Finish and attach the opt-in diagnostic trace (final status decision). Never raises, never changes the answer."""
+        checks = result.answer_checks or {}
+        if checks.get("unauthorized") or any(v.get("code") == "audit_unavailable" for v in checks.get("violations") or []):
+            return result.model_copy(update={"diagnostic_trace": None})
         if diag is None:
             return result
         try:
@@ -984,6 +992,66 @@ class QueryService:
             logger.warning("range clause repair unavailable", exc_info=True)
             return result
 
+    def _verify_prose(self, result: QueryResult, boundary: ResolvedScope | None, scope_sink: dict[str, Any]) -> QueryResult:
+        """Mandatory final support proof, after all draft repairs and numeric checks."""
+        # a table answer and a referent clarification are written by code from stored values, not by the model
+        if (result.abstained or (result.table_query or {}).get("status") == "answered"
+                or (result.ambiguity or {}).get("reason") == "referent"):
+            return result
+        try:
+            from docket.infra.retrieval.authorization import permits
+            from docket.services.query.prose_support import prove_or_quote
+
+            cited = []
+            allowed = scope_sink.get("ids")
+            for citation in result.citations:
+                found = self._resolver.resolve_many([citation.chunk_id])
+                if len(found) != 1:
+                    return result.model_copy(update=self._closed_draft("citation_unauthorized", unauthorized=True))
+                ev = found[0]
+                if (not permits(ev.evidence_version_id) or (allowed is not None and ev.evidence_version_id not in allowed)
+                        or (boundary is not None and not boundary.contains(ev.evidence_version_id))):
+                    return result.model_copy(update=self._closed_draft("citation_unauthorized", unauthorized=True))
+                cited.append(ev)
+            # derivations count only from a clean audit
+            checked = result.answer_checks or {}
+            derivations = [] if checked.get("violations") else (checked.get("checked") or {}).get("derivations")
+            proven = prove_or_quote(result.answer, cited, derivations)
+            if proven is None:
+                update = self._closed_draft("claim_unsupported")
+                update["abstention_reason"] = AbstentionReason.INSUFFICIENT_SUPPORT.value
+                return result.model_copy(update=update)
+            checks = dict(result.answer_checks or {})
+            # What is published now is established line by line (or is source text), so the draft's own coverage finding no longer
+            # describes it: left in place it would make the daemon withdraw the checked answer too.
+            dropped = {"uncited_answer"}
+            if proven.limited:
+                dropped |= {"numeric_unsupported", "figure_unbound", "cell_unbound", "figure_off_topic"}
+            checks["violations"] = [v for v in checks.get("violations") or [] if v.get("code") not in dropped]
+            checks["checked"] = {**(checks.get("checked") or {}), "prose_support": "limited_quotation" if proven.limited else "supported"}
+            if not proven.limited:
+                return result.model_copy(update={"answer_checks": checks})
+            checks["violations"] = [*checks.get("violations", []), {"code": "prose_limited", "detail": "full source passages quoted; synthesis not established"}]
+            used = set(proven.cited_ids)
+            return result.model_copy(update={"answer": proven.answer, "answer_checks": checks,
+                "citations": [c for c in result.citations if c.chunk_id in used],
+                "evidence_grants": [g for g in (result.evidence_grants or []) if g.chunk_id in used],
+                "validation_warnings": [], "compute": None, "diagnostic_trace": None})
+        except Exception:  # noqa: BLE001 -- mandatory proof fails closed
+            return result.model_copy(update=self._closed_draft("audit_unavailable"))
+
+    @staticmethod
+    def _closed_draft(code: str, *, unauthorized: bool = False) -> dict[str, Any]:
+        """Withdraw all draft-derived surfaces after a mandatory check failed."""
+        return {
+            "answer": ABSTENTION_PHRASE, "citations": [], "abstained": True,
+            "abstention_reason": (AbstentionReason.PERMISSION_CHANGED if unauthorized else AbstentionReason.VERIFIER_UNAVAILABLE).value,
+            "evidence_grants": [], "validation_warnings": [], "diagnostic_trace": None,
+            "table_query": None, "compute": None, "completeness": None, "ambiguity": None,
+            "answer_checks": {"violations": [{"code": code, "detail": "the draft could not be verified"}],
+                              "unauthorized": unauthorized, "rejected": [], "checked": {}},
+        }
+
     def _audit_answer(
         self, result: QueryResult, update: dict[str, Any], boundary: ResolvedScope | None,
         scope_sink: dict[str, Any], question: str,
@@ -1011,6 +1079,8 @@ class QueryService:
             unresolved = [c.chunk_id for c in result.citations if c.chunk_id not in by_id]
             outside = {e.chunk_id for e in cited if not permits(e.evidence_version_id)
                        or (boundary is not None and not boundary.contains(e.evidence_version_id))}
+            if unresolved or outside or any(allowed is not None and e.evidence_version_id not in allowed for e in cited):
+                return self._closed_draft("citation_unauthorized", unauthorized=True)
             diag = scope_sink.get("diag")
             if diag is not None:
                 for c in result.citations:
@@ -1029,20 +1099,25 @@ class QueryService:
                 trace=diag,
                 version_roles=direction.version_roles(getattr(self._resolver, "_session_factory", None), cited),
             )
-        except Exception:  # noqa: BLE001 -- the audit must never fail a question, but an unchecked answer is not "complete"
+        except Exception:  # noqa: BLE001 -- an unavailable mandatory check cannot release a draft
             logger.warning("citation audit unavailable", exc_info=True)
-            return {"answer_checks": {"violations": [{"code": "audit_unavailable", "detail": "the citation checks could not run"}],
-                                      "unauthorized": False, "rejected": [], "checked": {}}}
+            return self._closed_draft("audit_unavailable")
         gap = None
         try:
             from docket.services.query import multisource
 
             gap = None if result.abstained else multisource.check(question, result.answer, cited)
-        except Exception:  # noqa: BLE001 -- a failed check leaves the answer as it was
+        except Exception:  # noqa: BLE001
             logger.warning("multi-source completeness check unavailable", exc_info=True)
+            return self._closed_draft("audit_unavailable")
         if gap is not None:
             record["violations"].append(gap)
-        referent = self._referent_clarification(result, cited, question, scope_sink)
+        if record["unauthorized"]:
+            return self._closed_draft("citation_unauthorized", unauthorized=True)
+        try:
+            referent = self._referent_clarification(result, cited, question, scope_sink)
+        except Exception:  # noqa: BLE001
+            return self._closed_draft("audit_unavailable")
         if referent is not None and not (record["unauthorized"] and len(record["rejected"]) >= len(result.citations)):
             # a label that names several referents in the cited evidence is clarified (each candidate listed), never answered with the first
             return {"answer_checks": record, **referent}
@@ -1054,22 +1129,13 @@ class QueryService:
                 try:
                     answer, added, _wrong = verification.check_stated_units(
                         question, result.answer, [injection.trusted_text(c.text) for c in cited])
-                except Exception:  # noqa: BLE001 -- an unchecked unit leaves the answer as it was
+                except Exception:  # noqa: BLE001
                     logger.warning("unit check unavailable", exc_info=True)
-                    added = []
+                    return self._closed_draft("audit_unavailable")
                 if added:
                     record = {**record, "checked": {**(record.get("checked") or {}), "units_added": added}}
                     return {"answer_checks": record, "answer": answer}
             return {"answer_checks": record}
-        if record["unauthorized"] and len(record["rejected"]) < len(result.citations):
-            # some citations are authorized: the rejected ones get no grant (see `_citation_grants`) and the answer is
-            # downgraded to partial; the answer is withdrawn only when nothing authorized supports it
-            record["unauthorized"] = False
-        if record["unauthorized"]:
-            return {
-                "answer_checks": record, "answer": ABSTENTION_PHRASE, "citations": [], "abstained": True,
-                "abstention_reason": AbstentionReason.PERMISSION_CHANGED.value, "evidence_grants": [],
-            }
         update = {"answer_checks": record}
         injected_sole = any(v.get("code") == citation_audit.INJECTION_SOLE for v in record["violations"])
         from docket.services.query import enforcement
@@ -1783,6 +1849,7 @@ class QueryService:
                     continue
                 grants.append(CitationGrant(
                     chunk_id=c.chunk_id, source_id=sid, evidence_version_id=vid,
+                    document_id=getattr(ev, "document_id", ""),
                     resolved_chunk_id=rid if rid != c.chunk_id else None,
                 ))
             return grants

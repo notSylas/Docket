@@ -149,8 +149,9 @@ def result_for(*cites, abstained=False):
 def test_ask_attaches_grants_for_in_scope_only(lib, monkeypatch):
     _, _, v1, v2, c1, c2 = two_sources(lib)
     out = ask_with(make_service(lib), lib, result_for(cite(c1), cite(c2)), [v1], scope(v1), monkeypatch)
-    assert [g.chunk_id for g in out.evidence_grants] == [c1]
-    assert [c.chunk_id for c in out.citations] == [c1, c2]  # citations untouched
+    assert out.abstained and out.answer_checks["unauthorized"]
+    assert out.evidence_grants == [] and out.citations == []
+    assert out.abstention_reason == "PERMISSION_CHANGED"
 
 
 def test_ask_no_scope_no_boundary(lib, monkeypatch):
@@ -212,7 +213,7 @@ def test_worker_merges_additively_and_evidence_get_accepts(lib):
     r, methods = run_ask(lib, qr)
     c = r["citations"]
     assert [x["chunk_id"] for x in c] == [c1, c2, "old_chunk"]
-    assert set(c[0]) == {"label", "source_display_name", "chunk_id", "excerpt", "source_id", "evidence_version_id"}
+    assert set(c[0]) == {"label", "source_display_name", "chunk_id", "excerpt", "source_id", "evidence_version_id", "document_id"}
     assert c[0]["source_id"] == s1 and c[0]["evidence_version_id"] == v1
     assert set(c[1]) == {"label", "source_display_name", "chunk_id", "excerpt"}  # no grant -> legacy shape
     assert c[2]["resolved_chunk_id"] == new and c[2]["evidence_version_id"] == v3

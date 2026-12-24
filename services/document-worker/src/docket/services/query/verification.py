@@ -392,6 +392,8 @@ def check_stated_units(question: str, answer: str, passages: list[str]) -> tuple
                     unit_text += f" {noun}"
                 if currency and not codes:
                     unit_text = f"{currency} {unit_text}"
+            elif currency and not codes:
+                unit_text = currency
             elif measure and not scale and not currency and not re.search(rf"\b{re.escape(measure.split()[-1].rstrip('s'))}", lines[at], re.I):
                 unit_text = measure
             else:

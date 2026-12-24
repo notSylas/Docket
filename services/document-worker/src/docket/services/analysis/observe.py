@@ -88,7 +88,7 @@ class Analyst:
         out = []
         for e in self._resolver.resolve_many(list(dict.fromkeys(chunk_ids))):
             out.append({"label": e.citation_label, "source_display_name": e.source_display_name, "chunk_id": e.chunk_id,
-                        "excerpt": e.text[:400], "source_id": e.source_id, "evidence_version_id": e.evidence_version_id})
+                        "excerpt": e.text[:400], "source_id": e.source_id, "document_id": e.document_id, "evidence_version_id": e.evidence_version_id})
         return out
 
     # -- does the library hold evidence about these words ------------------------------------------------------------

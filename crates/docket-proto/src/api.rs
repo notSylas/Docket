@@ -59,8 +59,8 @@ pub struct AskRequest {
     pub question: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<Scope>,
-    /// Ask for `delta` events (the answer as it is generated, unvalidated)
-    /// on the SSE stream. Absent or false: behaviour is unchanged.
+    /// Ask for a final checked answer delta on the SSE stream. Generated drafts
+    /// stay private until the mandatory publication checks finish.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stream: bool,
     /// Earlier turns of this conversation (oldest first), used only to resolve
@@ -91,6 +91,9 @@ pub struct Citation {
     pub source_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evidence_version_id: Option<String>,
+    /// Stable document identity from the evidence authority; never a display name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub document_id: Option<String>,
     /// Only for alias remaps: the chunk id the citation was resolved to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolved_chunk_id: Option<String>,
@@ -221,6 +224,28 @@ impl AskResult {
     /// withdrawal that states no figure and cites nothing (the typed value, the citations and the unmet requirements of the draft go
     /// with it). It does not rely on the worker having done this. Returns whether it acted. Idempotent.
     pub fn enforce_verification(&mut self) -> bool {
+        let authorization = self.citation_violations.iter().any(|c| c == "citation_unauthorized")
+            || self.answer_outcome.as_deref() == Some("authorization_failure");
+        let unavailable = self.citation_violations.iter().any(|c| c == "audit_unavailable")
+            || self.answer_outcome.as_deref() == Some("infrastructure_failure");
+        let unsupported_claim = self.citation_violations.iter().any(|c| matches!(c.as_str(), "claim_unsupported" | "claim_unverified" | "uncited_answer"));
+        if authorization || unavailable || unsupported_claim {
+            let outcome = if authorization { "authorization_failure" } else if unavailable { "infrastructure_failure" } else { "insufficient_evidence" };
+            let reason = if authorization { "PERMISSION_CHANGED" } else if unavailable { "VERIFIER_UNAVAILABLE" } else { "INSUFFICIENT_SUPPORT" };
+            let changed = self.answer != "I don't know based on the available evidence." || !self.abstained
+                || !self.citations.is_empty() || self.diagnostic_trace.is_some() || self.resolved_value.is_some();
+            self.answer = "I don't know based on the available evidence.".into();
+            self.abstained = true;
+            self.citations.clear();
+            self.resolved_value = None;
+            self.diagnostic_trace = None;
+            self.completeness = None;
+            self.unmet_requirements.clear();
+            self.warning_codes.clear();
+            self.answer_outcome = Some(outcome.into());
+            self.abstention_reason = Some(reason.into());
+            return changed;
+        }
         if !self.carries_unsupported_figure() {
             return false;
         }
@@ -632,6 +657,27 @@ mod tests {
         let mut abst = draft("insufficient_evidence", &["numeric_unsupported"]);
         abst.abstained = true;
         assert!(!abst.enforce_verification());
+    }
+
+    /// The worker's wire shapes at final publication: a failed mandatory check closes the whole result, and passages quoted
+    /// in place of an unproved answer are published as sent.
+    #[test]
+    fn publication_closes_failed_checks_and_keeps_limited_quotations() {
+        let wire = |code: &str, outcome: &str| -> AskResult {
+            serde_json::from_value(json!({
+                "answer": "SYNTHETIC-TEXT 991", "abstained": false, "answer_outcome": outcome, "citation_violations": [code],
+                "citations": [{"label": "[p.txt #c]", "source_display_name": "p.txt", "chunk_id": "c"}],
+            }))
+            .unwrap()
+        };
+        for code in ["citation_unauthorized", "audit_unavailable", "claim_unsupported", "claim_unverified", "uncited_answer"] {
+            let mut r = wire(code, "partial");
+            assert!(r.enforce_verification(), "{code}");
+            assert!(r.abstained && r.citations.is_empty() && !r.answer.contains("SYNTHETIC"), "{code}: {r:?}");
+        }
+        let mut quoted = wire("prose_limited", "partial");
+        let before = quoted.clone();
+        assert!(!quoted.enforce_verification() && quoted == before);
     }
 
     #[test]

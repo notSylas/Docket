@@ -406,7 +406,7 @@ impl Run<'_> {
             if (name.is_empty() || labels.iter().any(|a| names(&c.excerpt, a) || names(&c.source_display_name, a))) && !sources.iter().any(|s: &Source| s.text == c.excerpt) {
                 sources.push(Source { kind: "document".into(), name: c.source_display_name.clone(), written: String::new(), thread: String::new(), text: c.excerpt.clone() });
                 if let Some(v) = &c.evidence_version_id {
-                    held.push(Evidence { chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), name: c.source_display_name.clone() });
+                    held.push(Evidence { chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), document_id: c.document_id.clone().unwrap_or_default(), name: c.source_display_name.clone() });
                 }
             }
         }
@@ -438,7 +438,7 @@ impl Run<'_> {
         for t in &threads {
             for m in t.messages.iter().filter(|m| !t.mine(m)).rev().take(3) {
                 sources.push(Source { kind: "email".into(), name: t.subject().to_string(), written: m.date.clone(), thread: t.key(), text: clip(&m.body, 1500) });
-                held.push(Evidence { chunk_id: m.id.clone(), version_id: format!("mail:{}:{}", t.account, mail::fingerprint(m)), name: t.subject().to_string() });
+                held.push(Evidence { document_id: String::new(), chunk_id: m.id.clone(), version_id: format!("mail:{}:{}", t.account, mail::fingerprint(m)), name: t.subject().to_string() });
             }
         }
         let subjects: Vec<&str> = threads.iter().map(|t| t.subject()).collect();
@@ -620,7 +620,7 @@ impl Run<'_> {
             }
         };
         let Some(t) = key.as_deref().and_then(|k| mb.thread(k)) else { return Next::Fail("That thread is no longer there.".into()) };
-        let held: Vec<Evidence> = t.messages.iter().filter(|m| !t.mine(m)).map(|m| Evidence { chunk_id: m.id.clone(), version_id: format!("mail:{}:{}", t.account, mail::fingerprint(m)), name: t.subject().to_string() }).collect();
+        let held: Vec<Evidence> = t.messages.iter().filter(|m| !t.mine(m)).map(|m| Evidence { document_id: String::new(), chunk_id: m.id.clone(), version_id: format!("mail:{}:{}", t.account, mail::fingerprint(m)), name: t.subject().to_string() }).collect();
         let (subject, key) = (t.subject().to_string(), t.key());
         let from = t.latest_in().map_or("", |m| mail::person(&m.from)).to_string();
         if !self.read_step(turn, "mail.read", &subject) {

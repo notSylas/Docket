@@ -1,0 +1,268 @@
+"""A conservative publication proof for generated prose, without a model verifier.
+
+Lexical overlap proves nothing about a paraphrase. A draft is published only when EVERY line of it is established by one of:
+
+* extractive: it is a whole sentence of a cited passage (only articles, "each"/"every" and plural endings may differ), and the
+  neighbouring source sentence does not open an exception or contrast to it;
+* table restatement: one printed cell, named by its row label and its column heading, stated with a closed vocabulary taken
+  from the table's own caption, headings and file name plus neutral connectives (so no negation, comparison, cause,
+  permission or second figure can be said);
+* a ``Cited source:`` line made only of the cited files' own names and captions.
+
+Otherwise the cited passages are returned as explicitly limited, full-passage quotations, followed by any arithmetic over
+printed figures that this module has recomputed itself. Table-engine answers have their separate deterministic proof.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+from docket.services.query import injection
+from docket.services.query.citations import CITATION_TAG_RE
+from docket.services.query.claim_coverage import segments
+
+MAX_QUOTATION_CHARS = 16000
+
+_ARTICLES = {"a", "an", "the", "each", "every"}
+# Words a table restatement may add to what the table itself prints. Nothing here negates, compares, qualifies or relates two things.
+_NEUTRAL = {"a", "an", "the", "of", "in", "for", "on", "at", "to", "was", "were", "is", "are", "be", "had", "has", "it", "its",
+            "their", "this", "that", "as", "per", "by", "with", "and", "amount", "value", "figure", "rate", "report", "result",
+            "data", "shown", "table", "according"}
+_QUALIFIER = re.compile(r"^\W*(?:however|but|except|unless|only|provided|notwithstanding|nevertheless|that said|subject to|not\b|"
+                        r"exceptions?\b|(?:this|these|that|the above)\b[^.]{0,40}?\b(?:not|only|except|unless|no longer)\b)", re.I)
+_NEGATION = re.compile(r"\b(?:no|not|never|none|neither|nor|without|unless|except|false|if|only)\b|n't\b", re.I)
+_ORDINALS = {"first": "1", "second": "2", "third": "3", "fourth": "4"}
+_TOKEN = re.compile(r"(?<![A-Za-z0-9])-?\d+(?:[.,:]\d+)*%?|[A-Za-z]+\d*|\d+|%")
+
+
+@dataclass(frozen=True)
+class SupportedProse:
+    answer: str
+    cited_ids: tuple[str, ...]
+    limited: bool
+
+
+def _tokens(text: str) -> list[str]:
+    text = CITATION_TAG_RE.sub(" ", text).replace("−", "-").casefold()
+    text = re.sub(r"\bfy\s?(\d{4})\b", r"full year \1", text)
+    text = re.sub(r"\b(first|second|third|fourth) quarter\b", lambda m: "q" + _ORDINALS[m[1]], text)
+    out = []
+    for t in _TOKEN.findall(text):
+        if t == "%":
+            out.append("percent")
+        elif t[-1] == "%":
+            out += [t[:-1].replace(",", ""), "percent"]
+        elif t[0].isdigit() or t[0] == "-":
+            out.append(t.replace(",", ""))
+        else:
+            out.append(t[:-1] if len(t) > 3 and t.endswith("s") and not t.endswith("ss") else t)
+    return out
+
+
+def _plain(line: str) -> str:
+    """A claim line without citation tags, list markers or emphasis."""
+    return re.sub(r"^\s*(?:[-*•]\s+|\d+[.)]\s+)", "", CITATION_TAG_RE.sub("", line).replace("**", "").replace("`", "")).strip()
+
+
+def _sentences(text: str) -> list[str]:
+    """Source sentences. A wrapped line is NOT a boundary (the next line may hold the exception); blank and heading lines are."""
+    out = []
+    for block in re.split(r"\n\s*\n|^#.*$|^\|.*$", text, flags=re.M):
+        joined = " ".join(block.split())
+        out += [s for s in re.split(r"(?<=[.!?])\s+", joined) if s]
+    return out
+
+
+def _extractive(claim: str, passages: list[str]) -> bool:
+    want = [t for t in _tokens(claim) if t not in _ARTICLES]
+    if not want:
+        return False
+    # punctuation inside a sentence can move a condition ("no, ..."), so it must agree as well
+    marks = re.findall(r"[;:?()]", claim.rstrip(".:"))
+    for text in passages:
+        sentences = _sentences(text)
+        for i, sentence in enumerate(sentences):
+            if [t for t in _tokens(sentence) if t not in _ARTICLES] != want:
+                continue
+            if re.findall(r"[;:?()]", sentence.rstrip(".:")) != marks:
+                continue
+            following = sentences[i + 1] if i + 1 < len(sentences) else ""
+            if not _QUALIFIER.match(following):
+                return True
+    return False
+
+
+@dataclass
+class _Row:
+    group: str
+    label: str
+    cells: list[tuple[str, str]]  # (column heading, printed value)
+
+
+def _tables(text: str) -> list[list[_Row]]:
+    tables: list[list[_Row]] = []
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        if not lines[i].lstrip().startswith("|"):
+            i += 1
+            continue
+        block = []
+        while i < len(lines) and lines[i].lstrip().startswith("|"):
+            block.append([c.strip().strip("*").strip() for c in lines[i].strip().strip("|").split("|")])
+            i += 1
+        if len(block) < 3 or not all(set(c) <= set("-: ") for c in block[1]):
+            continue
+        header, rows, group = block[0], [], ""
+        for cells in block[2:]:
+            if len(cells) != len(header) or not cells[0]:
+                continue  # a truncated or ragged row establishes nothing
+            if not any(cells[1:]):
+                group = cells[0]
+                continue
+            rows.append(_Row(group, cells[0], list(zip(header[1:], cells[1:]))))
+        tables.append(rows)
+    # the spreadsheet record form: "Sheet: s | Row: n" then one "Column: value" line each
+    if lines and re.match(r"Sheet: .*\| Row: \d+\s*$", lines[0]):
+        pairs = [tuple(part.strip() for part in line.split(":", 1)) for line in lines[1:] if ":" in line]
+        if len(pairs) >= 2:
+            tables.append([_Row("", pairs[0][1], pairs[1:])])
+    return tables
+
+
+def _context(passage: Any) -> set[str]:
+    """The words the passage's table is described by: file name, headings and captions, never its prose."""
+    name = passage.citation_label.strip("[]").rsplit(" #", 1)[0]
+    lines = [line for line in passage.text.splitlines()
+             if re.match(r"\s*(?:#|\**Table \d|Amounts (?:are )?in\b|Sheet: )", line)]
+    return set(_tokens(" ".join([re.sub(r"[_.\-]", " ", name), *lines])))
+
+
+def _cell_statement(claim: str, passage: Any) -> bool:
+    tokens = _tokens(claim)
+    context = _context(passage)
+    for rows in _tables(passage.text):
+        labels = [r.label.casefold() for r in rows]
+        for row in rows:
+            label, group = set(_tokens(row.label)), set(_tokens(row.group))
+            if not label or not label <= set(tokens):
+                continue
+            if labels.count(row.label.casefold()) > 1 and not (group and group <= set(tokens)):
+                continue
+            headings = [set(_tokens(h)) for h, _ in row.cells]
+            # what tells one column from the others: words no second heading has, and the context does not already say
+            seen = [t for words in headings for t in words]
+            shared = {t for t in seen if seen.count(t) > 1} | _NEUTRAL
+            for (heading, value), words in zip(row.cells, headings):
+                printed = [t for t in _tokens(value) if t != "percent"]
+                if len(printed) != 1 or not re.fullmatch(r"-?\d+(?:\.\d+)?", printed[0]) or tokens.count(printed[0]) != 1:
+                    continue
+                distinct = words - shared
+                if len(headings) > 1 and (not distinct or not distinct <= set(tokens)):
+                    continue
+                rest = list(tokens)
+                rest.remove(printed[0])
+                unit = {"percent"} if "%" in value else set()
+                if set(rest) <= _NEUTRAL | context | words | label | group | unit:
+                    return True
+    return False
+
+
+def _source_line(claim: str, cited: list[Any]) -> bool:
+    if not claim.startswith("Cited source:"):
+        return False
+    vocabulary = {"cited", "source", "page", "table", "sheet", "row"}
+    for c in cited:
+        vocabulary |= _context(c)
+    return all(t in vocabulary or t.isdigit() for t in _tokens(claim))
+
+
+def _supported(answer: str, cited: list[Any]) -> tuple[str, ...] | None:
+    """The passages that establish every line of the draft, or None when any line is not established."""
+    trusted = {c.chunk_id: injection.trusted_text(c.text) for c in cited}
+    clean = [c for c in cited if trusted[c.chunk_id].strip() == c.text.strip()]
+    labels = {c.citation_label for c in cited}
+    if set(CITATION_TAG_RE.findall(answer)) - labels:
+        return None
+    used: list[str] = []
+    claims = 0
+    for part in segments(answer):
+        claim = _plain(part)
+        if not re.search(r"[A-Za-z0-9]", claim):
+            continue
+        if _source_line(claim, cited):
+            continue
+        tags = [t for t in CITATION_TAG_RE.findall(part) if t in labels]
+        pool = [c for c in clean if not tags or c.citation_label in tags]
+        found = next((c for c in pool if _extractive(claim, [c.text]) or _cell_statement(claim, c)), None)
+        if found is None:
+            return None
+        claims += 1
+        used += [found.chunk_id, *(c.chunk_id for c in cited if c.citation_label in tags)]
+    return tuple(dict.fromkeys(used)) if claims else None
+
+
+def _calculations(derivations: list[dict[str, Any]]) -> list[str]:
+    """Arithmetic over printed figures, recomputed here. It claims the sum, not that these are the right figures."""
+    lines = []
+    for record in derivations:
+        operands = record.get("operands") or []
+        if len(operands) != 2 or any(o.get("from") != "passage" for o in operands):
+            continue
+        try:
+            a, b = (Decimal(str(o["value"])) for o in operands)
+            value = Decimal(str(record["value"]))
+            operation = record.get("operation")
+            if operation == "date_diff":
+                first, second = date.fromordinal(int(a)), date.fromordinal(int(b))
+                if abs((second - first).days) != abs(value):
+                    continue
+                lines.append(f"- {abs(int(value))} days between {first.isoformat()} and {second.isoformat()}")
+                continue
+            symbol, result = {"diff": ("-", lambda: a - b), "product": ("×", lambda: a * b),
+                              "ratio": ("÷", lambda: a / b)}[operation]
+            exact = result()
+            if operation == "diff" and exact == -value:
+                a, b, exact = b, a, -exact
+            if abs(exact - value) > Decimal(1).scaleb(-int(record.get("displayed_decimals") or 0)) / 2:
+                continue
+            lines.append(f"- {a:,f} {symbol} {b:,f} = {value:,f}")
+        except (KeyError, ValueError, InvalidOperation, ZeroDivisionError, OverflowError):
+            continue
+    return list(dict.fromkeys(lines))
+
+
+def prove_or_quote(answer: str, cited: list[Any], derivations: list[dict[str, Any]] | None = None) -> SupportedProse | None:
+    """The draft when every line of it is established; else full passages. A passage is never cut, so no exception is dropped."""
+    used = _supported(answer, cited)
+    if used is not None:
+        return SupportedProse(answer, used, False)
+    blocks: list[str] = []
+    ids: list[str] = []
+    size = 0
+    for c in cited:
+        if c.chunk_id in ids:
+            continue
+        text = injection.trusted_text(c.text).strip()
+        # Never manufacture/truncate a quotation, or accept source-forged citations.
+        if not text or text != c.text.strip() or CITATION_TAG_RE.search(text):
+            continue
+        block = "\n".join("> " + line for line in text.splitlines()) + "\n" + c.citation_label
+        if size + len(block) > MAX_QUOTATION_CHARS:
+            continue
+        blocks.append(block)
+        ids.append(c.chunk_id)
+        size += len(block)
+        if len(blocks) == 4:
+            break
+    if not blocks:
+        return None
+    text = "The cited passages state:\n\n" + "\n\n".join(blocks)
+    sums = _calculations(derivations or [])
+    if sums:
+        text += "\n\nArithmetic recomputed from figures printed in cited passages (whether they are the figures asked for is not established):\n" + "\n".join(sums)
+    text += "\n\nNot established: a supported synthesis answering every part of the question. Full passages are quoted above."
+    return SupportedProse(text, tuple(ids), True)

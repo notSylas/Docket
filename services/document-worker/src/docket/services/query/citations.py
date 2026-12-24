@@ -99,6 +99,8 @@ def validate_citations(answer: str, resolved_chunks: list[ResolvedEvidence]) -> 
         chunk.citation_label for chunk in resolved_chunks if chunk.citation_label in answer
     ]
 
+    # Answer-wide on purpose: this verdict abstains (and may regenerate) on the draft. Coverage of each claim is the final
+    # audit's finding, and no line is published without its own proof (`prose_support`).
     uncited = not is_abstention and bool(stripped) and not cited_labels
 
     found_tags = set(CITATION_TAG_RE.findall(answer))
@@ -154,10 +156,15 @@ def compile_citations(answer: str, resolved: list[ResolvedEvidence]) -> tuple[st
     for tag in removed:
         answer = answer.replace(tag, "")
     answer = re.sub(r"[ \t]+([.,;:])", r"\1", re.sub(r"[ \t]{2,}", " ", answer))
-    if any(label in answer for label in valid) or answer.strip() == ABSTENTION_PHRASE or not answer.strip():
+    if answer.strip() == ABSTENTION_PHRASE or not answer.strip():
         return answer, removed
+    from docket.services.query.claim_coverage import segments
+
     pieces = []
-    for sentence in _SENTENCE.split(answer):
+    for sentence in segments(answer):
+        if any(label in sentence for label in valid):
+            pieces.append(sentence)
+            continue
         stripped = sentence.strip()
         words = {w.casefold() for w in _WORD.findall(stripped)} - _STOP
         numbers = _claim_numbers(stripped)

@@ -7,7 +7,7 @@ use super::store::{Status, Turn};
 use docket_proto::turn::{AnswerOutcome, BoundRef, DropReason, DroppedRef, FollowUp};
 use std::collections::{BTreeMap, HashSet};
 
-/// The authorised evidence versions right now: document name -> version id currently in scope.
+/// The authorised evidence versions right now: stable document ID -> version ID currently in scope.
 /// A reference to any other version is stale or unauthorised and is not carried into the new turn.
 pub type ScopeVersions = BTreeMap<String, String>;
 
@@ -33,7 +33,7 @@ pub fn resolve_followup(turns: &[Turn], scope: &ScopeVersions) -> FollowUp {
                 continue;
             }
             dropped_here = true;
-            let replaced_by = scope.get(&e.name).cloned();
+            let replaced_by = scope.get(&e.document_id).cloned();
             out.dropped.push(DroppedRef {
                 action_id: a.id.clone(),
                 version_id: e.version_id.clone(),
@@ -124,9 +124,10 @@ pub fn reconcile(status: Status, outcome: Option<&str>) -> Status {
 
 /// After the turn: a dropped version of a document that this turn's own evidence now cites at another version was
 /// replaced by it, not merely lost.
-pub fn note_replacements(f: &mut FollowUp, fresh: &[super::store::Evidence]) {
+pub fn note_replacements(f: &mut FollowUp, held: &[super::store::Evidence], fresh: &[super::store::Evidence]) {
     for d in f.dropped.iter_mut().filter(|d| d.reason == DropReason::VersionNotInScope && !d.name.is_empty()) {
-        if let Some(e) = fresh.iter().find(|e| e.name == d.name && e.version_id != d.version_id) {
+        let identity = held.iter().find(|e| e.version_id == d.version_id && !e.document_id.is_empty()).map(|e| e.document_id.as_str());
+        if let Some(e) = fresh.iter().find(|e| identity == Some(e.document_id.as_str()) && e.version_id != d.version_id) {
             d.reason = DropReason::SupersededByNewVersion;
             d.replaced_by = Some(e.version_id.clone());
         }
@@ -152,7 +153,7 @@ mod tests {
         let action = Action {
             id: format!("a-{id}"), tool: "documents.ask".into(), version: 1, args: Default::default(), status: Status::Answered,
             task_id: None, values: vec![],
-            evidence: if ver.is_empty() { vec![] } else { vec![Evidence { chunk_id: format!("ch-{id}"), version_id: ver.into(), name: doc.into() }] },
+            evidence: if ver.is_empty() { vec![] } else { vec![Evidence { chunk_id: format!("ch-{id}"), version_id: ver.into(), document_id: doc.into(), name: doc.into() }] },
             derived_from: derived.iter().map(|d| format!("a-{d}")).collect(), cancellation: None, entities: vec![], brief: String::new(),
         };
         serde_json::from_value(json!({
@@ -163,6 +164,25 @@ mod tests {
 
     fn scope(pairs: &[(&str, &str)]) -> ScopeVersions {
         pairs.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
+    }
+
+    #[test]
+    fn same_basename_never_confers_scope_or_replacement_identity() {
+        let mut hidden = turn("hidden", "secret question", "report.txt", "hidden-v", &[]);
+        hidden.action.as_mut().unwrap().evidence[0].document_id = "doc-hidden".into();
+        let mut allowed = turn("allowed", "public question", "report.txt", "allowed-v", &[]);
+        allowed.action.as_mut().unwrap().evidence[0].document_id = "doc-allowed".into();
+        let scope = BTreeMap::from([("doc-allowed".into(), "allowed-v".into())]);
+        let prior = vec![hidden, allowed.clone()];
+        let mut out = resolve_followup(&prior, &scope);
+        assert_eq!(out.bound.len(), 1);
+        assert_eq!(out.bound[0].version_id, "allowed-v");
+        assert_eq!(out.dropped[0].reason, DropReason::VersionNotInScope);
+        let held: Vec<_> = prior.iter().filter_map(|t| t.action.as_ref()).flat_map(|a| a.evidence.clone()).collect();
+        note_replacements(&mut out, &held, &allowed.action.unwrap().evidence);
+        assert_eq!(out.dropped[0].reason, DropReason::VersionNotInScope);
+        redact_out_of_scope(&mut out);
+        assert!(out.dropped[0].version_id.is_empty() && out.dropped[0].name.is_empty());
     }
 
     #[test]

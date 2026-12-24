@@ -63,7 +63,7 @@ fn mail_sources(mb: &Mailbox, used: &[(String, String)]) -> Vec<Citation> {
         excerpt: format!("From: {}\n{}", m.from, m.body.chars().take(600).collect::<String>()),
         source_id: Some("mail".into()),
         evidence_version_id: Some(format!("mail:{account}:{}", mail::fingerprint(m))),
-        resolved_chunk_id: None,
+        resolved_chunk_id: None, document_id: None,
     }).collect()
 }
 
@@ -202,7 +202,7 @@ impl Run<'_> {
             let Ok(c) = serde_json::from_value::<Citation>(c.clone()) else { continue };
             if let Some(v) = &c.evidence_version_id {
                 if !evidence.iter().any(|e: &Evidence| e.chunk_id == c.chunk_id) {
-                    evidence.push(Evidence { chunk_id: c.chunk_id.clone(), version_id: v.clone(), name: c.source_display_name.clone() });
+                    evidence.push(Evidence { chunk_id: c.chunk_id.clone(), version_id: v.clone(), document_id: c.document_id.clone().unwrap_or_default(), name: c.source_display_name.clone() });
                     citations.push(c);
                 }
             }
@@ -268,7 +268,7 @@ impl Run<'_> {
     fn publish_mail(&mut self, turn: &mut Turn, mb: &Mailbox, out: Composed, status: Status) {
         if let Some(a) = &mut turn.action {
             a.evidence = out.messages.iter().filter_map(|(account, id)| mb.message(account, id).map(|m| Evidence {
-                chunk_id: m.id.clone(), version_id: format!("mail:{account}:{}", mail::fingerprint(m)), name: m.subject.clone() })).collect();
+                document_id: String::new(), chunk_id: m.id.clone(), version_id: format!("mail:{account}:{}", mail::fingerprint(m)), name: m.subject.clone() })).collect();
             a.values = provenance::figures(&out.text);
             a.entities = out.threads;
             a.brief = out.brief;
@@ -465,11 +465,11 @@ impl Run<'_> {
         }).collect();
         let out = compose::compare(thread, &name, &items);
         let used: Vec<&Citation> = citations.iter().filter(|c| out.text.contains(&c.label)).collect();
-        let extra: Vec<Evidence> = used.iter().filter_map(|c| c.evidence_version_id.as_ref().map(|v| Evidence { chunk_id: c.chunk_id.clone(), version_id: v.clone(), name: c.source_display_name.clone() })).collect();
+        let extra: Vec<Evidence> = used.iter().filter_map(|c| c.evidence_version_id.as_ref().map(|v| Evidence { chunk_id: c.chunk_id.clone(), version_id: v.clone(), document_id: c.document_id.clone().unwrap_or_default(), name: c.source_display_name.clone() })).collect();
         turn.citations = used.into_iter().cloned().chain(mail_sources(mb, &out.messages)).collect();
         if let Some(a) = &mut turn.action {
             a.evidence = out.messages.iter().filter_map(|(account, id)| mb.message(account, id).map(|m| Evidence {
-                chunk_id: m.id.clone(), version_id: format!("mail:{account}:{}", mail::fingerprint(m)), name: m.subject.clone() })).chain(extra).collect();
+                document_id: String::new(), chunk_id: m.id.clone(), version_id: format!("mail:{account}:{}", mail::fingerprint(m)), name: m.subject.clone() })).chain(extra).collect();
             a.values = provenance::figures(&out.text);
             a.entities = out.threads;
             a.brief = format!("{} compared with {name}", out.brief);
@@ -549,7 +549,7 @@ impl Run<'_> {
         let excerpts: Vec<String> = citations.iter().map(|c| c.excerpt.clone()).collect();
         let out = compose::other_source(&mb, &turn.original, answer, abstained, &excerpts)?;
         let evidence = out.messages.iter().filter_map(|(account, id)| mb.message(account, id).map(|m| Evidence {
-            chunk_id: m.id.clone(), version_id: format!("mail:{account}:{}", mail::fingerprint(m)), name: m.subject.clone() })).collect();
+            document_id: String::new(), chunk_id: m.id.clone(), version_id: format!("mail:{account}:{}", mail::fingerprint(m)), name: m.subject.clone() })).collect();
         turn.notes.push("your mail was checked for the same date".into());
         Some((out.text, mail_sources(&mb, &out.messages), evidence))
     }

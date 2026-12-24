@@ -32,6 +32,8 @@ pub enum Status {
 pub struct Evidence {
     pub chunk_id: String,
     pub version_id: String,
+    #[serde(default)]
+    pub document_id: String,
     pub name: String,
 }
 
