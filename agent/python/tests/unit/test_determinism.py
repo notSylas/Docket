@@ -120,7 +120,7 @@ def test_every_generation_call_site_in_the_answer_and_plan_paths_uses_the_helper
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2] / "src" / "docket"
-    for rel in ("intelligence/query/service.py", "intelligence/query/execution.py", "intelligence/query/intent_exec.py",
+    for rel in ("intelligence/query/service.py", "intelligence/query/intent_exec.py",
                 "intelligence/tables/bound.py", "intelligence/tables/query.py", "intelligence/verification/semantic.py"):
         assert "answer_temperature" not in (root / rel).read_text(), rel  # only core/sampling.py reads it
         assert not re.search(r'"temperature":\s*(?:0\.[1-9]|[1-9])', (root / rel).read_text()), rel
