@@ -103,3 +103,11 @@ def test_environment_checks_run_read_only_and_never_block_on_optional_parts(tmp_
     assert results and by_name(results, "Python environment").status in ("OK", "BLOCK")
     assert all(c.fix for c in results if c.status != "OK")
     assert not any(c.status == "BLOCK" for c in results if "optional" in c.name.lower() or "voice" in c.name.lower())
+
+
+def test_doctor_names_each_feature_that_is_not_ready_and_the_command(tmp_path):
+    env = {"PATH": str(tmp_path), "DOCKET_PREFIX": str(tmp_path / "p"), "DOCKET_OCR_MODEL_DIR": str(tmp_path / "ocr")}
+    checks = ec.readiness_checks(env)
+    assert [c.status for c in checks] == ["WARN", "WARN", "WARN"]
+    assert "docket models install --profile documents" in checks[0].fix
+    assert "rapidocr" in checks[1].detail and "voice-program" in checks[2].detail

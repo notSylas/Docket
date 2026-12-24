@@ -56,6 +56,7 @@ install -m 0644 "$HERE/launcher/docket-reaper.py" "$PREFIX/lib/docket-reaper.py"
 install -m 0755 "$HERE/uninstall.sh" "$PREFIX/bin/docket-uninstall"
 install -m 0644 "$HERE/launcher/docket-env.sh" "$PREFIX/lib/docket-env.sh"
 install -m 0644 "$HERE/share/kernel-settings.json" "$HERE/share/kivon.toml" "$PREFIX/share/"
+[ ! -d "$HERE/share/voice" ] || cp -a "$HERE/share/voice/." "$PREFIX/voice/"
 cp -a "$HERE/docs/." "$PREFIX/docs/"
 [ ! -d "$HERE/share/obscura" ] || cp -a "$HERE/share/obscura" "$PREFIX/share/"
 cp -a "$HERE/licenses" "$PREFIX/licenses"
@@ -84,6 +85,10 @@ echo "Run:    $PREFIX/bin/docket-desktop     (needs a model server; see $PREFIX/
 echo "Check:  $PREFIX/bin/docket doctor"
 echo "Model:  $PREFIX/bin/docket-provider show   (endpoint default http://127.0.0.1:11434; set-endpoint to change)"
 echo "Remove: $PREFIX/bin/docket-uninstall   (your library is kept unless you ask otherwise)"
+# Say plainly what works now. Reads files only: no model server is asked, nothing is downloaded.
+echo "Ready now / needs models (details: $PREFIX/bin/docket models list; how to install: $PREFIX/docs/MODELS.md):"
+DOCKET_PREFIX="$PREFIX" HF_HOME="$PREFIX/models/hf" VOICE_RD_ROOT="$PREFIX/voice" "$PREFIX/venv/bin/python" -m docket models list --brief --no-server 2>/dev/null \
+  | grep -v "Answer questions" | sed 's/^/  /' || echo "  (could not be checked; run docket doctor)"
 
 # The desktop window loads these at run time, so a missing one only shows up when it fails to start. Report them;
 # installing system packages stays with the user.

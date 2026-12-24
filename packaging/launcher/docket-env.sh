@@ -33,6 +33,13 @@ docket_load_provider_env() {
 }
 docket_load_provider_env
 export PATH="$PREFIX/venv/bin:$PATH"
+export DOCKET_PREFIX="$PREFIX"
+# Speech engines installed by `docket models install --profile voice` live in their own environment under the prefix.
+if [ -z "${ORT_DYLIB_PATH:-}" ]; then
+  for f in "${VOICE_RD_ROOT:-$PREFIX/voice}"/.venv/lib/python3*/site-packages/onnxruntime/capi/libonnxruntime.so*; do
+    [ -f "$f" ] && export ORT_DYLIB_PATH="$f" && break
+  done
+fi
 PY="$PREFIX/venv/bin/python"
 export DOCKET_WORKER_CMD="${DOCKET_WORKER_CMD:-python -m docket worker}"
 export DOCKETD_BIN="${DOCKETD_BIN:-$PREFIX/bin/docketd}"

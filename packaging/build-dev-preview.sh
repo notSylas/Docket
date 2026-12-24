@@ -36,7 +36,7 @@ if [ -e "$STAGE" ] || [ -e "$OUT/$NAME.tar" ]; then
   echo "error: candidate already exists: $STAGE; choose a new output directory or name." >&2; exit 1
 fi
 mkdir "$STAGE"
-mkdir -p "$STAGE"/{bin,wheelhouse,models/hf,models/rapidocr,launcher,share,docs,licenses}
+mkdir -p "$STAGE"/{bin,wheelhouse,models/hf,models/rapidocr,launcher,share/voice/tools,share/voice/kivon,docs,licenses}
 
 TARGET_BASE="${CARGO_TARGET_DIR:-$OUT/target}"; unset CARGO_TARGET_DIR
 export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$ROOT=/src --remap-path-prefix=$HOME=/build-home --remap-path-prefix=$TARGET_BASE=/build-target"
@@ -77,6 +77,11 @@ cp "$ROOT"/packaging/docs/*.md "$STAGE/docs/"
 mkdir -p "$STAGE/share/obscura" && cp -a "$ROOT"/packaging/obscura/. "$STAGE/share/obscura/"
 cp "$ROOT/config/kernel-settings.json" "$STAGE/share/"
 cp "$ROOT/services/voice/kivon/kivon.toml" "$STAGE/share/"
+# The voice program starts these helper scripts from VOICE_RD_ROOT (speech engines and wording); without them it cannot run.
+if [ "$WITH_VOICE" = 1 ]; then
+  cp "$ROOT"/services/voice/tools/*.py "$STAGE/share/voice/tools/"
+  cp "$ROOT"/services/voice/kivon/*.py "$ROOT/services/voice/kivon/kivon.toml" "$STAGE/share/voice/kivon/"
+fi
 cp "$ROOT/LICENSE" "$STAGE/licenses/LICENSE"
 [ ! -f "$ROOT/services/computer-control/NOTICE" ] || cp "$ROOT/services/computer-control/NOTICE" "$STAGE/licenses/NOTICE-computer-control"
 [ ! -d "$ROOT/apps/desktop-legacy/THIRD_PARTY_NOTICES" ] || cp -a "$ROOT/apps/desktop-legacy/THIRD_PARTY_NOTICES" "$STAGE/licenses/THIRD_PARTY_NOTICES-desktop-legacy"
@@ -118,7 +123,7 @@ manifest = {
     "built_with_python": sh(["python3", "--version"]),
     "egui_eframe": "0.37.0", "shadcn_egui": "=0.8.0", "tauri": "2.11.6",
     "ollama_models_required": ["qwen3:14b", "qwen3-embedding:0.6b"],
-    "bundled": ["docketd", "docket-kivon (Renaissance window, Tauri)", "docket-app (egui fallback)"] + (["docket-voice-rd"] if voice else [])
+    "bundled": ["docketd", "docket-kivon (Renaissance window, Tauri)", "docket-app (egui fallback)"] + (["docket-voice-rd", "voice helper scripts"] if voice else [])
         + ["python wheelhouse (pinned: requirements-lock.txt)", "launchers, doctor, uninstall, docs, licence inventory"]
         + (["docling layout and table-structure models", "RapidOCR OCR models", "Qwen3-Embedding tokenizer files"] if os.listdir(os.path.join(stage, "models", "rapidocr")) else []),
     "optional_not_bundled": ["obscura page reader (separate archive; packaging/obscura)"], "not_bundled": ["ollama", "ollama models", "speech models", "onnxruntime", "python3.12 interpreter", "libreoffice", "GTK/WebKitGTK (system libraries)"]

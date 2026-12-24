@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 
+from docket.infra.models import manager
 from docket.services.doctor import Check
 
 _REQUIRED_MODULES = ("sqlalchemy", "alembic", "lancedb", "pyarrow", "pydantic", "typer")
@@ -63,7 +64,7 @@ def document_models_check(env) -> Check:
     if missing:
         return Check("Document analysis", "WARN", "PDF and image analysis packages are missing: " + ", ".join(missing) + ".",
                      "Reinstall Docket; text, Office and spreadsheet files are not affected.")
-    fix = "Models are not shipped. See README-INSTALL.md, section Document-analysis models."
+    fix = "Models are not shipped. Run: docket models install --profile documents (README-INSTALL.md, section Document-analysis models)."
     artifacts = env.get("DOCLING_ARTIFACTS_PATH")
     if artifacts:  # docling then reads every model from this one folder
         where = f"{artifacts} (DOCLING_ARTIFACTS_PATH)"
@@ -137,8 +138,24 @@ def voice_runtime_check(env) -> Check:
     if missing or not stt:
         need = missing + ([] if stt else ["a speech recognizer under models/ (whisper or parakeet)"])
         return Check("Voice runtime (optional)", "WARN", f"The voice program is installed but its speech models are not in {root}: " + ", ".join(need) + ".",
-                     "Speech models are not shipped. Copy them into that folder or set VOICE_RD_ROOT. See README-INSTALL.md.")
-    return Check("Voice runtime (optional)", "OK", f"Voice program and speech models found under {root}.")
+                     "Speech models are not shipped. Run: docket models install --profile voice --from DIR (README-INSTALL.md, section Voice).")
+    return Check("Voice runtime (optional)", "OK", f"Voice program and speech model files found under {root}.")
+
+
+def readiness_checks(env) -> list[Check]:
+    """One line per optional feature, from the model inventory (`docket models list`): ready now, or what to run."""
+    data = manager.report(dict(env), server=False)
+    names = {"pdf_text": "PDF import (text pages)", "pdf_scanned": "PDF import (scanned pages)", "voice": "Voice (optional)"}
+    out = []
+    for feature in data["features"]:
+        if feature["id"] not in names:
+            continue
+        if feature["ready"]:
+            out.append(Check(names[feature["id"]], "OK", "Ready."))
+        else:
+            out.append(Check(names[feature["id"]], "WARN", "Not ready; missing: " + ", ".join(feature["missing"]) + ".",
+                             f"Run: {feature['action']} (add --from DIR for an offline copy)."))
+    return out
 
 
 def desktop_libraries_check() -> Check | None:
@@ -168,4 +185,5 @@ def environment_checks(settings, env=None) -> list[Check]:
         out.append(desktop)
     out.append(audio_check(env))
     out.append(voice_runtime_check(env))
+    out.extend(readiness_checks(env))
     return out
