@@ -12,6 +12,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 VARIANTS = {
     "release": ("release", {}),
+    "cgu1": ("release", {"CODEGEN_UNITS": "1"}),
     "thin-lto": ("release", {"LTO": "thin"}),
     "thin-lto-cgu1": ("release", {"LTO": "thin", "CODEGEN_UNITS": "1"}),
     "fat-lto-cgu1": ("release", {"LTO": "fat", "CODEGEN_UNITS": "1"}),
