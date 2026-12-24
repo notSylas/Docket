@@ -566,7 +566,16 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 let other_turn = |turn: Option<u64>| running.is_some() && running != turn;
                 match accepted {
                     decide::Accepted::Spot(spot, found) => {
-                        let Some((text, kind, window)) = found.filter(|_| !other_turn(spot.turn)) else { continue };
+                        let Some((text, kind, window)) = found.filter(|_| !other_turn(spot.turn)) else {
+                            // Sound that ended while this reading was out is read now: the reply may be over before the next frame
+                            // would have asked for it, and the word would be lost.
+                            if std::mem::take(&mut spot_due) && jobs.spot.is_none() {
+                                heard_new = 0;
+                                let windows = [heard_over.iter().copied().collect(), heard_over2.iter().copied().collect()];
+                                jobs.spot(&core, &spot_names, windows, running, Instant::now(), true);
+                            }
+                            continue;
+                        };
                         core.events.emit(0, "voice_interrupt", json!({"heard": text, "by": format!("{kind:?}")}));
                         if kind == wake::Interrupt::Stop {
                             cancel!();
