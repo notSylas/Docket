@@ -5,11 +5,13 @@ mod audio;
 mod chunker;
 mod docket;
 mod dsp;
+mod echo_ref;
 mod engines;
 mod frontend;
 mod harness;
 mod http;
 mod kernel;
+mod listening;
 #[cfg(test)]
 mod live_tests;
 mod measure;
@@ -33,6 +35,7 @@ use crossbeam_channel::{select, unbounded, Receiver, Sender};
 use serde_json::json;
 
 use crate::frontend::{Frame, FrontEnd, Heard, Listener};
+use crate::listening::{Mode, State};
 use crate::pipeline::{run_turn, Confirm, Core, Input};
 use crate::session::{Events, Turn};
 use crate::vad::{EndpointCfg, Endpointer, Silero};
@@ -43,11 +46,14 @@ const HELP: &str = "docket-voice-rd <command> [options]
              --hands-free            listen continuously (mic is ignored while speaking); m = mute
              --wake on|off           hands-free: stay in standby until the wake phrase (default off)
              --wake-names A,B,C      how the assistant's name may be transcribed (default kivon,kivan,keyvon,keevan,keeven,kiven)
-             --sleep-after SECONDS   return to standby after this long without talk (default 30)
+             --sleep-after SECONDS   how long the request may take to begin after a bare wake phrase (default 8)
+             --listen wake|ptt|continuous|off   starting mode (LISTENING.md); --continuous-s SECONDS (default 120, max 600)
+             --state-file PATH       listening state for the desktop, replaced atomically (LISTENING.md)
+             --end-silence-ms MS     quiet that proposes an end of turn (default 576); the words and turn model then decide
              --turn-model on|off     hands-free: wait for a sentence that sounds unfinished (default on)
              --keep-audio DIR        save each utterance (off by default: these are recordings of you)
              --barge-in              hands-free: allow talking over the reply (needs --aec; experimental)\n             --voice-stop on|off     without --barge-in: the wake name or \"stop\" still cuts a reply off (default on)
-             --aec none|speex|webrtc
+             --aec none|speex|webrtc   canceller for recognition; --spot-aec (default webrtc) is the one that hears \"stop\"
   bench    timed turns with injected recordings:  --turns N | --minutes M, --interrupt-every K, --report F, WAV...
   aec-sim  simulated echo over files (no audio device): --far WAV --near WAV [--aec speex,webrtc --delay-ms 40 --echo-gain 0.4 --near-start 3 --out DIR]
   echo     play WAV on the loudspeaker, capture the microphone, compare cancellers:  --wav F [--keep DIR]
@@ -59,7 +65,7 @@ const HELP: &str = "docket-voice-rd <command> [options]
  answering (default: kernel, the daemon's one conversation store; docket = legacy gateway):  --answerer kernel|docket|ollama  --conversation ID (join a named conversation; default: the session's current one, as the desktop)  --socket PATH (or DOCKET_SOCKET; never guessed)
          scope, chosen here and never by voice:  --source NAME|ID  --folder PATH  --documents ID,ID
          --proactivity off|low|balanced|high   how much KIVON may volunteer; offers only, never actions (default low)
-         --control FILE             commands from another program, one per line: m = mute/unmute, x = stop speaking
+         --control FILE             commands from another program, one per line: m = mute/unmute, x = cancel, mode ..., ptt start|end
          --stt-prompt on            give the recognizer the assistant's name as a prompt (off by default: it invents text on weak speech)
          --input-wav FILE [--echo-gain G --echo-delay-ms N --tail S] (simulated room, no device)  --partials on|off          provisional text while you speak (needs the second recognizer; never acted on)
          --confirm risky|always     show a risky transcript and wait for your approval (default risky)
@@ -212,16 +218,6 @@ fn friendly_error(e: &str) -> &'static str {
     }
 }
 
-/// A sentence the turn model is nearly sure is cut off waits for the rest; one it is unsure about does not wait long.
-/// Complete sentences (probability above one half) are never held at all.
-fn hold_for(complete: f64) -> Duration {
-    Duration::from_millis(match complete {
-        p if p < 0.05 => 5000,
-        p if p < 0.3 => 3800,
-        _ => 2700,
-    })
-}
-
 fn start_turn(core: &Arc<Core>, input: Input) -> Active {
     let turn = core.events.new_turn();
     core.events.utterance_accepted();
@@ -278,7 +274,10 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
     let hands_free = args.has("hands-free");
     let barge = hands_free && args.has("barge-in");
     anyhow::ensure!(!barge || args.get("aec", "none") != "none", "--barge-in needs --aec speex or webrtc");
-    let fresh = |cfg| Listener::new(Endpointer::new(cfg), false);
+    // The quiet that proposes an end of turn; whether the turn is committed then is decided from the words and the turn model.
+    let propose = (args.num("end-silence-ms", (turn_policy::PROPOSE_END_FRAMES * turn_policy::FRAME_MS) as f64)? / turn_policy::FRAME_MS as f64).round().max(8.0) as u32;
+    let listen = move |active: bool| EndpointCfg { end_frames: propose, ..if active { EndpointCfg::BARGE_IN } else { EndpointCfg::LISTEN } };
+    let fresh = move |cfg: EndpointCfg| Listener::new(Endpointer::new(EndpointCfg { end_frames: propose, ..cfg }), false);
     let mut ear: Option<Listener> = hands_free.then(|| fresh(EndpointCfg::LISTEN));
     let mut active: Option<Active> = None;
     // Set while speech overlaps a reply and it is not yet known whether it is an interruption: voiced frames so far.
@@ -300,18 +299,45 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
     };
     let preview = Preview { stream: stream.map(Arc::new), ..Default::default() };
     // Hands-free: the turn model can hold a sentence that sounds unfinished until the speaker goes on.
-    let turns = (hands_free && args.get("turn-model", "on") != "off").then(|| engines::TurnModel::start(&core.root)).transpose()?;
+    let turns = (hands_free && args.get("turn-model", "on") != "off").then(|| engines::TurnModel::start(&core.root)).and_then(|m| {
+        m.map_err(|e| eprintln!("turn model unavailable ({e}); unfinished sentences are recognised from their words only")).ok()
+    });
     let mut held: Option<(Vec<f32>, Instant)> = None;
-    // How long a held sentence waits for the speaker to go on: longer the surer the turn model is that it was cut off.
+    // How long, from the last voiced sound, a held sentence waits for the speaker to go on (turn_policy::extra_wait_ms).
     let mut held_wait = Duration::from_millis(2700);
+    // The held utterance is only the wake phrase: if nothing follows, say that we are listening.
+    let mut held_bare = false;
     let (mut shown, mut win_db, mut win_p, mut status) = (Instant::now(), -90.0f64, 0.0f32, "");
     // Standby: each utterance goes to the local CPU recognizer only and is dropped unless it starts with the wake phrase.
-    let wake = (hands_free && args.get("wake", "off") == "on")
+    let listen_flag = args.opts.get("listen").map(String::as_str);
+    let wake = (hands_free && (args.get("wake", "off") == "on" || listen_flag.is_some()))
         .then(|| wake_names(args));
-    anyhow::ensure!(wake.is_none() || core.checker.is_some(), "--wake on needs the second recognizer (--stt-check)");
-    let sleep_after = Duration::from_secs_f64(args.num("sleep-after", 30.0)?);
-    let (mut awake, mut last_talk) = (wake.is_none(), Instant::now());
-    if wake.is_some() {
+    anyhow::ensure!(wake.is_none() || core.checker.is_some(), "--wake on and --listen need the second recognizer (--stt-check)");
+    let continuous_s = args.num("continuous-s", listening::CONTINUOUS_DEFAULT_S as f64)?;
+    let mut mode = match listen_flag {
+        Some("ptt") => Mode::Ptt,
+        Some("continuous") => Mode::Wake.command(&format!("mode continuous {}", continuous_s as u64), Instant::now()).expect("a number of seconds"),
+        Some("wake") => Mode::Wake,
+        Some("off") => Mode::Off,
+        Some(other) => anyhow::bail!("--listen is wake, ptt, continuous or off, not {other}"),
+        None if wake.is_some() => Mode::Wake,
+        // Development only (`--wake off`, the default of the measurement tools): every utterance is a request.
+        None => Mode::Continuous { until: None, back: listening::Base::Wake },
+    };
+    let activation = Duration::from_secs_f64(args.num("sleep-after", listening::ACTIVATION.as_secs_f64())?);
+    // The next thing said is a request without the wake phrase: after a bare wake phrase or a name interruption (bounded).
+    let mut activated_until: Option<Instant> = None;
+    // The assistant has asked something: a short matching answer is taken without the wake phrase (bounded).
+    let mut reply_until: Option<Instant> = None;
+    // Latched when an utterance starts: it began while activated, or while a short answer was awaited.
+    let (mut taken, mut answering) = (false, false);
+    // Push-to-talk is being held.
+    let mut ptt: Option<Listener> = None;
+    let mut cancelled_until: Option<Instant> = None;
+    let mut publisher = listening::Publisher::new(args.opts.get("state-file").map(String::as_str));
+    // Residual (echo-cancelled) activity during a reply: recognise as soon as a sound ends, not only on the clock.
+    let (mut spot_voiced, mut spot_quiet) = (0u32, 0u32);
+    if mode == Mode::Wake && wake.is_some() {
         println!("STANDBY: say the wake phrase.");
     }
     println!("Ready. {}", if hands_free { "Just speak. m = mute, x = interrupt, q = quit." } else { "Press Enter to talk, Enter again to send, q = quit." });
@@ -327,23 +353,70 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
         println!("Barge-in is experimental: it has not been validated with a person talking over real loudspeakers.");
     }
     loop {
+        let now = Instant::now();
         if active.as_ref().is_some_and(|a| a.handle.is_finished()) {
             let _ = active.take().unwrap().handle.join();
+            // A question was asked or something offered: the answer may come without the wake phrase, for a while.
+            let asked = core.awaiting.lock().unwrap().is_some() || core.offer.lock().unwrap().is_some();
+            reply_until = asked.then(|| Instant::now() + listening::REPLY_WINDOW);
         }
-        if wake.is_some() {
-            if active.is_some() || ear.as_ref().is_some_and(|l| l.end.speaking) || held.is_some() {
-                last_talk = Instant::now();
+        if let Some(next) = mode.expired(now) {
+            mode = next;
+            (held, activated_until, taken) = (None, None, false);
+            ear = (hands_free && !muted).then(|| fresh(EndpointCfg::LISTEN));
+            core.events.emit(0, "continuous_ended", json!({"why": "time limit"}));
+            println!("\nContinuous conversation ended.");
+        }
+        if core.sleep.load(Ordering::SeqCst) && active.is_none() {
+            core.sleep.store(false, Ordering::SeqCst);
+            mode = mode.ended();
+            (activated_until, reply_until, held) = (None, None, None);
+            *core.awaiting.lock().unwrap() = None;
+            core.events.emit(0, "standby", json!({"asked": true}));
+            println!("\nSTANDBY: say the wake phrase.");
+        }
+        let continuous = matches!(mode, Mode::Continuous { .. });
+        if activated_until.is_some_and(|t| now >= t) && !ear.as_ref().is_some_and(|l| l.end.speaking) && held.is_none() {
+            activated_until = None;
+            core.events.emit(0, "standby", json!({"asked": false}));
+        }
+        let open = continuous || activated_until.is_some() || (held.is_some() && !held_bare) || (held.is_some() && held_bare);
+        {
+            let state = if muted || mode == Mode::Off {
+                State::Disabled
+            } else if cancelled_until.is_some_and(|t| now < t) {
+                State::Cancelled
+            } else if ptt.is_some() {
+                State::Activated
+            } else if core.player.queued() > 0 {
+                State::Speaking
+            } else if active.is_some() {
+                State::Processing
+            } else if open || reply_until.is_some_and(|t| now < t) {
+                State::Activated
+            } else {
+                State::Standby
+            };
+            if publisher.set(state, mode) {
+                core.events.emit(0, "listening_state", json!({"state": state.name(), "mode": mode.name()}));
             }
-            let asked = core.sleep.load(Ordering::SeqCst) && active.is_none();
-            if awake && (asked || (active.is_none() && last_talk.elapsed() > sleep_after)) {
-                awake = false;
-                core.sleep.store(false, Ordering::SeqCst);
-                *core.awaiting.lock().unwrap() = None;
-                core.events.emit(0, "standby", json!({"asked": asked}));
-                println!("\nSTANDBY: say the wake phrase.");
-            }
+        }
+        // "Stop", the cancel key, or the desktop's cancel: the running turn is cancelled and nothing more is heard from it.
+        macro_rules! cancel {
+            () => {{
+                let was = active.is_some() || core.player.queued() > 0;
+                if was && publisher.set(State::Interrupting, mode) {
+                    core.events.emit(0, "listening_state", json!({"state": "interrupting", "mode": mode.name()}));
+                }
+                interrupt(&core, &mut active);
+                core.player.flush_all();
+                if was {
+                    cancelled_until = Some(Instant::now() + Duration::from_secs(1));
+                }
+            }};
         }
         select! {
+            default(Duration::from_millis(250)) => continue,
             recv(cmds) -> c => {
                 let Ok(c) = c else { break };
                 let waiting = core.awaiting.lock().unwrap().take();
@@ -371,16 +444,52 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         _ => *core.awaiting.lock().unwrap() = Some(p),
                     }
                 }
-                if c.starts_with("t ") || c.starts_with("w ") {
-                    (awake, last_talk) = (true, Instant::now());
+                if hands_free {
+                    if let Some(next) = mode.command(c.trim(), Instant::now()) {
+                        // Deactivation is immediate: whatever was half-heard is dropped.
+                        mode = next;
+                        (held, activated_until, reply_until, ptt, taken) = (None, None, None, None, false);
+                        if mode == Mode::Off {
+                            cancel!();
+                        }
+                        ear = (!muted && mode != Mode::Off).then(|| fresh(EndpointCfg::LISTEN));
+                        core.events.emit(0, "mode", json!({"mode": mode.name(), "remaining_s": mode.remaining_s(Instant::now())}));
+                        println!("\nListening mode: {}", mode.name());
+                        continue;
+                    }
                 }
                 match c.trim() {
                     "q" => break,
-                    "x" => { held = None; interrupt(&core, &mut active); ear = hands_free.then(|| fresh(EndpointCfg::LISTEN)); }
+                    "ptt start" if !muted && mode != Mode::Off => {
+                        cancel!();
+                        cancelled_until = None;
+                        (held, activated_until, reply_until) = (None, None, None);
+                        reset_vad.store(true, Ordering::Relaxed);
+                        ptt = Some(Listener::new(Endpointer::new(EndpointCfg::LISTEN), true));
+                        core.events.emit(0, "ptt", json!({"down": true}));
+                    }
+                    "ptt end" => {
+                        if let Some(mut l) = ptt.take() {
+                            core.events.emit(0, "ptt", json!({"down": false}));
+                            let levels = l.levels;
+                            match l.take() {
+                                Some((a, t)) => {
+                                    heard_count += 1;
+                                    heard(&core, &keep, heard_count, &a, &levels);
+                                    core.events.stamp_at(session::Stage::SpeechEnd, t);
+                                    core.events.stamp(session::Stage::EndpointDecided);
+                                    active = Some(start_turn(&core, Input::Audio(a, t)));
+                                }
+                                None => core.events.emit(0, "no_speech", levels.json()),
+                            }
+                            ear = hands_free.then(|| fresh(EndpointCfg::LISTEN));
+                        }
+                    }
+                    "x" => { held = None; ptt = None; activated_until = None; reply_until = None; cancel!(); ear = hands_free.then(|| fresh(EndpointCfg::LISTEN)); }
                     "m" => {
                         // Muting drops whatever was half-heard; nothing recorded while muted is ever used.
                         muted = !muted;
-                        held = None;
+                        (held, ptt, activated_until, reply_until, taken) = (None, None, None, None, false);
                         ear = (hands_free && !muted).then(|| fresh(EndpointCfg::LISTEN));
                         core.events.emit(0, "microphone", json!({"muted": muted}));
                         println!("\n{}", if muted { "MICROPHONE MUTED (m to unmute)" } else { "Microphone on" });
@@ -425,7 +534,11 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
             }
             recv(frames) -> f => {
                 let Ok(f) = f else { anyhow::bail!("microphone stream stopped") };
-                if muted {
+                if muted || mode == Mode::Off {
+                    continue;
+                }
+                if let Some(l) = ptt.as_mut() {
+                    l.push(f);
                     continue;
                 }
                 // Audio is actually coming out of the loudspeaker (not merely "a reply is running").
@@ -452,17 +565,27 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                             while heard_over.len() > 16000 * 2 {
                                 heard_over.pop_front();
                             }
-                            // Every 0.4 s, and only when something is loud enough to be a voice.
-                            if heard_new >= 16000 * 2 / 5 {
+                            if dsp::dbfs(audio) > -45.0 {
+                                (spot_voiced, spot_quiet) = (spot_voiced + 1, 0);
+                            } else {
+                                spot_quiet += 1;
+                            }
+                            let ended = spot_quiet == 3 && spot_voiced >= 3;
+                            if spot_quiet >= 3 {
+                                spot_voiced = 0;
+                            }
+                            // Every 0.25 s, and as soon as a sound ends; only when something is loud enough to be a voice.
+                            if ended || heard_new >= 16000 / 4 {
                                 heard_new = 0;
                                 let window: Vec<f32> = heard_over.iter().copied().collect();
                                 if dsp::dbfs(&window) > -48.0 {
                                     let text = core.checker.as_ref().and_then(|c| c.transcribe(&window, &Default::default()).ok()).map(|t| t.text).unwrap_or_default();
                                     if let Some(kind) = wake::interruption(&text, &spot_names, core.voiced.lock().unwrap().iter()) {
                                         core.events.emit(0, "voice_interrupt", json!({"heard": text, "by": format!("{kind:?}")}));
-                                        interrupt(&core, &mut active);
                                         if kind == wake::Interrupt::Stop {
-                                            core.player.flush_all();
+                                            cancel!();
+                                        } else {
+                                            interrupt(&core, &mut active);
                                         }
                                         heard_over.clear();
                                         // After "stop", stay deaf a moment so that the rest of the word is not taken as a request;
@@ -471,9 +594,12 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                                             wake::Interrupt::Name => Instant::now() - Duration::from_millis(300),
                                             wake::Interrupt::Stop => Instant::now() + Duration::from_millis(400),
                                         };
-                                        (awake, last_talk, held) = (true, Instant::now(), None);
+                                        (held, reply_until, activated_until) = (None, None, None);
                                         let mut next = fresh(EndpointCfg::LISTEN);
-                                        if kind == wake::Interrupt::Name {
+                                        if kind == wake::Interrupt::Name && mode != Mode::Ptt {
+                                            activated_until = Some(Instant::now() + activation);
+                                            taken = true;
+                                            core.events.emit(0, "wake", json!({"request_follows": true, "over_reply": true}));
                                             next.continue_from(window, f.captured);
                                             core.named_interrupt.store(true, Ordering::SeqCst);
                                         }
@@ -491,7 +617,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     }
                     if let Some(l) = ear.as_mut() {
                         if !l.end.speaking {
-                            l.end.cfg = if active.is_some() { EndpointCfg::BARGE_IN } else { EndpointCfg::LISTEN };
+                            l.end.cfg = listen(active.is_some());
                         }
                     }
                 }
@@ -501,28 +627,37 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                 };
                 win_db = win_db.max(dsp::dbfs(&f.pcm));
                 win_p = win_p.max(f.prob);
-                let now = match (awake, l.end.speaking) {
+                let label = match (open || taken, l.end.speaking) {
                     (false, _) => "STANDBY",
                     (true, true) => "HEARING YOU",
                     _ => "LISTENING",
                 };
-                if (now != status || shown.elapsed() > Duration::from_millis(150)) && active.is_none() {
-                    print!("{}", mic::meter(win_db, win_p, now));
+                if (label != status || shown.elapsed() > Duration::from_millis(150)) && active.is_none() {
+                    print!("{}", mic::meter(win_db, win_p, label));
                     let _ = std::io::stdout().flush();
-                    (status, shown, win_db, win_p) = (now, Instant::now(), -90.0, 0.0);
+                    (status, shown, win_db, win_p) = (label, Instant::now(), -90.0, 0.0);
                 }
-                // Held long enough and nothing more was said: send it as it is.
+                // Held long enough and nothing more was said: commit it as it is.
                 if held.as_ref().is_some_and(|(_, at)| at.elapsed() > held_wait) && !l.end.speaking {
                     let (a, t) = held.take().unwrap();
                     println!();
                     interrupt(&core, &mut active);
-                    core.unfinished.store(true, Ordering::SeqCst);
-                    active = Some(start_turn(&core, Input::Audio(a, t)));
+                    if std::mem::take(&mut held_bare) {
+                        activated_until = Some(Instant::now() + activation + Duration::from_secs(1));
+                        active = Some(start_turn(&core, Input::Phrase("I'm listening.")));
+                    } else {
+                        core.events.emit(0, "endpoint", json!({"reason": "waited", "wait_ms": held_wait.as_millis() as u64}));
+                        core.unfinished.store(true, Ordering::SeqCst);
+                        active = Some(start_turn(&core, Input::Audio(a, t)));
+                        (activated_until, reply_until) = (None, None);
+                        if wake.is_some() && !continuous {
+                            core.events.emit(0, "standby", json!({"asked": false}));
+                        }
+                    }
                 }
-                if partials && awake && l.end.speaking {
-                    // Wait less after a finished question, longer after "um" or a trailing "and" (turn_policy, synthetic traces only).
-                    let base = if active.is_some() { EndpointCfg::BARGE_IN } else { EndpointCfg::LISTEN }.end_frames;
-                    l.end.cfg.end_frames = turn_policy::adaptive_end_frames(base, &preview.text());
+                if partials && (open || taken) && l.end.speaking {
+                    // A trailing "and" or "um" in the provisional text waits longer before even proposing an end.
+                    l.end.cfg.end_frames = turn_policy::adaptive_end_frames(propose, &preview.text()).max(propose);
                     preview.maybe(&core, l.snapshot(Preview::WINDOW));
                 }
                 if let Some(voiced) = overlap.as_mut() {
@@ -546,6 +681,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         core.player.duck(false);
                     }
                 }
+                let quiet_frames = l.end.cfg.end_frames;
                 let outcome = l.push(f);
                 core.hearing.store(l.end.speaking, Ordering::SeqCst);
                 // Words already taken as a request must not be spotted again as an interruption of its own reply.
@@ -556,14 +692,17 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     Heard::Started => {
                         core.events.speech_started();
                         preview.reset();
-                        if awake {
+                        taken = open;
+                        answering = reply_until.is_some_and(|t| Instant::now() < t);
+                        if taken {
                             core.events.emit(0, "speech_started", json!({}));
                         }
                         // The tail of the echo arrives a little after playback has drained.
                         let busy = active.as_ref().is_some_and(|a| !a.handle.is_finished()) || core.player.queued() > 0
                             || (barge && quiet_since.elapsed() < Duration::from_millis(500));
                         over_reply = hands_free && busy;
-                        if over_reply {
+                        // In standby, talk over a reply or a running request cancels nothing by being sustained.
+                        if over_reply && taken {
                             overlap = Some(0);
                             core.player.duck(true);
                         }
@@ -571,25 +710,49 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     Heard::Utterance(a, t) => {
                         core.events.stamp_at(session::Stage::SpeechEnd, t);
                         core.events.stamp(session::Stage::EndpointDecided);
+                        let shown_open = preview.ends_open();
                         preview.reset();
                         let levels = l.levels;
+                        let awake = std::mem::take(&mut taken) || continuous || activated_until.is_some() || held.is_some();
+                        let busy = active.as_ref().is_some_and(|a| !a.handle.is_finished()) || core.player.queued() > 0;
                         if !awake {
-                            let names = wake.as_ref().expect("standby needs a wake phrase");
-                            let spotter = core.checker.as_ref().expect("checked at start");
-                            let heard = spotter.transcribe(&a, &Default::default()).map(|t| wake::wake(&t.text, names));
-                            let Some(follows) = heard.unwrap_or_else(|e| { eprintln!("wake phrase: {e}"); None }) else {
+                            let spotter = core.checker.as_ref();
+                            let said = spotter.and_then(|c| c.transcribe(&a, &Default::default()).ok()).map(|t| t.text).unwrap_or_default();
+                            let names = wake.as_deref().unwrap_or(&[]);
+                            // Three things reach us from standby: "stop" while we are busy, the answer to our own question, and
+                            // the wake phrase. Everything else is dropped here; its words are not logged.
+                            // "Hey Kivon, never mind" is a dismissal too, however the name was written.
+                            let dismissal = is_dismissal(&said, &core.spot_names)
+                                || wake::parse(&said, names).is_some_and(|w| is_dismissal(&w.command, &core.spot_names));
+                            if busy && dismissal && !own_voice(&core, &said) {
+                                core.events.emit(0, "stopped", json!({"text": said}));
+                                (over_reply, overlap, held) = (false, None, None);
+                                cancel!();
                                 ear = Some(fresh(EndpointCfg::LISTEN));
                                 continue;
-                            };
-                            (awake, last_talk) = (true, Instant::now());
-                            core.sleep.store(false, Ordering::SeqCst);
-                            core.events.emit(0, "wake", json!({"request_follows": follows}));
-                            println!("\nAWAKE");
-                            if !follows {
-                                ear = Some(fresh(EndpointCfg::LISTEN));
-                                interrupt(&core, &mut active);
-                                active = Some(start_turn(&core, Input::Phrase("I'm listening.")));
-                                continue;
+                            }
+                            let answer = std::mem::take(&mut answering)
+                                && (pipeline::spoken_choice(&said).is_some() || pipeline::is_acceptance(&said));
+                            if !answer {
+                                let follows = (mode == Mode::Wake).then(|| wake::wake(&said, names)).flatten();
+                                if follows.is_none() {
+                                    over_reply = false;
+                                    core.events.speech_dropped();
+                                    core.events.emit(0, "ignored", json!({"why": "standby", "seconds": a.len() as f64 / 16000.0}));
+                                    if std::env::var_os("DOCKET_VOICE_DEBUG").is_some() {
+                                        eprintln!("ignored in standby: {said:?}");
+                                    }
+                                    ear = Some(fresh(EndpointCfg::LISTEN));
+                                    continue;
+                                }
+                                core.sleep.store(false, Ordering::SeqCst);
+                                core.events.emit(0, "wake", json!({"request_follows": follows}));
+                                println!("\nAWAKE");
+                                if busy {
+                                    core.events.emit(0, "barge_in", json!({"why": "a request", "heard": said}));
+                                    interrupt(&core, &mut active);
+                                }
+                                over_reply = busy;
                             }
                         }
                         let said = std::mem::take(&mut over_reply)
@@ -609,16 +772,14 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                             interrupt(&core, &mut active);
                         }
                         // "Stop" over a reply: the reply stops and nothing further is said.
-                        if said.as_deref().is_some_and(|s| is_dismissal(s, &core.wake_names)) {
+                        if said.as_deref().is_some_and(|s| is_dismissal(s, &core.spot_names)) {
                             core.events.emit(0, "stopped", json!({"text": said}));
-                            core.player.flush_all();
                             held = None;
+                            activated_until = None;
+                            cancel!();
                             ear = Some(fresh(EndpointCfg::LISTEN));
                             continue;
                         }
-                        heard_count += 1;
-                        println!();
-                        heard(&core, &keep, heard_count, &a, &levels);
                         ear = hands_free.then(|| fresh(EndpointCfg::LISTEN));
                         let a = match held.take() {
                             Some((mut before, _)) => {
@@ -627,30 +788,52 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                             }
                             None => a,
                         };
+                        held_bare = false;
+                        // End of turn: the words and the turn model decide whether to commit now or wait a bounded while.
+                        let quiet = (quiet_frames as usize * vad::WINDOW).min(a.len());
                         let waiting_reply = core.awaiting.lock().unwrap().is_some();
-                        let mut complete = turns.as_ref().filter(|_| !waiting_reply).map(|m| m.complete(&a)).transpose().unwrap_or_else(|e| {
-                            eprintln!("turn model: {e}");
-                            None
-                        });
-                        // The turn model listens to intonation and can miss "... the notice period in the". When the provisional
-                        // text ended on a word no sentence ends with, the words of the whole utterance settle it.
-                        if complete.is_some_and(|p| p > 0.5) && preview.ends_open() {
-                            if let Some(Ok(t)) = core.checker.as_ref().map(|c| c.transcribe(&a, &Default::default())) {
-                                if ends_open(&t.text) {
-                                    complete = Some(0.2);
-                                }
+                        if !waiting_reply && a.len() < 16000 * turn_policy::MAX_UTTERANCE_S {
+                            let words = core.checker.as_ref().and_then(|c| c.transcribe(&a, &Default::default()).ok()).map(|t| t.text).unwrap_or_default();
+                            let parsed = wake::parse(&words, &core.wake_names);
+                            // Only the wake phrase so far: the request may follow after a breath.
+                            if parsed.as_ref().is_some_and(|w| w.command.is_empty()) {
+                                (held_bare, held_wait) = (true, Duration::from_millis(quiet_frames as u64 * 32 + 1200));
+                                held = Some((a, t));
+                                continue;
+                            }
+                            let request = parsed.map(|w| w.command).unwrap_or(words);
+                            let complete = turns.as_ref().map(|m| m.complete(&a[..a.len() - quiet])).transpose().unwrap_or_else(|e| {
+                                eprintln!("turn model: {e}");
+                                None
+                            });
+                            let mut wording = turn_policy::wording(&request);
+                            // The provisional text ended on a word no sentence ends with and the full reading lost it.
+                            if wording == turn_policy::Wording::Closed && shown_open && !request.trim_end().ends_with('?') {
+                                wording = turn_policy::Wording::Ambiguous;
+                            }
+                            // Nothing was recognised: that is for the recognisers to report, not a reason to wait.
+                            let extra = if request.trim().is_empty() { 0 } else { turn_policy::extra_wait_ms(wording, request.trim_end().ends_with('?'), complete) };
+                            core.events.emit(0, "endpoint", json!({"reason": if extra == 0 { "complete" } else { "hold" }, "complete": complete,
+                                "wording": format!("{wording:?}"), "extra_ms": extra, "quiet_ms": quiet_frames * turn_policy::FRAME_MS}));
+                            if extra > 0 {
+                                held_wait = Duration::from_millis(quiet_frames as u64 * turn_policy::FRAME_MS as u64 + extra);
+                                core.events.emit(0, "utterance_held", json!({"complete": complete, "wait_ms": held_wait.as_millis() as u64}));
+                                print!(" ... go on");
+                                let _ = std::io::stdout().flush();
+                                held = Some((a, t));
+                                continue;
                             }
                         }
-                        if complete.is_some_and(|p| p <= 0.5) && a.len() < 16000 * 25 {
-                            held_wait = hold_for(complete.unwrap_or(0.5));
-                            core.events.emit(0, "utterance_held", json!({"complete": complete, "wait_ms": held_wait.as_millis() as u64}));
-                            print!(" ... go on");
-                            let _ = std::io::stdout().flush();
-                            held = Some((a, t));
-                            continue;
-                        }
+                        heard_count += 1;
+                        println!();
+                        heard(&core, &keep, heard_count, &a, &levels);
                         interrupt(&core, &mut active);
                         active = Some(start_turn(&core, Input::Audio(a, t)));
+                        // One request per activation: back to standby unless continuous conversation is on.
+                        (activated_until, reply_until, answering) = (None, None, false);
+                        if wake.is_some() && !continuous {
+                            core.events.emit(0, "standby", json!({"asked": false}));
+                        }
                     }
                     Heard::Nothing => {
                         if !l.end.speaking {
@@ -776,7 +959,7 @@ fn watch_control_file(path: String, tx: Sender<String>) {
             }
             let fresh = &text[at as usize..];
             if let Some(end) = fresh.rfind('\n') {
-                for line in fresh[..end].lines().map(str::trim).filter(|l| matches!(*l, "m" | "x")) {
+                for line in fresh[..end].lines().map(str::trim).filter(|l| matches!(*l, "m" | "x" | "ptt start" | "ptt end") || l.starts_with("mode ")) {
                     if tx.send(line.to_string()).is_err() {
                         return;
                     }
@@ -1003,7 +1186,7 @@ fn main() -> anyhow::Result<()> {
     }
 
     let aec = aec::Aec::new(args.get("aec", "none"))?;
-    let spot_aec = (args.get("aec", "none") == "none" && !args.has("barge-in")).then(|| aec::Aec::new("speex")).transpose()?;
+    let spot_aec = (args.get("aec", "none") == "none" && !args.has("barge-in")).then(|| aec::Aec::new(args.get("spot-aec", "webrtc"))).transpose()?;
     let (_in, mic_rx, mic_rate, script_end) = match &sim {
         Some(path) => {
             let speech = dsp::read_wav(path, 16000)?;
@@ -1051,7 +1234,8 @@ fn main() -> anyhow::Result<()> {
         });
     }
     std::thread::spawn(move || {
-        let mut fe = FrontEnd::new(mic_rate, rate, aec, 60, vad);
+        // 40 ms: where echo_ref places the reference relative to its echo.
+        let mut fe = FrontEnd::new(mic_rate, rate, aec, 40, vad);
         if let Some(s) = spot_aec {
             fe.spot_with(s);
         }

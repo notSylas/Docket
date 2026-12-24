@@ -77,6 +77,77 @@ pub fn is_noise_burst(voiced_frames: u32) -> bool {
     voiced_frames < MIN_VOICED_FRAMES
 }
 
+// ---- end of turn --------------------------------------------------------------------------------------------------
+//
+// The voice activity detector only proposes an end (a short quiet, the same for everyone). Whether the turn is committed
+// then depends on the words so far and on the acoustic turn model; an unfinished sentence is given a bounded extra wait and
+// joined with what comes next. A finished one is not made to wait.
+
+/// What the words so far say about the sentence.
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum Wording {
+    /// Nothing in the words says it goes on.
+    Closed,
+    /// It may go on: "... April 2" is how "April to" is often written.
+    Ambiguous,
+    /// A question mark after a preposition: "what is it for?" is finished, "who did we sign with" may not be.
+    Trailing,
+    /// No request ends like this ("... in the", "... and", "um").
+    Open,
+}
+
+pub fn wording(text: &str) -> Wording {
+    let t = text.trim().trim_end_matches(['"', '\'', ')']).trim_end();
+    if t.is_empty() {
+        return Wording::Open;
+    }
+    let question = t.ends_with('?');
+    let lower = t.to_lowercase();
+    let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric() && c != '\'').filter(|w| !w.is_empty()).collect();
+    let Some(&last) = words.last() else { return Wording::Open };
+    const FILLERS: [&str; 8] = ["um", "umm", "uh", "uhh", "er", "erm", "hmm", "ah"];
+    const NEVER_LAST: [&str; 17] = ["the", "a", "an", "and", "or", "but", "nor", "than", "between", "versus", "my", "our", "your", "their", "every", "if", "because"];
+    const CUT_OFF: [&str; 20] = ["of", "to", "in", "on", "at", "for", "from", "with", "by", "is", "was", "are", "were", "what", "which", "that", "as", "about", "into", "then"];
+    if t.ends_with([',', '-', ':', ';', '…']) || t.ends_with("...") || FILLERS.contains(&last) || NEVER_LAST.contains(&last) {
+        return Wording::Open;
+    }
+    if !question && CUT_OFF.contains(&last) {
+        return Wording::Open;
+    }
+    const WHEN: [&str; 21] = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
+                              "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "from", "between"];
+    let before = words.len().checked_sub(2).map(|i| words[i]).unwrap_or("");
+    if matches!(last, "2" | "two" | "too" | "4") && WHEN.contains(&before) {
+        return Wording::Ambiguous;
+    }
+    // "What is it for?" ends on a preposition; so does "who signed the agreement with". The mark is the recogniser's guess.
+    if question && CUT_OFF.contains(&last) {
+        return Wording::Trailing;
+    }
+    Wording::Closed
+}
+
+/// The quiet that proposes an end of turn (576 ms).
+pub const PROPOSE_END_FRAMES: u32 = 18;
+/// No utterance is held open for more when it already holds this much speech.
+pub const MAX_UTTERANCE_S: usize = 25;
+
+/// How much longer to wait, after the proposed end, before committing. Zero commits now. `acoustic` is the turn model's
+/// probability that the speaker has finished (None when the model is not available).
+/// `question`: the recogniser ended the words with a question mark, weak evidence that a whole question was said.
+pub fn extra_wait_ms(words: Wording, question: bool, acoustic: Option<f64>) -> u64 {
+    match (words, acoustic) {
+        (Wording::Open, Some(p)) if p < 0.3 => 3800,
+        (Wording::Open, _) => 3200,
+        (Wording::Ambiguous, _) => 2200,
+        (Wording::Trailing, Some(p)) if p < 0.5 => 2200,
+        (Wording::Trailing, _) => 0,
+        (Wording::Closed, Some(p)) if p < 0.1 => 2200,
+        (Wording::Closed, Some(p)) if p < 0.5 => if question { 1100 } else { 1700 },
+        (Wording::Closed, _) => 0,
+    }
+}
+
 // ---- pipeline phases --------------------------------------------------------------------------------------------
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -223,6 +294,32 @@ mod tests {
             for base in [8u32, 22, 40] {
                 let n = adaptive_end_frames(base, text);
                 assert!(n >= MIN_END_FRAMES.min(base) && n <= MAX_END_FRAMES.max(base), "{text} {base} {n}");
+            }
+        }
+    }
+
+    #[test]
+    fn cut_off_wording_is_open_and_finished_requests_are_not() {
+        for open in ["what is the notice period in the?", "compare the expenses for March and", "who signed the agreement with.", "what is the um?",
+                     "I want to know the a.", "what was the total revenue for,", "", "show me my"] {
+            assert_eq!(wording(open), Wording::Open, "{open}");
+        }
+        for maybe in ["what was the total revenue for April 2?", "rent from 2"] {
+            assert_eq!(wording(maybe), Wording::Ambiguous, "{maybe}");
+        }
+        assert_eq!(wording("what is it for?"), Wording::Trailing);
+        for closed in ["what documents do I have?", "show me the sales report.", "what was the expenditure in March", "what is this?", "how much is item 2?"] {
+            assert_eq!(wording(closed), Wording::Closed, "{closed}");
+        }
+    }
+
+    #[test]
+    fn the_extra_wait_is_bounded_and_zero_only_for_a_finished_request() {
+        for w in [Wording::Closed, Wording::Ambiguous, Wording::Open, Wording::Trailing] {
+            for p in [None, Some(0.0), Some(0.2), Some(0.99)] {
+                assert!(extra_wait_ms(w, false, p) <= 3800);
+                let finished = matches!(w, Wording::Closed | Wording::Trailing) && p.is_none_or(|p| p >= 0.5);
+                assert_eq!(extra_wait_ms(w, true, p) == 0, finished, "{w:?} {p:?}");
             }
         }
     }

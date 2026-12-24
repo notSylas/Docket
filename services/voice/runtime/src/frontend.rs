@@ -4,6 +4,7 @@ use std::time::{Duration, Instant};
 
 use crate::aec::{Aec, FRAME};
 use crate::audio::To16k;
+use crate::echo_ref::EchoRef;
 use crate::vad::{Edge, Endpointer, Silero, WINDOW};
 
 pub struct Frame {
@@ -19,7 +20,7 @@ pub struct FrontEnd {
     mic_rs: To16k,
     ref_rs: To16k,
     mic: Vec<f32>,
-    far: VecDeque<f32>,
+    far: EchoRef,
     out: Vec<f32>,
     aec: Aec,
     delay_ms: i32,
@@ -28,12 +29,18 @@ pub struct FrontEnd {
     /// requests keeps the untouched signal.
     spotter: Option<Aec>,
     spot_out: Vec<f32>,
+    /// DOCKET_VOICE_AEC_DUMP=DIR (diagnosis only): microphone, reference and cancelled signal as raw 16 kHz mono s16le.
+    dump: Option<[std::fs::File; 3]>,
 }
 
 impl FrontEnd {
     pub fn new(mic_rate: u32, ref_rate: u32, aec: Aec, delay_ms: i32, vad: Silero) -> Self {
-        FrontEnd { mic_rate, mic_rs: To16k::new(mic_rate), ref_rs: To16k::new(ref_rate), mic: vec![], far: VecDeque::new(), out: vec![], aec,
-                   delay_ms, vad, spotter: None, spot_out: vec![] }
+        FrontEnd { mic_rate, mic_rs: To16k::new(mic_rate), ref_rs: To16k::new(ref_rate), mic: vec![], far: EchoRef::default(), out: vec![], aec,
+                   delay_ms, vad, spotter: None, spot_out: vec![],
+                   dump: std::env::var_os("DOCKET_VOICE_AEC_DUMP").and_then(|d| {
+                       let open = |n: &str| std::fs::File::create(std::path::Path::new(&d).join(n)).ok();
+                       Some([open("near.raw")?, open("far.raw")?, open("spot.raw")?])
+                   }) }
     }
 
     pub fn spot_with(&mut self, aec: Aec) {
@@ -51,22 +58,22 @@ impl FrontEnd {
     pub fn reference(&mut self, played: &[f32]) {
         let mut x = Vec::new();
         self.ref_rs.push(played, &mut x);
-        self.far.extend(x);
-        // Bound the lag between what was played and what the canceller sees.
-        let extra = self.far.len().saturating_sub(16000 * 3 / 10);
-        self.far.drain(..extra);
+        self.far.push(&x);
     }
 
     pub fn push(&mut self, chunk: &[f32], captured: Instant) -> anyhow::Result<Vec<Frame>> {
         self.mic_rs.push(chunk, &mut self.mic);
         while self.mic.len() >= FRAME {
             let near: Vec<f32> = self.mic.drain(..FRAME).collect();
-            let mut far = [0.0f32; FRAME];
-            for v in far.iter_mut() {
-                *v = self.far.pop_front().unwrap_or(0.0);
-            }
+            let far = self.far.take(&near);
             if let Some(s) = self.spotter.as_mut() {
                 let echoless = s.process(&near, &far, self.delay_ms);
+                if let Some(d) = self.dump.as_mut() {
+                    for (a, b) in [(&near[..], 0), (&far[..], 1), (&echoless[..], 2)] {
+                        let bytes: Vec<u8> = a.iter().flat_map(|x| ((x.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes()).collect();
+                        let _ = std::io::Write::write_all(&mut d[b], &bytes);
+                    }
+                }
                 self.spot_out.extend(echoless);
             }
             let cleaned = self.aec.process(&near, &far, self.delay_ms);

@@ -85,8 +85,11 @@ pub fn parse(transcript: &str, names: &[String]) -> Option<Woken> {
     if word(0).is_some_and(|w| LEAD_IN.contains(&w.as_str())) && word(1).is_some_and(|w| LEAD_VERB.contains(&w.as_str())) {
         i = 2;
     }
-    let greeted = word(i).is_some_and(|w| GREETINGS.contains(&w.as_str()));
-    let name_at = if greeted { i + 1 } else { i };
+    // A quickly said greeting runs into the name ("Ikivan" for "Hey Kivan").
+    let fused = word(i).is_some_and(|w| ["hey", "hay", "ay", "ei", "a", "e", "i"].iter().any(|g| w.strip_prefix(g).is_some_and(|rest| rest.len() >= 4 && is_name(rest, names))
+                                        && !is_name(&w, names)));
+    let greeted = fused || word(i).is_some_and(|w| GREETINGS.contains(&w.as_str()));
+    let name_at = if greeted && !fused { i + 1 } else { i };
     for used in [1usize, 2] {
         if spans.len() < name_at + used {
             break;
@@ -94,7 +97,7 @@ pub fn parse(transcript: &str, names: &[String]) -> Option<Woken> {
         let (a, b) = (spans[name_at].0, spans[name_at + used - 1].1);
         let said = &transcript[a..b];
         let exact_with_comma = !greeted && used == 1 && names.iter().any(|n| n.eq_ignore_ascii_case(said)) && transcript[b..].starts_with(',');
-        if (greeted && is_name(said, names)) || exact_with_comma {
+        if (greeted && is_name(said, names)) || (fused && used == 1) || exact_with_comma {
             let mut rest = transcript[b..].trim_start_matches(|c: char| !c.is_alphanumeric());
             loop {
                 let first = rest.split(|c: char| !c.is_alphanumeric()).next().unwrap_or("").to_lowercase();
@@ -168,7 +171,7 @@ mod tests {
     fn the_phrase_wakes_and_near_misses_do_not() {
         let names: Vec<String> = ["kivon", "kivan", "keyvon", "keevan", "keeven", "kiven"].map(String::from).to_vec();
         for (said, want) in [("Hey Kivon.", Some(false)), ("Hey, Kivan, what was revenue?", Some(true)), ("A Kibans list files", Some(true)),
-                             ("Hey Kiv on", Some(false)), ("Hey Kevin, send the file", None), ("Hey given the budget", None),
+                             ("Hey Kiv on", Some(false)), ("Ikivan, show me the report", Some(true)), ("Akevin, send it", None), ("Hey Kevin, send the file", None), ("Hey given the budget", None),
                              ("Hey, keep on going", None), ("I asked Kivon yesterday", None), ("Kivon is a name", None),
                              ("Hey Simon", None), ("Okay, even so, carry on", None), ("", None)] {
             assert_eq!(wake(said, &names), want, "{said}");

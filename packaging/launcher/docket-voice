@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Waits for the wake phrase ("Hey <name>") so that talk in the room is not taken as a request; `--wake off` listens to all speech.
+# Waits for the wake phrase ("Hey <name>") so that talk in the room is not taken as a request. `--listen ptt` is push-to-talk only;
+# `--listen continuous` takes every utterance for a bounded session. Modes can be changed while running (voice/LISTENING.md).
 # Voice companion (optional). Needs a running service (start the desktop or docket-daemon), a microphone, a speaker and speech
 # models that this package does not ship: see README-INSTALL.md. Arguments are passed to docket-voice-rd talk.
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
@@ -21,4 +22,13 @@ c = tomllib.load(open(sys.argv[1], "rb"))["identity"]
 print(c["name"] + "|" + ",".join(c["wake_names"]))
 PYT
 )"
-exec "$PREFIX/bin/docket-voice-rd" talk --answerer kernel --socket "$DOCKET_SOCKET" --hands-free --wake on --partials on --assistant "${name%%|*}" --wake-names "${name##*|}" "$@"
+# The desktop reads the listening state and writes commands through these two files (voice/LISTENING.md).
+run="${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/docket}"; run="${run:-${XDG_DATA_HOME:-$HOME/.local/share}/docket/run}"
+state="${DOCKET_VOICE_STATE:-$run/voice-state.json}" control="${DOCKET_VOICE_CONTROL:-$run/voice-control}"
+mkdir -p "$(dirname "$state")" "$(dirname "$control")" && touch "$control"
+# `--wake off` means continuous conversation, which is bounded: it ends after --continuous-s (default 120 s).
+args=(); while [ $# -gt 0 ]; do
+  if [ "$1" = "--wake" ] && [ "${2:-}" = "off" ]; then args+=(--listen continuous); shift 2; else args+=("$1"); shift; fi
+done
+exec "$PREFIX/bin/docket-voice-rd" talk --answerer kernel --socket "$DOCKET_SOCKET" --hands-free --wake on --partials on --assistant "${name%%|*}" --wake-names "${name##*|}" \
+  --listen "${DOCKET_VOICE_MODE:-wake}" --state-file "$state" --control "$control" ${args[@]+"${args[@]}"}
