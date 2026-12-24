@@ -42,9 +42,24 @@ pub struct Equation {
     pub class: String,
 }
 
+/// A cited passage an operand can be read from, with the figures it prints.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Source {
+    pub id: String,
+    pub version_id: String,
+    pub figures: Vec<String>,
+}
+
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DeriveRequest {
+    /// The cited passages. When given, "passage" operands are those a passage prints, and each names its evidence.
+    #[serde(default)]
+    pub sources: Vec<Source>,
+    /// The document versions this question may read; absent means unrestricted. A source outside them verifies nothing.
+    #[serde(default)]
+    pub authorized_versions: Option<Vec<String>>,
     /// Figures stated by the answer and printed nowhere.
     pub stray: Vec<String>,
     /// Figures the answer states that a cited passage or the question prints.
@@ -72,6 +87,9 @@ pub struct DeriveRequest {
 pub struct Operand {
     pub value: String,
     pub from: String,
+    /// The passages the operand rests on: those printing it, or for a derived operand those of its own operands.
+    #[serde(default)]
+    pub evidence: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -87,6 +105,20 @@ pub struct Derivation {
 pub struct Rejection {
     pub value: String,
     pub reason: String,
+}
+
+/// Why a derivation request is refused as a whole.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeriveError {
+    Value(DecimalError),
+    /// A source belongs to a version the question may not read (stale or ungranted).
+    Unauthorized,
+}
+
+impl From<DecimalError> for DeriveError {
+    fn from(error: DecimalError) -> Self {
+        Self::Value(error)
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -366,14 +398,35 @@ fn operator_agrees(
         })
 }
 
-pub fn derive(request: &DeriveRequest) -> Result<DeriveResult, DecimalError> {
+pub fn derive(request: &DeriveRequest) -> Result<DeriveResult, DeriveError> {
     if request.stray.len() > MAX_STRAY {
-        return Err(DecimalError::Overflow);
+        return Err(DecimalError::Overflow.into());
     }
+    if let Some(authorized) = &request.authorized_versions {
+        if request
+            .sources
+            .iter()
+            .any(|s| !authorized.contains(&s.version_id))
+        {
+            return Err(DeriveError::Unauthorized);
+        }
+    }
+    let sources = request
+        .sources
+        .iter()
+        .map(|s| Ok((s.id.as_str(), numbers(s.figures.iter().cloned())?)))
+        .collect::<Result<Vec<_>, DecimalError>>()?;
     let parse_all = |texts: &[String]| numbers(texts.iter().cloned());
     let supported = parse_all(&request.supported)?;
     let asked = parse_all(&request.asked)?;
     let passage = parse_all(&request.passage_figures)?;
+    let printed_in = |value: &Decimal| -> Vec<String> {
+        sources
+            .iter()
+            .filter(|(_, figures)| contains(figures, value))
+            .map(|(id, _)| id.to_string())
+            .collect()
+    };
     let mut derived = parse_all(&request.established)?;
     let answer = found(&request.answer)?;
     let mut everywhere = found(&request.answer)?;
@@ -426,7 +479,7 @@ pub fn derive(request: &DeriveRequest) -> Result<DeriveResult, DecimalError> {
                         "derived"
                     } else if contains(&asked, &n.value) {
                         "question"
-                    } else if contains(&passage, &n.value) {
+                    } else if contains(&passage, &n.value) || !printed_in(&n.value).is_empty() {
                         "passage"
                     } else {
                         "answer"
@@ -506,6 +559,21 @@ pub fn derive(request: &DeriveRequest) -> Result<DeriveResult, DecimalError> {
                         .map(|&k| Operand {
                             value: pool[k].text.clone(),
                             from: provenance[k].to_string(),
+                            evidence: {
+                                let mut ids = printed_in(values[k]);
+                                let earlier = out.verified.iter().filter(|d| {
+                                    provenance[k] == "derived"
+                                        && Decimal::parse(&d.value).is_ok_and(|v| v == *values[k])
+                                });
+                                ids.extend(
+                                    earlier
+                                        .flat_map(|d| &d.operands)
+                                        .flat_map(|o| o.evidence.clone()),
+                                );
+                                let mut seen = BTreeSet::new();
+                                ids.retain(|id| seen.insert(id.clone()));
+                                ids
+                            },
                         })
                         .collect(),
                     displayed_decimals: decimals,

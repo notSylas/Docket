@@ -17,6 +17,7 @@ from docket.intelligence.query.citations import validate_citations
 from docket.intelligence.tables import executor, semantics
 from docket.intelligence.tables.errors import Refusal
 from docket.intelligence.tables.units import Unit
+from docket.knowledge.retrieval.authorization import evidence_scope
 from docket.prompts.shared import ABSTENTION_PHRASE
 from tests.isolation import development_docketd
 
@@ -119,6 +120,32 @@ def test_one_label_for_two_passages_identifies_neither(mode):
 def test_an_unavailable_core_leaves_an_answer_uncited(mode):
     mode("rust", "/bin/true")
     assert validate_citations("Ten. [a.pdf #c1]", [_chunk("c1", "[a.pdf #c1]")]).uncited
+
+
+def test_each_derivation_operand_names_the_passages_it_was_read_from(mode):
+    mode("rust")
+    sources = [("c1", "v", "North revenue 100."), ("c2", "v", "South revenue 200 and costs 50.")]
+    args = dict(answer_lines=["North 100, South 200, costs 50.", "Combined revenue is 300.", "After costs 250."],
+                passage_texts=[s[2] for s in sources], question="What is the combined figure?",
+                supported={Decimal(v) for v in (50, 100, 200)}, asked=set(), sources=sources)
+    found = derivation.verify({Decimal(300), Decimal(350)}, **args)
+    assert found.verified[Decimal(300)].record()["operands"] == [
+        {"value": "100", "from": "passage", "evidence": ["c1"]}, {"value": "200", "from": "passage", "evidence": ["c2"]}]
+    for figure in found.verified.values():
+        assert all(figure.evidence), figure.record()
+
+
+@pytest.mark.parametrize("granted", [["other"], []])
+def test_stale_or_ungranted_evidence_verifies_nothing(mode, granted):
+    mode("rust")
+    sources = [("c1", "v", "100 and 200")]
+    args = dict(answer_lines=["100 and 200 make 300."], passage_texts=["100 and 200"], question="What is the total?",
+                supported={Decimal(100), Decimal(200)}, asked=set(), sources=sources)
+    assert derivation.verify({Decimal(300)}, **args).verified
+    with evidence_scope(granted):
+        assert not derivation.verify({Decimal(300)}, **args).verified
+        found = validate_citations("Ten. [a.pdf #c1]", [_chunk("c1", "[a.pdf #c1]")])
+        assert found.uncited and found.unknown_citations == ["[a.pdf #c1]"]
 
 
 # -- the semantic checks on operands -------------------------------------------------------------------------------------------

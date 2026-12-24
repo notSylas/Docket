@@ -19,6 +19,10 @@ pub struct CitationRequest {
     pub answer: String,
     pub offered: Vec<Offered>,
     pub abstention_phrase: String,
+    /// The document versions this question may read; absent means unrestricted. A passage of any other version (stale or
+    /// ungranted) cannot be cited.
+    #[serde(default)]
+    pub authorized_versions: Option<Vec<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -54,7 +58,13 @@ pub fn validate(request: &CitationRequest) -> CitationResult {
     let answer = &request.answer;
     // A label shared by two different passages identifies neither.
     let mut labels: BTreeMap<&str, BTreeSet<(&str, &str)>> = BTreeMap::new();
-    for o in &request.offered {
+    let granted = |version: &String| {
+        request
+            .authorized_versions
+            .as_ref()
+            .is_none_or(|a| a.contains(version))
+    };
+    for o in request.offered.iter().filter(|o| granted(&o.version_id)) {
         labels
             .entry(&o.label)
             .or_default()

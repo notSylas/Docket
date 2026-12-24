@@ -193,7 +193,9 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
             for chunk in cited:
                 trusted_pool |= figures(injection.trusted_text(chunk.text))
             proven = derivation.verify({d for d in stray if d not in _day_numerals(lines, question)}, answer_lines=lines, passage_texts=[injection.trusted_text(c.text) for c in cited],
-                                       question=question, supported=stated & trusted_pool, asked=set(asked))
+                                       question=question, supported=stated & trusted_pool, asked=set(asked),
+                                       sources=[(c.chunk_id, c.evidence_version_id, injection.trusted_text(c.text)) for c in cited
+                                                if getattr(c, "chunk_id", None) and getattr(c, "evidence_version_id", None)])
             if proven.verified:
                 derived_results = set(proven.verified)
                 derivation_operands = {v for dv in proven.verified.values() for v, _ in dv.operands}

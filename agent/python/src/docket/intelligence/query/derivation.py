@@ -33,6 +33,7 @@ from decimal import ROUND_DOWN, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, Invalid
 
 from docket.intelligence.query import datediff
 from docket.intelligence.tables import executor
+from docket.knowledge.retrieval.authorization import restrict_versions
 
 _NUM = re.compile(r"(?<![\w.,])(-?)\s?((?:\d[\d,]*)(?:\.\d+)?)(?![\w])")
 _CURRENCY_SYMBOL = {"£": "gbp", "$": "usd", "€": "eur", "¥": "jpy"}
@@ -65,11 +66,13 @@ class Derivation:
     note: str = ""
     decimals: int = 0  # places the answer displays the figure with
     rounding: str = "rounded"  # "rounded" | "truncated" (only with an explicit continuation mark)
+    evidence: list[list[str]] = field(default_factory=list, compare=False)  # per operand, the passages (Rust core only)
 
     def record(self) -> dict:
         return {"value": format(self.value, "f"), "operation": self.op, "tier": self.tier,
                 "displayed_decimals": self.decimals, "rounding": self.rounding,
-                "operands": [{"value": format(v, "f"), "from": src} for v, src in self.operands]}
+                "operands": [{"value": format(v, "f"), "from": src, **({"evidence": ids} if ids else {})}
+                             for (v, src), ids in zip(self.operands, self.evidence or [[]] * len(self.operands))]}
 
 
 @dataclass
@@ -251,11 +254,12 @@ def _unit_ok(op: str, operands: list[tuple[Decimal, str]], target: Decimal, answ
 
 
 def verify(stray: set[Decimal], *, answer_lines: list[str], passage_texts: list[str], question: str, supported: set[Decimal],
-           asked: set[Decimal]) -> Result:
+           asked: set[Decimal], sources: list[tuple[str, str, str]] | None = None) -> Result:
     """Verify each figure of ``stray`` (stated by the answer, printed nowhere) by derivation.
 
     ``supported``: figures the answer states that are printed in a cited passage or given by the question (the usable operands).
-    ``passage_texts``: cited passages, for operand provenance."""
+    ``passage_texts``: cited passages, for operand provenance. ``sources``: the same passages as (id, version id, text), so that
+    the Rust core can name each operand's evidence and refuse a version this question may not read."""
     from docket.intelligence.query.citation_audit import figures  # local: citation_audit imports this module
 
     result = Result()
@@ -289,7 +293,11 @@ def verify(stray: set[Decimal], *, answer_lines: list[str], passage_texts: list[
 
     def request() -> dict:
         usable = supported | set(result.verified)
+        granted = restrict_versions(None)
         return {
+            "authorized_versions": granted,
+            "sources": [{"id": ident, "version_id": version, "figures": [_text(v) for v in figures(text) if v in usable]}
+                        for ident, version, text in sources or []],
             "stray": [_text(v) for v in stray], "supported": [_text(v) for v in supported], "asked": [_text(v) for v in asked],
             "passage_figures": [_text(v) for v in passage_figs if v in usable], "established": [_text(v) for v in result.verified],
             "answer": [_wire(o) for o in occs], "question": [_wire(o) for o in q_occs],
@@ -301,7 +309,8 @@ def verify(stray: set[Decimal], *, answer_lines: list[str], passage_texts: list[
         for found in reply["verified"]:
             value = Decimal(found["value"])
             out.verified[value] = Derivation(value, found["operation"], [(Decimal(o["value"]), o["from"]) for o in found["operands"]],
-                                             1, decimals=found["displayed_decimals"], rounding=found["rounding"])
+                                             1, decimals=found["displayed_decimals"], rounding=found["rounding"],
+                                             evidence=[o["evidence"] for o in found["operands"]])
         out.rejected = {Decimal(r["value"]): r["reason"] for r in reply["rejected"]}
         return out
 

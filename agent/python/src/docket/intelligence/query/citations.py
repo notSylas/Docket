@@ -18,6 +18,7 @@ from docket.prompts.shared import ABSTENTION_PHRASE
 from docket.knowledge.retrieval.resolver import ResolvedEvidence
 from docket.intelligence.query import hardening, injection
 from docket.intelligence.tables import executor
+from docket.knowledge.retrieval.authorization import restrict_versions
 
 
 def build_context_block(resolved_chunks: list[ResolvedEvidence], *, typed: bool = False) -> str:
@@ -93,7 +94,7 @@ def validate_citations(answer: str, resolved_chunks: list[ResolvedEvidence]) -> 
       mangled a citation instead of reusing a real one verbatim.
     """
     def request() -> dict:
-        return {"answer": answer, "abstention_phrase": ABSTENTION_PHRASE, "offered": [
+        return {"answer": answer, "abstention_phrase": ABSTENTION_PHRASE, "authorized_versions": restrict_versions(None), "offered": [
             {"id": c.chunk_id, "version_id": c.evidence_version_id, "label": c.citation_label} for c in resolved_chunks]}
 
     def read(reply: dict) -> ValidationResult:
