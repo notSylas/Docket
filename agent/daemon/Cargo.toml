@@ -12,6 +12,7 @@ docket-computer-control = { path = "../../computer-control" }
 docket-core = { version = "0.1.0", path = "../intelligence/core" }
 docket-knowledge = { path = "../intelligence/knowledge" }
 docket-proto = { version = "0.1.0", path = "../protocol" }
+fancy-regex = "0.16"
 futures-util = "0.3.34"
 libc = "0.2.191"
 ring = "0.17"

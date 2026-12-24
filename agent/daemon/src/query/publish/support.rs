@@ -1,0 +1,739 @@
+//! The publication proof for generated prose (port of `query/prose_support.py`). A draft is published only when every line of
+//! it is established by a cited passage; otherwise the passages themselves are quoted, in full, as a limited answer.
+//!
+//! Stricter than Python in two places, because the citation audit's entity and period binding is not ported: a figure
+//! statement needs one passage sentence that states every content word of the claim in the same order, and a question that
+//! asks to select or aggregate (highest, total, average ...) accepts only whole source sentences.
+
+use super::citations::ABSTENTION;
+use super::text::{
+    contains, figures, find_all, is_match, re, replace_all, segments, without_tags, CITATION_TAG,
+};
+use docket_core::decimal::Decimal;
+use docket_core::derive::Derivation;
+
+const MAX_QUOTATION_CHARS: usize = 16_000;
+const ARTICLES: [&str; 5] = ["a", "an", "the", "each", "every"];
+/// Words a restatement may add to what the passage prints: nothing here negates, compares, qualifies or relates two things.
+const NEUTRAL: &str = " a an the of in for on at to was were is are be had has it its their this that as per by with and amount value figure rate report result data shown table according ";
+const UNITS: &str = " day week month year hour minute gbp usd eur inr percent per ";
+
+/// A cited passage as it may support a claim: `text` holds no instruction-like sentence.
+#[derive(Debug, Clone)]
+pub struct Support {
+    pub chunk_id: String,
+    pub label: String,
+    pub section: Option<String>,
+    pub text: String,
+}
+
+pub struct Proven {
+    pub answer: String,
+    pub cited: Vec<String>,
+    /// The draft was not established; the answer quotes the passages instead.
+    pub limited: bool,
+}
+
+fn neutral(word: &str) -> bool {
+    NEUTRAL.contains(&format!(" {word} "))
+}
+
+fn article(word: &str) -> bool {
+    ARTICLES.contains(&word)
+}
+
+fn tokens(text: &str) -> Vec<String> {
+    let text = without_tags(text).replace('\u{2212}', "-").to_lowercase();
+    let text = replace_all(re!(r"\bfy\s?(\d{4})\b"), &text, "full year $1");
+    let mut text = text;
+    for (word, n) in [("first", 1), ("second", 2), ("third", 3), ("fourth", 4)] {
+        text = text.replace(&format!("{word} quarter"), &format!("q{n}"));
+    }
+    let mut out = vec![];
+    for t in find_all(
+        re!(r"(?<![A-Za-z0-9])-?\d+(?:[.,:]\d+)*%?|[A-Za-z]+\d*|\d+|%"),
+        &text,
+    ) {
+        if t == "%" {
+            out.push("percent".into());
+        } else if let Some(n) = t.strip_suffix('%') {
+            out.push(n.replace(',', ""));
+            out.push("percent".into());
+        } else if t.starts_with(|c: char| c.is_ascii_digit() || c == '-') {
+            out.push(t.replace(',', ""));
+        } else if t.len() > 3 && t.ends_with('s') && !t.ends_with("ss") {
+            out.push(t[..t.len() - 1].to_string());
+        } else {
+            out.push(t.to_string());
+        }
+    }
+    out
+}
+
+/// A line without citation tags, list markers or emphasis.
+fn plain(line: &str) -> String {
+    let line = replace_all(&CITATION_TAG, line, "")
+        .replace("**", "")
+        .replace('`', "");
+    replace_all(re!(r"^\s*(?:[-*•]\s+|\d+[.)]\s+)"), &line, "")
+        .trim()
+        .to_string()
+}
+
+/// Source sentences. A wrapped line is not a boundary; blank, heading and table lines are.
+fn sentences(passage: &Support) -> Vec<String> {
+    let mut text = passage.text.clone();
+    // A section stored as one line "## Heading Body ..." has its own heading split off, never one that limits what follows.
+    if let Some(heading) = passage
+        .section
+        .as_deref()
+        .map(str::trim)
+        .filter(|h| !h.is_empty())
+    {
+        if !is_match(
+            re!(
+                r"(?i)\b(?:except\w*|exclu\w*|not|never|prohibit\w*|forbid\w*|former\w*|previous\w*|superseded|withdrawn|draft|proposed|example)\b"
+            ),
+            heading,
+        ) {
+            for marks in 1..=6 {
+                let prefix = format!("{} {heading} ", "#".repeat(marks));
+                text = text.replace(&prefix, &format!("{}\n\n", prefix.trim_end()));
+            }
+        }
+    }
+    let mut out = vec![];
+    let mut block = String::new();
+    let flush = |block: &mut String, out: &mut Vec<String>| {
+        let joined = block.split_whitespace().collect::<Vec<_>>().join(" ");
+        let mut at = 0;
+        for cut in re!(r"(?<=[.!?])\s+")
+            .find_iter(&joined)
+            .filter_map(Result::ok)
+        {
+            out.push(joined[at..cut.start()].to_string());
+            at = cut.end();
+        }
+        out.push(joined[at..].to_string());
+        block.clear();
+    };
+    for line in text.lines() {
+        if line.trim().is_empty() || line.starts_with('#') || line.starts_with('|') {
+            flush(&mut block, &mut out);
+        } else {
+            block.push_str(line);
+            block.push('\n');
+        }
+    }
+    flush(&mut block, &mut out);
+    out.retain(|s| !s.is_empty());
+    out
+}
+
+/// The claim is a whole sentence of the passage, and the next sentence does not open an exception to it.
+fn extractive(claim: &str, passage: &Support) -> bool {
+    let words = |s: &str| {
+        tokens(s)
+            .into_iter()
+            .filter(|t| !article(t))
+            .collect::<Vec<_>>()
+    };
+    // punctuation inside a sentence can move a condition ("no, ..."), so it must agree as well
+    let marks = |s: &str| {
+        s.trim_end_matches(['.', ':'])
+            .chars()
+            .filter(|c| ";:?()".contains(*c))
+            .collect::<String>()
+    };
+    let want = words(claim);
+    if want.is_empty() {
+        return false;
+    }
+    let found = sentences(passage);
+    found.iter().enumerate().any(|(i, sentence)| {
+        words(sentence) == want
+            && marks(sentence) == marks(claim)
+            && !is_match(
+                re!(r"(?i)^\W*(?:however|but|except|unless|only|provided|notwithstanding|nevertheless|that said|subject to|not\b|exceptions?\b|(?:this|these|that|the above)\b[^.]{0,40}?\b(?:not|only|except|unless|no longer)\b)"),
+                found.get(i + 1).map_or("", String::as_str),
+            )
+    })
+}
+
+struct Row {
+    group: String,
+    label: String,
+    cells: Vec<(String, String)>,
+}
+
+fn markdown_tables(text: &str) -> Vec<Vec<Row>> {
+    let mut tables = vec![];
+    let lines: Vec<&str> = text.lines().collect();
+    let mut i = 0;
+    while i < lines.len() {
+        if !lines[i].trim_start().starts_with('|') {
+            i += 1;
+            continue;
+        }
+        let mut block: Vec<Vec<String>> = vec![];
+        while i < lines.len() && lines[i].trim_start().starts_with('|') {
+            block.push(
+                lines[i]
+                    .trim()
+                    .trim_matches('|')
+                    .split('|')
+                    .map(|c| c.trim().trim_matches('*').trim().to_string())
+                    .collect(),
+            );
+            i += 1;
+        }
+        if block.len() < 3
+            || !block[1]
+                .iter()
+                .all(|c| c.chars().all(|x| "-: ".contains(x)))
+        {
+            continue;
+        }
+        let header = block[0].clone();
+        let (mut rows, mut group) = (vec![], String::new());
+        for cells in &block[2..] {
+            if cells.len() != header.len() || cells[0].is_empty() {
+                continue;
+            }
+            if cells[1..].iter().all(String::is_empty) {
+                group = cells[0].clone();
+                continue;
+            }
+            rows.push(Row {
+                group: group.clone(),
+                label: cells[0].clone(),
+                cells: header[1..]
+                    .iter()
+                    .cloned()
+                    .zip(cells[1..].iter().cloned())
+                    .collect(),
+            });
+        }
+        tables.push(rows);
+    }
+    // the spreadsheet record form: "Sheet: s | Row: n" then one "Column: value" line each
+    if lines
+        .first()
+        .is_some_and(|l| is_match(re!(r"^Sheet: .*\| Row: \d+\s*$"), l))
+    {
+        let pairs: Vec<(String, String)> = lines[1..]
+            .iter()
+            .filter_map(|l| l.split_once(':'))
+            .map(|(a, b)| (a.trim().to_string(), b.trim().to_string()))
+            .collect();
+        if pairs.len() >= 2 {
+            tables.push(vec![Row {
+                group: String::new(),
+                label: pairs[0].1.clone(),
+                cells: pairs[1..].to_vec(),
+            }]);
+        }
+    }
+    tables
+}
+
+/// The words a passage's table is described by: file name, headings and captions, never its prose.
+fn context(passage: &Support) -> Vec<String> {
+    let inner = passage.label.trim_matches(['[', ']']);
+    let name = inner.rsplit_once(" #").map_or(inner, |p| p.0);
+    let mut words = vec![name.replace(['_', '.', '-'], " ")];
+    words.extend(
+        passage
+            .text
+            .lines()
+            .filter(|l| {
+                is_match(
+                    re!(r"^\s*(?:#|\**Table \d|Amounts (?:are )?in\b|Sheet: )"),
+                    l,
+                )
+            })
+            .map(str::to_string),
+    );
+    tokens(&words.join(" "))
+}
+
+/// One printed cell, named by its row label and column heading, in a closed vocabulary.
+fn cell_statement(claim: &str, passage: &Support) -> bool {
+    let said = tokens(claim);
+    let context = context(passage);
+    let head: String = passage
+        .text
+        .lines()
+        .filter(|l| is_match(re!(r"^\s*(?:#|\**Table \d)"), l))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let original = !is_match(
+        re!(r"(?i)revis|restate|amend|updat|correct|supersed|draft"),
+        &format!("{} {head}", passage.label),
+    );
+    let within = |part: &[String], whole: &[String]| part.iter().all(|t| whole.contains(t));
+    for rows in markdown_tables(&passage.text) {
+        for row in &rows {
+            let (label, group) = (tokens(&row.label), tokens(&row.group));
+            let repeated = rows
+                .iter()
+                .filter(|r| r.label.to_lowercase() == row.label.to_lowercase())
+                .count()
+                > 1;
+            if label.is_empty()
+                || !within(&label, &said)
+                || (repeated && (group.is_empty() || !within(&group, &said)))
+            {
+                continue;
+            }
+            let headings: Vec<Vec<String>> = row
+                .cells
+                .iter()
+                .map(|(h, _)| {
+                    let mut t = tokens(h);
+                    t.sort();
+                    t.dedup();
+                    t
+                })
+                .collect();
+            let all: Vec<&String> = headings.iter().flatten().collect();
+            for ((_, value), words) in row.cells.iter().zip(&headings) {
+                let printed: Vec<String> = tokens(value)
+                    .into_iter()
+                    .filter(|t| t != "percent")
+                    .collect();
+                let [figure] = printed.as_slice() else {
+                    continue;
+                };
+                if !is_match(re!(r"^-?\d+(?:\.\d+)?$"), figure)
+                    || said.iter().filter(|t| *t == figure).count() != 1
+                {
+                    continue;
+                }
+                let distinct: Vec<String> = words
+                    .iter()
+                    .filter(|t| !neutral(t) && all.iter().filter(|a| *a == t).count() == 1)
+                    .cloned()
+                    .collect();
+                if headings.len() > 1 && (distinct.is_empty() || !within(&distinct, &said)) {
+                    continue;
+                }
+                let percent = value.contains('%');
+                let allowed = |t: &String| {
+                    t == figure
+                        || neutral(t)
+                        || context.contains(t)
+                        || words.contains(t)
+                        || label.contains(t)
+                        || group.contains(t)
+                        || (percent && t == "percent")
+                        || (original && t == "original")
+                };
+                if said.iter().all(allowed) {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+/// "Maria Lopez approves laptop loans" for the whole sentence "Loans are approved by Maria Lopez" under the heading "Laptops".
+fn active_form(claim: &str, passage: &Support) -> bool {
+    let said: Vec<String> = tokens(claim).into_iter().filter(|t| !article(t)).collect();
+    let heading = tokens(passage.section.as_deref().unwrap_or(""));
+    let passive = re!(
+        r"^([A-Za-z][\w '-]*?) (?:is|are) ([a-z]+?)(?:d|ed) by ([A-Z][\w.'-]*(?: [A-Z][\w.'-]*)*)\.?$"
+    );
+    let found = sentences(passage);
+    found.iter().enumerate().any(|(i, sentence)| {
+        let Ok(Some(m)) = passive.captures(sentence.trim()) else {
+            return false;
+        };
+        if qualifies(sentence)
+            || found.get(i + 1).is_some_and(|n| {
+                is_match(
+                    re!(r"(?i)^\W*(?:however|but|except|unless|only|provided)"),
+                    n,
+                )
+            })
+        {
+            return false;
+        }
+        let who = tokens(&m[3]);
+        let what: Vec<String> = tokens(&m[1]).into_iter().filter(|t| !article(t)).collect();
+        if said.len() <= who.len() + what.len() || !said.starts_with(&who) || !said.ends_with(&what)
+        {
+            return false;
+        }
+        let stem = &m[2];
+        let forms = tokens(&format!("{stem}s {stem}es {stem}e"));
+        forms.contains(&said[who.len()])
+            && said[who.len() + 1..said.len() - what.len()]
+                .iter()
+                .all(|t| heading.contains(t))
+    })
+}
+
+fn qualifies(text: &str) -> bool {
+    is_match(
+        re!(
+            r"(?i)\b(?:no|not|never|none|neither|nor|without|unless|except|excluding|only|if|cannot|provided that|subject to)\b|n't\b"
+        ),
+        text,
+    )
+}
+
+/// How often something is said to happen.
+fn cadence(text: &str) -> Vec<String> {
+    let every = re!(
+        r"(?i)\b(?:(?:each|per|every)\s+(?:calendar\s+|financial\s+)?(hour|day|week|month|quarter|year)|(hour|dai|week|month|quarter|year|annual)(?:ly))\b"
+    );
+    every
+        .captures_iter(text)
+        .filter_map(Result::ok)
+        .filter_map(|c| {
+            c.get(1)
+                .or_else(|| c.get(2))
+                .map(|m| m.as_str().to_lowercase())
+        })
+        .map(|w| match w.as_str() {
+            "dai" => "day".to_string(),
+            "annual" => "year".to_string(),
+            _ => w,
+        })
+        .collect()
+}
+
+fn figure_statement(claim: &str, pool: &[&Support], derived: &[(Decimal, Vec<Decimal>)]) -> bool {
+    let mut stated = figures(claim);
+    let guarded = re!(
+        r"(?i)\b(?:no|not|never|none|neither|nor|without|unless|except|excluding|only|if|(?-i:may)|must|shall|should|cannot|can|might|permit\w*|allow\w*|prohibit\w*|forbid\w*|require[sd]?|waive\w*|because|cause[sd]?|due to|prove[sdn]?)\b|n't\b"
+    );
+    if stated.is_empty() || is_match(guarded, claim) {
+        return false;
+    }
+    let single = stated.len() == 1;
+    let mut printed: Vec<Decimal> = vec![];
+    // a computed figure is qualified by whatever qualifies the figures it came from
+    for (value, operands) in derived {
+        if contains(&stated, value) {
+            stated.extend(operands.iter().cloned());
+            printed.push(value.clone());
+        }
+    }
+    for p in pool {
+        printed.extend(figures(&p.text));
+    }
+    if !stated.iter().all(|d| contains(&printed, d)) {
+        return false;
+    }
+    let content = |text: &str| {
+        tokens(text)
+            .into_iter()
+            .filter(|t| {
+                !neutral(t)
+                    && !article(t)
+                    && !(single
+                        && (UNITS.contains(&format!(" {t} "))
+                            || t.starts_with(|c: char| c.is_ascii_digit())))
+            })
+            .collect::<Vec<_>>()
+    };
+    let words = content(claim);
+    pool.iter().any(|passage| {
+        let around = context(passage);
+        sentences(passage).iter().any(|sentence| {
+            let held = figures(sentence);
+            if !stated.iter().any(|d| contains(&held, d)) || qualifies(sentence) {
+                return false;
+            }
+            let there = content(sentence);
+            let how_often = cadence(sentence);
+            if !cadence(claim)
+                .iter()
+                .all(|c| how_often.is_empty() || how_often.contains(c))
+            {
+                return false; // "each year" for what the source gives each week
+            }
+            // every content word is the sentence's own or its heading's and file name's, and the sentence's keep their order
+            let shared: Vec<&String> = words.iter().filter(|w| there.contains(w)).collect();
+            let order = |list: &mut dyn Iterator<Item = &String>| {
+                let mut out: Vec<String> = vec![];
+                for w in list {
+                    if shared.contains(&w) && !out.contains(w) {
+                        out.push(w.clone());
+                    }
+                }
+                out
+            };
+            shared.len() >= 2
+                && words
+                    .iter()
+                    .all(|w| there.contains(w) || around.contains(w))
+                && order(&mut words.iter()) == order(&mut there.iter())
+        })
+    })
+}
+
+/// Whether the question asks to pick or combine values, which no single restated figure establishes.
+fn selects(question: &str) -> bool {
+    is_match(
+        re!(
+            r"(?i)\b(?:highest|lowest|most|least|largest|smallest|biggest|max(?:imum)?|min(?:imum)?|best|worst|latest|earliest|newest|oldest|total|sum|average|mean|combined|altogether|differ\w*|compare[ds]?|comparison|more than|less than|fewer than)\b"
+        ),
+        question,
+    )
+}
+
+fn establish(
+    question: &str,
+    answer: &str,
+    cited: &[Support],
+    derived: &[(Decimal, Vec<Decimal>)],
+) -> Option<Vec<String>> {
+    if find_all(&CITATION_TAG, answer).any(|t| !cited.iter().any(|c| c.label == t)) {
+        return None;
+    }
+    let strict = selects(question);
+    let lead_in = re!(
+        r"^(?:To |Here |The calculation|Calculation|Thus|In summary|Based on|Using |The following|We )[^.!?0-9]{0,80}:$"
+    );
+    let mut used: Vec<String> = vec![];
+    let mut claims = 0;
+    for part in segments(answer) {
+        let claim = plain(&part);
+        if !claim.chars().any(|c| c.is_alphanumeric()) || is_match(lead_in, &claim) {
+            continue;
+        }
+        let tagged: Vec<&str> = find_all(&CITATION_TAG, &part).collect();
+        let pool: Vec<&Support> = cited
+            .iter()
+            .filter(|c| tagged.is_empty() || tagged.contains(&c.label.as_str()))
+            .collect();
+        let found = pool.iter().find(|c| {
+            extractive(&claim, c)
+                || (!strict && (cell_statement(&claim, c) || active_form(&claim, c)))
+        });
+        match found {
+            Some(c) => used.push(c.chunk_id.clone()),
+            None => {
+                let calculated = derived.iter().any(|(v, _)| contains(&figures(&claim), v));
+                if (strict && !calculated) || !figure_statement(&claim, &pool, derived) {
+                    return None;
+                }
+                used.extend(pool.iter().map(|c| c.chunk_id.clone()));
+            }
+        }
+        used.extend(
+            cited
+                .iter()
+                .filter(|c| tagged.contains(&c.label.as_str()))
+                .map(|c| c.chunk_id.clone()),
+        );
+        claims += 1;
+    }
+    let mut seen = std::collections::BTreeSet::new();
+    used.retain(|id| seen.insert(id.clone()));
+    (claims > 0).then_some(used)
+}
+
+/// The arithmetic the core recomputed over printed figures, written out. It claims the sum, not that these are the right figures.
+fn calculations(derivations: &[Derivation]) -> Vec<String> {
+    let mut lines = vec![];
+    for d in derivations {
+        if d.operands.len() != 2 || d.operands.iter().any(|o| o.from != "passage") {
+            continue;
+        }
+        let symbol = match d.operation.as_str() {
+            "diff" => "-",
+            "product" => "×",
+            "ratio" => "÷",
+            _ => continue,
+        };
+        lines.push(format!(
+            "- {} {symbol} {} = {}",
+            d.operands[0].value, d.operands[1].value, d.value
+        ));
+    }
+    lines.dedup();
+    lines
+}
+
+/// The draft when every line of it is established; else full passages. A passage is never cut, so no exception is dropped.
+pub fn prove_or_quote(
+    question: &str,
+    answer: &str,
+    cited: &[Support],
+    derivations: &[Derivation],
+) -> Option<Proven> {
+    let derived: Vec<(Decimal, Vec<Decimal>)> = derivations
+        .iter()
+        .filter_map(|d| {
+            let operands = d
+                .operands
+                .iter()
+                .filter(|o| o.from == "passage")
+                .filter_map(|o| Decimal::parse(&o.value).ok())
+                .collect();
+            Decimal::parse(&d.value).ok().map(|v| (v, operands))
+        })
+        .collect();
+    if answer.trim() != ABSTENTION {
+        if let Some(used) = establish(question, answer, cited, &derived) {
+            return Some(Proven {
+                answer: answer.to_string(),
+                cited: used,
+                limited: false,
+            });
+        }
+    }
+    let (mut blocks, mut ids, mut size) = (vec![], vec![], 0);
+    for c in cited {
+        let text = c.text.trim();
+        if ids.contains(&c.chunk_id)
+            || text
+                .replace(super::screen::PLACEHOLDER, "")
+                .trim()
+                .is_empty()
+            || is_match(&CITATION_TAG, text)
+        {
+            continue;
+        }
+        let quoted: Vec<String> = text.lines().map(|l| format!("> {l}")).collect();
+        let block = format!("{}\n{}", quoted.join("\n"), c.label);
+        if size + block.len() > MAX_QUOTATION_CHARS {
+            continue;
+        }
+        size += block.len();
+        blocks.push(block);
+        ids.push(c.chunk_id.clone());
+        if blocks.len() == 4 {
+            break;
+        }
+    }
+    if blocks.is_empty() {
+        return None;
+    }
+    let mut out = format!("The cited passages state:\n\n{}", blocks.join("\n\n"));
+    let sums = calculations(derivations);
+    if !sums.is_empty() {
+        out.push_str("\n\nArithmetic recomputed from figures printed in cited passages (whether they are the figures asked for is not established):\n");
+        out.push_str(&sums.join("\n"));
+    }
+    out.push_str("\n\nNot established: a supported synthesis answering every part of the question. Full passages are quoted above.");
+    Some(Proven {
+        answer: out,
+        cited: ids,
+        limited: true,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn passage(text: &str) -> Vec<Support> {
+        vec![Support {
+            chunk_id: "c1".into(),
+            label: "[policy.txt #c1]".into(),
+            section: None,
+            text: text.into(),
+        }]
+    }
+
+    fn limited(question: &str, answer: &str, text: &str) -> bool {
+        prove_or_quote(question, answer, &passage(text), &[])
+            .unwrap()
+            .limited
+    }
+
+    const TEXT: &str = "Laptops may be borrowed for 14 days. Late returns cost 5 GBP per day.";
+
+    #[test]
+    fn a_whole_sentence_and_a_faithful_figure_statement_are_published() {
+        let q = "What do late returns cost?";
+        assert!(!limited(
+            q,
+            "Late returns cost 5 GBP per day. [policy.txt #c1]",
+            TEXT
+        ));
+        assert!(!limited(
+            q,
+            "Late returns cost 5 GBP for each day. [policy.txt #c1]",
+            TEXT
+        ));
+    }
+
+    #[test]
+    fn a_changed_figure_relation_or_order_is_quoted_instead() {
+        for answer in [
+            "Late returns cost 14 GBP per day. [policy.txt #c1]",
+            "Late returns do not cost 5 GBP per day. [policy.txt #c1]",
+            "Early returns cost 5 GBP per day. [policy.txt #c1]",
+            "Late returns cost 5 GBP per week. [policy.txt #c1]",
+            "Staff love laptops. [policy.txt #c1]",
+        ] {
+            assert!(
+                limited("What do late returns cost?", answer, TEXT),
+                "{answer}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_selection_question_accepts_only_whole_sentences() {
+        let table = "| Month | Sales |\n|---|---|\n| May | 10 |\n| June | 20 |";
+        assert!(!limited(
+            "What were May sales?",
+            "May sales were 10. [policy.txt #c1]",
+            table
+        ));
+        assert!(limited(
+            "Which month had the highest sales?",
+            "May sales were 10. [policy.txt #c1]",
+            table
+        ));
+    }
+}
+
+#[cfg(test)]
+mod parity {
+    use super::*;
+
+    #[test]
+    fn never_publishes_what_python_would_not() {
+        #[derive(serde::Deserialize)]
+        struct Case {
+            text: String,
+            section: Option<String>,
+            answer: String,
+            published: bool,
+        }
+        let cases: Vec<Case> = serde_json::from_str(include_str!(
+            "../../../tests/fixtures/query/support_cases.json"
+        ))
+        .unwrap();
+        let (mut looser, mut stricter) = (vec![], vec![]);
+        for case in &cases {
+            let cited = [Support {
+                chunk_id: "c1".into(),
+                label: "[policy.txt #c1]".into(),
+                section: case.section.clone(),
+                text: case.text.clone(),
+            }];
+            let published =
+                prove_or_quote("?", &case.answer, &cited, &[]).is_some_and(|p| !p.limited);
+            if published != case.published {
+                if published {
+                    &mut looser
+                } else {
+                    &mut stricter
+                }
+                .push(&case.answer);
+            }
+        }
+        eprintln!("{} cases; stricter than Python: {stricter:#?}", cases.len());
+        assert!(looser.is_empty(), "{looser:#?}");
+    }
+}
