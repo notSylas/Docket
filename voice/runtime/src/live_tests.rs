@@ -9,7 +9,7 @@ use docket_proto::api::AskResult;
 use serde_json::json;
 
 use crate::audio::{DeviceStats, Player};
-use crate::engines::{Answerer, Normalizer, Outcome, Progress, SttEngine, Transcript, TtsEngine};
+use crate::engines::{Answerer, Outcome, Progress, SttEngine, Transcript, TtsEngine};
 use crate::pipeline::{run_turn, Confirm, Core, Input};
 use crate::session::{Cancel, Events};
 use crate::turn_policy::Phase;
@@ -63,10 +63,9 @@ impl Answerer for Brain {
 
 fn core(brain: Brain) -> Option<Arc<Core>> {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
-    let norm = Normalizer::start(&root).expect("python3 and tools/norm_worker.py");
     Some(Arc::new(Core {
         root, events: Events::new(None, false).unwrap(), player: Arc::new(Player::new(16000)), stats: Arc::new(DeviceStats::default()),
-        stt: Box::new(Stt("what is the notice period in the contract")), checker: None, tts: Box::new(Tts), brain: Box::new(brain), norm,
+        stt: Box::new(Stt("what is the notice period in the contract")), checker: None, tts: Box::new(Tts), brain: Box::new(brain),
         history: Mutex::new(vec![]), confirm: Confirm::Never, awaiting: Mutex::new(None), unfinished: AtomicBool::new(false),
         confirm_rounds: Default::default(), sleep: AtomicBool::new(false), last_sources: Mutex::new(vec![]), proactivity: "off".into(),
         offer: Mutex::new(None), offered: Mutex::new(vec![]), last_result: Mutex::new(None), voiced: Default::default(),

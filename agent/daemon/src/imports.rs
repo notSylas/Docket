@@ -161,6 +161,12 @@ impl Imports {
     /// Nothing is launched when the named library provably needs nothing (`docket_knowledge::recovery_needed`): no
     /// migration, no interrupted removal or import. With no named library the daemon cannot look, so it asks.
     pub async fn recover_on_start(&self) {
+        // A removal cut short by a crash is finished here first, so it does not need a Python recovery process.
+        if let Some(native) =
+            crate::library_reads::NativeReads::from_env(self.cfg.data_dir.as_deref())
+        {
+            native.finish_pending_removals().await;
+        }
         if let Some(dir) = self.cfg.data_dir.clone() {
             let check =
                 tokio::task::spawn_blocking(move || docket_knowledge::recovery_needed(&dir));

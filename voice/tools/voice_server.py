@@ -1,14 +1,33 @@
-"""Any listening-set voice behind the same protocol as `pocket-tts serve`, so it can be tried live (--tts ENGINE).
+"""Kitten and Chatterbox voices behind the same protocol as `pocket-tts serve` (--tts kitten-mini|chatterbox-nano|chatterbox-turbo).
 Sentences are synthesized one at a time; these engines cannot abandon a sentence already being generated."""
-import argparse, pathlib, re, struct, sys, urllib.parse
+import argparse, json, pathlib, re, struct, sys, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.append(str(ROOT / "bench"))  # appended: bench/concurrent.py would shadow the stdlib
-sys.path.append(str(ROOT / "tools"))
-from voice_set import engine
+
+
+def engine(name: str, voice: str):
+    """-> (synth(text) -> float32 array, sample_rate)"""
+    if name == "kitten-mini":
+        from kittenml.kittentts2_tiny import KittenTTS2Tiny
+        d = ROOT / "models/kitten2-mini"
+        m = KittenTTS2Tiny.__new__(KittenTTS2Tiny)
+        m._resolved = (str(d), None, json.loads((d / "config.json").read_text()))
+        m.__init__(str(d))
+        return lambda t: m.generate(t, voice=voice), m.sample_rate
+    if name in ("chatterbox-nano", "chatterbox-turbo"):
+        import torch
+        sys.path.insert(0, str(next((ROOT / "build/chatterbox-src").iterdir()) / "src"))
+        from chatterbox.tts_turbo import ChatterboxTurboTTS
+        torch.set_num_threads(8)
+        m = ChatterboxTurboTTS.from_local(ROOT / f"models/{name}", "cpu", nano=name.endswith("nano"))
+        if voice != "builtin":
+            m.prepare_conditionals(str(ROOT / f"models/voice_refs/{voice}.wav"))
+        return lambda t: m.generate(t).squeeze(0).numpy().astype(np.float32), m.sr
+    raise SystemExit(f"unknown engine {name}")
+
 
 a = argparse.ArgumentParser()
 a.add_argument("engine")

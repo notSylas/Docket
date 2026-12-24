@@ -1,15 +1,14 @@
 //! Interchangeable speech-to-text, text-to-speech and answering engines.
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::Path;
-use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
-use std::sync::Mutex;
+use std::process::Command;
 
 use serde_json::{json, Value};
 
 use docket_proto::api::{AskResult, Phase};
 
 use crate::http;
-use crate::proc::{die_with_parent, free_port, Server};
+use crate::proc::{free_port, Server};
 use crate::session::Cancel;
 
 pub trait SttEngine: Send + Sync {
@@ -473,40 +472,6 @@ impl Answerer for Ollama {
         }
         anyhow::ensure!(cancel.is_cancelled(), "ollama stream ended early");
         Ok(Outcome::default())
-    }
-}
-
-/// The Python normalizer/verifier, kept as the single implementation and driven over pipes.
-pub struct Normalizer {
-    io: Mutex<(Child, ChildStdin, BufReader<ChildStdout>)>,
-}
-
-impl Normalizer {
-    pub fn start(root: &Path) -> anyhow::Result<Self> {
-        let mut cmd = Command::new("python3");
-        cmd.arg("-I").arg(root.join("tools/norm_worker.py")).stdin(Stdio::piped()).stdout(Stdio::piped());
-        let mut child = die_with_parent(&mut cmd).spawn()?;
-        let (i, o) = (child.stdin.take().unwrap(), child.stdout.take().unwrap());
-        Ok(Normalizer { io: Mutex::new((child, i, BufReader::new(o))) })
-    }
-    pub fn call(&self, op: &str, text: &str) -> anyhow::Result<Value> {
-        self.request(json!({"op": op, "text": text}))
-    }
-    pub fn request(&self, req: Value) -> anyhow::Result<Value> {
-        let mut io = self.io.lock().unwrap();
-        writeln!(io.1, "{req}")?;
-        io.1.flush()?;
-        let mut line = String::new();
-        anyhow::ensure!(io.2.read_line(&mut line)? > 0, "normalizer exited");
-        Ok(serde_json::from_str(&line)?)
-    }
-}
-
-impl Drop for Normalizer {
-    fn drop(&mut self) {
-        let mut io = self.io.lock().unwrap();
-        let _ = io.0.kill();
-        let _ = io.0.wait();
     }
 }
 

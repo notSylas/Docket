@@ -40,3 +40,8 @@ said. Full regression, packaging and qualification wait for a release milestone.
   named-table-row guard, index coverage warning, adaptive thinking.
 - Table calculation reads CSV and plain one-table workbooks only (no PDF, DOCX or formatted spreadsheets).
 - Ingestion: `discover` and `specialist::extract` have no production caller; normal import is still Python.
+
+## Voice gateway (25 December 2026)
+- `voice/kivon` stays: it is the only place with web search and weather answers and the gateway's stored conversations.
+  Retire it (A8 commit a64fd87e on `migration/voice`) once the kernel path covers them.
+- `scripts/launch/alpha.sh voice` is expected to fail since the kernel became the default voice answerer.
