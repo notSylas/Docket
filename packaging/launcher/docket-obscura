@@ -33,8 +33,10 @@ case "${1:-status}" in
     src="${2:?usage: docket-obscura install FILE}"; [ -f "$src" ] || { echo "docket-obscura: $src not found" >&2; exit 1; }
     tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
     case "$src" in
-      *.tar.gz|*.tgz) tar -xzf "$src" -C "$tmp"; ( cd "$tmp" && sha256sum --quiet -c SHA256SUMS ) || { echo "docket-obscura: checksum mismatch" >&2; exit 1; }
-                      cand="$(find "$tmp" -type f -name obscura | head -1)" ;;
+      *.tar.gz|*.tgz) tar -xzf "$src" -C "$tmp"
+                      sums="$(find "$tmp" -type f -name SHA256SUMS | head -1)"; [ -n "$sums" ] || { echo "docket-obscura: archive has no SHA256SUMS" >&2; exit 1; }
+                      ( cd "$(dirname "$sums")" && sha256sum --quiet -c SHA256SUMS ) || { echo "docket-obscura: checksum mismatch" >&2; exit 1; }
+                      cand="$(dirname "$sums")/obscura" ;;
       *) cand="$src" ;;
     esac
     [ -n "$cand" ] && chmod +x "$cand" 2>/dev/null

@@ -36,7 +36,7 @@ mkdir "$STAGE"
 mkdir -p "$STAGE"/{bin,wheelhouse,models/hf,models/rapidocr,launcher,share,docs,licenses}
 
 TARGET_BASE="${CARGO_TARGET_DIR:-$OUT/target}"; unset CARGO_TARGET_DIR
-export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$ROOT=/src --remap-path-prefix=$HOME=/build-home"
+export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$ROOT=/src --remap-path-prefix=$HOME=/build-home --remap-path-prefix=$TARGET_BASE=/build-target"
 ( cd "$ROOT" && CARGO_TARGET_DIR="$TARGET_BASE/ws" cargo build --release --workspace --locked --offline )
 install -m 0755 "$TARGET_BASE/ws/release/docket-app" "$TARGET_BASE/ws/release/docketd" "$STAGE/bin/"
 # The Renaissance window: web page first (embedded into the binary at compile time), then the Tauri shell.
