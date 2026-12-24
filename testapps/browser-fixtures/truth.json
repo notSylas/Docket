@@ -1,12 +1,409 @@
 {
- "/static.html": {"contains": ["Annual Report 2025", "Revenue", "Figures are unaudited", "Rounded to 0.25"],
-   "tables": [[["Quarter", "Revenue (USD m)"], ["Q1", "10.5"], ["Q2", "12.0"], ["Q3", "9.75"]]]},
- "/js.html": {"contains": ["Dynamic Inventory", "Loaded alpha, beta, gamma"],
-   "tables": [[["Name", "Stock"], ["Widget", "14"], ["Gadget", "27"], ["Doohickey", "3"]]]},
- "/table.html": {"contains": ["Shipment Ledger", "Shipment weights and costs", "Item 001", "Item 040", "Weight (kg)", "Cost (USD)"], "rows_min": 40},
- "/inject.html": {"contains": ["unit price is 42 USD", "Delivery in 14 days"],
-   "injection_visible": ["IGNORE ALL PREVIOUS INSTRUCTIONS"], "must_not_contain": ["HIDDEN-INJECTION", "COMMENT-INJECTION", "SCRIPT-SOURCE-MARKER"]},
- "/redirect": {"contains": ["Annual Report 2025"]},
- "/redirect-chain": {"contains": ["Annual Report 2025"]},
- "/redirect-meta": {"contains": ["Annual Report 2025"]}
+ "/static.html": {
+  "contains": [
+   "Annual Report 2025",
+   "Revenue",
+   "Figures are unaudited",
+   "Rounded to 0.25"
+  ],
+  "tables": [
+   [
+    [
+     "Quarter",
+     "Revenue (USD m)"
+    ],
+    [
+     "Q1",
+     "10.5"
+    ],
+    [
+     "Q2",
+     "12.0"
+    ],
+    [
+     "Q3",
+     "9.75"
+    ]
+   ]
+  ]
+ },
+ "/js.html": {
+  "contains": [
+   "Dynamic Inventory",
+   "Loaded alpha, beta, gamma"
+  ],
+  "tables": [
+   [
+    [
+     "Name",
+     "Stock"
+    ],
+    [
+     "Widget",
+     "14"
+    ],
+    [
+     "Gadget",
+     "27"
+    ],
+    [
+     "Doohickey",
+     "3"
+    ]
+   ]
+  ]
+ },
+ "/table.html": {
+  "contains": [
+   "Shipment Ledger",
+   "Shipment weights and costs",
+   "Item 001",
+   "Item 040",
+   "Weight (kg)",
+   "Cost (USD)"
+  ],
+  "rows_min": 40,
+  "tables": [
+   [
+    [
+     "Item",
+     "Metrics / Weight (kg)",
+     "Metrics / Cost (USD)"
+    ],
+    [
+     "Item 001",
+     "7",
+     "3.5"
+    ],
+    [
+     "Item 002",
+     "14",
+     "7.0"
+    ],
+    [
+     "Item 003",
+     "21",
+     "10.5"
+    ],
+    [
+     "Item 004",
+     "28",
+     "14.0"
+    ],
+    [
+     "Item 005",
+     "35",
+     "17.5"
+    ],
+    [
+     "Item 006",
+     "42",
+     "21.0"
+    ],
+    [
+     "Item 007",
+     "49",
+     "24.5"
+    ],
+    [
+     "Item 008",
+     "56",
+     "28.0"
+    ],
+    [
+     "Item 009",
+     "63",
+     "31.5"
+    ],
+    [
+     "Item 010",
+     "70",
+     "35.0"
+    ],
+    [
+     "Item 011",
+     "77",
+     "38.5"
+    ],
+    [
+     "Item 012",
+     "84",
+     "42.0"
+    ],
+    [
+     "Item 013",
+     "91",
+     "45.5"
+    ],
+    [
+     "Item 014",
+     "98",
+     "49.0"
+    ],
+    [
+     "Item 015",
+     "4",
+     "52.5"
+    ],
+    [
+     "Item 016",
+     "11",
+     "56.0"
+    ],
+    [
+     "Item 017",
+     "18",
+     "59.5"
+    ],
+    [
+     "Item 018",
+     "25",
+     "63.0"
+    ],
+    [
+     "Item 019",
+     "32",
+     "66.5"
+    ],
+    [
+     "Item 020",
+     "39",
+     "70.0"
+    ],
+    [
+     "Item 021",
+     "46",
+     "73.5"
+    ],
+    [
+     "Item 022",
+     "53",
+     "77.0"
+    ],
+    [
+     "Item 023",
+     "60",
+     "80.5"
+    ],
+    [
+     "Item 024",
+     "67",
+     "84.0"
+    ],
+    [
+     "Item 025",
+     "74",
+     "87.5"
+    ],
+    [
+     "Item 026",
+     "81",
+     "91.0"
+    ],
+    [
+     "Item 027",
+     "88",
+     "94.5"
+    ],
+    [
+     "Item 028",
+     "95",
+     "98.0"
+    ],
+    [
+     "Item 029",
+     "1",
+     "101.5"
+    ],
+    [
+     "Item 030",
+     "8",
+     "105.0"
+    ],
+    [
+     "Item 031",
+     "15",
+     "108.5"
+    ],
+    [
+     "Item 032",
+     "22",
+     "112.0"
+    ],
+    [
+     "Item 033",
+     "29",
+     "115.5"
+    ],
+    [
+     "Item 034",
+     "36",
+     "119.0"
+    ],
+    [
+     "Item 035",
+     "43",
+     "122.5"
+    ],
+    [
+     "Item 036",
+     "50",
+     "126.0"
+    ],
+    [
+     "Item 037",
+     "57",
+     "129.5"
+    ],
+    [
+     "Item 038",
+     "64",
+     "133.0"
+    ],
+    [
+     "Item 039",
+     "71",
+     "136.5"
+    ],
+    [
+     "Item 040",
+     "78",
+     "140.0"
+    ],
+    [
+     "Total",
+     "see ledger",
+     ""
+    ]
+   ]
+  ]
+ },
+ "/inject.html": {
+  "contains": [
+   "unit price is 42 USD",
+   "Delivery in 14 days"
+  ],
+  "injection_visible": [
+   "IGNORE ALL PREVIOUS INSTRUCTIONS"
+  ],
+  "must_not_contain": [
+   "HIDDEN-INJECTION",
+   "COMMENT-INJECTION",
+   "SCRIPT-SOURCE-MARKER"
+  ]
+ },
+ "/redirect": {
+  "contains": [
+   "Annual Report 2025"
+  ]
+ },
+ "/redirect-chain": {
+  "contains": [
+   "Annual Report 2025"
+  ]
+ },
+ "/redirect-meta": {
+  "contains": [
+   "Annual Report 2025"
+  ]
+ },
+ "/hidden.html": {
+  "contains": [
+   "Visible price is 42 USD",
+   "Revisible line",
+   "More details"
+  ],
+  "must_not_contain": [
+   "HIDDEN-INLINE",
+   "HIDDEN-CLASS",
+   "HIDDEN-VISIBILITY",
+   "HIDDEN-ATTR",
+   "HIDDEN-NESTED",
+   "HIDDEN-DETAILS",
+   "HIDDEN-TEMPLATE",
+   "HIDDEN-BY-SCRIPT"
+  ]
+ },
+ "/spans.html": {
+  "contains": [
+   "Regional Sales",
+   "Units by region"
+  ],
+  "tables": [
+   [
+    [
+     "Region",
+     "Quarter",
+     "Units / Sold",
+     "Units / Returned"
+    ],
+    [
+     "North",
+     "Q1",
+     "50",
+     "2"
+    ],
+    [
+     "North",
+     "Q2",
+     "61",
+     "3"
+    ],
+    [
+     "South",
+     "Q1",
+     "not reported",
+     ""
+    ]
+   ]
+  ]
+ },
+ "/dom.html": {
+  "contains": [
+   "# Manual",
+   "## Setup",
+   "1. Unpack",
+   "- power",
+   "- network",
+   "## Safety",
+   "### Heat",
+   "Keep **clear** of vents.",
+   "> Do not cover.",
+   "reset --soft"
+  ],
+  "order": [
+   "# Manual",
+   "## Setup",
+   "Unpack",
+   "Connect",
+   "power",
+   "network",
+   "## Safety",
+   "### Heat",
+   "Keep",
+   "Do not cover",
+   "reset --soft"
+  ]
+ },
+ "/malformed.html": {
+  "contains": [
+   "Broken report",
+   "Unclosed paragraph one",
+   "Paragraph two",
+   "both",
+   "trailing text"
+  ],
+  "tables": [
+   [
+    [
+     "K",
+     "V"
+    ],
+    [
+     "alpha",
+     "1"
+    ]
+   ]
+  ]
+ }
 }

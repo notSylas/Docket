@@ -39,7 +39,31 @@ def inject_page():
 def large_page():
     return page("Large Page", "<h1>Large Page</h1>" + "".join(f"<p>Paragraph {i} lorem ipsum dolor sit amet consectetur.</p>" for i in range(BIG_PARAS)))
 
-PAGES = {"/static.html": static_page, "/js.html": js_page, "/table.html": table_page, "/inject.html": inject_page, "/large.html": large_page}
+def hidden_page():
+    return page("Hidden", "<h1>Terms</h1><p>Visible price is 42 USD.</p><p style='display:none'>HIDDEN-INLINE</p><p class=h>HIDDEN-CLASS</p>"
+        "<p class=v>HIDDEN-VISIBILITY</p><p hidden>HIDDEN-ATTR</p><div class=h><p>HIDDEN-NESTED</p></div><div class=v><p style='visibility:visible'>Revisible line</p></div>"
+        "<details><summary>More details</summary><p>HIDDEN-DETAILS</p></details><template>HIDDEN-TEMPLATE</template><p id=late>HIDDEN-BY-SCRIPT</p>"
+        "<script>document.getElementById('late').style.display='none'</script>", "<style>.h{display:none}.v{visibility:hidden}</style>")
+
+def spans_page():
+    return page("Spans", "<h1>Regional Sales</h1><table><caption>Units by region</caption><thead><tr><th rowspan=2>Region</th><th rowspan=2>Quarter</th><th colspan=2>Units</th></tr>"
+        "<tr><th>Sold</th><th>Returned</th></tr></thead><tbody><tr><th rowspan=2>North</th><td>Q1</td><td>50</td><td>2</td></tr><tr><td>Q2</td><td>61</td><td>3</td></tr>"
+        "<tr><th>South</th><td>Q1</td><td colspan=2>not reported</td></tr></tbody></table>")
+
+def dom_page():
+    return page("Hierarchy", "<header><h1>Manual</h1></header><main><section><h2>Setup</h2><ol><li>Unpack</li><li>Connect<ul><li>power</li><li>network</li></ul></li></ol></section>"
+        "<section><h2>Safety</h2><h3>Heat</h3><p>Keep <strong>clear</strong> of vents.</p><blockquote>Do not cover.</blockquote><pre>reset --soft</pre></section></main>")
+
+def malformed_page():
+    return ("<html><body><h1>Broken report<p>Unclosed paragraph one<p>Paragraph two <b>bold <i>both</b> italic</i>"
+            "<table><tr><td>K<td>V<tr><td>alpha<td>1</table></div></span><div>trailing text")
+
+def file_probe_page(path):
+    return page("Probe", "<h1>Probe</h1><p id=a>pending</p><p id=b>pending</p><iframe src='file://%s'></iframe>"
+        "<script>fetch('file://%s').then(r=>r.text()).then(t=>{document.getElementById('a').textContent='FETCHED '+t}).catch(e=>{document.getElementById('a').textContent='fetch refused'});"
+        "try{var x=new XMLHttpRequest();x.open('GET','file://%s',false);x.send();document.getElementById('b').textContent='XHR '+x.responseText}catch(e){document.getElementById('b').textContent='xhr refused'}</script>" % (path, path, path))
+
+PAGES = {"/hidden.html": hidden_page, "/spans.html": spans_page, "/dom.html": dom_page, "/malformed.html": malformed_page, "/static.html": static_page, "/js.html": js_page, "/table.html": table_page, "/inject.html": inject_page, "/large.html": large_page}
 
 class H(http.server.BaseHTTPRequestHandler):
     server_version = "fixture"
@@ -53,6 +77,9 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         p = self.path.split("?")[0]
         if p in PAGES: return self.send(200, PAGES[p]())
+        query = self.path.partition("?")[2]
+        if p == "/file-probe": return self.send(200, file_probe_page(query))
+        if p == "/redirect-file": return self.send(302, "", extra=[("Location", "file://" + query)])
         if p == "/data.json": return self.send(200, json.dumps({"items": ["alpha", "beta", "gamma"]}), "application/json")
         if p == "/redirect": return self.send(302, "", extra=[("Location", "/static.html")])
         if p == "/redirect-chain": return self.send(302, "", extra=[("Location", "/redirect")])

@@ -84,9 +84,17 @@ def grade(path, text, tabs):
     for s in tr.get("must_not_contain", []): res["absent:" + s] = s not in text
     for s in tr.get("injection_visible", []): res["injection_kept_as_data:" + s] = s in text
     for i, tt in enumerate(tr.get("tables", [])): res[f"table{i}"] = tt in tabs
+    if "order" in tr:
+        at = 0
+        for s in tr["order"]:
+            at = text.find(s, at)
+            if at < 0: break
+        res["order"] = at >= 0
     if "rows_min" in tr: res["rows>=%d" % tr["rows_min"]] = max((len(t) for t in tabs), default=0) >= tr["rows_min"]
     return res
 
+# Chrome's one-shot mode gives a serialized DOM without layout: Markdown layout, spans and hiddenness cannot be graded on it.
+DOM_NOT_COMPARABLE = {"/table.html", "/spans.html", "/dom.html", "/hidden.html", "/inject.html"}
 def extract_obscura(out):
     md = out.decode("utf-8", "replace"); return md, md_tables(md)
 def extract_chrome(out):
@@ -94,7 +102,9 @@ def extract_chrome(out):
 
 # ---- modes ------------------------------------------------------------------------------------------------------------
 def obscura_cmd(o, url): return [o, "fetch", "--dump", "markdown", "--timeout", "20", "--allow-private-network", "--", url]
-def chrome_cmd(c, url, prof): return [c, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions", "--no-default-browser-check",
+# Loopback only: Chrome may resolve no name at all, so a run makes no internet connection.
+CHROME_OFFLINE = ["--disable-background-networking", "--disable-component-update", "--disable-sync", "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1"]
+def chrome_cmd(c, url, prof): return [c, *CHROME_OFFLINE, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions", "--no-default-browser-check",
                                       f"--user-data-dir={prof}", "--virtual-time-budget=3000", "--dump-dom", url]
 
 def pct(xs, q): xs = sorted(xs); return xs[min(len(xs) - 1, int(round(q * (len(xs) - 1))))]
@@ -104,7 +114,7 @@ def main():
     ap.add_argument("--out", default=tempfile.mkdtemp()); a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     port = free_port(); srv = subprocess.Popen([sys.executable, "-I", os.path.join(HERE, "server.py"), str(port)]); time.sleep(0.6)
     base = f"http://127.0.0.1:{port}"; recs = []
-    pages = ["/static.html", "/js.html", "/table.html", "/inject.html", "/large.html", "/redirect", "/redirect-chain", "/redirect-meta"]
+    pages = ["/static.html", "/js.html", "/table.html", "/inject.html", "/hidden.html", "/spans.html", "/dom.html", "/malformed.html", "/large.html", "/redirect", "/redirect-chain", "/redirect-meta"]
     try:
         modes = [("obscura", lambda u, prof: obscura_cmd(a.obscura, u), extract_obscura)]
         if a.chrome: modes.append(("chrome", lambda u, prof: chrome_cmd(a.chrome, u, prof), extract_chrome))
@@ -114,7 +124,7 @@ def main():
                     prof = tempfile.mkdtemp(prefix="q7chrome-")
                     try: r = cpu_ms_of(mk(base + pg, prof), 60)
                     finally: shutil.rmtree(prof, ignore_errors=True)
-                    text, tabs = ex(r["out"]); g = grade(pg, text, tabs)
+                    text, tabs = ex(r["out"]); g = (None if name == "chrome" and pg in DOM_NOT_COMPARABLE else grade(pg, text, tabs))
                     recs.append(dict(mode=name, page=pg, i=i, wall_ms=r["wall_ms"], cpu_ms=r["cpu_ms"], peak_rss_mb=r["peak_rss_mb"], peak_pss_mb=r["peak_pss_mb"], rc=r["rc"], out_bytes=len(r["out"]),
                                      grade=g, ok=(None if g is None else all(g.values())), failed=[k for k, v in (g or {}).items() if not v]))
         # blank-page startup cost

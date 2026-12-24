@@ -31,8 +31,7 @@ def main():
         rc, md, ms = read(o, pg)
         g = bench.grade(pg, md, bench.md_tables(md))
         failed = [k for k, v in g.items() if not v]
-        # hidden-text leakage is a known, recorded defect (see report); everything else must pass
-        line(f"sandboxed read {pg}", rc == 0 and failed in ([], ["absent:HIDDEN-INJECTION"]), f"rc={rc} {ms:.0f}ms(incl. 0.7s server wait) failed={failed}")
+        line(f"sandboxed read {pg}", rc == 0 and not failed, f"rc={rc} {ms:.0f}ms(incl. 0.7s server wait) failed={failed}")
     rc, md, _ = read(o, "/static.html", flag=False)
     line("default SSRF guard refuses loopback without the private-network flag", "blocked" in md.lower() or rc != 0, f"rc={rc} {md.strip()[:120]!r}")
     rc, md, ms = read(o, "/redirect-private", timeout=6)
