@@ -1,0 +1,222 @@
+[
+ {
+  "set": "clean",
+  "voice": "am_michael",
+  "ref": "What documents do I have?",
+  "heard": "Hey Kivon, what documents do I have?",
+  "confirmed": false,
+  "answer": "There are 2 documents.\n- Kiln-Sales.xlsx\n- Orchard-Lease.pdf",
+  "stt_ms": 607,
+  "end_ms": 703,
+  "first_audio_s": 1.959
+ },
+ {
+  "set": "clean",
+  "voice": "af_heart",
+  "ref": "What was the expenditure in March?",
+  "heard": "Hey Kivan, what was the expenditure in March?",
+  "confirmed": false,
+  "answer": "Noted.",
+  "stt_ms": 93,
+  "end_ms": 703,
+  "first_audio_s": 1.452
+ },
+ {
+  "set": "clean",
+  "voice": "bf_emma",
+  "ref": "How much is the rent in the Orchard lease?",
+  "heard": "Hey Kivan, how much is the rent in the orchard lease?",
+  "confirmed": false,
+  "answer": "The rent is 42,000 rupees a month, due by the 5th. [Orchard-Lease.pdf#1]",
+  "stt_ms": 91,
+  "end_ms": 704,
+  "first_audio_s": 1.495
+ },
+ {
+  "set": "clean",
+  "voice": "bm_george",
+  "ref": "What was the revenue in January?",
+  "heard": "Hey Kivan, what was the revenue in January?",
+  "confirmed": false,
+  "answer": "Revenue in January was 15,200 rupees. [Kiln-Sales.xlsx#1]",
+  "stt_ms": 101,
+  "end_ms": 703,
+  "first_audio_s": 1.489
+ },
+ {
+  "set": "clean",
+  "voice": "am_michael",
+  "ref": "How much is the deposit?",
+  "heard": "Hey Kivan, how much is the deposit?",
+  "confirmed": false,
+  "answer": "Noted.",
+  "stt_ms": 100,
+  "end_ms": 704,
+  "first_audio_s": 1.351
+ },
+ {
+  "set": "clean",
+  "voice": "af_heart",
+  "ref": "What is 126000 times 12?",
+  "heard": "Hey Kivan, what is 126,000 x 12?",
+  "confirmed": false,
+  "answer": "Noted.",
+  "stt_ms": 132,
+  "end_ms": 703,
+  "first_audio_s": 1.324
+ },
+ {
+  "set": "clean",
+  "voice": "bf_emma",
+  "ref": "What was the revenue of the north branch in April?",
+  "heard": "Hey Kivan, what was the revenue of the North Branch in April?",
+  "confirmed": false,
+  "answer": "Noted.",
+  "stt_ms": 118,
+  "end_ms": 703,
+  "first_audio_s": 1.567
+ },
+ {
+  "set": "clean",
+  "voice": "bm_george",
+  "ref": "What were the beverages net sales in Q3?",
+  "heard": "Hey Kivan, what were the beverages' net sales in Q3?",
+  "confirmed": false,
+  "answer": "Noted.",
+  "stt_ms": 113,
+  "end_ms": 704,
+  "first_audio_s": 1.567
+ },
+ {
+  "set": "clean",
+  "voice": "am_michael",
+  "ref": "Why is pottery glazed?",
+  "heard": "Hey Kivan, why is pottery glazed?",
+  "confirmed": false,
+  "answer": "Noted.",
+  "stt_ms": 93,
+  "end_ms": 703,
+  "first_audio_s": 1.503
+ },
+ {
+  "set": "clean",
+  "voice": "af_heart",
+  "ref": "Who signed the supplier agreement with Northwind?",
+  "heard": "Hay Kivan, who signed the supplier agreement with Northwind .",
+  "confirmed": false,
+  "answer": "Noted.",
+  "stt_ms": 101,
+  "end_ms": 704,
+  "first_audio_s": 1.345
+ },
+ {
+  "set": "noise-15dB",
+  "voice": "am_michael",
+  "ref": "What documents do I have?",
+  "heard": "Hey Kivon, what documents do I have?",
+  "confirmed": false,
+  "answer": "There are 2 documents.\n- Kiln-Sales.xlsx\n- Orchard-Lease.pdf",
+  "stt_ms": 203,
+  "end_ms": 704,
+  "first_audio_s": 1.251
+ },
+ {
+  "set": "noise-15dB",
+  "voice": "af_heart",
+  "ref": "What was the expenditure in March?",
+  "heard": "Hey Kivan, what was the expenditure in March?",
+  "confirmed": false,
+  "answer": "Noted.",
+  "stt_ms": 85,
+  "end_ms": 704,
+  "first_audio_s": 1.348
+ },
+ {
+  "set": "noise-15dB",
+  "voice": "am_michael",
+  "ref": "How much is the rent in the Orchard lease?",
+  "heard": "\"Hey Kivon, how much is the rent in the orchard lease?\"",
+  "confirmed": false,
+  "answer": "The rent is 42,000 rupees a month, due by the 5th. [Orchard-Lease.pdf#1]",
+  "stt_ms": 92,
+  "end_ms": 704,
+  "first_audio_s": 1.57
+ },
+ {
+  "set": "noise-15dB",
+  "voice": "af_heart",
+  "ref": "What was the revenue in January?",
+  "heard": "Hey Kivan, what was the revenue in January?",
+  "confirmed": false,
+  "answer": "Revenue in January was 15,200 rupees. [Kiln-Sales.xlsx#1]",
+  "stt_ms": 87,
+  "end_ms": 703,
+  "first_audio_s": 1.255
+ },
+ {
+  "set": "noise-15dB",
+  "voice": "am_michael",
+  "ref": "How much is the deposit?",
+  "heard": "\"Hey Kivan, how much is the deposit?\"",
+  "confirmed": false,
+  "answer": "Noted.",
+  "stt_ms": 84,
+  "end_ms": 703,
+  "first_audio_s": 1.294
+ },
+ {
+  "set": "noise-5dB",
+  "voice": "am_michael",
+  "ref": "What documents do I have?",
+  "heard": "Hey Kivon, what documents do I have?",
+  "confirmed": false,
+  "answer": "There are 2 documents.\n- Kiln-Sales.xlsx\n- Orchard-Lease.pdf",
+  "stt_ms": 88,
+  "end_ms": 703,
+  "first_audio_s": 1.147
+ },
+ {
+  "set": "noise-5dB",
+  "voice": "af_heart",
+  "ref": "What was the expenditure in March?",
+  "heard": "Hey Kivan, what was the expenditure in March?",
+  "confirmed": false,
+  "answer": "Noted.",
+  "stt_ms": 85,
+  "end_ms": 703,
+  "first_audio_s": 1.291
+ },
+ {
+  "set": "noise-5dB",
+  "voice": "am_michael",
+  "ref": "How much is the rent in the Orchard lease?",
+  "heard": "Hey Kivan, how much is the rent in the orchard lease?",
+  "confirmed": false,
+  "answer": "The rent is 42,000 rupees a month, due by the 5th. [Orchard-Lease.pdf#1]",
+  "stt_ms": 94,
+  "end_ms": 703,
+  "first_audio_s": 1.57
+ },
+ {
+  "set": "noise-5dB",
+  "voice": "af_heart",
+  "ref": "What was the revenue in January?",
+  "heard": "Hey Kivan, what was the revenue in January?",
+  "confirmed": false,
+  "answer": "Revenue in January was 15,200 rupees. [Kiln-Sales.xlsx#1]",
+  "stt_ms": 84,
+  "end_ms": 703,
+  "first_audio_s": 1.627
+ },
+ {
+  "set": "noise-5dB",
+  "voice": "am_michael",
+  "ref": "How much is the deposit?",
+  "heard": "Hey Kivon, how much is the deposit?",
+  "confirmed": false,
+  "answer": "Noted.",
+  "stt_ms": 86,
+  "end_ms": 703,
+  "first_audio_s": 1.556
+ }
+]
