@@ -1,0 +1,76 @@
+{
+  "about": "Endpointing evaluation set and acceptance criteria, fixed before any tuning. 'dev' may be used to choose thresholds; 'held' is run only to report the result of a finished candidate. All speech is synthetic (Kokoro / Supertonic): US and British English voices only, no human hesitation or room.",
+  "criteria": {
+    "no_premature": "incomplete and hesitation cases with a pause of 1.0, 1.5 or 2.0 s: no turn is committed before the last word has arrived (count must be 0)",
+    "one_turn": "every completed request: exactly one committed turn, holding words from both sides of the pause (pauses 0.25 to 2.0 s; 3.0 s is reported, not required)",
+    "responsive_median_ms": 900,
+    "responsive_p95_ms": 1600,
+    "responsive_over": "complete utterances without a pause: time from the end of speech to the committed turn",
+    "reported_only": "3.0 s pauses, and 'ambiguous' cases whose first half is already a complete request"
+  },
+  "wake": "Hey Kivon,",
+  "styles": ["cut", "separate"],
+  "style_about": "cut: the whole sentence is synthesized once and the pause is inserted at the word boundary (mid-sentence intonation); separate: each half is synthesized on its own (sentence-final intonation on the first half, the harder case)",
+  "dev": {
+    "voices": ["am_michael", "af_heart", "af_bella"],
+    "speeds": [0.85, 1.0, 1.25],
+    "gaps": [0.25, 0.5, 1.0, 1.5, 2.0, 3.0],
+    "incomplete": [
+      ["what was the total revenue for April to", "September?"],
+      ["what is the notice period in the", "Orchard lease?"],
+      ["how much is the deposit in the", "lease agreement?"],
+      ["compare the expenses for March and", "April."],
+      ["who signed the supplier agreement with", "Northwind?"],
+      ["what was the expenditure in", "March?"]
+    ],
+    "hesitation": [
+      ["what is the, um,", "notice period?"],
+      ["I want to know the, uh,", "total sales."]
+    ],
+    "complete": [
+      "what documents do I have?",
+      "how much is the deposit?",
+      "what was the expenditure in March?",
+      "why is pottery glazed?",
+      "what is it for?",
+      "show me the sales report.",
+      "what was the revenue of the north branch in April?",
+      "who is the landlord?",
+      "list the files I added today.",
+      "when is the rent due?"
+    ],
+    "ambiguous": [["what was the total revenue", "for April?"]]
+  },
+  "held": {
+    "voices": ["bf_emma", "bm_george", "am_adam", "st:F2", "st:M3"],
+    "speeds": [0.9, 1.0, 1.2],
+    "gaps": [0.25, 0.5, 1.0, 1.5, 2.0, 3.0],
+    "incomplete": [
+      ["what were the beverage net sales for the", "third quarter?"],
+      ["show me the invoices from January to", "June."],
+      ["what is the total rent paid between February and", "August?"],
+      ["find the payment terms of the contract with", "the printing company."],
+      ["how many documents mention the", "security deposit?"],
+      ["tell me the revenue of the", "north branch."],
+      ["what did we spend on", "raw materials last month?"],
+      ["can you summarise my", "meeting notes from Friday?"]
+    ],
+    "hesitation": [
+      ["could you tell me, um,", "what the deposit is?"],
+      ["what was the expenditure for, uh,", "April?"]
+    ],
+    "complete": [
+      "who signed the agreement?",
+      "when does the lease end?",
+      "what was the revenue in January?",
+      "list my spreadsheets.",
+      "how many pages is the contract?",
+      "what happened on April the second?",
+      "open the latest invoice.",
+      "which supplier did we pay the most?",
+      "what is the warranty period?",
+      "summarise the minutes from Monday."
+    ],
+    "ambiguous": [["show me the expenses", "from last year."]]
+  }
+}
