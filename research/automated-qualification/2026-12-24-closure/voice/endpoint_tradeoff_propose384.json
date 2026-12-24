@@ -1,0 +1,1020 @@
+{
+ "split": "dev",
+ "summary": {
+  "cases": 28,
+  "premature_1_to_2s": 0,
+  "of": 8,
+  "one_turn": 25,
+  "one_turn_of": 26,
+  "complete_latency_ms": {
+   "n": 10,
+   "median": 666,
+   "p95": 894,
+   "max": 1033
+  },
+  "resumed_latency_ms": {
+   "n": 15,
+   "median": 684,
+   "p95": 2632
+  },
+  "complete_missed": 0,
+  "by_kind_and_gap": {
+   "incomplete 0.5": {
+    "n": 6,
+    "premature": 1,
+    "one_turn": 5
+   },
+   "incomplete 1.0": {
+    "n": 6,
+    "premature": 0,
+    "one_turn": 6
+   },
+   "hesitation 0.5": {
+    "n": 2,
+    "premature": 0,
+    "one_turn": 2
+   },
+   "hesitation 1.0": {
+    "n": 2,
+    "premature": 0,
+    "one_turn": 2
+   },
+   "ambiguous 0.5": {
+    "n": 1,
+    "premature": 0,
+    "one_turn": 1
+   },
+   "ambiguous 1.0": {
+    "n": 1,
+    "premature": 1,
+    "one_turn": 0
+   }
+  }
+ },
+ "rows": [
+  {
+   "id": "complete0",
+   "kind": "complete",
+   "first": "Hey Kivon, what documents do I have?",
+   "second": null,
+   "gap": 0.0,
+   "style": "whole",
+   "voice": "am_michael",
+   "speed": 0.85,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivon, what documents do I have?"
+   ],
+   "holds": [],
+   "premature": false,
+   "latency_ms": 1033,
+   "endpoint": [
+    {
+     "complete": 0.9042243957519532,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "complete1",
+   "kind": "complete",
+   "first": "Hey Kivon, how much is the deposit?",
+   "second": null,
+   "gap": 0.0,
+   "style": "whole",
+   "voice": "af_heart",
+   "speed": 0.85,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, how much is the deposit?"
+   ],
+   "holds": [],
+   "premature": false,
+   "latency_ms": 725,
+   "endpoint": [
+    {
+     "complete": 0.6160098910331726,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "complete2",
+   "kind": "complete",
+   "first": "Hey Kivon, what was the expenditure in March?",
+   "second": null,
+   "gap": 0.0,
+   "style": "whole",
+   "voice": "af_bella",
+   "speed": 1.0,
+   "commits": 1,
+   "transcripts": [
+    "Hey, Kivan, what was the expenditure in March?"
+   ],
+   "holds": [],
+   "premature": false,
+   "latency_ms": 613,
+   "endpoint": [
+    {
+     "complete": 0.9816229343414308,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "complete3",
+   "kind": "complete",
+   "first": "Hey Kivon, why is pottery glazed?",
+   "second": null,
+   "gap": 0.0,
+   "style": "whole",
+   "voice": "am_michael",
+   "speed": 1.0,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, why is pottery glazed?"
+   ],
+   "holds": [],
+   "premature": false,
+   "latency_ms": 679,
+   "endpoint": [
+    {
+     "complete": 0.9889053702354432,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "complete4",
+   "kind": "complete",
+   "first": "Hey Kivon, what is it for?",
+   "second": null,
+   "gap": 0.0,
+   "style": "whole",
+   "voice": "af_heart",
+   "speed": 1.25,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kevon, what is it for?"
+   ],
+   "holds": [],
+   "premature": false,
+   "latency_ms": 526,
+   "endpoint": [
+    {
+     "complete": 0.9829913973808287,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Trailing"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "complete5",
+   "kind": "complete",
+   "first": "Hey Kivon, show me the sales report.",
+   "second": null,
+   "gap": 0.0,
+   "style": "whole",
+   "voice": "af_bella",
+   "speed": 1.25,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, show me the sales report."
+   ],
+   "holds": [],
+   "premature": false,
+   "latency_ms": 664,
+   "endpoint": [
+    {
+     "complete": 0.9870367050170898,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "complete6",
+   "kind": "complete",
+   "first": "Hey Kivon, what was the revenue of the north branch in April?",
+   "second": null,
+   "gap": 0.0,
+   "style": "whole",
+   "voice": "am_michael",
+   "speed": 0.85,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, what was the revenue of the North Branch in April?"
+   ],
+   "holds": [],
+   "premature": false,
+   "latency_ms": 651,
+   "endpoint": [
+    {
+     "complete": 0.9848582744598388,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "complete7",
+   "kind": "complete",
+   "first": "Hey Kivon, who is the landlord?",
+   "second": null,
+   "gap": 0.0,
+   "style": "whole",
+   "voice": "af_heart",
+   "speed": 0.85,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, who is the landlord?"
+   ],
+   "holds": [],
+   "premature": false,
+   "latency_ms": 677,
+   "endpoint": [
+    {
+     "complete": 0.9557313919067384,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "complete8",
+   "kind": "complete",
+   "first": "Hey Kivon, list the files I added today.",
+   "second": null,
+   "gap": 0.0,
+   "style": "whole",
+   "voice": "af_bella",
+   "speed": 1.0,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, list the files I added today."
+   ],
+   "holds": [],
+   "premature": false,
+   "latency_ms": 538,
+   "endpoint": [
+    {
+     "complete": 0.963354766368866,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "complete9",
+   "kind": "complete",
+   "first": "Hey Kivon, when is the rent due?",
+   "second": null,
+   "gap": 0.0,
+   "style": "whole",
+   "voice": "am_michael",
+   "speed": 1.0,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivon, when is the rent due?"
+   ],
+   "holds": [],
+   "premature": false,
+   "latency_ms": 669,
+   "endpoint": [
+    {
+     "complete": 0.9007586240768432,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "incomplete0-g0.5-cut",
+   "kind": "incomplete",
+   "first": "Hey Kivon, what was the total revenue for April to",
+   "second": "September?",
+   "gap": 0.5,
+   "style": "cut",
+   "voice": "am_michael",
+   "speed": 0.85,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, what was the total revenue for April to September?"
+   ],
+   "holds": [],
+   "premature": false,
+   "latency_ms": 468,
+   "endpoint": [
+    {
+     "complete": 0.9801466464996338,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "incomplete0-g1.0-separate",
+   "kind": "incomplete",
+   "first": "Hey Kivon, what was the total revenue for April to",
+   "second": "September?",
+   "gap": 1.0,
+   "style": "separate",
+   "voice": "af_heart",
+   "speed": 1.25,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kevan, what was the total revenue for April 2? September."
+   ],
+   "holds": [
+    {
+     "complete": 0.9865230321884156,
+     "wait_ms": 2584
+    },
+    {
+     "complete": 0.28783851861953735,
+     "wait_ms": 2084
+    }
+   ],
+   "premature": false,
+   "latency_ms": 2119,
+   "endpoint": [
+    {
+     "complete": 0.9865230321884156,
+     "extra_ms": 2200,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Ambiguous"
+    },
+    {
+     "complete": 0.28783851861953735,
+     "extra_ms": 1700,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Closed"
+    },
+    {
+     "reason": "waited",
+     "wait_ms": 2084
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "incomplete1-g0.5-separate",
+   "kind": "incomplete",
+   "first": "Hey Kivon, what is the notice period in the",
+   "second": "Orchard lease?",
+   "gap": 0.5,
+   "style": "separate",
+   "voice": "af_heart",
+   "speed": 1.0,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kevan, what is the notice period in the Orchard lease?"
+   ],
+   "holds": [
+    {
+     "complete": 0.9854345321655272,
+     "wait_ms": 3584
+    }
+   ],
+   "premature": false,
+   "latency_ms": 526,
+   "endpoint": [
+    {
+     "complete": 0.9854345321655272,
+     "extra_ms": 3200,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Open"
+    },
+    {
+     "complete": 0.969706892967224,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "incomplete1-g1.0-cut",
+   "kind": "incomplete",
+   "first": "Hey Kivon, what is the notice period in the",
+   "second": "Orchard lease?",
+   "gap": 1.0,
+   "style": "cut",
+   "voice": "af_bella",
+   "speed": 0.85,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, what is the notice period in the orchard lease?"
+   ],
+   "holds": [
+    {
+     "complete": 0.08297324180603027,
+     "wait_ms": 4184
+    }
+   ],
+   "premature": false,
+   "latency_ms": 684,
+   "endpoint": [
+    {
+     "complete": 0.08297324180603027,
+     "extra_ms": 3800,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Open"
+    },
+    {
+     "complete": 0.9801466464996338,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "incomplete2-g0.5-cut",
+   "kind": "incomplete",
+   "first": "Hey Kivon, how much is the deposit in the",
+   "second": "lease agreement?",
+   "gap": 0.5,
+   "style": "cut",
+   "voice": "af_bella",
+   "speed": 1.25,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, how much is the deposit in the lease agreement?"
+   ],
+   "holds": [],
+   "premature": false,
+   "latency_ms": 739,
+   "endpoint": [
+    {
+     "complete": 0.9170267581939696,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "incomplete2-g1.0-separate",
+   "kind": "incomplete",
+   "first": "Hey Kivon, how much is the deposit in the",
+   "second": "lease agreement?",
+   "gap": 1.0,
+   "style": "separate",
+   "voice": "am_michael",
+   "speed": 1.0,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, how much is the deposit in the lease agreement?"
+   ],
+   "holds": [
+    {
+     "complete": 0.165912926197052,
+     "wait_ms": 4184
+    }
+   ],
+   "premature": false,
+   "latency_ms": 496,
+   "endpoint": [
+    {
+     "complete": 0.165912926197052,
+     "extra_ms": 3800,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Open"
+    },
+    {
+     "complete": 0.8111233115196228,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "incomplete3-g0.5-separate",
+   "kind": "incomplete",
+   "first": "Hey Kivon, compare the expenses for March and",
+   "second": "April.",
+   "gap": 0.5,
+   "style": "separate",
+   "voice": "am_michael",
+   "speed": 0.85,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, compare the expenses for March and April."
+   ],
+   "holds": [
+    {
+     "complete": 0.010670661926269531,
+     "wait_ms": 4184
+    },
+    {
+     "complete": 0.05541592836380005,
+     "wait_ms": 2584
+    }
+   ],
+   "premature": false,
+   "latency_ms": 2543,
+   "endpoint": [
+    {
+     "complete": 0.010670661926269531,
+     "extra_ms": 3800,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Open"
+    },
+    {
+     "complete": 0.05541592836380005,
+     "extra_ms": 2200,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Closed"
+    },
+    {
+     "reason": "waited",
+     "wait_ms": 2584
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "incomplete3-g1.0-cut",
+   "kind": "incomplete",
+   "first": "Hey Kivon, compare the expenses for March and",
+   "second": "April.",
+   "gap": 1.0,
+   "style": "cut",
+   "voice": "af_heart",
+   "speed": 1.25,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kevan, compare the expenses for March and April."
+   ],
+   "holds": [
+    {
+     "complete": 0.2959793210029602,
+     "wait_ms": 4184
+    }
+   ],
+   "premature": false,
+   "latency_ms": 580,
+   "endpoint": [
+    {
+     "complete": 0.2959793210029602,
+     "extra_ms": 3800,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Open"
+    },
+    {
+     "complete": 0.9740077257156372,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "incomplete4-g0.5-cut",
+   "kind": "incomplete",
+   "first": "Hey Kivon, who signed the supplier agreement with",
+   "second": "Northwind?",
+   "gap": 0.5,
+   "style": "cut",
+   "voice": "af_heart",
+   "speed": 1.0,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, who signed the supplier agreement with Northwind ."
+   ],
+   "holds": [
+    {
+     "complete": 0.044268637895584106,
+     "wait_ms": 4184
+    }
+   ],
+   "premature": false,
+   "latency_ms": 661,
+   "endpoint": [
+    {
+     "complete": 0.044268637895584106,
+     "extra_ms": 3800,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Open"
+    },
+    {
+     "complete": 0.9816229343414308,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "incomplete4-g1.0-separate",
+   "kind": "incomplete",
+   "first": "Hey Kivon, who signed the supplier agreement with",
+   "second": "Northwind?",
+   "gap": 1.0,
+   "style": "separate",
+   "voice": "af_bella",
+   "speed": 0.85,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivon, who signed the supplier agreement with Northwind"
+   ],
+   "holds": [
+    {
+     "complete": 0.4509245455265045,
+     "wait_ms": 3584
+    },
+    {
+     "complete": 0.1829163134098053,
+     "wait_ms": 2084
+    }
+   ],
+   "premature": false,
+   "latency_ms": 2244,
+   "endpoint": [
+    {
+     "complete": 0.4509245455265045,
+     "extra_ms": 3200,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Open"
+    },
+    {
+     "complete": 0.1829163134098053,
+     "extra_ms": 1700,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Closed"
+    },
+    {
+     "reason": "waited",
+     "wait_ms": 2084
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "incomplete5-g0.5-separate",
+   "kind": "incomplete",
+   "first": "Hey Kivon, what was the expenditure in",
+   "second": "March?",
+   "gap": 0.5,
+   "style": "separate",
+   "voice": "af_bella",
+   "speed": 1.25,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, what was the expenditure?"
+   ],
+   "holds": [],
+   "premature": true,
+   "latency_ms": -195,
+   "endpoint": [
+    {
+     "complete": 0.9859892129898072,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": false
+  },
+  {
+   "id": "incomplete5-g1.0-cut",
+   "kind": "incomplete",
+   "first": "Hey Kivon, what was the expenditure in",
+   "second": "March?",
+   "gap": 1.0,
+   "style": "cut",
+   "voice": "am_michael",
+   "speed": 1.0,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, what was the expenditure in March?"
+   ],
+   "holds": [
+    {
+     "complete": 0.5,
+     "wait_ms": 3584
+    }
+   ],
+   "premature": false,
+   "latency_ms": 719,
+   "endpoint": [
+    {
+     "complete": 0.5,
+     "extra_ms": 3200,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Open"
+    },
+    {
+     "complete": 0.8857588768005371,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "hesitation0-g0.5-cut",
+   "kind": "hesitation",
+   "first": "Hey Kivon, what is the, um,",
+   "second": "notice period?",
+   "gap": 0.5,
+   "style": "cut",
+   "voice": "am_michael",
+   "speed": 0.85,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivon, what is the \"um\" notice period?"
+   ],
+   "holds": [
+    {
+     "complete": 0.005938529968261719,
+     "wait_ms": 4184
+    }
+   ],
+   "premature": false,
+   "latency_ms": 494,
+   "endpoint": [
+    {
+     "complete": 0.005938529968261719,
+     "extra_ms": 3800,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Open"
+    },
+    {
+     "complete": 0.9823201894760132,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "hesitation0-g1.0-separate",
+   "kind": "hesitation",
+   "first": "Hey Kivon, what is the, um,",
+   "second": "notice period?",
+   "gap": 1.0,
+   "style": "separate",
+   "voice": "af_heart",
+   "speed": 1.25,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kevan, what is the um? Notice period."
+   ],
+   "holds": [
+    {
+     "complete": 0.9808988571166992,
+     "wait_ms": 3584
+    }
+   ],
+   "premature": false,
+   "latency_ms": 628,
+   "endpoint": [
+    {
+     "complete": 0.9808988571166992,
+     "extra_ms": 3200,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Open"
+    },
+    {
+     "complete": 0.9228270053863524,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "hesitation1-g0.5-separate",
+   "kind": "hesitation",
+   "first": "Hey Kivon, I want to know the, uh,",
+   "second": "total sales.",
+   "gap": 0.5,
+   "style": "separate",
+   "voice": "af_heart",
+   "speed": 1.0,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kevon, I want to know the uh. Total sales."
+   ],
+   "holds": [
+    {
+     "complete": 0.02316257357597351,
+     "wait_ms": 4184
+    },
+    {
+     "complete": 0.165912926197052,
+     "wait_ms": 2084
+    }
+   ],
+   "premature": false,
+   "latency_ms": 2275,
+   "endpoint": [
+    {
+     "complete": 0.02316257357597351,
+     "extra_ms": 3800,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Open"
+    },
+    {
+     "complete": 0.165912926197052,
+     "extra_ms": 1700,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Closed"
+    },
+    {
+     "reason": "waited",
+     "wait_ms": 2084
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "hesitation1-g1.0-cut",
+   "kind": "hesitation",
+   "first": "Hey Kivon, I want to know the, uh,",
+   "second": "total sales.",
+   "gap": 1.0,
+   "style": "cut",
+   "voice": "af_bella",
+   "speed": 0.85,
+   "commits": 1,
+   "transcripts": [
+    "Hey, Kevon, I want to know the, uh, total sales."
+   ],
+   "holds": [
+    {
+     "complete": 0.005710512399673462,
+     "wait_ms": 4376
+    },
+    {
+     "complete": 0.03664523363113403,
+     "wait_ms": 2584
+    }
+   ],
+   "premature": false,
+   "latency_ms": 2840,
+   "endpoint": [
+    {
+     "complete": 0.005710512399673462,
+     "extra_ms": 3800,
+     "quiet_ms": 576,
+     "reason": "hold",
+     "wording": "Open"
+    },
+    {
+     "complete": 0.03664523363113403,
+     "extra_ms": 2200,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Closed"
+    },
+    {
+     "reason": "waited",
+     "wait_ms": 2584
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "ambiguous0-g0.5-cut",
+   "kind": "ambiguous",
+   "first": "Hey Kivon, what was the total revenue",
+   "second": "for April?",
+   "gap": 0.5,
+   "style": "cut",
+   "voice": "am_michael",
+   "speed": 0.85,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kivan, what was the total revenue for April?"
+   ],
+   "holds": [
+    {
+     "complete": 0.044268637895584106,
+     "wait_ms": 2584
+    }
+   ],
+   "premature": false,
+   "latency_ms": 717,
+   "endpoint": [
+    {
+     "complete": 0.044268637895584106,
+     "extra_ms": 2200,
+     "quiet_ms": 384,
+     "reason": "hold",
+     "wording": "Closed"
+    },
+    {
+     "complete": 0.9255857467651368,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": true
+  },
+  {
+   "id": "ambiguous0-g1.0-separate",
+   "kind": "ambiguous",
+   "first": "Hey Kivon, what was the total revenue",
+   "second": "for April?",
+   "gap": 1.0,
+   "style": "separate",
+   "voice": "af_heart",
+   "speed": 1.25,
+   "commits": 1,
+   "transcripts": [
+    "Hey Kevan, what was the total revenue?"
+   ],
+   "holds": [],
+   "premature": true,
+   "latency_ms": -922,
+   "endpoint": [
+    {
+     "complete": 0.9854345321655272,
+     "extra_ms": 0,
+     "quiet_ms": 384,
+     "reason": "complete",
+     "wording": "Closed"
+    }
+   ],
+   "one_turn": false
+  }
+ ]
+}
