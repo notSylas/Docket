@@ -67,14 +67,19 @@ pub fn parse_endpoint(text: &str) -> Result<SocketAddr, String> {
         .to_socket_addrs()
         .map_err(|_| "Use the form host:port, for example 127.0.0.1:11434.".to_string())?
         .collect();
-    let Some(addr) = addrs.iter().find(|a| a.ip().is_loopback()) else {
-        return Err("The model endpoint must be on this computer (127.0.0.1 or localhost): your documents are sent to it.".into());
-    };
-    if addr.ip().is_ipv6() {
-        // The service takes the same loopback rule; keep to one family so both sides agree.
+    pick_loopback(&addrs)
+}
+
+/// The IPv4 loopback address among those a name resolved to, in whatever order they came: `localhost` is `::1` first on
+/// some systems. The service takes the same rule, so both sides stay with one address family.
+fn pick_loopback(addrs: &[SocketAddr]) -> Result<SocketAddr, String> {
+    if let Some(addr) = addrs.iter().find(|a| a.is_ipv4() && a.ip().is_loopback()) {
+        return Ok(*addr);
+    }
+    if addrs.iter().any(|a| a.ip().is_loopback()) {
         return Err("Use an IPv4 loopback address such as 127.0.0.1:11434.".into());
     }
-    Ok(*addr)
+    Err("The model endpoint must be on this computer (127.0.0.1 or localhost): your documents are sent to it.".into())
 }
 
 /// What the service is started with.
@@ -116,6 +121,17 @@ mod tests {
         ] {
             assert!(parse_endpoint(bad).is_err(), "{bad} must be refused");
         }
+    }
+
+    #[test]
+    fn a_name_with_both_loopbacks_gives_the_ipv4_one_in_either_order() {
+        let v4: SocketAddr = "127.0.0.1:1".parse().unwrap();
+        let v6: SocketAddr = "[::1]:1".parse().unwrap();
+        let outside: SocketAddr = "10.0.0.5:1".parse().unwrap();
+        assert_eq!(pick_loopback(&[v6, v4]).unwrap(), v4);
+        assert_eq!(pick_loopback(&[v4, v6]).unwrap(), v4);
+        assert!(pick_loopback(&[v6]).is_err());
+        assert!(pick_loopback(&[outside]).is_err());
     }
 
     #[test]
