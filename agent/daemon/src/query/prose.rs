@@ -100,7 +100,9 @@ fn reply(published: Published, offered: &[Passage]) -> Reply {
             document_id: p.document_id.clone(),
         })
         .collect();
-    let outcome = if published.abstained {
+    let outcome = if published.clarification {
+        Outcome::ClarificationRequired
+    } else if published.abstained {
         Outcome::InsufficientEvidence
     } else if published.violations.is_empty() {
         Outcome::Complete

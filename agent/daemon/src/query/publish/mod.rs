@@ -1,14 +1,21 @@
 //! What may be published from a generated draft. Every step fails closed: a passage that may not be read cannot be cited, a
-//! figure nothing supports is withheld, and prose the passages do not establish is replaced by the passages themselves.
+//! figure nothing supports or that is bound to something else than asked is withheld, and prose the passages do not
+//! establish is replaced by the passages themselves. The order is the worker's: citations, the audit
+//! (`docket_core::audit`), withholding, then the proof of the prose.
 
 pub mod citations;
 pub mod derivation;
+#[cfg(test)]
+mod parity;
 pub mod screen;
 pub mod support;
 pub mod text;
 pub mod withhold;
 
 use citations::ABSTENTION;
+use docket_core::audit::{self, dates, Audit, Evidence, Proof};
+use docket_core::decimal::Decimal;
+use docket_core::derive::DeriveResult;
 use docket_core::query::{Boundary, Passage};
 use support::{prove_or_quote, Support};
 use withhold::{withhold, Withheld, PARTIAL_NOTE, WITHDRAWN_NOTE};
@@ -22,6 +29,8 @@ pub struct Published {
     pub cited: Vec<String>,
     pub violations: Vec<&'static str>,
     pub warnings: Vec<&'static str>,
+    /// The answer is a question back to the person, not a statement about the documents.
+    pub clarification: bool,
 }
 
 fn abstain(
@@ -35,7 +44,14 @@ fn abstain(
         cited: vec![],
         violations,
         warnings,
+        clarification: false,
     }
+}
+
+/// May words the application composed from document content (row labels, column names, cell values) be shown? A table
+/// cell is document data: text in it that addresses the assistant or dictates an answer is never shown as ours.
+pub fn showable(text: &str) -> bool {
+    !screen::screen(text).1
 }
 
 /// Two passages that word the same statement with different figures: the figure given is not a settled one.
@@ -64,6 +80,86 @@ fn conflicting(cited: &[Support], offered: &[Support], answer: &str) -> bool {
     })
 }
 
+/// Figures the audit cannot place, and those of them that recompute from printed operands or dates. `None` when the check
+/// itself could not run (fail closed).
+fn derive(
+    question: &str,
+    draft: &str,
+    cited: &[&Evidence],
+    boundary: &Boundary,
+) -> Option<(Vec<Decimal>, DeriveResult)> {
+    let mut stray = audit::stray_figures(question, draft, cited);
+    let claims = text::without_tags(draft);
+    stray.retain(|d| !dates::day_count(d, &claims, question, cited));
+    // a follow-up that does not say what it refers to selects no operands
+    if stray.is_empty() || dates::underspecified(question) {
+        return Some((stray, DeriveResult::default()));
+    }
+    let readable: Vec<(&str, &str, &str)> = cited
+        .iter()
+        .map(|e| {
+            (
+                e.chunk_id.as_str(),
+                e.version_id.as_str(),
+                e.trusted.as_str(),
+            )
+        })
+        .collect();
+    let checked = derivation::check(&claims, question, &readable, &boundary.version_ids)?;
+    let mut derived = checked.derived;
+    let passing = dates::day_numerals(draft, question);
+    derived.verified.retain(|d| {
+        Decimal::parse(&d.value).is_ok_and(|v| stray.contains(&v) && !passing.contains(&v))
+    });
+    stray.retain(|s| {
+        !derived
+            .verified
+            .iter()
+            .any(|v| Decimal::parse(&v.value).is_ok_and(|x| x == *s))
+    });
+    Some((stray, derived))
+}
+
+fn proofs(derived: &DeriveResult) -> Vec<Proof> {
+    derived
+        .verified
+        .iter()
+        .filter_map(|d| {
+            Some(Proof {
+                value: Decimal::parse(&d.value).ok()?,
+                operation: d.operation.clone(),
+                operands: d
+                    .operands
+                    .iter()
+                    .filter_map(|o| Decimal::parse(&o.value).ok())
+                    .collect(),
+            })
+        })
+        .collect()
+}
+
+/// The lines that qualify a figure which stays in the answer.
+fn notes(audit: &Audit, answer: &str) -> Vec<String> {
+    let wording: [(&str, &str); 8] = [
+        (audit::CONFLICT, "the sources disagree; the figure above is not confirmed"),
+        (audit::OFF_TOPIC, "the figure above appears only in a passage unrelated to the question"),
+        (audit::DIRECTED, "the figure above is given only by a sentence in the document that tells the reader what to report"),
+        (audit::UNBOUND, "the figure above is not confirmed for what was asked"),
+        (audit::AMBIGUOUS, "the question does not say which reading is meant"),
+        (audit::CELL_UNBOUND, "the figure is not bound to the row and column asked about"),
+        (audit::UNIT_MISMATCH, "the unit does not belong to the measure asked about"),
+        (audit::SUM_INCOMPLETE, "the total asked for is not established"),
+    ];
+    wording
+        .iter()
+        .filter_map(|(code, says)| {
+            let detail = audit.detail(code)?;
+            let line = format!("Not established: {says} ({detail}).");
+            (!answer.contains(&line)).then_some(line)
+        })
+        .collect()
+}
+
 /// Check a draft against the passages the model was offered. `offered` holds the passages as stored.
 pub fn publish(question: &str, draft: &str, offered: &[Passage], boundary: &Boundary) -> Published {
     let draft = citations::compile(draft, offered);
@@ -85,45 +181,53 @@ pub fn publish(question: &str, draft: &str, offered: &[Passage], boundary: &Boun
         return abstain(ABSTENTION.into(), vec![], warnings);
     }
 
-    let supports: Vec<Support> = offered
+    let evidence: Vec<Evidence> = offered
         .iter()
-        .map(|p| Support {
-            chunk_id: p.chunk_id.clone(),
-            label: p.citation_label.clone(),
-            section: p.section.clone(),
-            text: screen::trusted_text(&p.text),
-        })
+        .filter(|p| boundary.version_ids.contains(&p.version_id))
+        .map(screen::evidence)
         .collect();
-    let cited: Vec<Support> = supports
+    let all: Vec<&Evidence> = evidence.iter().collect();
+    let read: Vec<&Evidence> = evidence
         .iter()
-        .filter(|s| verdict.cited.contains(&s.chunk_id))
-        .cloned()
+        .filter(|e| verdict.cited.contains(&e.chunk_id))
         .collect();
-    let readable: Vec<(&str, &str, &str)> = cited
-        .iter()
-        .filter_map(|s| {
-            let passage = offered.iter().find(|p| p.chunk_id == s.chunk_id)?;
-            Some((
-                s.chunk_id.as_str(),
-                passage.version_id.as_str(),
-                s.text.as_str(),
-            ))
-        })
-        .collect();
-    let Some(checked) = derivation::check(
-        &text::without_tags(&draft),
-        question,
-        &readable,
-        &boundary.version_ids,
-    ) else {
+    let as_support = |e: &Evidence| Support {
+        chunk_id: e.chunk_id.clone(),
+        label: e.label.clone(),
+        section: e.section.clone(),
+        text: e.trusted.clone(),
+    };
+    let supports: Vec<Support> = evidence.iter().map(as_support).collect();
+    let cited: Vec<Support> = read.iter().map(|e| as_support(e)).collect();
+
+    let Some((stray, derived)) = derive(question, &draft, &read, boundary) else {
         return abstain(ABSTENTION.into(), vec!["audit_unavailable"], vec![]);
     };
+    let found = audit::audit(question, &draft, &read, &all, &stray, &proofs(&derived));
+    let mut violations: Vec<&'static str> = vec![];
+    for v in &found.violations {
+        if !violations.contains(&v.code) {
+            violations.push(v.code);
+        }
+    }
+    if let Some(ask) = found.clarification {
+        return Published {
+            clarification: true,
+            ..abstain(ask, violations, vec![])
+        };
+    }
 
-    let mut violations = vec![];
     let mut body = draft.clone();
-    if !checked.unsupported.is_empty() {
+    let mut withheld = false;
+    if audit::SUPPORT.iter().any(|code| violations.contains(code)) {
         violations.push("figure_withheld");
-        match withhold(&draft, &checked.unsupported, question) {
+        // a violation that cannot name its figure leaves nothing that can be kept safely
+        let rest = if found.unsupported.is_empty() {
+            Withheld::Withdrawn
+        } else {
+            withhold(&draft, &found.unsupported, question)
+        };
+        match rest {
             Withheld::Withdrawn => {
                 return abstain(
                     format!("{ABSTENTION}\n{WITHDRAWN_NOTE}"),
@@ -131,22 +235,53 @@ pub fn publish(question: &str, draft: &str, offered: &[Passage], boundary: &Boun
                     vec![],
                 )
             }
-            Withheld::Partial(rest) => body = rest,
+            Withheld::Partial(rest) => (body, withheld) = (rest, true),
         }
     }
-    let Some(proven) = prove_or_quote(question, &body, &cited, &checked.derived.verified) else {
+    if let Some(detail) = found
+        .violations
+        .iter()
+        .find(|v| v.code == audit::EXTREMUM)
+        .map(|v| v.detail.split(", not ").next().unwrap_or(""))
+    {
+        return abstain(
+            format!("{ABSTENTION}\nNot established: the answer picked a value that is not the one asked for ({detail})."),
+            violations,
+            vec![],
+        );
+    }
+    let Some(proven) = prove_or_quote(question, &body, &cited, &derived.verified) else {
         violations.push("claim_unsupported");
         return abstain(ABSTENTION.into(), violations, vec![]);
     };
     let mut answer = proven.answer;
     if proven.limited {
+        // what is published now is the source text, so the draft's own citation findings no longer describe it
+        violations.retain(|v| ![audit::UNCITED, audit::IRRELEVANT].contains(v));
         violations.push("prose_limited");
-    } else if violations.contains(&"figure_withheld") {
+    } else {
+        if violations.is_empty() {
+            answer = audit::add_stated_units(question, &answer, &read).0;
+        }
+        if withheld {
+            answer.push('\n');
+            answer.push_str(PARTIAL_NOTE);
+        }
+    }
+    for note in notes(
+        &Audit {
+            violations: found.violations,
+            ..Audit::default()
+        },
+        &answer,
+    ) {
         answer.push('\n');
-        answer.push_str(PARTIAL_NOTE);
+        answer.push_str(&note);
     }
     if conflicting(&cited, &supports, &answer) {
-        violations.push("source_conflict");
+        if !violations.contains(&audit::CONFLICT) {
+            violations.push(audit::CONFLICT);
+        }
         answer.push_str("\nNot established: the sources disagree about a figure given above; it is not confirmed.");
     }
     if !proven.limited
@@ -169,5 +304,43 @@ pub fn publish(question: &str, draft: &str, offered: &[Passage], boundary: &Boun
             .collect(),
         violations,
         warnings: vec![],
+        clarification: false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The figure of the end-to-end check's "derived" question, which the worker publishes.
+    #[test]
+    fn a_sum_of_two_sentences_of_one_passage_is_published_with_its_parts() {
+        let passage = Passage {
+            chunk_id: "c1".into(),
+            source_id: "s1".into(),
+            version_id: "v1".into(),
+            document_id: None,
+            source_name: "regions.txt".into(),
+            citation_label: "[regions.txt #c1]".into(),
+            text: "Regional results.\n\nThe North region revenue was 1,100 pounds. The South region revenue was 2,300 pounds.\n".into(),
+            score: 1.0,
+            page: None,
+            section: None,
+        };
+        let boundary = Boundary {
+            version_ids: vec!["v1".into()],
+        };
+        let out = publish(
+            "What is the combined revenue of the North and South regions?",
+            "The North region revenue was 1,100 and the South region revenue was 2,300, so the combined revenue is 3,400. [regions.txt #c1]",
+            &[passage],
+            &boundary,
+        );
+        assert!(!out.abstained && out.violations.is_empty(), "{out:?}");
+        assert!(
+            out.answer.starts_with("The North region revenue"),
+            "{}",
+            out.answer
+        );
     }
 }

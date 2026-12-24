@@ -1849,6 +1849,7 @@ dependencies = [
 name = "docket-core"
 version = "0.1.0"
 dependencies = [
+ "fancy-regex 0.16.2",
  "num-bigint",
  "serde",
  "serde_json",

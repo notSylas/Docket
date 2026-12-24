@@ -2,6 +2,7 @@
 //! writes the lines. This adds the citations. No model writes any of it.
 
 use super::publish::citations::ABSTENTION;
+use super::publish::showable;
 use super::respond::{Cite, Outcome, Reply};
 use docket_core::contract::{Operation, RefusalCode};
 use docket_core::execute::execute;
@@ -31,7 +32,10 @@ fn printed(table: &Table, chunk: &str) -> String {
     table
         .rows
         .iter()
-        .filter(|r| r.chunk_id.as_deref() == Some(chunk))
+        .filter(|r| {
+            r.chunk_id.as_deref() == Some(chunk)
+                || r.cell_chunk_ids.iter().flatten().any(|c| c == chunk)
+        })
         .map(|r| {
             table
                 .info
@@ -57,6 +61,31 @@ pub fn answer(plan: &Plan, table: &Table, boundary: &Boundary) -> Reply {
         return refused(
             RefusalCode::InvalidPlan,
             "the computation names no evidence that can be cited",
+        );
+    }
+    // every figure is read from a cell of this table, in this version, with a passage the table itself names
+    let held = |chunk: &String| !printed(table, chunk).is_empty();
+    if !boundary.version_ids.contains(&table.info.version_id) {
+        return refused(
+            RefusalCode::Unauthorized,
+            "the table is not of an authorized version",
+        );
+    }
+    if !phrased.chunk_ids.iter().all(held) {
+        return refused(
+            RefusalCode::InvalidPlan,
+            "a passage the computation cites is not one of the table's",
+        );
+    }
+    if !phrased.lines.iter().all(|l| showable(&l.text))
+        || !phrased
+            .chunk_ids
+            .iter()
+            .all(|c| showable(&printed(table, c)))
+    {
+        return refused(
+            RefusalCode::InvalidPlan,
+            "the table holds instruction-like text, so nothing is shown from it",
         );
     }
     let cited = &phrased.chunk_ids[..phrased.chunk_ids.len().min(MAX_CITED_ROWS)];

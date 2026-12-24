@@ -1,6 +1,6 @@
 //! Figures, citation tags and claim boundaries as the publication checks read them.
 
-use super::screen;
+pub use docket_core::audit::text::figures;
 use docket_core::decimal::Decimal;
 use fancy_regex::Regex;
 use std::sync::LazyLock;
@@ -47,34 +47,6 @@ pub fn without_pages(text: &str) -> String {
 
 pub fn contains(set: &[Decimal], value: &Decimal) -> bool {
     set.iter().any(|d| d == value)
-}
-
-fn push(set: &mut Vec<Decimal>, value: Decimal) {
-    if !contains(set, &value) {
-        set.push(value);
-    }
-}
-
-/// Numbers in `text` as values (1,234.50 is 1234.5); dates and ISO periods count by their year only; number words count.
-pub fn figures(text: &str) -> Vec<Decimal> {
-    let text = replace_all(re!(r"(?<=\d)\s*\.\s*(?=\d)"), text, ".");
-    let text = replace_all(
-        re!(
-            r"(?<![\w.,/-])((?:19|20)\d{2})[-/](?:0?[1-9]|1[0-2])(?:[-/](?:0?[1-9]|[12]\d|3[01]))?(?![\w]|[.,]\d)"
-        ),
-        &text,
-        "$1",
-    );
-    let mut out = vec![];
-    for found in find_all(re!(r"(?<![\w.,])-?\d[\d,]*(?:\.\d+)?(?![\w])"), &text) {
-        if let Ok(value) = Decimal::parse(&found.replace(',', "")) {
-            push(&mut out, value);
-        }
-    }
-    for (_, _, value) in screen::number_word_values(&text) {
-        push(&mut out, Decimal::from_u64(value));
-    }
-    out
 }
 
 /// Sentences and lines, trailing citation tags kept with their sentence.

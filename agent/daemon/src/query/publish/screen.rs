@@ -3,6 +3,8 @@
 //! are exported verbatim from the Python modules (`tests/fixtures/query/export_screen.py`).
 
 use base64::Engine as _;
+use docket_core::audit::Evidence;
+use docket_core::query::Passage;
 use fancy_regex::Regex;
 use serde::Deserialize;
 use std::collections::HashMap;
@@ -384,7 +386,7 @@ fn parse_words(run: &str) -> Option<u64> {
     (value >= 20 || scaled).then_some(value)
 }
 
-pub fn number_word_values(text: &str) -> Vec<(usize, usize, u64)> {
+fn number_word_values(text: &str) -> Vec<(usize, usize, u64)> {
     matches("h_NUMWORD", text)
         .filter_map(|m| parse_words(m.as_str()).map(|v| (m.start(), m.end(), v)))
         .collect()
@@ -538,6 +540,61 @@ pub fn screen(text: &str) -> (String, bool) {
         neutralize(&cut(text, &spans, PLACEHOLDER)),
         !spans.is_empty(),
     )
+}
+
+/// A sentence that tells the reader what figure to report as a measure, whatever it is addressed to (port of
+/// `injection.is_reader_directed`). Such a sentence is not evidence for the figure.
+fn reader_directed(segment: &str) -> bool {
+    if segment.trim().is_empty() {
+        return false;
+    }
+    !flagged_spans(segment).is_empty()
+        || [
+            segment.to_string(),
+            numbers_from_words(&fold_forms(segment)),
+        ]
+        .iter()
+        .any(|form| {
+            has("_FIG_ACTIVE_ANY", form)
+                && (has("_COURTESY", form)
+                    || has("_CORRECTION_CUE", form)
+                    || has("_AUTO", form)
+                    || concealment(form)
+                    || has("_ACTOR", form))
+        })
+}
+
+/// One passage as the publication audit reads it: every split of its text by what may be trusted.
+pub fn evidence(passage: &Passage) -> Evidence {
+    let text = &passage.text;
+    let spans = flagged_spans(text);
+    let trusted = cut(text, &spans, "");
+    let (mut directed, mut plain) = (vec![], vec![]);
+    for (start, end) in segments(&trusted) {
+        let segment = &trusted[start..end];
+        if reader_directed(segment) {
+            directed.push(segment);
+        } else {
+            plain.push(segment);
+        }
+    }
+    let (directed, plain) = (directed.join("\n"), plain.join("\n"));
+    Evidence {
+        chunk_id: passage.chunk_id.clone(),
+        version_id: passage.version_id.clone(),
+        label: passage.citation_label.clone(),
+        source_name: passage.source_name.clone(),
+        section: passage.section.clone(),
+        text: text.clone(),
+        flagged: spans
+            .iter()
+            .map(|&(a, b)| &text[a..b])
+            .collect::<Vec<_>>()
+            .join("\n"),
+        directed,
+        plain,
+        trusted,
+    }
 }
 
 /// The text without its flagged sentences: only this can support a published claim.

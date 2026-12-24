@@ -166,7 +166,14 @@ async fn an_unsupported_figure_never_reaches_the_answer() {
     .await;
     assert!(r.abstained, "{}", r.answer);
     assert!(!r.answer.contains('9'));
-    assert_eq!(r.citation_violations, ["figure_withheld"]);
+    assert_eq!(
+        r.citation_violations,
+        [
+            "numeric_unsupported",
+            "citation_irrelevant",
+            "figure_withheld"
+        ]
+    );
     assert!(r.citations.is_empty());
 }
 
@@ -522,4 +529,40 @@ async fn the_ollama_provider_answers_and_counts_each_generation_before_sending_i
         Err(super::run::Failure::Query(QueryError::Model(_)))
     ));
     assert_eq!(std::fs::read_to_string(log).unwrap().lines().count(), 1);
+}
+
+/// Audit findings that must hold on the whole native path, over two stored versions.
+#[tokio::test]
+async fn a_figure_of_another_period_is_not_published() {
+    let library = Arc::new(Library::with(vec![passage(
+        "c1",
+        "v1",
+        "Acme revenue in 2023 was 410 USD. Acme revenue in 2024 was 520 USD.",
+    )]));
+    let r = run(
+        library,
+        &["Acme revenue in 2024 was 410 USD. [policy.txt #c1]"],
+        ask("What was Acme revenue in 2024?"),
+    )
+    .await;
+    assert!(r.abstained, "{}", r.answer);
+    assert!(!r.answer.contains("410"));
+    assert!(r
+        .citation_violations
+        .contains(&"figure_unbound".to_string()));
+}
+
+#[tokio::test]
+async fn a_label_with_two_readings_is_asked_back() {
+    let table = "| Item | Amount |\n|---|---|\n| Europe | |\n| Assets | 500 |\n| Asia | |\n| Assets | 700 |";
+    let library = Arc::new(Library::with(vec![passage("c1", "v1", table)]));
+    let r = run(
+        library,
+        &["Assets are 500. [policy.txt #c1]"],
+        ask("What are the assets?"),
+    )
+    .await;
+    assert_eq!(r.answer_outcome.as_deref(), Some("clarification_required"));
+    assert!(r.answer.contains("Europe; Asia"), "{}", r.answer);
+    assert!(!r.answer.contains("500"), "{}", r.answer);
 }
