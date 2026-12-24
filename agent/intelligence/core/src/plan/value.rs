@@ -153,7 +153,7 @@ fn scale(word: &str) -> Option<&'static str> {
     })
 }
 
-fn currency_word(word: &str) -> Option<&'static str> {
+pub fn currency_word(word: &str) -> Option<&'static str> {
     CODES
         .iter()
         .find(|c| c.eq_ignore_ascii_case(word))
@@ -165,6 +165,11 @@ fn currency_word(word: &str) -> Option<&'static str> {
             "rupee" | "rupees" => Some("INR"),
             _ => None,
         })
+}
+
+/// A word that names a physical unit or a period of measurement.
+pub fn measure_word(word: &str) -> bool {
+    MEASURES.split_whitespace().any(|m| m == word)
 }
 
 /// The unit words of a heading, and the heading without them (the name of the measure).

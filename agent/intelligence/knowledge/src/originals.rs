@@ -89,6 +89,48 @@ fn caveat(data_dir: &Path, original: &Original) -> Option<String> {
     }
 }
 
+/// The indexed bytes of one version (`read_original_bytes`): the stored copy, else the referenced file while it still
+/// holds them. `None` when neither does.
+pub(crate) fn bytes(
+    connection: &Connection,
+    data_dir: &Path,
+    version: &str,
+) -> Result<Option<Vec<u8>>> {
+    let found: Option<(String, Option<String>)> = connection
+        .query_row(
+            "SELECT content_hash, file_path FROM evidence_versions WHERE id = ?1",
+            [version],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()
+        .map_err(storage)?;
+    let Some((hash, path)) = found else {
+        return Ok(None);
+    };
+    let stored = hash.get(..2).map(|head| {
+        data_dir
+            .join("evidence_store/objects")
+            .join(head)
+            .join(&hash)
+    });
+    let indexed = |path: &Path| {
+        let file = std::fs::metadata(path).ok().filter(|m| m.is_file())?;
+        let bytes = (file.len() <= MAX_ORIGINAL).then(|| std::fs::read(path).ok())??;
+        let digest: String = Sha256::digest(&bytes)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        (digest == hash).then_some(bytes)
+    };
+    Ok(stored
+        .as_deref()
+        .and_then(indexed)
+        .or_else(|| indexed(Path::new(path.as_deref().filter(|p| !p.is_empty())?))))
+}
+
+/// The largest original a table check reads.
+const MAX_ORIGINAL: u64 = 256 * 1024 * 1024;
+
 pub(crate) fn notes(
     connection: &Connection,
     data_dir: &Path,

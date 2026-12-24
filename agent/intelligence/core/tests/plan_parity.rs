@@ -30,6 +30,7 @@ fn table(name: &str, rows: &[Vec<String>]) -> Table {
             })
             .collect(),
         plain_spreadsheet: false,
+        file: None,
     }
 }
 

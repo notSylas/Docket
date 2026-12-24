@@ -45,6 +45,11 @@ const UNIT_COLUMNS: [&str; 8] = [
     "uom",
     "unit of measure",
 ];
+/// A heading that may name the currency or unit of its row (when its cells are not numbers).
+pub fn is_unit_column(title: &str) -> bool {
+    UNIT_COLUMNS.contains(&fold(title).as_str())
+}
+
 const IDENTIFIERS: [&str; 6] = ["id", "code", "number", "no", "ref", "zip"];
 
 pub fn cell(row: &Row, column: usize) -> &str {
@@ -71,14 +76,23 @@ impl<'a> View<'a> {
         }
     }
 
-    /// Why nothing may be computed from this table by this build. Spreadsheets and documents carry unit notes, number
-    /// formats and page layout that `Table` does not hold, so only comma-separated files and spreadsheets the library
-    /// vouches for as plain are read.
+    /// Why nothing may be computed from this table by this build. Comma-separated files and plain spreadsheets are read
+    /// from their printed cells; every other format only as the library read it from the file.
     pub fn unreadable(&self) -> Option<String> {
         let name = self.table.info.source_name.to_lowercase();
         let plain = name.ends_with(".xlsx") && self.table.plain_spreadsheet;
-        if !(name.ends_with(".csv") || plain) {
-            return Some("calculations over this file type are not yet supported natively".into());
+        match &self.table.file {
+            Some(file) if file.refused.is_some() => return file.refused.clone(),
+            Some(file) if file.cells.len() != self.table.rows.len() => {
+                return Some("the file was not read for every row of the table".into())
+            }
+            Some(_) => {}
+            None if name.ends_with(".csv") || plain => {}
+            None => {
+                return Some(
+                    "calculations over this file type are not yet supported natively".into(),
+                )
+            }
         }
         let unnamed = self
             .table
@@ -126,7 +140,24 @@ impl<'a> View<'a> {
         }
     }
 
+    /// The cell as the library read it from the file, when it did.
+    fn stated(&self, row: &Row, column: usize) -> Option<Result<(String, Unit), String>> {
+        let file = self.table.file.as_ref()?;
+        let at = self.table.rows.iter().position(|r| std::ptr::eq(r, row));
+        Some(
+            at.and_then(|at| file.cells.get(at)?.get(column).cloned())
+                .unwrap_or_else(|| Err("a figure was not read from the file".into())),
+        )
+    }
+
     pub fn amount(&self, row: &Row, column: usize) -> Result<Amount, String> {
+        if let Some(stated) = self.stated(row, column) {
+            return stated.map(|(number, unit)| Amount {
+                number,
+                currency: None,
+                percent: unit.percent,
+            });
+        }
         let text = cell(row, column);
         let title = &self.table.info.columns[column];
         if value::is_missing(text) {
@@ -150,6 +181,9 @@ impl<'a> View<'a> {
     }
 
     pub fn unit(&self, row: &Row, column: usize) -> Result<Unit, String> {
+        if let Some(stated) = self.stated(row, column) {
+            return stated.map(|(_, unit)| unit);
+        }
         let qualifiers: Vec<(&str, &str)> = self
             .columns
             .iter()
@@ -187,6 +221,10 @@ impl<'a> View<'a> {
     }
 
     pub fn total_label(&self, row: &Row) -> bool {
+        let marked = |f: &crate::query::FileReading| f.total_rows.contains(&row.row_id);
+        if self.table.file.as_ref().is_some_and(marked) {
+            return true;
+        }
         self.columns
             .iter()
             .enumerate()

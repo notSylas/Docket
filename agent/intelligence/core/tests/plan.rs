@@ -32,6 +32,7 @@ fn table(source: &str, csv: &str) -> Table {
         },
         rows,
         plain_spreadsheet: false,
+        file: None,
     }
 }
 

@@ -386,6 +386,7 @@ fn sales() -> Table {
             })
             .collect(),
         plain_spreadsheet: false,
+        file: None,
     }
 }
 

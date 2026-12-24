@@ -1,0 +1,134 @@
+[
+ {
+  "file": "shops.docx",
+  "question": "What is the total revenue?",
+  "native": "5241.50 USD thousands",
+  "python": {
+   "operation": "sum",
+   "filters": [],
+   "column": "Revenue"
+  },
+  "agree": true
+ },
+ {
+  "file": "shops.docx",
+  "question": "What is the total revenue for North?",
+  "native": "1840.50 USD thousands",
+  "python": {
+   "operation": "sum",
+   "filters": [
+    {
+     "column": "Region",
+     "op": "eq",
+     "value": "North"
+    }
+   ],
+   "column": "Revenue"
+  },
+  "agree": true
+ },
+ {
+  "file": "shops.docx",
+  "question": "Which shop has the highest revenue?",
+  "native": "2100.00 USD thousands",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "machines.docx",
+  "question": "What is the total downtime?",
+  "native": "42 no stated unit",
+  "python": {
+   "operation": "sum",
+   "filters": [],
+   "column": "Downtime"
+  },
+  "agree": true
+ },
+ {
+  "file": "budget.xlsx",
+  "question": "What is the total spent?",
+  "native": "925 INR lakhs",
+  "python": {
+   "operation": "sum",
+   "filters": [],
+   "column": "Spent"
+  },
+  "agree": true
+ },
+ {
+  "file": "budget.xlsx",
+  "question": "What was spent for Roads?",
+  "native": "360 INR lakhs",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "grants.xlsx",
+  "question": "What is the total awarded?",
+  "native": "77000 USD",
+  "python": {
+   "operation": "sum",
+   "filters": [],
+   "column": "Awarded"
+  },
+  "agree": true
+ },
+ {
+  "file": "grants.xlsx",
+  "question": "What is the match rate for Meadow?",
+  "native": "50 %",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "clinics.pdf",
+  "question": "What is the total income?",
+  "native": "450 GBP thousands",
+  "python": {
+   "operation": "sum",
+   "filters": [],
+   "column": "Income"
+  },
+  "agree": true
+ },
+ {
+  "file": "clinics.pdf",
+  "question": "What is the average income for West?",
+  "native": "88.66",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "revised.docx",
+  "question": "What is the total takings?",
+  "native": "no plan: Unsupported",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "mixed.docx",
+  "question": "What is the total volume?",
+  "native": "no plan: Unsupported",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "hidden.xlsx",
+  "question": "What is the total kilometres?",
+  "native": "no plan: Unsupported",
+  "python": null,
+  "agree": false
+ },
+ {
+  "file": "long.pdf",
+  "question": "What is the total crates?",
+  "native": "",
+  "python": {
+   "operation": "sum",
+   "filters": [],
+   "column": "Crates"
+  },
+  "agree": false
+ }
+]
