@@ -380,14 +380,6 @@ class Settings(BaseSettings):
     temporal_normalization_enabled: bool = False
     physical_units_enabled: bool = False
 
-    # Experimental claim-level verification, SHADOW MODE ONLY (env
-    # DOCKET_CLAIM_VERIFICATION_SHADOW=true): after the final answer exists, its
-    # claims are checked against the passages it cited and the verdicts are
-    # recorded on `QueryResult.claim_verification`. The answer, its citations and
-    # its abstention are never changed. The checks are deterministic (about a
-    # millisecond); the optional semantic check (DOCKET_CLAIM_VERIFICATION_SEMANTIC)
-    # asks the local model one question per claim and adds seconds to `ask`.
-    # Both off (default) = the question path is unchanged.
     # Publication gate (audit A02-A04): generated text is held until checked (no draft deltas), and prose that
     # `query.prose_support` cannot establish is replaced by the cited passages. Turning it off publishes unproved prose.
     publication_gate: bool = True
@@ -396,16 +388,12 @@ class Settings(BaseSettings):
     # unavailable core refuses, never a Python fallback). The daemon gives the worker the binary's path.
     rust_execution: Literal["python", "shadow", "rust"] = "python"
     rust_execution_bin: str | None = None
-    claim_verification_shadow: bool = False
-    claim_verification_semantic: bool = False
-    claim_verification_model: str | None = None  # None = the generation model
-    claim_verification_budget_s: float = 30.0
 
     # DEFAULT ON (env DOCKET_UNIFIED_ENGINE_ENABLED=false turns it off). E5 unified answering engine: per question,
     # deterministic heuristics (no model call) pick one existing route (ordinary retrieval, identity-first, structured
     # clause evidence, deterministic table operations, or multi-document comparison), required evidence is checked
     # with at most one targeted retrieval retry, and the decision is recorded in `QueryResult.unified`. It does not
-    # change `claim_verification_shadow` or `claim_verification_semantic`, and does not widen scope. Off = unchanged.
+    # widen scope. Off = unchanged.
     unified_engine_enabled: bool = True
 
     # DEFAULT ON (env DOCKET_EXPLICIT_SOURCE_RESOLUTION=false turns it off). A question that explicitly names its

@@ -117,7 +117,6 @@ from docket.intelligence.analysis.observe import TABULAR_SUFFIXES, stems
 from docket.documents.structure.reader import StructureReader
 from docket.intelligence.tables.engine import TableEngine
 from docket.intelligence.tables.query import TableQuery
-from docket.intelligence.verification.shadow import shadow_verify
 from docket.intelligence.query.signals import (
     PeriodAmbiguity,
     QuerySignals,
@@ -265,10 +264,6 @@ class QueryResult(BaseModel):
     # "operands", "result", "verification", "refusal", ...}. A result is only
     # claimed as calculated when the status is "answered".
     table_query: dict[str, Any] | None = None
-    # Shadow-mode claim verification record (None unless
-    # `settings.claim_verification_shadow` is on and it produced a result):
-    # {"rollup", "claims": [...], ...}. Advisory only; see `docket.intelligence.verification`.
-    claim_verification: dict[str, Any] | None = None
     # Unified-engine record (None unless `settings.unified_engine_enabled` and the question was planned):
     # {"route", "reason", "executed", "coverage": {...}, ...}. Diagnostics only; see `query.unified`.
     unified: dict[str, Any] | None = None
@@ -929,8 +924,6 @@ class QueryService:
             update["table_query"] = contextual
         final = result.model_copy(update=update)
         final = self._verify_prose(final, boundary, scope_sink)
-        if getattr(getattr(self, "_settings", None), "claim_verification_shadow", False):
-            final = self._with_shadow_verification(final)
         return self._diag_attach(diag, final, scope_sink, plan=plan, mode=mode)
 
     @staticmethod
@@ -1271,25 +1264,6 @@ class QueryService:
             diag.claim({"kind": "referent_ambiguity", "label": found["label"], "candidates": len(found["candidates"])})
         return {"answer": referents.clarification(found),
                 "ambiguity": {"reason": "referent", "label": found["label"], "candidates": found["candidates"]}}
-
-    def _with_shadow_verification(self, final: QueryResult) -> QueryResult:
-        """Attach the shadow claim-verification record. Any failure leaves the
-        result exactly as it was: this can never change, suppress or fail an answer."""
-        try:
-            record = shadow_verify(
-                answer=final.answer, abstained=final.abstained,
-                cited=[(c.citation_label, c.chunk_id) for c in final.citations],
-                resolver=self._resolver,
-                table_record=final.table_query if (final.table_query or {}).get("status") == "answered" else None,
-                gateway=self._gateway, semantic=self._settings.claim_verification_semantic,
-                model=self._settings.claim_verification_model,
-                budget_s=self._settings.claim_verification_budget_s,
-                seed=sampling(self._settings, temperature=0.0).get("seed"),
-            )
-            return final if record is None else final.model_copy(update={"claim_verification": record})
-        except Exception:  # noqa: BLE001 -- advisory only
-            logger.warning("claim verification could not be attached", exc_info=True)
-            return final
 
     # -- unified engine (settings.unified_engine_enabled, default on) -----------------------------------------------
     # Composes the existing routes; adds no retrieval of its own. See `docket.intelligence.query.unified`.
