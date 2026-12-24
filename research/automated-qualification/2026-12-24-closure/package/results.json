@@ -1,0 +1,1828 @@
+{
+  "suite": "package",
+  "commit": "660fda588ce1b430ad86559f15186d97d84f1fde",
+  "started": 1798094458.5529497,
+  "seconds": 319.57,
+  "cases": [
+    {
+      "id": "PKG01",
+      "title": "package archive matches its recorded sha256",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "b48bd0302dc645feff7206dc02042572dd33d1cb0abc18deeaceeaddb231990d  docket-linux-0.1.0+660fda588ce1-linux-x86_64.tar",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG02",
+      "title": "every file in the package matches SHA256SUMS",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG03",
+      "title": "package was built from the current source of every packaged path",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "built from 660fda588ce1b430ad86559f15186d97d84f1fde",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG04",
+      "title": "shipped Obscura recipe is complete (patch matches the lock, licence present, upstream recorded)",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "files: ['LICENSE.obscura', 'OBSCURA.lock', 'build-obscura.sh', 'package-obscura.sh', 'patches/0001-visible-text-and-table-grid.patch']",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG05",
+      "title": "Obscura document names upstream, commit, licence and Docket's patch",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG06",
+      "title": "models are not bundled and the manifest says which",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "not_bundled=['ollama', 'ollama models', 'speech models', 'onnxruntime', 'python3.12 interpreter', 'libreoffice', 'GTK/WebKitGTK (system libraries)', 'docling and OCR model caches']; weight files=[]",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG07",
+      "title": "licence inventory is present",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "LIFE01",
+      "title": "lifecycle: scripted stand-in model server answers on loopback (no real model)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "scripted stand-in model server answers on loopback (no real model)",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE02",
+      "title": "lifecycle: install into a scratch prefix (path with a space) with scratch HOME/XDG",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "install into a scratch prefix (path with a space) with scratch HOME/XDG",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE03",
+      "title": "lifecycle: default prefix is ~/.local/opt/docket-preview (documented in --help)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "default prefix is ~/.local/opt/docket-preview (documented in --help)",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE04",
+      "title": "lifecycle: binary present: docketd",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "binary present: docketd",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE05",
+      "title": "lifecycle: binary present: docket-kivon",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "binary present: docket-kivon",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE06",
+      "title": "lifecycle: binary present: docket-app",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "binary present: docket-app",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE07",
+      "title": "lifecycle: voice runtime present",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "voice runtime present",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE08",
+      "title": "lifecycle: nothing written to the real data folder by install",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "nothing written to the real data folder by install",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE09",
+      "title": "lifecycle: no build-machine or worktree path in launchers, lib, share, docs",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "no build-machine or worktree path in launchers, lib, share, docs",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE10",
+      "title": "lifecycle: no worktree path in any binary (path remapping)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "no worktree path in any binary (path remapping)",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE11",
+      "title": "lifecycle: private Python venv exists and is the interpreter used",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "private Python venv exists and is the interpreter used",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE12",
+      "title": "lifecycle: worker package loads from the installed venv, not a worktree",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "worker package loads from the installed venv, not a worktree",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE13",
+      "title": "lifecycle: INSTALL-RECORD lists the menu entry and the links",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "INSTALL-RECORD lists the menu entry and the links",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE14",
+      "title": "lifecycle: pre-existing foreign command was left alone at install",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "pre-existing foreign command was left alone at install",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE15",
+      "title": "lifecycle: optional page reader installed and runs",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "optional page reader installed and runs",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE16",
+      "title": "lifecycle: page reading stays OFF after install",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "page reading stays OFF after install",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE17",
+      "title": "lifecycle: provider: effective endpoint is shown",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "provider: effective endpoint is shown",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE18",
+      "title": "lifecycle: provider: default endpoint is http://127.0.0.1:11434",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "provider: default endpoint is http://127.0.0.1:11434",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE19",
+      "title": "lifecycle: provider: endpoint saved to the config file and read back",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "provider: endpoint saved to the config file and read back",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE20",
+      "title": "lifecycle: provider: an address with embedded credentials is refused",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "provider: an address with embedded credentials is refused",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE21",
+      "title": "lifecycle: config file: allow-listed names only (unknown names and PATH ignored); not executed",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "config file: allow-listed names only (unknown names and PATH ignored); not executed",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE22",
+      "title": "lifecycle: doctor: unreachable model server blocks with an actionable fix (exit 1)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "doctor: unreachable model server blocks with an actionable fix (exit 1)",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE23",
+      "title": "lifecycle: doctor: no blocker with the model server up",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "doctor: no blocker with the model server up",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE24",
+      "title": "lifecycle: service healthy through docket-desktop (supervised, no window)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "service healthy through docket-desktop (supervised, no window) in 1.2 s",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE25",
+      "title": "lifecycle: a guard process (reaper) is running for the owned service",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "a guard process (reaper) is running for the owned service",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE26",
+      "title": "lifecycle: real import of the fixture through the installed worker",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "real import of the fixture through the installed worker",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE27",
+      "title": "lifecycle: scripted-model ask completed (task succeeded; answer text is the stub's, no generation)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "scripted-model ask completed (task succeeded; answer text is the stub's, no generation)",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE28",
+      "title": "lifecycle: the question reached the model endpoint configured for this session (the stand-in)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "the question reached the model endpoint configured for this session (the stand-in)",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE29",
+      "title": "lifecycle: embedding calls went to the configured endpoint",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "embedding calls went to the configured endpoint",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE30",
+      "title": "lifecycle: library written under the scratch DOCKET_DATA_DIR",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "library written under the scratch DOCKET_DATA_DIR",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE31",
+      "title": "lifecycle: real ~/.local/share/docket of the user untouched (scratch HOME has none; real one not referenced)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "real ~/.local/share/docket of the user untouched (scratch HOME has none; real one not referenced)",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE32",
+      "title": "lifecycle: SIGTERM: launcher exited",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "SIGTERM: launcher exited",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE33",
+      "title": "lifecycle: SIGTERM of the launcher: no process of the session survives ",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "SIGTERM of the launcher: no process of the session survives (gone after 0.7 s)",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE34",
+      "title": "lifecycle: socket removed",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "socket removed",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE35",
+      "title": "lifecycle: SIGKILL of the launcher: no process of the session survives ",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "SIGKILL of the launcher: no process of the session survives (gone after 0.7 s)",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE36",
+      "title": "lifecycle: socket removed after SIGKILL of the launcher",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "socket removed after SIGKILL of the launcher",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE37",
+      "title": "lifecycle: pid file removed",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "pid file removed",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE38",
+      "title": "lifecycle: SIGKILL of the service (launcher then exits by itself): no process of the session survives ",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "SIGKILL of the service (launcher then exits by itself): no process of the session survives (gone after 0.7 s)",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE39",
+      "title": "lifecycle: launcher noticed the service ended and exited",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "launcher noticed the service ended and exited",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE40",
+      "title": "lifecycle: SIGKILL of the launcher during a running task: no process of the session survives ",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "SIGKILL of the launcher during a running task: no process of the session survives (gone after 1.5 s)",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE41",
+      "title": "lifecycle: SIGKILL of the headless service (worker follows via its pipe): no process of the session survives ",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "SIGKILL of the headless service (worker follows via its pipe): no process of the session survives (gone after 3.3 s)",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE42",
+      "title": "lifecycle: docket-obscura enable writes the switch (off before)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "docket-obscura enable writes the switch (off before)",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE43",
+      "title": "lifecycle: docket-obscura disable turns it off again",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "docket-obscura disable turns it off again",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE44",
+      "title": "lifecycle: uninstall removed the installation",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "uninstall removed the installation",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE45",
+      "title": "lifecycle: uninstall kept the library and the saved provider settings",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "uninstall kept the library and the saved provider settings",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE46",
+      "title": "lifecycle: menu entry removed",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "menu entry removed",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE47",
+      "title": "lifecycle: uninstall removed its own command links and left the foreign docket-stop alone",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "uninstall removed its own command links and left the foreign docket-stop alone",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE48",
+      "title": "lifecycle: prefix is gone",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "prefix is gone",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE49",
+      "title": "lifecycle: after uninstall: no process of the session survives ",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "after uninstall: no process of the session survives (gone after 0.7 s)",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "LIFE-end",
+      "title": "lifecycle ran to its end",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "exit 0, 49 checks, 67 s; last lines: 0\n/home/pc/Desktop/Rajdeep_Dev/Docket-product/packaging/verify/lifecycle-check.sh: line 118: 3760526 Killed                  \"${E[@]}\" DOCKET_NO_WINDOW=1 setsid \"$I/bin/docket-desktop\" > \"$W/session.log\" 2>&1\n/home/pc/Desktop/Rajdeep_Dev/Docket-product/packaging/verify/lifecycle-check.sh: line 41: 3772729 Killed                  \"${E[@]}\" DOCKET_NO_WINDOW=1 setsid \"$I/bin/docket-desktop\" > \"$W/session.log\" 2>&1\n/home/pc/Desktop/Rajdeep_Dev/Docket-product/packaging/verify/lifecycle-check.sh: line 44: 3778706 Killed                  \"${E[@]}\" setsid \"$I/bin/docket-daemon\" > \"$W/daemon.log\" 2>&1\n",
+      "seconds": null,
+      "artifacts": [
+        "LIFE.log"
+      ]
+    },
+    {
+      "id": "ISO01",
+      "title": "isolated (bubblewrap, empty /home, no network): stand-in model server reachable on loopback inside the isolated network",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "stand-in model server reachable on loopback inside the isolated network",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO02",
+      "title": "isolated (bubblewrap, empty /home, no network): no route to the host network (isolated)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "no route to the host network (isolated)",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO03",
+      "title": "isolated (bubblewrap, empty /home, no network): install into a path with a space",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "install into a path with a space",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO04",
+      "title": "isolated (bubblewrap, empty /home, no network): menu entry written under XDG_DATA_HOME",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "menu entry written under XDG_DATA_HOME",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO05",
+      "title": "isolated (bubblewrap, empty /home, no network): binary present: docketd",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "binary present: docketd",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO06",
+      "title": "isolated (bubblewrap, empty /home, no network): binary present: docket-kivon",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "binary present: docket-kivon",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO07",
+      "title": "isolated (bubblewrap, empty /home, no network): binary present: docket-app",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "binary present: docket-app",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO08",
+      "title": "isolated (bubblewrap, empty /home, no network): binary present: docket-voice-rd",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "binary present: docket-voice-rd",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO09",
+      "title": "isolated (bubblewrap, empty /home, no network): no build-machine path in launchers, lib, share, docs",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "no build-machine path in launchers, lib, share, docs",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO10",
+      "title": "isolated (bubblewrap, empty /home, no network): no install-folder path in venv scripts or pyvenv.cfg",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "no install-folder path in venv scripts or pyvenv.cfg",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO11",
+      "title": "isolated (bubblewrap, empty /home, no network): bundled launchers/docs/licences present",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "bundled launchers/docs/licences present",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO12",
+      "title": "isolated (bubblewrap, empty /home, no network): docket config after moving the folder",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "docket config after moving the folder",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO13",
+      "title": "isolated (bubblewrap, empty /home, no network): console script (venv shebang) works after moving",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "console script (venv shebang) works after moving",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO14",
+      "title": "isolated (bubblewrap, empty /home, no network): doctor reports no blocker with the model server up",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "doctor reports no blocker with the model server up",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO15",
+      "title": "isolated (bubblewrap, empty /home, no network): doctor names the unreachable endpoint and the fix (exit 1)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "doctor names the unreachable endpoint and the fix (exit 1)",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO16",
+      "title": "isolated (bubblewrap, empty /home, no network): a remote host is refused unless explicitly allowed",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "a remote host is refused unless explicitly allowed",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO17",
+      "title": "isolated (bubblewrap, empty /home, no network): voice runtime found by doctor, models reported missing",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "voice runtime found by doctor, models reported missing",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO18",
+      "title": "isolated (bubblewrap, empty /home, no network): document-model absence reported with a fix",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "document-model absence reported with a fix",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO19",
+      "title": "isolated (bubblewrap, empty /home, no network): real import through the installed worker",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "real import through the installed worker",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO20",
+      "title": "isolated (bubblewrap, empty /home, no network): docket-daemon exits on SIGTERM ",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "docket-daemon exits on SIGTERM (0.3 s)",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO21",
+      "title": "isolated (bubblewrap, empty /home, no network): SIGTERM of the headless service leaves 0 processes",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "SIGTERM of the headless service leaves 0 processes",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO22",
+      "title": "isolated (bubblewrap, empty /home, no network): socket removed",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "socket removed",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO23",
+      "title": "isolated (bubblewrap, empty /home, no network): after SIGKILL of the service the worker also ended (pipe closed) within 6 s",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "after SIGKILL of the service the worker also ended (pipe closed) within 6 s",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO24",
+      "title": "isolated (bubblewrap, empty /home, no network): Renaissance window appeared ",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "Renaissance window appeared (0.2 s from launch: service answering and window visible; the worker starts on demand)",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO25",
+      "title": "isolated (bubblewrap, empty /home, no network): window process is the installed docket-kivon",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "window process is the installed docket-kivon",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO26",
+      "title": "isolated (bubblewrap, empty /home, no network): a question typed in the window reached the daemon and the (stand-in) model",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "a question typed in the window reached the daemon and the (stand-in) model",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO27",
+      "title": "isolated (bubblewrap, empty /home, no network): SIGTERM to docket-desktop: launcher exited",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "SIGTERM to docket-desktop: launcher exited in 0.9 s",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO28",
+      "title": "isolated (bubblewrap, empty /home, no network): SIGTERM to the desktop leaves 0 processes (service, worker, window all gone)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "SIGTERM to the desktop leaves 0 processes (service, worker, window all gone)",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO29",
+      "title": "isolated (bubblewrap, empty /home, no network): socket removed after desktop SIGTERM",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "socket removed after desktop SIGTERM",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO30",
+      "title": "isolated (bubblewrap, empty /home, no network): no window left on the display",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "no window left on the display",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO31",
+      "title": "isolated (bubblewrap, empty /home, no network): shared session: the service keeps running after the launcher is told to stop",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "shared session: the service keeps running after the launcher is told to stop",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO32",
+      "title": "isolated (bubblewrap, empty /home, no network): shared session: this launcher's own window was closed",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "shared session: this launcher's own window was closed",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO33",
+      "title": "isolated (bubblewrap, empty /home, no network): docket-stop ends the shared service; 0 processes left",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "docket-stop ends the shared service; 0 processes left",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO34",
+      "title": "isolated (bubblewrap, empty /home, no network): a pre-existing service is left running by the launcher",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "a pre-existing service is left running by the launcher",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO35",
+      "title": "isolated (bubblewrap, empty /home, no network): its window was closed",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "its window was closed",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO36",
+      "title": "isolated (bubblewrap, empty /home, no network): cleanup of the pre-existing service leaves 0",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "cleanup of the pre-existing service leaves 0",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO37",
+      "title": "isolated (bubblewrap, empty /home, no network): egui fallback window appeared",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "egui fallback window appeared",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO38",
+      "title": "isolated (bubblewrap, empty /home, no network): egui app started its own service",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "egui app started its own service",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO39",
+      "title": "isolated (bubblewrap, empty /home, no network): SIGTERM to docket-app: exited",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "SIGTERM to docket-app: exited in 0.3 s",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO40",
+      "title": "isolated (bubblewrap, empty /home, no network): SIGTERM to the egui app leaves 0 processes (daemon and worker stopped)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "SIGTERM to the egui app leaves 0 processes (daemon and worker stopped)",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO41",
+      "title": "isolated (bubblewrap, empty /home, no network): --remove-data without the confirm flag removes nothing (exit 2)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "--remove-data without the confirm flag removes nothing (exit 2)",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO42",
+      "title": "isolated (bubblewrap, empty /home, no network): refuses a folder that is not a Docket installation",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "refuses a folder that is not a Docket installation",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO43",
+      "title": "isolated (bubblewrap, empty /home, no network): --remove-data --confirm-delete-my-data deletes the installation and the data folder",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "--remove-data --confirm-delete-my-data deletes the installation and the data folder",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO44",
+      "title": "isolated (bubblewrap, empty /home, no network): uninstall removed the installation",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "uninstall removed the installation",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO45",
+      "title": "isolated (bubblewrap, empty /home, no network): default uninstall kept the data folder",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "default uninstall kept the data folder",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO46",
+      "title": "isolated (bubblewrap, empty /home, no network): menu entry removed (even after the folder was moved)",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "menu entry removed (even after the folder was moved)",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO-end",
+      "title": "isolated (bubblewrap, empty /home, no network) ran to its end",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "exit 0, 46 checks, 78 s; last lines: /s/docket, /mnt/work/xdg/c/docket). To delete it as well: --remove-data --confirm-delete-my-data\nINFO   Dry run: nothing removed.\nPASS --remove-data without the confirm flag removes nothing (exit 2)\nPASS refuses a folder that is not a Docket installation\nPASS --remove-data --confirm-delete-my-data deletes the installation and the data folder\nPASS uninstall removed the installation\nPASS default uninstall kept the data folder\nPASS menu entry removed (even after the folder was moved)\ndone\n/mnt/work/inner.sh: line 62:   708 Killed                  setsid $I/bin/docket-daemon > $W/daemon2.log 2>&1\n",
+      "seconds": null,
+      "artifacts": [
+        "ISO.log"
+      ]
+    },
+    {
+      "id": "ISO-shot-01-renaissance-window-start",
+      "title": "screenshot from the isolated run: 01-renaissance-window-start (unapproved candidate)",
+      "status": "SKIP",
+      "evidence": "virtual-device",
+      "detail": "for a person to look at; not judged",
+      "seconds": null,
+      "artifacts": [
+        "isolated-shots/01-renaissance-window-start.png"
+      ]
+    },
+    {
+      "id": "ISO-shot-02-renaissance-question-through-window",
+      "title": "screenshot from the isolated run: 02-renaissance-question-through-window (unapproved candidate)",
+      "status": "SKIP",
+      "evidence": "virtual-device",
+      "detail": "for a person to look at; not judged",
+      "seconds": null,
+      "artifacts": [
+        "isolated-shots/02-renaissance-question-through-window.png"
+      ]
+    },
+    {
+      "id": "ISO-shot-03-egui-fallback-window",
+      "title": "screenshot from the isolated run: 03-egui-fallback-window (unapproved candidate)",
+      "status": "SKIP",
+      "evidence": "virtual-device",
+      "detail": "for a person to look at; not judged",
+      "seconds": null,
+      "artifacts": [
+        "isolated-shots/03-egui-fallback-window.png"
+      ]
+    },
+    {
+      "id": "PKG10",
+      "title": "install into a scratch prefix whose path has a space",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "F import needs them (README-INSTALL.md).\nMenu entry: /tmp/dqp-1hr8fi86/s/xdg/d/applications/docket.desktop\nInstalled to /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview\nRun:    /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/bin/docket-desktop     (needs a model server; see /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/docs/INFERENCE-CONFIG.md)\nCheck:  /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/bin/docket doctor\nModel:  /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/bin/docket-provider show   (endpoint default http://127.0.0.1:11434; set-endpoint to change)\nRemove: /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/bin/docket-uninstall   (your library is kept unless you ask otherwise)\nReady now / needs models (details: /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/bin/docket models list; how to install: /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/docs/MODELS.md):\n  NOT INSTALLED  Import PDFs that carry their own text   ->  docket models install --profile documents\n  NOT INSTALLED  Import scanned PDFs (OCR)   ->  docket models install --profile documents\n  NOT INSTALLED  Voice conversation   ->  docket models install --profile voice\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG11",
+      "title": "every shared library of the four programs resolves on this machine",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "system packages: ['libasound2t64', 'libc6', 'libc6-x32', 'libcairo2', 'libdbus-1-3', 'libgcc-s1', 'libgdk-pixbuf-2.0-0', 'libglib2.0-0t64', 'libgtk-3-0t64', 'libjavascriptcoregtk-4.1-0', 'libsoup-3.0-0', 'libspeexdsp1', 'libwebkit2gtk-4.1-0', 'libwebrtc-audio-processing1', 'libx32stdc++6'] (checked on the build machine, not a clean system)",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG12",
+      "title": "the installed Python environment has no broken requirement",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "No broken requirements found.\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG13",
+      "title": "menu entry is valid",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "/tmp/dqp-1hr8fi86/s/xdg/d/applications/docket.desktop: hint: value \"Office;Utility;\" for key \"Categories\" in group \"Desktop Entry\" contains more than one main category; application might appear more than once in the application menu\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG14",
+      "title": "the desktop can load the menu entry (program found despite the space in the path)",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "\"/tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/bin/docket-desktop\"\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG15",
+      "title": "first launch from the menu entry opens the Docket window",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "windows=[['2097155', '1440', '900', 'Docket']]; launcher said: ME-INSTALL.md, section Voice).\n  WARN \u00b7 PDF import (text pages): Not ready; missing: docling-layout, docling-tables.\n    Fix: Run: docket models install --profile documents (add --from DIR for an offline copy).\n  WARN \u00b7 PDF import (scanned pages): Not ready; missing: docling-layout, docling-tables, rapidocr.\n    Fix: Run: docket models install --profile documents (add --from DIR for an offline copy).\n  WARN \u00b7 Voice (optional): Not ready; missing: voice-vad, voice-turn, voice-stt, voice-tts, voice-python.\n    Fix: Run: docket models install --profile voice (add --from DIR for an offline copy).\n",
+      "seconds": null,
+      "artifacts": [
+        "first-launch.png"
+      ]
+    },
+    {
+      "id": "PKG16",
+      "title": "the first-launch window is not blank (contrast present; look at the screenshot for layout)",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "luma 16..235",
+      "seconds": null,
+      "artifacts": [
+        "first-launch.png"
+      ]
+    },
+    {
+      "id": "PKG17",
+      "title": "first-launch diagnostics report the missing optional models",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "voice program is installed but its speech models are not in /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/voice: models/silero_vad.onnx, a speech recognizer under models/ (whisper or parakeet).\n    Fix: Speech models are not shipped. Run: docket models install --profile voice --from DIR (README-INSTALL.md, section Voice).\n  WARN \u00b7 PDF import (text pages): Not ready; missing: docling-layout, docling-tables.\n    Fix: Run: docket models install --profile documents (add --from DIR for an offline copy).\n  WARN \u00b7 PDF import (scanned pages): Not ready; missing: docling-layout, docling-tables, rapidocr.\n    Fix: Run: docket models install --profile documents (add --from DIR for an offline copy).\n  WARN \u00b7 Voice (optional): Not ready; missing: voice-vad, voice-turn, voice-stt, voice-tts, voice-python.\n    Fix: Run: docket models install --profile voice (add --from DIR for an offline copy).\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG18",
+      "title": "the launched application used the saved local endpoint",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "GET /api/tags\nGET /api/tags\nGET /api/ps\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG19",
+      "title": "closing the window ends the launcher, service and worker (no orphan)",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "before close: ['bash /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/bi', '/tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/bin/doc', '/tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/venv/bi', 'python -m docket worker ', '/tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/bin/doc', '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProces', '/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess 4 ', 'sleep 1 ']; after: []",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG20",
+      "title": "installed worker imports txt",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "{'event': 'file', 'phase': 'done', 'index': 1, 'total': 7, 'name': 'agreement.txt', 'status': 'ingested', 'reason': None, 'message': None, 'chunks': 1}",
+      "seconds": null,
+      "artifacts": [
+        "import.log"
+      ]
+    },
+    {
+      "id": "PKG21",
+      "title": "installed worker imports md",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "{'event': 'file', 'phase': 'done', 'index': 5, 'total': 7, 'name': 'notes.md', 'status': 'ingested', 'reason': None, 'message': None, 'chunks': 1}",
+      "seconds": null,
+      "artifacts": [
+        "import.log"
+      ]
+    },
+    {
+      "id": "PKG22",
+      "title": "installed worker imports csv",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "{'event': 'file', 'phase': 'done', 'index': 4, 'total': 7, 'name': 'ledger.csv', 'status': 'ingested', 'reason': None, 'message': None, 'chunks': 6}",
+      "seconds": null,
+      "artifacts": [
+        "import.log"
+      ]
+    },
+    {
+      "id": "PKG23",
+      "title": "installed worker imports docx",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "{'event': 'file', 'phase': 'done', 'index': 3, 'total': 7, 'name': 'lease.docx', 'status': 'ingested', 'reason': None, 'message': None, 'chunks': 1}",
+      "seconds": null,
+      "artifacts": [
+        "import.log"
+      ]
+    },
+    {
+      "id": "PKG24",
+      "title": "installed worker imports xlsx",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "{'event': 'file', 'phase': 'done', 'index': 2, 'total': 7, 'name': 'costs.xlsx', 'status': 'ingested', 'reason': None, 'message': None, 'chunks': 1}",
+      "seconds": null,
+      "artifacts": [
+        "import.log"
+      ]
+    },
+    {
+      "id": "PKG25",
+      "title": "installed worker imports pptx",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "{'event': 'file', 'phase': 'done', 'index': 6, 'total': 7, 'name': 'plan.pptx', 'status': 'ingested', 'reason': None, 'message': None, 'chunks': 2}",
+      "seconds": null,
+      "artifacts": [
+        "import.log"
+      ]
+    },
+    {
+      "id": "PKG26",
+      "title": "PDF without the unbundled layout/table models fails for that file only and says why",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "{'event': 'file', 'phase': 'done', 'index': 7, 'total': 7, 'name': 'warranty.pdf', 'status': 'failed', 'reason': 'read_failed', 'message': 'PDF analysis models are not installed, so this file was not processed. See README-INSTALL.md.', 'chunks': 0}",
+      "seconds": null,
+      "artifacts": [
+        "import.log"
+      ]
+    },
+    {
+      "id": "PKG27",
+      "title": "PDF import makes no network request of its own (local-first; models are not bundled)",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "[]",
+      "seconds": null,
+      "artifacts": [
+        "import.log"
+      ]
+    },
+    {
+      "id": "PKG28",
+      "title": "embedding requests went to the configured local endpoint",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "bedding:0.6b stream=None\nPOST /api/embed model=qwen3-embedding:0.6b stream=None\nPOST /api/embed model=qwen3-embedding:0.6b stream=None\nPOST /api/embed model=qwen3-embedding:0.6b stream=None\nPOST /api/embed model=qwen3-embedding:0.6b stream=None\nPOST /api/embed model=qwen3-embedding:0.6b stream=None\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG63",
+      "title": "a fresh installation reports PDF import and voice as not ready, with the command to run",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "{\"pdf_text\": {\"id\": \"pdf_text\", \"title\": \"Import PDFs that carry their own text\", \"ready\": false, \"status\": \"needs_install\", \"missing\": [\"docling-layout\", \"docling-tables\"], \"action\": \"docket models install --profile documents\"}, \"pdf_scanned\": {\"id\": \"pdf_scanned\", \"title\": \"Import scanned PDFs (OCR)\", \"ready\": false, \"status\": \"needs_install\", \"missing\": [\"docling-layout\", \"docling-tables\", \"rapidocr\"], \"action\": \"docket models install --profile documents\"}, \"voice\": {\"id\": \"voice\", \"title\": \"Voice conversation\", \"ready\": false, \"status\": \"needs_install\", \"missing\": [\"voice-vad\", \"voice-turn\", \"voice-stt\", \"voice-tts\", \"voice-python\"], \"action\": \"docket models install --profile voice\"}, \"answering\": {\"id\": \"answering\", \"title\": \"Answer questions (model server)\", \"ready\": false, \"status\": \"unknown\", \"missing\": [\"ollama-generation\", \"ollama-embedding\"], \"action\": \"start Ollama, then: docket models install --profile core\"}}",
+      "seconds": null,
+      "artifacts": [
+        "models-list-fresh.json"
+      ]
+    },
+    {
+      "id": "PKG64",
+      "title": "the installer itself says what works now and what needs models",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "ew/bin/docket-provider show   (endpoint default http://127.0.0.1:11434; set-endpoint to change)\nRemove: /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/bin/docket-uninstall   (your library is kept unless you ask otherwise)\nReady now / needs models (details: /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/bin/docket models list; how to install: /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/docs/MODELS.md):\n  NOT INSTALLED  Import PDFs that carry their own text   ->  docket models install --profile documents\n  NOT INSTALLED  Import scanned PDFs (OCR)   ->  docket models install --profile documents\n  NOT INSTALLED  Voice conversation   ->  docket models install --profile voice\n",
+      "seconds": null,
+      "artifacts": [
+        "install.log"
+      ]
+    },
+    {
+      "id": "PKG65",
+      "title": "without consent nothing is downloaded and nothing changes (exit 2, size shown)",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "json\ndownload       10.2 MB  rapidocr: PP-OCRv6_det_small.pth  <- https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.9.2/torch/PP-OCRv6/det/PP-OCRv6_det_small.pth\ndownload       21.3 MB  rapidocr: PP-OCRv6_rec_small.pth  <- https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.9.2/torch/PP-OCRv6/rec/PP-OCRv6_rec_small.pth\ndownload        0.6 MB  rapidocr: ch_ptocr_mobile_v2.0_cls_mobile.pth  <- https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.9.2/torch/PP-OCRv4/cls/ch_ptocr_mobile_v2.0_cls_mobile.pth\ndownload        0.1 MB  rapidocr: ppocrv6_dict.txt  <- https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.9.2/paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/ppocrv6_dict.txt\nTo download: 562.2 MB. To copy from this computer: 0.0 MB. Already present: 0.\nDownload 562.2 MB from the addresses listed above? Nothing was done. Run again with --yes, or use --from DIR.\n",
+      "seconds": null,
+      "artifacts": [
+        "models-no-consent.log"
+      ]
+    },
+    {
+      "id": "PKG66",
+      "title": "`docket models install --profile documents --from DIR` installs offline and every checksum verifies",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "enizer: hub/models--Qwen--Qwen3-Embedding-0.6B/snapshots/97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/tokenizer_config.json  <- /home/pc/.cache/huggingface/hub/models--Qwen--Qwen3-Embedding-0.6B/snapshots/97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/tokenizer_config.json\ncopy            2.8 MB  embed-tokenizer: hub/models--Qwen--Qwen3-Embedding-0.6B/snapshots/97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/vocab.json  <- /home/pc/.cache/huggingface/hub/models--Qwen--Qwen3-Embedding-0.6B/snapshots/97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/vocab.json\nTo download: 0.0 MB. To copy from this computer: 578.1 MB. Already present: 0.\nREADY          Import PDFs that carry their own text\nREADY          Import scanned PDFs (OCR)\nNOT INSTALLED  Voice conversation   ->  docket models install --profile voice\nCANNOT CHECK   Answer questions (model server)   ->  start Ollama, then: docket models install --profile core\n\"https://huggingface.co/Qwen/Qwen3-Embedding-0.6B/resolve/97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3/vocab.json\",\n          \"status\": \"installed\"\n        }\n      ],\n      \"location\": \"/tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/models/hf\",\n      \"downloadable\": true\n    }\n  ],\n  \"ok\": true\n}\n",
+      "seconds": null,
+      "artifacts": [
+        "models-install-documents.log",
+        "models-verify-documents.json"
+      ]
+    },
+    {
+      "id": "PKG67",
+      "title": "after the managed install a text PDF and a scanned PDF are imported and doctor shows both ready",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "text={'event': 'file', 'phase': 'done', 'index': 1, 'total': 2, 'name': 'warranty.pdf', 'status': 'ingested', 'reason': None, 'message': None, 'chunks': 1}; scan={'event': 'file', 'phase': 'done', 'index': 2, 'total': 2, 'name': 'scan.pdf', 'status': 'ingested', 'reason': None, 'message': None, 'chunks': 1}; doctor=alled but its speech models are not in /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/voice: models/silero_vad.onnx, a speech recognizer under models/ (whisper or parakeet).\n  Fix: Speech models are not shipped. Run: docket models install --profile voice --from DIR (README-INSTALL.md, section Voice).\nWARN \u00b7 Voice (optional): Not ready; missing: voice-vad, voice-turn, voice-stt, voice-tts, voice-python.\n  Fix: Run: docket models install --profile voice (add --from DIR for an offline copy).\n",
+      "seconds": null,
+      "artifacts": [
+        "models-pdf-import.log"
+      ]
+    },
+    {
+      "id": "PKG68",
+      "title": "verify finds a one-bit corruption and installing again repairs it",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "verify exit 1, {'docling-layout': 'corrupt', 'docling-tables': 'installed', 'rapidocr': 'installed', 'embed-tokenizer': 'installed'}; repair exit 0",
+      "seconds": null,
+      "artifacts": [
+        "models-repair.log"
+      ]
+    },
+    {
+      "id": "PKG34",
+      "title": "with layout/table models and no OCR models: a text PDF is read, a scanned one fails and says why",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "text={'event': 'file', 'phase': 'done', 'index': 1, 'total': 2, 'name': 'warranty.pdf', 'status': 'ingested', 'reason': None, 'message': None, 'chunks': 1}; scan={'event': 'file', 'phase': 'done', 'index': 2, 'total': 2, 'name': 'scan.pdf', 'status': 'failed', 'reason': 'read_failed', 'message': 'Text recognition (OCR) models are not installed, so scanned pages are not supported. See README-INSTALL.md.', 'chunks': 0}; downloads=[]",
+      "seconds": null,
+      "artifacts": [
+        "pdf-no-ocr.log"
+      ]
+    },
+    {
+      "id": "PKG35",
+      "title": "doctor reports the missing OCR models",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "ntime (optional): The voice program is installed but its speech models are not in /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/voice: models/silero_vad.onnx, a speech recognizer under models/ (whisper or parakeet).\n  Fix: Speech models are not shipped. Run: docket models install --profile voice --from DIR (README-INSTALL.md, section Voice).\nWARN \u00b7 PDF import (scanned pages): Not ready; missing: rapidocr.\n  Fix: Run: docket models install --profile documents (add --from DIR for an offline copy).\nWARN \u00b7 Voice (optional): Not ready; missing: voice-vad, voice-turn, voice-stt, voice-tts, voice-python.\n  Fix: Run: docket models install --profile voice (add --from DIR for an offline copy).\n",
+      "seconds": null,
+      "artifacts": [
+        "pdf-no-ocr.log"
+      ]
+    },
+    {
+      "id": "PKG36",
+      "title": "with all models in the documented folders: text and scanned PDFs are read",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "text={'event': 'file', 'phase': 'done', 'index': 1, 'total': 2, 'name': 'warranty.pdf', 'status': 'ingested', 'reason': None, 'message': None, 'chunks': 1}; scan={'event': 'file', 'phase': 'done', 'index': 2, 'total': 2, 'name': 'scan.pdf', 'status': 'ingested', 'reason': None, 'message': None, 'chunks': 1}; downloads=[]",
+      "seconds": null,
+      "artifacts": [
+        "pdf-all-models.log"
+      ]
+    },
+    {
+      "id": "PKG37",
+      "title": "doctor reports no document-model problem once all are installed",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "WARN \u00b7 Display: No graphical display is advertised.\n  Fix: Enter folder paths in the terminal; the graphical folder picker is optional.\nWARN \u00b7 Voice runtime (optional): The voice program is installed but its speech models are not in /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/voice: models/silero_vad.onnx, a speech recognizer under models/ (whisper or parakeet).\n  Fix: Speech models are not shipped. Run: docket models install --profile voice --from DIR (README-INSTALL.md, section Voice).\nWARN \u00b7 Voice (optional): Not ready; missing: voice-vad, voice-turn, voice-stt, voice-tts, voice-python.\n  Fix: Run: docket models install --profile voice (add --from DIR for an offline copy).\n",
+      "seconds": null,
+      "artifacts": [
+        "pdf-all-models.log"
+      ]
+    },
+    {
+      "id": "PKG30",
+      "title": "a remote model server is refused without opt-in and receives nothing",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "9 \u2502   \u2502   \u2502   f\"The inference host {host} is not this machine, and       \u2502\n\u2502       documents and queries would leave it. Docket refuses this unless \"     \u2502\n\u2502   170 \u2502   \u2502   \u2502   \"DOCKET_ALLOW_REMOTE_INFERENCE=true is set. No request was \u2502\n\u2502       sent.\")                                                                \u2502\n\u2502   171 \u2502   explicit = bool(configured_host) or kind != \"ollama\"               \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\nInferenceConfigError: The inference host http://192.0.2.5:11434 is not this \nmachine, and documents and queries would leave it. Docket refuses this unless \nDOCKET_ALLOW_REMOTE_INFERENCE=true is set. No request was sent.\n | remote server saw: ''",
+      "seconds": null,
+      "artifacts": [
+        "remote-refused.log"
+      ]
+    },
+    {
+      "id": "PKG31",
+      "title": "doctor blocks and names the opt-in for a remote server that is not allowed",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "ctor.\nWARN \u00b7 Display: No graphical display is advertised.\n  Fix: Enter folder paths in the terminal; the graphical folder picker is optional.\nWARN \u00b7 Voice runtime (optional): The voice program is installed but its speech models are not in /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/voice: models/silero_vad.onnx, a speech recognizer under models/ (whisper or parakeet).\n  Fix: Speech models are not shipped. Run: docket models install --profile voice --from DIR (README-INSTALL.md, section Voice).\nWARN \u00b7 Voice (optional): Not ready; missing: voice-vad, voice-turn, voice-stt, voice-tts, voice-python.\n  Fix: Run: docket models install --profile voice (add --from DIR for an offline copy).\n",
+      "seconds": null,
+      "artifacts": [
+        "doctor-remote-refused.txt"
+      ]
+    },
+    {
+      "id": "PKG32",
+      "title": "after explicit opt-in the worker uses the remote server",
+      "status": "PASS",
+      "evidence": "scripted-model",
+      "detail": "\":\"agreement.txt\",\"status\":\"accepted\",\"reason\":null,\"message\":null}]}\n{\"event\":\"file\",\"phase\":\"start\",\"index\":1,\"total\":1,\"name\":\"agreement.txt\",\"status\":null,\"reason\":null,\"message\":null,\"chunks\":0}\n{\"event\":\"file\",\"phase\":\"done\",\"index\":1,\"total\":1,\"name\":\"agreement.txt\",\"status\":\"ingested\",\"reason\":null,\"message\":null,\"chunks\":1}\n{\"event\":\"finished\",\"status\":\"succeeded\",\"source_id\":\"src_83e55ad29a2e496fa97451399a0f1bb3\",\"accepted\":1,\"rejected\":0,\"ingested\":1,\"unchanged\":0,\"failed\":0,\"skipped\":0,\"cancelled\":0}\nPreset 'granite_vision_v4' already registered for ChartExtractionVlmEngineOptions\n",
+      "seconds": null,
+      "artifacts": [
+        "remote-allowed.log"
+      ]
+    },
+    {
+      "id": "PKG33",
+      "title": "doctor keeps a standing warning while a remote server is in use",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "hine.\nWARN \u00b7 Display: No graphical display is advertised.\n  Fix: Enter folder paths in the terminal; the graphical folder picker is optional.\nWARN \u00b7 Voice runtime (optional): The voice program is installed but its speech models are not in /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/voice: models/silero_vad.onnx, a speech recognizer under models/ (whisper or parakeet).\n  Fix: Speech models are not shipped. Run: docket models install --profile voice --from DIR (README-INSTALL.md, section Voice).\nWARN \u00b7 Voice (optional): Not ready; missing: voice-vad, voice-turn, voice-stt, voice-tts, voice-python.\n  Fix: Run: docket models install --profile voice (add --from DIR for an offline copy).\n",
+      "seconds": null,
+      "artifacts": [
+        "doctor-remote-allowed.txt"
+      ]
+    },
+    {
+      "id": "PKG40",
+      "title": "doctor reports that speech models are not shipped",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "WARN \u00b7 Display: No graphical display is advertised.\n  Fix: Enter folder paths in the terminal; the graphical folder picker is optional.\nWARN \u00b7 Voice runtime (optional): The voice program is installed but its speech models are not in /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/voice: models/silero_vad.onnx, a speech recognizer under models/ (whisper or parakeet).\n  Fix: Speech models are not shipped. Run: docket models install --profile voice --from DIR (README-INSTALL.md, section Voice).\nWARN \u00b7 Voice (optional): Not ready; missing: voice-vad, voice-turn, voice-stt, voice-tts, voice-python.\n  Fix: Run: docket models install --profile voice (add --from DIR for an offline copy).\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG41",
+      "title": "voice launcher without speech models stops with a plain reason",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "docket-voice: no speech models in /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/voice/models (they are not shipped). See README-INSTALL.md, section Voice.\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG42",
+      "title": "voice launcher without a running service says so",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "docket-voice: the service is not running on /tmp/dqp-1hr8fi86/s/run/docketd.sock. Start docket-desktop first.\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG43",
+      "title": "voice launcher without ONNX Runtime stops with a plain reason",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "docket-voice: ONNX Runtime (libonnxruntime.so) is not part of this package. Install it and set ORT_DYLIB_PATH to the file. See README-INSTALL.md, section Voice.\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG44",
+      "title": "headless service ends on SIGTERM and leaves no process",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "[]",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG70",
+      "title": "`docket models install --profile voice --from DIR` installs models and engines and they verify",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "MB  voice-python: sherpa-onnx-core==2.0.4  <- /home/pc/Desktop/Rajdeep_Dev/Docket/services/voice/.venv/lib/python3.12/site-packages\ncopy            3.8 MB  voice-python: soundfile==0.14.0  <- /home/pc/Desktop/Rajdeep_Dev/Docket/services/voice/.venv/lib/python3.12/site-packages\ncopy            0.3 MB  voice-python: starlette==1.10.0  <- /home/pc/Desktop/Rajdeep_Dev/Docket/services/voice/.venv-pocket/lib/python3.12/site-packages\ncopy            0.3 MB  voice-python: uvicorn==0.57.0  <- /home/pc/Desktop/Rajdeep_Dev/Docket/services/voice/.venv-pocket/lib/python3.12/site-packages\nTo download: 0.0 MB. To copy from this computer: 1.0 GB. Already present: 0.\nREADY          Import PDFs that carry their own text\nREADY          Import scanned PDFs (OCR)\nREADY          Voice conversation\nCANNOT CHECK   Answer questions (model server)   ->  start Ollama, then: docket models install --profile core\n | ation\": \"/tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/voice/.venv/lib/python3.12/site-packages\",\n      \"downloadable\": true\n    },\n    {\n      \"id\": \"voice-program\",\n      \"title\": \"Voice program and helper scripts (part of the package)\",\n      \"kind\": \"program\",\n      \"profile\": \"voice\",\n      \"required\": true,\n      \"status\": \"installed\",\n      \"note\": \"\"\n    },\n    {\n      \"id\": \"voice-system\",\n      \"title\": \"System libraries for voice\",\n      \"kind\": \"system\",\n      \"profile\": \"voice\",\n      \"required\": true,\n      \"status\": \"installed\",\n      \"note\": \"\"\n    }\n  ],\n  \"ok\": true\n}\n",
+      "seconds": null,
+      "artifacts": [
+        "models-install-voice.log",
+        "models-verify-voice.json"
+      ]
+    },
+    {
+      "id": "PKG45",
+      "title": "a spoken request is heard, sent to the service and answered aloud by the packaged voice program",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "{\"started\": true, \"startup_s\": 4.6, \"stt\": \"parakeet-tdt-0.6b-v2 int8\", \"tts\": \"pocket (george)\", \"transcript\": \"Hey Kivan, how long does the warranty last?\", \"spoken\": [\"The warranty lasts twenty four months.\"], \"audible_chunks\": 82, \"model_calls\": 1, \"exit\": 0, \"said\": \"----------------------]  -90 dBFS speech 0.02 LISTENING     \\n[------------------------------]  -90 dBFS speech 0.02 LISTENING     \\n[------------------------------]  -90 dBFS speech 0.02 LISTENING     \\n[------------------------------]  -90 dBFS speech 0.04 LISTENING     \\n[------------------------------]  -90 dBFS speech 0.03 LISTENING     \\n[------------------------------]  -90 dBFS speech 0.03 LISTENING     \\n[------------------------------]  -90 dBFS speech 0.03 LISTENING     \\n[------------------------------]  -90 dBFS speech 0.02 LISTENING     \\n[------------------------------]  -90 dBFS speech 0.02 LISTENING     \\n[------------------------------]  -90 dBFS speech 0.04 LISTENING     \\n[------------------------------]  -90 dBFS speech 0.03 LISTENING     \\n[------------------------------]  -90 dBFS speech 0.03 LISTENING     \\n[------------------------------]  -90 dBFS speech 0.03 LISTENING     \"}",
+      "seconds": null,
+      "artifacts": [
+        "packaged-voice/packaged-voice.ogg",
+        "packaged-voice/run.log",
+        "packaged-voice/voice.events.jsonl"
+      ]
+    },
+    {
+      "id": "PKG71",
+      "title": "the voice program, its speech engines and the service leave no process behind",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "[]",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG50",
+      "title": "page reader archive: checksum, licence, notice and the patch pinned in the package's lock",
+      "status": "PASS",
+      "evidence": "static",
+      "detail": "c7b98f5f3aefd90f8bc0ef967961d342ffc54ec7d06683cc472b380cfa42ad8a; ['docket-obscura-0.1.0-dev-0f93485-linux-x86_64/', 'docket-obscura-0.1.0-dev-0f93485-linux-x86_64/OBSCURA.lock', 'docket-obscura-0.1.0-dev-0f93485-linux-x86_64/LICENSE', 'docket-obscura-0.1.0-dev-0f93485-linux-x86_64/NOTICE', 'docket-obscura-0.1.0-dev-0f93485-linux-x86_64/SHA256SUMS', 'docket-obscura-0.1.0-dev-0f93485-linux-x86_64/obscura', 'docket-obscura-0.1.0-dev-0f93485-linux-x86_64/docket.patch']",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG51",
+      "title": "base package works without the page reader and reports it as not installed",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "binary    not installed (optional)\nreading   off\nsandbox   bubblewrap found\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG52",
+      "title": "page reader installs, is the patched build, and stays off",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "installed obscura 0.1.0-dev+0f93485 at /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/libexec/obscura. Reading pages is still off: docket-obscura enable\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG53",
+      "title": "installed reader in the production sandbox reads the loopback fixtures and refuses unsafe cases",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "PASS sandboxed read /static.html rc=0 714ms(incl. 0.7s server wait) failed=[]\nPASS sandboxed read /js.html rc=0 717ms(incl. 0.7s server wait) failed=[]\nPASS sandboxed read /table.html rc=0 718ms(incl. 0.7s server wait) failed=[]\nPASS sandboxed read /inject.html rc=0 713ms(incl. 0.7s server wait) failed=[]\nPASS sandboxed read /redirect rc=0 714ms(incl. 0.7s server wait) failed=[]\nPASS sandboxed read /redirect-chain rc=0 714ms(incl. 0.7s server wait) failed=[]\nPASS default SSRF guard refuses loopback without the private-network flag rc=1 ''\nPASS redirect to the metadata address yields no page text rc=1 706ms ''\nPASS redirect loop terminates with an error rc=1 ''\nPASS slow page stops at the reader's own deadline rc=1 3707ms\nPASS large page is produced whole by the reader (kernel byte cap decides) bytes=672903\nPASS no fixture server or reader left behind \n",
+      "seconds": null,
+      "artifacts": [
+        "obscura-sandbox.log"
+      ]
+    },
+    {
+      "id": "PKG54",
+      "title": "the installed recipe can package the reader again (licence and patch found)",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "/tmp/dqp-1hr8fi86/s/repack/docket-obscura-0.1.0-dev-0f93485-linux-x86_64.tar.gz\nb08ef4c77648dab524252a5412242e951f2db0496b53eead16a76b7412b77291  docket-obscura-0.1.0-dev-0f93485-linux-x86_64.tar.gz\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG55",
+      "title": "reading pages is switched on and off explicitly",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "binary    /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/libexec/obscura (obscura 0.1.0-dev+0f93485)\nreading   on\nsandbox   bubblewrap found\nbinary    /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview/libexec/obscura (obscura 0.1.0-dev+0f93485)\nreading   off\nsandbox   bubblewrap found\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG60",
+      "title": "deleting data needs the explicit confirmation; without it nothing is removed",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "Will remove the installation: /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview (4.3G)\nWill remove the menu entry: /tmp/dqp-1hr8fi86/s/xdg/d/applications/docket.desktop\nWill DELETE your Docket data: /tmp/dqp-1hr8fi86/s/data (992K)\nWill DELETE your Docket data: /tmp/dqp-1hr8fi86/s/xdg/s/docket (20K)\nWill DELETE your Docket data: /tmp/dqp-1hr8fi86/s/xdg/c/docket (8.0K)\nNothing was removed. To delete the data as well, repeat with:  --remove-data --confirm-delete-my-data\n",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG61",
+      "title": "confirmed removal deletes program, menu entry, library and settings, and nothing else",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "Will remove the installation: /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview (4.3G)\nWill remove the menu entry: /tmp/dqp-1hr8fi86/s/xdg/d/applications/docket.desktop\nWill DELETE your Docket data: /tmp/dqp-1hr8fi86/s/data (992K)\nWill DELETE your Docket data: /tmp/dqp-1hr8fi86/s/xdg/s/docket (20K)\nWill DELETE your Docket data: /tmp/dqp-1hr8fi86/s/xdg/c/docket (8.0K)\nDeleted /tmp/dqp-1hr8fi86/s/data\nDeleted /tmp/dqp-1hr8fi86/s/xdg/s/docket\nDeleted /tmp/dqp-1hr8fi86/s/xdg/c/docket\nRemoved /tmp/dqp-1hr8fi86/s/prefix with space/docket-preview\n; left: []",
+      "seconds": null,
+      "artifacts": [
+        "uninstall.log"
+      ]
+    },
+    {
+      "id": "PKG62",
+      "title": "no process of the installation survives the whole session",
+      "status": "PASS",
+      "evidence": "deterministic",
+      "detail": "[]",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "PKG80-first-launch",
+      "title": "screenshot first-launch is not blank",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "luma 16..235",
+      "seconds": null,
+      "artifacts": [
+        "first-launch.png"
+      ]
+    },
+    {
+      "id": "PKG81-first-launch",
+      "title": "screenshot first-launch shows the expected words (OCR)",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "missing []; read: KIVON \u5341 \u25cf ON-DEVICE Library -N Activity Standby X Ready when you are. Ask a question, explore your knowledge, or give me a task. \u25a0 Voice not connected\u00b7Microphone off Ask Kivon anything... \u4e2a Earlier conversations Experimental \u00b7 test data only",
+      "seconds": null,
+      "artifacts": [
+        "first-launch.png"
+      ]
+    },
+    {
+      "id": "PKG80-01-renaissance-window-start",
+      "title": "screenshot 01-renaissance-window-start is not blank",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "luma 16..235",
+      "seconds": null,
+      "artifacts": [
+        "isolated-shots/01-renaissance-window-start.png"
+      ]
+    },
+    {
+      "id": "PKG81-01-renaissance-window-start",
+      "title": "screenshot 01-renaissance-window-start shows the expected words (OCR)",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "missing []; read: KIVON \u5341 \u25cf ON-DEVICE Library -N Activity Standby X Ready when you are. Ask a question, explore your knowledge, or give me a task. \u25a0 Voice not connected\u00b7Microphone off + Ask Kivon anything... \u4e2a Earlier conversations Experimental \u00b7 test data only",
+      "seconds": null,
+      "artifacts": [
+        "isolated-shots/01-renaissance-window-start.png"
+      ]
+    },
+    {
+      "id": "PKG80-02-renaissance-question-through-window",
+      "title": "screenshot 02-renaissance-question-through-window is not blank",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "luma 16..235",
+      "seconds": null,
+      "artifacts": [
+        "isolated-shots/02-renaissance-question-through-window.png"
+      ]
+    },
+    {
+      "id": "PKG81-02-renaissance-question-through-window",
+      "title": "screenshot 02-renaissance-question-through-window shows the expected words (OCR)",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "missing []; read: KIVON \u25cf ON-DEVICE Library Activity Conversation With Kivon, on this computer \u2022 Standby What is the notice period? I couldn't work out what you meant, so I did nothing. Could you say it another way? Not completed: the engine failed. Ready when you are. Ask a question, explore your knowledge, or give me a task. \u25a0 Voice not connected \u00b7 Microphone off + Ask Kivon anything... I Earlier conversations Experimental \u00b7 test data only",
+      "seconds": null,
+      "artifacts": [
+        "isolated-shots/02-renaissance-question-through-window.png"
+      ]
+    },
+    {
+      "id": "PKG80-03-egui-fallback-window",
+      "title": "screenshot 03-egui-fallback-window is not blank",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "luma 18..235",
+      "seconds": null,
+      "artifacts": [
+        "isolated-shots/03-egui-fallback-window.png"
+      ]
+    },
+    {
+      "id": "PKG81-03-egui-fallback-window",
+      "title": "screenshot 03-egui-fallback-window shows the expected words (OCR)",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "missing []; read: Assistant / Current conversation Docket Commands Ctrl K A question is a good place to start.  Assistant Ask across your sources, then follow the citations to the excerpts returned with your answer. li Library Browse Library Asking: All sources Import Setup TRY ASKING (fills the box; nothing is sent) Summarize the key terms of a contract in my library \u7ae0 Settings Compare the payment terms in two documents Local workspace Find a specific figure and show where it comes from Ask about your library.. Ask in All sources Library Enter for a new line Ask \u00b7 Ctrl Enter \u2022 Service: connected Worker: up \u2022 Model: answer installed, not loaded \u00b7 embed installed, not loaded \u2022 Index: idle \u2022 Database: readable",
+      "seconds": null,
+      "artifacts": [
+        "isolated-shots/03-egui-fallback-window.png"
+      ]
+    }
+  ],
+  "checklist": [],
+  "metrics": [
+    {
+      "name": "package archive size",
+      "value": 620.9,
+      "unit": "MB",
+      "state": "",
+      "n": 1
+    },
+    {
+      "name": "install time",
+      "value": 33.4,
+      "unit": "s",
+      "state": "cold",
+      "n": 1
+    },
+    {
+      "name": "installed size",
+      "value": 2234,
+      "unit": "MB",
+      "state": "",
+      "n": 1
+    },
+    {
+      "name": "menu launch to window mapped",
+      "value": 1.7,
+      "unit": "s",
+      "state": "cold",
+      "n": 1
+    },
+    {
+      "name": "import of 7 small documents",
+      "value": 12.5,
+      "unit": "s",
+      "state": "cold",
+      "n": 1
+    },
+    {
+      "name": "offline install of document models",
+      "value": 2.1,
+      "unit": "s",
+      "state": "cold",
+      "n": 1
+    },
+    {
+      "name": "offline install of voice models and engines",
+      "value": 5.0,
+      "unit": "s",
+      "state": "cold",
+      "n": 1
+    },
+    {
+      "name": "packaged voice startup",
+      "value": 4.6,
+      "unit": "s",
+      "state": "cold",
+      "n": 1
+    }
+  ]
+}
