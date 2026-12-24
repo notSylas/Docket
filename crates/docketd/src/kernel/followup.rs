@@ -488,11 +488,12 @@ impl Run<'_> {
                 cites.push(c.clone());
             }
         }
+        let held: Vec<Evidence> = recent.iter().filter_map(|(t, _)| t.action.as_ref()).flat_map(|x| x.evidence.clone()).collect();
         if let Some(act) = &mut turn.action {
             act.values = said.values.clone();
             act.derived_from = derived;
             act.evidence = cites.iter().filter_map(|c| c.evidence_version_id.as_ref().map(|v| Evidence {
-                chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), document_id: c.document_id.clone().unwrap_or_default(), name: c.source_display_name.clone() })).collect();
+                chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), document_id: held.iter().find(|e| &e.version_id == v && !e.document_id.is_empty()).map(|e| e.document_id.clone()).unwrap_or_default(), name: c.source_display_name.clone() })).collect();
         }
         turn.citations = cites;
         turn.grounding = "computed".into();
@@ -607,7 +608,7 @@ impl Run<'_> {
                 answered += 1;
                 values.extend(provenance::figures(&r.answer));
                 evidence.extend(r.citations.iter().filter_map(|c| c.evidence_version_id.as_ref().map(|v| Evidence {
-                    chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), document_id: c.document_id.clone().unwrap_or_default(), name: c.source_display_name.clone() })));
+                    chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), document_id: r.document_of(&c.chunk_id), name: c.source_display_name.clone() })));
                 turn.citations.extend(r.citations.clone());
             }
             outcomes.push(r.answer_outcome.clone().unwrap_or_else(|| if ok { "complete".into() } else { "insufficient_evidence".into() }));

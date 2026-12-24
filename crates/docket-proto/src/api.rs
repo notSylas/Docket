@@ -91,9 +91,6 @@ pub struct Citation {
     pub source_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evidence_version_id: Option<String>,
-    /// Stable document identity from the evidence authority; never a display name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub document_id: Option<String>,
     /// Only for alias remaps: the chunk id the citation was resolved to.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolved_chunk_id: Option<String>,
@@ -152,9 +149,27 @@ pub struct AskResult {
     /// Absent unless the engine answered completely with a single figure.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolved_value: Option<ResolvedValue>,
+    /// Cited chunk id -> stable document identity from the evidence authority (never a display name). Kept beside the
+    /// citations, not in them, so that clients that build a `Citation` themselves are unaffected.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub citation_documents: BTreeMap<String, String>,
 }
 
 impl AskResult {
+    /// The worker states each citation's document identity inside the citation; read it from the raw reply.
+    pub fn adopt_documents(&mut self, raw: &serde_json::Value) {
+        for c in raw["citations"].as_array().into_iter().flatten() {
+            if let (Some(chunk), Some(document)) = (c["chunk_id"].as_str(), c["document_id"].as_str()) {
+                self.citation_documents.insert(chunk.into(), document.into());
+            }
+        }
+    }
+
+    /// The identity of the document a citation was read from, or empty when the worker stated none.
+    pub fn document_of(&self, chunk_id: &str) -> String {
+        self.citation_documents.get(chunk_id).cloned().unwrap_or_default()
+    }
+
     /// Closed codes of the worker's citation checks that mean "a figure stated in the answer is not supported for what was asked".
     /// A worker that withheld such a figure reports `figure_withheld` instead, so any of these on an answer means the worker's own
     /// enforcement did not run.
@@ -237,6 +252,7 @@ impl AskResult {
             self.answer = "I don't know based on the available evidence.".into();
             self.abstained = true;
             self.citations.clear();
+            self.citation_documents.clear();
             self.resolved_value = None;
             self.diagnostic_trace = None;
             self.completeness = None;
@@ -252,6 +268,7 @@ impl AskResult {
         self.answer = Self::WITHHELD.to_string();
         self.abstained = true;
         self.citations.clear();
+        self.citation_documents.clear();
         self.resolved_value = None;
         self.answer_outcome = Some("insufficient_evidence".into());
         if self.abstention_reason.is_none() {

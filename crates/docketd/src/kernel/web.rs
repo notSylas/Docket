@@ -675,7 +675,7 @@ impl Run<'_> {
     pub(super) fn web_publish(&mut self, turn: &mut Turn, o: &Observation, text: &str, excerpt: &str, brief: String) {
         let version = format!("web:{}:{}", o.session, o.version);
         let chunk = format!("web:{}:{}", o.page, o.version);
-        turn.citations = vec![Citation { document_id: None, label: "[page]".into(), source_display_name: format!("{}: {} — {}", if o.url.starts_with("app://") { "Test application" } else { "Web page" }, o.title, o.url), chunk_id: chunk.clone(),
+        turn.citations = vec![Citation { label: "[page]".into(), source_display_name: format!("{}: {} — {}", if o.url.starts_with("app://") { "Test application" } else { "Web page" }, o.title, o.url), chunk_id: chunk.clone(),
             excerpt: format!("{}\n(read from the page, version {} of tab {})", clip(excerpt, 600), o.version, o.page),
             source_id: Some("web".into()), evidence_version_id: Some(version.clone()), resolved_chunk_id: None }];
         if let Some(a) = &mut turn.action {
@@ -1156,7 +1156,7 @@ impl Run<'_> {
             _ => "I couldn't line the two up automatically, so compare them yourself.",
         };
         turn.answer = format!("The web page says the {name} of {entity} is {value}.\nYour documents say: {}\n{verdict}", turn.answer);
-        turn.citations.push(Citation { document_id: None, label: "[page]".into(), source_display_name: format!("Web page: {entity} — {url}"), chunk_id: format!("web:{}:{}", o.page, o.version),
+        turn.citations.push(Citation { label: "[page]".into(), source_display_name: format!("Web page: {entity} — {url}"), chunk_id: format!("web:{}:{}", o.page, o.version),
             excerpt: format!("{name}: {value}"), source_id: Some("web".into()), evidence_version_id: Some(format!("web:{}:{}", o.session, o.version)), resolved_chunk_id: None });
     }
 

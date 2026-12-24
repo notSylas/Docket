@@ -63,7 +63,7 @@ fn mail_sources(mb: &Mailbox, used: &[(String, String)]) -> Vec<Citation> {
         excerpt: format!("From: {}\n{}", m.from, m.body.chars().take(600).collect::<String>()),
         source_id: Some("mail".into()),
         evidence_version_id: Some(format!("mail:{account}:{}", mail::fingerprint(m))),
-        resolved_chunk_id: None, document_id: None,
+        resolved_chunk_id: None,
     }).collect()
 }
 
@@ -199,10 +199,11 @@ impl Run<'_> {
         let mut citations = vec![];
         for (i, chunk) in &out.cited {
             let Some(c) = docs[*i]["citations"].as_array().into_iter().flatten().find(|c| c["chunk_id"] == chunk.as_str()) else { continue };
+            let document_id = c["document_id"].as_str().unwrap_or_default().to_string();
             let Ok(c) = serde_json::from_value::<Citation>(c.clone()) else { continue };
             if let Some(v) = &c.evidence_version_id {
                 if !evidence.iter().any(|e: &Evidence| e.chunk_id == c.chunk_id) {
-                    evidence.push(Evidence { chunk_id: c.chunk_id.clone(), version_id: v.clone(), document_id: c.document_id.clone().unwrap_or_default(), name: c.source_display_name.clone() });
+                    evidence.push(Evidence { chunk_id: c.chunk_id.clone(), version_id: v.clone(), document_id, name: c.source_display_name.clone() });
                     citations.push(c);
                 }
             }
@@ -465,7 +466,7 @@ impl Run<'_> {
         }).collect();
         let out = compose::compare(thread, &name, &items);
         let used: Vec<&Citation> = citations.iter().filter(|c| out.text.contains(&c.label)).collect();
-        let extra: Vec<Evidence> = used.iter().filter_map(|c| c.evidence_version_id.as_ref().map(|v| Evidence { chunk_id: c.chunk_id.clone(), version_id: v.clone(), document_id: c.document_id.clone().unwrap_or_default(), name: c.source_display_name.clone() })).collect();
+        let extra: Vec<Evidence> = used.iter().filter_map(|c| c.evidence_version_id.as_ref().map(|v| Evidence { chunk_id: c.chunk_id.clone(), version_id: v.clone(), document_id: doc["document_id"].as_str().unwrap_or_default().into(), name: c.source_display_name.clone() })).collect();
         turn.citations = used.into_iter().cloned().chain(mail_sources(mb, &out.messages)).collect();
         if let Some(a) = &mut turn.action {
             a.evidence = out.messages.iter().filter_map(|(account, id)| mb.message(account, id).map(|m| Evidence {

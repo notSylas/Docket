@@ -401,12 +401,14 @@ impl Run<'_> {
         let name = if task.template == "email_followup" { String::new() } else { Self::project_name(task) };
         let mut sources = vec![];
         let mut held: Vec<Evidence> = vec![];
+        // The answer's action already recorded each cited version's document identity.
+        let asked: Vec<Evidence> = turn.action.as_ref().map(|a| a.evidence.clone()).unwrap_or_default();
         for c in &turn.citations {
             // The cited passage itself, not the model's answer about it.
             if (name.is_empty() || labels.iter().any(|a| names(&c.excerpt, a) || names(&c.source_display_name, a))) && !sources.iter().any(|s: &Source| s.text == c.excerpt) {
                 sources.push(Source { kind: "document".into(), name: c.source_display_name.clone(), written: String::new(), thread: String::new(), text: c.excerpt.clone() });
                 if let Some(v) = &c.evidence_version_id {
-                    held.push(Evidence { chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), document_id: c.document_id.clone().unwrap_or_default(), name: c.source_display_name.clone() });
+                    held.push(Evidence { chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), document_id: asked.iter().find(|e| &e.version_id == v).map(|e| e.document_id.clone()).unwrap_or_default(), name: c.source_display_name.clone() });
                 }
             }
         }

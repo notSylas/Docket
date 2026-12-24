@@ -758,7 +758,7 @@ fn outcome(out: Result<Value, CallError>, cancel: &CancelToken, diag_trace: bool
             // never published. The worker finished on its own.
             cancelled(None)
         }
-        Ok(v) => match serde_json::from_value::<AskResult>(v) {
+        Ok(v) => match serde_json::from_value::<AskResult>(v.clone()).map(|mut r| { r.adopt_documents(&v); r }) {
             // A worker that reports its own answer as cancelled is a cancelled task, never a published success.
             Ok(r) if r.answer_outcome.as_deref() == Some("cancelled") => cancelled(None),
             // Verification is authoritative here too: an answer that still carries a figure the worker's audit called unsupported
@@ -1001,7 +1001,7 @@ mod tests {
 
     fn cit(chunk: &str, src: Option<&str>, ver: Option<&str>) -> Citation {
         Citation {
-            document_id: None,            label: "[a#1]".into(),
+            label: "[a#1]".into(),
             source_display_name: "a.txt".into(),
             chunk_id: chunk.into(),
             excerpt: format!("excerpt {chunk}"),

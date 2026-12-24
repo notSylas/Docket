@@ -1804,7 +1804,7 @@ impl Run<'_> {
                     if kept && !r.citations.is_empty() {
                         a.values = if followup::quoted(&r) { vec![] } else { provenance::figures(&r.answer) };
                         a.evidence = r.citations.iter().filter_map(|c| c.evidence_version_id.as_ref().map(|v| Evidence {
-                            chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), document_id: c.document_id.clone().unwrap_or_default(), name: c.source_display_name.clone() })).collect();
+                            chunk_id: c.resolved_chunk_id.clone().unwrap_or_else(|| c.chunk_id.clone()), version_id: v.clone(), document_id: r.document_of(&c.chunk_id), name: c.source_display_name.clone() })).collect();
                     }
                 }
                 let mut answer = r.answer.clone();
