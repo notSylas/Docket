@@ -73,3 +73,8 @@ said. Full regression, packaging and qualification wait for a release milestone.
   local Ollama for the desktop conversation.
 - `scripts/launch/alpha.sh` (legacy) still assumes Ollama on 127.0.0.1:11434.
 - The package was not rebuilt or install-checked after `docket-cli` and the launcher changes (`packaging/verify/lifecycle-check.sh`).
+
+## Intermittent test (25 December 2026)
+- `kernel::actions::tests::a_restart_never_resumes_and_one_journal_has_one_owner` failed 2 of 4 library runs with "another
+  service already owns the action journal" on reopen. Guess (not verified): a child process forked by a parallel test still
+  holds the lock descriptor for a moment.

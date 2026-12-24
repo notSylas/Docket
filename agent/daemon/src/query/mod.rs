@@ -8,6 +8,8 @@
 //! | `context` | history for reference resolution only; the authorized boundary of this turn |
 //! | `intent` | whether the wording asks for a lookup or an investigation, without a model call |
 //! | `investigate` | bounded further searches for a comparison, "why" or "list all" question |
+//! | `discussed` | "that policy", "the newer one": the document an earlier turn was about, readable now |
+//! | `contradiction` | another document words the same statement with another figure: both quoted and cited |
 //! | `referent` | an answer whose subject names several rows of its cited table asks which |
 //! | `library` | the indexed library (`docket-knowledge`), opened per call |
 //! | `retrieve` | hybrid search inside the boundary |
@@ -19,6 +21,8 @@
 //! | `model` | `ModelProvider` over the daemon's Ollama clients |
 
 pub mod context;
+pub mod contradiction;
+pub mod discussed;
 pub mod intent;
 pub mod investigate;
 pub mod library;

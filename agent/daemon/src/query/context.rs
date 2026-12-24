@@ -13,7 +13,7 @@ use docket_knowledge::naming::{named_files, Named};
 use docket_proto::api::Turn;
 use std::collections::{BTreeMap, BTreeSet};
 
-const UNAVAILABLE: &str =
+pub(super) const UNAVAILABLE: &str =
     "A file you named is not available to search (it was removed, replaced by a newer version, or \
 is not ready), so no other file was searched.";
 const TOO_MANY: &str = "Too many files were named to compare in one answer. Name fewer files, or ask about them one at a \
@@ -52,7 +52,7 @@ fn ambiguous(versions: &[&DocumentName], allowed: &BTreeSet<&str>) -> bool {
     sources.len() > 1 && contents.len() > 1
 }
 
-fn refuse(text: impl Into<String>, reason: &'static str) -> Result<Focus, Box<Reply>> {
+pub(super) fn refuse<T>(text: impl Into<String>, reason: &'static str) -> Result<T, Box<Reply>> {
     Err(Box::new(
         Reply::abstain(text.into(), Outcome::InsufficientEvidence).because(reason),
     ))
