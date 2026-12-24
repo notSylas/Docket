@@ -858,3 +858,100 @@
 {"by":"kernel","model":"qwen3:14b","n":858,"t":1798119008.6488354}
 {"n": 859, "t": 1798119010.450175, "model": "qwen3:14b", "by": "worker"}
 {"n": 860, "t": 1798119010.7566912, "model": "qwen3:14b", "by": "worker"}
+{"by":"kernel","model":"qwen3:14b","n":861,"t":1798145765.4959073}
+{"by":"kernel","model":"qwen3:14b","n":862,"t":1798145772.194582}
+{"by":"kernel","model":"qwen3:14b","n":863,"t":1798145773.408492}
+{"by":"kernel","model":"qwen3:14b","n":864,"t":1798145774.4421084}
+{"by":"kernel","model":"qwen3:14b","n":865,"t":1798145775.8141563}
+{"by":"kernel","model":"qwen3:14b","n":866,"t":1798145777.1704447}
+{"by":"kernel","model":"qwen3:14b","n":867,"t":1798145778.3700535}
+{"by":"kernel","model":"qwen3:14b","n":868,"t":1798145778.8954856}
+{"by":"kernel","model":"qwen3:14b","n":869,"t":1798145779.8026767}
+{"by":"kernel","model":"qwen3:14b","n":870,"t":1798145780.446043}
+{"by":"kernel","model":"qwen3:14b","n":871,"t":1798145781.6451097}
+{"by":"kernel","model":"qwen3:14b","n":872,"t":1798145782.9580107}
+{"by":"kernel","model":"qwen3:14b","n":873,"t":1798145783.5561304}
+{"by":"kernel","model":"qwen3:14b","n":874,"t":1798145818.009326}
+{"n": 875, "t": 1798145818.0101156, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":876,"t":1798145819.876748}
+{"n": 877, "t": 1798145819.8773942, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":878,"t":1798145821.196863}
+{"n": 879, "t": 1798145821.1975062, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":880,"t":1798145870.0340953}
+{"n": 881, "t": 1798145870.0351532, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":882,"t":1798145872.0238707}
+{"n": 883, "t": 1798145872.02447, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":884,"t":1798145873.6473043}
+{"n": 885, "t": 1798145873.6478841, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":886,"t":1798148276.5063164}
+{"n": 887, "t": 1798148276.508262, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":888,"t":1798148282.8721817}
+{"n": 889, "t": 1798148282.8728182, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":890,"t":1798148284.0238543}
+{"n": 891, "t": 1798148284.0246978, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":892,"t":1798148285.1852508}
+{"n": 893, "t": 1798148285.1858625, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":894,"t":1798148286.3970506}
+{"n": 895, "t": 1798148286.3976998, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":896,"t":1798148287.7621279}
+{"n": 897, "t": 1798148287.7627013, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":898,"t":1798148288.9807713}
+{"n": 899, "t": 1798148288.9812155, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":900,"t":1798148289.5098069}
+{"n": 901, "t": 1798148289.5106068, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":902,"t":1798148290.4613588}
+{"n": 903, "t": 1798148290.4618552, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":904,"t":1798148291.1024015}
+{"n": 905, "t": 1798148291.103008, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":906,"t":1798148292.2704594}
+{"n": 907, "t": 1798148292.2710018, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":908,"t":1798148294.1058059}
+{"n": 909, "t": 1798148294.10655, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":910,"t":1798148294.704606}
+{"n": 911, "t": 1798148294.705204, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":912,"t":1798148754.5042257}
+{"n": 913, "t": 1798148754.5060952, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":914,"t":1798148756.076859}
+{"n": 915, "t": 1798148756.0775604, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":916,"t":1798148756.8906288}
+{"n": 917, "t": 1798148756.891244, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":918,"t":1798148758.0296757}
+{"n": 919, "t": 1798148758.0303159, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":920,"t":1798148758.7285361}
+{"n": 921, "t": 1798148758.729137, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":922,"t":1798148759.9000216}
+{"n": 923, "t": 1798148759.9006095, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":924,"t":1798148761.243338}
+{"n": 925, "t": 1798148761.2438247, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":926,"t":1798148762.4513848}
+{"n": 927, "t": 1798148762.4520464, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":928,"t":1798148763.0429816}
+{"n": 929, "t": 1798148763.0437968, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":930,"t":1798148764.0960665}
+{"n": 931, "t": 1798148764.0967662, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":932,"t":1798148765.144442}
+{"n": 933, "t": 1798148765.1450315, "model": "qwen3:14b", "by": "tee_probe.py"}
+{"by":"kernel","model":"qwen3:14b","n":934,"t":1798148830.9942627}
+{"by":"kernel","model":"qwen3:14b","n":935,"t":1798148832.8608994}
+{"by":"kernel","model":"qwen3:14b","n":936,"t":1798148833.7480595}
+{"by":"kernel","model":"qwen3:14b","n":937,"t":1798148834.869501}
+{"by":"kernel","model":"qwen3:14b","n":938,"t":1798148836.2112303}
+{"by":"kernel","model":"qwen3:14b","n":939,"t":1798148837.368525}
+{"by":"kernel","model":"qwen3:14b","n":940,"t":1798151176.8086581}
+{"by":"kernel","model":"qwen3:14b","n":941,"t":1798151182.8572176}
+{"by":"kernel","model":"qwen3:14b","n":942,"t":1798151183.920762}
+{"by":"kernel","model":"qwen3:14b","n":943,"t":1798151184.9004793}
+{"by":"kernel","model":"qwen3:14b","n":944,"t":1798151185.6720579}
+{"by":"kernel","model":"qwen3:14b","n":945,"t":1798151186.7990577}
+{"by":"kernel","model":"qwen3:14b","n":946,"t":1798151187.9972608}
+{"by":"kernel","model":"qwen3:14b","n":947,"t":1798151189.2221437}
+{"by":"kernel","model":"qwen3:14b","n":948,"t":1798151190.5494998}
+{"by":"kernel","model":"qwen3:14b","n":949,"t":1798151191.8721735}
+{"by":"kernel","model":"qwen3:14b","n":950,"t":1798151192.3691874}
+{"by":"kernel","model":"qwen3:14b","n":951,"t":1798151193.3566763}
+{"by":"kernel","model":"qwen3:14b","n":952,"t":1798151193.946838}
+{"by":"kernel","model":"qwen3:14b","n":953,"t":1798151195.0729191}
+{"by":"kernel","model":"qwen3:14b","n":954,"t":1798151196.20147}
+{"by":"kernel","model":"qwen3:14b","n":955,"t":1798151198.3106816}
+{"by":"kernel","model":"qwen3:14b","n":956,"t":1798151198.923105}
+{"by":"kernel","model":"qwen3:14b","n":957,"t":1798151199.479717}
