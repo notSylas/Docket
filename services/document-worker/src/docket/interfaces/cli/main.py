@@ -18,6 +18,7 @@ from docket.infra.inference.gateway import InferenceError
 from docket.infra.parsing.tokens import get_token_counter
 from docket.interfaces.cli.context import build_context
 from docket.interfaces.cli import launcher
+from docket.interfaces.cli.models_cmd import app as models_app
 from docket.interfaces.cli.quiet import (
     FailureReporter,
     condense_error,
@@ -128,6 +129,7 @@ library_app = typer.Typer(help="Maintain stored library data.")
 app.add_typer(library_app, name="library")
 documents_app = typer.Typer(help="Document records: type, parties, dates and contract fields.")
 app.add_typer(documents_app, name="documents")
+app.add_typer(models_app, name="models")
 
 
 @documents_app.command("build")
