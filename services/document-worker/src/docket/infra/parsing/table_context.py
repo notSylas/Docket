@@ -286,6 +286,45 @@ MEASURE_FRAME_RE = re.compile(
     r"(" + "|".join(sorted((w for w in MEASURE_WORDS if w not in PAREN_ONLY_MEASURES and len(w) > 1), key=len, reverse=True)) + r")(?![A-Za-z0-9])",
     re.IGNORECASE,
 )
+# A count noun carries no entry in MEASURE_WORDS ("passengers", "visitors"): it is a unit only next to a scale
+# ("(thousand passengers)"). A compound measure ("operating hours between tasks") is a measure with its qualifier.
+_COUNT_SCALE_WORDS = r"(?:thousands?|millions?|billions?|trillions?|lakhs?|crores?|'000s?|000s)"
+_SCALED_NOUN_RE = re.compile(rf"^\s*(?:in\s+)?{_COUNT_SCALE_WORDS}(?![A-Za-z0-9])(?:\s+of)?\s+([a-z][a-z-]*(?:\s+[a-z][a-z-]*)?)\s*$", re.IGNORECASE)
+_PLURALS = frozenset("people persons staff personnel aircraft children men women".split())
+_NOT_COUNTED = frozenset(
+    "or and more less than per each except unless otherwise stated noted in on at to for from by as is are was the a an all "
+    "dollars dollar euros euro pounds pound yen yuan rupees rupee francs franc usd gbp eur jpy inr cny chf aud cad nzd sgd "
+    "hkd sek nok dkk zar aed brl mxn krw figures amounts values".split()
+)
+_MEASURE_MODIFIERS = "operating|calendar|working|business|running|flight|machine|engine|labour|labor|person|man|staff|metric|cumulative"
+
+
+def scaled_noun(text: str) -> str | None:
+    """The thing counted when the whole of ``text`` is a scale and a plural noun ("thousand passengers", "millions of
+    passenger journeys"), else ``None``. A measure word ("thousand tonnes") and a currency are read elsewhere."""
+    found = _SCALED_NOUN_RE.match(text or "")
+    if not found:
+        return None
+    words = found.group(1).lower().split()
+    if set(words) & (_NOT_COUNTED | MEASURE_WORDS):
+        return None
+    last = words[-1]
+    plural = last in _PLURALS or (last.endswith("s") and not last.endswith(("ss", "us", "is")))
+    return " ".join(words) if plural else None
+
+
+def measure_phrase(text: str) -> str | None:
+    """A qualified measure that is the whole of ``text`` ("operating hours", "operating hours between tasks",
+    "hours between services"), else ``None``. A bare measure word is read elsewhere."""
+    words = "|".join(sorted((w for w in MEASURE_WORDS if w not in PAREN_ONLY_MEASURES and len(w) > 1), key=len, reverse=True))
+    found = re.match(
+        rf"^\s*(?:in\s+)?((?:(?:{_MEASURE_MODIFIERS})\s+)*)({words})(\s+(?:between|per)\s+[a-z]+(?:\s+[a-z]+)?)?\s*$",
+        text or "", re.IGNORECASE)
+    if not found or not (found.group(1) or found.group(3)):
+        return None
+    return " ".join((found.group(1) + found.group(2)).lower().split())
+
+
 _SENTENCE_RE = re.compile(r"(?<=[.!?;])\s+(?=[A-Z(\[\"'])")
 _NOTE_RE = re.compile(r"^\s*(?:notes?\b|sources?\b|[*†‡¹²³]|\([a-z0-9]{1,2}\)\s|\d\)\s)", re.IGNORECASE)
 
@@ -295,6 +334,8 @@ def _is_unit_phrase(text: str) -> bool:
     tokens = re.findall(r"[a-z°²³0-9]+|[$€£¥₹]", text.lower().replace("'000", "thousand"))
     if not tokens:
         return False
+    if scaled_noun(text) or measure_phrase(text):
+        return True  # "(thousand passengers)", "(operating hours between tasks)"
     measures = [t for t in tokens if len(t) > 1 and t in MEASURE_WORDS and (t not in PAREN_ONLY_MEASURES or len(tokens) == 1)]
     if measures and all(t in MEASURE_WORDS or t in ("in", "of", "per", "and") for t in tokens):
         return True  # "(tonnes)", "(kg per hectare)": a measure stated alone

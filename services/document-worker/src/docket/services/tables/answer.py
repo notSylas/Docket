@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from docket.services.tables.engine import MAX_CITED_PASSAGES, VERIFIED, OperationResult, Operand
 from docket.services.tables.errors import Refusal
+from docket.services.tables.units import display_unit
 from docket.services.tables.plan import Aggregate, ColumnsSum, Count, ExtremumLookup, Filter, GroupBy, Pairwise, RowAggregate
 
 _SIGNS = {"eq": "is", "ne": "is not", "gt": "is over", "gte": "is at least", "lt": "is under", "lte": "is at most", "in": "is one of"}
@@ -30,13 +31,21 @@ def _amount(number: str, unit: str | None) -> str:
         return text
     if unit == "%":
         return f"{text}%"
-    return f"{text} {unit.replace(' %', '%')}"
+    return f"{text} {display_unit(unit).replace(' %', '%')}"
 
 
 def _source_states_unit(o: Operand) -> bool:
     """The source itself states the unit of this cell (a caption, a heading or a declaring sentence), so it is shown with the value."""
     info = o.unit_info
     return bool(isinstance(info, dict) and info.get("status") == "stated" and info.get("sources"))
+
+
+def _suffix(o: Operand, units: bool = False) -> str:
+    """The unit written after a quoted cell, when the source states one and the cell does not print it itself."""
+    printed = (o.original or "").strip()
+    if not ((units or _source_states_unit(o)) and printed and o.unit and o.unit not in ("no stated unit", "%")):
+        return ""
+    return f" {display_unit(o.unit)}"
 
 
 def _shown(o: Operand) -> str:
@@ -71,7 +80,7 @@ def render(result: OperationResult, *, percents: dict[tuple[str, str], str] | No
         lines += [
             f"- {_clean(o.column)}: {_EMPTY if not (o.original or '').strip() else _clean(_shown(o))}"
             f"{f' ({percents[o.row_id, o.column_id]}%)' if percents and (o.row_id, o.column_id) in percents else ''}"
-            f"{f' {o.unit}' if (units or _source_states_unit(o)) and o.unit and o.unit not in ('no stated unit', '%') and (o.original or '').strip() else ''} {cites(o)}"
+            f"{_suffix(o, units)} {cites(o)}"
             for o in operands
         ]
         if len(plan.filters) and sum(1 for o in operands if _AMOUNT.fullmatch((o.original or '').strip())) >= 2 and len({o.row_id for o in operands}) == 1:
@@ -88,7 +97,7 @@ def render(result: OperationResult, *, percents: dict[tuple[str, str], str] | No
         for side, operand in zip((plan.left, plan.right), operands):
             lines.append(
                 f"- {_clean(operand.column)} where {_said(list(side.filters))}: "
-                f"{_clean(_shown(operand))} {cites(operand)}"
+                f"{_clean(_shown(operand))}{_suffix(operand, units)} {cites(operand)}"
             )
         amount = _amount(result.value, result.unit)
         if result.operation == "difference":
@@ -132,11 +141,11 @@ def render(result: OperationResult, *, percents: dict[tuple[str, str], str] | No
         ranked, shown = operands[0], operands[1:]
         label = _clean(result.row_labels.get(ranked.row_id, ranked.row_id))
         where = f" among the rows where {_said(list(plan.filters))}" if plan.filters else ""
-        lines.append(f"{label} has the {word} {_clean(ranked.column)}{where}: {_clean(_shown(ranked))} {cites(ranked)}")
+        lines.append(f"{label} has the {word} {_clean(ranked.column)}{where}: {_clean(_shown(ranked))}{_suffix(ranked, units)} {cites(ranked)}")
         for o in shown:
             lines.append(
                 f"- {_clean(o.column)} of {label}: {_EMPTY if not (o.original or '').strip() else _clean(_shown(o))}"
-                f"{f' {o.unit}' if (units or _source_states_unit(o)) and o.unit and o.unit not in ('no stated unit', '%') and (o.original or '').strip() else ''} {cites(o)}"
+                f"{_suffix(o, units)} {cites(o)}"
             )
     elif isinstance(plan, ColumnsSum):
         where = f" where {_said(list(plan.filters))}" if plan.filters else ""

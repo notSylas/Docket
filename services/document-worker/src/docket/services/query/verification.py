@@ -297,3 +297,108 @@ def check_scale_agreement(answer_lines: list[str], passages: list[str]) -> list[
         if have and s not in have and v not in unknown:
             out.append((v, s, have))
     return out
+
+
+def _underspecified(question: str) -> bool:''', '''# --- units the cited table declares ----------------------------------------------------------------------------------------
+
+_SCALE_SINGULAR = {"thousands": "thousand", "millions": "million", "billions": "billion", "lakhs": "lakh", "crores": "crore"}
+_SCALE_SAID = {
+    "thousands": r"thousands?|000s?|\bk\b", "millions": r"millions?|\bmn\b|\bm\b", "billions": r"billions?|\bbn\b",
+    "lakhs": r"lakhs?", "crores": r"crores?",
+}
+_SYMBOL_CODES = {"£": "GBP", "€": "EUR", "₹": "INR", "$": "USD"}
+
+
+def _declared_units(passages: list[str]) -> tuple[dict, set]:
+    """``(value -> set of (currency, scale, measure), values printed with no declared unit)`` over the cited passages."""
+    from docket.services.query import derivation
+    from docket.services.tables.units import applies_to_column, declaration_statements
+
+    declared: dict[Decimal, set] = {}
+    unknown: set[Decimal] = set()
+    for text in passages:
+        in_table = {i for i, ln in enumerate(text.splitlines()) if ln.lstrip().startswith("|")}
+        for table in parse_tables(text):
+            caption = declaration_statements(table.caption, "caption") if table.caption else []
+            for row in table.rows:
+                for at, v in enumerate(row.values):
+                    if v is None:
+                        continue
+                    heading = str(table.header[at]) if at < len(table.header) else ""
+                    said = [s for s in caption if applies_to_column(s, {"name": heading})]
+                    own = declaration_statements(heading, "heading") if "(" in heading else []
+                    if "%" in heading:
+                        unknown.add(v.normalize())
+                        continue
+                    found = own or said
+                    unit = tuple(next((s[k][0] for s in found if len(s[k]) == 1), None) for k in ("currency", "scale", "measure"))
+                    if any(unit):
+                        declared.setdefault(v.normalize(), set()).add(unit)
+                    else:
+                        unknown.add(v.normalize())
+        prose = "\n".join(ln for i, ln in enumerate(text.splitlines()) if i not in in_table)
+        unknown |= {o.value.normalize() for o in derivation.occurrences(prose)}
+    return declared, unknown
+
+
+def check_stated_units(question: str, answer: str, passages: list[str]) -> tuple[str, list[str], list[str]]:
+    """A figure the answer quotes from a cited table whose own caption or heading declares its unit.
+
+    Returns ``(answer, added, wrong)``: a unit the answer left out is written after the figure (``added``), taken from
+    that one declaration and never converted; a unit that contradicts it is reported in ``wrong``. A value the passages
+    also print without a unit, or under two different units, is left alone."""
+    declared, unknown = _declared_units(passages)
+    if not declared:
+        return answer, [], []
+    from docket.services.query import derivation
+
+    asked = {o.value.normalize() for o in derivation.occurrences(question)}
+    added: list[str] = []
+    wrong: list[str] = []
+    lines = answer.split("\n")
+    for at, line in enumerate(lines):
+        if line.lstrip().startswith(("Note:", "Computed by", "|")):
+            continue
+        shift = 0
+        masked = re.sub(r"\[[^\]]*\]", lambda m: " " * len(m.group(0)), line)
+        for found in re.finditer(r"(?<![\w.,/-])\d[\d,]*(?:\.\d+)?(?![\w/-]|[.,]\d)", masked):
+            value = Decimal(found.group(0).replace(",", "")).normalize()
+            units = declared.get(value)
+            if not units or len(units) != 1 or value in unknown or value in asked:
+                continue
+            currency, scale, measure = next(iter(units))
+            start, end = found.start() + shift, found.end() + shift
+            before, after = lines[at][:start], lines[at][end:]
+            tail = re.match(r"[\s*]*(%|[A-Za-z]+(?:\s+[A-Za-z]+){0,2})?", after).group(1) or ""
+            if tail.startswith("%"):
+                continue
+            near = f"{before[-8:]} {tail}"
+            codes = set(re.findall(r"\b(?:USD|GBP|EUR|INR|JPY|CNY|CHF|AUD|CAD)\b", near))
+            codes |= {c for s, c in _SYMBOL_CODES.items() if s in before[-3:]}
+            if currency and codes and currency not in codes and not ("$" in before[-3:] and currency.endswith("D")):
+                wrong.append(f"{found.group(0)} is given in {', '.join(sorted(codes))} but the cited table states {currency}")
+                continue
+            words = tail.lower().split()
+            said_scale = scale and re.search(_SCALE_SAID[scale], lines[at], re.I)
+            noun = measure if measure and scale and not currency else None
+            if noun and words[:1] and words[0] in _SCALE_SINGULAR.values() | _SCALE_SINGULAR.keys() and len(words) > 1:
+                other = words[1]
+                if other.endswith("s") and other.rstrip("s") != noun.split()[0].rstrip("s") and other != "of":
+                    wrong.append(f"{found.group(0)} is given as {other} but the cited table counts {noun}")
+                    continue
+            if scale and not said_scale:
+                unit_text = _SCALE_SINGULAR[scale]
+                if noun and not (words and words[0].rstrip("s") == noun.split()[0].rstrip("s")):
+                    unit_text += f" {noun}"
+                if currency and not codes:
+                    unit_text = f"{currency} {unit_text}"
+            elif measure and not scale and not currency and not re.search(rf"\b{re.escape(measure.split()[-1].rstrip('s'))}", lines[at], re.I):
+                unit_text = measure
+            else:
+                continue
+            percent_close = re.match(r"\*\*", after)
+            cut = end + (2 if percent_close else 0)
+            lines[at] = f"{lines[at][:cut]} {unit_text}{lines[at][cut:]}"
+            shift += len(unit_text) + 1
+            added.append(f"{found.group(0)} {unit_text}")
+    return "\n".join(lines), added, wrong

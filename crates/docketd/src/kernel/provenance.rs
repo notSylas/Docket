@@ -51,6 +51,18 @@ fn unit_of(word: &str) -> Option<&'static str> {
     })
 }
 
+/// The scale a word states ("thousand", "thousands"): part of a figure's unit, never applied to its number.
+fn scale_of(word: &str) -> Option<&'static str> {
+    Some(match word {
+        "thousand" | "thousands" => "thousands",
+        "million" | "millions" => "millions",
+        "billion" | "billions" => "billions",
+        "lakh" | "lakhs" => "lakhs",
+        "crore" | "crores" => "crores",
+        _ => return None,
+    })
+}
+
 /// Every figure in a text, commas removed, citation labels skipped.
 pub fn figures(text: &str) -> Vec<Value> {
     let mut clean = String::new();
@@ -80,13 +92,26 @@ pub fn figures(text: &str) -> Vec<Value> {
         let Some(number) = Decimal::parse(&raw).map(Decimal::show) else { continue };
         let before: String = chars[..start].iter().collect();
         let before = before.split_whitespace().next_back().unwrap_or("");
-        let after: String = chars[i..].iter().take(12).collect();
-        let after = after.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | ')')).find(|w| !w.is_empty()).unwrap_or("").trim_end_matches('.');
+        let after: String = chars[i..].iter().take(24).collect();
+        // Only words joined to the figure by spaces: punctuation ends the figure's own phrase.
+        let mut next = after.split(|c: char| c.is_whitespace() || c == '*').filter(|w| !w.is_empty());
+        let first = next.next().unwrap_or("");
+        let second = if first.ends_with([',', ';', ')', '.']) { "" } else { next.next().unwrap_or("") };
+        let tidy = |w: &str| w.split([',', ';', ')']).next().unwrap_or("").trim_end_matches('.').to_string();
+        let (first, second) = (tidy(first), tidy(second));
+        let after = first.as_str();
+        // "USD 5,018 thousand" and "3,015 USD thousands" state the same unit.
+        let scale = scale_of(after).or_else(|| unit_of(after).and_then(|_| scale_of(&second)));
         let unit = unit_of(before)
             .or_else(|| before.chars().last().filter(|c| matches!(c, '₹' | '$' | '€' | '£')).and_then(|c| unit_of(&c.to_string())))
             .or_else(|| unit_of(after))
             .or_else(|| after.starts_with('%').then_some("percent"));
-        out.push(Value { number, unit: unit.map(String::from) });
+        let unit = match (unit, scale) {
+            (Some("percent"), _) | (_, None) => unit.map(String::from),
+            (Some(u), Some(s)) => Some(format!("{u} {s}")),
+            (None, Some(s)) => Some(s.to_string()),
+        };
+        out.push(Value { number, unit });
     }
     out
 }
@@ -191,6 +216,19 @@ mod tests {
         let f = figures("Rent is ₹42,000 a month (5th) [Lease.pdf #chk_99]; deposit 126000 rupees, up 3%.");
         let got: Vec<(&str, Option<&str>)> = f.iter().map(|v| (v.number.as_str(), v.unit.as_deref())).collect();
         assert_eq!(got, [("42000", Some("INR")), ("5", None), ("126000", Some("INR")), ("3", Some("percent"))]);
+    }
+
+    #[test]
+    fn a_scale_word_is_part_of_the_unit_however_it_is_written() {
+        let unit = |text: &str| figures(text)[0].unit.clone();
+        assert_eq!(unit("Revenue was USD 5,018 thousand."), Some("USD thousands".into()));
+        assert_eq!(unit("- Second quarter: 3,015 USD thousands [r.pdf #chk_1]"), Some("USD thousands".into()));
+        assert_eq!(unit("The figure was **5,018** thousand"), Some("thousands".into()));
+        // mutation: no scale, another scale, or a scale after punctuation is a different unit
+        assert_eq!(unit("Revenue was USD 5,018."), Some("USD".into()));
+        assert_eq!(unit("Revenue was USD 5,018 million."), Some("USD millions".into()));
+        assert_eq!(unit("Revenue was USD 5,018, thousands of orders."), Some("USD".into()));
+        assert_eq!(figures("5,018 USD. Thousands followed")[0].unit, Some("USD".into()));
     }
 
     #[test]

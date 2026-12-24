@@ -1047,6 +1047,19 @@ class QueryService:
             # a label that names several referents in the cited evidence is clarified (each candidate listed), never answered with the first
             return {"answer_checks": record, **referent}
         if not record["violations"]:
+            if not result.abstained and not (result.table_query or {}).get("status") == "answered":
+                # a figure quoted from a cited table without the unit that table declares gets it, from the declaration
+                from docket.services.query import verification
+
+                try:
+                    answer, added, _wrong = verification.check_stated_units(
+                        question, result.answer, [injection.trusted_text(c.text) for c in cited])
+                except Exception:  # noqa: BLE001 -- an unchecked unit leaves the answer as it was
+                    logger.warning("unit check unavailable", exc_info=True)
+                    added = []
+                if added:
+                    record = {**record, "checked": {**(record.get("checked") or {}), "units_added": added}}
+                    return {"answer_checks": record, "answer": answer}
             return {"answer_checks": record}
         if record["unauthorized"] and len(record["rejected"]) < len(result.citations):
             # some citations are authorized: the rejected ones get no grant (see `_citation_grants`) and the answer is

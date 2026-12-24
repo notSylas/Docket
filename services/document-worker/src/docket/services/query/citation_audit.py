@@ -457,6 +457,10 @@ def _selection_checks(violations: list[dict], checked: dict, question: str, line
             checked["scale_mismatch"] = [format(d, "f") for d, _s, _h in wrong_scale][:4]
         if table_answer or not texts:
             return
+        _answer, _added, wrong_units = verification.check_stated_units(question, "\n".join(lines), texts)
+        if wrong_units:
+            violations.append(_violation(UNIT_MISMATCH, wrong_units[0]))
+            checked["unit_mismatch"] = True
         hit = verification.check_extremum(question, stated, texts)
         if hit:
             violations.append(_violation(EXTREMUM, f"the {hit['direction']} of the cited column is {hit['extremum']} ({hit['label']}), not {hit['figure']}"))

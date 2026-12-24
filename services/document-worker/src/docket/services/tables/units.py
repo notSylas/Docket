@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from docket.infra.evidence.workbook_reader import parse_unit_text
-from docket.infra.parsing.table_context import MEASURE_FRAME_RE, MEASURE_WORDS, PAREN_ONLY_MEASURES
+from docket.infra.parsing.table_context import MEASURE_FRAME_RE, MEASURE_WORDS, PAREN_ONLY_MEASURES, measure_phrase, scaled_noun
 from docket.infra.parsing.values import derive_value
 from docket.services.tables.errors import Refusal
 
@@ -97,7 +97,11 @@ def is_missing(cell: dict | None) -> bool:
 def measure_tokens(part: str) -> set[str]:
     """Measurement words inside ONE parenthetical. A token that is also an ordinary English word or a one-letter symbol
     ("in", "a", "m", "min") is a unit only when it is the entire parenthetical ("(in)", "(m)"), never one word of a
-    phrase: "(in thousands of dollars)" states a scale and a currency, not inches."""
+    phrase: "(in thousands of dollars)" states a scale and a currency, not inches. A scaled count noun ("thousand
+    passengers") and a qualified measure ("operating hours between tasks") are one measure each."""
+    whole_phrase = scaled_noun(part) or measure_phrase(part)
+    if whole_phrase:
+        return {whole_phrase}
     tokens = re.findall(r"[a-z°²³0-9]+", part.lower())
     whole = "".join(tokens)
     return {w for w in tokens if w in _MEASURES and (w not in _PAREN_ONLY or (len(tokens) == 1 and w == whole))}
@@ -122,6 +126,7 @@ def _header_units(header: str) -> tuple[set[str], set[str], set[str], bool]:
         scales.add("thousands")
     measures: set[str] = set()
     inside = _PAREN_RE.findall(header)
+    counted = scaled_noun(header.split(" / ")[-1])  # a heading that is itself "Thousand passengers"
     for part in inside:
         words, more = parse_unit_text(part)
         currencies |= words
@@ -137,6 +142,8 @@ def _header_units(header: str) -> tuple[set[str], set[str], set[str], bool]:
     }
     if _period_labelled(header):
         measures -= _PERIOD_WORDS  # a heading group that says which periods the columns are ("Month (...) / Apr") is not a unit
+    if counted:
+        measures.add(counted)
     return currencies, scales, measures, "%" in header or "percent" in header.lower()
 
 
@@ -332,6 +339,37 @@ def read_number(
     ))
 
 
+_SCALE_POWERS = {"thousands": 3, "millions": 6, "billions": 9, "lakhs": 5, "crores": 7}
+_SINGULAR_SCALE_RE = re.compile(r"\b(thousand|million|billion|lakh|crore)s (?=[a-z°])")
+_DURATIONS = frozenset("h hr hrs hour hours min mins minute minutes sec secs second seconds day days week weeks month months year years".split())
+
+
+def display_unit(unit: str | None) -> str | None:
+    """A unit as it is written after a figure: "thousands passengers" reads "thousand passengers"."""
+    return None if unit is None else _SINGULAR_SCALE_RE.sub(r"\1 ", unit)
+
+
+def quantity(value: str | None, unit: str | None, unit_info: dict | None = None) -> dict | None:
+    """One figure with everything that says what it measures: dimension, unit, scale and its multiplier, the value as
+    displayed, the value in base units (the displayed value times the multiplier, applied ONCE, never to the displayed
+    figure) and where the source states the unit."""
+    if value is None:
+        return None
+    words = (unit or "").split() if unit != "no stated unit" else []
+    scale = next((w for w in words if w in _SCALE_POWERS), None)
+    currency = next((w for w in words if re.fullmatch(_CODES, w) or w == "JPY/CNY"), None)
+    measure = " ".join(w for w in words if w not in (scale, currency, "%")) or None
+    dimension = ("percent" if "%" in words else "money" if currency else None if not words
+                 else "duration" if measure and measure.split()[-1] in _DURATIONS else "measure" if measure else None)
+    multiplier = 10 ** _SCALE_POWERS.get(scale, 0)
+    return {
+        "displayed_value": value, "unit": unit if words else None, "display_unit": display_unit(unit) if words else None,
+        "dimension": dimension, "currency": currency, "scale": scale, "multiplier": multiplier, "measure": measure,
+        "normalized_value": format(Decimal(value) * multiplier, "f"),
+        "provenance": list((unit_info or {}).get("sources") or []),
+    }
+
+
 def describe_row(row: dict) -> str:
     where = row["locator"]
     if "sheet" in where:
@@ -465,6 +503,9 @@ def declaration_statements(sentence: str, origin: str) -> list[dict]:
     measures: set[str] = set()
     for part in _PAREN_RE.findall(work):
         measures |= {m for m in measure_tokens(part) if len(m) > 1}
+    counted = re.search(r"\bin\s+(?:thousands|millions|billions|lakhs|crores)\s+of\s+([a-z-]+(?:\s+[a-z-]+)?)\s*[.;,)]?\s*$", work, re.I)
+    if counted and (noun := scaled_noun(f"thousands of {counted.group(1)}")):
+        measures.add(noun)
     labelled = re.match(r"^\s*units?\s*[:\-]\s*(\S.*)$", work, re.I)
     if labelled:
         measures |= {m for m in measure_tokens(labelled.group(1)) if len(m) > 1}

@@ -41,7 +41,7 @@ from docket.services.tables.plan import (
 )
 from docket.services.tables.units import (
     Number, Unit, accounting_prefix, cell_text, common_unit, describe_row, fold, is_label_column, is_missing, parse_amount,
-    UnitInfo, declared_statements, missing_kind, read_date, read_number, strip_accounting_prefix, unit_columns, unit_info as _unit_info_for,
+    UnitInfo, declared_statements, display_unit, missing_kind, parse_amount, quantity, read_date, read_number, strip_accounting_prefix, unit_columns, unit_info as _unit_info_for,
 )
 from docket.infra.parsing.values import derive_value
 
@@ -98,8 +98,32 @@ class OperationResult:
             "filters": [f.model_dump(exclude_none=True) for f in _all_filters(self.plan)],
             "operands": [o.to_record() for o in self.operands], "row_ids": self.row_ids,
             "result": self.value, "unit": self.unit, "relation": self.relation, "rounded": self.rounded,
+            "quantity": quantity(self.rounded or self.value, self.unit,
+                                 next((o.unit_info for o in self.operands if o.unit_info and o.unit_info["sources"]), None)
+                                 or ({"sources": [{"scope": "column", "origin": "column heading", "text": self.operands[0].column}]}
+                                     if self.operands and self.unit not in (None, "no stated unit") else None)),
             "verification": self.verification, "notes": self.notes,
         }
+
+
+def _unit_left_out(table: dict, columns: list[dict], operands: list, unit) -> str | None:
+    """A figure with no unit although the table's own declarations state a scale, currency or measure for its column (or
+    two statements disagree): the number may be right, the answer is not complete."""
+    if str(unit or "no stated unit") != "no stated unit":
+        return None
+    by_id = {c["id"]: c for c in columns}
+    for o in operands:
+        if o.unit not in (None, "no stated unit") or o.unit_info and o.unit_info["status"] == "not_stated":
+            continue
+        parsed = parse_amount(o.original or "")
+        column = by_id.get(o.column_id)
+        if parsed is None or parsed[2] or column is None:  # not a figure, or a percentage
+            continue
+        for statement in declared_statements(table, column):
+            found = [*statement["currency"], *statement["scale"], *statement["measure"]]
+            if found:
+                return " ".join(found)
+    return None
 
 
 def plan_filters_of(plan: Plan) -> list[Filter]:
@@ -704,9 +728,13 @@ class TableEngine:
                 if unit is None or str(unit) == "no stated unit":
                     unit = infos[0]["unit"]
                 first = infos[0]["sources"][0]
-                notes.append(f"unit {infos[0]['unit']} stated in the source as {first['text']!r} ({first['scope']}: {first['origin']})".replace(" ()", ""))
+                notes.append(f"unit {display_unit(infos[0]['unit'])} stated in the source as {first['text']!r} ({first['scope']}: {first['origin']})".replace(" ()", ""))
         identity_unit = unit
+        unapplied = plan.operation != "count" and _unit_left_out(ctx.table, columns, operands, unit)
+        if unapplied:
+            notes.append(f"the source states a unit ({unapplied}) that could not be applied to this figure; check the cited table")
         revision, partial = self._revision_record(ctx, operands, notes)
+        partial = partial or bool(unapplied)
         return OperationResult(
             plan=plan, operation=plan.operation,
             table={
