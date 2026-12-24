@@ -172,8 +172,10 @@ class Session:
     def processes(self, helpers=False):
         """Every process of this scratch installation, whatever its parentage (helpers=True: the bus services instead)."""
         found = []
+        # The harness's own stand-in servers, display and bus are not the installation's processes.
+        harness = {os.getpid(), *(p.pid for p in self.run.started)}
         for proc in pathlib.Path("/proc").iterdir():
-            if not proc.name.isdigit() or int(proc.name) == os.getpid():
+            if not proc.name.isdigit() or int(proc.name) in harness:
                 continue
             try:
                 line = (proc / "cmdline").read_bytes().replace(b"\0", b" ").decode(errors="replace")
