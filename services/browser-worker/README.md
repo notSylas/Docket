@@ -25,7 +25,7 @@ No Playwright browser is downloaded. The environment is about 153 MB.
     tooling/launch/kernel.sh up --data ~/docket-m5 --sample --mail --web --show-browser
 
 `--site clinic` selects the second portal layout. Without `--web` the browser tools do not exist.
-`--show-browser` binds the X11 socket into the sandbox. That is wider than headless: an X11 client can see other windows.
+`--show-browser` requires an explicitly provisioned disposable X11 display in `DOCKET_BROWSER_DISPLAY` (`:N`, N >= 10, distinct from ambient `DISPLAY`). Only that socket is bound. If it needs authentication, supply its dedicated file in `DOCKET_BROWSER_XAUTHORITY`. An X11 client can see other windows on that disposable display. The sandbox starts with an empty root and binds only worker/runtime assets and the selected scratch session/state.
 
 ## Test
 
