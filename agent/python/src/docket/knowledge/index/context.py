@@ -12,7 +12,7 @@ model calls. Only the file's basename is used, never directory names.
 
 Version 2 (doc 05 step 3): a spreadsheet row whose unit locator carries a
 `context` list (fiscal-year labels, units, month names; see
-`docket.infra.parsing.xlsx_context`) gets one extra line,
+`docket.documents.parsing.xlsx_context`) gets one extra line,
 `Context: a; b; c`, between the `<file> > <heading>` line and the row text.
 Other chunks are unchanged. Indexes built at version 1 (or adopted/legacy
 ones, which read as 0) lack that line and need `docket reindex`; rows only have

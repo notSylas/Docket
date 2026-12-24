@@ -13,13 +13,13 @@ import re
 from typing import Any
 
 from docket.core.writer_lock import WriterLockBusyError
-from docket.infra.inference.gateway import (
+from docket.inference.providers.gateway import (
     InferenceError,
     InferenceUnavailableError,
     ModelNotFoundError,
 )
-from docket.services.ingestion.pipeline import SourceNotActiveError
-from docket.services.sources.manager import SourceNotFoundError
+from docket.documents.ingestion.pipeline import SourceNotActiveError
+from docket.knowledge.sources.manager import SourceNotFoundError
 
 
 def handle_error(session: Any, exc: BaseException) -> None:

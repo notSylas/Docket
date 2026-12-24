@@ -11,14 +11,14 @@ from test_hybrid_retrieval import _insert_metadata
 
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.query import citation_audit as ca
-from docket.services.query import direction, enforcement
-from docket.services.query.service import QueryService
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.intelligence.query import citation_audit as ca
+from docket.intelligence.query import direction, enforcement
+from docket.intelligence.query.service import QueryService
 
 OLD_TXT = "Marlow Borough monitoring table\n| Service | Feb 2025 | Mar 2025 |\n|---|---|---|\n| Parks | 120 | 150 |\n| Harbour | 410 | 96 |\n"
 NEW_TXT = "Marlow Borough monitoring table (restated)\n| Service | Feb 2025 | Mar 2025 |\n|---|---|---|\n| Parks | 120 | 150 |\n| Harbour | 410 | 301 |\n"

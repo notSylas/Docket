@@ -17,13 +17,13 @@ from sqlalchemy import text
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import SourceStatus, VersionStatus
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.hybrid import RankedChunk
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.documents import builder, identity
-from docket.services.documents.layer import DocumentLayer
-from docket.services.query.scope import ResolvedScope, ScopeKind
-from docket.services.query.signals import EligibleFile, extract_signals, load_eligible_files
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.hybrid import RankedChunk
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.knowledge.documents import builder, identity
+from docket.knowledge.documents.layer import DocumentLayer
+from docket.intelligence.query.scope import ResolvedScope, ScopeKind
+from docket.intelligence.query.signals import EligibleFile, extract_signals, load_eligible_files
 from test_document_layer import _name, _rec
 from test_hybrid_retrieval import _insert_metadata
 
@@ -118,7 +118,7 @@ def _hybrid_fake(calls, corpus=None):
 
 
 def _service(e, settings, monkeypatch, calls):
-    import docket.services.query.service as sm
+    import docket.intelligence.query.service as sm
 
     monkeypatch.setattr(sm, "hybrid_search", _hybrid_fake(calls))
     return sm.QueryService(engine=e, table=object(), gateway=FakeInferenceGateway(),
@@ -141,7 +141,7 @@ def test_exact_filename_with_copy_suffix_names_exactly_one_copy(lib):
     assert s1.scope_version_ids == ["ev_ald1"]                 # the plain twin is NOT also named (the E-B2 defect)
     assert s0.scope_version_ids == ["ev_ald"]
     # the resolver itself never infers when a full file name is quoted
-    d = identity.IdentityIndex(e, {v.version_id for v in __import__("docket.services.query.signals", fromlist=["x"]).load_eligible_versions(e)}).decide(q1)
+    d = identity.IdentityIndex(e, {v.version_id for v in __import__("docket.intelligence.query.signals", fromlist=["x"]).load_eligible_versions(e)}).decide(q1)
     assert not d.routed and d.reason == "explicit_name_present"
 
 
@@ -174,7 +174,7 @@ def test_punctuated_filenames_resolve_verbatim_and_only_with_flag(lib):
 
 
 def verbatim_ok(name, q):
-    return __import__("docket.services.query.signals", fromlist=["x"]).verbatim_name_span(q, name) is not None
+    return __import__("docket.intelligence.query.signals", fromlist=["x"]).verbatim_name_span(q, name) is not None
 
 
 # 3 -- byte-identical documents stay distinct, canonical choice deterministic -----------------------

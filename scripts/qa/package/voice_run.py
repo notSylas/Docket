@@ -1,6 +1,6 @@
 """One spoken request through the INSTALLED voice program on a private virtual microphone and speaker (PKG45).
 
-Run by the package suite under services/voice/.venv (numpy and the synthetic voice used to speak the request; the program
+Run by the package suite under voice/.venv (numpy and the synthetic voice used to speak the request; the program
 under test uses only what was installed into its prefix). Usage: voice_run.py PREFIX OUTDIR, environment = the scratch
 installation's. Prints one JSON line. The model is scripted; the speech is synthetic; no real device exists in the graph.
 """

@@ -1,6 +1,6 @@
 """Typed vs spoken questions against the real daemon on the scratch library (public synthetic dev questions only).
 
-  prepare: ../document-worker/.venv/bin/python tools/docket_parity.py cases        -> data/parity/cases.json from gold-extended.yaml
+  prepare: ../agent/python/.venv/bin/python tools/docket_parity.py cases        -> data/parity/cases.json from gold-extended.yaml
            .venv-pocket/bin/python tools/docket_parity.py speak          -> one WAV per question (synthetic speech!)
   run:     runtime batch (see run-parity.sh)
   analyse: .venv/bin/python tools/docket_parity.py report
@@ -10,7 +10,7 @@ import json, pathlib, re, subprocess, sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 OUT = ROOT / "data/parity"
-GOLD = ROOT / "../../evals/suites/gold-extended.yaml"
+GOLD = ROOT / "../evals/suites/gold-extended.yaml"
 
 
 def cases():

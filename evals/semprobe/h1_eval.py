@@ -12,16 +12,16 @@ sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent / "dir01"))
 os.environ["DIR01_CASES"] = "cases_fresh.json"
 import run_experiment as R  # noqa: E402
 import oracle as O  # noqa: E402
-from docket.services.tables.engine import TableEngine  # noqa: E402
-from docket.services.tables.errors import Refusal  # noqa: E402
-from docket.services.tables.plan import parse_plan  # noqa: E402
-from docket.services.tables.question import check_plan  # noqa: E402
+from docket.intelligence.tables.engine import TableEngine  # noqa: E402
+from docket.intelligence.tables.errors import Refusal  # noqa: E402
+from docket.intelligence.tables.plan import parse_plan  # noqa: E402
+from docket.intelligence.tables.question import check_plan  # noqa: E402
 
 variant_name, out_path = sys.argv[2], sys.argv[3]
 UNITS = variant_name in ("R2", "R3")
 if variant_name in ("R0", "R1"):  # the pre-H1 unit parsing: any measure word inside a parenthetical counts, "in" included
     import re as _re
-    from docket.services.tables import units as _units
+    from docket.intelligence.tables import units as _units
     _units.measure_tokens = lambda part: {w for w in _re.findall(r"[a-z°²³0-9]+", part.lower()) if w in _units._MEASURES}
 MIN_RUN = 1 if variant_name == "R3" else None
 Q = lambda col, section, label: {"column": col, "op": "eq", "value": f"{section} / {label}"}  # noqa: E731
@@ -108,7 +108,7 @@ def main():
             row["refusal"] = attempts[-1]
             # unit statement for the column even when execution refuses (the source states it independent of the blank cell)
             if UNITS:
-                from docket.services.tables.engine import _Context
+                from docket.intelligence.tables.engine import _Context
                 p0 = O.ORACLE[cid][1]
                 want_col = p0.get("column") or p0["filters"][0]["column"]
                 col = next(x for x in table["columns"] if x["name"] == want_col)

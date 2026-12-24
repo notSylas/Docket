@@ -10,10 +10,10 @@ from sqlalchemy import select
 
 from conftest import _write_xlsx
 from docket.core.db.models import Chunk
-from docket.infra.index.manifest import read_manifest
-from docket.infra.index.reindex import reindex
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
+from docket.knowledge.index.manifest import read_manifest
+from docket.knowledge.index.reindex import reindex
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
 
 
 def _write_nested_docx(path) -> None:

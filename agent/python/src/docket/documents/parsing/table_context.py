@@ -27,7 +27,7 @@ Inheritance boundaries (all of them are tested):
 - A parser caption or footnote attached to the table (Docling ``captions`` / ``footnotes``) binds to that table.
 - Each table is marked ``context_scope: "structure"``: the table engine then reads these declarations and not the loose
   "text above the table" lines it uses for tables stored before this scoping existed.
-- Declarations that disagree are all attached; `docket.services.tables.units.unit_info` reports the conflict.
+- Declarations that disagree are all attached; `docket.intelligence.tables.units.unit_info` reports the conflict.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from docket.infra.parsing.values import derive_value
+from docket.documents.parsing.values import derive_value
 
 #: ``header_basis`` of a table whose header row was promoted from the first parser row.
 INFERRED_HEADER = "inferred_type_contrast"
@@ -272,7 +272,7 @@ _PHRASE_WORDS = frozenset(
     "dollar dollars euro euros pound pounds yen yuan renminbi rupee rupees franc francs japanese swiss "
     "canadian australian singapore hong kong new zealand british indian chinese american".split()
 )
-#: Measurement words a parenthetical may state alone ("Output (tonnes)"); shared with `docket.services.tables.units`.
+#: Measurement words a parenthetical may state alone ("Output (tonnes)"); shared with `docket.intelligence.tables.units`.
 MEASURE_WORDS = frozenset(
     "kg g mg t tonne tonnes lb lbs oz km m cm mm mi miles l ml kl litre litres liter liters gal "
     "h hr hrs hour hours min mins minutes sec secs seconds day days week weeks month months year years "

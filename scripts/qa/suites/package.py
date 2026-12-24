@@ -17,9 +17,9 @@ import qalib
 ROOT = qalib.ROOT
 ARTIFACTS = pathlib.Path("/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Artifacts/packages")
 RESOURCES = pathlib.Path(os.environ.get("DOCKET_QA_RESOURCE_ROOT") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket")
-XVFB = os.environ.get("DOCKET_QA_XVFB") or str(RESOURCES / "services/visual-worker/vendor/usr/bin/Xvfb")
+XVFB = os.environ.get("DOCKET_QA_XVFB") or str(RESOURCES / "computer-control/visual/vendor/usr/bin/Xvfb")
 VERIFY = ROOT / "packaging/verify"
-PACKAGED = ["crates", "apps", "services/document-worker", "services/voice", "packaging", "config", "Cargo.toml", "Cargo.lock"]
+PACKAGED = ["agent", "desktop", "frontend", "computer-control", "browser", "voice", "packaging", "config", "Cargo.toml", "Cargo.lock"]
 REMOTE = "192.0.2.5"
 INNER = "DOCKET_QA_PACKAGE_NETNS"
 
@@ -264,7 +264,7 @@ def check_first_launch_and_menu(run, session):
                     env={k: v for k, v in session.env.items() if not k.startswith("DOCKET_")})
     env = dict(session.env, DISPLAY=display, DBUS_SESSION_BUS_ADDRESS=bus.stdout.readline().strip(),
                NO_AT_BRIDGE="1", LIBGL_ALWAYS_SOFTWARE="1", WEBKIT_DISABLE_COMPOSITING_MODE="1", GDK_BACKEND="x11")
-    helper = [sys.executable, ROOT / "tooling/qa/package/x11.py"]
+    helper = [sys.executable, ROOT / "scripts/qa/package/x11.py"]
 
     def windows():
         _, out = sh([*helper, "windows"], env=env, timeout=20)
@@ -375,7 +375,7 @@ def hf_hub():
     return pathlib.Path(os.environ.get("DOCKET_QA_HF_HUB") or pathlib.Path.home() / ".cache/huggingface/hub")
 
 
-RAPIDOCR = RESOURCES / "services/document-worker/.venv/lib/python3.12/site-packages/rapidocr/models"
+RAPIDOCR = RESOURCES / "agent/python/.venv/lib/python3.12/site-packages/rapidocr/models"
 OCR_FILES = ("PP-OCRv6_det_small.pth", "PP-OCRv6_rec_small.pth", "ch_ptocr_mobile_v2.0_cls_mobile.pth", "ppocrv6_dict.txt")
 NO_DEFAULTS = {"DOCKET_MODEL_NO_DEFAULT_SOURCES": "1"}
 
@@ -468,7 +468,7 @@ def check_pdf_models(run, session):
     machine's caches into the documented folders; nothing is downloaded."""
     hub = pathlib.Path(os.environ.get("DOCKET_QA_HF_HUB") or pathlib.Path.home() / ".cache/huggingface/hub")
     repos = [hub / f"models--docling-project--{n}" for n in ("docling-layout-heron", "docling-models")]
-    source = RESOURCES / "services/document-worker/.venv/lib/python3.12/site-packages/rapidocr/models"
+    source = RESOURCES / "agent/python/.venv/lib/python3.12/site-packages/rapidocr/models"
     ocr_files = ("PP-OCRv6_det_small.pth", "PP-OCRv6_rec_small.pth", "ch_ptocr_mobile_v2.0_cls_mobile.pth", "ppocrv6_dict.txt")
     if not all(r.is_dir() for r in repos) or not all((source / f).is_file() for f in ocr_files):
         for case_id in ("PKG34", "PKG35", "PKG36", "PKG37"):
@@ -571,7 +571,7 @@ def check_packaged_speech(run, session):
     run.info["voice"] = ("program, launcher and helper scripts shipped; speech models and engines are installed by "
                          "`docket models install --profile voice`; system libraries libasound2t64, libspeexdsp1, "
                          "libwebrtc-audio-processing1; verified on virtual devices with synthetic speech only")
-    voice = RESOURCES / "services/voice"
+    voice = RESOURCES / "voice"
     sources = [voice / "models", *sorted(voice.glob(".venv*/lib/python3*/site-packages"))]
     runner = voice / ".venv/bin/python"  # the harness's own environment (synthetic speaker), not the program under test
     missing = [t for t in ("pipewire", "wireplumber", "pactl", "parec", "pacat", "ffmpeg", "dbus-daemon") if not shutil.which(t)]
@@ -596,7 +596,7 @@ def check_packaged_speech(run, session):
     out_dir = run.suite.dir / "packaged-voice"
     out_dir.mkdir(exist_ok=True)
     env = dict(session.env, DOCKET_SOCKET=str(session.w / "run/voice.sock"), DOCKET_DATA_DIR=str(session.w / "data-voice"))
-    rc, out = sh([runner, ROOT / "tooling/qa/package/voice_run.py", session.prefix, out_dir], env=env, timeout=420)
+    rc, out = sh([runner, ROOT / "scripts/qa/package/voice_run.py", session.prefix, out_dir], env=env, timeout=420)
     run.log("packaged-voice/run.log", out)
     line = next((l for l in out.splitlines() if l.startswith("RESULT ")), "RESULT {}")
     result = json.loads(line[7:])
@@ -625,8 +625,8 @@ EXPECTED_TEXT = {  # words a correctly rendered window shows; read back with the
 def check_screenshot_content(run):
     """Automated content checks of the screenshots. They do not replace a person looking at them (ISO-shot-*)."""
     shots = [p for p in [run.suite.dir / "first-launch.png", *sorted((run.suite.dir / "isolated-shots").glob("*.png"))] if p.is_file()]
-    python = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or RESOURCES / "services/document-worker/.venv") / "bin/python"
-    rc, out = sh([python, "-I", ROOT / "tooling/qa/package/ocr.py", *shots], timeout=400)
+    python = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or RESOURCES / "agent/python/.venv") / "bin/python"
+    rc, out = sh([python, "-I", ROOT / "scripts/qa/package/ocr.py", *shots], timeout=400)
     texts = dict(json.loads(l[4:]) for l in out.splitlines() if l.startswith("OCR "))
     for shot in shots:
         _, stats = sh(["ffmpeg", "-loglevel", "info", "-i", shot, "-vf", "signalstats,metadata=print", "-f", "null", "-"])
@@ -667,7 +667,7 @@ def check_obscura(run, session, archive, lock):
              and "PAGEREAD" not in (session.w / "xdg/c/docket/provider.env").read_text()
              if (session.w / "xdg/c/docket/provider.env").exists() else rc == 0 and binary.is_file()
              and lock.get("patch_marker", "?").encode() in binary.read_bytes(), out)
-    rc, out = sh([sys.executable, "-I", ROOT / "testapps/browser-fixtures/sandbox_check.py", "--obscura", binary], timeout=180)
+    rc, out = sh([sys.executable, "-I", ROOT / "tests/testapps/browser-fixtures/sandbox_check.py", "--obscura", binary], timeout=180)
     path = run.log("obscura-sandbox.log", out)
     run.case("PKG53", "installed reader in the production sandbox reads the loopback fixtures and refuses unsafe cases",
              rc == 0 and not re.search(r"^FAIL", out, re.M), out[-1200:], artifacts=[path])
@@ -706,7 +706,7 @@ def main():
     archive = pathlib.Path(os.environ.get("DOCKET_QA_OBSCURA") or
                            ARTIFACTS / "obscura/0f93485-docket1/docket-obscura-0.1.0-dev-0f93485-linux-x86_64.tar.gz")
     if not tar.is_file():
-        run.case("PKG01", "a package to test", "BLOCKED", f"no package at {tar}; build one with tooling/qa/package/build.sh")
+        run.case("PKG01", "a package to test", "BLOCKED", f"no package at {tar}; build one with scripts/qa/package/build.sh")
         suite.finish()
     work = pathlib.Path(tempfile.mkdtemp(prefix="dqp-", dir="/tmp")).resolve()
     session = None

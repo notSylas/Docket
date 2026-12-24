@@ -1,4 +1,4 @@
-"""Tests for `docket.services.sources.watcher.SourceWatcher`.
+"""Tests for `docket.knowledge.sources.watcher.SourceWatcher`.
 
 The primary tests stub `watchfiles.watch` so they run instantly and
 deterministically: they prove the *dispatch logic* (each yielded batch
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from docket.services.sources.watcher import SourceWatcher
+from docket.knowledge.sources.watcher import SourceWatcher
 
 
 class _RecordingPipeline:
@@ -40,7 +40,7 @@ def _patch_watch(monkeypatch, batches, captured=None):
             captured.update(kw)
         yield from batches(Path(path))
 
-    monkeypatch.setattr("docket.services.sources.watcher.watchfiles.watch", fake_watch)
+    monkeypatch.setattr("docket.knowledge.sources.watcher.watchfiles.watch", fake_watch)
 
 
 def test_watch_ingests_only_the_changed_path(monkeypatch, tmp_path: Path) -> None:

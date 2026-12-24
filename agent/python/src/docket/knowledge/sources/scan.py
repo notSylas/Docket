@@ -1,11 +1,11 @@
 """Bounded folder scan: what would Docket read here, and is it a lot?
 
-Built on `services/ingestion/ignore.discover` (same ignore rules, same
+Built on `documents/ingestion/ignore.discover` (same ignore rules, same
 "not a real document" signature check as ingestion) so a scan can never
 disagree with what indexing would actually read. Nothing is parsed, nothing is
 written; the walk stops at a time or entry budget and says so.
 
-Used by the folder-first launch (`services/sources/session.py`) to decide
+Used by the folder-first launch (`knowledge/sources/session.py`) to decide
 between "just index it", "show a preview" and "this is too broad".
 """
 
@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterable
 
-from docket.services.ingestion.ignore import discover
+from docket.documents.ingestion.ignore import discover
 
 # Document types a scan counts (the formats ingestion can read). Kept here as
 # a literal so a scan never has to import the parser stack.

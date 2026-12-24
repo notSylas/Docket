@@ -16,7 +16,7 @@ class RealDataDirError(RuntimeError):
 
 
 def refuse_real_data_dir(path: str | Path) -> None:
-    """Eval tooling only ever touches scratch libraries."""
+    """Eval scripts only ever touches scratch libraries."""
     resolved = str(Path(path).expanduser().resolve())
     if DEFAULT_DATA_DIR_MARKER in resolved:
         raise RealDataDirError(f"refusing to use the real data directory ({resolved}); copy to a scratch dir")

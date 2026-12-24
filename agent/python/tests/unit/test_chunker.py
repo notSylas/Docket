@@ -1,4 +1,4 @@
-"""Tests for docket.infra.parsing.chunker (split_into_units, chunk_document)."""
+"""Tests for docket.documents.parsing.chunker (split_into_units, chunk_document)."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ import hashlib
 
 import pytest
 
-from docket.infra.parsing.chunker import chunk_document, split_into_units
-from docket.infra.parsing.recipes import ChunkRecipe
+from docket.documents.parsing.chunker import chunk_document, split_into_units
+from docket.documents.parsing.recipes import ChunkRecipe
 
 
 def _sha256(text: str) -> str:
@@ -338,7 +338,7 @@ def test_caption_context_is_off_by_default() -> None:
 
 def test_caption_context_names_the_one_table_and_leaves_text_and_cells_alone(monkeypatch) -> None:
     from docket.core.config import settings
-    from docket.infra.index.context import index_text_for_chunk
+    from docket.knowledge.index.context import index_text_for_chunk
 
     base_units, base_chunks = chunk_document(_captioned(_CAPTION), _recipe())
     monkeypatch.setattr(settings, "pdf_table_caption_context", True)
@@ -380,7 +380,7 @@ def test_caption_context_on_a_table_as_docling_emits_it(monkeypatch) -> None:
     """FDIC Quarterly Table I-A as parsed: the caption is a plain paragraph under the page's "QUARTERLY" heading, the
     table is padded, and the header cell above the row labels is blank. The rows keep every printed value."""
     from docket.core.config import settings
-    from docket.infra.index.context import index_text_for_chunk
+    from docket.knowledge.index.context import index_text_for_chunk
 
     pad = lambda cells: "| " + " | ".join(c.ljust(8) for c in cells) + " |"
     rows = [

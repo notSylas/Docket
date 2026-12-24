@@ -31,15 +31,15 @@ from pathlib import Path
 from typing import Any, Callable
 
 from docket.core.db.models import Source, SourceStatus
-from docket.services.ingestion.ignore import parse_rules_json
-from docket.services.sources.manager import (
+from docket.documents.ingestion.ignore import parse_rules_json
+from docket.knowledge.sources.manager import (
     SourceManager,
     _glob_escape,
     child_excludes,
     is_within,
 )
-from docket.services.sources.resolve import display_names
-from docket.services.sources.scan import (
+from docket.knowledge.sources.resolve import display_names
+from docket.knowledge.sources.scan import (
     ScanResult,
     recent_seconds_per_file,
     scan_folder,
@@ -211,7 +211,7 @@ def resolve_session(
 
     covering = _covering_source(folder, local)
     if covering is not None:
-        from docket.services.query.scope import QueryScope
+        from docket.intelligence.query.scope import QueryScope
 
         root = Path(os.path.realpath(covering.path))
         rel = "" if folder == root else folder.relative_to(root).as_posix()

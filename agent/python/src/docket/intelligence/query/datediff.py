@@ -12,7 +12,7 @@ import re
 from datetime import date
 from decimal import Decimal
 
-from docket.services.tables.units import cell_text
+from docket.intelligence.tables.units import cell_text
 
 _MONTHS = {m: i for i, m in enumerate(
     ("january february march april may june july august september october november december").split(), 1)}

@@ -9,14 +9,14 @@ or answer text.
 
 Methods: ``ping``, ``status``, ``health``, ``sources.list``, ``query.ask``,
 ``evidence.get``, ``documents.remove`` (the one method that writes: see
-``docket.services.sources.removal``). ``ping`` additionally lists ``features`` (``health.v1``,
+``docket.knowledge.sources.removal``). ``ping`` additionally lists ``features`` (``health.v1``,
 ``sources.counts.v1``, ``ask.meta.v1``, ``evidence.v1``); ``health`` returns per-section state, code and producer
 timestamp from a dedicated read-only SQLite connection and GET-only local
 Ollama probes (no migration, write, model load or inference). Counts and codes
 only: never paths, document text or error messages.
 ``documents.list`` (feature ``documents.v1``; read-only) lists documents, one per
 (source, file path), with a stable ``document_id``; optional ``query``, ``ids`` and
-paging (feature ``documents.search.v1``; see ``docket.services.sources.documents``); ``query.ask`` also accepts
+paging (feature ``documents.search.v1``; see ``docket.knowledge.sources.documents``); ``query.ask`` also accepts
 ``scope: {"documents": [ids]}`` (feature ``scope.documents.v1``; 1..50 ids, the
 backend refuses the question when any selected document is unavailable).
 ``query.ask`` emits ``progress`` notifications (no ``id``) with a ``phase`` of
@@ -26,7 +26,7 @@ backend refuses the question when any selected document is unavailable).
 worker simply lacks the method and feature, so the daemon decides
 ``unsupported`` from ``ping`` features, not from METHOD_NOT_FOUND) reads one
 cited chunk and bounded same-version neighbours from SQLite only (see
-``docket.infra.retrieval.evidence_read``). Params (strict; anything else, or a
+``docket.knowledge.retrieval.evidence_read``). Params (strict; anything else, or a
 wrong type, is INVALID_PARAMS with a generic message that never echoes values):
 ``chunk_id`` (str, 1..200, no NUL), ``allowed_version_ids`` (1..10000 non-empty
 str, each <=200, no NUL: the ORIGINAL answer-time authorization set; the worker
@@ -188,7 +188,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
                 "features": list(FEATURES)}
 
     def health(_params: dict, _notify: Notify) -> dict:
-        from docket.services.status import build_health
+        from docket.operations.status import build_health
 
         return build_health(context.settings, started, PROTOCOL_VERSION, FEATURES)
 
@@ -207,7 +207,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
             pass
         try:
             # Tiered indexing: counts per state, ETA from measured speeds, coverage.
-            from docket.services.ingestion.tiered import status_line, tier_status
+            from docket.documents.ingestion.tiered import status_line, tier_status
 
             payload = tier_status(context.engine, context.ingest_queue)
             out["indexing"] = {**payload, "summary": status_line(payload)}
@@ -216,7 +216,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
         return out
 
     def sources_list(_params: dict, _notify: Notify) -> dict:
-        from docket.services.sources.resolve import display_names
+        from docket.knowledge.sources.resolve import display_names
 
         sources = [s for s in context.source_manager.list_sources() if s.status.value != "deleted"]
         names = display_names(sources)
@@ -227,7 +227,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
         reports: dict = {}
         db_path = getattr(context.settings, "sqlite_path", None)
         if db_path is not None:
-            from docket.services.status import source_reports
+            from docket.operations.status import source_reports
 
             reports = source_reports(db_path, context.settings.data_dir, [(s.id, s.status.value) for s in sources])
         return {
@@ -255,7 +255,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
         """An interrupted removal is completed before anything else is read; if it cannot be, nothing is answered."""
         if getattr(getattr(context, "settings", None), "data_dir", None) is None:
             return
-        from docket.services.sources.removal import resume_removals
+        from docket.knowledge.sources.removal import resume_removals
 
         try:
             resume_removals(context)
@@ -264,7 +264,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
 
     def documents_remove(params: dict, _notify: Notify) -> dict:
         from docket.core.writer_lock import WriterLockBusyError
-        from docket.services.sources.removal import remove_document
+        from docket.knowledge.sources.removal import remove_document
 
         document_id = params.get("document_id")
         if set(params) != {"document_id"} or not isinstance(document_id, str) or not 0 < len(document_id) <= 100:
@@ -287,7 +287,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
         scope_param = params.get("scope")
         scope = None
         if scope_param is not None:
-            from docket.services.query.scope import QueryScope
+            from docket.intelligence.query.scope import QueryScope
 
             if isinstance(scope_param, str):
                 scope = QueryScope.for_source(scope_param)
@@ -348,7 +348,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
         if scope is not None:
             kwargs["scope"] = scope
         if history:
-            from docket.services.query.conversation import ConversationTurn
+            from docket.intelligence.query.conversation import ConversationTurn
 
             # Reference resolution only: scope and retrieval are this turn's, so authorization is checked every turn.
             kwargs["history"] = [ConversationTurn(question=t["question"], answer=t["answer"]) for t in history]
@@ -362,10 +362,10 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
         phases = getattr(result, "latency_by_phase", None)
         if phases:
             timings["by_phase"] = {k: round(float(v), 3) for k, v in phases.items()}
-        from docket.services.query.original_notes import original_notes
+        from docket.intelligence.query.original_notes import original_notes
 
         notes = original_notes(context, [c.chunk_id for c in result.citations])
-        from docket.services.status import ask_metadata
+        from docket.operations.status import ask_metadata
 
         grants = {
             g.chunk_id: g
@@ -412,7 +412,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
             raise RpcError(INVALID_PARAMS, "invalid evidence.get params") from None
         finish_removals()
         try:
-            from docket.infra.retrieval.evidence_read import EvidenceReader
+            from docket.knowledge.retrieval.evidence_read import EvidenceReader
 
             return EvidenceReader(reader.session_factory).read(
                 args["chunk_id"],
@@ -425,7 +425,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
             raise RpcError(SERVER_ERROR, "evidence read failed", "EvidenceReadFailed") from None
 
     def documents_list(params: dict, _notify: Notify) -> dict:
-        from docket.services.sources.documents import (
+        from docket.knowledge.sources.documents import (
             DEFAULT_LIMIT, MAX_IDS, MAX_LIMIT, MAX_QUERY, list_documents,
         )
 
@@ -471,9 +471,9 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
             raise RpcError(INVALID_PARAMS, "query must be text")
         finish_removals()
         try:
-            from docket.infra.evidence.store import ContentAddressedStore
-            from docket.services.analysis.observe import Analyst
-            from docket.services.tables.engine import TableEngine
+            from docket.knowledge.evidence.store import ContentAddressedStore
+            from docket.intelligence.analysis.observe import Analyst
+            from docket.intelligence.tables.engine import TableEngine
 
             engine = TableEngine(reader.session_factory, ContentAddressedStore(context.settings.evidence_store_path),
                                  max_pages=context.settings.parse_max_pages)
@@ -506,7 +506,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
 def _startup_checks(settings: Any) -> None:
     """Fail before serving when the model configuration is invalid, or when generations are being counted (a ledger or cap is
     named) by an implementation or destination that is not this checkout's. No request is sent and the provider is not probed."""
-    from docket.infra.inference import preflight
+    from docket.inference.providers import preflight
 
     counting = bool(os.environ.get("ALPHA_GEN_LOG") or os.environ.get("ALPHA_GEN_CAP"))
     report = preflight.check(settings, probe=False, require_canonical_ledger=counting)
@@ -532,7 +532,7 @@ def run() -> None:
     _startup_checks(context.settings)
     try:
         try:
-            from docket.services.sources.removal import resume_removals
+            from docket.knowledge.sources.removal import resume_removals
 
             resume_removals(context)
         except Exception as exc:  # noqa: BLE001 -- retried before the next question

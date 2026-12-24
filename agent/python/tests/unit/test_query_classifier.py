@@ -1,4 +1,4 @@
-"""Unit tests for `docket.services.query.classifier.HeuristicQueryClassifier`.
+"""Unit tests for `docket.intelligence.query.classifier.HeuristicQueryClassifier`.
 
 Pure function, no I/O, no Ollama needed -- just phrasing -> `QueryMode`.
 """
@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from docket.services.query.classifier import HeuristicQueryClassifier, QueryMode
+from docket.intelligence.query.classifier import HeuristicQueryClassifier, QueryMode
 
 classifier = HeuristicQueryClassifier()
 

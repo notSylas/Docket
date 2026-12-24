@@ -4,7 +4,7 @@ from contextvars import copy_context
 
 import pytest
 
-from docket.services.query import timing
+from docket.intelligence.query import timing
 
 
 def test_overlapping_agent_spans_count_wall_time_once():

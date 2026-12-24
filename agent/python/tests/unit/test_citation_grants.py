@@ -12,11 +12,11 @@ import pytest
 from test_evidence_get import Lib  # synthetic scratch library helper
 
 from docket.core.db.models import ChunkAlias
-from docket.infra.retrieval.resolver import EvidenceResolver
+from docket.knowledge.retrieval.resolver import EvidenceResolver
 from docket.interfaces.worker import build_methods, serve
-from docket.services.query.classifier import QueryMode
-from docket.services.query.scope import ResolvedScope, ScopeKind
-from docket.services.query.service import Citation, CitationGrant, QueryResult, QueryService
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.scope import ResolvedScope, ScopeKind
+from docket.intelligence.query.service import Citation, CitationGrant, QueryResult, QueryService
 
 
 @pytest.fixture()
@@ -133,8 +133,8 @@ def ask_with(svc, lib, result, scope_ids, boundary, monkeypatch):
 
     svc._ask_fast = fake_fast
     svc._tier_coverage = lambda r: {}
-    from docket.services.query import authorization as auth  # the decorator that binds the caller's boundary
-    from docket.services.query import service as mod
+    from docket.intelligence.query import authorization as auth  # the decorator that binds the caller's boundary
+    from docket.intelligence.query import service as mod
 
     monkeypatch.setattr(auth, "resolve", lambda engine, sc: boundary)
     monkeypatch.setattr(mod, "resolve_scope", lambda engine, sc: boundary)
@@ -239,8 +239,8 @@ def test_worker_legacy_result_without_field_serialises(lib):
 def test_document_routing_never_widens_beyond_the_effective_scope():
     """Review finding: routed extra candidates are always inside the retrieval scope the grant proof uses, so a
     legitimately routed citation is grantable and routing cannot introduce an out-of-scope version."""
-    from docket.services.documents.layer import DocumentLayer
-    from docket.services.documents.routing import RouteDecision
+    from docket.knowledge.documents.layer import DocumentLayer
+    from docket.knowledge.documents.routing import RouteDecision
 
     layer = DocumentLayer(None, None, SimpleNamespace(doc_routing="on", field_lookup="off", family_latest="off"))
     d = RouteDecision(routed=True, version_ids=["v2"], top_version_id="v2", top_unique=True)

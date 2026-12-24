@@ -9,11 +9,11 @@ from types import SimpleNamespace
 import docx
 import pytest
 
-from docket.infra.parsing.table_context import attach_context, is_declaration, measure_phrase, scaled_noun
-from docket.services.outcome import AnswerOutcome, classify
-from docket.services.query import verification
-from docket.services.tables.answer import render
-from docket.services.tables.units import declaration_statements, display_unit, quantity
+from docket.documents.parsing.table_context import attach_context, is_declaration, measure_phrase, scaled_noun
+from docket.intelligence.outcome import AnswerOutcome, classify
+from docket.intelligence.query import verification
+from docket.intelligence.tables.answer import render
+from docket.intelligence.tables.units import declaration_statements, display_unit, quantity
 from tests.unit.ingestion.test_int02_engine import _csv, _run, f, lib  # noqa: F401 -- `lib` is a fixture
 
 FERRY = [["Month", "North Pier", "South Pier"], ["January", "210.0", "90.5"], ["February", "230.0", "70.5"]]
@@ -164,7 +164,7 @@ def test_a_figure_quoted_from_prose_after_the_table_route_declined_is_complete()
 
 @pytest.mark.parametrize("answer", ["Libraries in March: 208 thousand [a.pdf #chk_1].", "Libraries in March: GBP 208 thousand [a.pdf #chk_1]."])
 def test_a_scale_word_is_not_a_figure_even_when_the_table_holds_that_number(answer):
-    from docket.services.query import citation_audit
+    from docket.intelligence.query import citation_audit
 
     text = "Table 1: Net expenditure by month (GBP thousands)\n| Service | Mar |\n|---|---|\n| Libraries | 208 |\n| ICT | 1,000 |"
     passage = SimpleNamespace(chunk_id="chk_1", text=text, citation_label="[a.pdf #chk_1]", evidence_version_id="v",

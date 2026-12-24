@@ -28,9 +28,9 @@ from pathlib import Path
 from typing import Any, Callable, IO
 
 from docket.core.db.models import EvidenceVersion, SourceStatus, VersionStatus
-from docket.services.ingestion import skips
-from docket.services.ingestion.failure import condense_error, plain_failure_reason
-from docket.services.ingestion.pipeline import DISCOVERABLE_EXTENSIONS
+from docket.documents.ingestion import skips
+from docket.documents.ingestion.failure import condense_error, plain_failure_reason
+from docket.documents.ingestion.pipeline import DISCOVERABLE_EXTENSIONS
 
 MAX_PATHS = 200
 MANAGED_DIRNAME = "imports"

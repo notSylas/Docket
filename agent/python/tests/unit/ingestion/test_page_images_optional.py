@@ -9,16 +9,16 @@ from sqlalchemy import select as sa_select
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import EvidenceVersion
-from docket.infra.evidence.manager import EvidenceManager
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.manager import IndexManager
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.index.visual_index import LancePageIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
-from docket.services.ingestion.pipeline import IngestionPipeline
-from docket.services.sources.manager import SourceManager
+from docket.knowledge.evidence.manager import EvidenceManager
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.manager import IndexManager
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.knowledge.index.visual_index import LancePageIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.documents.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
+from docket.documents.ingestion.pipeline import IngestionPipeline
+from docket.knowledge.sources.manager import SourceManager
 from tests.unit.ingestion.conftest import _write_docx
 from tests.unit.ingestion.test_visual import _multipage_parsed_document
 
@@ -99,7 +99,7 @@ def test_default_does_not_store_images_and_later_flag_backfills(
 
 def test_docling_parser_flag_reaches_pipeline_options(parser):
     assert parser._generate_page_images is True  # constructor default keeps old behaviour
-    from docket.infra.parsing.docling_wrapper import DoclingParser
+    from docket.documents.parsing.docling_wrapper import DoclingParser
 
     off = DoclingParser(generate_page_images=False)
     assert off._generate_page_images is False

@@ -222,7 +222,7 @@ def make_context():
     if os.environ.get("QUAL100_STUB") == "1":
         inner = StubGateway()
     else:
-        from docket.infra.inference.gateway import OllamaGateway
+        from docket.inference.providers.gateway import OllamaGateway
         inner = OllamaGateway()
     counter = CountingGateway(inner)
     ctx.__dict__["gateway"] = counter
@@ -257,7 +257,7 @@ def cmd_import(a):
 
 def build_services(ctx, arms):
     from docket.core.config import Settings
-    from docket.services.query.service import QueryService
+    from docket.intelligence.query.service import QueryService
     services = {}
     for arm in arms:
         services[arm] = QueryService(engine=ctx.engine, table=ctx.vector_writer.table, gateway=ctx.gateway, resolver=ctx.resolver,
@@ -333,9 +333,9 @@ def cmd_run(a):
     (run / "candidate_effective.json").write_text(json.dumps(candidate.effective(), indent=1, default=str))
 
     from docket.core.db.models import EvidenceVersion, VersionStatus
-    from docket.services.query.conversation import ConversationTurn
-    from docket.services.query.scope import QueryScope
-    from docket.services.sources.documents import document_id_for
+    from docket.intelligence.query.conversation import ConversationTurn
+    from docket.intelligence.query.scope import QueryScope
+    from docket.knowledge.sources.documents import document_id_for
     from sqlalchemy import select as sa_select
     ctx, counter = make_context()
     raw = run / "raw.jsonl"

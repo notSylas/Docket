@@ -41,7 +41,7 @@ from dataclasses import dataclass
 from importlib.metadata import version
 from pathlib import Path
 
-from docket.infra.parsing.filecheck import check_file_signature
+from docket.documents.parsing.filecheck import check_file_signature
 
 
 @dataclass
@@ -325,7 +325,7 @@ class PptxParser:
         from pptx import Presentation
 
         if path.suffix.lower() != ".pptx":
-            # Defense in depth: `docket.services.ingestion.pipeline` already
+            # Defense in depth: `docket.documents.ingestion.pipeline` already
             # routes `.ppt` to an explicit per-file failure before ever
             # calling this parser, but a direct caller (script, future CLI
             # command, test) bypassing that dispatch still gets a named

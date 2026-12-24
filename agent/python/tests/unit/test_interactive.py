@@ -9,12 +9,12 @@ from docket.interfaces.cli.context import AppContext
 from docket.interfaces.cli.interactive import run_session
 from docket.interfaces.cli.interactive.state import SessionState
 from docket.interfaces.cli.main import app
-from docket.infra.inference.gateway import InferenceUnavailableError
-from docket.services.ingestion.pipeline import FileIngestResult, IngestionJobResult, SourceNotFoundError
-from docket.services.query.classifier import QueryMode
-from docket.services.query.service import Citation, QueryResult
-from docket.services.sources.readiness import SearchReadiness
-from docket.infra.retrieval.resolver import ChunkNotFoundError, ResolvedEvidence
+from docket.inference.providers.gateway import InferenceUnavailableError
+from docket.documents.ingestion.pipeline import FileIngestResult, IngestionJobResult, SourceNotFoundError
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.service import Citation, QueryResult
+from docket.knowledge.sources.readiness import SearchReadiness
+from docket.knowledge.retrieval.resolver import ChunkNotFoundError, ResolvedEvidence
 
 
 class FakeService:
@@ -512,8 +512,8 @@ def test_sources_table_after_remove(tctx, tmp_path):
 
 from pathlib import Path  # noqa: E402
 
-from docket.infra.inference.gateway import ModelNotFoundError  # noqa: E402
-from docket.infra.inference.health import HealthReport  # noqa: E402
+from docket.inference.providers.gateway import ModelNotFoundError  # noqa: E402
+from docket.inference.providers.health import HealthReport  # noqa: E402
 
 
 def test_banner_shows_health_warnings(ctx):
@@ -543,7 +543,7 @@ def test_ingest_shows_failures_and_summary(ctx, tmp_path):
 
     class P:
         def run_ingestion_for_source(self, source_id, progress=None):
-            from docket.services.ingestion.pipeline import ProgressEvent
+            from docket.documents.ingestion.pipeline import ProgressEvent
 
             ok = FileIngestResult(path=Path("a.pdf"), status="ingested", chunks_written=5)
             bad = FileIngestResult(path=Path("b.pdf"), status="failed", error="corrupt")
@@ -885,7 +885,7 @@ def test_ingest_failure_lines_are_concise_and_deduped(ctx, tmp_path):
             return []
 
         def run_ingestion_for_source(self, source_id, progress=None):
-            from docket.services.ingestion.pipeline import ProgressEvent
+            from docket.documents.ingestion.pipeline import ProgressEvent
 
             err = (
                 f"failed to parse {folder}/sub/bad.pdf for source {source_id}: "

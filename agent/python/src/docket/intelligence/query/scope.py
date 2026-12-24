@@ -29,8 +29,8 @@ from pathlib import Path
 from sqlalchemy import Engine, text
 
 from docket.core.db.models import SourceStatus
-from docket.services.query.signals import load_eligible_versions
-from docket.services.query.trust import AbstentionReason
+from docket.intelligence.query.signals import load_eligible_versions
+from docket.intelligence.query.trust import AbstentionReason
 
 
 class ScopeKind(StrEnum):
@@ -165,7 +165,7 @@ def resolve(engine: Engine, scope: QueryScope) -> ResolvedScope:
 
     if scope.kind == ScopeKind.DOCUMENTS:
         from docket.core.db.engine import get_session_factory
-        from docket.services.sources.documents import available_version_ids
+        from docket.knowledge.sources.documents import available_version_ids
 
         groups, available = available_version_ids(get_session_factory(engine), scope.documents)
         if not scope.documents or available < len(scope.documents):

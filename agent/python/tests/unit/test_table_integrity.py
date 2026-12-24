@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from docket.services.tables.integrity import continuation_risk, inferred_reasons, misplaced
+from docket.intelligence.tables.integrity import continuation_risk, inferred_reasons, misplaced
 
 
 class Pages:

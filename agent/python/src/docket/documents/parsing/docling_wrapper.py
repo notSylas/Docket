@@ -14,24 +14,24 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from importlib.metadata import version
 
-from docket.infra.parsing.filecheck import check_file_signature
-from docket.infra.parsing.normalize import unescape_markdown
-from docket.infra.parsing.offline import (
+from docket.documents.parsing.filecheck import check_file_signature
+from docket.documents.parsing.normalize import unescape_markdown
+from docket.documents.parsing.offline import (
     OcrModelsMissing,
     block_rapidocr_downloads,
     missing_models,
     readable_without_ocr,
 )
-from docket.infra.parsing.structure import extract_docling, snapshot_tables
-from docket.infra.parsing.table_regrid import regrid_tables
-from docket.infra.parsing.table_text_recovery import recover_damaged_tables
-from docket.infra.parsing.table_repair import repair_tables
+from docket.documents.parsing.structure import extract_docling, snapshot_tables
+from docket.documents.parsing.table_regrid import regrid_tables
+from docket.documents.parsing.table_text_recovery import recover_damaged_tables
+from docket.documents.parsing.table_repair import repair_tables
 
 logger = logging.getLogger(__name__)
 
 # Inline, invisible page-boundary sentinel inserted into markdown at points
 # where Docling's page number changes (see `_insert_page_markers`).
-# `docket.infra.parsing.chunker` recognizes and strips these; they must never
+# `docket.documents.parsing.chunker` recognizes and strips these; they must never
 # reach `ParsedDocument.text` or anything downstream of it.
 _PAGE_MARKER_RE = re.compile(r"<!--PAGE:(\d+)-->")
 
@@ -41,7 +41,7 @@ _PAGE_MARKER_RE = re.compile(r"<!--PAGE:(\d+)-->")
 # below (see `DoclingParser.__init__`'s comment on why 2.0, not Docling's
 # default of 1.0). Exposed as a module constant, not just inlined there, so
 # any code converting a formula region's point-based bbox into this same
-# page image's pixel coordinates (`docket.infra.parsing.formula_crop`) uses the
+# page image's pixel coordinates (`docket.documents.parsing.formula_crop`) uses the
 # exact value actually used to render -- never a second hardcoded "2.0"
 # that could silently drift out of sync with the real render call.
 PAGE_IMAGES_SCALE = 2.0
@@ -95,19 +95,19 @@ class ParsedDocument:
     formula_regions: list[dict] = field(default_factory=list)  # source coordinates, not recognized text
     # page_no -> raw PNG bytes of that page's rendered image (visual
     # retrieval checkpoint 2). Only used as a VLM-description input
-    # (`docket.infra.index.visual_index`) -- never citable evidence, never shown to
+    # (`docket.knowledge.index.visual_index`) -- never citable evidence, never shown to
     # a user. A page missing from this dict means Docling couldn't produce an
     # image for it (see `_page_images`); callers must skip it, not error.
     page_images: dict[int, bytes] = field(default_factory=dict)
     # Same content as `text`, but with `<!--PAGE:N-->` markers left in at
     # each genuine page transition -- consumed only by
-    # `docket.infra.parsing.chunker.chunk_document` to derive per-chunk
+    # `docket.documents.parsing.chunker.chunk_document` to derive per-chunk
     # page_start/page_end. `None` when no page-boundary information could
     # be recovered (e.g. a fixture/fake `ParsedDocument` built without it);
     # callers should fall back to `text` in that case, which chunks exactly
     # as before with page_start/page_end left `None` throughout.
     text_with_page_markers: str | None = None
-    # Experimental structured evidence (`docket.infra.parsing.structure`),
+    # Experimental structured evidence (`docket.documents.parsing.structure`),
     # captured only when asked for; `None` otherwise or if capture failed.
     structure: dict | None = None
 
@@ -559,7 +559,7 @@ class DoclingParser:
                     logger.info("Repaired tables in %s: %s", path.name, repaired)
             if getattr(self, "_format_marks", False) and Path(path).suffix.lower() == ".pdf":
                 # Opt-in: text crossed out on the page keeps its characters and gains a note after it.
-                from docket.infra.parsing.pdf_marks import annotate_docling_document
+                from docket.documents.parsing.pdf_marks import annotate_docling_document
 
                 marks = annotate_docling_document(result.document, path, max_pages)
                 if marks["struck_runs"]:

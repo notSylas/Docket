@@ -48,7 +48,7 @@ def allocate(counts, total):
 
 
 def eligible_proxy(item):
-    from docket.services.query.adaptive import thinking_decision
+    from docket.intelligence.query.adaptive import thinking_decision
     return thinking_decision(item["question"], route="text", n_documents=1, n_passages=1, has_history=bool(item.get("history")))
 
 

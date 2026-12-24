@@ -11,8 +11,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from docket.services.tables.errors import Refusal
-from docket.services.tables.units import cell_text, parse_amount
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.units import cell_text, parse_amount
 
 # Schema roles, not particular records. Category columns (region/status/etc.)
 # deliberately are not unique-entity keys.

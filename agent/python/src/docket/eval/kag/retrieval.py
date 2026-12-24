@@ -15,8 +15,8 @@ from dataclasses import dataclass
 
 from sqlalchemy import Engine
 
-from docket.services.documents import kag as kag_graph
-from docket.services.documents import routing
+from docket.knowledge.documents import kag as kag_graph
+from docket.knowledge.documents import routing
 
 _TOKEN = re.compile(r"[a-z0-9]+")
 _STOP = frozenset("the a an of and or to in on by for with is are was were be this that it as at under what which who how".split())

@@ -1,4 +1,4 @@
-"""Unit tests for `docket.services.agent.tools` -- the real `search_knowledge`/
+"""Unit tests for `docket.intelligence.agent.tools` -- the real `search_knowledge`/
 `read_evidence` tool factories.
 
 These prove the tools call real `hybrid_search`/`EvidenceResolver` code
@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import Engine
 
-from docket.services.agent.tools import make_read_evidence_tool, make_search_knowledge_tool
+from docket.intelligence.agent.tools import make_read_evidence_tool, make_search_knowledge_tool
 from docket.core.db.engine import get_session_factory
 from docket.core.db.identity import compute_chunk_id, compute_recipe_id
 from docket.core.db.models import (
@@ -34,11 +34,11 @@ from docket.core.db.models import (
     VersionStatus,
     Workspace,
 )
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
 
 CHUNK_TEXT = "Reciprocal Rank Fusion combines multiple ranked search results into one."
 
@@ -187,7 +187,7 @@ def test_search_knowledge_no_match_returns_empty_results(
 
 
 def test_search_knowledge_passes_the_fast_path_retrieval_stack(monkeypatch) -> None:
-    import docket.services.agent.tools as tools_module
+    import docket.intelligence.agent.tools as tools_module
 
     calls: list[dict] = []
     monkeypatch.setattr(tools_module, "hybrid_search", lambda **kw: calls.append(kw) or [])
@@ -207,7 +207,7 @@ def test_search_knowledge_passes_the_fast_path_retrieval_stack(monkeypatch) -> N
 
 
 def test_search_knowledge_pool_k_only_passed_when_set(monkeypatch) -> None:
-    import docket.services.agent.tools as tools_module
+    import docket.intelligence.agent.tools as tools_module
 
     calls: list[dict] = []
     monkeypatch.setattr(tools_module, "hybrid_search", lambda **kw: calls.append(kw) or [])

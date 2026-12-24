@@ -1,4 +1,4 @@
-"""Bottom-up candidate programs (`services/tables/candidates.py`): constraint extraction, generation, selection and the
+"""Bottom-up candidate programs (`intelligence/tables/candidates.py`): constraint extraction, generation, selection and the
 drop-in engine. Part A uses hand-built in-memory records (no database); part B ingests a small CSV.
 
 Expected figures are worked out in the comments, not by the code under test.
@@ -19,21 +19,21 @@ from sqlalchemy import Engine, select as sql_select
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import EvidenceVersion, VersionStatus
-from docket.infra.evidence.manager import EvidenceManager
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.manager import IndexManager
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.parsing.legacy_office import LegacyConverter
-from docket.infra.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
-from docket.services.ingestion.pipeline import IngestionPipeline
-from docket.services.sources.manager import SourceManager
-from docket.services.tables.candidates import (
+from docket.knowledge.evidence.manager import EvidenceManager
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.manager import IndexManager
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.documents.parsing.legacy_office import LegacyConverter
+from docket.documents.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
+from docket.documents.ingestion.pipeline import IngestionPipeline
+from docket.knowledge.sources.manager import SourceManager
+from docket.intelligence.tables.candidates import (
     CandidateEngine, extract_constraints, generate, select,
 )
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.plan import Aggregate, Count, Lookup, Pairwise
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.plan import Aggregate, Count, Lookup, Pairwise
 
 # ---------------------------------------------------------------------------------------------------------------
 # helpers: hand-built records in the shape `TableEngine.records()` returns
@@ -474,7 +474,7 @@ _A0_GOLDEN = [
 
 @pytest.mark.parametrize("question,rec,status,expected", _A0_GOLDEN)
 def test_a0_reproduces_the_dir01_signatures_and_scores(question, rec, status, expected):
-    from docket.services.tables.candidates import A0
+    from docket.intelligence.tables.candidates import A0
     for kwargs in ({}, {"variant": A0}, {"variant": A0, "captions": lambda v, t: ("Table 9 recovered caption",)}):
         gen, sel = run(question, rec, **kwargs)
         assert sel.status == status and gen.variant == "A0"
@@ -520,7 +520,7 @@ _A2_GOLDEN = [
 
 @pytest.mark.parametrize("name,golden", [("A1", _A1_GOLDEN), ("A2", _A2_GOLDEN)])
 def test_a1_and_a2_signatures_and_scores_are_frozen(name, golden):
-    from docket.services.tables import candidates as C
+    from docket.intelligence.tables import candidates as C
     variant = getattr(C, name)
     for question, rec, status, expected in golden:
         gen, sel = run(question, rec, variant=variant)
@@ -530,7 +530,7 @@ def test_a1_and_a2_signatures_and_scores_are_frozen(name, golden):
 
 
 def test_new_switches_are_off_in_every_older_preset():
-    from docket.services.tables.candidates import A0, A1, A2, A2P, A3
+    from docket.intelligence.tables.candidates import A0, A1, A2, A2P, A3
     for preset in (A0, A1, A2):
         assert not (preset.doc_affinity or preset.instruction_words or preset.row_scan or preset.semantic)
     assert (A2P.name, A3.name) == ("A2P", "A3") and A3.semantic and not A2P.semantic and A2P.row_scan
@@ -553,7 +553,7 @@ def test_document_period_is_kept_apart_from_data_periods():
     ("report_final.csv", []), ("data_20240615.csv", []),
 ])
 def test_file_name_dates(name, expected):
-    from docket.services.tables.candidates import file_dates
+    from docket.intelligence.tables.candidates import file_dates
     assert file_dates(name) == expected
 
 
@@ -562,7 +562,7 @@ def _doc(name, version, value):
 
 
 def test_doc_affinity_picks_the_document_the_question_names_and_is_neutral_without_dates():
-    from docket.services.tables.candidates import A2, A2P
+    from docket.intelligence.tables.candidates import A2, A2P
     question = "According to the June 2024 release, what is the Mass g of Cy?"
     june, may = _doc("report_2024_06.csv", "v6", 1), _doc("report_2024_05.csv", "v5", 2)
     gen0, before = run(question, june, may, variant=A2)
@@ -587,7 +587,7 @@ def test_doc_affinity_picks_the_document_the_question_names_and_is_neutral_witho
 
 
 def test_instruction_words_are_not_content_and_do_not_lower_the_score():
-    from docket.services.tables.candidates import A2, A2P
+    from docket.intelligence.tables.candidates import A2, A2P
     plain = "What is the Mass g of Cy?"
     styled = "Please tell me, to two decimals and rounded to the nearest, approximately what is the Mass g of Cy exactly?"
     t = extract_constraints(styled, fixes=True, instruction_words=True).tokens
@@ -601,7 +601,7 @@ def test_instruction_words_are_not_content_and_do_not_lower_the_score():
 
 
 def test_a_program_that_explains_a_content_word_beats_one_that_never_mentions_it():
-    from docket.services.tables.candidates import A2P
+    from docket.intelligence.tables.candidates import A2P
     both = record(["Name", "Mass g", "Gross Mass g"], [["Cy", 4, 40], ["Di", 5, 50]], name="t.csv", version="vt")
     gen, sel = run("What is the gross Mass g of Cy?", both, variant=A2P)
     assert sel.status == "selected" and sel.candidate.features["targets"] == ["Gross Mass g"]
@@ -636,13 +636,13 @@ _SCAN_Q = "In how many of the months from January 2024 through June 2024 was Wid
 
 
 def _scan_candidate(rec, question=_SCAN_Q):
-    from docket.services.tables.candidates import A2P
+    from docket.intelligence.tables.candidates import A2P
     gen, sel = run(question, rec, variant=A2P)
     return gen, sel
 
 
 def test_row_scan_is_built_over_the_contiguous_range_and_beats_other_programs():
-    from docket.services.tables.rowscan import RowScan
+    from docket.intelligence.tables.rowscan import RowScan
     gen, sel = _scan_candidate(monthly(_VALUES))
     assert sel.status == "selected" and isinstance(sel.candidate.plan, RowScan), (sel.reason, [c.signature for c in gen.candidates[:3]])
     plan = sel.candidate.plan
@@ -652,7 +652,7 @@ def test_row_scan_is_built_over_the_contiguous_range_and_beats_other_programs():
     assert sel.candidate.features["operation"] == "row_scan" and sel.candidate.features["cue"] > 0
     assert sel.candidate.features["thresholds_missed"] == 0 and sel.candidate.features["periods_bound"] == 2
     # the same question without the switch builds no scan
-    from docket.services.tables.candidates import A2
+    from docket.intelligence.tables.candidates import A2
     assert not any(c.signature.startswith("row_scan") for c in run(_SCAN_Q, monthly(_VALUES), variant=A2)[0].candidates)
     # endpoints can be written "between X and Y", and the year may be stated once
     _, sel2 = _scan_candidate(monthly(_VALUES), "In how many months between March 2024 and August 2024 was Gadget revenue below 60?")
@@ -668,8 +668,8 @@ def test_row_scan_range_must_be_complete():
 
 
 def test_row_scan_counting_is_decimal_exact_and_a_bad_cell_is_a_refusal_not_a_skip():
-    from docket.services.tables.errors import Refusal
-    from docket.services.tables.rowscan import RowScan, count_cells
+    from docket.intelligence.tables.errors import Refusal
+    from docket.intelligence.tables.rowscan import RowScan, count_cells
     plan = RowScan("t", (), ("a", "b", "c", "d"), "gte", Decimal("25.10"))
     op = lambda col, text: SimpleNamespace(column=col, original=text, chunk_ids=(f"c-{col}",))  # noqa: E731
     out = count_cells([op("a", "25.10"), op("b", "25.0999"), op("c", "1,030.5"), op("d", "(3.0)")], plan)
@@ -700,7 +700,7 @@ def monthly_csv(lib):
 
 
 def test_db_row_scan_counts_and_cites_every_month(monthly_csv):
-    from docket.services.tables.candidates import A2P
+    from docket.intelligence.tables.candidates import A2P
     lib, write = monthly_csv
     write("sales.csv", _VALUES)
     ids = lib.ingest()
@@ -721,7 +721,7 @@ def test_db_row_scan_counts_and_cites_every_month(monthly_csv):
 
 
 def test_db_row_scan_with_a_blank_month_refuses_instead_of_skipping(monthly_csv):
-    from docket.services.tables.candidates import A2P
+    from docket.intelligence.tables.candidates import A2P
     lib, write = monthly_csv
     write("gap.csv", _VALUES, blank="Mar")
     ids = lib.ingest()

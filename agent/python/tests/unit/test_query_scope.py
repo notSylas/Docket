@@ -20,20 +20,20 @@ from docket.core.db.models import (
     SourceStatus, VersionStatus, Workspace,
 )
 from docket.eval.schema import RunRecord
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.evidence.workbook_reader import WorkbookReader, WorkbookReadError
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.services.agent import run_context
-from docket.services.agent.tools import make_read_evidence_tool, make_search_knowledge_tool
-from docket.services.query import service as service_module
-from docket.services.query.classifier import QueryMode
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.query.scope import QueryScope, ScopeKind, resolve
-from docket.services.query.service import QueryService
-from docket.services.query.trust import AbstentionReason
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.evidence.workbook_reader import WorkbookReader, WorkbookReadError
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.intelligence.agent import run_context
+from docket.intelligence.agent.tools import make_read_evidence_tool, make_search_knowledge_tool
+from docket.intelligence.query import service as service_module
+from docket.intelligence.query.classifier import QueryMode
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.intelligence.query.scope import QueryScope, ScopeKind, resolve
+from docket.intelligence.query.service import QueryService
+from docket.intelligence.query.trust import AbstentionReason
 
 SPECS = [
     {"path": "/w/docs/Alpha-Plan.docx", "text": "alpha plan roadmap"},
@@ -183,7 +183,7 @@ def test_empty_scope_never_searches_and_makes_no_model_call(fx, monkeypatch) -> 
 
 
 def test_empty_scope_with_history_makes_no_rewrite_call(fx) -> None:
-    from docket.services.query.conversation import ConversationTurn
+    from docket.intelligence.query.conversation import ConversationTurn
 
     svc, gw = _service(fx)
     result = svc.ask(

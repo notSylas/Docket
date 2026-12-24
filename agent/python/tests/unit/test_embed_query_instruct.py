@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from docket.core.config import Settings, settings
-from docket.infra.inference.gateway import format_query_for_embedding
+from docket.inference.providers.gateway import format_query_for_embedding
 
 
 def test_flag_default_off_and_env(monkeypatch) -> None:

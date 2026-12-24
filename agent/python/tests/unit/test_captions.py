@@ -1,6 +1,6 @@
 """Caption recovery: nearest printed caption only, and never one already carried by another table of the document."""
-from docket.services.tables.captions import DocumentCaptions
-from docket.services.tables.engine import caption_lines
+from docket.intelligence.tables.captions import DocumentCaptions
+from docket.intelligence.tables.engine import caption_lines
 
 
 def test_the_caption_nearest_the_table_is_taken_even_after_a_source_prefix():

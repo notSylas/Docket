@@ -1861,7 +1861,7 @@ class FolderPreviewOverlay(Overlay):
         return out
 
     def preface(self, iw: int) -> list[Row]:
-        from docket.services.sources.scan import format_duration
+        from docket.knowledge.sources.scan import format_duration
 
         scan = self.plan.scan
         more = " or more" if scan.incomplete else ""

@@ -28,7 +28,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from docket.infra.parsing.docling_wrapper import ParsedDocument, _page_marker
+from docket.documents.parsing.docling_wrapper import ParsedDocument, _page_marker
 
 logger = logging.getLogger(__name__)
 

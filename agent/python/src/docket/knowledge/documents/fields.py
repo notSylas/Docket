@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from docket.services.documents.classify import find_dates
+from docket.knowledge.documents.classify import find_dates
 
 EXTRACTOR_VERSION = "1"
 LOOKUP_MIN_CONFIDENCE = 0.8

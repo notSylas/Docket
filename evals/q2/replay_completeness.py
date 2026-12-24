@@ -10,10 +10,10 @@ from types import SimpleNamespace as NS
 REPO = Path(__file__).resolve().parents[2]
 ap = argparse.ArgumentParser()
 ap.add_argument("lib"); ap.add_argument("raw"); ap.add_argument("ids")
-ap.add_argument("--src", default=str(REPO / "services" / "document-worker" / "src"))
+ap.add_argument("--src", default=str(REPO / "agent" / "python" / "src"))
 a = ap.parse_args()
 sys.path.insert(0, a.src)
-from docket.services.query import completeness as cp
+from docket.intelligence.query import completeness as cp
 
 db = sqlite3.connect(f"file:{Path(a.lib).resolve()}/docket.sqlite3?mode=ro", uri=True)
 

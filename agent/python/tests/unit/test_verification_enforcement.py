@@ -13,11 +13,11 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from docket.services import outcome as oc
-from docket.services import status
-from docket.services.outcome import AnswerOutcome as O
-from docket.services.query import citation_audit as ca
-from docket.services.query import enforcement
+from docket.intelligence import outcome as oc
+from docket.operations import status
+from docket.intelligence.outcome import AnswerOutcome as O
+from docket.intelligence.query import citation_audit as ca
+from docket.intelligence.query import enforcement
 
 HEAD = "| Directorate / service | Apr | May | Jun | Jul | Aug | Sep |\n|---|---|---|---|---|---|---|\n"
 PAGE1 = HEAD + "| Libraries | 140 | 141 | 139 | 150 | 148 | 211 |\n| Parks and open spaces | 232 | 240 | 251 | 260 | 270 | 255 |\n"
@@ -86,8 +86,8 @@ def test_enforcement_faults_withdraw():
 def _service(tmp_path):
     from test_evidence_get import Lib
 
-    from docket.infra.retrieval.resolver import EvidenceResolver
-    from docket.services.query.service import QueryService
+    from docket.knowledge.retrieval.resolver import EvidenceResolver
+    from docket.intelligence.query.service import QueryService
 
     lib = Lib(tmp_path)
     svc = QueryService.__new__(QueryService)
@@ -99,7 +99,7 @@ def _service(tmp_path):
 
 
 def _result(svc, chunk_id, answer):
-    from docket.services.query.service import Citation, QueryResult
+    from docket.intelligence.query.service import Citation, QueryResult
 
     ev = svc._resolver.resolve_many([chunk_id])[0]
     return QueryResult(question=Q, answer=answer.replace("LABEL", ev.citation_label), abstained=False, validation_warnings=[],

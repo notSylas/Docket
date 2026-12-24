@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import docket.infra.retrieval.id_followup as mod
+import docket.knowledge.retrieval.id_followup as mod
 from docket.core.config import Settings
-from docket.infra.retrieval.id_followup import extract_identifiers, followup_chunk_ids
+from docket.knowledge.retrieval.id_followup import extract_identifiers, followup_chunk_ids
 
 
 def test_extract_identifiers_patterns_and_order() -> None:

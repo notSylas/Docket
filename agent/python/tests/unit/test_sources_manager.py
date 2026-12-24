@@ -1,4 +1,4 @@
-"""Tests for `docket.services.sources.manager.SourceManager`."""
+"""Tests for `docket.knowledge.sources.manager.SourceManager`."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from sqlalchemy.orm import sessionmaker
 from docket.core.config import Settings
 from docket.core.db.engine import get_engine, get_session_factory
 from docket.core.db.models import Base, Source, SourceStatus
-from docket.services.sources.manager import (
+from docket.knowledge.sources.manager import (
     InvalidSourceTransitionError,
     SourceManager,
     SourceNotFoundError,

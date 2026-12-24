@@ -15,11 +15,11 @@ from sqlalchemy import create_engine, inspect
 from typer.testing import CliRunner
 
 from docket.core.db.models import ConnectorAccount, SourceStatus
-from docket.infra.parsing.mail_family import MAIL_EXTENSIONS
+from docket.documents.parsing.mail_family import MAIL_EXTENSIONS
 from docket.interfaces.cli.context import AppContext
-from docket.services.connectors.base import ConnectorError, ConsentRequired, scrub
-from docket.services.connectors.gmail_imap import GmailImapConnector, ReadOnlyImap, strip_attachments
-from docket.services.connectors.service import ConnectorService
+from docket.knowledge.connectors.base import ConnectorError, ConsentRequired, scrub
+from docket.knowledge.connectors.gmail_imap import GmailImapConnector, ReadOnlyImap, strip_attachments
+from docket.knowledge.connectors.service import ConnectorService
 
 PASSWORD = "abcdwxyzabcdwxyz"
 
@@ -282,7 +282,7 @@ def test_sync_holds_writer_lock(ctx, server, monkeypatch):
 
 
 def test_synced_mail_is_indexed_by_existing_reader(ctx, server):
-    from docket.infra.parsing.mail_family import MailParser  # existing reader, unchanged
+    from docket.documents.parsing.mail_family import MailParser  # existing reader, unchanged
     server.folders["INBOX"]["msgs"] = {1: (1, make_eml("Q3", "The committee approved the budget."))}
     svc = service_for(ctx, server)
     row = add(svc)
@@ -330,7 +330,7 @@ def test_cli_wiring(tmp_path, monkeypatch):
 
 
 def test_doctor_reports_allowed_connector_host(tmp_path, ctx, server):
-    from docket.services.doctor import connector_check
+    from docket.operations.doctor import connector_check
     assert connector_check(ctx.settings.sqlite_path).status == "OK"
     add(service_for(ctx, server))
     check = connector_check(ctx.settings.sqlite_path)
@@ -341,7 +341,7 @@ def test_ingest_and_query_paths_make_no_network_calls(tmp_path, ctx, server, mon
     """After sync, indexing/reading the synced mail opens no sockets at all."""
     from sqlalchemy import select
     from docket.core.db.models import Chunk
-    from docket.infra.inference.gateway import FakeInferenceGateway
+    from docket.inference.providers.gateway import FakeInferenceGateway
     server.folders["INBOX"]["msgs"] = {1: (1, make_eml("Q3", "The committee approved the revised budget on Monday. " * 5))}
     svc = service_for(ctx, server)
     row = add(svc)

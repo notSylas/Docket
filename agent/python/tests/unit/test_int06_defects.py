@@ -13,15 +13,15 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from docket.services import outcome as oc
-from docket.services.outcome import AnswerOutcome as O
-from docket.services.query import citation_audit as ca
-from docket.services.query import unified
-from docket.services.tables import requirements as rq
-from docket.services.tables import scope
-from docket.services.tables.adjust import select_as_of
-from docket.services.tables.plan import Aggregate, ColumnsSum, Filter, GroupBy, Lookup
-from docket.services.tables.question import drop_invented_extremum_filters
+from docket.intelligence import outcome as oc
+from docket.intelligence.outcome import AnswerOutcome as O
+from docket.intelligence.query import citation_audit as ca
+from docket.intelligence.query import unified
+from docket.intelligence.tables import requirements as rq
+from docket.intelligence.tables import scope
+from docket.intelligence.tables.adjust import select_as_of
+from docket.intelligence.tables.plan import Aggregate, ColumnsSum, Filter, GroupBy, Lookup
+from docket.intelligence.tables.question import drop_invented_extremum_filters
 
 RESULTS = Path(__file__).resolve().parents[1] / "fixtures/recorded/stage4/results"
 
@@ -225,7 +225,7 @@ def test_a_period_named_in_the_question_may_be_covered_by_either_part():
     t23 = make_table(["Line", "Revenue"], [["Total", "9"]])
     p1 = result(one_col(t23, "Revenue"), [op("Revenue")], operation="sum", document="Sales_2023.csv", labels={"r1": "Total"})
     p2 = result(one_col(t23, "Revenue"), [op("Revenue", row="r1", chunk="c2")], operation="sum", document="Sales_2024.csv", labels={"r1": "Total"})
-    from docket.services.tables.query import TableOutcome
+    from docket.intelligence.tables.query import TableOutcome
 
     outcome = TableOutcome("answered", {"status": "answered", "answer_status": "complete"}, "Combined result 5.9% [a #1]")
     rq.qualify(outcome, "By what percentage did total revenue change from 2023 to 2024?", [p1, p2], [None, None])
@@ -288,7 +288,7 @@ def test_operand_not_in_its_fully_cited_passages_is_still_unsupported():
 
 def test_recorded_a038_shape_value_chunk_first_keeps_every_operand_cited():
     """Twelve rows x three passages, cap 20: the value passage of each operand must come first."""
-    from docket.services.tables import engine as eng
+    from docket.intelligence.tables import engine as eng
 
     assert eng.MAX_CITED_PASSAGES == 20
     operands = [("o%d" % i, [f"site{i}", f"period{i}", f"value{i}"]) for i in range(12)]
@@ -355,7 +355,7 @@ def test_recorded_a097_wording_now_selects_revised():
 # ================================================================ 7. prose fallback blocked by an unrelated table
 
 def _service(monkeypatch, tables_by_version):
-    from docket.services.query import service as S
+    from docket.intelligence.query import service as S
 
     svc = S.QueryService.__new__(S.QueryService)
     svc._settings = NS(table_period_binding=True, evidence_store_path="/nonexistent")
@@ -457,7 +457,7 @@ MONTHS = make_table(["Month", "Visitors"], [[m, str(n)] for n, m in enumerate(
 def test_recorded_g4_invented_month_filter_is_dropped():
     data = recorded("real_fixtures.json")["g4_argmax_month"]
     raw = json.loads(data["raw_plan"])
-    from docket.services.tables.plan import parse_plan
+    from docket.intelligence.tables.plan import parse_plan
 
     plan = parse_plan({**raw, "table": "t"})
     new, dropped = drop_invented_extremum_filters(plan, data["question"], MONTHS)

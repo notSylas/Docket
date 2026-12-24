@@ -246,7 +246,7 @@ def test_concurrent_reads_keep_identity_while_one_source_is_revoked(base, lib, d
     """Three answers, eight readers, one source revoked mid-way: every successful read
     is the passage, source and version its own task cited; nothing crosses tasks; a read
     started after the revocation never returns the revoked text."""
-    from docket.services.sources.manager import SourceManager
+    from docket.knowledge.sources.manager import SourceManager
 
     cited = {}
     for word in ("ember", "fjord", "grove"):

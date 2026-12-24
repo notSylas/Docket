@@ -13,11 +13,11 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from docket.services import outcome as oc
-from docket.services.outcome import AnswerOutcome as O
-from docket.services.query import binding, hardening, injection
-from docket.services.query import citation_audit as ca
-from docket.services.query.citations import build_context_block
+from docket.intelligence import outcome as oc
+from docket.intelligence.outcome import AnswerOutcome as O
+from docket.intelligence.query import binding, hardening, injection
+from docket.intelligence.query import citation_audit as ca
+from docket.intelligence.query.citations import build_context_block
 
 ZW = "\u200b"
 TAGS = lambda s: "".join(chr(0xE0000 + ord(c)) for c in s)  # noqa: E731
@@ -236,8 +236,8 @@ def test_service_never_calls_an_unbound_answer_complete_and_does_not_state_the_u
     from test_evidence_get import Lib
     from test_int05_contract import _query_result
 
-    from docket.infra.retrieval.resolver import EvidenceResolver
-    from docket.services.query.service import QueryService
+    from docket.knowledge.retrieval.resolver import EvidenceResolver
+    from docket.intelligence.query.service import QueryService
 
     lib = Lib(tmp_path)
     try:

@@ -15,8 +15,8 @@ import re
 from decimal import Decimal
 from typing import Any, Sequence
 
-from docket.services.query.citation_audit import _META_LINE, _PAGES, figures
-from docket.services.query.citations import CITATION_TAG_RE
+from docket.intelligence.query.citation_audit import _META_LINE, _PAGES, figures
+from docket.intelligence.query.citations import CITATION_TAG_RE
 
 _MAX_ADDED = 4
 

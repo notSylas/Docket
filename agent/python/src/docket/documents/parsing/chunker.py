@@ -5,7 +5,7 @@ Pure functions only: no DB access, no id minting beyond the derivable
 responsible for turning these drafts into real ``EvidenceUnit``/``Chunk``
 rows, which requires ``evidence_version_id`` that this module never has.
 
-Page provenance: ``docket.infra.parsing.docling_wrapper`` inserts inline sentinel
+Page provenance: ``docket.documents.parsing.docling_wrapper`` inserts inline sentinel
 comments of the form ``<!--PAGE:{page_no}-->`` into the markdown at points
 where Docling's page number changes (see that module's ``_insert_page_markers``).
 This module recognizes those markers, strips them out of every unit's/chunk's
@@ -33,8 +33,8 @@ import re
 from dataclasses import dataclass
 
 from docket.core.config import settings
-from docket.infra.parsing.recipes import ChunkRecipe
-from docket.infra.parsing.tokens import TokenCounter, get_token_counter, pack_parts, split_to_fit
+from docket.documents.parsing.recipes import ChunkRecipe
+from docket.documents.parsing.tokens import TokenCounter, get_token_counter, pack_parts, split_to_fit
 
 _HEADING_RE = re.compile(r"^(#{1,3})[ \t]+(.*)$", re.MULTILINE)
 _PAGE_MARKER_RE = re.compile(r"<!--PAGE:(\d+)-->")
@@ -64,7 +64,7 @@ class EvidenceUnitDraft:
     # the only kind that existed before CP "xlsx ingestion" (a Docling
     # markdown-heading section with no structured locator) so every existing
     # caller of this module (the Docling path) is unaffected; a non-Docling
-    # adapter (e.g. `docket.infra.parsing.xlsx_chunker`) builds its own
+    # adapter (e.g. `docket.documents.parsing.xlsx_chunker`) builds its own
     # `EvidenceUnitDraft`s directly rather than through `chunk_document`, and
     # sets these explicitly.
     unit_kind: str = "section"

@@ -37,11 +37,11 @@ def main() -> None:
     from docket.core.db.models import (
         AuthorizedSource, Chunk, ChunkRecipe, EvidenceUnit, EvidenceVersion, Source, VersionStatus, Workspace,
     )
-    from docket.infra.parsing.chunker import chunk_document
-    from docket.infra.parsing.recipes import docling_recipe
-    from docket.infra.retrieval.resolver import EvidenceResolver
-    from docket.services.documents import builder
-    from docket.services.documents.layer import DocumentLayer
+    from docket.documents.parsing.chunker import chunk_document
+    from docket.documents.parsing.recipes import docling_recipe
+    from docket.knowledge.retrieval.resolver import EvidenceResolver
+    from docket.knowledge.documents import builder
+    from docket.knowledge.documents.layer import DocumentLayer
 
     root = Path(a.cuad) / "CUAD_v1" / "full_contract_txt"
     gold = yaml.safe_load(open(a.gold))

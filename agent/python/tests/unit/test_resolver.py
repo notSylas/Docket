@@ -1,4 +1,4 @@
-"""Unit tests for `docket.infra.retrieval.resolver.EvidenceResolver`."""
+"""Unit tests for `docket.knowledge.retrieval.resolver.EvidenceResolver`."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from docket.core.db.models import (
     VersionStatus,
     Workspace,
 )
-from docket.infra.retrieval.resolver import ChunkNotFoundError, EvidenceResolver, ResolvedEvidence
+from docket.knowledge.retrieval.resolver import ChunkNotFoundError, EvidenceResolver, ResolvedEvidence
 
 
 @pytest.fixture()
@@ -256,7 +256,7 @@ def test_not_yet_ready_chunk_cannot_be_resolved_directly(
 
 def test_read_evidence_tool_rejects_revoked_id(session: Session) -> None:
     import json
-    from docket.services.agent.tools import make_read_evidence_tool
+    from docket.intelligence.agent.tools import make_read_evidence_tool
     built = _build_chain(session)
     chunk_id = built["chunk"].id
     built["source"].status = SourceStatus.REVOKED

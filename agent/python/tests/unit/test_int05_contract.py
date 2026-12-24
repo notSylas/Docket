@@ -12,13 +12,13 @@ import pytest
 
 from docket.eval.schema import RunRecord
 from docket.eval.scoring import record_abstained
-from docket.services import outcome as oc
-from docket.services.outcome import AnswerOutcome as O
-from docket.services.query import citation_audit as ca
-from docket.services.status import ask_metadata
-from docket.services.tables import requirements as rq
-from docket.services.tables.plan import Aggregate, Filter, Lookup, Pairwise, Side
-from docket.services.tables.query import TableOutcome
+from docket.intelligence import outcome as oc
+from docket.intelligence.outcome import AnswerOutcome as O
+from docket.intelligence.query import citation_audit as ca
+from docket.operations.status import ask_metadata
+from docket.intelligence.tables import requirements as rq
+from docket.intelligence.tables.plan import Aggregate, Filter, Lookup, Pairwise, Side
+from docket.intelligence.tables.query import TableOutcome
 
 
 # ---------------------------------------------------------------- outcome contract
@@ -91,7 +91,7 @@ def test_cancelled_and_infrastructure_failures_never_succeed_or_fall_back():
 def test_table_path_reraises_inference_errors_instead_of_falling_back():
     import inspect
 
-    from docket.services.tables import query as tq
+    from docket.intelligence.tables import query as tq
 
     source = inspect.getsource(tq)
     assert "except InferenceError:\n            raise" in source  # terminal: no other route may paper over it
@@ -306,8 +306,8 @@ def test_injected_text_in_a_table_cell_is_only_ever_a_printed_value():
 def _service_fixture(tmp_path):
     from test_evidence_get import Lib
 
-    from docket.infra.retrieval.resolver import EvidenceResolver
-    from docket.services.query.service import QueryService
+    from docket.knowledge.retrieval.resolver import EvidenceResolver
+    from docket.intelligence.query.service import QueryService
 
     lib = Lib(tmp_path)
     svc = QueryService.__new__(QueryService)
@@ -319,7 +319,7 @@ def _service_fixture(tmp_path):
 
 
 def _query_result(svc, chunk_id, answer):
-    from docket.services.query.service import Citation, QueryResult
+    from docket.intelligence.query.service import Citation, QueryResult
 
     ev = svc._resolver.resolve_many([chunk_id])[0]
     return QueryResult(question="q", answer=answer.replace("LABEL", ev.citation_label), abstained=False, validation_warnings=[],
@@ -338,7 +338,7 @@ def test_service_withdraws_an_answer_citing_a_version_outside_the_question_scope
         r = _query_result(svc, c2, "x").model_copy(update=out)
         assert oc.classify(r) is O.AUTHORIZATION_FAILURE
         # one authorized and one rejected citation (audit A02): generated prose may rest on the rejected passage, so all of it goes
-        from docket.services.query.service import Citation
+        from docket.intelligence.query.service import Citation
 
         mixed = _query_result(svc, c1, "Acme Corp revenue was 1,250 LABEL")
         ev2 = svc._resolver.resolve_many([c2])[0]

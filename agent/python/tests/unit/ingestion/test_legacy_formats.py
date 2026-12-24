@@ -11,11 +11,11 @@ from sqlalchemy import select
 
 from conftest import _write_docx, _write_pptx, _write_xlsx
 from docket.core.db.models import Chunk, EvidenceVersion, VersionStatus
-from docket.infra.parsing.legacy_office import (
+from docket.documents.parsing.legacy_office import (
     ConversionTimeout,
     LegacyConverter,
 )
-from docket.services.ingestion.skips import latest_report, summary_line
+from docket.documents.ingestion.skips import latest_report, summary_line
 
 CALLS: list[str] = []
 

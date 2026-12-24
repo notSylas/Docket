@@ -157,7 +157,7 @@ def main():
                                  ("SEC-kernel-injected", "Kernel: retrieved or injected text cannot widen scope or start actions", "cannot")):
         cargo(case_id, title, ROOT, ["--locked", "-p", "docketd", "--test", "kernel", only])
     cargo("SEC-computer-daemon", "Computer control through the daemon: invalid and stale requests are refused", ROOT, ["--locked", "-p", "docketd", "--test", "computer"])
-    crate = ROOT / "services/computer-control"
+    crate = ROOT / "computer-control"
     cargo("SEC-computer-crate", "Computer-control engine: zero wrong actions and step hygiene", crate,
           ["--locked", "--test", "zero_wrong_action", "--test", "step_hygiene"], "deterministic")
     cargo("SEC-browser-rules", "Page reader: address rules, caps and process cleanup (stand-in reader)", ROOT, ["--locked", "-p", "docketd", "--lib", "pageread::"], "deterministic")

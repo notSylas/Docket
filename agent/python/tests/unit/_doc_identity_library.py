@@ -9,12 +9,12 @@ from sqlalchemy import text
 
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import SourceStatus, VersionStatus
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.services.documents import builder
-from docket.services.query import service as service_module
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.documents import builder
+from docket.intelligence.query import service as service_module
 from test_hybrid_retrieval import _insert_metadata
 
 HEAD = ("{title}\nThis {title_c} is made and entered into as of {date} by and between {a}, a Delaware corporation, "

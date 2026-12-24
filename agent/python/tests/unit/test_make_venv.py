@@ -1,4 +1,4 @@
-"""tooling/launch/make-venv.sh: argument handling, refusals (it must never touch the historical environment), and a real build of
+"""scripts/launch/make-venv.sh: argument handling, refusals (it must never touch the historical environment), and a real build of
 an empty-lock environment from an empty local wheelhouse (no network, no package downloaded)."""
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[4]
-SCRIPT = ROOT / "tooling" / "launch" / "make-venv.sh"
+SCRIPT = ROOT / "scripts" / "launch" / "make-venv.sh"
 pytestmark = pytest.mark.skipif(not SCRIPT.is_file() or not Path("/usr/bin/python3.12").exists(), reason="script or python3.12 missing")
 
 
@@ -72,7 +72,7 @@ def test_existing_link_and_historical_locations_are_refused(tmp_path, lock):
     assert r.returncode == 2 and "historical resource folder" in r.stderr
     # the checkout's own linked environments (when present here) can be neither the destination nor inside or around it
     for name in (".venv", ".venv-worker"):
-        linked = ROOT / "services" / "document-worker" / name
+        linked = ROOT / "agent" / "python" / name
         if linked.exists():
             inside = run("--dry-run", "--lock", str(lock), "--wheelhouse", wh, "--dest", str(linked.resolve() / "inner"))
             assert inside.returncode == 2
@@ -90,8 +90,8 @@ def test_builds_an_isolated_environment_from_an_empty_lock_without_network(tmp_p
                            capture_output=True, text=True, env={"PATH": "/usr/bin:/bin"})
     prefix, package, led = probe.stdout.split()
     assert Path(prefix) == dest
-    assert Path(package) == ROOT / "services" / "document-worker" / "src" / "docket" / "__init__.py"
-    assert Path(led) == ROOT / "tooling" / "alpha" / "ledger.py"        # this checkout's, never another one's
+    assert Path(package) == ROOT / "agent" / "python" / "src" / "docket" / "__init__.py"
+    assert Path(led) == ROOT / "scripts" / "alpha" / "ledger.py"        # this checkout's, never another one's
     # and the coupling report is clean for it
     from docket.core import portability
     found = portability.couplings(ROOT, prefix=dest, package_file=package, site_dirs=[next(dest.glob("lib/python3*/site-packages"))])

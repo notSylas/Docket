@@ -72,7 +72,7 @@ def build_scratch_library(source_db: Path, file_names: list[str], dest_dir: Path
 
     os.chmod(dest, 0o600)
     from docket.core.db.engine import get_engine, get_session_factory
-    from docket.services.documents import builder
+    from docket.knowledge.documents import builder
 
     engine = get_engine(dest)
     try:

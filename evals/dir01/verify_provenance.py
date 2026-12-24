@@ -17,14 +17,14 @@ a = ap.parse_args()
 
 def _coord(loc):  # a source coordinate: PDF page + box, CSV record + column, or spreadsheet sheet + row
     return bool((loc.get("page") is not None and loc.get("bbox")) or loc.get("record") is not None or (loc.get("sheet") is not None and loc.get("row") is not None))
-from docket.services.tables import candidates as C  # noqa: E402
-from docket.services.tables.captions import DocumentCaptions  # noqa: E402
+from docket.intelligence.tables import candidates as C  # noqa: E402
+from docket.intelligence.tables.captions import DocumentCaptions  # noqa: E402
 variant = getattr(C, a.variant)
 ctx, engine, allowed_all = R.env(a.work, 0.25 if variant.construction_fixes else 0.0)
 recs_all, files = R.by_file(engine, allowed_all)
 vid_name = {v: r["identity"]["file_name"] for v, r in recs_all.items()}
 embedder = R._CountingEmbedder(ctx.gateway) if variant.semantic else None
-from docket.services.tables.plan import parse_plan  # noqa: E402
+from docket.intelligence.tables.plan import parse_plan  # noqa: E402
 def _plan(rec):
     return parse_plan(rec["plan"])
 for case in R.CASES:

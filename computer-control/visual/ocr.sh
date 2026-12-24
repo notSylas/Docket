@@ -4,7 +4,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 picture="$(realpath -e "${1:?picture}")"
-venv="$(realpath -e "${DOCKET_OCR_VENV:-$here/../document-worker/.venv}")"
+venv="$(realpath -e "${DOCKET_OCR_VENV:-$here/../../agent/python/.venv}")"
 args=(--unshare-user --unshare-net --unshare-pid --unshare-uts --unshare-ipc --die-with-parent --new-session --ro-bind / / --dev /dev --proc /proc)
 for d in /home /root /run /tmp /var/tmp /media /mnt /srv; do [ -d "$d" ] && args+=(--tmpfs "$d"); done
 args+=(--ro-bind "$venv" "$venv" --ro-bind "$here" "$here" --ro-bind "$picture" "$picture"

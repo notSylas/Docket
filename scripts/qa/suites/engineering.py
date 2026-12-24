@@ -8,7 +8,7 @@ from qalib import ROOT, Suite  # noqa: E402
 
 suite = Suite("engineering")
 MAIN = pathlib.Path(os.environ.get("DOCKET_QA_RESOURCE_ROOT") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket")
-VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or MAIN / "services/document-worker/.venv")
+VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or MAIN / "agent/python/.venv")
 PY = str(VENV / "bin/python")
 scratch = pathlib.Path(tempfile.mkdtemp(prefix="qa-eng-"))
 home = pathlib.Path.home()
@@ -18,7 +18,7 @@ env.update(
     XDG_STATE_HOME=str(scratch / "state"), DOCKET_DATA_DIR=str(scratch / "library"), DOCKET_OCR_VENV=str(VENV),
     CARGO_HOME=os.environ.get("CARGO_HOME") or str(home / ".cargo"), RUSTUP_HOME=os.environ.get("RUSTUP_HOME") or str(home / ".rustup"),
     HF_HOME=os.environ.get("HF_HOME") or str(home / ".cache/huggingface"), HF_HUB_OFFLINE="1",
-    PYTHONPATH=f"{ROOT}/services/document-worker/src:{ROOT}/tooling/alpha",
+    PYTHONPATH=f"{ROOT}/agent/python/src:{ROOT}/scripts/alpha",
     OLLAMA_HOST="http://127.0.0.1:9", DOCKET_KERNEL_MODEL_ADDR="127.0.0.1:9",
 )
 env["ALPHA_GEN_LOG"] = str(suite.dir / "standin-calls.jsonl")  # never the real generation ledger
@@ -70,17 +70,17 @@ def run(case_id, title, command, cwd=ROOT, timeout=3600, needs=(), extra=None, c
 cargo = ["cargo", "test", "--offline", "--locked", "--no-fail-fast"]
 run("rust-workspace", "Rust workspace tests", [*cargo, "--workspace"], needs=["cargo"])
 run("python-unit", "Python worker unit tests", [PY, "-m", "pytest", "tests/unit", "-q", "-p", "no:cacheprovider"],
-    cwd=ROOT / "services/document-worker", needs=[PY])
-web = ROOT / "apps/desktop"
+    cwd=ROOT / "agent/python", needs=[PY])
+web = ROOT / "frontend"
 run("web-unit", "Web window unit tests", ["npm", "test"], cwd=web, needs=["npm", web / "node_modules"])
 run("web-types", "Web window type check", ["npx", "--no-install", "tsc", "--noEmit"], cwd=web, needs=["npx", web / "node_modules"], counted=False)
-run("tauri-rust", "Web window shell (Tauri) Rust tests", cargo, cwd=web / "src-tauri", needs=["cargo"])
-run("inference-gate", "Inference gate tests", [sys.executable, "services/inference/test_gate.py"])
+run("tauri-rust", "Web window shell (Tauri) Rust tests", cargo, cwd=ROOT / "desktop" / "tauri", needs=["cargo"])
+run("inference-gate", "Inference gate tests", [sys.executable, "agent/inference/test_gate.py"])
 # A pytest module: run as a script it defines its tests, runs none and exits 0.
-run("ledger", "Generation ledger tests", [PY, "-m", "pytest", "tooling/alpha/test_ledger.py", "-q", "-p", "no:cacheprovider"], needs=[PY])
+run("ledger", "Generation ledger tests", [PY, "-m", "pytest", "scripts/alpha/test_ledger.py", "-q", "-p", "no:cacheprovider"], needs=[PY])
 # Includes the core profile and release settings on the service built above; a missing prerequisite fails, not skips.
 built = pathlib.Path(env.get("CARGO_TARGET_DIR") or ROOT / "target").resolve() / "debug/docketd"
-run("qa-harness", "QA gates, core profile and release settings", [sys.executable, "-m", "unittest", "discover", "-s", "tooling/qa/tests"],
+run("qa-harness", "QA gates, core profile and release settings", [sys.executable, "-m", "unittest", "discover", "-s", "scripts/qa/tests"],
     extra={"DOCKET_QA_DOCKETD": str(built), "DOCKET_QA_REQUIRE": "1"})
 shutil.rmtree(scratch, ignore_errors=True)
 suite.finish()

@@ -7,10 +7,10 @@ from __future__ import annotations
 import time
 from collections.abc import Sequence
 
-from docket.services.verification import checks
-from docket.services.verification.checks import Finding
-from docket.services.verification.extraction import extract_claims
-from docket.services.verification.models import (
+from docket.intelligence.verification import checks
+from docket.intelligence.verification.checks import Finding
+from docket.intelligence.verification.extraction import extract_claims
+from docket.intelligence.verification.models import (
     AnswerVerification,
     Claim,
     ClaimVerification,
@@ -19,7 +19,7 @@ from docket.services.verification.models import (
     Provenance,
     Verdict,
 )
-from docket.services.verification.semantic import SemanticResult, SemanticVerifier
+from docket.intelligence.verification.semantic import SemanticResult, SemanticVerifier
 
 _BOILERPLATE = ("computed by docket", "not verified (", "column headings:", "only the first passages")
 _MAX_SEMANTIC_CLAIMS = 8

@@ -17,9 +17,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from docket.core.db.models import EvidenceVersion, VersionStatus
-from docket.infra.evidence.references import add_blob_reference
-from docket.infra.evidence.originals import OriginalStatus, check_original, read_original_bytes
-from docket.infra.evidence.store import ContentAddressedStore, ObjectNotFoundError
+from docket.knowledge.evidence.references import add_blob_reference
+from docket.knowledge.evidence.originals import OriginalStatus, check_original, read_original_bytes
+from docket.knowledge.evidence.store import ContentAddressedStore, ObjectNotFoundError
 
 
 def _utcnow() -> datetime:

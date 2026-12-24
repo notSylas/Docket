@@ -2,7 +2,7 @@ import sys, os, argparse, dataclasses, json
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 os.environ["DIR01_CASES"] = sys.argv[1]
 import run_experiment as R
-from docket.services.tables import candidates as C
+from docket.intelligence.tables import candidates as C
 P = C.A2P; rep = dataclasses.replace
 C.LOO_rowscan = rep(P, row_scan=False); C.LOO_affinity = rep(P, doc_affinity=False); C.LOO_instr = rep(P, instruction_words=False)
 C.LOO_construction = rep(P, construction_fixes=False); C.LOO_repr = rep(P, year_propagation=False, aliases=False, qualifiers=False, captions=False)

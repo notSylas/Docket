@@ -7,7 +7,7 @@
               counted once from the latest run that observed it; superseded earlier
               results are kept as SKIP cases labelled "earlier run"
 With DOCKET_QA_REAL_MODEL=1 the predefined allocation items not yet recorded are run through the built candidate
-(DOCKET_QA_CANDIDATE, tooling/qa/intelligence/real_run.py), only while the generation cap allows. Independent qualification is BLOCKED."""
+(DOCKET_QA_CANDIDATE, scripts/qa/intelligence/real_run.py), only while the generation cap allows. Independent qualification is BLOCKED."""
 import json, os, pathlib, subprocess, sys
 
 HERE = pathlib.Path(__file__).resolve()

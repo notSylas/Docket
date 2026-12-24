@@ -2,8 +2,8 @@
 from datetime import datetime, timezone
 from sqlalchemy import select
 from docket.core.db.models import IngestionFileResult
-from docket.services.ingestion.failure import plain_failure_reason, condense_error
-from docket.services.ingestion.skips import SkippedFile, reason_text
+from docket.documents.ingestion.failure import plain_failure_reason, condense_error
+from docket.documents.ingestion.skips import SkippedFile, reason_text
 
 
 class JobFiles:

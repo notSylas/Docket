@@ -15,7 +15,7 @@
 #   --encrypt    seal conversations, memory, reminders, tasks and action records with a key in your desktop keyring.
 #                Once used for a data folder it stays on.
 #   --data DIR   default ~/docket-product (or ~/docket-demo with --demo). Never your real Docket library.
-#   --ui NAME    egui (default, the fallback) or web: the experimental KIVON window (Tauri; needs `npm ci` in apps/desktop).
+#   --ui NAME    egui (default, the fallback) or web: the experimental KIVON window (Tauri; needs `npm ci` in frontend).
 #   --no-app     leave the service running without a window.
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
@@ -33,7 +33,7 @@ run_qwen="${XDG_RUNTIME_DIR:-/tmp}/docket-qwen4"
 # The way the service was started decides how it is stopped.
 used_qwen4() { [ -f "$data/.kernel/model" ] && [ "$(cat "$data/.kernel/model")" = qwen4 ]; }
 stop() {
-  if used_qwen4; then "$repo/services/inference/qwen4.sh" stop --data "$data"; else "$here/kernel.sh" stop --data "$data"; fi
+  if used_qwen4; then "$repo/agent/inference/qwen4.sh" stop --data "$data"; else "$here/kernel.sh" stop --data "$data"; fi
 }
 have() { if eval "$2" >/dev/null 2>&1; then echo "  ok       $1"; else echo "  MISSING  $1${3:+  ($3)}"; missing=1; fi; }
 diagnose() {
@@ -42,21 +42,21 @@ diagnose() {
   echo "Required:"
   have "Ollama on 127.0.0.1:11434" "curl -fsS -m 3 http://127.0.0.1:11434/api/tags" "start Ollama"
   for m in qwen3:14b qwen3-embedding:0.6b; do have "model $m" "ollama show $m" "ollama pull $m"; done
-  have "document worker environment" "test -x '${DOCKET_WORKER_PYTHON:-$repo/services/document-worker/.venv-worker/bin/python}'"
+  have "document worker environment" "test -x '${DOCKET_WORKER_PYTHON:-$repo/agent/python/.venv-worker/bin/python}'"
   have "Rust toolchain (to build)" "command -v cargo"
   have "curl" "command -v curl"
   echo "For --demo:"
-  have "browser environment" "test -x '$repo/services/browser-worker/.venv/bin/python'" "services/browser-worker/README.md"
+  have "browser environment" "test -x '$repo/browser/.venv/bin/python'" "browser/README.md"
   have "bubblewrap sandbox" "command -v bwrap"
-  have "private display (Xvfb)" "test -x '$repo/services/visual-worker/vendor/usr/bin/Xvfb'" "../Research/research/m91-spectra-completion/DISPLAY_FEASIBILITY.md"
-  have "picture text reader (RapidOCR)" "'$repo/services/document-worker/.venv/bin/python' -c 'import rapidocr'"
+  have "private display (Xvfb)" "test -x '$repo/computer-control/visual/vendor/usr/bin/Xvfb'" "../Research/research/m91-spectra-completion/DISPLAY_FEASIBILITY.md"
+  have "picture text reader (RapidOCR)" "'$repo/agent/python/.venv/bin/python' -c 'import rapidocr'"
   echo "For --qwen4:"
   have "llama-server" "test -x '$llama'"
   have "Qwen4 weights" "ls '$models'/Qwen4-35B-A3B-*00001-of-00002.gguf"
   have "Qwen4 picture projector" "test -f '$models/mmproj-Qwen4-35B-A3B-BF16.gguf'"
   echo "For voice:"
-  have "voice runtime built" "test -x '$repo/services/voice/runtime/target/release/docket-voice-rd'"
-  have "speech models" "test -d '$repo/services/voice/models'"
+  have "voice runtime built" "test -x '$repo/voice/runtime/target/release/docket-voice-rd'"
+  have "speech models" "test -d '$repo/voice/models'"
   echo "For --encrypt:"
   have "desktop keyring" "busctl --user list | grep -q org.freedesktop.secrets" "a running Secret Service"
   have "system python with secretstorage" "/usr/bin/python3 -c 'import secretstorage'"
@@ -96,13 +96,13 @@ args=(start --data "$data")
 if [ "$demo" = 1 ]; then
   args+=(--sample --mail --web --actions --workspace)
   # Pictures: Qwen4 is given the picture itself; the default model reads text taken off it.
-  [ -x "$repo/services/visual-worker/vendor/usr/bin/Xvfb" ] && desk=1 || desk=0
+  [ -x "$repo/computer-control/visual/vendor/usr/bin/Xvfb" ] && desk=1 || desk=0
   if [ "$qwen4" = 1 ]; then args+=(--vision image); else args+=(--vision ocr); fi
   [ "$desk" = 1 ] && args+=(--desk)
 else
   args+=(--cognition)
 fi
-kernel() { if [ "$qwen4" = 1 ]; then "$repo/services/inference/qwen4.sh" "$@"; else "$here/kernel.sh" "$@"; fi; }
+kernel() { if [ "$qwen4" = 1 ]; then "$repo/agent/inference/qwen4.sh" "$@"; else "$here/kernel.sh" "$@"; fi; }
 if [ "$qwen4" = 1 ]; then
   [ -x "$llama" ] && ls "$models"/Qwen4-35B-A3B-*00001-of-00002.gguf >/dev/null 2>&1 || die "Qwen4 is not installed (./docket diagnose)"
 fi

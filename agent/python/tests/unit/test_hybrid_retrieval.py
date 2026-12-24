@@ -1,4 +1,4 @@
-"""Unit tests for `docket.infra.retrieval.hybrid` (RRF fusion + FTS5/vector search
+"""Unit tests for `docket.knowledge.retrieval.hybrid` (RRF fusion + FTS5/vector search
 orchestration)."""
 
 from __future__ import annotations
@@ -20,12 +20,12 @@ from docket.core.db.models import (
     VersionStatus,
     Workspace,
 )
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.index.visual_index import LancePageIndexWriter, PageRecord
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.hybrid import (
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.knowledge.index.visual_index import LancePageIndexWriter, PageRecord
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.hybrid import (
     RankedChunk,
     _filter_active_and_current_versions,
     _sanitize_fts_query,
@@ -344,7 +344,7 @@ def test_hybrid_search_respects_top_k(migrated_sqlite_engine: Engine, tmp_path: 
 
 
 def _spy_legs(monkeypatch) -> dict[str, list[int]]:
-    import docket.infra.retrieval.hybrid as hybrid_module
+    import docket.knowledge.retrieval.hybrid as hybrid_module
 
     seen: dict[str, list[int]] = {"fts": [], "vec": [], "vis": []}
 
@@ -1182,7 +1182,7 @@ def test_hybrid_search_default_page_table_none_never_calls_visual_search(
     def _boom(*args, **kwargs):
         raise AssertionError("visual_search must not be called when page_table is None")
 
-    monkeypatch.setattr("docket.infra.retrieval.hybrid.visual_search", _boom)
+    monkeypatch.setattr("docket.knowledge.retrieval.hybrid.visual_search", _boom)
 
     query = _DOCS[2][1]
     fused_omitted = hybrid_search(engine=migrated_sqlite_engine, table=table, gateway=gateway, query=query, top_k=3)

@@ -3,12 +3,12 @@
 # runtime folder, and disposable test apps (two GTK3 instances, one GTK4, one WebKitGTK page). It never touches DISPLAY=:0,
 # the desktop session bus or the desktop's runtime folder.
 # Usage: tests/real/run.sh [test binary arguments]   (QA_SCREENSHOT=file.png saves a picture of the private display)
-#   needs: Xvfb ($XVFB or the repo's visual-worker vendor), dbus-run-session, /usr/libexec/at-spi-bus-launcher,
+#   needs: Xvfb ($XVFB or the repo's computer-control/visual vendor), dbus-run-session, /usr/libexec/at-spi-bus-launcher,
 #   /usr/bin/python3 with PyGObject + Atspi + Gtk3/Gtk4/WebKit2 typelibs, cargo (unless TEST_BIN is a built test binary).
 set -euo pipefail
-here="$(cd "$(dirname "$0")" && pwd)"; crate="$(cd "$here/../.." && pwd)"; repo="$(cd "$crate/../.." && pwd)"
+here="$(cd "$(dirname "$0")" && pwd)"; crate="$(cd "$here/../.." && pwd)"; repo="$(cd "$crate/.." && pwd)"
 XVFB="${XVFB:-$(command -v Xvfb || true)}"
-[ -x "$XVFB" ] || XVFB="$crate/../visual-worker/vendor/usr/bin/Xvfb"
+[ -x "$XVFB" ] || XVFB="$crate/visual/vendor/usr/bin/Xvfb"
 [ -x "$XVFB" ] || { echo "Xvfb not found (set XVFB=...)"; exit 2; }
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$crate/target}"
 if [ -z "${TEST_BIN:-}" ]; then
@@ -34,10 +34,10 @@ env -u DISPLAY -u WAYLAND_DISPLAY -u DBUS_SESSION_BUS_ADDRESS -u AT_SPI_BUS_ADDR
     sleep 1
     /usr/bin/python3 "$here/test_app.py" >"$log/gtk3.log" 2>&1 & pids+=($!)
     /usr/bin/python3 "$here/test_app.py" docket-other-app >"$log/other.log" 2>&1 & pids+=($!)
-    /usr/bin/python3 "$repo/testapps/computer/gtk4_app.py" >"$log/gtk4.log" 2>&1 & pids+=($!)
-    /usr/bin/python3 "$repo/testapps/computer/web_app.py" >"$log/web.log" 2>&1 & pids+=($!)
+    /usr/bin/python3 "$repo/tests/testapps/computer/gtk4_app.py" >"$log/gtk4.log" 2>&1 & pids+=($!)
+    /usr/bin/python3 "$repo/tests/testapps/computer/web_app.py" >"$log/web.log" 2>&1 & pids+=($!)
     sleep 4
-    [ -z "${QA_SCREENSHOT:-}" ] || /usr/bin/python3 "$repo/testapps/computer/screenshot.py" "$QA_SCREENSHOT" || true
+    [ -z "${QA_SCREENSHOT:-}" ] || /usr/bin/python3 "$repo/tests/testapps/computer/screenshot.py" "$QA_SCREENSHOT" || true
     export DOCKET_TEST_APP_PID=${pids[2]}
     env -u DISPLAY -u DBUS_SESSION_BUS_ADDRESS DOCKET_COMPUTER_DISPOSABLE=1 DOCKET_COMPUTER_DISPLAY=":$DNUM" DOCKET_COMPUTER_DBUS="$DBUS_SESSION_BUS_ADDRESS" \
       DOCKET_COMPUTER_APPS=docket-test-app "$TEST_BIN" --ignored --nocapture --test-threads=1 "$@"

@@ -1,5 +1,5 @@
 """A rule stated for a range covers the labelled value inside it; the hedge is replaced by the quoted clause (invented text)."""
-from docket.services.query import range_clause as rc
+from docket.intelligence.query import range_clause as rc
 
 NOTICE = ("chk_1", "Resignation. Employees at Grade 5 and above must give 3 months notice of resignation. Other staff give 1 month.")
 LABEL = {"chk_1": "[handbook.pdf #chk_1]"}.get

@@ -2,7 +2,7 @@
   "productName": "docket-kivon",
   "version": "0.1.0",
   "identifier": "local.docket.kivon",
-  "build": { "frontendDist": "../dist" },
+  "build": { "frontendDist": "../../frontend/dist" },
   "app": {
     "windows": [],
     "security": {

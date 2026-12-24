@@ -12,9 +12,9 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from docket.services.query.classifier import QueryMode
-from docket.services.query.conversation import ConversationTurn
-from docket.infra.retrieval.resolver import ChunkNotFoundError
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.knowledge.retrieval.resolver import ChunkNotFoundError
 
 from .render import number_citations, render
 

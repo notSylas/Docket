@@ -6,12 +6,12 @@ from __future__ import annotations
 
 import pytest
 
-from docket.services.query import referents
-from docket.services.tables import agreement, periods
-from docket.services.tables.completeness import missing_measures
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Aggregate, Filter, Lookup, Pairwise, Side, parse_plan
-from docket.services.tables.plan_schema import plan_json_schema
+from docket.intelligence.query import referents
+from docket.intelligence.tables import agreement, periods
+from docket.intelligence.tables.completeness import missing_measures
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import Aggregate, Filter, Lookup, Pairwise, Side, parse_plan
+from docket.intelligence.tables.plan_schema import plan_json_schema
 
 TABLE = {"columns": [{"name": "Item"}, {"name": "Q1"}, {"name": "Q2"}]}
 
@@ -100,7 +100,7 @@ def test_schema_enumerates_the_listed_columns_and_rejects_an_invented_one():
 
 def test_prompt_plans_composed_operations_instead_of_none_when_combine_is_offered():
     from docket.prompts.query import TABLE_COMBINE_NOTE, TABLE_PLAN_SYSTEM_PROMPT
-    from docket.services.tables.query import _with_combine_rule
+    from docket.intelligence.tables.query import _with_combine_rule
 
     base = TABLE_PLAN_SYSTEM_PROMPT
     assert 'for ratios, percentages of a total' in base
@@ -110,7 +110,7 @@ def test_prompt_plans_composed_operations_instead_of_none_when_combine_is_offere
 
 
 def test_plan_call_offers_typed_columns_only_under_recovery():
-    from docket.services.tables.query import TableQuery
+    from docket.intelligence.tables.query import TableQuery
 
     seen = {}
 

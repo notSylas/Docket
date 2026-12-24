@@ -3,7 +3,7 @@
 Adds four nullable columns (no backfill, no data rewritten):
 
 - `sources.display_name`: optional user-facing name; NULL means "derive from
-  the folder name" (see `services/sources/resolve.py`).
+  the folder name" (see `knowledge/sources/resolve.py`).
 - `sources.rules_json`: JSON text, `{"version": 1, "exclude": [...],
   "include": [...], "ignored_files": [...]}` -- per-source discovery rules
   layered over the built-in ignore rules and `.docketignore`.

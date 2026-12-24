@@ -20,8 +20,8 @@ from __future__ import annotations
 
 import re
 
-from docket.services.tables.errors import Refusal
-from docket.services.tables.units import fold
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.units import fold
 
 _PERCENT = re.compile(r"\bpercent(?:age)?\b|\bper cent\b|%")
 _POINTS = re.compile(r"\bpercent(?:age)?[- ]points?\b|\bpp\b")
@@ -66,7 +66,7 @@ def _kind(plan) -> str:
 
 def _stores(family: str, plan, context: tuple[str, ...]) -> bool:
     """The table prints the measure the family names ("% change", "variance"), in a column the plan reads or in its caption."""
-    from docket.services.tables.plan import plan_columns, plan_filters
+    from docket.intelligence.tables.plan import plan_columns, plan_filters
 
     # the stored measure may sit in a column the plan reads or in the printed block heading of the row it selects
     own = " | ".join([*plan_columns(plan), *(t for f in plan_filters(plan) for t in f.texts)]).casefold().replace("_", " ")

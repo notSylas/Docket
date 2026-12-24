@@ -4,7 +4,7 @@ Reciprocal Rank Fusion (RRF).
 This replaces `archive/spike/query.py`'s CLI-only, hardcoded-path version with a
 library-shaped one: callers pass in an already-open SQLAlchemy `Engine`
 (pointed at the `fts_chunks` FTS5 table), an already-open LanceDB `table`
-(the `chunks` vector table -- see `docket.infra.index.vector_index`), and an
+(the `chunks` vector table -- see `docket.knowledge.index.vector_index`), and an
 `InferenceGateway` for embedding the query.
 
 `reciprocal_rank_fusion` itself is a pure function with no I/O: it operates
@@ -14,7 +14,7 @@ independent of any real search backend. `fts_search`/`vector_search`/
 
 Visual retrieval checkpoint 3 adds a third, optional leg: `visual_search`
 queries the `pages` LanceDB table (per-page VLM descriptions -- see
-`docket.infra.index.visual_index`) for nearest-neighbor pages, then resolves each
+`docket.knowledge.index.visual_index`) for nearest-neighbor pages, then resolves each
 surviving page down to real chunk_ids via `Chunk.page_start`/`page_end`
 (checkpoint 1's page provenance) before handing them to RRF, which never
 operates on anything but chunk_id lists. This leg only runs when a caller
@@ -25,7 +25,7 @@ explicitly passes a `page_table` into `hybrid_search` -- gated end-to-end by
 
 from __future__ import annotations
 
-from docket.infra.retrieval.authorization import restrict_versions
+from docket.knowledge.retrieval.authorization import restrict_versions
 
 import json
 import re
@@ -36,10 +36,10 @@ from sqlalchemy import Engine, bindparam, text
 
 from docket.core.config import settings
 from docket.core.db.models import SourceStatus, VersionStatus
-from docket.infra.index.manifest import IndexManifestGuard
-from docket.infra.index import tuning
-from docket.infra.index.vector_index import _sql_in_list
-from docket.infra.inference.gateway import InferenceGateway, format_query_for_embedding
+from docket.knowledge.index.manifest import IndexManifestGuard
+from docket.knowledge.index import tuning
+from docket.knowledge.index.vector_index import _sql_in_list
+from docket.inference.providers.gateway import InferenceGateway, format_query_for_embedding
 
 _DEFAULT_RRF_K = 60
 
@@ -177,7 +177,7 @@ def _sanitize_fts_query(query: str) -> str:
 # semantically -- the CLI tells the user a revoked source's "evidence is no
 # longer searched", and that has to actually be true. `fts_chunks` has no
 # `source_id`/`evidence_version_id` columns of its own (see
-# `docket.infra.index.fts_index`'s module docstring), but it lives in the
+# `docket.knowledge.index.fts_index`'s module docstring), but it lives in the
 # same SQLite database as the `chunks`/`sources`/`evidence_versions` ORM
 # tables (both are reached through the same `Engine`), so the FTS query below
 # joins straight through to them. `SourceStatus.ACTIVE`/`VersionStatus.READY`
@@ -576,7 +576,7 @@ def visual_search(
     scope_version_ids: list[str] | None = None,
 ) -> list[str]:
     """Embed `query` via `gateway` and run a nearest-neighbor search against
-    `page_table` (a LanceDB `pages` table -- see `docket.infra.index.visual_index`),
+    `page_table` (a LanceDB `pages` table -- see `docket.knowledge.index.visual_index`),
     resolving each surviving page down to real chunk_ids and returning them
     ranked best-page-first (a page's own chunks, when it has several, are
     ordered by `ordinal` within that page -- there's no finer-grained score).
@@ -979,7 +979,7 @@ def resolve_explicit_tables(
 
     Identifiers are compared whole, so "I-A" never matches "II-A". With no table named the input list is returned
     unchanged."""
-    from docket.services.documents.identity import canonical_key  # lazy: services import this module
+    from docket.knowledge.documents.identity import canonical_key  # lazy: services import this module
 
     scope_version_ids = restrict_versions(scope_version_ids)
     refs = named_tables(question)

@@ -8,8 +8,8 @@ from alembic import command
 from sqlalchemy import text
 
 from docket.core.db.engine import get_engine
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter, ensure_fts_chunk_map
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter, ensure_fts_chunk_map
 from tests.unit.conftest import _alembic_config
 
 
@@ -124,7 +124,7 @@ def test_migration_0015_rebuilds_map_for_existing_library_and_roundtrips(tmp_pat
 
 
 def test_lance_append_and_reingest_paths(tmp_path):
-    from docket.infra.index.vector_index import LanceIndexWriter
+    from docket.knowledge.index.vector_index import LanceIndexWriter
 
     lw = LanceIndexWriter(tmp_path / "lance")
     recs = [_rec(f"c{i}", f"t{i}") for i in range(10)]
@@ -138,7 +138,7 @@ def test_lance_append_and_reingest_paths(tmp_path):
 
 
 def test_note_file_done_runs_maintain_every_n(monkeypatch):
-    from docket.infra.index.manager import IndexManager
+    from docket.knowledge.index.manager import IndexManager
 
     monkeypatch.setenv("DOCKET_COMPACT_EVERY_FILES", "3")
     m = IndexManager(None, None, None)

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from docket.infra.parsing.legacy_office import (
+from docket.documents.parsing.legacy_office import (
     LEGACY_TARGETS,
     ConversionError,
     ConversionTimeout,
@@ -54,7 +54,7 @@ def test_command_is_headless_isolated_and_cleaned_up(tmp_path: Path) -> None:
 
 
 def test_unavailable_when_missing_or_disabled(tmp_path: Path, monkeypatch) -> None:
-    monkeypatch.setattr("docket.infra.parsing.legacy_office.shutil.which", lambda _n: None)
+    monkeypatch.setattr("docket.documents.parsing.legacy_office.shutil.which", lambda _n: None)
     src = tmp_path / "a.xls"
     src.write_bytes(b"x")
     conv = LegacyConverter()

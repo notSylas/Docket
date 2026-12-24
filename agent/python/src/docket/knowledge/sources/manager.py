@@ -32,8 +32,8 @@ from sqlalchemy.orm import sessionmaker
 from docket.core.config import Settings
 from docket.core.config import settings as _default_settings
 from docket.core.db.models import AuthorizedSource, Source, SourceStatus, Workspace
-from docket.services.ingestion.ignore import dump_rules_json, parse_rules_json
-from docket.services.sources.resolve import display_names, resolve_source
+from docket.documents.ingestion.ignore import dump_rules_json, parse_rules_json
+from docket.knowledge.sources.resolve import display_names, resolve_source
 
 DEFAULT_WORKSPACE_NAME = "default"
 
@@ -318,7 +318,7 @@ class SourceManager:
 
     def get_source_by_ref(self, ref: str, *, workspace_id: str | None = None) -> Source:
         """Resolve a display name, `sources list` number, ID prefix or full ID
-        (see `services/sources/resolve.py`); raises a `SourceRefError`."""
+        (see `knowledge/sources/resolve.py`); raises a `SourceRefError`."""
         return resolve_source(ref, self.list_sources(workspace_id=workspace_id))
 
     # -- state machine transitions (Upgrade doc 03 section 6) ------------

@@ -3,7 +3,7 @@ keep the FTS5 and LanceDB indexes in sync, replacing the validation spike's
 "re-embed and re-index the whole corpus on every run" behavior with true
 incremental upsert/delete.
 
-Design note (continues the one in `docket.infra.index.fts_index`): both
+Design note (continues the one in `docket.knowledge.index.fts_index`): both
 writers can enumerate rows by source and by evidence version (FTS rows carry
 `source_id`/`evidence_version_id`, as do the LanceDB rows), so reconcile finds
 stale entries in either index independently -- an FTS-only orphan is found
@@ -17,10 +17,10 @@ import logging
 import time
 from typing import Callable, Sequence
 
-from docket.infra.index.base import ChunkRecord, IndexWriteStats, IndexWriter
-from docket.infra.index.manifest import IndexManifestGuard
-from docket.infra.index.visual_index import LancePageIndexWriter
-from docket.infra.inference.gateway import InferenceGateway, embed_texts
+from docket.knowledge.index.base import ChunkRecord, IndexWriteStats, IndexWriter
+from docket.knowledge.index.manifest import IndexManifestGuard
+from docket.knowledge.index.visual_index import LancePageIndexWriter
+from docket.inference.providers.gateway import InferenceGateway, embed_texts
 
 logger = logging.getLogger(__name__)
 
@@ -175,7 +175,7 @@ class IndexManager:
         """Called by the pipeline after each file; runs `maintain()` every
         `DOCKET_COMPACT_EVERY_FILES` files (0 disables) to bound Lance
         fragment/version growth mid-run. Caller holds the writer lock."""
-        from docket.infra.index import tuning
+        from docket.knowledge.index import tuning
 
         every = tuning.compact_every_files()
         if every <= 0:

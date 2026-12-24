@@ -18,8 +18,8 @@ import re
 from collections import Counter
 from statistics import median
 
-from docket.services.query import table_rows
-from docket.services.tables.units import cell_text, fold, is_missing
+from docket.intelligence.query import table_rows
+from docket.intelligence.tables.units import cell_text, fold, is_missing
 
 INFERRED = "inferred"
 UNCHECKED = "unchecked"

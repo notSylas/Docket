@@ -18,14 +18,14 @@ from test_spreadsheet_tools import (  # noqa: F401 -- `env` is a fixture
 )
 
 from docket.core.config import Settings
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.hybrid import RankedChunk
-from docket.infra.retrieval.resolver import EvidenceResolver
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.hybrid import RankedChunk
+from docket.knowledge.retrieval.resolver import EvidenceResolver
 from docket.prompts.query import COMPUTE_PLAN_SYSTEM_PROMPT
-from docket.services.query import service as service_module
-from docket.services.query.compute import looks_computational
-from docket.services.query.prompts import SYSTEM_PROMPT
-from docket.services.query.service import QueryService
+from docket.intelligence.query import service as service_module
+from docket.intelligence.query.compute import looks_computational
+from docket.intelligence.query.prompts import SYSTEM_PROMPT
+from docket.intelligence.query.service import QueryService
 
 QUESTION = "What is the total Marigold Chai revenue for Jun and Jul?"
 PLAN_MARKER = COMPUTE_PLAN_SYSTEM_PROMPT[:40]

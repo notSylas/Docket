@@ -26,7 +26,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from docket.services.query.citations import CITATION_TAG_RE
+from docket.intelligence.query.citations import CITATION_TAG_RE
 
 # --- vocabulary --------------------------------------------------------------------------------------------------
 

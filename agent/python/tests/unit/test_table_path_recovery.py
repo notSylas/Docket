@@ -7,11 +7,11 @@ from decimal import Decimal
 
 import pytest
 
-from docket.services.outcome import AnswerOutcome, classify
-from docket.services.query import table_rows
-from docket.services.tables import labels, periods, rounding, totals, units
-from docket.services.tables.bindings import parse_band
-from docket.services.tables.plan import Aggregate, Filter
+from docket.intelligence.outcome import AnswerOutcome, classify
+from docket.intelligence.query import table_rows
+from docket.intelligence.tables import labels, periods, rounding, totals, units
+from docket.intelligence.tables.bindings import parse_band
+from docket.intelligence.tables.plan import Aggregate, Filter
 
 
 def make_table(labels_: list[str], figures: list[list[str]], names=("Item", "Amount"), roles=None):
@@ -157,7 +157,7 @@ def test_unqualified_money_clause_applies_to_every_column():
 # --- measure word "average" (accept only where the source prints it; refuse the plain amount) ---
 from pathlib import Path  # noqa: E402
 
-from docket.services.tables import integrity, question  # noqa: E402
+from docket.intelligence.tables import integrity, question  # noqa: E402
 
 
 def _avg(asked, columns, op="lookup", context=()):

@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from docket.services.tables.units import cell_text
+from docket.intelligence.tables.units import cell_text
 
 _NAMES = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december")
 _NUMBER = {form: n for n, name in enumerate(_NAMES, 1) for form in (name, name[:3])} | {"sept": 9}
@@ -52,7 +52,7 @@ def month_list_incomplete(values: list[str], question: str, fiscal_start: int | 
     if not all(listed):
         return False  # not a list of months: the ordinary grounding rules judge it
     asked = question.casefold()
-    from docket.services.tables.period_scope import expected_month_sets
+    from docket.intelligence.tables.period_scope import expected_month_sets
 
     expressed = expected_month_sets(question, fiscal_start)
     if expressed and not _ranges(asked):

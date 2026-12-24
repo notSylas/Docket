@@ -25,18 +25,18 @@ from sqlalchemy import text
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import SourceStatus, VersionStatus
-from docket.infra.index.base import ChunkRecord
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.parsing.tokens import get_token_counter
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.documents import builder
-from docket.services.query import service as service_module
-from docket.services.query.citations import build_context_block
-from docket.services.query.classifier import QueryMode
-from docket.services.query.conversation import ConversationTurn
-from docket.services.query.prompts import SYSTEM_PROMPT
-from docket.services.query.service import QueryService
-from docket.services.query.trust import AbstentionReason
+from docket.knowledge.index.base import ChunkRecord
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.documents.parsing.tokens import get_token_counter
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.knowledge.documents import builder
+from docket.intelligence.query import service as service_module
+from docket.intelligence.query.citations import build_context_block
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.intelligence.query.prompts import SYSTEM_PROMPT
+from docket.intelligence.query.service import QueryService
+from docket.intelligence.query.trust import AbstentionReason
 
 from _doc_identity_library import Spy, build_library
 from test_hybrid_retrieval import _insert_metadata
@@ -119,7 +119,7 @@ def fx(migrated_sqlite_engine, tmp_path, monkeypatch):
         """Pin the global scoped result to `order` (best first) so the worst case is deterministic: one file's chunks
         fill every slot, the other file only arrives through the coverage step (at the tail). Scoped single-file
         legs stay real."""
-        from docket.infra.retrieval.hybrid import RankedChunk
+        from docket.knowledge.retrieval.hybrid import RankedChunk
 
         real = service._hybrid
 
@@ -350,7 +350,7 @@ def test_follow_up_naming_more_files_than_top_k_abstains(fx, flag):
 # ---- unit: the budget fit never drops a protected chunk; no protection = unchanged ------------------------------------
 
 def _ev(i, n=300):
-    from docket.infra.retrieval.resolver import ResolvedEvidence
+    from docket.knowledge.retrieval.resolver import ResolvedEvidence
 
     return ResolvedEvidence(chunk_id=f"c{i}", text="word " * n, source_display_name=f"f{i}.txt", evidence_version_id=f"v{i}",
                             heading=None, citation_label=f"[f{i}.txt #{i}]")

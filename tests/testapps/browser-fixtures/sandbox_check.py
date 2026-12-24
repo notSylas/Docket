@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Q7: run Obscura on the fixtures inside the same bubblewrap command line the kernel uses (crates/docketd/src/kernel/pageread.rs
+"""Q7: run Obscura on the fixtures inside the same bubblewrap command line the kernel uses (agent/daemon/src/kernel/pageread.rs
 sandbox_args, fixture variant: private network namespace with only a loopback, fixture server inside). Prints one line per check.
   sandbox_check.py --obscura PATH"""
 import argparse, json, os, shutil, subprocess, sys, tempfile, time

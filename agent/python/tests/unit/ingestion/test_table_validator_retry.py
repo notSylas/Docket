@@ -12,8 +12,8 @@ from sqlalchemy import select
 
 from docket.core.config import Settings
 from docket.core.db.models import EvidenceVersion, VersionStatus
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.query import TableQuery, retry_feedback_for, TableOutcome
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.query import TableQuery, retry_feedback_for, TableOutcome
 
 BUDGET = [["Category", "Year 1", "Year 2", "Year 3"], ["Personnel", "50", "60", "70"], ["Equipment", "20", "10", "5"],
           ["Travel", "3", "4", "5"], ["Consumables", "1", "2", "3"]]

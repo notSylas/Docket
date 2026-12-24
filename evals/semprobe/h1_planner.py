@@ -15,8 +15,8 @@ os.environ["DIR01_CASES"] = "cases_fresh.json"
 import run_experiment as R  # noqa: E402
 import tree as T  # noqa: E402
 import probe as P  # noqa: E402
-from docket.services.tables.engine import TableEngine  # noqa: E402
-from docket.services.tables.query import TableQuery  # noqa: E402
+from docket.intelligence.tables.engine import TableEngine  # noqa: E402
+from docket.intelligence.tables.query import TableQuery  # noqa: E402
 
 BUDGET = HERE / "results" / "budget_h1.json"
 CAP = 16

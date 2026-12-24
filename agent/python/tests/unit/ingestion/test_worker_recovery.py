@@ -16,8 +16,8 @@ from sqlalchemy import select
 
 from docket.core.config import Settings
 from docket.core.db.models import EvidenceVersion, VersionStatus
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.query import TableQuery
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.query import TableQuery
 
 MARGINS = [["Product line", "Q1", "Q2", "Q3", "Q4"], ["Dairy", "40.5%", "37.8%", "35.3%", "40.9%"],
            ["Frozen meals", "26.4%", "27.3%", "29.3%", "26.6%"], ["Beverages", "39.0%", "36.5%", "40.7%", "43.8%"]]
@@ -84,7 +84,7 @@ def test_an_average_whose_row_is_not_pinned_is_not_widened(lib):
 
 # ---- NC09: a caption's bare "points" clause is the unit of the columns the money clause is not about
 def test_a_bare_points_clause_is_the_unit_of_the_score_columns_and_not_of_the_prices():
-    from docket.services.tables import units
+    from docket.intelligence.tables import units
 
     found = units.declaration_statements("Table 1: Tender evaluation scores (points; prices in GBP thousands)", "caption")
     score = {"name": "Combined score", "header_path": ["Combined score"]}
@@ -96,7 +96,7 @@ def test_a_bare_points_clause_is_the_unit_of_the_score_columns_and_not_of_the_pr
 
 
 def test_points_is_read_only_as_a_whole_clause():
-    from docket.services.tables import units
+    from docket.intelligence.tables import units
 
     assert not units.declaration_statements("Table 1: Grade points awarded to the best (and worst) bids", "caption")
     assert units.declaration_statements("Table 1: Scores (points)", "caption")[0]["measure"] == ["points"]
@@ -111,7 +111,7 @@ def _caption_table():
 
 
 def test_the_unit_of_a_score_cell_is_points_from_the_caption_and_the_price_keeps_its_currency():
-    from docket.services.tables.units import unit_info
+    from docket.intelligence.tables.units import unit_info
 
     table, row = _caption_table()
     score = unit_info(table, table["columns"][1], row, row["cells"][1])
@@ -121,7 +121,7 @@ def test_the_unit_of_a_score_cell_is_points_from_the_caption_and_the_price_keeps
 
 
 def test_a_table_with_no_caption_unit_stays_without_one():
-    from docket.services.tables.units import unit_info
+    from docket.intelligence.tables.units import unit_info
 
     table, row = _caption_table()
     table["preamble"] = []
@@ -131,8 +131,8 @@ def test_a_table_with_no_caption_unit_stays_without_one():
 
 # ---- LD03: a measure the source states by an explicit stating verb ("Intervals are given in operating hours.")
 def test_a_measure_stated_by_a_stating_verb_is_a_declaration_about_its_subject():
-    from docket.infra.parsing.table_context import is_declaration
-    from docket.services.tables import units
+    from docket.documents.parsing.table_context import is_declaration
+    from docket.intelligence.tables import units
 
     sentence = "Inspection intervals are given in operating hours."
     assert is_declaration(sentence)
@@ -144,7 +144,7 @@ def test_a_measure_stated_by_a_stating_verb_is_a_declaration_about_its_subject()
 
 
 def test_a_bare_in_or_an_unrelated_sentence_is_not_a_unit_declaration():
-    from docket.infra.parsing.table_context import is_declaration
+    from docket.documents.parsing.table_context import is_declaration
 
     assert not is_declaration("Payment is due in 30 days.")
     assert not is_declaration("The seal was inspected in operating hours of the afternoon shift.")

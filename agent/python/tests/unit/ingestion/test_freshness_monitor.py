@@ -18,14 +18,14 @@ import pytest
 
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import EvidenceVersion, SourceStatus, VersionStatus
-from docket.services.sources.freshness import (
+from docket.knowledge.sources.freshness import (
     Batch,
     Debouncer,
     FreshnessMonitor,
     auto_refresh_enabled,
     set_auto_refresh,
 )
-from docket.services.sources.manager import SourceManager
+from docket.knowledge.sources.manager import SourceManager
 
 
 def _wait(predicate, timeout: float = 4.0) -> bool:

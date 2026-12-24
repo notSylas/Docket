@@ -20,8 +20,8 @@ from sqlalchemy.orm import Session, sessionmaker
 from docket.core.db.models import (
     Chunk, Document, DocumentField, EvidenceVersion, Source, SourceStatus, VersionStatus,
 )
-from docket.services.documents import classify, family
-from docket.services.documents.fields import EXTRACTOR_VERSION, ChunkText, extract_all
+from docket.knowledge.documents import classify, family
+from docket.knowledge.documents.fields import EXTRACTOR_VERSION, ChunkText, extract_all
 
 logger = logging.getLogger(__name__)
 
@@ -100,7 +100,7 @@ def build_document(session: Session, version: EvidenceVersion, kag: bool = False
     session.add(row)
     session.flush()
     if kag:
-        from docket.services.documents import kag as kag_graph
+        from docket.knowledge.documents import kag as kag_graph
 
         kag_graph.write_graph(session, row.id, chunks, parties, first_text, file_name)
     if replaced:  # the old row's edges cascaded away; drop entities only it referenced (any flag state)
@@ -120,7 +120,7 @@ def build_document(session: Session, version: EvidenceVersion, kag: bool = False
 
 def _gc_graph(session) -> None:
     """Orphan-entity GC in the caller's transaction (caller commits/rolls back)."""
-    from docket.services.documents import kag as kag_graph
+    from docket.knowledge.documents import kag as kag_graph
 
     kag_graph.gc_orphan_entities(session)
 

@@ -8,7 +8,7 @@ from qalib import ROOT, Suite  # noqa: E402
 
 suite = Suite("doctor")
 MAIN = pathlib.Path(os.environ.get("DOCKET_QA_RESOURCE_ROOT") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket")
-VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or MAIN / "services/document-worker/.venv")
+VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or MAIN / "agent/python/.venv")
 
 
 def check(area, key, title, ok, fix, required=True, note=""):
@@ -39,18 +39,18 @@ def modules(area, key, python, names, fix, env=None, required=True):
           f"`{python} -c '{code}'` fails: {fix}", required)
 
 
-worker_env = dict(os.environ, PYTHONPATH=f"{ROOT}/services/document-worker/src:{ROOT}/tooling/alpha")
+worker_env = dict(os.environ, PYTHONPATH=f"{ROOT}/agent/python/src:{ROOT}/scripts/alpha")
 modules("engineering", "worker-venv", VENV / "bin/python", ["docket", "docling", "lancedb", "pytest"],
-        "create it with tooling/launch/make-venv.sh or set DOCKET_OCR_VENV", worker_env)
+        "create it with scripts/launch/make-venv.sh or set DOCKET_OCR_VENV", worker_env)
 tool("engineering", "cargo", "install a Rust toolchain (rustup)")
 check("engineering", "cargo-offline", "Cargo dependencies available offline",
       runs(["cargo", "metadata", "--offline", "--locked", "--format-version", "1"], cwd=ROOT),
       "run `cargo fetch --locked` once with network access")
 tool("engineering", "node", "install Node.js (the web window tests need it)")
-path("engineering", "node-modules", "Web window dependencies", ROOT / "apps/desktop/node_modules",
-     "run `npm ci` in apps/desktop (or link an existing copy)")
+path("engineering", "node-modules", "Web window dependencies", ROOT / "frontend/node_modules",
+     "run `npm ci` in frontend (or link an existing copy)")
 
-xvfb = MAIN / "services/visual-worker/vendor/usr/bin/Xvfb"
+xvfb = MAIN / "computer-control/visual/vendor/usr/bin/Xvfb"
 path("desktop", "xvfb", "Private X display (vendored Xvfb)", os.environ.get("DOCKET_QA_XVFB") or xvfb,
      "see ../Research/research/m91-spectra-completion/DISPLAY_FEASIBILITY.md or set DOCKET_QA_XVFB")
 for name in ("dbus-daemon", "dbus-run-session", "xwininfo"):
@@ -70,16 +70,16 @@ for name in ("pactl", "pw-cli", "pw-loopback", "ffmpeg"):
 check("voice", "sound-server", "PipeWire/Pulse server reachable", runs(["pactl", "info"], 10),
       "start the user sound server (systemctl --user start pipewire pipewire-pulse)")
 for name, title in ((".venv-kivon", "voice tools environment"), (".venv-supertonic", "speech synthesis environment")):
-    path("voice", name.strip("."), title, ROOT / "services/voice" / name, "link it with tooling/link-resources.sh --apply")
-path("voice", "models", "Local speech models", ROOT / "services/voice/models", "link or fetch per services/voice/README.md")
-path("voice", "build", "Voice runtime development files", ROOT / "services/voice/build", "see services/voice/README.md")
+    path("voice", name.strip("."), title, ROOT / "voice" / name, "link it with scripts/link-resources.sh --apply")
+path("voice", "models", "Local speech models", ROOT / "voice/models", "link or fetch per voice/README.md")
+path("voice", "build", "Voice runtime development files", ROOT / "voice/build", "see voice/README.md")
 
 tool("computer", "bwrap", "install bubblewrap", required=False)
-path("computer", "crate", "Computer-control crate", ROOT / "services/computer-control/Cargo.toml", "wrong checkout?")
+path("computer", "crate", "Computer-control crate", ROOT / "computer-control/Cargo.toml", "wrong checkout?")
 
-browser_py = next((p for p in (ROOT / "services/browser-worker/.venv/bin/python", MAIN / "services/browser-worker/.venv/bin/python")
-                   if p.exists()), ROOT / "services/browser-worker/.venv/bin/python")
-path("browser", "venv", "Browser worker environment", browser_py, "see services/browser-worker/README.md")
+browser_py = next((p for p in (ROOT / "browser/.venv/bin/python", MAIN / "browser/.venv/bin/python")
+                   if p.exists()), ROOT / "browser/.venv/bin/python")
+path("browser", "venv", "Browser worker environment", browser_py, "see browser/README.md")
 tool("browser", "bwrap", "install bubblewrap (the browser runs without network in it)")
 check("browser", "chrome", "A Chromium engine", shutil.which("google-chrome") or shutil.which("chromium")
       or glob.glob(os.path.expanduser("~/.cache/ms-playwright/chromium*")),
@@ -114,7 +114,7 @@ path("package", "builder", "Package build script", ROOT / "packaging/build-dev-p
 free = shutil.disk_usage(ROOT).free / 2**30
 check("package", "disk", "At least 20 GB free for builds and packages", free >= 20, f"only {free:.0f} GB free", note=f"{free:.0f} GB free")
 for name in ("intelligence", "security", "desktop", "voice", "computer", "browser", "performance", "package", "engineering"):
-    check("harness", name, f"suite {name} is present", (ROOT / f"tooling/qa/suites/{name}.py").is_file(),
+    check("harness", name, f"suite {name} is present", (ROOT / f"scripts/qa/suites/{name}.py").is_file(),
           "the suite script does not exist yet")
 
 for c in suite.cases:

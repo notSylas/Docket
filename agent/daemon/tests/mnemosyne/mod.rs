@@ -4,9 +4,9 @@ use super::*;
 
 /// The portal with its drawn views, the isolated record viewer, a workspace and actions.
 pub(crate) async fn view_world() -> World {
-    let web = docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../../services/browser-worker/sandbox.sh").into(), site: "studio".into(), headed: false, shots: false,
-        vision: Some(docketd::kernel::visual::VisionConfig { mode: docketd::kernel::visual::Mode::Ocr, ocr: Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../services/visual-worker/ocr.sh").into()),
-        desk: Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../services/visual-worker/desk.sh").into()) }) };
+    let web = docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../../browser/sandbox.sh").into(), site: "studio".into(), headed: false, shots: false,
+        vision: Some(docketd::kernel::visual::VisionConfig { mode: docketd::kernel::visual::Mode::Ocr, ocr: Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../computer-control/visual/ocr.sh").into()),
+        desk: Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../computer-control/visual/desk.sh").into()) }) };
     let w = World::start_config(None, true, None, None, false, Some(docketd::kernel::execute::ActionConfig { ttl_ms: 60_000, approver: None, http_approval: true, timeout: None }), Some(web), true).await;
     let dir = w.dir.path().join("kernel/portal-state");
     std::fs::create_dir_all(&dir).unwrap();

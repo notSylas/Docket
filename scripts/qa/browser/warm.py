@@ -6,7 +6,7 @@ loopback pages. Prints JSON records. Loopback only.
 import argparse, asyncio, json, os, re, shutil, signal, subprocess, sys, tempfile, time
 import psutil, websockets
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "testapps", "browser-fixtures"))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tests", "testapps", "browser-fixtures"))
 import bench
 
 def tree_mb(pid):

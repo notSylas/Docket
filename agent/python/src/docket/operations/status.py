@@ -48,7 +48,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from docket.services.ingestion import skips as _skips
+from docket.documents.ingestion import skips as _skips
 
 # ---- closed code sets -----------------------------------------------------
 
@@ -363,7 +363,7 @@ _HEAD: list[str] = []
 def _migration_head() -> str | None:
     if not _HEAD:
         try:
-            from docket.services.doctor import migration_head
+            from docket.operations.doctor import migration_head
 
             _HEAD.append(migration_head())
         except Exception:  # noqa: BLE001 -- unknown head is reported as unknown, never raised
@@ -408,7 +408,7 @@ def indexing_section(db_path: Path, data_dir: Path) -> dict:
                 versions = version_block(conn)
                 queue = queue_block(conn)
                 history = history_block(conn)
-                from docket.services.ingestion.tiered import payload_from_dbapi
+                from docket.documents.ingestion.tiered import payload_from_dbapi
 
                 tier = payload_from_dbapi(conn)
                 running = conn.execute(
@@ -444,7 +444,7 @@ def process_section(started_monotonic: float, protocol: int, features: list[str]
 # -- models (GET /api/tags and GET /api/ps only) --
 
 def _http_get_json(url: str, timeout: float, headers: dict[str, str] | None = None) -> dict:
-    from docket.services.doctor import _NoRedirect
+    from docket.operations.doctor import _NoRedirect
 
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
     with opener.open(urllib.request.Request(url, method="GET", headers=headers or {}), timeout=timeout) as response:
@@ -458,7 +458,7 @@ def _http_get_json(url: str, timeout: float, headers: dict[str, str] | None = No
 
 
 def _entries(data: dict) -> dict[str, int | None]:
-    from docket.infra.inference.health import _normalize
+    from docket.inference.providers.health import _normalize
 
     names: dict[str, int | None] = {}
     for entry in data.get("models") or []:
@@ -477,8 +477,8 @@ def models_section(gen_model: str, embed_model: str, host: str | None = None, *,
     (/api/ps, with size_vram when given), each yes/no/unknown, for the answer
     and the embedding model separately. Only GET /api/tags and GET /api/ps; a
     local host only; no model is loaded or run."""
-    from docket.infra.inference.health import _normalize
-    from docket.services.doctor import local_tags_url
+    from docket.inference.providers.health import _normalize
+    from docket.operations.doctor import local_tags_url
 
     def pair(name: str, reachable: str, installed: dict | None, resident: dict | None) -> dict:
         key = _normalize(name)
@@ -497,8 +497,8 @@ def models_section(gen_model: str, embed_model: str, host: str | None = None, *,
     configured = None
     if host is None:
         from docket.core.config import settings as _settings
-        from docket.infra.inference import provider
-        from docket.infra.inference.gateway import InferenceConfigError
+        from docket.inference.providers import provider
+        from docket.inference.providers.gateway import InferenceConfigError
 
         try:
             configured = provider.resolve(_settings)
@@ -610,7 +610,7 @@ def ask_metadata(result: Any) -> dict:
             if isinstance(d, dict) and isinstance(d.get("name"), str) and d.get("status") in ("complete", "incomplete", "unverified"):
                 docs.append({"name": d["name"][:200], "status": d["status"]})
         meta["completeness"] = {"status": comp["status"], "documents": docs}
-    from docket.services import outcome as _outcome
+    from docket.intelligence import outcome as _outcome
 
     meta["answer_outcome"] = _outcome.classify(result).value
     unmet = _outcome.requirement_kinds(result)
@@ -622,7 +622,7 @@ def ask_metadata(result: Any) -> dict:
         if (checks.get("checked") or {}).get("withheld"):
             # the worker already removed the unsupported figure(s): the answer text no longer carries them, so the support codes are
             # reported as the one closed code "figure_withheld" (the daemon refuses an answer that still carries a raw support code)
-            from docket.services.query.enforcement import SUPPORT_CODES
+            from docket.intelligence.query.enforcement import SUPPORT_CODES
 
             if found & SUPPORT_CODES:
                 found = (found - SUPPORT_CODES) | {"figure_withheld"}

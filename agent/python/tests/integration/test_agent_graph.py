@@ -1,4 +1,4 @@
-"""Integration tests for `docket.services.agent.graph.build_investigation_agent` --
+"""Integration tests for `docket.intelligence.agent.graph.build_investigation_agent` --
 the bounded agent loop wired to REAL `search_knowledge`/`read_evidence`
 tools, run against a real Ollama chat model.
 
@@ -29,7 +29,7 @@ import pytest
 from langchain_core.messages import HumanMessage, SystemMessage
 from sqlalchemy import Engine
 
-from docket.services.agent.graph import build_investigation_agent
+from docket.intelligence.agent.graph import build_investigation_agent
 from docket.core.config import settings
 from docket.core.db.engine import get_session_factory
 from docket.core.db.identity import compute_chunk_id, compute_recipe_id
@@ -44,11 +44,11 @@ from docket.core.db.models import (
     VersionStatus,
     Workspace,
 )
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
 
 pytestmark = pytest.mark.integration
 

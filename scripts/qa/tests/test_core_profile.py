@@ -68,7 +68,7 @@ class Launchers(Installed):
 
     def test_development_launcher_refuses_voice_and_browser(self):
         for args in (["voice"], ["voices"], ["start", "--web"], ["start", "--vision", "ocr"]):
-            done = subprocess.run(["bash", str(ROOT / "tooling/launch/kernel.sh"), *args, "--data", str(self.base / "dev")],
+            done = subprocess.run(["bash", str(ROOT / "scripts/launch/kernel.sh"), *args, "--data", str(self.base / "dev")],
                                   env=dict(self.env, DOCKET_PROFILE="core"), capture_output=True, text=True, timeout=60)
             self.assertEqual((done.returncode, "disabled by DOCKET_PROFILE=core" in done.stderr), (1, True), args)
 
@@ -95,7 +95,7 @@ class Service(Installed):
         super().setUp()
 
     def capabilities(self, **extra):
-        worker = f"{sys.executable} {ROOT}/crates/docketd/tests/fixtures/fake_worker.py"
+        worker = f"{sys.executable} {ROOT}/agent/daemon/tests/fixtures/fake_worker.py"
         env = dict(self.env, DOCKETD_BIN=str(DOCKETD), DOCKET_WORKER_CMD=worker, DOCKET_KERNEL_MODEL_ADDR="127.0.0.1:9",
                    DOCKET_KERNEL_EMBED_ADDR="127.0.0.1:9", OLLAMA_HOST="http://127.0.0.1:9", **HOSTILE, **extra)
         log = self.base / "docketd.log"

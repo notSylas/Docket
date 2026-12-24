@@ -31,7 +31,7 @@ from docket.core.db.models import (
     VersionStatus,
     Workspace,
 )
-from docket.infra.retrieval import evidence_read
+from docket.knowledge.retrieval import evidence_read
 from docket.interfaces import worker
 from docket.interfaces.worker import FEATURES, build_methods, handle_line, serve
 
@@ -454,8 +454,8 @@ def test_read_only_no_writes(lib):
 
 
 def test_reader_import_is_light():
-    code = ("import sys; import docket.infra.retrieval.evidence_read; "
-            "bad=[m for m in sys.modules if m.startswith('docket.infra.index') or 'gateway' in m "
+    code = ("import sys; import docket.knowledge.retrieval.evidence_read; "
+            "bad=[m for m in sys.modules if m.startswith('docket.knowledge.index') or 'gateway' in m "
             "or m.startswith(('lancedb','ollama','docling'))]; print(bad)")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "[]", out.stdout

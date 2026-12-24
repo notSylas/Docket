@@ -153,7 +153,7 @@ def test_exception_releases_lock(tmp_path):
 @pytest.fixture
 def context(tmp_path):
     from docket.interfaces.cli.context import AppContext
-    from docket.infra.inference.gateway import FakeInferenceGateway
+    from docket.inference.providers.gateway import FakeInferenceGateway
     ctx = AppContext.for_testing(
         data_dir=tmp_path, gateway=FakeInferenceGateway(),
         parser=SimpleNamespace(parser_name="fake", parser_version="1"),
@@ -166,8 +166,8 @@ def context(tmp_path):
     "ingest", "refresh", "rechunk", "rechunk_version", "prune", "prune_candidates", "purge", "maintenance", "reindex",
 ])
 def test_writer_entrypoints_lock_before_mutation(context, operation):
-    from docket.infra.index.reindex import reindex
-    from docket.services.sources.maintenance import MaintenancePlan
+    from docket.knowledge.index.reindex import reindex
+    from docket.knowledge.sources.maintenance import MaintenancePlan
     ctx = context
     for service in (ctx.pipeline, ctx.prune_service, ctx.purge_service, ctx.maintenance):
         service._writer_lock = WriterLock(ctx.settings.data_dir, timeout=0)
@@ -194,9 +194,9 @@ def test_writer_entrypoints_lock_before_mutation(context, operation):
 def test_readers_and_dry_run_do_not_acquire_writer_lock(context, monkeypatch):
     from docket.interfaces.cli import main
     from docket.interfaces.cli.tui.real_backend import RealBackend
-    from docket.services.query.service import QueryService
-    from docket.services.query.classifier import QueryMode
-    from docket.services.query import service as query_module
+    from docket.intelligence.query.service import QueryService
+    from docket.intelligence.query.classifier import QueryMode
+    from docket.intelligence.query import service as query_module
     ctx = context
     source_dir = ctx.settings.data_dir / "documents"
     source_dir.mkdir()

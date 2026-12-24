@@ -5,10 +5,10 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import select
 from docket.core.db.models import Chunk
-from docket.infra.inference.gateway import FakeInferenceGateway
+from docket.inference.providers.gateway import FakeInferenceGateway
 from docket.interfaces.cli.context import AppContext
 from docket.interfaces.cli.interactive.session import _default_factory
-from docket.services.query.classifier import QueryMode
+from docket.intelligence.query.classifier import QueryMode
 
 
 @pytest.fixture

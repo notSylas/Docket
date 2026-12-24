@@ -22,8 +22,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
-from docket.services.verification.models import Claim, EvidenceItem, Verdict
-from docket.services.verification.values import norm_ws
+from docket.intelligence.verification.models import Claim, EvidenceItem, Verdict
+from docket.intelligence.verification.values import norm_ws
 
 logger = logging.getLogger(__name__)
 

@@ -16,17 +16,17 @@ from pathlib import Path
 from sqlalchemy.orm import sessionmaker
 
 from docket.core.db.models import KEYWORD_SERVABLE, EvidenceVersion, Source, SourceStatus
-from docket.infra.evidence.originals import read_original_bytes
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.evidence.structure_store import save_structure
-from docket.infra.parsing.docling_wrapper import DoclingParser, ParsedDocument
-from docket.infra.parsing.recipes import recipe_family
-from docket.infra.parsing.structure import SCHEMA, SCHEMA_VERSION
-from docket.infra.parsing.structure_tabular import extract_csv, extract_workbook
-from docket.infra.parsing.text_family import ParsedText, TextFamilyParser
-from docket.infra.parsing.xlsx_wrapper import ParsedWorkbook, XlsxParser
-from docket.infra.retrieval.authorization import permits
-from docket.services.structure.passages import link_passages, load_chunks
+from docket.knowledge.evidence.originals import read_original_bytes
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.evidence.structure_store import save_structure
+from docket.documents.parsing.docling_wrapper import DoclingParser, ParsedDocument
+from docket.documents.parsing.recipes import recipe_family
+from docket.documents.parsing.structure import SCHEMA, SCHEMA_VERSION
+from docket.documents.parsing.structure_tabular import extract_csv, extract_workbook
+from docket.documents.parsing.text_family import ParsedText, TextFamilyParser
+from docket.documents.parsing.xlsx_wrapper import ParsedWorkbook, XlsxParser
+from docket.knowledge.retrieval.authorization import permits
+from docket.documents.structure.passages import link_passages, load_chunks
 
 #: Bumped when the same file would produce a different record.
 #: "4" (INT-03): document tables whose header the parser did not flag may get an inferred header row
@@ -192,7 +192,7 @@ def stale_reason(record: dict | None) -> str | None:
 
 def stale_version_ids(store: ContentAddressedStore) -> list[str]:
     """Evidence versions whose stored document record was built by an earlier builder (reads the files only)."""
-    from docket.infra.evidence.structure_store import STRUCTURE_DIR
+    from docket.knowledge.evidence.structure_store import STRUCTURE_DIR
 
     folder = store.root / STRUCTURE_DIR / f"v{SCHEMA_VERSION}"
     found = []

@@ -30,7 +30,7 @@ def build(candidate: pathlib.Path) -> None:
     assert tar.wait() == 0
     head = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     (candidate / "FROZEN_HEAD.txt").write_text(head + "\n")
-    env = dict(os.environ, CARGO_TARGET_DIR=str(candidate / "target"), DOCKET_OCR_VENV=str(MAIN / "services/document-worker/.venv"))
+    env = dict(os.environ, CARGO_TARGET_DIR=str(candidate / "target"), DOCKET_OCR_VENV=str(MAIN / "agent/python/.venv"))
     subprocess.run(["cargo", "build", "--release", "--offline", "--locked", "-p", "docketd"], cwd=src, env=env, check=True)
     (candidate / "kit").mkdir()
     for f in KIT_FROM.iterdir():

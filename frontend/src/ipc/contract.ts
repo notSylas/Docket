@@ -37,7 +37,7 @@ export interface Passage { chunk_id: string; source_display_name: string; text: 
 export interface Evidence { passage?: Passage; context_before?: Passage[]; context_after?: Passage[]; notice?: string; status?: string; message?: string }
 /** `saved` is in the provider file; `running` is the address of the service that opened this window, when one did. */
 export interface Endpoint { saved: string | null; effective: string; running: string | null; file: string }
-/** The voice program's listening state (services/voice/LISTENING.md). `running: false` for no file, a stale one or a dead program. */
+/** The voice program's listening state (voice/LISTENING.md). `running: false` for no file, a stale one or a dead program. */
 export type VoiceState =
   | { running: false }
   | { running: true; state: 'disabled' | 'standby' | 'activated' | 'processing' | 'speaking' | 'interrupting' | 'cancelled'; mode: 'wake' | 'ptt' | 'continuous' | 'off'; continuous_remaining_s: number | null };

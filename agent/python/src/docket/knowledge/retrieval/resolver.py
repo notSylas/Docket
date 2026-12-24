@@ -1,4 +1,4 @@
-"""Resolves chunk_ids (as returned by `docket.infra.retrieval.hybrid`) into
+"""Resolves chunk_ids (as returned by `docket.knowledge.retrieval.hybrid`) into
 citation-ready evidence.
 
 This is the ONE place in the codebase that builds citation tags. The
@@ -13,7 +13,7 @@ parts."
 
 from __future__ import annotations
 
-from docket.infra.retrieval.authorization import restrict_versions
+from docket.knowledge.retrieval.authorization import restrict_versions
 
 import json
 import re
@@ -300,7 +300,7 @@ class EvidenceResolver:
             # 0002_evidence_version_file_path); fall back to Source.path for
             # pre-CP8 rows where a source mapped to exactly one file and
             # file_path was never recorded.
-            from docket.services.sources.documents import document_id_for
+            from docket.knowledge.sources.documents import document_id_for
 
             display_path = evidence_version.file_path or source.path
             source_display_name = Path(display_path).name

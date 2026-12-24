@@ -2,7 +2,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; vr="$here/.."; . "$here/scratch-env.sh"
 cd "$vr"; out=data/parity
-backend=../document-worker/.venv/bin/python
+backend=../agent/python/.venv/bin/python
 "$backend" tools/docket_parity.py cases
 HF_HOME="$PWD/models/hf" .venv-pocket/bin/python tools/docket_parity.py speak > /dev/null 2>&1
 "$backend" - <<'PY' > $out/batch.in

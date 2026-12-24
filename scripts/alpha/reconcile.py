@@ -1,6 +1,6 @@
 """What Ollama served against what the ledgers recorded.
 
-    python3 tooling/alpha/reconcile.py --since "2026-12-19 14:00:00" LEDGER [LEDGER ...]
+    python3 scripts/alpha/reconcile.py --since "2026-12-19 14:00:00" LEDGER [LEDGER ...]
 
 Reads the Ollama service log. Every successful /api/generate or /api/chat request is matched by start time to a ledger line;
 what is left over was not counted. Tokens are the server's own figures for the window, whoever asked."""

@@ -17,17 +17,17 @@ from sqlalchemy import text
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import SourceStatus, VersionStatus
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.documents import builder
-from docket.services.query.classifier import QueryMode
-from docket.services.query.conversation import ConversationTurn
-from docket.services.query.scope import QueryScope
-from docket.services.query.service import QueryService
-from docket.services.query.trust import AbstentionReason
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.knowledge.documents import builder
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.intelligence.query.scope import QueryScope
+from docket.intelligence.query.service import QueryService
+from docket.intelligence.query.trust import AbstentionReason
 
 from _doc_identity_library import Spy, build_library
 from test_hybrid_retrieval import _insert_metadata
@@ -60,7 +60,7 @@ class RecordingAgent:
     def invoke(self, state, config=None):
         from langchain_core.messages import AIMessage
 
-        from docket.services.agent.run_context import current_scope_ids, current_search_scope
+        from docket.intelligence.agent.run_context import current_scope_ids, current_search_scope
 
         self.calls += 1
         self.search_scopes.append(current_search_scope())
@@ -138,13 +138,13 @@ def test_two_available_named_files_are_both_represented_in_the_prompt(fx, flag):
 
 
 def _ranked(ids):
-    from docket.infra.retrieval.hybrid import RankedChunk
+    from docket.knowledge.retrieval.hybrid import RankedChunk
 
     return [RankedChunk(chunk_id=c, score=1.0 / (i + 1)) for i, c in enumerate(ids)]
 
 
 def _signals(*groups):
-    from docket.services.query.signals import QuerySignals
+    from docket.intelligence.query.signals import QuerySignals
 
     return QuerySignals(scope_version_ids=sorted({v for g in groups for v in g}), named_scope=tuple(tuple(g) for g in groups))
 
@@ -159,7 +159,7 @@ def test_coverage_step_injects_the_missing_file_and_evicts_only_unprotected_tail
 
 
 def test_coverage_step_respects_the_selected_boundary_and_never_widens(fx):
-    from docket.services.query.scope import ResolvedScope  # noqa: F401
+    from docket.intelligence.query.scope import ResolvedScope  # noqa: F401
 
     svc = fx.svc("off", top_k=3)
     boundary = SimpleNamespace(version_ids=["ev_s2"], label="x", file_count=1)
@@ -264,13 +264,13 @@ def test_ordinary_quoted_text_does_not_trigger_a_source_refusal(fx, flag, q):
     ("Services Agreement.txt", True), ("the services agreement.txt", False),
 ])
 def test_looks_like_file_name(q, expect):
-    from docket.services.query.signals import looks_like_file_name
+    from docket.intelligence.query.signals import looks_like_file_name
 
     assert looks_like_file_name(q) is expect
 
 
 def test_one_word_unknown_name_counts_only_next_to_another_named_file():
-    from docket.services.query.signals import find_named_sources
+    from docket.intelligence.query.signals import find_named_sources
 
     here = "BETA_02_02_2021-EX-1-LICENSE AGREEMENT.txt"
     assert find_named_sources('What is "budget.xlsx"?', [here], []).unknown == ()
@@ -309,7 +309,7 @@ def test_filename_like_prose_is_not_refused(fx, q):
 
 
 def test_unquoted_name_detection_is_conservative():
-    from docket.services.query.signals import find_named_sources
+    from docket.intelligence.query.signals import find_named_sources
 
     here = "Service-Contract-Kestrel.pdf"
     two = [here, "Service-Contract-Larch.pdf"]
@@ -435,7 +435,7 @@ def test_routing_flags_default_to_off():
 
 
 def test_questions_that_cannot_name_a_file_skip_the_ineligible_name_query(fx, monkeypatch):
-    from docket.services.query import service as service_module
+    from docket.intelligence.query import service as service_module
 
     monkeypatch.setattr(service_module, "load_ineligible_names", lambda e: pytest.fail("must not be called"))
     r = ask(fx.svc("off"), "What is the governing law of the services contracts?")

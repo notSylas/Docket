@@ -36,7 +36,7 @@ from typing import Collection, Iterable, Sequence
 
 from sqlalchemy import Engine, bindparam, text
 
-from docket.services.query.signals import verbatim_name_span
+from docket.intelligence.query.signals import verbatim_name_span
 
 logger = logging.getLogger(__name__)
 

@@ -31,7 +31,7 @@ from __future__ import annotations
 import re
 from decimal import Decimal, InvalidOperation
 
-from docket.services.query.citations import CITATION_TAG_RE
+from docket.intelligence.query.citations import CITATION_TAG_RE
 
 DIRECTION, ROLE = "direction_contradicted", "version_role_mismatch"
 CODES = frozenset({DIRECTION, ROLE})
@@ -157,7 +157,7 @@ def _roles_in(sentence: str, figs) -> list[tuple[Decimal, str, str]]:
 
 def _provenance(value: Decimal, cited, roles: dict[str, str]) -> set[str] | None:
     """Roles of the cited versions that print ``value``; None when a printing passage has no known role (not decidable)."""
-    from docket.services.query.citation_audit import figures
+    from docket.intelligence.query.citation_audit import figures
 
     found: set[str] = set()
     for c in cited:

@@ -21,17 +21,17 @@ from conftest import _write_docx
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import Chunk, EvidenceVersion, VersionStatus
-from docket.infra.evidence.manager import EvidenceManager
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.manager import IndexManager
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.services.ingestion.formula_transcriber import FormulaTranscriber
-from docket.services.ingestion.pipeline import IngestionPipeline
-from docket.infra.parsing.docling_wrapper import ParsedDocument
-from docket.infra.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
-from docket.services.sources.manager import SourceManager
+from docket.knowledge.evidence.manager import EvidenceManager
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.manager import IndexManager
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.documents.ingestion.formula_transcriber import FormulaTranscriber
+from docket.documents.ingestion.pipeline import IngestionPipeline
+from docket.documents.parsing.docling_wrapper import ParsedDocument
+from docket.documents.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
+from docket.knowledge.sources.manager import SourceManager
 
 
 def test_formula_regions_persist_and_legacy_backfill_keeps_chunks(env, monkeypatch):

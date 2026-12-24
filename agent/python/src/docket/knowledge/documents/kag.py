@@ -633,7 +633,7 @@ def repair_graph(session_factory, lock, *, apply: bool = False, max_documents: i
                 unrepairable_not_current=not_current, unrepairable_no_chunks=no_chunks)
     if not apply or not batch:
         return RepairReport(**base)
-    from docket.services.documents.builder import build_for_version
+    from docket.knowledge.documents.builder import build_for_version
 
     rebuilt = failed = 0
     with lock.hold("repairing the entity graph"):

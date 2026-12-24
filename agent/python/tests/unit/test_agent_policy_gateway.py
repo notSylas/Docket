@@ -1,4 +1,4 @@
-"""Unit tests for `docket.services.agent.policy_gateway.make_policy_gateway`.
+"""Unit tests for `docket.intelligence.agent.policy_gateway.make_policy_gateway`.
 
 Ported almost directly from `archive/spike/test_agent_policy_gateway.py`'s Case 3 --
 see `archive/spike/RESULTS.md`'s "Tier 3 — Agent Policy Gateway" section. These are
@@ -14,7 +14,7 @@ from __future__ import annotations
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_core.tools import tool
 
-from docket.services.agent.policy_gateway import make_policy_gateway
+from docket.intelligence.agent.policy_gateway import make_policy_gateway
 
 
 @tool

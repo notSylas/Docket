@@ -7,12 +7,12 @@ import copy
 
 import pytest
 
-from docket.infra.parsing.table_sections import apply_sections
-from docket.services.structure.build import assemble
-from docket.services.tables.engine import TableEngine, _Context, _matching
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Filter
-from docket.services.tables.query import describe
+from docket.documents.parsing.table_sections import apply_sections
+from docket.documents.structure.build import assemble
+from docket.intelligence.tables.engine import TableEngine, _Context, _matching
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import Filter
+from docket.intelligence.tables.query import describe
 
 MONTHLY = "Percent change from preceding month"
 YEARLY = "Percent change from month one year ago"

@@ -16,8 +16,8 @@ import pytest
 
 from docket.core.db.engine import get_session_factory
 from docket.core.writer_lock import LOCK_FILENAME
-from docket.services import status as st
-from docket.services.sources.manager import SourceManager
+from docket.operations import status as st
+from docket.knowledge.sources.manager import SourceManager
 
 SECRET = "SECRET-TOKEN-9917"
 PRIVATE_PATH = "/home/alice/private/payroll-2024.xlsx"

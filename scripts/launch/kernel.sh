@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # EXPERIMENTAL: Docket's read-only agent kernel inside docketd, shared by desktop, voice and terminal. No KIVON gateway,
 # web or writes. Scratch data only.
-#   tooling/launch/kernel.sh up    [--data DIR] [--sample]                              one command: daemon and desktop; start voice from
+#   scripts/launch/kernel.sh up    [--data DIR] [--sample]                              one command: daemon and desktop; start voice from
 #                                                                            the app ("Voice: off" -> "Start listening")
-#   tooling/launch/kernel.sh start [--data DIR] [--sample] [--cap N] [--gen-log FILE]   start docketd with the kernel
-#   tooling/launch/kernel.sh chat  [--data DIR]                                         talk to it (Ctrl-C cancels a question)
-#   tooling/launch/kernel.sh ask   [--data DIR] "question" ...                          one conversation, scripted
-#   tooling/launch/kernel.sh app   [--data DIR]                                         the desktop app on the kernel path
-#   tooling/launch/kernel.sh voice [--data DIR] [--mic ID] [--tts E --voice V] [--rate N] [--no-wake] [--barge-in]   voice companion
-#   tooling/launch/kernel.sh status | stop | gens  [--data DIR]
-#   tooling/launch/kernel.sh config [--data DIR] [--all]                                what the running service is configured to do (read only; secrets replaced)
+#   scripts/launch/kernel.sh start [--data DIR] [--sample] [--cap N] [--gen-log FILE]   start docketd with the kernel
+#   scripts/launch/kernel.sh chat  [--data DIR]                                         talk to it (Ctrl-C cancels a question)
+#   scripts/launch/kernel.sh ask   [--data DIR] "question" ...                          one conversation, scripted
+#   scripts/launch/kernel.sh app   [--data DIR]                                         the desktop app on the kernel path
+#   scripts/launch/kernel.sh voice [--data DIR] [--mic ID] [--tts E --voice V] [--rate N] [--no-wake] [--barge-in]   voice companion
+#   scripts/launch/kernel.sh status | stop | gens  [--data DIR]
+#   scripts/launch/kernel.sh config [--data DIR] [--all]                                what the running service is configured to do (read only; secrets replaced)
 #   --encrypt: seal conversations, memory, reminders, tasks and action records with a key kept in the desktop keyring.
 #   --mail (with up or start): add the SIMULATED mailbox and an isolated local page view; no real account exists
 #   --gmail-client FILE [--gmail-account ADDRESS]: allow Gmail, read only, from this OAuth desktop client file. Nothing
@@ -19,7 +19,7 @@
 #   --vision ocr|image (with --web; off by default): let it look at pictures of the test application it opened, never your
 #     screen. ocr: the model reads text taken off the picture. image: the model is given the picture and must support it.
 #   --desk (with --vision and --workspace): a record viewer on its own virtual display, inside a sandbox without network.
-#     "open the X record in the record viewer". Needs Xvfb in services/visual-worker/vendor.
+#     "open the X record in the record viewer". Needs Xvfb in computer-control/visual/vendor.
 #   --cognition: one semantic resolver reads each request (M6.5). Without it the earlier planner is used.
 #   --actions: changes to the simulated mailbox and, with --web, the test portal. Each needs approval in the desktop.
 #   --workspace: a NEW synthetic scratch workspace in DIR/workspace and two sandboxed test applications (implies
@@ -27,19 +27,19 @@
 set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
 SETTINGS="$repo/config/kernel-settings.json"
-# Worker interpreter: DOCKET_WORKER_PYTHON, else the project's own environment (tooling/launch/make-venv.sh), else the linked one.
+# Worker interpreter: DOCKET_WORKER_PYTHON, else the project's own environment (scripts/launch/make-venv.sh), else the linked one.
 if [ -z "${DOCKET_WORKER_PYTHON:-}" ] && [ -x "$repo/.venv-docket/bin/python" ]; then DOCKET_WORKER_PYTHON="$repo/.venv-docket/bin/python"; fi
-PY="${DOCKET_WORKER_PYTHON:-$repo/services/document-worker/.venv-worker/bin/python}"
+PY="${DOCKET_WORKER_PYTHON:-$repo/agent/python/.venv-worker/bin/python}"
 REAL_LIB="${XDG_DATA_HOME:-$HOME/.local/share}/docket"
 die() { echo "kernel: $*" >&2; exit 1; }
 # KERNEL_UI=web (set by `docket.sh --ui web`) uses the KIVON window. DOCKET_* variables are cleared below, so the choice
 # deliberately travels under another name.
-web_bin="$repo/apps/desktop/src-tauri/target/release/docket-kivon"
+web_bin="$repo/desktop/tauri/target/release/docket-kivon"
 app_bin() { if [ -n "${KERNEL_APP_BIN:-${DOCKET_APP_BIN:-}}" ]; then echo "${KERNEL_APP_BIN:-$DOCKET_APP_BIN}"; elif [ "${KERNEL_UI:-egui}" = web ]; then echo "$web_bin"; else echo "$repo/target/release/docket-app"; fi; }
 build_web() {
-  [ -d "$repo/apps/desktop/node_modules" ] || die "web window: run \`npm ci\` in apps/desktop first"
-  (cd "$repo/apps/desktop" && npm run -s build >/dev/null) || die "web window: the page did not build"
-  (cd "$repo/apps/desktop/src-tauri" && cargo build --release --offline -q) || die "web window: cargo build failed"
+  [ -d "$repo/frontend/node_modules" ] || die "web window: run \`npm ci\` in frontend first"
+  (cd "$repo/frontend" && npm run -s build >/dev/null) || die "web window: the page did not build"
+  (cd "$repo/desktop/tauri" && cargo build --release --offline -q) || die "web window: cargo build failed"
 }
 cmd="${1:-help}"; shift || true
 profile="${DOCKET_PROFILE:-full}"; case "$profile" in full|core) ;; *) echo "kernel: unknown DOCKET_PROFILE '$profile' (use full or core)" >&2; exit 2 ;; esac
@@ -59,7 +59,7 @@ case "$data/" in "$(realpath -m "$REAL_LIB")"/*) die "refusing: $data is the rea
 if [ -e "$data" ] && [ -n "$(ls -A "$data" 2>/dev/null)" ] && [ ! -f "$data/.docket-kernel-scratch" ]; then
   die "refusing: $data is not empty and is not a kernel scratch directory."; fi
 alive() { [ -f "$st/docketd.pid" ] && kill -0 "$(cat "$st/docketd.pid")" 2>/dev/null; }
-client() { "$PY" "$repo/apps/cli/chat.py" --socket "$sock" "$@"; }
+client() { "$PY" "$repo/agent/cli/chat.py" --socket "$sock" "$@"; }
 # The app starts and stops the voice companion itself, through this script; typed and spoken turns share the kernel's
 # current conversation.
 run_app() {
@@ -84,7 +84,7 @@ stop)
   alive && die "docketd did not exit (pid $(cat "$st/docketd.pid"))"; echo "stopped"; exit 0 ;;
 config) alive || die "not running; start it first"
   curl -fsS --unix-socket "$sock" http://localhost/v1/config \
-    | PYTHONPATH="$repo/services/document-worker/src" "$PY" -c 'import sys,json;from docket.core.effective_config import render;print(render(json.load(sys.stdin), show_all="--all" in sys.argv))' "${rest[@]}"; exit $? ;;
+    | PYTHONPATH="$repo/agent/python/src" "$PY" -c 'import sys,json;from docket.core.effective_config import render;print(render(json.load(sys.stdin), show_all="--all" in sys.argv))' "${rest[@]}"; exit $? ;;
 chat) alive || die "not running; start it first"; client; exit $? ;;
 ask) alive || die "not running; start it first"; client "${rest[@]}"; exit $? ;;
 app) alive || die "not running; start it first"; run_app; exit $? ;;
@@ -101,10 +101,10 @@ up) alive && { run_app; exit $?; }
   "$here/kernel.sh" "${args[@]}" || exit 1
   trap '"$here/kernel.sh" stop --data "$data" >/dev/null' EXIT; trap 'exit 0' INT TERM
   run_app; exit $? ;;
-diag) [ -s "$st/voice.jsonl" ] || die "no voice log yet"; exec python3 "$repo/services/voice/tools/voice_diag.py" "$st/voice.jsonl" ;;
+diag) [ -s "$st/voice.jsonl" ] || die "no voice log yet"; exec python3 "$repo/voice/tools/voice_diag.py" "$st/voice.jsonl" ;;
 voices) exec "$here/alpha.sh" voices "${rest[@]}" --data "$data" ;;
 voice) alive || die "not running; start it first"
-  vr="$repo/services/voice"; bin="$vr/runtime/target/release/docket-voice-rd"; [ -x "$bin" ] || die "voice runtime not built"
+  vr="$repo/voice"; bin="$vr/runtime/target/release/docket-voice-rd"; [ -x "$bin" ] || die "voice runtime not built"
   cfg() { "$vr/.venv-kivon/bin/python" -c "import tomllib,sys;c=tomllib.load(open('$vr/kivon/kivon.toml','rb'));v=c[sys.argv[1]][sys.argv[2]];print(','.join(v) if isinstance(v,list) else v)" "$1" "$2"; }
   : > "$st/voice.jsonl"; : > "$st/voice.cmd"
   bargeopts=(); [ "$barge" = 1 ] && { bargeopts=(--barge-in --aec speex); echo "kernel: barge-in is experimental; use headphones if it cuts itself off." >&2; }
@@ -137,19 +137,19 @@ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OLLAMA_HOST="http://${KERNEL_MODE
 # Evaluation only: a loopback gate that records and counts what reaches the model, and another local model to plan with.
 [ -n "${KERNEL_MODEL_ADDR:-}" ] && export DOCKET_KERNEL_MODEL_ADDR="$KERNEL_MODEL_ADDR"
 [ -n "${KERNEL_MODEL:-}" ] && export DOCKET_KERNEL_MODEL="$KERNEL_MODEL"
-# Who does table arithmetic: python (the settings file's default), shadow or rust (crates/docket-core/README.md).
+# Who does table arithmetic: python (the settings file's default), shadow or rust (agent/intelligence/core/README.md).
 [ -n "${KERNEL_RUST_EXECUTION:-}" ] && export DOCKET_RUST_EXECUTION="$KERNEL_RUST_EXECUTION"
 # One generation counter for the document worker and the kernel's planner; --cap stops both.
 genlog="$(realpath -m "${genlog:-$st/generations.jsonl}")"; echo "$genlog" > "$st/genlog"
-export PYTHONPATH="$repo/services/document-worker/src:$repo/tooling/alpha" ALPHA_GEN_LOG="$genlog"
+export PYTHONPATH="$repo/agent/python/src:$repo/scripts/alpha" ALPHA_GEN_LOG="$genlog"
 [ -n "$cap" ] && export ALPHA_GEN_CAP="$cap"
-export DOCKET_WORKER_CMD="$PY $repo/tooling/alpha/worker.py" DOCKET_IMPORT_CMD="$PY -m docket import-run"
+export DOCKET_WORKER_CMD="$PY $repo/scripts/alpha/worker.py" DOCKET_IMPORT_CMD="$PY -m docket import-run"
 export DOCKET_KERNEL=on DOCKET_KERNEL_DIR="$st/records" DOCKET_KERNEL_INTERPRET=on
 # Saved memory is also matched by meaning, with the embedding model the document library uses; never through the gate.
 [ "${KERNEL_SEMANTIC:-on}" = on ] && export DOCKET_KERNEL_EMBED="qwen3-embedding:0.6b"
 # Records that were once sealed are only ever opened sealed.
 if [ "$encrypt" = 1 ] || [ -f "$st/records/vault.check" ]; then
-  export DOCKET_KERNEL_KEY_CMD="${KERNEL_KEY_CMD:-/usr/bin/python3 $repo/tooling/keyring_key.py}"
+  export DOCKET_KERNEL_KEY_CMD="${KERNEL_KEY_CMD:-/usr/bin/python3 $repo/scripts/keyring_key.py}"
 fi
 if [ -n "$gmail" ]; then
   [ -f "$gmail" ] || die "Gmail client file not found: $gmail"
@@ -176,21 +176,21 @@ fi
 # The web window cannot agree to anything by typing, so it needs its confirmation even when actions are off.
 [ "$acts" = 1 ] || [ "${KERNEL_UI:-egui}" != web ] || export DOCKET_KERNEL_CONSENT_WINDOW="$(app_bin)"
 [ "$cog" = 1 ] && export DOCKET_KERNEL_COGNITION=on
-[ "$wsp" = 1 ] && export DOCKET_KERNEL_WORKSPACE="$data/workspace" DOCKET_KERNEL_TESTAPPS="$repo/services/workspace-apps"
+[ "$wsp" = 1 ] && export DOCKET_KERNEL_WORKSPACE="$data/workspace" DOCKET_KERNEL_TESTAPPS="$repo/tests/testapps/workspace-apps"
 [ "$desk" = 0 ] || [ "$web" = 1 ] || die "--desk needs --web"
 if [ "$web" = 1 ]; then
-  [ -x "$repo/services/browser-worker/.venv/bin/python" ] || die "browser environment missing: see services/browser-worker/README.md"
-  export DOCKET_KERNEL_WEB="$repo/services/browser-worker/sandbox.sh" DOCKET_KERNEL_WEB_SITE="$site"
+  [ -x "$repo/browser/.venv/bin/python" ] || die "browser environment missing: see browser/README.md"
+  export DOCKET_KERNEL_WEB="$repo/browser/sandbox.sh" DOCKET_KERNEL_WEB_SITE="$site"
   [ "$show" = 1 ] && export DOCKET_KERNEL_WEB_HEADED=1
   case "$vision" in
     "") ;;
-    ocr|image) export DOCKET_KERNEL_VISION="$vision" DOCKET_KERNEL_OCR="$repo/services/visual-worker/ocr.sh" ;;
+    ocr|image) export DOCKET_KERNEL_VISION="$vision" DOCKET_KERNEL_OCR="$repo/computer-control/visual/ocr.sh" ;;
     *) die "--vision must be ocr or image" ;;
   esac
   if [ "$desk" = 1 ]; then
     [ -n "$vision" ] && [ "$wsp" = 1 ] || die "--desk needs --vision and --workspace"
-    [ -x "$repo/services/visual-worker/vendor/usr/bin/Xvfb" ] || die "Xvfb missing: see ../Research/research/m91-spectra-completion/DISPLAY_FEASIBILITY.md"
-    export DOCKET_KERNEL_DESK="$repo/services/visual-worker/desk.sh"
+    [ -x "$repo/computer-control/visual/vendor/usr/bin/Xvfb" ] || die "Xvfb missing: see ../Research/research/m91-spectra-completion/DISPLAY_FEASIBILITY.md"
+    export DOCKET_KERNEL_DESK="$repo/computer-control/visual/desk.sh"
   fi
   [ "${KERNEL_WEB_SHOTS:-0}" = 1 ] && export DOCKET_KERNEL_WEB_SHOTS=1
 fi
@@ -204,8 +204,8 @@ for _ in $(seq 150); do
   alive || { grep -v '^.\[' "$st/docketd.log" | tail -3 >&2; die "docketd exited"; }; sleep 0.2
 done
 if [ "$sample" = 1 ]; then
-  folders=("$repo/tooling/alpha/sample-docs"); [ "$mail" = 1 ] && folders+=("$repo/tests/fixtures/project-docs")
-  [ "$web" = 1 ] && folders+=("$repo/services/browser-worker/docs")
+  folders=("$repo/scripts/alpha/sample-docs"); [ "$mail" = 1 ] && folders+=("$repo/tests/fixtures/project-docs")
+  [ "$web" = 1 ] && folders+=("$repo/browser/docs")
   client --import "${folders[@]}" || die "sample import failed (see $st/docketd.log)"
 fi
-echo "kernel: running. library $data. next: tooling/launch/kernel.sh chat --data $data" >&2
+echo "kernel: running. library $data. next: scripts/launch/kernel.sh chat --data $data" >&2

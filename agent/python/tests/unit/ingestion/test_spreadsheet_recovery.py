@@ -11,15 +11,15 @@ from types import SimpleNamespace
 import openpyxl
 import pytest
 from docket.core.config import Settings
-from docket.infra.parsing.structure_tabular import extract_csv, extract_workbook
-from docket.services.tables.integrity import structure_problem
-from docket.infra.parsing.xlsx_wrapper import XlsxParser
-from docket.services.query import unified
-from docket.services.structure.reader import StructureReader
-from docket.services.tables.answer import render
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.errors import Refusal
-from docket.services.tables.question import check_plan
+from docket.documents.parsing.structure_tabular import extract_csv, extract_workbook
+from docket.intelligence.tables.integrity import structure_problem
+from docket.documents.parsing.xlsx_wrapper import XlsxParser
+from docket.intelligence.query import unified
+from docket.documents.structure.reader import StructureReader
+from docket.intelligence.tables.answer import render
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.question import check_plan
 from docket.core.config import settings as _settings
 
 
@@ -473,7 +473,7 @@ def test_a_description_column_with_a_few_single_word_values_still_counts(lib):
 
 
 def test_name_hints_decide_between_tables_that_share_their_columns(lib):
-    from docket.services.tables.question import check_only_table
+    from docket.intelligence.tables.question import check_only_table
 
     for name, rows in (("population.csv", [["Country", "Year", "Value"], ["India", "2010", "1243"]]),
                        ("gdp.csv", [["Country", "Year", "Value"], ["India", "2010", "1675"]])):
@@ -482,7 +482,7 @@ def test_name_hints_decide_between_tables_that_share_their_columns(lib):
     versions = lib.ingest()
     records = lib.engine.records(versions)
     by_name = {r["identity"]["file_name"]: (v, r, r["tables"][0]) for v, r in records.items()}
-    from docket.services.tables.plan import parse_plan
+    from docket.intelligence.tables.plan import parse_plan
 
     chosen = by_name["population.csv"]
     parsed = parse_plan({"table": chosen[2]["id"], "operation": "lookup", "columns": ["Value"],
@@ -607,7 +607,7 @@ def _titled_csv(path, *, title="Land-Ocean: Global Means", repeat=False):
 
 
 def _csv_table(path):
-    from docket.infra.parsing.text_family import TextFamilyParser
+    from docket.documents.parsing.text_family import TextFamilyParser
 
     return extract_csv(TextFamilyParser().parse("s", path))["tables"][0]
 
@@ -648,7 +648,7 @@ def test_a_lookup_on_a_titled_csv_reads_the_right_cell(lib):
 
 
 def test_heading_recovery_off_keeps_the_old_reading_of_a_titled_csv(tmp_path):
-    from docket.infra.parsing.text_family import csv_header_record
+    from docket.documents.parsing.text_family import csv_header_record
     assert csv_header_record([["Title"], ["a", "b", "c"], ["1", "2", "3"]]) == 0
     assert _settings.heading_recovery is False
 

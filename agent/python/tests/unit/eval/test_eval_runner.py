@@ -18,9 +18,9 @@ from docket.eval.runner import (
     select_questions,
 )
 from docket.eval.schema import Split, load_gold_set, load_records
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.services.query.classifier import QueryMode
-from docket.services.query.prompts import ABSTENTION_PHRASE
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.prompts import ABSTENTION_PHRASE
 
 SCRIPT = {
     "vacation days are there": ("25 days", "25 days and $1,200,000. {tag}"),
@@ -165,7 +165,7 @@ def test_temp_data_dir_is_removed_and_data_dir_can_be_supplied(fixtures_dir, tmp
 
 
 def test_inference_error_is_recorded_not_raised(fixtures_dir, gold):
-    from docket.infra.inference.gateway import InferenceUnavailableError
+    from docket.inference.providers.gateway import InferenceUnavailableError
 
     class Down(ScriptedGateway):
         def generate(self, **kw):

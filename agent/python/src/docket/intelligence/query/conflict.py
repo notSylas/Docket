@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Iterable
 
-from docket.services.query import injection
+from docket.intelligence.query import injection
 
 _STOP = frozenset("""the a an of in on at to for from by with and or but is are was were be been being do does did has have had how what which who whom whose
 when where why many much any some there their this that these those it its as than then also about into over under per each every all total number

@@ -58,8 +58,8 @@ def make_service(context):
         Source,
         SourceStatus,
     )
-    from docket.services.query.classifier import QueryMode
-    from docket.services.query.service import QueryService
+    from docket.intelligence.query.classifier import QueryMode
+    from docket.intelligence.query.service import QueryService
 
     class FastOnly:
         def classify(self, question):
@@ -175,7 +175,7 @@ def main() -> None:
     slow_file = os.environ.get("E2E_SLOW_IDS_FILE")
     slow_s = float(os.environ.get("E2E_SLOW_S", "1.0"))
     if slow_file:
-        from docket.infra.retrieval import evidence_read
+        from docket.knowledge.retrieval import evidence_read
 
         orig_read = evidence_read.EvidenceReader.read
 

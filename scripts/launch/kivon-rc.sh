@@ -14,5 +14,5 @@ case "${1:-}" in
 esac
 "$here/alpha.sh" check || { echo "kivon-rc: fix the MISSING items first." >&2; exit 1; }
 (cd "$here/../.." && cargo build --release --offline -q -p docketd -p docket-app) || { echo "kivon-rc: the desktop or daemon did not build." >&2; exit 1; }
-(cd "$here/../../services/voice/runtime" && . ./env.sh && cargo build --release --offline -q) || { echo "kivon-rc: the voice runtime did not build." >&2; exit 1; }
+(cd "$here/../../voice/runtime" && . ./env.sh && cargo build --release --offline -q) || { echo "kivon-rc: the voice runtime did not build." >&2; exit 1; }
 exec "$here/alpha.sh" start --sample "$@"

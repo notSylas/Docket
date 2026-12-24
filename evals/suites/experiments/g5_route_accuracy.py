@@ -52,8 +52,8 @@ if "DOCKET_DATA_DIR" not in os.environ:
 
 import yaml  # noqa: E402
 
-from docket.services.query.classifier import HeuristicQueryClassifier, QueryMode  # noqa: E402
-from docket.services.query.signals import EligibleFile, extract_signals, has_period  # noqa: E402
+from docket.intelligence.query.classifier import HeuristicQueryClassifier, QueryMode  # noqa: E402
+from docket.intelligence.query.signals import EligibleFile, extract_signals, has_period  # noqa: E402
 
 PUBLIC = Path(__file__).resolve().parents[1]
 ROUTING = PUBLIC / "routing-g5.yaml"

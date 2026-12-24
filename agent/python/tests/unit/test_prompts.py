@@ -1,11 +1,11 @@
-"""Unit tests for `docket.services.query.prompts` (pure functions -- no DB/gateway
+"""Unit tests for `docket.intelligence.query.prompts` (pure functions -- no DB/gateway
 needed, hand-built `ResolvedEvidence` lists only)."""
 
 from __future__ import annotations
 
-from docket.services.query.citations import build_context_block, validate_citations
-from docket.services.query.prompts import ABSTENTION_PHRASE, AGENT_SYSTEM_PROMPT, SYSTEM_PROMPT
-from docket.infra.retrieval.resolver import ResolvedEvidence
+from docket.intelligence.query.citations import build_context_block, validate_citations
+from docket.intelligence.query.prompts import ABSTENTION_PHRASE, AGENT_SYSTEM_PROMPT, SYSTEM_PROMPT
+from docket.knowledge.retrieval.resolver import ResolvedEvidence
 
 
 def _evidence(chunk_id: str, text: str, citation_label: str) -> ResolvedEvidence:
@@ -288,7 +288,7 @@ def test_context_block_has_no_location_line_without_structure() -> None:
 def _loc(kind, locator, heading=None, pages=(None, None), file="f.ext"):
     import json
 
-    from docket.infra.retrieval.resolver import format_location
+    from docket.knowledge.retrieval.resolver import format_location
 
     return format_location(
         file_name=file, heading=heading, unit_kind=kind,
@@ -329,7 +329,7 @@ def test_format_location_none_when_nothing_known() -> None:
 
 
 def test_format_location_never_contains_citation_syntax() -> None:
-    from docket.services.query.citations import CITATION_TAG_RE
+    from docket.intelligence.query.citations import CITATION_TAG_RE
 
     loc = _loc("range", {"sheet": "Q1 [draft] #2", "range": "A1:B2"}, file="a [x #1].xlsx")
     assert "[" not in loc and "]" not in loc and "#" not in loc

@@ -15,15 +15,15 @@ from test_identity_first_service import ASHWORTH, TWO, _documents, prompt
 
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.documents import identity_first
-from docket.services.query import service as service_module
-from docket.services.query import table_rows, unified
-from docket.services.query.classifier import QueryMode
-from docket.services.query.scope import QueryScope
-from docket.services.query.service import UNKNOWN_DOCUMENT_MESSAGE, QueryService
-from docket.services.tables.query import TableOutcome
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.knowledge.documents import identity_first
+from docket.intelligence.query import service as service_module
+from docket.intelligence.query import table_rows, unified
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.scope import QueryScope
+from docket.intelligence.query.service import UNKNOWN_DOCUMENT_MESSAGE, QueryService
+from docket.intelligence.tables.query import TableOutcome
 
 # -- pure route decisions ---------------------------------------------------------------------------------------
 
@@ -237,7 +237,7 @@ def test_an_explicit_agent_request_is_respected(fx, monkeypatch):
 
 
 def test_a_follow_up_with_history_is_left_to_the_ordinary_path(fx):
-    from docket.services.query.conversation import ConversationTurn
+    from docket.intelligence.query.conversation import ConversationTurn
 
     r = fx.svc().ask(ASHWORTH, mode=QueryMode.FAST, history=[ConversationTurn(question="hi", answer="hello")])
     assert r.unified is None
@@ -314,9 +314,9 @@ def test_a_missing_cited_clause_is_retried_once_and_reported_if_still_missing(fx
 
 
 def stub_structure(fx, version_id):
-    from docket.infra.evidence.store import ContentAddressedStore
-    from docket.infra.evidence.structure_store import structure_path
-    from docket.infra.parsing.structure import SCHEMA_VERSION
+    from docket.knowledge.evidence.store import ContentAddressedStore
+    from docket.knowledge.evidence.structure_store import structure_path
+    from docket.documents.parsing.structure import SCHEMA_VERSION
 
     path = structure_path(ContentAddressedStore(fx.tmp / "data" / "evidence_store"), version_id, SCHEMA_VERSION)
     path.parent.mkdir(parents=True, exist_ok=True)

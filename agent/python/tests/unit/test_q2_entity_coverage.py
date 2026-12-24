@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from docket.services.tables import requirements as rq
-from docket.services.tables.plan import Lookup
+from docket.intelligence.tables import requirements as rq
+from docket.intelligence.tables.plan import Lookup
 
 
 def _row(rid, label, value):

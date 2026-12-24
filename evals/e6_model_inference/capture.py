@@ -15,9 +15,9 @@ from sqlalchemy import select
 from docket.core.config import Settings
 from docket.core.db.models import EvidenceVersion, VersionStatus
 from docket.interfaces.cli.context import AppContext
-from docket.services.query.scope import QueryScope
-from docket.services.query.service import QueryService
-from docket.services.sources.documents import document_id_for
+from docket.intelligence.query.scope import QueryScope
+from docket.intelligence.query.service import QueryService
+from docket.knowledge.sources.documents import document_id_for
 
 HERE = Path(__file__).parent
 E5 = HERE.parent / "e5_unified_smoke" / "spec.json"

@@ -4,7 +4,7 @@ import http.client, json, os, pathlib, shutil, signal, socket, stat, subprocess,
 import standin
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket/services/document-worker/.venv")
+VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket/agent/python/.venv")
 SECRET_NAME, SECRET_MARK, SECRET_FIGURE = "ZZQ-director-pay.md", "ZZQ-SECRET-5581", "918,273"
 Q = "How many passengers did the Orchard Bay ferry carry in May 2026?"
 DOCS = {
@@ -42,8 +42,8 @@ class Service:
                    HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", OLLAMA_HOST=f"http://{addr}", DOCKET_KERNEL_MODEL_ADDR=addr,
                    DOCKET_KERNEL_EMBED_ADDR=addr, DOCKET_KERNEL="on", DOCKET_KERNEL_DIR=str(self.base / "records"), DOCKET_KERNEL_INTERPRET="on",
                    DOCKET_KERNEL_COGNITION="on", DOCKET_KERNEL_EMBED="qwen3-embedding:0.6b", ALPHA_GEN_LOG=str(self.base / "standin-calls.jsonl"),
-                   PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=f"{ROOT}/services/document-worker/src:{ROOT}/tooling/alpha",
-                   DOCKET_WORKER_CMD=f"{VENV}/bin/python {ROOT}/tooling/alpha/worker.py", DOCKET_IMPORT_CMD=f"{VENV}/bin/python -m docket import-run")
+                   PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=f"{ROOT}/agent/python/src:{ROOT}/scripts/alpha",
+                   DOCKET_WORKER_CMD=f"{VENV}/bin/python {ROOT}/scripts/alpha/worker.py", DOCKET_IMPORT_CMD=f"{VENV}/bin/python -m docket import-run")
         with open(self.log, "wb") as out:
             self.proc = subprocess.Popen([str(docketd)], env=env, stdout=out, stderr=out, start_new_session=True)
         self._wait(lambda: self.get("/v1/status")[1]["worker"]["state"] == "up", "worker ready", 180)

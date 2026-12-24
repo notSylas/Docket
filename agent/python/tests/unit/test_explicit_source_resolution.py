@@ -8,9 +8,9 @@ import json
 from sqlalchemy import Engine, text
 
 from docket.core.config import Settings
-from docket.infra.index.base import ChunkRecord
-from docket.infra.retrieval.hybrid import RankedChunk, named_tables, resolve_explicit_tables
-from docket.services.documents.identity_first import Candidate, file_name_resolution
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.retrieval.hybrid import RankedChunk, named_tables, resolve_explicit_tables
+from docket.knowledge.documents.identity_first import Candidate, file_name_resolution
 
 from test_hybrid_retrieval import _insert_metadata
 
@@ -250,7 +250,7 @@ class _R:
 
 
 def test_every_requested_document_keeps_its_floor_and_the_rest_goes_to_the_stronger_evidence():
-    from docket.services.documents.identity_first import allocate_evidence
+    from docket.knowledge.documents.identity_first import allocate_evidence
     strong = [_R(f"s{i}", 0.9 - 0.01 * i) for i in range(8)]
     weak = [_R(f"w{i}", 0.2 - 0.01 * i) for i in range(8)]
     got = [r.chunk_id for r in allocate_evidence([strong, weak], 8, floor=2)]
@@ -266,7 +266,7 @@ def test_every_requested_document_keeps_its_floor_and_the_rest_goes_to_the_stron
 
 
 def test_the_note_says_what_could_not_be_identified_and_never_that_a_document_lacks_the_information():
-    from docket.services.query.citations import multi_document_note
+    from docket.intelligence.query.citations import multi_document_note
     plain = multi_document_note("The 2021 float was $147 billion. The 2022 float is not specified in the context.", None)
     assert "describes the passages retrieved" in plain and "does not establish" in plain
     assert multi_document_note("Both require thirty days [a.pdf #chk_1].", None) == ""
@@ -275,8 +275,8 @@ def test_the_note_says_what_could_not_be_identified_and_never_that_a_document_la
 
 
 def test_two_resolved_groups_reach_the_multi_document_route_and_an_incomplete_request_keeps_its_unresolved_group():
-    from docket.services.documents.identity_first import OTHER_DOCUMENTS, Resolution
-    from docket.services.query import unified
+    from docket.knowledge.documents.identity_first import OTHER_DOCUMENTS, Resolution
+    from docket.intelligence.query import unified
     from tests.unit.test_unified_engine import decide
     resolved = Resolution("resolved", (("v_pdf",), ("v_pdf2",)), ("a.pdf", "b.pdf"), "q")
     assert decide("Compare a and b", identity=resolved).route == unified.ROUTE_MULTI
@@ -286,7 +286,7 @@ def test_two_resolved_groups_reach_the_multi_document_route_and_an_incomplete_re
 
 
 def test_the_unidentified_group_is_only_the_other_documents_inside_the_authorized_scope(migrated_sqlite_engine):
-    from docket.services.documents.identity_first import OTHER_DOCUMENTS, resolve_in_library
+    from docket.knowledge.documents.identity_first import OTHER_DOCUMENTS, resolve_in_library
     engine = migrated_sqlite_engine
     units = [_unit(v, f"eu_{v}", f"Table {n}. Indicators") for v, n in (("ev_a", "I-A"), ("ev_b", "II-A"), ("ev_c", "III-A"))]
     _library(engine, units, hashes={"ev_a": "A", "ev_b": "B", "ev_c": "C"},

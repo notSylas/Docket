@@ -10,7 +10,7 @@ that figure ("none of the cited passages contains ..."), and then decides what i
   figure was withheld (the sentence names no number).
 
 The result is re-checked: if any withheld figure is still readable in the text, the answer is withdrawn instead. The
-daemon applies the same rule to whatever the worker returns (`crates/docketd/src/kernel/envelope.rs::enforce`), so a
+daemon applies the same rule to whatever the worker returns (`agent/daemon/src/kernel/envelope.rs::enforce`), so a
 worker that fails to withhold is still not believed.
 """
 
@@ -20,9 +20,9 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
-from docket.services.query import citation_audit as ca
-from docket.services.query import direction
-from docket.services.query.citations import CITATION_TAG_RE
+from docket.intelligence.query import citation_audit as ca
+from docket.intelligence.query import direction
+from docket.intelligence.query.citations import CITATION_TAG_RE
 
 #: Violation codes that mean "a figure stated in the answer is not supported for what was asked".
 SUPPORT_CODES = frozenset({ca.NUMERIC, ca.UNBOUND, ca.CELL_UNBOUND, ca.OFF_TOPIC, ca.INJECTION_SOLE}) | direction.CODES
@@ -85,7 +85,7 @@ def withhold(answer: str, record: dict, question: str = "") -> Withheld | None:
     try:
         if not violates(record):
             return None
-        from docket.services.query.table_rows import is_guard_answer
+        from docket.intelligence.query.table_rows import is_guard_answer
 
         if is_guard_answer(answer):
             return None  # the application's own refusal text (it quotes a row label such as "ROW-1"): it states no claim about the evidence

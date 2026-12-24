@@ -3,11 +3,11 @@ import calendar
 import importlib.util
 from decimal import Decimal
 import pytest
-from docket.services.tables import periods
-from docket.services.tables.errors import Refusal
-from docket.services.query.conversation import ConversationTurn
-from docket.services.query.followup_table import resolve
-from docket.services.tables.completeness import missing_measures
+from docket.intelligence.tables import periods
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.intelligence.query.followup_table import resolve
+from docket.intelligence.tables.completeness import missing_measures
 
 
 def fiscal(year=2025,end='26',start=4):
@@ -59,14 +59,14 @@ def test_followup_ambiguous_prior_periods_refused():
 @pytest.mark.parametrize('a,b,expected',[('kg','g','1000'),('kWh','MWh','.001'),('m/s','km/h','3.6')])
 def test_integrated_physical_factor(a,b,expected):
     pytest.importorskip('pint')
-    from docket.services.tables.physical import factor
+    from docket.intelligence.tables.physical import factor
     assert factor(a,b) is None
     assert factor(a,b,enabled=True)==Decimal(expected)
 
 @pytest.mark.parametrize('a,b',[('USD','EUR'),('kg','s'),('%','dimensionless'),('kg',''),('count','kg')])
 def test_integrated_physical_factor_cannot_invent_financial_or_unknown_units(a,b):
     pytest.importorskip('pint')
-    from docket.services.tables.physical import factor
+    from docket.intelligence.tables.physical import factor
     with pytest.raises(ValueError):factor(a,b,enabled=True)
 
 @pytest.mark.parametrize('label,q,ok',[
@@ -76,7 +76,7 @@ def test_integrated_physical_factor_cannot_invent_financial_or_unknown_units(a,b
 ])
 @pytest.mark.skipif(importlib.util.find_spec('recognizers_date_time') is None, reason='optional semantic experiment dependency')
 def test_integrated_temporal_equivalence(label,q,ok):
-    from docket.services.tables.temporal import equivalent
+    from docket.intelligence.tables.temporal import equivalent
     assert equivalent(label,q) is ok
 
 def test_requested_measures_must_each_have_source_operands():
@@ -113,7 +113,7 @@ else:
     @settings(max_examples=50,derandomize=True,database=None,deadline=None)
     @pytest.mark.skipif(importlib.util.find_spec('recognizers_date_time') is None, reason='optional semantic experiment dependency')
     def test_date_formats_and_changed_year(m,d,y):
-        from docket.services.tables.temporal import equivalent
+        from docket.intelligence.tables.temporal import equivalent
         label=f'{y}-{m:02}-{d:02}'
         assert equivalent(label,f'{calendar.month_name[m]} {d}, {y}')
         assert not equivalent(label,f'{calendar.month_name[m]} {d}, {y+1}')
@@ -130,11 +130,11 @@ def test_filename_is_not_a_measure_request():
 ])
 @pytest.mark.skipif(importlib.util.find_spec('pint') is None, reason='optional semantic-experiment dependency')
 def test_unit_kinds_cannot_be_equated(kind,a,b):
-    from docket.services.tables.combine import align
+    from docket.intelligence.tables.combine import align
     with pytest.raises(Refusal):align(kind,a,b,same_table=True,physical=True)
 
 def test_currency_scale_retained_and_counts_are_distinct():
-    from docket.services.tables.combine import align
+    from docket.intelligence.tables.combine import align
     assert align('ratio','USD thousands','USD millions',physical=True)[:2]==(Decimal(1000),Decimal(1000000))
     assert align('ratio','count','count',physical=True)[:2]==(Decimal(1),Decimal(1))
 
@@ -145,12 +145,12 @@ def test_century_boundary_fiscal_labels_agree():
 @pytest.mark.skipif(importlib.util.find_spec('recognizers_date_time') is None, reason='optional semantic experiment dependency')
 @pytest.mark.parametrize('a,b',[('May Services','May Investments'),('May','May Investments'),('June Corp','June'),('14 June 2025 Accounts','14 June 2025')])
 def test_date_words_do_not_equate_entities(a,b):
-    from docket.services.tables.temporal import equivalent
+    from docket.intelligence.tables.temporal import equivalent
     assert not equivalent(a,b,both_labels=True)
 
 @pytest.mark.skipif(importlib.util.find_spec('recognizers_date_time') is None, reason='optional semantic experiment dependency')
 def test_unknown_source_month_cannot_answer_day_even_with_inherited_year():
-    from docket.services.tables.temporal import validate_source_year
+    from docket.intelligence.tables.temporal import validate_source_year
     r,t=fiscal()
     with pytest.raises(Refusal):validate_source_year('June 14, 2025',r,t,['June'])
 
@@ -161,14 +161,14 @@ def test_unresolved_intervening_turn_cannot_reuse_stale_intent():
 
 @pytest.mark.parametrize('name',['A.csv','Renamed.csv','MassA.csv','Revenue-2025.csv'])
 def test_exact_file_extension_survives_document_rename(name):
-    from docket.services.query.signals import EligibleFile,extract_signals,find_named_sources
+    from docket.intelligence.query.signals import EligibleFile,extract_signals,find_named_sources
     q=f'Report June Revenue in {name}.'
     assert extract_signals(q,[EligibleFile(name,'v')],exact_short_names=True).scope_version_ids==['v']
     assert find_named_sources(q,[name],[],exact_short_names=True).available==(name.lower(),)
     assert extract_signals('Report June Revenue',[EligibleFile(name,'v')],exact_short_names=True).scope_version_ids==[]
 
 def test_exact_short_names_keep_all_sources_and_never_match_filename_fragment():
-    from docket.services.query.signals import find_named_sources
+    from docket.intelligence.query.signals import find_named_sources
     ns=find_named_sources('Compare A.csv with Revenue-2025.csv',['A.csv','Revenue-2025.csv'],[],exact_short_names=True)
     assert ns.available==('a.csv','revenue-2025.csv')
     assert find_named_sources('Read Budget-A.csv',['A.csv'],[],exact_short_names=True).available==()
@@ -176,7 +176,7 @@ def test_exact_short_names_keep_all_sources_and_never_match_filename_fragment():
 
 @pytest.mark.parametrize('name',['Missing.csv','a.csv','the.xlsx'])
 def test_unknown_exact_short_source_requires_clarification(name):
-    from docket.services.query.signals import find_named_sources
+    from docket.intelligence.query.signals import find_named_sources
     assert find_named_sources(f'Revenue in {name}?',[],[],exact_short_names=True).unknown==(name.lower(),)
 
 if 'given' in globals():
@@ -184,7 +184,7 @@ if 'given' in globals():
     @settings(max_examples=50,derandomize=True,database=None,deadline=None)
     @pytest.mark.skipif(importlib.util.find_spec('pint') is None, reason='optional semantic-experiment dependency')
     def test_equivalent_quantity_and_currency_scales_preserve_difference(n):
-        from docket.services.tables.combine import align
+        from docket.intelligence.tables.combine import align
         value=Decimal(n)/100
         a,b,_=align('difference','kg','g',physical=True)
         assert value*a-(value*1000)*b==0
@@ -195,7 +195,7 @@ if 'given' in globals():
     @settings(max_examples=30,derandomize=True,database=None,deadline=None)
     @pytest.mark.skipif(importlib.util.find_spec('recognizers_date_time') is None, reason='optional semantic-experiment dependency')
     def test_equivalent_question_phrasing_preserves_date_binding(template,month):
-        from docket.services.tables.temporal import equivalent
+        from docket.intelligence.tables.temporal import equivalent
         assert equivalent(f'2025-{month:02}-14',template.format(f'{calendar.month_name[month]} 14, 2025'))
 
 
@@ -212,7 +212,7 @@ if 'given' in globals():
     ('Calculate the sum of Revenue and explain the result.',True),
 ])
 def test_p0_analytical_intent_distinguishes_temporal_and_ordinary_words(question,expected):
-    from docket.services.query.followup_table import analytical_request
+    from docket.intelligence.query.followup_table import analytical_request
     assert analytical_request(question) is expected
 
 
@@ -222,8 +222,8 @@ def test_p0_analytical_intent_distinguishes_temporal_and_ordinary_words(question
     ('percent_of','USD','kg'),('percent_change','kg','s'),
 ])
 def test_p0_unit_safety_independent_of_adapter(physical,kind,a,b):
-    from docket.services.tables.combine import align
-    from docket.services.tables.errors import Refusal
+    from docket.intelligence.tables.combine import align
+    from docket.intelligence.tables.errors import Refusal
     with pytest.raises(Refusal):align(kind,a,b,same_table=True,physical=physical)
 
 
@@ -232,12 +232,12 @@ def test_p0_unit_safety_independent_of_adapter(physical,kind,a,b):
     ('sum','kg'),('difference','USD'),('percent_change','%'),('percent_of','%'),('ratio','kg'),
 ])
 def test_p0_supported_same_unit_operations(physical,kind,unit):
-    from docket.services.tables.combine import align
+    from docket.intelligence.tables.combine import align
     assert align(kind,unit,unit,physical=physical)[:2]==(Decimal(1),Decimal(1))
 
 
 def test_p0_temporal_filter_is_not_an_output_measure():
-    from docket.services.tables.completeness import missing_measures
+    from docket.intelligence.tables.completeness import missing_measures
     records={'v':{'identity':{'file_name':'Sales.csv'},'tables':[{
         'columns':[{'id':'y','name':'Year'},{'id':'r','name':'Revenue'}],
         'rows':[{'cells':[{'column_id':'y','value_type':'number','value':'2025'},
@@ -253,13 +253,13 @@ if 'given' in globals():
            st.sampled_from([('kg','s'),('USD','kg'),('kg','USD')]),st.booleans(),st.booleans())
     @settings(max_examples=60,derandomize=True,database=None,deadline=None)
     def test_p0_generated_incompatible_dimensions_always_refuse(kind,units,physical,same_table):
-        from docket.services.tables.combine import align
+        from docket.intelligence.tables.combine import align
         with pytest.raises(Refusal):align(kind,*units,physical=physical,same_table=same_table)
 
     @given(st.booleans(),st.booleans(),st.integers(1,1000),st.integers(1,1000))
     @settings(max_examples=40,derandomize=True,database=None,deadline=None)
     def test_p0_generated_percentage_sum_and_supported_change(physical,same_table,a,b):
-        from docket.services.tables.combine import align
+        from docket.intelligence.tables.combine import align
         with pytest.raises(Refusal):align('sum','%','%',physical=physical,same_table=same_table)
         fa,fb,_=align('percent_change','%','%',physical=physical,same_table=same_table)
         assert (Decimal(b)*fb-Decimal(a)*fa)/(Decimal(a)*fa)==(Decimal(b)-Decimal(a))/Decimal(a)
@@ -271,14 +271,14 @@ if 'given' in globals():
     'What may cause delays?', 'The workers march forward.',
 ])
 def test_p0_filename_or_ordinary_month_word_alone_is_not_analytical(question):
-    from docket.services.query.followup_table import analytical_request
+    from docket.intelligence.query.followup_table import analytical_request
     assert not analytical_request(question)
 
 
 @pytest.mark.parametrize('physical',[False,True])
 @pytest.mark.parametrize('a,b',[('USD','count'),('m','s'),('kWh','USD')])
 def test_n2_dimensionful_ratio_deferral_is_representation_specific(physical,a,b):
-    from docket.services.tables.combine import align
+    from docket.intelligence.tables.combine import align
     with pytest.raises(Refusal) as failure:align('ratio',a,b,physical=physical)
     assert failure.value.code=='unsupported' and 'compound result unit' in failure.value.message
 
@@ -287,7 +287,7 @@ if 'given' in globals():
     @given(st.integers(1,100000),st.integers(1,100000),st.booleans())
     @settings(max_examples=30,derandomize=True,database=None,deadline=None)
     def test_n2_ratios_allow_comparable_units_and_optional_normalization(a,b,physical):
-        from docket.services.tables.combine import align
+        from docket.intelligence.tables.combine import align
         fa,fb,_=align('ratio','kg','kg',physical=physical)
         assert Decimal(a)*fa/(Decimal(b)*fb)==Decimal(a)/Decimal(b)
         if physical:

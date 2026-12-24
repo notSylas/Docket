@@ -124,7 +124,7 @@ impl World {
 
     /// With the controlled browser: a real browser, in its sandbox, over the named synthetic portal.
     async fn start_web(site: &str, mail: bool) -> World {
-        let launcher = concat!(env!("CARGO_MANIFEST_DIR"), "/../../services/browser-worker/sandbox.sh").into();
+        let launcher = concat!(env!("CARGO_MANIFEST_DIR"), "/../../browser/sandbox.sh").into();
         Self::start_whole(None, mail, None, None, false, None, Some(docketd::kernel::web::WebConfig { launcher, site: site.into(), headed: false, shots: false, vision: None })).await
     }
 
@@ -191,7 +191,7 @@ impl World {
             interpret,
             cognition: workspace,
             actions: actions.clone(),
-            workspace: workspace.then(|| docketd::kernel::workspace::WorkspaceConfig { root: root.join("data/workspace"), apps: Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../services/workspace-apps").into()) }),
+            workspace: workspace.then(|| docketd::kernel::workspace::WorkspaceConfig { root: root.join("data/workspace"), apps: Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/testapps/workspace-apps").into()) }),
         };
         (cfg, kernel)
         });
@@ -1626,7 +1626,7 @@ async fn a_failed_step_or_a_wrong_proposal_does_not_move_the_conversation_out_of
 impl World {
     /// Simulated mail with actions on; with `site`, also the editable portal through the real browser.
     async fn start_actions(site: Option<&str>, ttl_ms: u64) -> World {
-        let web = site.map(|site| docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../../services/browser-worker/sandbox.sh").into(), site: site.into(), headed: false, shots: false, vision: None });
+        let web = site.map(|site| docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../../browser/sandbox.sh").into(), site: site.into(), headed: false, shots: false, vision: None });
         Self::start_whole(None, true, None, None, false, Some(docketd::kernel::execute::ActionConfig { ttl_ms, approver: None, http_approval: true, timeout: None }), web).await
     }
 
@@ -2123,10 +2123,10 @@ async fn a_deadline_before_the_commit_changes_nothing_and_after_it_is_unknown() 
 /// Skipped where the browser cannot run.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_hung_portal_is_abandoned_at_the_deadline_and_then_settled_from_the_record() {
-    if !std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../services/browser-worker/.venv/bin/python")).exists() {
+    if !std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../browser/.venv/bin/python")).exists() {
         return;
     }
-    let web = docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../../services/browser-worker/sandbox.sh").into(), site: "studio".into(), headed: false, shots: false, vision: None };
+    let web = docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../../browser/sandbox.sh").into(), site: "studio".into(), headed: false, shots: false, vision: None };
     let cfg = docketd::kernel::execute::ActionConfig { ttl_ms: 60_000, approver: None, http_approval: true, timeout: Some(Duration::from_secs(4)) };
     let w = World::start_whole(None, true, None, None, false, Some(cfg), Some(web)).await;
     w.say("c1", "Set the status of Atlas to on hold").await;

@@ -19,13 +19,13 @@ from sqlalchemy import select, text
 from docket.core.config import Settings
 from docket.core.db.engine import get_engine
 from docket.core.db.models import Chunk, ChunkAlias, EvidenceVersion, VersionStatus
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.parsing import fast_text
-from docket.infra.retrieval.hybrid import fts_search, hybrid_search, vector_search
-from docket.infra.retrieval.resolver import ChunkNotFoundError, EvidenceResolver
-from docket.services.ingestion.queue import IngestQueue
-from docket.services.ingestion.tiered import TieredIndexer
-from docket.services.sources.manager import SourceManager
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.documents.parsing import fast_text
+from docket.knowledge.retrieval.hybrid import fts_search, hybrid_search, vector_search
+from docket.knowledge.retrieval.resolver import ChunkNotFoundError, EvidenceResolver
+from docket.documents.ingestion.queue import IngestQueue
+from docket.documents.ingestion.tiered import TieredIndexer
+from docket.knowledge.sources.manager import SourceManager
 
 from conftest import _write_docx, _write_pptx, _write_xlsx
 from pool_fakes import FakeParser

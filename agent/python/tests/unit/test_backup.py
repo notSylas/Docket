@@ -15,9 +15,9 @@ from sqlalchemy import select
 
 from docket.core.db.models import Chunk, EvidenceVersion
 from docket.core.writer_lock import LOCK_FILENAME, LibraryReplacedError, WriterLock, WriterLockBusyError, lock_for_sessions
-from docket.infra.inference.gateway import FakeInferenceGateway
+from docket.inference.providers.gateway import FakeInferenceGateway
 from docket.interfaces.cli.context import AppContext
-from docket.services import backup as snapshots
+from docket.operations import backup as snapshots
 
 
 @pytest.fixture
@@ -60,7 +60,7 @@ with WriterLock(sys.argv[1]).hold('indexing temporary fixtures'):
 
 @pytest.mark.parametrize("suffix", ["", ".zip"])
 def test_feedback_round_trip_preserves_private_permissions(library, tmp_path, suffix):
-    from docket.services.feedback import FeedbackStore
+    from docket.operations.feedback import FeedbackStore
     store = FeedbackStore(library.settings.data_dir, True)
     fid = store.capture("Private question", "Private answer", [], "good")
     destination = snapshots.backup(library.settings.data_dir, tmp_path / ("private" + suffix))
@@ -277,7 +277,7 @@ def test_killed_backup_process_leaves_no_published_snapshot(library, tmp_path):
     script = """
 import sys
 from pathlib import Path
-from docket.services import backup as snapshots
+from docket.operations import backup as snapshots
 original = snapshots._copy_hashed
 def pause(*args, **kwargs):
     print('copying', flush=True)

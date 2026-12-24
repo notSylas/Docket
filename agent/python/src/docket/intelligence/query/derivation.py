@@ -31,7 +31,7 @@ from datetime import date
 from dataclasses import dataclass, field
 from decimal import ROUND_DOWN, ROUND_HALF_EVEN, ROUND_HALF_UP, Decimal, InvalidOperation
 
-from docket.services.query import datediff
+from docket.intelligence.query import datediff
 
 _NUM = re.compile(r"(?<![\w.,])(-?)\s?((?:\d[\d,]*)(?:\.\d+)?)(?![\w])")
 _CURRENCY_SYMBOL = {"£": "gbp", "$": "usd", "€": "eur", "¥": "jpy"}
@@ -255,7 +255,7 @@ def verify(stray: set[Decimal], *, answer_lines: list[str], passage_texts: list[
 
     ``supported``: figures the answer states that are printed in a cited passage or given by the question (the usable operands).
     ``passage_texts``: cited passages, for operand provenance."""
-    from docket.services.query.citation_audit import figures  # local: citation_audit imports this module
+    from docket.intelligence.query.citation_audit import figures  # local: citation_audit imports this module
 
     result = Result()
     if not stray:

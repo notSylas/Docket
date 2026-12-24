@@ -25,8 +25,8 @@ def main():
     rows = [json.loads(l) for l in (rundir / "raw.jsonl").read_text().splitlines() if l.strip()]
     ctx, _ = harness.make_context()
     from docket.core.db.models import EvidenceVersion, VersionStatus
-    from docket.services.tables.engine import TableEngine
-    from docket.services.tables.query import TableQuery
+    from docket.intelligence.tables.engine import TableEngine
+    from docket.intelligence.tables.query import TableQuery
     from sqlalchemy import select
     with ctx.session_factory() as s:
         vids = {v.file_path.rsplit("/", 1)[-1]: v.id for v in s.execute(select(EvidenceVersion).where(EvidenceVersion.status == VersionStatus.READY)).scalars()}
@@ -44,7 +44,7 @@ def main():
         for name, ground in (("off", False), ("on", True)):
             eng = TableEngine(ctx.session_factory, ctx.engine_store if hasattr(ctx, "engine_store") else ctx.store, max_pages=st.parse_max_pages, row_context=True,
                               unit_provenance=st.table_unit_provenance, unit_suffixes=st.table_unit_suffixes) if False else None
-            from docket.infra.evidence.store import ContentAddressedStore
+            from docket.knowledge.evidence.store import ContentAddressedStore
             eng = TableEngine(ctx.session_factory, ContentAddressedStore(st.evidence_store_path), max_pages=st.parse_max_pages, row_context=True,
                               unit_provenance=st.table_unit_provenance, unit_suffixes=st.table_unit_suffixes)
             tq = TableQuery(eng, Canned(plan), model=st.table_query_model, num_predict=st.table_query_num_predict, max_tables=st.table_query_max_tables,

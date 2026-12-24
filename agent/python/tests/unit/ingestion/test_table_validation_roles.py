@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import pytest
 
-from docket.services.tables import contract
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import parse_plan
-from docket.services.tables.question import check_plan
+from docket.intelligence.tables import contract
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import parse_plan
+from docket.intelligence.tables.question import check_plan
 
 POP = "Population Estimate (as of July 1) / "
 
@@ -239,8 +239,8 @@ def test_the_limitation_text_is_plain_and_gives_no_figure():
 
 # -- a guessed answer in a filter on a requested column is normalized away -------------------------------------
 
-from docket.services.tables.query import TableQuery  # noqa: E402
-from docket.services.tables.question import normalize_plan  # noqa: E402
+from docket.intelligence.tables.query import TableQuery  # noqa: E402
+from docket.intelligence.tables.question import normalize_plan  # noqa: E402
 
 NOV = "2023 / Nov. / Percent change from preceding month"
 BEA2 = _table(["Column 1", NOV, "2023 / Oct. / Percent change from preceding month"], "bea.pdf")

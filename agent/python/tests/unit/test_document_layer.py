@@ -8,14 +8,14 @@ from alembic import command
 from sqlalchemy import text
 
 from docket.core.config import Settings
-from docket.services.query.classifier import QueryMode
+from docket.intelligence.query.classifier import QueryMode
 from docket.core.db.engine import get_engine, get_session_factory
 from docket.core.db.models import EvidenceVersion, SourceStatus, VersionStatus
-from docket.infra.index.base import ChunkRecord
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.documents import builder, family, lookup, routing
-from docket.services.documents.layer import DocumentLayer
+from docket.knowledge.index.base import ChunkRecord
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.knowledge.documents import builder, family, lookup, routing
+from docket.knowledge.documents.layer import DocumentLayer
 from pathlib import Path
 
 from alembic.config import Config
@@ -308,8 +308,8 @@ def test_100k_versions_routing_no_leak_and_fast(migrated_sqlite_engine):
 
 
 def _service(e, settings, monkeypatch, calls, results):
-    import docket.services.query.service as sm
-    from docket.infra.retrieval.hybrid import RankedChunk
+    import docket.intelligence.query.service as sm
+    from docket.knowledge.retrieval.hybrid import RankedChunk
 
     def fake(**kw):
         calls.append(kw)
@@ -362,7 +362,7 @@ def test_doctor_documents_line_and_cli_build(tmp_path, monkeypatch):
     from typer.testing import CliRunner
 
     from docket.interfaces.cli.main import app
-    from docket.services.doctor import documents_check
+    from docket.operations.doctor import documents_check
 
     monkeypatch.setenv("DOCKET_DATA_DIR", str(tmp_path / "scratch"))
     r = CliRunner().invoke(app, ["documents", "build"])
@@ -374,7 +374,7 @@ def test_doctor_documents_line_and_cli_build(tmp_path, monkeypatch):
 
 
 def test_dated_as_of_is_not_trusted_as_effective_date():
-    from docket.services.documents.fields import ChunkText, extract_effective_date
+    from docket.knowledge.documents.fields import ChunkText, extract_effective_date
 
     f = extract_effective_date([ChunkText("c", "This Agreement is dated as of June 21, 2005 and made between", 0)])
     assert f and f[0].normalized == "2005-06-21" and f[0].confidence < 0.8

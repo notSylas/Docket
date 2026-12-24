@@ -28,9 +28,9 @@ from typing import Sequence
 from sqlalchemy import Engine, text
 
 from docket.core.db.models import SourceStatus, VersionStatus
-from docket.infra.parsing.xlsx_context import _FY, fiscal_year_items
-from docket.infra.retrieval.hybrid import number_forms
-from docket.infra.retrieval.resolver import ResolvedEvidence
+from docket.documents.parsing.xlsx_context import _FY, fiscal_year_items
+from docket.knowledge.retrieval.hybrid import number_forms
+from docket.knowledge.retrieval.resolver import ResolvedEvidence
 
 # A scoping stem needs at least this many tokens ("budget.xlsx" never scopes).
 MIN_STEM_TOKENS = 2
@@ -113,7 +113,7 @@ class EligibleVersion:
 def load_eligible_versions(engine: Engine) -> list[EligibleVersion]:
     """READY versions of ACTIVE sources (revoked and non-READY files are never
     candidates). The single eligibility query: `load_eligible_files` and the
-    query scope (`docket.services.query.scope`) both read it."""
+    query scope (`docket.intelligence.query.scope`) both read it."""
     with engine.connect() as conn:
         rows = conn.execute(
             _ELIGIBLE_FILES_SQL,

@@ -10,14 +10,14 @@ from sqlalchemy import text
 
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.agent.run_context import current_boundary_ids, current_extra_queries, current_search_scope
-from docket.services.documents import identity_first
-from docket.services.query.classifier import QueryMode
-from docket.services.query.scope import QueryScope
-from docket.services.query.service import AMBIGUOUS_DOCUMENT_MESSAGE, UNKNOWN_DOCUMENT_MESSAGE, QueryService
-from docket.services.sources.documents import document_id_for
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.intelligence.agent.run_context import current_boundary_ids, current_extra_queries, current_search_scope
+from docket.knowledge.documents import identity_first
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.scope import QueryScope
+from docket.intelligence.query.service import AMBIGUOUS_DOCUMENT_MESSAGE, UNKNOWN_DOCUMENT_MESSAGE, QueryService
+from docket.knowledge.sources.documents import document_id_for
 
 from _doc_identity_library import NAME, Spy, build_library
 

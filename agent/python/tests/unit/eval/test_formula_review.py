@@ -23,14 +23,14 @@ from sqlalchemy import Engine
 
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import EvidenceVersion, VersionStatus
-from docket.infra.evidence.store import ContentAddressedStore
+from docket.knowledge.evidence.store import ContentAddressedStore
 from docket.eval.formula_review import (
     FormulaReviewError,
     export_labels,
     load_labels,
     score_labels,
 )
-from docket.services.sources.manager import SourceManager
+from docket.knowledge.sources.manager import SourceManager
 
 
 def _page_png(width_px: int = 600, height_px: int = 800) -> bytes:
@@ -202,7 +202,7 @@ def test_export_raises_when_no_transcriptions_exist(env, tmp_path: Path):
 
 
 def test_export_scoped_to_source_id_ignores_other_sources(env, tmp_path: Path):
-    from docket.services.sources.manager import SourceManager
+    from docket.knowledge.sources.manager import SourceManager
 
     other_folder = tmp_path / "other-docs"
     other_folder.mkdir()

@@ -73,7 +73,7 @@ def classify(result: Any) -> AnswerOutcome:
         return AnswerOutcome.INSUFFICIENT_EVIDENCE
     if getattr(result, "ambiguity", None):
         return AnswerOutcome.CLARIFICATION_REQUIRED
-    from docket.services.query.table_rows import is_guard_answer
+    from docket.intelligence.query.table_rows import is_guard_answer
 
     if is_guard_answer(getattr(result, "answer", None)):
         # The named-row guard's own reply ("I could not give a reliable answer from this table. This is the row as read ...")
@@ -106,7 +106,7 @@ def classify(result: Any) -> AnswerOutcome:
 
 
 def _quoted_from_prose(result: Any, checked: dict, checks: dict) -> bool:
-    from docket.services.query.unified import asks_for_computed_figure
+    from docket.intelligence.query.unified import asks_for_computed_figure
 
     question = getattr(result, "question", "") or ""
     answer = re.sub(r"\[[^\]]*\]", " ", getattr(result, "answer", "") or "")

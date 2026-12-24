@@ -53,7 +53,7 @@ CP8 brief to be documented in code, not just in a report):
    per-file. `IndexManager.reconcile_source(source_id, current_chunk_ids)`
    treats `current_chunk_ids` as the *complete* desired chunk_id set for the
    *entire* source (it diffs against `chunk_ids_for_source`, which has no
-   per-file granularity -- see `docket.infra.index.vector_index`). Calling it
+   per-file granularity -- see `docket.knowledge.index.vector_index`). Calling it
    per-file with only that one file's chunk_ids would therefore delete every
    *other* file's already-indexed chunks on each file's turn -- actively
    wrong, not just less efficient. So this pipeline processes every file
@@ -135,13 +135,13 @@ from docket.core.db.models import (
     SourceStatus,
     VersionStatus,
 )
-from docket.infra.evidence.originals import read_original_bytes
-from docket.infra.evidence.manager import EvidenceManager
-from docket.infra.index.manager import IndexManager
-from docket.infra.index.visual_index import LancePageIndexWriter
-from docket.infra.inference.gateway import InferenceGateway
-from docket.services.ingestion.chunk_writer import ChunkWriter
-from docket.services.ingestion.skips import (
+from docket.knowledge.evidence.originals import read_original_bytes
+from docket.knowledge.evidence.manager import EvidenceManager
+from docket.knowledge.index.manager import IndexManager
+from docket.knowledge.index.visual_index import LancePageIndexWriter
+from docket.inference.providers.gateway import InferenceGateway
+from docket.documents.ingestion.chunk_writer import ChunkWriter
+from docket.documents.ingestion.skips import (
     CONVERTER_MISSING,
     IGNORED,
     UNSUPPORTED_OTHER,
@@ -153,27 +153,27 @@ from docket.services.ingestion.skips import (
     count_by_reason,
     relative_path,
 )
-from docket.infra.parsing.legacy_office import (
+from docket.documents.parsing.legacy_office import (
     LEGACY_EXTENSIONS,
     ConverterUnavailable,
     LegacyConverter,
 )
-from docket.infra.parsing.filecheck import InvalidFileError, check_file_signature
-from docket.services.ingestion.ignore import DiscoveryReport, IgnoreRules
-from docket.services.ingestion.job_results import JobFiles
+from docket.documents.parsing.filecheck import InvalidFileError, check_file_signature
+from docket.documents.ingestion.ignore import DiscoveryReport, IgnoreRules
+from docket.documents.ingestion.job_results import JobFiles
 
-from docket.services.ingestion.failure import condense_error
-from docket.services.ingestion.ignore import discover as discover_files
-from docket.services.ingestion.formula_transcriber import FormulaTranscriber
-from docket.infra.index.manifest import IndexManifestGuard
-from docket.services.ingestion.visual_indexer import VisualIndexer
-from docket.infra.parsing.chunker import chunk_document
-from docket.infra.parsing.docling_wrapper import DoclingParser
-from docket.infra.parsing.pptx_chunker import chunk_presentation
-from docket.infra.parsing.pptx_wrapper import PptxParser
-from docket.infra.parsing.text_family import TEXT_EXTENSIONS, TextFamilyParser, chunk_text
-from docket.infra.parsing.mail_family import MAIL_EXTENSIONS, MailParser, chunk_mail
-from docket.infra.parsing.recipes import (
+from docket.documents.ingestion.failure import condense_error
+from docket.documents.ingestion.ignore import discover as discover_files
+from docket.documents.ingestion.formula_transcriber import FormulaTranscriber
+from docket.knowledge.index.manifest import IndexManifestGuard
+from docket.documents.ingestion.visual_indexer import VisualIndexer
+from docket.documents.parsing.chunker import chunk_document
+from docket.documents.parsing.docling_wrapper import DoclingParser
+from docket.documents.parsing.pptx_chunker import chunk_presentation
+from docket.documents.parsing.pptx_wrapper import PptxParser
+from docket.documents.parsing.text_family import TEXT_EXTENSIONS, TextFamilyParser, chunk_text
+from docket.documents.parsing.mail_family import MAIL_EXTENSIONS, MailParser, chunk_mail
+from docket.documents.parsing.recipes import (
     FAMILY_DOCLING,
     FAMILY_PPTX,
     FAMILY_XLSX,
@@ -189,11 +189,11 @@ from docket.infra.parsing.recipes import (
     xlsx_recipe as build_xlsx_recipe,
     text_recipe as build_text_recipe,
 )
-from docket.infra.parsing import fast_text
-from docket.infra.parsing.xlsx_chunker import chunk_workbook
-from docket.infra.parsing.xlsx_wrapper import XlsxParser
-from docket.services.sources.manager import SourceManager, SourceNotFoundError
-from docket.services.sources.prune import supersede_and_deindex
+from docket.documents.parsing import fast_text
+from docket.documents.parsing.xlsx_chunker import chunk_workbook
+from docket.documents.parsing.xlsx_wrapper import XlsxParser
+from docket.knowledge.sources.manager import SourceManager, SourceNotFoundError
+from docket.knowledge.sources.prune import supersede_and_deindex
 
 # Deliberately narrow, spike-validated set. Broadening this to more of
 # Docling's supported formats is a one-line change (add to the set); each
@@ -201,12 +201,12 @@ from docket.services.sources.prune import supersede_and_deindex
 # for this checkpoint.
 DOCLING_EXTENSIONS = {".docx", ".pdf"}
 
-# Native openpyxl path (see `docket.infra.parsing.xlsx_wrapper`/`xlsx_chunker`),
+# Native openpyxl path (see `docket.documents.parsing.xlsx_wrapper`/`xlsx_chunker`),
 # first non-Docling format this pipeline ingests.
 XLSX_EXTENSION = ".xlsx"
 
 # Native python-pptx path (see
-# `docket.infra.parsing.pptx_wrapper`/`pptx_chunker`).
+# `docket.documents.parsing.pptx_wrapper`/`pptx_chunker`).
 PPTX_EXTENSION = ".pptx"
 
 SUPPORTED_EXTENSIONS = (
@@ -224,7 +224,7 @@ SUPPORTED_EXTENSIONS = (
 UNSUPPORTED_EXCEL_EXTENSIONS = {".xlsm"}
 
 # Legacy binary `.xls`/`.ppt` are no longer refused: with LibreOffice they are
-# converted (see `docket.infra.parsing.legacy_office`); without it they are
+# converted (see `docket.documents.parsing.legacy_office`); without it they are
 # reported as skipped.
 UNSUPPORTED_POWERPOINT_EXTENSIONS: set[str] = set()
 
@@ -305,7 +305,7 @@ class FileIngestResult:
     error: str | None = None
     chunks_written: int = 0
     notice: str | None = None
-    # Skipped-files report code (see `services/ingestion/skips.py`) when this
+    # Skipped-files report code (see `documents/ingestion/skips.py`) when this
     # file was not indexed for a classifiable reason.
     skip_reason: str | None = None
 
@@ -350,7 +350,7 @@ class IngestionJobResult:
     files_processed: int
     files_failed: int
     file_results: list[FileIngestResult] = field(default_factory=list)
-    # Discovery ignore rules (see `services/ingestion/ignore.py`): how much
+    # Discovery ignore rules (see `documents/ingestion/ignore.py`): how much
     # was skipped. Optional so existing constructors keep working.
     dirs_skipped: int = 0
     files_skipped: int = 0
@@ -430,7 +430,7 @@ class IngestionPipeline:
         self._mail_parser = mail_parser or MailParser(
             max_bytes=self._settings.mail_max_bytes, max_messages=self._settings.mail_max_messages)
         # One recipe per parser family, each hashing only what its chunker
-        # depends on (see `docket.infra.parsing.recipes`). `chunk_recipe` is
+        # depends on (see `docket.documents.parsing.recipes`). `chunk_recipe` is
         # the Docling text-path recipe.
         self._recipes: dict[str, ChunkRecipe] = {
             FAMILY_MAIL: mail_recipe or build_mail_recipe(
@@ -733,7 +733,7 @@ class IngestionPipeline:
         body = getattr(parsed, "structure", None)
         if getattr(self._settings, "native_document_chunking", False) and body:
             try:
-                from docket.infra.parsing.native_chunker import native_sections
+                from docket.documents.parsing.native_chunker import native_sections
 
                 sections = native_sections(body)
                 if sections:
@@ -783,7 +783,7 @@ class IngestionPipeline:
         if not getattr(self._settings, "structured_evidence", False):
             return
         try:
-            from docket.services.structure.build import capture
+            from docket.documents.structure.build import capture
 
             capture(self._session_factory, self._evidence_manager.store, evidence_version_id, parsed)
         except Exception:  # noqa: BLE001
@@ -818,7 +818,7 @@ class IngestionPipeline:
     def _document_hook(self, evidence_version_id: str) -> None:
         """Document-layer record for a READY version (flag-gated; never raises)."""
         if getattr(self._settings, "documents_build_enabled", False):
-            from docket.services.documents.builder import build_for_version
+            from docket.knowledge.documents.builder import build_for_version
 
             build_for_version(
                 self._session_factory, evidence_version_id,
@@ -834,7 +834,7 @@ class IngestionPipeline:
         repair path)."""
         if before_id is not None and before_id != evidence_version.id:
             self._index_manager.delete_version(before_id)
-            from docket.services.documents.builder import delete_for_version
+            from docket.knowledge.documents.builder import delete_for_version
 
             delete_for_version(self._session_factory, before_id)
 
@@ -845,7 +845,7 @@ class IngestionPipeline:
 
         Directories matching the ignore rules (hidden, virtualenvs,
         site-packages, node_modules, ... plus `.docketignore`) are pruned;
-        see `docket.services.ingestion.ignore`."""
+        see `docket.documents.ingestion.ignore`."""
         return self._discover(root).files
 
     def _discover(self, root: Path, rules_json: str | None = None) -> DiscoveryReport:

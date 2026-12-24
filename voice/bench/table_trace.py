@@ -12,7 +12,7 @@ for k in [k for k in os.environ if k.startswith("DOCKET_")]:
     del os.environ[k]
 os.environ.update(DOCKET_DATA_DIR=str(LIB), DOCKET_NO_HISTORY="1", HF_HUB_OFFLINE="1")
 os.environ.update({f"DOCKET_{f}": "true" for f in os.environ.get("TRACE_FLAGS", "").split(",") if f})
-sys.path.insert(0, str(REPO / "document-worker/src"))
+sys.path.insert(0, str(REPO / "agent/python/src"))
 
 
 class Stop(Exception):
@@ -53,7 +53,7 @@ def service():
     if not LIB.exists():
         shutil.copytree(ROOT / "data/scratch-library", LIB)
     from docket.interfaces.cli.context import AppContext
-    from docket.services.query.service import QueryService
+    from docket.intelligence.query.service import QueryService
     ctx = AppContext()
     assert str(ctx.settings.data_dir).startswith(str(ROOT)), ctx.settings.data_dir
     return QueryService(engine=ctx.engine, table=ctx.vector_writer.table, gateway=ctx.gateway, resolver=ctx.resolver,
@@ -69,7 +69,7 @@ def history(case):
 
 def main():
     out, ids = pathlib.Path(sys.argv[1]), sys.argv[2:]
-    from docket.services.tables import errors, query as tq
+    from docket.intelligence.tables import errors, query as tq
     svc = service()
     real = svc._gateway
     raised, offered = [], []
@@ -77,7 +77,7 @@ def main():
 
     def spy_init(self, *a, **k):
         init(self, *a, **k)
-        f = [x for x in traceback.extract_stack()[:-1] if "services/tables" in x.filename]
+        f = [x for x in traceback.extract_stack()[:-1] if "intelligence/tables" in x.filename]
         if f:
             raised.append({"code": self.code, "message": self.message[:300], "at": f"{pathlib.Path(f[-1].filename).name}:{f[-1].lineno} {f[-1].name}"})
 
@@ -96,7 +96,7 @@ def main():
         raised.clear(), offered.clear()
         r = {"id": i, "question": case["question"], "history": history(case), "must_contain": case["must_contain"], "docs": case["source_documents"]}
         try:
-            from docket.services.query.conversation import ConversationTurn
+            from docket.intelligence.query.conversation import ConversationTurn
             res = svc.ask(case["question"], history=[ConversationTurn(**h) for h in r["history"]] or None)
             r.update(answer=res.answer, abstained=res.abstained, table_query=res.table_query)
         except Stop:

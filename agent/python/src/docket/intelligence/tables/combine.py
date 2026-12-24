@@ -19,10 +19,10 @@ import re
 from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
 
-from docket.services.tables import executor
-from docket.services.tables.engine import OperationResult
-from docket.services.tables.errors import Refusal
-from docket.services.tables.units import fold, Unit
+from docket.intelligence.tables import executor
+from docket.intelligence.tables.engine import OperationResult
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.units import fold, Unit
 
 PERIOD_COMBINES = ("sum", "percent_change")  # offered only with `table_period_binding`
 COMBINES = ("difference", "ratio", "percent_of", "compare", "report", *PERIOD_COMBINES)
@@ -108,7 +108,7 @@ def measures_compatible(a: OperationResult, b: OperationResult) -> bool:
     """Whether two figures of ONE table may be assumed to share its unit: the same column, or columns that differ only by
     the period they cover. Sitting in the same table is not evidence of one unit (a count column beside a currency
     column); anything else needs the sources to state a unit."""
-    from docket.services.tables.question import _measure_columns
+    from docket.intelligence.tables.question import _measure_columns
 
     cols_a = {fold(c) for c in _measure_columns(a.plan)} if getattr(a, "plan", None) is not None else set()
     cols_b = {fold(c) for c in _measure_columns(b.plan)} if getattr(b, "plan", None) is not None else set()
@@ -138,7 +138,7 @@ def align(kind: str, ua: str | None, ub: str | None, *, same_table: bool = False
             raise Refusal("incompatible_units", "the operands do not establish a unit; unknown units cannot be assumed compatible")
         if ra != rb and not (pa or pb or sa or sb):
             # A physical factor never interprets currencies, counts, unknowns or percentages.
-            from docket.services.tables.physical import factor
+            from docket.intelligence.tables.physical import factor
 
             try:
                 if len(ra) != 1 or len(rb) != 1:
@@ -377,7 +377,7 @@ def _contract_unit(unit: str | None) -> Unit:
 def percent_of_difference(question: str, plans: list, combined: "Combined") -> str | None:
     """"... and what is that as a percentage of <one figure>": difference / that figure x 100, when the question names
     exactly one of the two parts' own row conditions after "percent of". None when the base cannot be told."""
-    from docket.services.tables.derive import _PERCENT_OF_RE, _side_named
+    from docket.intelligence.tables.derive import _PERCENT_OF_RE, _side_named
 
     if combined.kind != "difference" or combined.value is None or len(combined.parts) != 2 or len(plans) != 2:
         return None

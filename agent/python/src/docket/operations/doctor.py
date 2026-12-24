@@ -15,8 +15,8 @@ import urllib.request
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from docket.core.writer_lock import LOCK_FILENAME
-from docket.infra.index.manifest import SCHEMA_VERSION, read_manifest
-from docket.infra.inference.health import _installed_names, _normalize
+from docket.knowledge.index.manifest import SCHEMA_VERSION, read_manifest
+from docket.inference.providers.health import _installed_names, _normalize
 
 
 @dataclass(frozen=True)
@@ -101,7 +101,7 @@ def tier_check(settings) -> Check:
     try:
         if not db_path.exists():
             return Check("Indexing progress", "OK", "Nothing indexed yet.")
-        from docket.services.ingestion.tiered import payload_from_dbapi, status_line
+        from docket.documents.ingestion.tiered import payload_from_dbapi, status_line
 
         with closing(sqlite3.connect(db_path.absolute().as_uri() + "?mode=ro", uri=True, timeout=.2)) as db:
             payload = payload_from_dbapi(db)
@@ -115,8 +115,8 @@ def tier_check(settings) -> Check:
 def structure_check(settings) -> Check:
     """Read-only: stored document structures built before the current builder keep their old table reading."""
     try:
-        from docket.infra.evidence.store import ContentAddressedStore
-        from docket.services.structure.build import BUILDER_VERSION, stale_version_ids
+        from docket.knowledge.evidence.store import ContentAddressedStore
+        from docket.documents.structure.build import BUILDER_VERSION, stale_version_ids
 
         root = Path(settings.evidence_store_path)
         if not root.exists():
@@ -133,9 +133,9 @@ def structure_check(settings) -> Check:
 
 def _provider_checks(settings, env, tags_fetcher) -> list[Check]:
     """The model provider: local Ollama by default; a configured host, token or OpenAI-compatible kind is checked through
-    `infra/inference/provider.py`, and a host that is not this machine is a loud finding."""
-    from docket.infra.inference import provider
-    from docket.infra.inference.gateway import InferenceConfigError
+    `inference/providers/provider.py`, and a host that is not this machine is a loud finding."""
+    from docket.inference.providers import provider
+    from docket.inference.providers.gateway import InferenceConfigError
 
     out: list[Check] = []
     try:
@@ -265,8 +265,8 @@ def ann_index_check(settings) -> Check:
             return Check("Vector index", "OK", "No vector index yet.")
         import lancedb
 
-        from docket.infra.index import tuning
-        from docket.infra.index.vector_index import vector_index_stats
+        from docket.knowledge.index import tuning
+        from docket.knowledge.index.vector_index import vector_index_stats
 
         table = lancedb.connect(str(settings.lancedb_path)).open_table("chunks")
         rows = table.count_rows()
@@ -304,7 +304,7 @@ def documents_check(db_path: Path) -> Check:
 def connector_check(db_path: Path) -> Check:
     """Network is allowed only for explicitly configured connector hosts, and only while syncing.
     Doctor itself never connects to them."""
-    from docket.services.connectors.service import PROVIDERS
+    from docket.knowledge.connectors.service import PROVIDERS
 
     try:
         if not db_path.exists():

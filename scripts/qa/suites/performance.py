@@ -12,10 +12,10 @@ import scripted_model  # noqa: E402
 
 suite = Suite("performance")
 MAIN = pathlib.Path(os.environ.get("DOCKET_QA_RESOURCE_ROOT") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket")
-VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or MAIN / "services/document-worker/.venv")
+VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or MAIN / "agent/python/.venv")
 TARGET = pathlib.Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "target")
-sys.path.insert(0, str(ROOT / "services/document-worker/tests/e2e"))
-XVFB = os.environ.get("DOCKET_QA_XVFB") or str(MAIN / "services/visual-worker/vendor/usr/bin/Xvfb")
+sys.path.insert(0, str(ROOT / "agent/python/tests/e2e"))
+XVFB = os.environ.get("DOCKET_QA_XVFB") or str(MAIN / "computer-control/visual/vendor/usr/bin/Xvfb")
 EMBED = "qwen3-embedding:0.6b"
 REPEATS = 3
 
@@ -24,7 +24,7 @@ def build():
     """The release service and window of this checkout (incremental, offline)."""
     found = {"docketd": os.environ.get("DOCKET_QA_DOCKETD"), "window": os.environ.get("DOCKET_QA_WINDOW")}
     for key, cwd, args, name in (("docketd", ROOT, ["-p", "docketd"], "docketd"),
-                                 ("window", ROOT / "apps/desktop/src-tauri", [], "docket-kivon")):
+                                 ("window", ROOT / "desktop/tauri", [], "docket-kivon")):
         if found[key]:
             continue
         log = suite.dir / f"build-{key}.log"
@@ -46,7 +46,7 @@ class Daemon:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("DOCKET_", "ALPHA_"))}
         env.update(HOME=str(base / "home"), XDG_DATA_HOME=str(base / "home/share"), XDG_CONFIG_HOME=str(base / "home/config"),
                    HF_HOME=os.environ.get("HF_HOME") or str(pathlib.Path.home() / ".cache/huggingface"), HF_HUB_OFFLINE="1",
-                   PYTHONPATH=f"{ROOT}/tooling/alpha:{ROOT}/services/document-worker/src", PATH=f"{VENV}/bin:{os.environ['PATH']}",
+                   PYTHONPATH=f"{ROOT}/scripts/alpha:{ROOT}/agent/python/src", PATH=f"{VENV}/bin:{os.environ['PATH']}",
                    DOCKET_DATA_DIR=str(self.data), DOCKET_SOCKET=self.sock, OLLAMA_HOST=model_url,
                    DOCKET_WORKER_CMD=f"{VENV}/bin/python -m docket worker")
         env["ALPHA_GEN_LOG"] = str(suite.dir / "standin-calls.jsonl")  # never the real generation ledger
@@ -138,7 +138,7 @@ def service_checks(binary, base, model):
                    f"cold {cold:.2f} s (OS file cache not dropped), warm median {p50(warm)} s")
 
         sampler = procs.Sampler(daemon.proc.pid)
-        docs = sorted((ROOT / "tooling/alpha/sample-docs").iterdir())
+        docs = sorted((ROOT / "scripts/alpha/sample-docs").iterdir())
         times, notes, failed = [], [], []
         for doc in docs:
             seconds, state = import_file(daemon, doc)
@@ -295,7 +295,7 @@ def window_checks(binary, docketd, base, model):
 
 def recorded_traces():
     """Real-model wall times recorded by earlier qualification runs (no model call here)."""
-    pattern = str(ROOT / "tooling/qa/fixtures/recorded_latency/*.json")
+    pattern = str(ROOT / "scripts/qa/fixtures/recorded_latency/*.json")
     values = []
     for path in glob.glob(pattern):
         with contextlib.suppress(Exception):

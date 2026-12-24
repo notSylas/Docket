@@ -11,14 +11,14 @@ import pytest
 
 from conftest import _write_xlsx
 from docket.core.config import Settings
-from docket.services.ingestion.ignore import (
+from docket.documents.ingestion.ignore import (
     IgnoreRules,
     discover,
     is_ignored_dir_name,
     is_ignored_file_name,
     skipped_summary,
 )
-from docket.services.ingestion.pipeline import IngestionPipeline
+from docket.documents.ingestion.pipeline import IngestionPipeline
 
 EXT = {".pdf", ".docx", ".txt"}
 

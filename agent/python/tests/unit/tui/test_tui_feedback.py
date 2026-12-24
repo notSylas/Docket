@@ -6,15 +6,15 @@ from typer.testing import CliRunner
 from docket.core.config import Settings
 from docket.core.db.models import Chunk
 from docket.eval.schema import load_gold_set
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.inference.health import HealthReport
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.inference.providers.health import HealthReport
 from docket.interfaces.cli.context import AppContext
 from docket.interfaces.cli.tui.backend import AnswerView
 from docket.interfaces.cli.tui.headless import Harness, run
 from docket.interfaces.cli.tui.model import Message
 from docket.interfaces.cli.tui.real_backend import RealBackend
-from docket.services.feedback import FeedbackStore
-from docket.services.query.service import Citation
+from docket.operations.feedback import FeedbackStore
+from docket.intelligence.query.service import Citation
 
 
 def library(tmp_path):

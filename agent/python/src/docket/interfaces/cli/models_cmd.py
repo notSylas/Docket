@@ -6,7 +6,7 @@ import sys
 
 import typer
 
-from docket.infra.models import manager
+from docket.inference.models import manager
 
 app = typer.Typer(help="Models Docket needs that are not in the package: list, verify, install.")
 

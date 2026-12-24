@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from docket.services.verification.models import (
+from docket.intelligence.verification.models import (
     AnswerVerification,
     Claim,
     ClaimKind,

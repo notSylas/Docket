@@ -23,7 +23,7 @@ from pathlib import Path, PurePosixPath
 
 from docket import __version__
 from docket.core.writer_lock import LOCK_FILENAME, WriterLock
-from docket.infra.index.manifest import read_manifest
+from docket.knowledge.index.manifest import read_manifest
 
 MANIFEST = "backup.json"
 ROOT_FILES = {"docket.sqlite3", "index_manifest.json", "preferences.json"}

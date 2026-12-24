@@ -8,8 +8,8 @@ from sqlalchemy import select
 
 from docket.core.config import Settings
 from docket.core.db.models import EvidenceVersion
-from docket.infra.evidence.manager import EvidenceManager
-from docket.infra.evidence.store import ContentAddressedStore
+from docket.knowledge.evidence.manager import EvidenceManager
+from docket.knowledge.evidence.store import ContentAddressedStore
 from conftest import _write_docx
 from pool_fakes import FakeParser
 from test_page_images_optional import _pipeline, _setup
@@ -30,7 +30,7 @@ def test_streaming_hash_and_put_file_match_bytes_api(tmp_path):
 
 def test_ingest_file_records_same_hash_and_size_as_before(migrated_sqlite_engine, tmp_path):
     from docket.core.db.engine import get_session_factory
-    from docket.services.sources.manager import SourceManager
+    from docket.knowledge.sources.manager import SourceManager
 
     sf = get_session_factory(migrated_sqlite_engine)
     mgr = EvidenceManager(ContentAddressedStore(tmp_path / "store"), sf)

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from docket.infra.evidence.store import ContentAddressedStore, ObjectNotFoundError
+from docket.knowledge.evidence.store import ContentAddressedStore, ObjectNotFoundError
 
 
 @pytest.fixture()

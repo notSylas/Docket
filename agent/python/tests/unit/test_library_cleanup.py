@@ -9,8 +9,8 @@ from typer.testing import CliRunner
 from docket.core.db.models import SourceStatus
 from docket.core.writer_lock import WriterLock, WriterLockBusyError
 from docket.interfaces.cli.context import AppContext
-from docket.services.library_cleanup import LibraryCleanup, CleanupError
-from docket.services.sources.purge import SourcePurgeService
+from docket.operations.library_cleanup import LibraryCleanup, CleanupError
+from docket.knowledge.sources.purge import SourcePurgeService
 
 
 @pytest.fixture

@@ -36,15 +36,15 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
-from docket.services.tables import periods
-from docket.services.tables.relevance import discriminates, measure_stems
-from docket.services.tables.derive import percent_base
-from docket.services.tables.entities import check_entity_plan, check_entity_result
-from docket.services.tables.engine import _SUBPART_MARK, OperationResult
-from docket.services.tables.adjust import file_version_kind, select_as_of
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Aggregate, ColumnsSum, ExtremumLookup, GroupBy, Lookup, Pairwise, Plan, RowAggregate, Select, plan_columns, plan_filters
-from docket.services.tables.units import cell_text, fold, is_label_column, parse_amount, strip_accounting_prefix
+from docket.intelligence.tables import periods
+from docket.intelligence.tables.relevance import discriminates, measure_stems
+from docket.intelligence.tables.derive import percent_base
+from docket.intelligence.tables.entities import check_entity_plan, check_entity_result
+from docket.intelligence.tables.engine import _SUBPART_MARK, OperationResult
+from docket.intelligence.tables.adjust import file_version_kind, select_as_of
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import Aggregate, ColumnsSum, ExtremumLookup, GroupBy, Lookup, Pairwise, Plan, RowAggregate, Select, plan_columns, plan_filters
+from docket.intelligence.tables.units import cell_text, fold, is_label_column, parse_amount, strip_accounting_prefix
 
 _NUMBERED_RE = re.compile(r"[^\s?!;:()\"']*\d[^\s?!;:()\"']*")
 _NEGATION_RE = re.compile(r"\b(?:not|except|excluding|exclude[sd]?|without|other than|apart from)\b|n't\b")
@@ -631,7 +631,7 @@ def selected_row_text(plan: Plan, table: dict) -> str:
 
 def bind_value(text: str, item, question: str, table: dict, needed: tuple[str, ...] = ()):
     """The source-backed binding for a filter value the literal rule did not ground (see `bindings.justify`)."""
-    from docket.services.tables import bindings
+    from docket.intelligence.tables import bindings
 
     siblings = tuple(t for t in item.texts if t != text)
     return bindings.justify(text, item.column, question, table, op=item.op, siblings=siblings, needed=needed)
@@ -701,7 +701,7 @@ _HIGH_INTENT = re.compile(r"\b(?:highest|largest|greatest|biggest|maximum|peak)\
 _LOW_INTENT = re.compile(r"\b(?:lowest|smallest|minimum|fewest)\b")
 def _date_pair(plan, table: dict) -> bool:
     """A difference whose two sides read a column that prints calendar dates (`units.read_date`)."""
-    from docket.services.tables.units import cell_text, read_date
+    from docket.intelligence.tables.units import cell_text, read_date
 
     if not isinstance(plan, Pairwise) or plan.operation != "difference":
         return False
@@ -804,7 +804,7 @@ def check_extremum_output(plan: ExtremumLookup, question: str, table: dict, cont
     (2) When the question phrases the measure as "the <measure> of the <row> with the ..." the measure's words must appear in
     an output column's heading or in the table's own caption; otherwise the figure asked for is in another table (or nowhere)
     and the plan answers a different question."""
-    from docket.services.tables import relevance
+    from docket.intelligence.tables import relevance
 
     by_name = {fold(c["name"]): c for c in table["columns"]}
     outputs = [by_name.get(fold(n)) for n in plan.columns]
@@ -832,7 +832,7 @@ def check_plan(plan: Plan, question: str, record: dict, table: dict, **options) 
     _check_plan(plan, question, record, table, **options)
     check_operation_intent(plan, question)
     check_change_direction(plan, question)
-    from docket.services.tables import agreement
+    from docket.intelligence.tables import agreement
 
     agreement.check(plan, question, table, context=tuple(options.get("context") or ()))
 
@@ -868,7 +868,7 @@ def _check_plan(
     if isinstance(plan, ExtremumLookup):
         check_extremum_output(plan, question, table, context)
     if temporal_normalization:
-        from docket.services.tables.temporal import validate_source_year
+        from docket.intelligence.tables.temporal import validate_source_year
 
         validate_source_year(question, record, table, [v for f in filters for v in f.texts])
     if period_binding and periods.scenario_conflicts(question, record, table):
@@ -988,7 +988,7 @@ def _temporal_grounded(value: str, question: str, file_years: frozenset[str] = f
     """The plan's period value is the period the question asks for: the same month and year in another format, or a month
     whose year the question or the file establishes. A different month, a different year, or a month with several possible
     years is not grounded."""
-    from docket.services.tables.temporal import equivalent
+    from docket.intelligence.tables.temporal import equivalent
 
     status, _ = periods.bind_period(value, question, file_years)
     if status in ("exact", "contextual"):
@@ -1009,7 +1009,7 @@ def check_result(result: OperationResult, question: str, record: dict, table: di
         if chosen & totals and chosen - totals:
             raise Refusal("plan_mismatch", "the rows include a printed total as well as the rows it totals; adding them would count them twice")
     if result.operation.removeprefix("row_") in ("sum", "average", "max", "min") and len(result.row_ids) > 2:
-        from docket.services.tables import totals as _totals
+        from docket.intelligence.tables import totals as _totals
 
         found = {r["id"] for r, _why in _totals.printed_totals(table, plan_columns(result.plan))}
         chosen = set(result.row_ids)
@@ -1248,7 +1248,7 @@ def identity_extremum(plan: Plan, question: str, table: dict) -> tuple[Plan, lis
     outputs = [by_name.get(fold(n)) for n in plan.columns]
     if not outputs or any(c is None or not is_label_column(c) for c in outputs) or not _IDENTITY_HEAD_RE.search(fold(question)):
         return plan, []
-    from docket.services.tables import relevance
+    from docket.intelligence.tables import relevance
 
     asked = relevance.question_stems(question)
     shared = set()  # words of the ranking and label headings: naming them does not name another column
@@ -1286,7 +1286,7 @@ def bind_value_columns(plan: Plan, table: dict) -> tuple[Plan, list[dict]]:
     one text column of it (Q1, Q2 are values of the column Quarter), is the equivalent sum over rows with an ``in`` filter on
     that column. Done only when the table has exactly one measure column, the plan has no ``in`` filter already, and the
     result is recorded under ``normalized``. Anything else is returned unchanged."""
-    from docket.services.tables.plan import Aggregate, Filter  # noqa: PLC0415
+    from docket.intelligence.tables.plan import Aggregate, Filter  # noqa: PLC0415
 
     if not isinstance(plan, ColumnsSum) or len(plan.columns) < 2 or any(_column_known(table, c) for c in plan.columns):
         return plan, []

@@ -2,7 +2,7 @@
 (Upgrade doc 03 sections 6 and 8).
 
 Ties together the blob-reference bookkeeping in
-``docket.infra.evidence.references`` with the source-status state machine in
+``docket.knowledge.evidence.references`` with the source-status state machine in
 ``SourceManager``: for a source already in ``HARD_DELETE_PENDING`` (reached
 via ``SourceManager.request_hard_delete`` or ``sweep_expired_retentions``),
 ``purge_source`` deletes its ``EvidenceVersion`` rows (cascading to
@@ -37,11 +37,11 @@ from sqlalchemy.orm import sessionmaker
 
 from docket.core.writer_lock import WriterLock, lock_for_sessions, writer_operation
 from docket.core.db.models import EvidenceVersion, Source, SourceStatus
-from docket.infra.evidence.references import count_blob_references, delete_blob_references_for
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.evidence.structure_store import delete_structures
-from docket.infra.index.manager import IndexManager
-from docket.services.sources.manager import SourceNotFoundError
+from docket.knowledge.evidence.references import count_blob_references, delete_blob_references_for
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.evidence.structure_store import delete_structures
+from docket.knowledge.index.manager import IndexManager
+from docket.knowledge.sources.manager import SourceNotFoundError
 
 
 class SourceNotPurgeableError(Exception):
@@ -141,7 +141,7 @@ class SourcePurgeService:
 
             # Documents (and their graph edges) went with the versions via FK cascade; drop the
             # entities/variants only those documents referenced, in this same transaction.
-            from docket.services.documents.kag import gc_orphan_entities
+            from docket.knowledge.documents.kag import gc_orphan_entities
 
             gc_orphan_entities(session)
 

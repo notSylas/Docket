@@ -47,7 +47,7 @@ async fn a_reported_change_of_hands_replaces_the_fact_only_after_consent_and_can
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_watch_is_offered_only_for_a_project_the_user_named() {
-    let web = docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../../services/browser-worker/sandbox.sh").into(), site: "studio".into(), headed: false, shots: false, vision: None };
+    let web = docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../../browser/sandbox.sh").into(), site: "studio".into(), headed: false, shots: false, vision: None };
     let actions = docketd::kernel::execute::ActionConfig { ttl_ms: 60_000, approver: None, http_approval: true, timeout: None };
     let w = World::start_config(None, false, None, None, false, Some(actions), Some(web), true).await;
     w.will(read_as("remind", "", "check whether the Cobalt project changes"));
@@ -60,7 +60,7 @@ async fn a_watch_is_offered_only_for_a_project_the_user_named() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_watch_can_be_confirmed_a_moment_after_it_is_shown() {
-    let web = docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../../services/browser-worker/sandbox.sh").into(), site: "studio".into(), headed: false, shots: false, vision: None };
+    let web = docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../../browser/sandbox.sh").into(), site: "studio".into(), headed: false, shots: false, vision: None };
     let actions = docketd::kernel::execute::ActionConfig { ttl_ms: 60_000, approver: None, http_approval: true, timeout: None };
     let w = World::start_config(None, false, None, None, false, Some(actions), Some(web), true).await;
     w.will(read_as("remind", "", "check whether the Cobalt project changes"));

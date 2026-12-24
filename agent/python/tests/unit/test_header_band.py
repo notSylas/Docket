@@ -1,6 +1,6 @@
 """Grouped (two- or three-row) header recovery for tables a layout parser returns without column-header flags. Structure only;
 every refusing shape is the counterpart of an accepted one."""
-from docket.infra.parsing.table_context import infer_header_band, promote_header, repeated_band
+from docket.documents.parsing.table_context import infer_header_band, promote_header, repeated_band
 
 
 def cell(column, value, span=1, merged_from=None):

@@ -24,8 +24,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field, replace
 
-from docket.services.tables.periods import _MONTH, _NAMES, _NUMBER
-from docket.services.tables.units import cell_text, fold
+from docket.intelligence.tables.periods import _MONTH, _NAMES, _NUMBER
+from docket.intelligence.tables.units import cell_text, fold
 
 _ORDINAL = {"first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3, "fourth": 4, "4th": 4, "last": 0}
 _FISCAL_WORD = r"(?:financial|fiscal|budget(?:ary)?)\s+year"
@@ -294,7 +294,7 @@ def calendar_for(table: dict, record: dict | None = None) -> Calendar | None:
             span = (start, year) if year is not None else None
     if start is None and record is not None:
         try:
-            from docket.services.tables.periods import _fiscal_start
+            from docket.intelligence.tables.periods import _fiscal_start
 
             start = _fiscal_start(record)
         except Exception:  # noqa: BLE001 -- no fiscal calendar is established, which is the safe reading
@@ -303,14 +303,14 @@ def calendar_for(table: dict, record: dict | None = None) -> Calendar | None:
     month_years: dict[int, int] = {}
     if span is None:
         try:
-            from docket.services.tables.periods import caption_interval
+            from docket.intelligence.tables.periods import caption_interval
 
             month_years = caption_interval(table) or {}
         except Exception:  # noqa: BLE001
             month_years = {}
     if span is None and not month_years:
         try:
-            from docket.services.tables.periods import caption_years, coverage_year
+            from docket.intelligence.tables.periods import caption_years, coverage_year
 
             got = set(caption_years(table)) | (set(coverage_year(record, table)) if record is not None else set())
             years = frozenset(int(y) for y in got)
@@ -482,7 +482,7 @@ def adjust(plan, resolution: Resolution, table: dict, question: str = ""):
     """(plan, note, problem). A sum or columns_sum whose columns are month columns but not exactly the period's becomes a
     columns_sum over exactly the period's; any other aggregate over month columns that does not cover the period is
     reported as a problem (never run on a part of the period). Plans that do not read month columns are left alone."""
-    from docket.services.tables.plan import Aggregate, ColumnsSum
+    from docket.intelligence.tables.plan import Aggregate, ColumnsSum
 
     op = getattr(plan, "operation", None)
     if op in ("count", "difference", "compare"):

@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 
 from docket.eval.schema import RecordedChunk, RecordedCitation, RunRecord
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.parsing.docling_wrapper import ParsedDocument
-from docket.services.query.prompts import ABSTENTION_PHRASE
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.documents.parsing.docling_wrapper import ParsedDocument
+from docket.intelligence.query.prompts import ABSTENTION_PHRASE
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "eval"
 

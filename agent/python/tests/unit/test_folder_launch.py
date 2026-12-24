@@ -20,10 +20,10 @@ from docket.core.db.models import IngestionJob, IngestionJobStatus
 from docket.interfaces.cli import launcher
 from docket.interfaces.cli import main as cli_main
 from docket.interfaces.cli.context import AppContext
-from docket.services.ingestion.ignore import discover
-from docket.services.query.scope import ScopeKind
-from docket.services.sources.manager import SourceNotFoundError
-from docket.services.sources.scan import (
+from docket.documents.ingestion.ignore import discover
+from docket.intelligence.query.scope import ScopeKind
+from docket.knowledge.sources.manager import SourceNotFoundError
+from docket.knowledge.sources.scan import (
     BROAD_DOCUMENT_LIMIT,
     SECONDS_PER_TYPE,
     ScanResult,
@@ -32,7 +32,7 @@ from docket.services.sources.scan import (
     recent_seconds_per_file,
     scan_folder,
 )
-from docket.services.sources.session import (
+from docket.knowledge.sources.session import (
     KIND_COVERED,
     KIND_EMPTY,
     KIND_LIBRARY,
@@ -205,7 +205,7 @@ def test_scan_never_walks_into_ignored_folders(tmp_path, monkeypatch):
     root = tmp_path / "p"
     doc(root / "a.pdf")
     doc(root / "node_modules" / "deep" / "x.pdf")
-    import docket.services.ingestion.ignore as ignore
+    import docket.documents.ingestion.ignore as ignore
 
     def boom(*_a, **_k):
         raise AssertionError("ignored folders must not be walked by a scan")
@@ -452,7 +452,7 @@ def test_set_rules_validates_and_clears(ctx, tmp_path):
 
 
 def test_anchored_exclude_pattern_semantics():
-    from docket.services.ingestion.ignore import IgnoreRules
+    from docket.documents.ingestion.ignore import IgnoreRules
 
     rules = IgnoreRules.for_root(Path("/nonexistent"), {"exclude": ["/docs/", "build"]})
     assert rules.entry_ignored("docs", "docs", True)

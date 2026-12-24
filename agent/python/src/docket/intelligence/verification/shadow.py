@@ -13,13 +13,13 @@ import time
 from collections.abc import Sequence
 from typing import Any
 
-from docket.services.verification.models import EvidenceItem, Verdict
-from docket.services.verification.semantic import (
+from docket.intelligence.verification.models import EvidenceItem, Verdict
+from docket.intelligence.verification.semantic import (
     LlmSemanticVerifier,
     SemanticResult,
     SemanticVerifier,
 )
-from docket.services.verification.verifier import verify_answer
+from docket.intelligence.verification.verifier import verify_answer
 
 logger = logging.getLogger(__name__)
 

@@ -1,5 +1,5 @@
-from docket.infra.retrieval.resolver import ResolvedEvidence
-from docket.services.query.citations import compile_citations
+from docket.knowledge.retrieval.resolver import ResolvedEvidence
+from docket.intelligence.query.citations import compile_citations
 
 
 def ev(n, text):

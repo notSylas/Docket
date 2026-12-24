@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-#: Shown per file (see `services/ingestion/failure.py`), so: one line, short, no paths, and none of the
+#: Shown per file (see `documents/ingestion/failure.py`), so: one line, short, no paths, and none of the
 #: words that file rewrites as "damaged" ("cannot be read") or "empty".
 OCR_MISSING = "Text recognition (OCR) models are not installed, so scanned pages are not supported. See README-INSTALL.md."
 MODELS_MISSING = "PDF analysis models are not installed, so this file was not processed. See README-INSTALL.md."

@@ -2,7 +2,7 @@
 import json, pathlib, runpy, sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path += [str(ROOT / "evals/dqc2"), str(ROOT / "backend/src")]
-from docket.services.tables import query as tq
+from docket.intelligence.tables import query as tq
 if sys.argv[1] == "on":
     init = tq.TableQuery.__init__
     tq.TableQuery.__init__ = lambda self, *a, **k: init(self, *a, **{**k, "period_binding": True})

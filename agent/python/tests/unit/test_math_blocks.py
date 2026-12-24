@@ -7,9 +7,9 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from docket.services.query import citation_audit as ca
-from docket.services.query import enforcement
-from docket.services.query.latex import normalize_latex
+from docket.intelligence.query import citation_audit as ca
+from docket.intelligence.query import enforcement
+from docket.intelligence.query.latex import normalize_latex
 
 TAG = "[sales.pdf #c1]"
 PASSAGE = "| Region | Q3 |\n|---|---|\n| Bay | 65.0 |\n| Group | 664.3 |\n"

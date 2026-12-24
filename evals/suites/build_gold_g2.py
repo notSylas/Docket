@@ -660,10 +660,10 @@ def build_brindle() -> Gold:
 
 def indexed_texts(roots: tuple[Path, ...] | None = None) -> dict[str, list[str]]:
     from docket.eval.scoring import normalize_text
-    from docket.infra.parsing.pptx_chunker import chunk_presentation
-    from docket.infra.parsing.pptx_wrapper import PptxParser
-    from docket.infra.parsing.xlsx_chunker import chunk_workbook
-    from docket.infra.parsing.xlsx_wrapper import XlsxParser
+    from docket.documents.parsing.pptx_chunker import chunk_presentation
+    from docket.documents.parsing.pptx_wrapper import PptxParser
+    from docket.documents.parsing.xlsx_chunker import chunk_workbook
+    from docket.documents.parsing.xlsx_wrapper import XlsxParser
 
     out: dict[str, list[str]] = {}
     for root in roots or (TARNWICK, BRINDLE):

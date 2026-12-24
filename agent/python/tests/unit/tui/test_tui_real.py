@@ -27,8 +27,8 @@ from docket.core.db.models import (
     SourceStatus,
     VersionStatus,
 )
-from docket.infra.inference.gateway import InferenceUnavailableError
-from docket.infra.inference.health import HealthReport
+from docket.inference.providers.gateway import InferenceUnavailableError
+from docket.inference.providers.health import HealthReport
 from docket.interfaces.cli.context import AppContext
 from docket.interfaces.cli.tui import fake_data as fd
 from docket.interfaces.cli.tui.backend import (
@@ -48,9 +48,9 @@ from docket.interfaces.cli.tui.backend import (
 )
 from docket.interfaces.cli.tui.headless import Harness, run
 from docket.interfaces.cli.tui.real_backend import RealBackend
-from docket.services.ingestion.pipeline import FileIngestResult, IngestionJobResult, ProgressEvent
-from docket.services.query.classifier import QueryMode
-from docket.services.query.service import Citation, QueryResult
+from docket.documents.ingestion.pipeline import FileIngestResult, IngestionJobResult, ProgressEvent
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.service import Citation, QueryResult
 
 
 # ---------------------------------------------------------------------------
@@ -452,7 +452,7 @@ class ScopedService:
 
 def test_scope_choice_reaches_the_query_service_and_shows_in_details(ctx, folder):
     from docket.interfaces.cli.tui.model import Scope
-    from docket.services.query.scope import QueryScope, ScopeKind
+    from docket.intelligence.query.scope import QueryScope, ScopeKind
 
     src = ctx.source_manager.register_source(folder)
     add_file(ctx, src, "a.md")

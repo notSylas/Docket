@@ -12,10 +12,10 @@ import typer.main
 
 from docket import __version__
 from docket.core.writer_lock import LibraryReplacedError, WriterLockBusyError
-from docket.infra.index.manifest import IndexManifestMismatchError
-from docket.infra.index.reindex import reindex as run_reindex
-from docket.infra.inference.gateway import InferenceError
-from docket.infra.parsing.tokens import get_token_counter
+from docket.knowledge.index.manifest import IndexManifestMismatchError
+from docket.knowledge.index.reindex import reindex as run_reindex
+from docket.inference.providers.gateway import InferenceError
+from docket.documents.parsing.tokens import get_token_counter
 from docket.interfaces.cli.context import build_context
 from docket.interfaces.cli import launcher
 from docket.interfaces.cli.models_cmd import app as models_app
@@ -29,16 +29,16 @@ from docket.interfaces.cli.quiet import (
 )
 from docket.interfaces.cli.interactive import run_session
 from docket.core.db.models import SourceStatus
-from docket.services.ingestion.pipeline import SourceNotActiveError
-from docket.services.query.service import QueryService
-from docket.services.sources.manager import SourceCoveredError, SourceNotFoundError
-from docket.services.sources.resolve import (
+from docket.documents.ingestion.pipeline import SourceNotActiveError
+from docket.intelligence.query.service import QueryService
+from docket.knowledge.sources.manager import SourceCoveredError, SourceNotFoundError
+from docket.knowledge.sources.resolve import (
     SourceRefError,
     display_names,
     ordered_sources,
     resolve_source,
 )
-from docket.services.sources.watcher import SourceWatcher
+from docket.knowledge.sources.watcher import SourceWatcher
 
 _EVAL_COMMAND_NAME = "eval"
 _PATH_META = "docket.folder_path"
@@ -139,7 +139,7 @@ def documents_build(
 ) -> None:
     """Build (or refresh) document records from stored chunks. Idempotent; never re-parses files."""
     from docket.core.writer_lock import lock_for_sessions
-    from docket.services.documents.builder import build_all
+    from docket.knowledge.documents.builder import build_all
 
     context = build_context()
     lock = lock_for_sessions(context.session_factory)
@@ -198,7 +198,7 @@ def feedback_review(
 ) -> None:
     """Review one capture against its stored evidence; this does not accept gold."""
     from docket.core.writer_lock import lock_for_sessions
-    from docket.services.feedback import FeedbackError, FeedbackStore
+    from docket.operations.feedback import FeedbackError, FeedbackStore
 
     context = build_context()
     try:
@@ -217,7 +217,7 @@ def feedback_export(
 ) -> None:
     """Export DRAFT cases only, never raw feedback or automatic training data."""
     import os
-    from docket.services.feedback import FeedbackError, FeedbackStore
+    from docket.operations.feedback import FeedbackError, FeedbackStore
 
     if not gold_draft:
         typer.echo("Choose --gold-draft to export reviewed items. Raw feedback is kept private.", err=True)
@@ -259,7 +259,7 @@ database or logs. Docket never sends, deletes, moves or marks mail as read."""
 
 
 def _connector_service(context):
-    from docket.services.connectors.service import ConnectorService
+    from docket.knowledge.connectors.service import ConnectorService
 
     return ConnectorService(context.session_factory, context.settings, context.source_manager,
                             purge=lambda source_id: _cleanup(context).purge_disconnected(source_id))
@@ -283,7 +283,7 @@ def connectors_add(
     attachments: bool = typer.Option(False, "--attachments", help="Also store attachments (default: stripped)."),
     yes: bool = typer.Option(False, "--yes", help="Give consent without being asked."),
 ) -> None:
-    from docket.services.connectors.base import ConnectorError
+    from docket.knowledge.connectors.base import ConnectorError
 
     if provider != "gmail":
         typer.echo("Unknown provider. Available: gmail", err=True)
@@ -319,7 +319,7 @@ def connectors_list() -> None:
 
 
 def _print_sync(label: str, result) -> bool:
-    from docket.services.connectors.base import ConnectorError
+    from docket.knowledge.connectors.base import ConnectorError
 
     if isinstance(result, ConnectorError):
         typer.echo(f"{label}: {result}", err=True)
@@ -332,7 +332,7 @@ def _print_sync(label: str, result) -> bool:
 @connectors_app.command("sync")
 def connectors_sync(connector_id: str = typer.Argument(None, help="Connector id or account (default: all).")) -> None:
     """Pull new mail (read-only), then run `docket ingest --all` to index it."""
-    from docket.services.connectors.base import ConnectorError
+    from docket.knowledge.connectors.base import ConnectorError
 
     service = _connector_service(build_context())
     if connector_id:
@@ -357,7 +357,7 @@ def connectors_remove(
     yes: bool = typer.Option(False, "--yes", help="Skip the purge confirmation."),
 ) -> None:
     """Disconnect a mail account (the remote mailbox is never touched)."""
-    from docket.services.connectors.base import ConnectorError
+    from docket.knowledge.connectors.base import ConnectorError
 
     service = _connector_service(build_context())
     if purge and not yes and not typer.confirm("Delete all stored mail from this account?", default=False):
@@ -392,7 +392,7 @@ def doctor_command(
     """Check local setup (library, model server, models, Python, optional parts) without changing anything or loading models."""
     from docket.core.config import Settings
     from docket.interfaces.cli.environment_checks import environment_checks
-    from docket.services.doctor import checks
+    from docket.operations.doctor import checks
 
     settings = Settings()
     results = checks(settings) + environment_checks(settings)
@@ -407,7 +407,7 @@ def doctor_command(
 
 
 def _cleanup(context):
-    from docket.services.library_cleanup import LibraryCleanup
+    from docket.operations.library_cleanup import LibraryCleanup
 
     return LibraryCleanup(context.session_factory, context.source_manager, context.purge_service,
                           context.store, context.settings)
@@ -419,9 +419,9 @@ def sources_purge(
     yes: bool = typer.Option(False, "--yes", help="Skip the deletion confirmation."),
 ) -> None:
     """Delete a disconnected folder's stored evidence and index entries."""
-    from docket.services.library_cleanup import CleanupError
-    from docket.services.sources.manager import InvalidSourceTransitionError
-    from docket.services.sources.purge import SourceNotPurgeableError
+    from docket.operations.library_cleanup import CleanupError
+    from docket.knowledge.sources.manager import InvalidSourceTransitionError
+    from docket.knowledge.sources.purge import SourceNotPurgeableError
 
     context = build_context()
     source = _resolve_ref(context, name)
@@ -472,7 +472,7 @@ def library_gc_graph(
 ) -> None:
     """Find (dry-run) or remove (--apply) entity-graph rows no document references any more."""
     from docket.core.writer_lock import lock_for_sessions
-    from docket.services.documents.kag import gc_graph
+    from docket.knowledge.documents.kag import gc_graph
 
     context = build_context()
     try:
@@ -496,7 +496,7 @@ def library_graph_integrity(
 ) -> None:
     """Audit entity-graph provenance (counts only). With --repair, plan or rebuild affected documents."""
     from docket.core.writer_lock import lock_for_sessions
-    from docket.services.documents.kag import check_graph_integrity, repair_graph
+    from docket.knowledge.documents.kag import check_graph_integrity, repair_graph
 
     if apply and not repair:
         typer.echo("--apply only makes sense together with --repair.", err=True)
@@ -552,7 +552,7 @@ def backup_command(
 ) -> None:
     """Save a verified snapshot of this local library."""
     from docket.core.config import Settings
-    from docket.services.backup import BackupError, backup
+    from docket.operations.backup import BackupError, backup
 
     try:
         saved = backup(Settings().data_dir, destination, reuse_from=incremental_from)
@@ -569,7 +569,7 @@ def restore_command(
 ) -> None:
     """Verify and restore a local library snapshot."""
     from docket.core.config import Settings
-    from docket.services.backup import BackupError, restore
+    from docket.operations.backup import BackupError, restore
 
     try:
         previous = restore(Settings().data_dir, path, force=force)
@@ -626,7 +626,7 @@ def _set_window_title(folder: Path | None) -> None:
 
 
 def _run_interactive(folder: Path | None = None) -> None:
-    from docket.infra.inference.health import check_ollama
+    from docket.inference.providers.health import check_ollama
 
     context = build_context()
     settings = context.settings
@@ -818,7 +818,7 @@ def sources_skipped(
 
     Counts by reason, then one line per file (path and reason only; no
     document contents)."""
-    from docket.services.ingestion.skips import latest_report, reason_text
+    from docket.documents.ingestion.skips import latest_report, reason_text
 
     context = build_context()
     if source_ref:
@@ -893,7 +893,7 @@ def import_run(
     import signal
 
     from docket.core.writer_lock import LibraryReplacedError
-    from docket.services.ingestion import importer
+    from docket.documents.ingestion import importer
 
     emit = importer.make_emitter(importer.reserve_stdout())
     if recover_only:
@@ -1064,7 +1064,7 @@ def ingest(
 def _tiered_sources(context, target_ids, *, tier1_only: bool, prioritize, retry_dead: bool) -> int:
     """`docket ingest --tier1-only` / `--deepen`: enqueue (cheap, refreshes the
     persisted queue from the folders) and drain it."""
-    from docket.services.ingestion.tiered import status_line, tier_status
+    from docket.documents.ingestion.tiered import status_line, tier_status
 
     exit_code = 0
     indexer = context.tiered_indexer()
@@ -1098,7 +1098,7 @@ def _tiered_sources(context, target_ids, *, tier1_only: bool, prioritize, retry_
 @app.command("status")
 def status_command() -> None:
     """Show indexing progress: files fully indexed, keyword-only, queue and ETA."""
-    from docket.services.ingestion.tiered import status_line, tier_status
+    from docket.documents.ingestion.tiered import status_line, tier_status
 
     context = build_context()
     typer.echo(status_line(tier_status(context.engine, context.ingest_queue)))
@@ -1135,8 +1135,8 @@ def _rechunk_sources(context, target_ids: list[str], dry_run: bool) -> int:
     if failed:
         exit_code = 1
     if rechunked:
-        from docket.infra.index.context import INDEX_TEXT_VERSION
-        from docket.infra.index.manifest import read_manifest
+        from docket.knowledge.index.context import INDEX_TEXT_VERSION
+        from docket.knowledge.index.manifest import read_manifest
 
         manifest = read_manifest(context.settings.index_manifest_path)
         if manifest is not None and manifest.index_text_version < INDEX_TEXT_VERSION:
@@ -1182,7 +1182,7 @@ def _run_plan(context, plan, label: str) -> bool:
         typer.echo("Stopped. Anything that finished was kept.")
         return False
     for path, reason in result.failures:
-        from docket.services.ingestion.failure import plain_failure_reason
+        from docket.documents.ingestion.failure import plain_failure_reason
 
         typer.echo(f"  Could not read {Path(path).name}: {plain_failure_reason(condense_error(reason), path)}")
     typer.echo(result.summary())
@@ -1296,7 +1296,7 @@ def structure_rebuild(
 
     Re-parses the stored originals so tables get inferred headers and the units their headings, captions and lead-in
     text state. A record that cannot be rebuilt is left as it was."""
-    from docket.services.structure.build import BUILDER_VERSION, rebuild_stale, stale_version_ids
+    from docket.documents.structure.build import BUILDER_VERSION, rebuild_stale, stale_version_ids
 
     context = build_context()
     waiting = len(stale_version_ids(context.store))
@@ -1322,7 +1322,7 @@ def query(
     """Ask a question, answered (with citations) from ingested evidence."""
     scope = None
     if here or folder is not None:
-        from docket.services.query.scope import QueryScope
+        from docket.intelligence.query.scope import QueryScope
 
         target = (folder if folder is not None else Path.cwd()).expanduser().resolve()
         scope = QueryScope.for_folder(target, label=target.name or str(target))
@@ -1359,7 +1359,7 @@ def query(
     typer.echo(f"[{result.mode}] {result.answer}")
     if result.citations:
         typer.echo("\nCitations:")
-        from docket.services.query.original_notes import original_notes
+        from docket.intelligence.query.original_notes import original_notes
 
         notes = original_notes(context, [c.chunk_id for c in result.citations])
         for citation in result.citations:

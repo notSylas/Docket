@@ -1,8 +1,8 @@
 """Human verification of unverified formula transcriptions (Phase B
 checkpoint 2 of "verified formula transcription").
 
-Checkpoint 1 (`docket.infra.parsing.formula_crop`, wired into
-`docket.services.ingestion.formula_transcriber.FormulaTranscriber.transcribe`)
+Checkpoint 1 (`docket.documents.parsing.formula_crop`, wired into
+`docket.documents.ingestion.formula_transcriber.FormulaTranscriber.transcribe`)
 crops each above-threshold detected formula region and stores an UNVERIFIED
 VLM transcription on `EvidenceVersion.formula_transcriptions_json`, traceable
 back to its source region (`EvidenceVersion.formula_regions_json`) via
@@ -50,8 +50,8 @@ from sqlalchemy.orm import sessionmaker
 from docket.core.db.models import EvidenceVersion, VersionStatus
 from docket.eval.outputs import write_private_text
 from docket.eval.review import DEFAULT_SAMPLE_SIZE, ReviewResult, bucket_sample, load_labels_yaml
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.parsing.formula_crop import crop_formula_region
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.documents.parsing.formula_crop import crop_formula_region
 
 _ID_SANITIZE_RE = re.compile(r"[^A-Za-z0-9]+")
 

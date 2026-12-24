@@ -38,24 +38,24 @@ from sqlalchemy.orm import sessionmaker
 
 from docket.core.config import Settings, settings
 from docket.core.db.engine import get_engine, get_session_factory
-from docket.infra.evidence.manager import EvidenceManager
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.manager import IndexManager
-from docket.infra.index.manifest import IndexManifestGuard
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.index.visual_index import LancePageIndexWriter
-from docket.infra.inference.gateway import OllamaGateway
-from docket.services.ingestion.pipeline import IngestionPipeline
-from docket.infra.parsing.docling_wrapper import DoclingParser
-from docket.infra.parsing.tokens import get_token_counter
-from docket.infra.parsing.recipes import ChunkRecipe, docling_recipe
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.sources.manager import SourceManager
-from docket.services.sources.readiness import ReadinessService
-from docket.services.sources.maintenance import LibraryMaintenance
-from docket.services.sources.prune import SourcePruneService
-from docket.services.sources.purge import SourcePurgeService
+from docket.knowledge.evidence.manager import EvidenceManager
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.manager import IndexManager
+from docket.knowledge.index.manifest import IndexManifestGuard
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.knowledge.index.visual_index import LancePageIndexWriter
+from docket.inference.providers.gateway import OllamaGateway
+from docket.documents.ingestion.pipeline import IngestionPipeline
+from docket.documents.parsing.docling_wrapper import DoclingParser
+from docket.documents.parsing.tokens import get_token_counter
+from docket.documents.parsing.recipes import ChunkRecipe, docling_recipe
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.knowledge.sources.manager import SourceManager
+from docket.knowledge.sources.readiness import ReadinessService
+from docket.knowledge.sources.maintenance import LibraryMaintenance
+from docket.knowledge.sources.prune import SourcePruneService
+from docket.knowledge.sources.purge import SourcePurgeService
 
 if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
     # Running as a PyInstaller-frozen binary: `__file__`-based nesting no
@@ -254,7 +254,7 @@ class AppContext:
             return None
         from functools import partial
 
-        from docket.services.ingestion.parse_pool import ParsePool
+        from docket.documents.ingestion.parse_pool import ParsePool
 
         return ParsePool(
             partial(
@@ -273,7 +273,7 @@ class AppContext:
 
     @cached_property
     def gateway(self) -> OllamaGateway:
-        from docket.infra.inference.gateway import make_gateway
+        from docket.inference.providers.gateway import make_gateway
 
         return make_gateway(self.settings)
 
@@ -369,7 +369,7 @@ class AppContext:
 
     @cached_property
     def ingest_queue(self):
-        from docket.services.ingestion.queue import IngestQueue, QueuePolicy
+        from docket.documents.ingestion.queue import IngestQueue, QueuePolicy
 
         return IngestQueue(self.session_factory, QueuePolicy.from_settings(self.settings))
 
@@ -377,7 +377,7 @@ class AppContext:
         """A `TieredIndexer` over this context's pipeline and persisted queue.
         `pause` / `should_stop` / `progress` hook an interface's YieldGate,
         stop request and progress display in."""
-        from docket.services.ingestion.tiered import TieredIndexer
+        from docket.documents.ingestion.tiered import TieredIndexer
 
         return TieredIndexer(pipeline=self.pipeline, queue=self.ingest_queue, **kwargs)
 
@@ -396,7 +396,7 @@ class AppContext:
         the document parser) is only built when a plan or run needs it."""
 
         def reindex() -> Any:
-            from docket.infra.index.reindex import reindex as run_reindex
+            from docket.knowledge.index.reindex import reindex as run_reindex
 
             return run_reindex(
                 engine=self.engine,

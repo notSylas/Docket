@@ -15,8 +15,8 @@ import re
 from dataclasses import dataclass
 
 from docket.prompts.shared import ABSTENTION_PHRASE
-from docket.infra.retrieval.resolver import ResolvedEvidence
-from docket.services.query import hardening, injection
+from docket.knowledge.retrieval.resolver import ResolvedEvidence
+from docket.intelligence.query import hardening, injection
 
 
 def build_context_block(resolved_chunks: list[ResolvedEvidence], *, typed: bool = False) -> str:
@@ -48,7 +48,7 @@ def build_context_block(resolved_chunks: list[ResolvedEvidence], *, typed: bool 
 # Matches a bracketed substring that "looks like" a citation tag in this
 # codebase's format -- i.e. it contains a "#" somewhere inside the brackets,
 # the one structural feature every real `citation_label` has (see
-# `docket.infra.retrieval.resolver._citation_label`). Restricting to "contains a
+# `docket.knowledge.retrieval.resolver._citation_label`). Restricting to "contains a
 # hash" (rather than matching any `[...]`) avoids flagging ordinary bracketed
 # asides in the model's prose (e.g. "[roughly]" or "[1]") as fabricated
 # citations. The accepted false-positive risk: a bracketed aside that happens
@@ -158,7 +158,7 @@ def compile_citations(answer: str, resolved: list[ResolvedEvidence]) -> tuple[st
     answer = re.sub(r"[ \t]+([.,;:])", r"\1", re.sub(r"[ \t]{2,}", " ", answer))
     if answer.strip() == ABSTENTION_PHRASE or not answer.strip():
         return answer, removed
-    from docket.services.query.claim_coverage import segments
+    from docket.intelligence.query.claim_coverage import segments
 
     pieces = []
     for sentence in segments(answer):
@@ -204,7 +204,7 @@ def _plain(text: str) -> str:
 
 def table_caption(chunk: ResolvedEvidence) -> str | None:
     """The table caption the application stored for the chunk's unit (None for most chunks)."""
-    from docket.infra.retrieval.resolver import printed_table_caption
+    from docket.knowledge.retrieval.resolver import printed_table_caption
 
     return None if chunk.sheet else printed_table_caption({"context": chunk.context})
 

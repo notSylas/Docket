@@ -10,9 +10,9 @@ from pathlib import Path
 from sqlalchemy import Engine
 
 from docket.core.config import Settings
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.services.query.classifier import QueryMode
-from docket.services.verification import shadow as shadow_module
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.verification import shadow as shadow_module
 from tests.unit import test_query_service as base
 from tests.unit.test_query_service import CHUNK_TEXT, _index_chunk, _service
 
@@ -43,7 +43,7 @@ def test_default_settings_leave_the_pipeline_untouched(migrated_sqlite_engine, t
     assert Settings().claim_verification_shadow is False and Settings().claim_verification_semantic is False
     called = []
     monkeypatch.setattr(shadow_module, "shadow_verify", lambda **k: called.append(k))
-    import docket.services.query.service as service_module
+    import docket.intelligence.query.service as service_module
     monkeypatch.setattr(service_module, "shadow_verify", lambda **k: called.append(k))
     result, _ = _ask(migrated_sqlite_engine, tmp_path, built, Settings(), ANSWER)
     assert called == [] and result.claim_verification is None and not result.abstained
@@ -71,7 +71,7 @@ def test_a_raising_verifier_does_not_break_the_answer(migrated_sqlite_engine, tm
     on, _ = _ask(migrated_sqlite_engine, tmp_path / "on", built, Settings(claim_verification_shadow=True), ANSWER)
     assert _frozen(on) == _frozen(off) and on.claim_verification is None
 
-    import docket.services.query.service as service_module
+    import docket.intelligence.query.service as service_module
     monkeypatch.setattr(service_module, "shadow_verify", boom)  # even if shadow_verify itself raised
     on2, _ = _ask(migrated_sqlite_engine, tmp_path / "on2", built, Settings(claim_verification_shadow=True), ANSWER)
     assert _frozen(on2) == _frozen(off) and on2.claim_verification is None
@@ -110,8 +110,8 @@ def test_shadow_verify_never_raises_on_bad_inputs():
 
 
 def test_deadline_stops_semantic_calls(monkeypatch):
-    from docket.services.verification.models import Claim, Verdict
-    from docket.services.verification.semantic import StubSemanticVerifier
+    from docket.intelligence.verification.models import Claim, Verdict
+    from docket.intelligence.verification.semantic import StubSemanticVerifier
 
     stub = StubSemanticVerifier()
     deadline = shadow_module._Deadline(stub, -1.0)

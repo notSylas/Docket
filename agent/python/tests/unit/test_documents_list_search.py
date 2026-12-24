@@ -14,7 +14,7 @@ from sqlalchemy import insert
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import AuthorizedSource, EvidenceVersion, Source, SourceStatus, VersionStatus, Workspace
 from docket.interfaces.worker import FEATURES, INVALID_PARAMS, build_methods, serve
-from docket.services.sources.documents import available_version_ids, document_id_for, list_documents
+from docket.knowledge.sources.documents import available_version_ids, document_id_for, list_documents
 
 T0 = datetime(2026, 1, 1, tzinfo=timezone.utc)
 

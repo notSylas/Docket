@@ -14,8 +14,8 @@ from test_tui_real import StubBackend, scenario
 
 from docket.interfaces.cli.tui import fake_data as fd
 from docket.interfaces.cli.tui.model import Scope
-from docket.services.sources.scan import ScanResult
-from docket.services.sources.session import (
+from docket.knowledge.sources.scan import ScanResult
+from docket.knowledge.sources.session import (
     KIND_COVERED,
     KIND_EMPTY,
     KIND_LIBRARY,
@@ -409,7 +409,7 @@ def test_real_backend_preview_saves_exclude_rules_and_discovery_honours_them(tmp
 
     from test_tui_real import backend_for, make_context
 
-    from docket.services.ingestion.ignore import discover
+    from docket.documents.ingestion.ignore import discover
 
     root = _real_tree(tmp_path)
     ctx = make_context(tmp_path, [(root / "a.pdf", "ingested", None)])

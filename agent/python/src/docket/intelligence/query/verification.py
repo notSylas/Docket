@@ -266,7 +266,7 @@ def check_scale_agreement(answer_lines: list[str], passages: list[str]) -> list[
     """A figure the answer gives with a scale word ("150 USD millions") that a cited passage prints at a different, declared scale
     (the table caption says thousands). Returns (figure, scale stated, scales the passages declare for it). Silent when any passage
     prints the figure with the stated scale, or prints it with no declared scale (unknown is never a mismatch)."""
-    from docket.services.query import derivation
+    from docket.intelligence.query import derivation
 
     stated: dict[Decimal, int] = {}
     for ln in answer_lines:
@@ -311,8 +311,8 @@ _SYMBOL_CODES = {"£": "GBP", "€": "EUR", "₹": "INR", "$": "USD"}
 
 def _declared_units(passages: list[str]) -> tuple[dict, set]:
     """``(value -> set of (currency, scale, measure), values printed with no declared unit)`` over the cited passages."""
-    from docket.services.query import derivation
-    from docket.services.tables.units import applies_to_column, declaration_statements
+    from docket.intelligence.query import derivation
+    from docket.intelligence.tables.units import applies_to_column, declaration_statements
 
     declared: dict[Decimal, set] = {}
     unknown: set[Decimal] = set()
@@ -350,7 +350,7 @@ def check_stated_units(question: str, answer: str, passages: list[str]) -> tuple
     declared, unknown = _declared_units(passages)
     if not declared:
         return answer, [], []
-    from docket.services.query import derivation
+    from docket.intelligence.query import derivation
 
     asked = {o.value.normalize() for o in derivation.occurrences(question)}
     added: list[str] = []

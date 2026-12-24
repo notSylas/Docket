@@ -19,8 +19,8 @@ from __future__ import annotations
 
 import re
 
-from docket.services.tables.plan import Filter, Pairwise, plan_columns
-from docket.services.tables.units import cell_text, fold, is_label_column, strip_accounting_prefix
+from docket.intelligence.tables.plan import Filter, Pairwise, plan_columns
+from docket.intelligence.tables.units import cell_text, fold, is_label_column, strip_accounting_prefix
 
 _STOP = frozenset("the a an of and or for to in on at by with all from as is per ward wards department unit".split())
 _CLOSERS = ("subtotal", "sub total", "sub-total", "total")
@@ -66,7 +66,7 @@ def _closing_row(label: str, by_label: dict[str, list[dict]]) -> tuple[str, dict
 def _period_label(value: str, table: dict, by_label: dict, record: dict | None) -> tuple[str, dict] | None:
     """"August 2024" for the stored row "August" of a table whose period rows carry no year: when the year the value names is exactly
     the one year the table's file or caption establishes (`periods.period_years`), the stored month label is the row meant."""
-    from docket.services.tables import periods
+    from docket.intelligence.tables import periods
 
     if record is None:
         return None

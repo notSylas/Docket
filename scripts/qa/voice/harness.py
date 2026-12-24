@@ -11,7 +11,7 @@ import numpy as np
 import audio
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-VOICE = ROOT / "services/voice"
+VOICE = ROOT / "voice"
 TARGET = pathlib.Path(os.environ.get("QA_VOICE_TARGET") or ROOT.parent / "product-target-qa-voice")
 ORT = next(iter((VOICE / ".venv/lib/python3.12/site-packages/onnxruntime/capi").glob("libonnxruntime.so*")), None)
 IN_RATE, OUT_RATE, STEP = 16000, 24000, 0.02
@@ -277,7 +277,7 @@ class Daemon:
         shutil.copy(ROOT / "tests/fixtures/mail/mailbox.json", self.dir / "mailbox.json")
         env = dict(os.environ, HOME=str(self.dir), XDG_CONFIG_HOME=str(self.dir / "config"), XDG_DATA_HOME=str(self.dir / "share"),
                    DOCKET_SOCKET=str(self.sock), DOCKET_DATA_DIR=str(self.dir / "data"),
-                   DOCKET_WORKER_CMD=f"python3 {ROOT / 'crates/docketd/tests/fixtures/kernel_worker.py'} {self.dir}",
+                   DOCKET_WORKER_CMD=f"python3 {ROOT / 'agent/daemon/tests/fixtures/kernel_worker.py'} {self.dir}",
                    DOCKET_KERNEL="on", DOCKET_KERNEL_INTERPRET="on", DOCKET_KERNEL_COGNITION="on",
                    DOCKET_KERNEL_DIR=str(self.dir / "kernel"), DOCKET_KERNEL_MODEL_ADDR=f"127.0.0.1:{self.model.srv.server_port}",
                    DOCKET_KERNEL_MODEL="scripted", ALPHA_GEN_LOG=str(self.dir / "gens.jsonl"),

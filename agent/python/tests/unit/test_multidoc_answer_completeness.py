@@ -16,18 +16,18 @@ from sqlalchemy import text
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import SourceStatus, VersionStatus
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver, ResolvedEvidence
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver, ResolvedEvidence
 from docket.interfaces.worker import FEATURES  # noqa: F401  (worker imports must keep working)
-from docket.services.query import completeness as comp, table_rows
-from docket.services.query.classifier import QueryMode
-from docket.services.query.scope import QueryScope
-from docket.services.query.service import QueryService
-from docket.services.sources.documents import document_id_for
-from docket.services.status import ask_metadata
+from docket.intelligence.query import completeness as comp, table_rows
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.scope import QueryScope
+from docket.intelligence.query.service import QueryService
+from docket.knowledge.sources.documents import document_id_for
+from docket.operations.status import ask_metadata
 
 from test_hybrid_retrieval import _insert_metadata
 

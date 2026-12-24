@@ -9,7 +9,7 @@ from typing import Any
 from sqlalchemy import Engine
 from sqlalchemy.orm import sessionmaker
 
-from docket.services.documents import family, identity, lookup, routing
+from docket.knowledge.documents import family, identity, lookup, routing
 
 logger = logging.getLogger(__name__)
 _ON = ("on", "1", "true", "yes")
@@ -49,7 +49,7 @@ class DocumentLayer:
         caller's scope are applied before any signal is computed; the decision's versions are always a subset of
         eligible ∩ scope."""
         try:
-            from docket.services.query.signals import load_eligible_versions
+            from docket.intelligence.query.signals import load_eligible_versions
 
             elig_versions = load_eligible_versions(self._engine)
             eligible = {v.version_id for v in elig_versions}

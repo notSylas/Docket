@@ -1,8 +1,8 @@
 """End-of-turn evaluation through the real voice program on the private audio stack (synthetic speech only).
 
-  services/voice/.venv/bin/python tooling/qa/voice/endpoint.py --split dev|held --out FILE.json [--only SUBSTR] [--gaps 1.0,2.0]
+  voice/.venv/bin/python scripts/qa/voice/endpoint.py --split dev|held --out FILE.json [--only SUBSTR] [--gaps 1.0,2.0]
 
-The set and its acceptance criteria are tooling/qa/voice/endpoint_set.json, committed before tuning. Each case is played
+The set and its acceptance criteria are scripts/qa/voice/endpoint_set.json, committed before tuning. Each case is played
 into the virtual microphone in real time; what is counted is the committed turns (the pipeline entering 'Thinking') and when
 they happened relative to the last word arriving.
 """

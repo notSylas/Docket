@@ -1,4 +1,4 @@
-"""Tests for docket.infra.parsing.xlsx_chunker.chunk_workbook.
+"""Tests for docket.documents.parsing.xlsx_chunker.chunk_workbook.
 
 Pure-function tests against hand-built `ParsedWorkbook`/`SheetData`/`RowData`/
 `CellData` fixtures (mirrors `test_chunker.py`'s precedent of testing the
@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import json
 
-from docket.infra.parsing.xlsx_chunker import chunk_workbook
-from docket.infra.parsing.xlsx_wrapper import (
+from docket.documents.parsing.xlsx_chunker import chunk_workbook
+from docket.documents.parsing.xlsx_wrapper import (
     MISSING_FORMULA_CACHE_ERROR,
     CellData,
     ParsedWorkbook,

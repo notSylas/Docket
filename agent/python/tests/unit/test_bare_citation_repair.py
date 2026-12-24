@@ -1,7 +1,7 @@
 """repair_bare_citations: re-bracket exact labels the model copied without brackets."""
 
-from docket.infra.retrieval.resolver import ResolvedEvidence
-from docket.services.query.citations import repair_bare_citations, validate_citations
+from docket.knowledge.retrieval.resolver import ResolvedEvidence
+from docket.intelligence.query.citations import repair_bare_citations, validate_citations
 from tests.unit.test_prompts import _evidence
 
 LABEL = "[memo.docx #chk_7060b551]"

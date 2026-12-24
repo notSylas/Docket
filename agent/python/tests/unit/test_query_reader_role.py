@@ -7,7 +7,7 @@ from sqlalchemy.exc import OperationalError
 
 from docket.core.db.engine import get_readonly_engine
 from docket.interfaces.cli.context import AppContext
-from docket.infra.inference.gateway import FakeInferenceGateway
+from docket.inference.providers.gateway import FakeInferenceGateway
 
 
 @pytest.fixture
@@ -64,7 +64,7 @@ def test_worker_service_receives_reader_and_retains_removal_writer(roles, monkey
     def factory(context, table):
         seen.append(context)
         raise RuntimeError('stop before any model')
-    monkeypatch.setattr('docket.services.sources.removal.resume_removals', lambda context: seen.append(context))
+    monkeypatch.setattr('docket.knowledge.sources.removal.resume_removals', lambda context: seen.append(context))
     methods = build_methods(writer, factory)
     with pytest.raises(RuntimeError, match='stop before any model'):
         methods['query.ask']({'question': 'synthetic question'}, lambda *args: None)
@@ -77,9 +77,9 @@ def test_a_whole_question_runs_on_the_reader_connection(tmp_path, monkeypatch):
 
     from docket.core.config import Settings
     from docket.core.db.engine import get_session_factory
-    from docket.infra.retrieval.hybrid import RankedChunk
-    from docket.infra.retrieval.resolver import EvidenceResolver
-    from docket.services.query import service as service_module
+    from docket.knowledge.retrieval.hybrid import RankedChunk
+    from docket.knowledge.retrieval.resolver import EvidenceResolver
+    from docket.intelligence.query import service as service_module
 
     lib = Lib(tmp_path)
     sid = lib.source('/a')

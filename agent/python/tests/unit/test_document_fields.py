@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from docket.services.documents import classify
-from docket.services.documents.fields import ChunkText, extract_all, parse_duration
+from docket.knowledge.documents import classify
+from docket.knowledge.documents.fields import ChunkText, extract_all, parse_duration
 
 
 def ct(text, i=0, heading=None):

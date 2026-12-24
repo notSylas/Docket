@@ -1,4 +1,4 @@
-"""Tests for docket.infra.parsing.xlsx_wrapper.XlsxParser.
+"""Tests for docket.documents.parsing.xlsx_wrapper.XlsxParser.
 
 No Ollama/GPU dependency -- openpyxl parsing is fully local and fast, so
 nothing here needs the ``integration`` marker (mirrors
@@ -26,7 +26,7 @@ from pathlib import Path
 import openpyxl
 import pytest
 
-from docket.infra.parsing.xlsx_wrapper import (
+from docket.documents.parsing.xlsx_wrapper import (
     MISSING_FORMULA_CACHE_ERROR,
     ParseError,
     ParsedWorkbook,

@@ -34,15 +34,15 @@ def test_measure_two_lease_comparison(tmp_path: Path):
     from docket.core.config import Settings
     from docket.core.db.engine import get_engine, get_session_factory
     from docket.core.db.models import SourceStatus, VersionStatus
-    from docket.infra.index.base import ChunkRecord
-    from docket.infra.index.fts_index import FtsIndexWriter
-    from docket.infra.index.vector_index import LanceIndexWriter
-    from docket.infra.inference.gateway import OllamaGateway
-    from docket.infra.retrieval.resolver import EvidenceResolver
-    from docket.services.query.classifier import QueryMode
-    from docket.services.query.scope import QueryScope
-    from docket.services.query.service import QueryService
-    from docket.services.sources.documents import document_id_for
+    from docket.knowledge.index.base import ChunkRecord
+    from docket.knowledge.index.fts_index import FtsIndexWriter
+    from docket.knowledge.index.vector_index import LanceIndexWriter
+    from docket.inference.providers.gateway import OllamaGateway
+    from docket.knowledge.retrieval.resolver import EvidenceResolver
+    from docket.intelligence.query.classifier import QueryMode
+    from docket.intelligence.query.scope import QueryScope
+    from docket.intelligence.query.service import QueryService
+    from docket.knowledge.sources.documents import document_id_for
     from test_hybrid_retrieval import _insert_metadata
 
     dbp = tmp_path / "docket.sqlite3"

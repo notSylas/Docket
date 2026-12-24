@@ -18,21 +18,21 @@ from docling_core.types.doc import (
 )
 
 from docket.core.config import Settings
-from docket.infra.parsing.structure import extract_docling
-from docket.infra.parsing.table_context import (
+from docket.documents.parsing.structure import extract_docling
+from docket.documents.parsing.table_context import (
     INFERRED_HEADER, attach_context, declared_sentences, infer_header_row, is_declaration,
 )
-from docket.services.structure import build
-from docket.services.structure.reader import StructureReader
-from docket.services.tables.answer import render
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.errors import Refusal
-from docket.services.tables.units import declared_statements, unit_info
+from docket.documents.structure import build
+from docket.documents.structure.reader import StructureReader
+from docket.intelligence.tables.answer import render
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.units import declared_statements, unit_info
 
 
 # ---- the pure pieces --------------------------------------------------------------------------------------------------
 def _cell(column, value, **extra):
-    from docket.infra.parsing.values import derive_value
+    from docket.documents.parsing.values import derive_value
 
     cell = {"column": column, "value": value, "value_type": "text", "locator": {"page": 1, "bbox": None}, **extra}
     if derive_value(value):
@@ -556,9 +556,9 @@ def test_a_record_from_an_earlier_builder_is_reported_stale_with_a_reason():
 def test_the_doctor_lists_stale_document_structures(lib, tmp_path):
     import json
 
-    from docket.infra.evidence.structure_store import structure_path
-    from docket.infra.parsing.structure import SCHEMA_VERSION
-    from docket.services.doctor import structure_check
+    from docket.knowledge.evidence.structure_store import structure_path
+    from docket.documents.parsing.structure import SCHEMA_VERSION
+    from docket.operations.doctor import structure_check
 
     path = structure_path(lib.store, "ev_old", SCHEMA_VERSION)
     path.parent.mkdir(parents=True, exist_ok=True)

@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 
 from docket.core.db.models import EvidenceVersion, VersionStatus
-from docket.services.sources import removal
-from docket.services.sources.documents import list_documents
+from docket.knowledge.sources import removal
+from docket.knowledge.sources.documents import list_documents
 
 CANARY = "zebrafinch"
 
@@ -42,7 +42,7 @@ def doc_id(ctx, name: str) -> str:
 
 
 def keyword_hits(ctx, word: str) -> int:
-    from docket.infra.retrieval.hybrid import fts_search
+    from docket.knowledge.retrieval.hybrid import fts_search
 
     return len(fts_search(ctx.engine, word, 10))
 
@@ -100,7 +100,7 @@ def test_an_interrupted_removal_never_serves_the_document_and_finishes_later(ctx
 
 
 def test_imported_copy_is_deleted_and_the_original_is_not(ctx, tmp_path):
-    from docket.services.ingestion.importer import MANAGED_DIRNAME, run_import
+    from docket.documents.ingestion.importer import MANAGED_DIRNAME, run_import
 
     original = tmp_path / "notes.txt"
     original.write_text(f"{CANARY} payroll figures: 4100.\n")

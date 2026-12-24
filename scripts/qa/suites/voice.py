@@ -1,7 +1,7 @@
 """make qa-voice: the packaged docket-voice launcher on a private PipeWire graph, spoken to with synthetic speech.
 
-  python3 tooling/qa/run.py voice                       (re-execs under services/voice/.venv)
-  python3 tooling/qa/suites/voice.py --out RUN [--only a,b] [--soak-minutes 10]
+  python3 scripts/qa/run.py voice                       (re-execs under voice/.venv)
+  python3 scripts/qa/suites/voice.py --out RUN [--only a,b] [--soak-minutes 10]
 
 No physical microphone or loudspeaker exists in the graph. The answering model is a scripted loopback server.
 """
@@ -10,7 +10,7 @@ import json, os, pathlib, re, signal, statistics, subprocess, sys, time, traceba
 HERE = pathlib.Path(__file__).resolve()
 sys.path[:0] = [str(HERE.parents[1]), str(HERE.parents[1] / "voice")]
 ROOT = HERE.parents[3]
-VENV = ROOT / "services/voice/.venv/bin/python"
+VENV = ROOT / "voice/.venv/bin/python"
 if VENV.exists() and pathlib.Path(sys.prefix) != VENV.parents[1]:
     os.execv(str(VENV), [str(VENV), str(HERE), *sys.argv[1:]])
 

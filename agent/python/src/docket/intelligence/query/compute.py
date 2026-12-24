@@ -11,7 +11,7 @@ Flow, owned by `QueryService._compute_stage`:
    key but `chunk_id`/`cell`/`range`/`sheet`, and any chunk id that is not one of
    the spreadsheet chunks shown in the prompt.
 3. `execute_plan` runs each step through the existing
-   `docket.services.agent.calculator.calculate` (which reads the cells itself
+   `docket.intelligence.agent.calculator.calculate` (which reads the cells itself
    from stored workbook bytes and refuses blanks, text, mixed units and
    division by zero). No arithmetic is done here.
 4. The derivation is turned into a pinned note for the answering call, built
@@ -28,8 +28,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from docket.infra.evidence.workbook_reader import WorkbookReader, WorkbookReadError
-from docket.services.agent.calculator import (
+from docket.knowledge.evidence.workbook_reader import WorkbookReader, WorkbookReadError
+from docket.intelligence.agent.calculator import (
     MAX_INPUTS,
     MAX_ROUND_TO,
     OPERATIONS,

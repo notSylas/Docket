@@ -8,7 +8,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import qalib
 
 ROOT = qalib.ROOT
-FIX = ROOT / "testapps" / "browser-fixtures"
+FIX = ROOT / "tests" / "testapps" / "browser-fixtures"
 ART = ROOT.parent / "artifacts" / "obscura"
 sys.path.insert(0, str(FIX))
 import bench, sandbox_check

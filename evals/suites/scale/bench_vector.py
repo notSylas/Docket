@@ -2,7 +2,7 @@
 
     backend/.venv/bin/python bench_vector.py --work DIR --rows 100000 500000 1000000 2000000 --out vec.json
 
-Per row count N: builds a LanceDB table with the same schema as docket.infra.index.vector_index
+Per row count N: builds a LanceDB table with the same schema as docket.knowledge.index.vector_index
 (chunk_id, source_id, text ~2 KB, vector[1024] float32, evidence_version_id; 1 version per 30 chunks),
 vectors are CLUSTERED synthetic (2000 gaussian centroids + noise, unit-normalised) -- NOT real embeddings, so
 recall numbers are indicative only. Then, exactly as hybrid.py::_search_eligible does:

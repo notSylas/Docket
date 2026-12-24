@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from docket.services.sources import suggest
-from docket.services.sources.scan import ScanResult
-from docket.services.sources.suggest import suggest_folders
+from docket.knowledge.sources import suggest
+from docket.knowledge.sources.scan import ScanResult
+from docket.knowledge.sources.suggest import suggest_folders
 
 
 def _docs(folder: Path, n: int, ext: str = ".docx") -> None:

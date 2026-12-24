@@ -16,13 +16,13 @@ from sqlalchemy import text
 
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.documents import identity
-from docket.services.query.classifier import QueryMode
-from docket.services.query.scope import QueryScope
-from docket.services.query.service import QueryService
-from docket.services.query.trust import AbstentionReason
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.knowledge.documents import identity
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.scope import QueryScope
+from docket.intelligence.query.service import QueryService
+from docket.intelligence.query.trust import AbstentionReason
 
 from _doc_identity_library import NAME, OLD_GARNET, ORION, SPEC, Spy, build_library  # noqa: F401
 

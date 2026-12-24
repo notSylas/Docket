@@ -3,8 +3,8 @@ from __future__ import annotations
 from contextlib import contextmanager
 from types import SimpleNamespace
 
-from docket.infra.evidence.originals import OriginalState, OriginalStatus
-from docket.services.query import original_notes as mod
+from docket.knowledge.evidence.originals import OriginalState, OriginalStatus
+from docket.intelligence.query import original_notes as mod
 
 
 def _ctx(status_by_version, monkeypatch):

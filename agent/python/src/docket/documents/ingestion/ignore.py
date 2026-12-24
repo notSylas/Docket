@@ -20,8 +20,8 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from docket.infra.parsing.filecheck import InvalidFileError, check_file_signature
-from docket.services.ingestion.skips import MAX_RECORDED_PER_RUN, NAMED_UNSUPPORTED_EXTENSIONS
+from docket.documents.parsing.filecheck import InvalidFileError, check_file_signature
+from docket.documents.ingestion.skips import MAX_RECORDED_PER_RUN, NAMED_UNSUPPORTED_EXTENSIONS
 
 DOCKETIGNORE_NAME = ".docketignore"
 
@@ -243,7 +243,7 @@ def discover(
     is ignored (escape hatch: DOCKET_INGEST_IGNORE_ENABLED=false).
     `extra_rules` is the source's stored `rules_json`.
 
-    The remaining parameters serve bounded scans (`services/sources/scan.py`)
+    The remaining parameters serve bounded scans (`knowledge/sources/scan.py`)
     and default to the unbounded behaviour ingestion relies on: stop after
     `max_entries` directory entries or `time_budget_s` seconds (reported as
     `incomplete`), and `count_ignored=False` skips counting the documents

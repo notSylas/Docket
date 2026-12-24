@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Creates an ISOLATED Python environment for this checkout from the pinned lock file. It never touches an existing environment.
 #
-#   tooling/launch/make-venv.sh --wheelhouse DIR [--cpu] [--dest DIR] [--dry-run]
-#   tooling/launch/make-venv.sh --allow-network [--cpu]            # explicit opt-in: pip may download from the package index
+#   scripts/launch/make-venv.sh --wheelhouse DIR [--cpu] [--dest DIR] [--dry-run]
+#   scripts/launch/make-venv.sh --allow-network [--cpu]            # explicit opt-in: pip may download from the package index
 #
 #   --dest DIR         where to create it (default: <checkout>/.venv-docket). Must not exist, must not be a link, must not be
 #                      inside the historical resource folder (DOCKET_RESOURCE_ROOT, checked only when set), and must not be, or
@@ -10,11 +10,11 @@
 #   --lock FILE        pinned requirements (default packaging/requirements-lock.txt; --cpu selects requirements-lock-cpu.txt)
 #   --wheelhouse DIR   install only from wheels in DIR (pip --no-index). Required unless --allow-network.
 #   --python PY        Python 3.12 interpreter (default python3.12, then python3)
-#   --no-ledger-hook   do not install the start-up hook that counts model generations with THIS checkout's tooling/alpha/ledger.py
+#   --no-ledger-hook   do not install the start-up hook that counts model generations with THIS checkout's scripts/alpha/ledger.py
 #   --dry-run          run every check and print the plan; create nothing
 #
 # The environment is created without system site packages. The docket package is made importable through a .pth file naming
-# THIS checkout's services/document-worker/src (no build step, no network). The ledger hook names THIS checkout's tooling/alpha,
+# THIS checkout's agent/python/src (no build step, no network). The ledger hook names THIS checkout's scripts/alpha,
 # never another checkout's. After it is built, point the launchers at it:  export DOCKET_WORKER_PYTHON=<dest>/bin/python
 set -euo pipefail
 
@@ -59,7 +59,7 @@ if [ -n "${DOCKET_RESOURCE_ROOT:-}" ]; then
   root="$(realpath -m "$DOCKET_RESOURCE_ROOT")"
   case "$want/" in "$root"/*) die "refusing: $want is inside the historical resource folder $root" ;; esac
 fi
-for link in services/document-worker/.venv services/document-worker/.venv-worker services/voice/.venv services/voice/.venv-kivon; do
+for link in agent/python/.venv agent/python/.venv-worker voice/.venv voice/.venv-kivon; do
   if [ -e "$repo/$link" ]; then
     target="$(realpath "$repo/$link")"
     case "$want/" in "$target"/*) die "refusing: $want is inside $target (the target of $link)" ;; esac
@@ -114,8 +114,8 @@ echo "  environment  $dest   ($("$py" --version 2>&1), no system site packages)"
 echo "  lock         $lock ($total pins)"
 if [ -n "$wheelhouse" ]; then echo "  packages     wheelhouse $wheelhouse ($covered of $total pins present), no index"
 else echo "  packages     package index (network allowed by --allow-network)"; fi
-echo "  docket       .pth -> $repo/services/document-worker/src"
-echo "  ledger hook  $([ "$hook" = 1 ] && echo "$repo/tooling/alpha (this checkout)" || echo "none")"
+echo "  docket       .pth -> $repo/agent/python/src"
+echo "  ledger hook  $([ "$hook" = 1 ] && echo "$repo/scripts/alpha (this checkout)" || echo "none")"
 [ "$dry" = 1 ] && { echo "dry run: nothing created"; exit 0; }
 
 # --- build -------------------------------------------------------------------------------------------------------------------
@@ -127,9 +127,9 @@ pipargs=(--disable-pip-version-check --quiet)
 if [ -n "$wheelhouse" ]; then pipargs+=(--no-index --only-binary=:all: --find-links "$wheelhouse"); fi
 "$dest/bin/python" -m pip install "${pipargs[@]}" -r "$lock"
 site="$("$dest/bin/python" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
-printf '%s\n' "$repo/services/document-worker/src" > "$site/docket_checkout.pth"
+printf '%s\n' "$repo/agent/python/src" > "$site/docket_checkout.pth"
 if [ "$hook" = 1 ]; then
-  printf "import sys; sys.path.insert(0, '%s'); import ledger; ledger.install()\n" "$repo/tooling/alpha" > "$site/docket_inference_ledger.pth"
+  printf "import sys; sys.path.insert(0, '%s'); import ledger; ledger.install()\n" "$repo/scripts/alpha" > "$site/docket_inference_ledger.pth"
 fi
 "$dest/bin/python" -c 'import sys; assert sys.prefix != sys.base_prefix; import docket; print("docket from", docket.__file__)'
 ok=1

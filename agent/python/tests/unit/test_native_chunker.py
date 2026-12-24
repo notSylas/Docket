@@ -14,12 +14,12 @@ from docling_core.types.doc import (  # noqa: E402
 )
 
 from docket.core.config import Settings  # noqa: E402
-from docket.infra.parsing.chunker import chunk_document  # noqa: E402
-from docket.infra.parsing.native_chunker import heading_paths, native_sections  # noqa: E402
-from docket.infra.parsing.recipes import ChunkRecipe, NATIVE_DOCUMENT, docling_recipe  # noqa: E402
-from docket.infra.parsing.structure import extract_docling  # noqa: E402
-from docket.services.structure.build import assemble  # noqa: E402
-from docket.services.structure.passages import StoredChunk, link_document  # noqa: E402
+from docket.documents.parsing.chunker import chunk_document  # noqa: E402
+from docket.documents.parsing.native_chunker import heading_paths, native_sections  # noqa: E402
+from docket.documents.parsing.recipes import ChunkRecipe, NATIVE_DOCUMENT, docling_recipe  # noqa: E402
+from docket.documents.parsing.structure import extract_docling  # noqa: E402
+from docket.documents.structure.build import assemble  # noqa: E402
+from docket.documents.structure.passages import StoredChunk, link_document  # noqa: E402
 
 RECIPE = ChunkRecipe(chunk_size=200, overlap=20, splitter="test", parser_name="docling", parser_version="x")
 
@@ -204,7 +204,7 @@ def test_without_the_native_argument_chunking_is_exactly_the_markdown_path():
 
 
 def _pipeline(flag: bool):
-    from docket.services.ingestion.pipeline import IngestionPipeline
+    from docket.documents.ingestion.pipeline import IngestionPipeline
 
     return SimpleNamespace(_settings=SimpleNamespace(native_document_chunking=flag)), IngestionPipeline._chunk_document
 

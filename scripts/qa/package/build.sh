@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the preview package from the committed HEAD of this checkout: tooling/qa/package/build.sh [REF]
+# Builds the preview package from the committed HEAD of this checkout: scripts/qa/package/build.sh [REF]
 # The build runs in a throwaway local clone, so uncommitted work of others neither enters the package nor stops the build.
 # Offline (cargo, npm and pip use local caches and the recorded wheel folder). Every input can be overridden by environment.
 set -euo pipefail
@@ -7,7 +7,7 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 BASE="${DOCKET_QA_ARTIFACTS:-/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Artifacts/packages}"
 PREVIEW="$BASE/docket-preview-2026-12-24"
 export OUT="${OUT:-$PREVIEW/pkg}"
-export PIP="${PIP:-/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket/services/document-worker/.venv/bin/pip}"
+export PIP="${PIP:-/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket/agent/python/.venv/bin/pip}"
 export WHEEL_SOURCE="${WHEEL_SOURCE:-$PREVIEW/inputs/wheelhouse-src}"
 export VOICE_SYSROOT="${VOICE_SYSROOT-$PREVIEW/inputs/voice-sysroot}"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Artifacts/build-caches/product-target-qa-package}"

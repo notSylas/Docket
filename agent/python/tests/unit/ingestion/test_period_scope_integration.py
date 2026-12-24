@@ -6,9 +6,9 @@ from tests.unit._plain import plain
 import json
 import pytest
 from test_table_query import fx, _write  # noqa: F401
-from docket.services.query.classifier import QueryMode
-from docket.services.tables import period_scope as ps
-from docket.services.tables.plan import Aggregate, ColumnsSum, Filter
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.tables import period_scope as ps
+from docket.intelligence.tables.plan import Aggregate, ColumnsSum, Filter
 
 MONTHS = "Apr May Jun Jul Aug Sep Oct Nov Dec Jan Feb Mar".split()
 SPAN = "Month (financial year 2024/25: April 2024 to March 2025) / "

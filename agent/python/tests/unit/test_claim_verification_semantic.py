@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import json
 
-from docket.services.verification.models import (
+from docket.intelligence.verification.models import (
     Claim,
     EvidenceItem,
     Method,
@@ -13,14 +13,14 @@ from docket.services.verification.models import (
     Rollup,
     Verdict,
 )
-from docket.services.verification.semantic import (
+from docket.intelligence.verification.semantic import (
     LlmSemanticVerifier,
     SemanticResult,
     StubSemanticVerifier,
     build_prompt,
     parse_response,
 )
-from docket.services.verification.verifier import verify_answer
+from docket.intelligence.verification.verifier import verify_answer
 
 L1 = "[Contract.pdf #chk_11111111]"
 TEXT = "The Customer must provide at least sixty (60) days prior written notice to terminate this Agreement."

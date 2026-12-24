@@ -19,7 +19,7 @@ from typing import Sequence
 
 from sqlalchemy import Engine, text
 
-from docket.infra.index.base import ChunkRecord
+from docket.knowledge.index.base import ChunkRecord
 
 logger = logging.getLogger(__name__)
 
@@ -114,7 +114,7 @@ class LanceIndexWriter:
         """Public accessor for the underlying LanceDB table object (or
         `None` if it hasn't been created yet -- e.g. before any chunks have
         been indexed). Needed by callers outside this module (e.g. the CLI,
-        wiring a table into `docket.infra.retrieval.hybrid.hybrid_search` via
+        wiring a table into `docket.knowledge.retrieval.hybrid.hybrid_search` via
         `QueryService`) that shouldn't reach into the `_open_table` internal."""
         return self._open_table()
 
@@ -332,8 +332,8 @@ def maintain_table(
 
 
 def _writer_maintain(self, *, manifest_path=None, min_rows=None, compact=None, keep_hours=None):
-    from docket.infra.index import tuning
-    from docket.infra.index.manifest import read_manifest, record_ann_index
+    from docket.knowledge.index import tuning
+    from docket.knowledge.index.manifest import read_manifest, record_ann_index
 
     table = self._open_table()
     if table is None:

@@ -2,7 +2,7 @@
 extracts, kept beside the text chunks instead of being discarded.
 
 Everything here is pure: parser output in, plain JSON-compatible dicts out. No
-database, no ids tied to a library, no model. `docket.services.structure` adds
+database, no ids tied to a library, no model. `docket.documents.structure` adds
 identity and passage references and stores the result.
 
 A *body* is ``{"blocks": [...], "sections": [...], "tables": [...]}``:
@@ -25,12 +25,12 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from docket.infra.parsing.table_context import (
+from docket.documents.parsing.table_context import (
     INFERRED_HEADER, attach_context, infer_header_band, infer_header_row, promote_header, repeated_band, repeats_header, resolve_refs,
 )
-from docket.infra.parsing.table_repair import _continues
-from docket.infra.parsing.table_sections import apply_sections, distinguish_repeated_headings
-from docket.infra.parsing.values import derive_value
+from docket.documents.parsing.table_repair import _continues
+from docket.documents.parsing.table_sections import apply_sections, distinguish_repeated_headings
+from docket.documents.parsing.values import derive_value
 
 SCHEMA = "docket.structure"
 SCHEMA_VERSION = 1

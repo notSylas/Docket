@@ -4,9 +4,9 @@ import pytest
 from sqlalchemy import select
 
 from docket.core.db.models import Chunk, EvidenceUnit, EvidenceVersion, VersionStatus
-from docket.infra.parsing.recipes import FAMILY_TEXT, ChunkRecipe, recipe_family
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.sources.scan import scan_folder
+from docket.documents.parsing.recipes import FAMILY_TEXT, ChunkRecipe, recipe_family
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.knowledge.sources.scan import scan_folder
 
 
 @pytest.mark.parametrize("suffix,content,quote,location", [

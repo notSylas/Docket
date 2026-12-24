@@ -18,22 +18,22 @@ from langchain_core.messages import AIMessage, ToolMessage
 from pydantic import BaseModel
 from sqlalchemy import Engine, text
 
-from docket.services.query.authorization import authorize_query
-from docket.services.query.timing import phase, record_question, timed_phase
+from docket.intelligence.query.authorization import authorize_query
+from docket.intelligence.query.timing import phase, record_question, timed_phase
 from docket.core.config import Settings
 from docket.core.config import settings as default_settings
-from docket.infra.inference.gateway import InferenceGateway
-from docket.services.query.classifier import HeuristicQueryClassifier, QueryClassifier, QueryMode
-from docket.services.query.conversation import ConversationTurn
-from docket.services.query.citations import CITATION_TAG_PATTERN
-from docket.services.query.scope import QueryScope, ResolvedScope, ScopeKind
-from docket.services.query import unified
-from docket.services.query.signals import QuerySignals, extract_signals, has_period, find_named_sources, load_eligible_files, load_ineligible_names, load_version_identity, may_name_a_file
-from docket.infra.evidence.workbook_reader import WorkbookReader
-from docket.services.documents import identity_first
-from docket.services.documents.layer import flag as flag_on
-from docket.infra.retrieval.hybrid import hybrid_search
-from docket.infra.retrieval.resolver import ChunkNotFoundError, EvidenceResolver, ResolvedEvidence
+from docket.inference.providers.gateway import InferenceGateway
+from docket.intelligence.query.classifier import HeuristicQueryClassifier, QueryClassifier, QueryMode
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.intelligence.query.citations import CITATION_TAG_PATTERN
+from docket.intelligence.query.scope import QueryScope, ResolvedScope, ScopeKind
+from docket.intelligence.query import unified
+from docket.intelligence.query.signals import QuerySignals, extract_signals, has_period, find_named_sources, load_eligible_files, load_ineligible_names, load_version_identity, may_name_a_file
+from docket.knowledge.evidence.workbook_reader import WorkbookReader
+from docket.knowledge.documents import identity_first
+from docket.knowledge.documents.layer import flag as flag_on
+from docket.knowledge.retrieval.hybrid import hybrid_search
+from docket.knowledge.retrieval.resolver import ChunkNotFoundError, EvidenceResolver, ResolvedEvidence
 
 logger = logging.getLogger(__name__)
 
@@ -110,14 +110,14 @@ class QueryResult(BaseModel):
     # ran or it was unusable). Never evidence, never cited.
     standalone_query: str | None = None
     # File names the retrieval was restricted to because the question explicitly
-    # named them (None = not scoped). See `docket.services.query.signals`.
+    # named them (None = not scoped). See `docket.intelligence.query.signals`.
     scoped_to: list[str] | None = None
     # Set (reason "period") when the answer was asked to cover each fiscal year
     # and end with a clarifying question; None otherwise.
     ambiguity: dict[str, Any] | None = None
     # Deterministic compute stage record (None unless the stage was attempted):
     # {"status": "used"|"fallback", "plan"/"plan_raw", "derivation",
-    # "fallback_reason"}. See `docket.services.query.compute`.
+    # "fallback_reason"}. See `docket.intelligence.query.compute`.
     compute: dict[str, Any] | None = None
     # Deterministic table operation record (None unless the flagged path was
     # tried): {"status": "answered"|"limitation"|"fallback", "plan",
@@ -126,7 +126,7 @@ class QueryResult(BaseModel):
     table_query: dict[str, Any] | None = None
     # Shadow-mode claim verification record (None unless
     # `settings.claim_verification_shadow` is on and it produced a result):
-    # {"rollup", "claims": [...], ...}. Advisory only; see `docket.services.verification`.
+    # {"rollup", "claims": [...], ...}. Advisory only; see `docket.intelligence.verification`.
     claim_verification: dict[str, Any] | None = None
     # Unified-engine record (None unless `settings.unified_engine_enabled` and the question was planned):
     # {"route", "reason", "executed", "coverage": {...}, ...}. Diagnostics only; see `query.unified`.
@@ -173,11 +173,11 @@ def _citations_from_agent_messages(
     the row chunks they read in `chunk_ids`; see `_CITABLE_TOOLS`) --
     below, "`read_evidence`" is the original, fully-described case: one whose corresponding `AIMessage` tool_call was
     named "read_evidence" (correlated via `tool_call_id`, not
-    `ToolMessage.name` -- `docket.services.agent.policy_gateway.make_policy_gateway`
+    `ToolMessage.name` -- `docket.intelligence.agent.policy_gateway.make_policy_gateway`
     never sets `name` on the `ToolMessage`s it builds, only `tool_call_id`,
     so that id is the only reliable link back to which tool was called) and
     whose JSON content does NOT contain an "error" key (an invented/mistyped
-    chunk_id -- see `docket.services.agent.tools.make_read_evidence_tool`). Each
+    chunk_id -- see `docket.intelligence.agent.tools.make_read_evidence_tool`). Each
     surviving call's `chunk_id` (present in that JSON since the fix in this
     same change) is collected in first-seen order, deduped, then resolved in
     one batch via `resolver.resolve_many`.
@@ -271,12 +271,12 @@ class QueryService:
         self._trace_callback = trace_callback
         self._page_table = page_table
         # Refuses queries when the index manifest names a different embedding
-        # model (see `docket.infra.index.manifest`); `None` skips the check.
+        # model (see `docket.knowledge.index.manifest`); `None` skips the check.
         self._manifest_guard = manifest_guard
         # Only used by the flagged compute stage; built lazily when not injected.
         self._workbook_reader = workbook_reader
         # No per-run state lives on this shared instance: each ask() creates a
-        # `RunContext` (see `docket.services.agent.run_context`).
+        # `RunContext` (see `docket.intelligence.agent.run_context`).
 
     @timed_phase("scope_resolve")
     def _query_signals(
@@ -387,11 +387,11 @@ class QueryService:
         Results are emitted only after source/reference checks. ``mode`` remains
         an interface hint; it cannot bypass the shared authorization contract.
         """
-        from docket.services.query.execution import run
+        from docket.intelligence.query.execution import run
         return run(self, question, mode, history, scope)
 
     # -- unified engine (settings.unified_engine_enabled, default on) -----------------------------------------------
-    # Composes the existing routes; adds no retrieval of its own. See `docket.services.query.unified`.
+    # Composes the existing routes; adds no retrieval of its own. See `docket.intelligence.query.unified`.
 
     def _citation_grants(
         self,
@@ -515,7 +515,7 @@ class QueryService:
                 if found.status == "none" and standalone:
                     found = identity_first.resolve_in_library(self._engine, standalone, scope_ids, file_names=by_file)
         except Exception as exc:
-            from docket.services.tables.errors import Refusal
+            from docket.intelligence.tables.errors import Refusal
             raise Refusal("unresolved_selection", "document identity could not be resolved safely") from exc
         if scope_ids is not None and not set(found.version_ids) <= set(scope_ids):
             logger.warning("document identity resolution left the scope; ignored")

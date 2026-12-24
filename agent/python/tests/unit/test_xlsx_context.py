@@ -9,10 +9,10 @@ from pathlib import Path
 import pytest
 
 from docket.core.config import settings
-from docket.infra.index.context import index_text_for_chunk
-from docket.infra.parsing.xlsx_chunker import chunk_workbook
-from docket.infra.parsing.xlsx_context import ITEM_MAX_CHARS, fiscal_year_items
-from docket.infra.parsing.xlsx_wrapper import CellData, ParsedWorkbook, RowData, SheetData
+from docket.knowledge.index.context import index_text_for_chunk
+from docket.documents.parsing.xlsx_chunker import chunk_workbook
+from docket.documents.parsing.xlsx_context import ITEM_MAX_CHARS, fiscal_year_items
+from docket.documents.parsing.xlsx_wrapper import CellData, ParsedWorkbook, RowData, SheetData
 
 
 def _cell(sheet, row, col, value, *, is_date=False, merged_non_anchor=False) -> CellData:
@@ -165,7 +165,7 @@ def test_rendered_index_text_is_deterministic_and_has_context_line() -> None:
 def test_part_split_rows_share_context(monkeypatch, flag) -> None:
     monkeypatch.setattr(settings, "xlsx_period_context_enabled", flag)
     wb = _wb([_sheet("S", {1: "Month", 2: "A"}, [["Jul", "word " * 400]])])
-    from docket.infra.parsing.tokens import get_token_counter
+    from docket.documents.parsing.tokens import get_token_counter
 
     units, _ = chunk_workbook(wb, get_token_counter(), max_tokens=60)
     loc = [json.loads(u.locator_json) for u in units]

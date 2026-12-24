@@ -12,7 +12,7 @@ from docket.core import effective_config as ec
 from docket.core.config import Settings
 
 REPO = Path(__file__).resolve().parents[4]
-ALPHA = REPO / "tooling" / "alpha"
+ALPHA = REPO / "scripts" / "alpha"
 
 
 @pytest.fixture(autouse=True)
@@ -195,7 +195,7 @@ def test_table_query_flag_is_reported_as_ignored_while_the_unified_engine_is_on(
 
 # --- kernel variables --------------------------------------------------------------------------------------------------------
 def test_kernel_registry_matches_the_variables_the_rust_source_reads():
-    src = REPO / "crates" / "docketd" / "src"
+    src = REPO / "agent" / "daemon" / "src"
     if not src.is_dir():
         pytest.skip("Rust source is not beside this package")
     found = set()

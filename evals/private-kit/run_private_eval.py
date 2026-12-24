@@ -46,8 +46,8 @@ def run(scratch: Path, questions: list[KitQuestion], *, gateway=None, judge_gate
         raise KitError(f"{scratch} has no ingested library; run ingest_folder.py first")
     from docket.eval.runner import EvalRunner, OllamaMetaGateway
     from docket.eval.schema import Question, Setup
-    from docket.infra.inference.gateway import OllamaGateway
-    from docket.services.documents import kag as kag_graph
+    from docket.inference.providers.gateway import OllamaGateway
+    from docket.knowledge.documents import kag as kag_graph
 
     gateway = gateway or OllamaMetaGateway(gen_model=GEN_MODEL, embed_model=EMBED_MODEL)
     judge_gateway = judge_gateway or OllamaGateway(gen_model=JUDGE_MODEL, embed_model=EMBED_MODEL)

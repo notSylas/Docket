@@ -17,9 +17,9 @@ import pytest
 from typer.testing import CliRunner
 
 from docket.core.db.models import EvidenceVersion, VersionStatus
-from docket.infra.inference.gateway import FakeInferenceGateway
+from docket.inference.providers.gateway import FakeInferenceGateway
 from docket.interfaces.cli.context import AppContext
-from docket.services.ingestion import importer
+from docket.documents.ingestion import importer
 
 
 @pytest.fixture(autouse=True)

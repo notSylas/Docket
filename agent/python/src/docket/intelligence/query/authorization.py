@@ -1,7 +1,7 @@
 """Bind the caller's version boundary before any query routing or evidence reads."""
 from functools import wraps
-from docket.infra.retrieval.authorization import evidence_scope
-from docket.services.query.scope import resolve
+from docket.knowledge.retrieval.authorization import evidence_scope
+from docket.intelligence.query.scope import resolve
 
 
 def authorize_query(method):

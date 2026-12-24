@@ -9,10 +9,10 @@ from sqlalchemy import select
 
 from docket.core.config import Settings
 from docket.core.db.models import Chunk, ChunkRecipe as RecipeRow, EvidenceVersion, VersionStatus
-from docket.infra.parsing.docling_wrapper import ParsedDocument
-from docket.infra.parsing import recipes
-from docket.infra.parsing.recipes import PDF_TABLE_REPAIR, PDF_TABLE_REPAIR_PAST
-from docket.services.sources.manager import SourceManager
+from docket.documents.parsing.docling_wrapper import ParsedDocument
+from docket.documents.parsing import recipes
+from docket.documents.parsing.recipes import PDF_TABLE_REPAIR, PDF_TABLE_REPAIR_PAST
+from docket.knowledge.sources.manager import SourceManager
 from conftest import _write_docx
 from test_page_images_optional import _pipeline
 

@@ -4,11 +4,11 @@ sys.path.insert(0, "evals/dqc2")
 import devsetup
 h = devsetup.setup(sys.argv[1])
 ctx, _ = h.make_context(); svc = h.build_services(ctx, ["dqc1"])["dqc1"]
-from docket.services.tables.engine import TableEngine
+from docket.intelligence.tables.engine import TableEngine
 from docket.core.db.engine import get_session_factory
-from docket.infra.evidence.store import ContentAddressedStore as CAS
-from docket.services.query.signals import load_eligible_versions
-from docket.services.tables.units import cell_text
+from docket.knowledge.evidence.store import ContentAddressedStore as CAS
+from docket.intelligence.query.signals import load_eligible_versions
+from docket.intelligence.tables.units import cell_text
 vers = {v.version_id: v for v in load_eligible_versions(svc._engine)}
 eng = TableEngine(get_session_factory(svc._engine), CAS(svc._settings.evidence_store_path), row_context=True, unit_provenance=True, unit_suffixes=True)
 for word in sys.argv[2:]:

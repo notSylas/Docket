@@ -1,4 +1,4 @@
-"""Unit tests for `docket.services.query.service.QueryService`.
+"""Unit tests for `docket.intelligence.query.service.QueryService`.
 
 Uses `FakeInferenceGateway` throughout -- no Ollama/GPU dependency. The
 retrieval side is real (a `migrated_sqlite_engine` SQLite DB with CP1's
@@ -32,15 +32,15 @@ from docket.core.db.models import (
     VersionStatus,
     Workspace,
 )
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.services.query.classifier import QueryMode
-from docket.services.query.conversation import ConversationTurn
-from docket.services.query.prompts import ABSTENTION_PHRASE
-from docket.services.query.service import QueryService, _citations_from_agent_messages
-from docket.infra.retrieval.resolver import EvidenceResolver, ResolvedEvidence
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.intelligence.query.prompts import ABSTENTION_PHRASE
+from docket.intelligence.query.service import QueryService, _citations_from_agent_messages
+from docket.knowledge.retrieval.resolver import EvidenceResolver, ResolvedEvidence
 
 CHUNK_TEXT = "Reciprocal Rank Fusion combines multiple ranked search results into one."
 
@@ -170,7 +170,7 @@ def _service(
 
 
 def _assert_phase_timings(result):
-    from docket.services.query.timing import PHASES
+    from docket.intelligence.query.timing import PHASES
     assert set(PHASES) <= result.latency_by_phase.keys()
     assert all(value >= 0 for value in result.latency_by_phase.values())
     assert sum(result.latency_by_phase.values()) == pytest.approx(result.latency_s, abs=1e-8)
@@ -180,7 +180,7 @@ def test_phase_timings_cover_rewrite_search_generation_and_repair(
     migrated_sqlite_engine, tmp_path, built, monkeypatch,
 ):
     from itertools import count
-    from docket.services.query import timing
+    from docket.intelligence.query import timing
     # Deterministic monotonic clock verifies accounting without sleeps or GPU.
     ticks = count()
     monkeypatch.setattr(timing.time, "perf_counter", lambda: next(ticks) / 1000)
@@ -214,7 +214,7 @@ def test_phase_timings_cover_rewrite_search_generation_and_repair(
 def test_early_scope_abstention_still_has_zero_skipped_phase_timings(
     migrated_sqlite_engine, built,
 ):
-    from docket.services.query.scope import QueryScope
+    from docket.intelligence.query.scope import QueryScope
     gateway = FakeInferenceGateway()
     service = _service(migrated_sqlite_engine, None, gateway, built)
     result = service.ask("A question", mode=QueryMode.FAST, scope=QueryScope.for_source("absent"))
@@ -226,7 +226,7 @@ def test_early_scope_abstention_still_has_zero_skipped_phase_timings(
 
 
 def test_progress_callback_failure_does_not_change_answer(migrated_sqlite_engine, built, monkeypatch):
-    from docket.services.query import service as query_module
+    from docket.intelligence.query import service as query_module
     monkeypatch.setattr(query_module, "hybrid_search", lambda **kwargs: [])
     def broken(_phase):
         raise ValueError("display failed")
@@ -237,7 +237,7 @@ def test_progress_callback_failure_does_not_change_answer(migrated_sqlite_engine
 
 
 def test_query_result_without_timing_fields_is_compatible():
-    from docket.services.query.service import QueryResult
+    from docket.intelligence.query.service import QueryResult
     result = QueryResult(
         question="q", answer="a", citations=[], abstained=False,
         validation_warnings=[], mode="fast",
@@ -708,8 +708,8 @@ def test_agent_mode_with_no_successful_reads_yields_empty_citations_not_a_crash(
 
 from langchain_core.messages import HumanMessage, SystemMessage  # noqa: E402
 
-from docket.services.query.conversation import ConversationTurn, trim_history  # noqa: E402
-from docket.services.query.prompts import (  # noqa: E402
+from docket.intelligence.query.conversation import ConversationTurn, trim_history  # noqa: E402
+from docket.intelligence.query.prompts import (  # noqa: E402
     AGENT_SYSTEM_PROMPT,
     AGENT_SYSTEM_PROMPT_WITH_HISTORY,
     SYSTEM_PROMPT,
@@ -916,7 +916,7 @@ def test_ask_fast_default_page_table_is_none_threaded_into_hybrid_search(
     `QueryService` without it, so `_ask_fast` must call `hybrid_search` with
     `page_table=None` -- exactly the argument that makes `hybrid_search` skip
     `visual_search` entirely (see `test_hybrid_retrieval.py`)."""
-    import docket.services.query.service as service_module
+    import docket.intelligence.query.service as service_module
 
     gateway = FakeInferenceGateway()
     table = _index_chunk(migrated_sqlite_engine, tmp_path, gateway, built)
@@ -942,7 +942,7 @@ def test_ask_fast_default_page_table_is_none_threaded_into_hybrid_search(
 def test_ask_fast_pool_k_setting_threaded_only_when_set(
     migrated_sqlite_engine: Engine, tmp_path: Path, built: dict, monkeypatch
 ) -> None:
-    import docket.services.query.service as service_module
+    import docket.intelligence.query.service as service_module
     from docket.core.config import Settings
 
     gateway = FakeInferenceGateway()
@@ -966,7 +966,7 @@ def test_ask_fast_threads_supplied_page_table_into_hybrid_search(
     """When a caller does supply `page_table` (visual retrieval enabled),
     `_ask_fast` must pass that exact object through to `hybrid_search`,
     unmodified."""
-    import docket.services.query.service as service_module
+    import docket.intelligence.query.service as service_module
 
     gateway = FakeInferenceGateway()
     table = _index_chunk(migrated_sqlite_engine, tmp_path, gateway, built)
@@ -1107,7 +1107,7 @@ class _RewriteGateway(FakeInferenceGateway):
         self.rewrite_error = rewrite_error
 
     def generate(self, *, system, prompt, **opts):
-        from docket.services.query.prompts import REWRITE_SYSTEM_PROMPT
+        from docket.intelligence.query.prompts import REWRITE_SYSTEM_PROMPT
 
         if system == REWRITE_SYSTEM_PROMPT:
             self.generate_calls.append({"system": system, "prompt": prompt, **opts})
@@ -1129,13 +1129,13 @@ def _rewrite_setup(engine, tmp_path, built, **gw_kwargs):
 
 
 def _answer_calls(gateway):
-    from docket.services.query.prompts import REWRITE_SYSTEM_PROMPT
+    from docket.intelligence.query.prompts import REWRITE_SYSTEM_PROMPT
 
     return [c for c in gateway.generate_calls if c["system"] != REWRITE_SYSTEM_PROMPT]
 
 
 def _rewrite_calls(gateway):
-    from docket.services.query.prompts import REWRITE_SYSTEM_PROMPT
+    from docket.intelligence.query.prompts import REWRITE_SYSTEM_PROMPT
 
     return [c for c in gateway.generate_calls if c["system"] == REWRITE_SYSTEM_PROMPT]
 
@@ -1335,8 +1335,8 @@ def test_agent_search_gets_the_rewrite_page_table_and_manifest_guard(
     """Agent-path parity: the lazily built agent's `search_knowledge` receives
     the same retrieval stack as the fast path (rewrite as an extra query,
     visual leg, manifest guard)."""
-    import docket.services.agent.tools as tools_module
-    import docket.services.query.service as service_module
+    import docket.intelligence.agent.tools as tools_module
+    import docket.intelligence.query.service as service_module
 
     gateway, table = _rewrite_setup(migrated_sqlite_engine, tmp_path, built, rewrite="Who wrote RRF?")
     captured: list[dict] = []
@@ -1430,7 +1430,7 @@ def test_agent_answer_cites_a_read_range_chunk(migrated_sqlite_engine, tmp_path,
 def test_rewrite_recorded_when_nothing_is_retrieved(
     migrated_sqlite_engine, tmp_path, built, monkeypatch
 ) -> None:
-    import docket.services.query.service as service_module
+    import docket.intelligence.query.service as service_module
 
     gateway, table = _rewrite_setup(migrated_sqlite_engine, tmp_path, built, rewrite="Who wrote RRF?")
     captured: dict = {}
@@ -1518,7 +1518,7 @@ def test_stream_uncited_answer_is_replaced_by_abstention(
 def test_stream_failure_mid_stream_raises_like_non_streaming(
     migrated_sqlite_engine: Engine, tmp_path: Path, built: dict
 ) -> None:
-    from docket.infra.inference.gateway import InferenceUnavailableError
+    from docket.inference.providers.gateway import InferenceUnavailableError
 
     gateway, service = _stream_setup(
         migrated_sqlite_engine, tmp_path, built,
@@ -1536,7 +1536,7 @@ def test_stream_failure_mid_stream_raises_like_non_streaming(
 def test_stream_failure_before_first_piece_falls_back_to_plain_generate(
     migrated_sqlite_engine: Engine, tmp_path: Path, built: dict
 ) -> None:
-    from docket.infra.inference.gateway import InferenceUnavailableError
+    from docket.inference.providers.gateway import InferenceUnavailableError
 
     label = f"[report.pdf #{built['chunk_id'][:12]}]"
     gateway, service = _stream_setup(

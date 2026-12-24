@@ -1,5 +1,5 @@
 from docket.interfaces.cli.interactive.render import number_citations
-from docket.services.query.service import Citation
+from docket.intelligence.query.service import Citation
 
 
 def C(label, cid="x"):

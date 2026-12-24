@@ -1,7 +1,7 @@
 """Sections for the chunker taken from the parser's own document tree (default off,
 ``DOCKET_NATIVE_DOCUMENT_CHUNKING``), not from its Markdown export.
 
-Input is the body `docket.infra.parsing.structure.extract_docling` builds with ``native=True``; output is the same
+Input is the body `docket.documents.parsing.structure.extract_docling` builds with ``native=True``; output is the same
 ``(heading, raw section text, heading path)`` triples `chunker._iter_sections` reads out of Markdown, so token caps,
 windows, table splitting and header repetition stay one implementation (`chunker.chunk_document`). What changes is
 where the facts come from:

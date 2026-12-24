@@ -1,4 +1,4 @@
-"""CP5: library self-maintenance (`services/sources/maintenance.py`), the
+"""CP5: library self-maintenance (`knowledge/sources/maintenance.py`), the
 `docket sync` command and plain-language notices.
 
 Fake pipeline / prune / reindex over a real scratch SQLite and temp folders.
@@ -25,20 +25,20 @@ from docket.core.db.models import (
     IngestionJobStatus,
     VersionStatus,
 )
-from docket.infra.index.context import INDEX_TEXT_VERSION
-from docket.infra.index.manifest import new_manifest, read_manifest, write_manifest
+from docket.knowledge.index.context import INDEX_TEXT_VERSION
+from docket.knowledge.index.manifest import new_manifest, read_manifest, write_manifest
 from docket.interfaces.cli import main as cli_main
 from docket.interfaces.cli.context import AppContext
 from docket.interfaces.cli.quiet import ignore_notices, index_format_notice, stale_recipe_notice
-from docket.services.ingestion.failure import plain_failure_reason
-from docket.services.ingestion.pipeline import (
+from docket.documents.ingestion.failure import plain_failure_reason
+from docket.documents.ingestion.pipeline import (
     FileIngestResult,
     IngestionJobResult,
     ProgressEvent,
     RechunkCandidate,
     RechunkReport,
 )
-from docket.services.sources.maintenance import (
+from docket.knowledge.sources.maintenance import (
     LibraryMaintenance,
     MaintenancePlan,
     MaintenanceProgress,

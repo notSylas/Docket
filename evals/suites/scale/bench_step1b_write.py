@@ -33,9 +33,9 @@ import pyarrow as pa
 from sqlalchemy import text
 
 import docket
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.vector_index import LanceIndexWriter
 
 VOCAB = [f"w{i}" for i in range(6000)]
 
@@ -100,7 +100,7 @@ def prefill(engine, lance_dir: Path, first: int, last: int, cpf: int, dim: int, 
                 text("INSERT INTO fts_chunks (chunk_id, text, evidence_version_id, source_id) "
                      "VALUES (:chunk_id, :text, :evidence_version_id, :source_id)"), batch)
         try:  # new code only: keep the rowid map in step with the bulk insert
-            from docket.infra.index.fts_index import rebuild_fts_chunk_map
+            from docket.knowledge.index.fts_index import rebuild_fts_chunk_map
 
             rebuild_fts_chunk_map(conn)
         except ImportError:
@@ -206,7 +206,7 @@ def main():
             fw.existing_chunk_ids(ids); lw.existing_chunk_ids(ids)
             fw.upsert(recs, emb); lw.upsert(recs, emb)
             try:  # new code only: the same mid-run compaction the pipeline performs
-                from docket.infra.index import tuning
+                from docket.knowledge.index import tuning
 
                 every = tuning.compact_every_files()
                 if every and (f + 1) % every == 0:

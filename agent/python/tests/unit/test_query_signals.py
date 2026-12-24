@@ -15,22 +15,22 @@ from docket.core.db.models import (
     AuthorizedSource, Chunk, ChunkRecipe, EvidenceUnit, EvidenceVersion, Source,
     SourceStatus, VersionStatus, Workspace,
 )
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval import hybrid as hybrid_module
-from docket.infra.retrieval.hybrid import (
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval import hybrid as hybrid_module
+from docket.knowledge.retrieval.hybrid import (
     _sanitize_fts_query, fts_search, hybrid_search, number_forms, vector_search, with_number_forms,
 )
-from docket.infra.retrieval.resolver import EvidenceResolver, ResolvedEvidence
+from docket.knowledge.retrieval.resolver import EvidenceResolver, ResolvedEvidence
 from docket.prompts.query import period_ambiguity_note
-from docket.services.agent.tools import make_search_knowledge_tool
-from docket.services.query.classifier import QueryMode
-from docket.services.query.conversation import ConversationTurn
-from docket.services.query.prompts import ABSTENTION_PHRASE
-from docket.services.query.service import QueryService
-from docket.services.query.signals import (
+from docket.intelligence.agent.tools import make_search_knowledge_tool
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.intelligence.query.prompts import ABSTENTION_PHRASE
+from docket.intelligence.query.service import QueryService
+from docket.intelligence.query.signals import (
     EligibleFile, detect_period_ambiguity, extract_signals, has_period, load_eligible_files,
     normalize_fiscal_year,
 )
@@ -279,7 +279,7 @@ def test_number_form_finds_raw_stored_value(migrated_sqlite_engine, tmp_path) ->
 
 
 def test_agent_search_knowledge_honours_scope_provider(monkeypatch) -> None:
-    import docket.services.agent.tools as tools_module
+    import docket.intelligence.agent.tools as tools_module
 
     calls: list[dict] = []
     monkeypatch.setattr(tools_module, "hybrid_search", lambda **kw: calls.append(kw) or [])
@@ -408,12 +408,12 @@ def test_ambiguity_flag_off_is_identical_to_baseline(two_fy) -> None:
     svc, gw = _service(two_fy, settings=Settings(query_ambiguity_enabled=False), extra_gw=_gw_with("anything"))
     result = svc.ask("What was August revenue?", mode=QueryMode.FAST)
     assert result.ambiguity is None
-    from docket.services.query.prompts import SYSTEM_PROMPT
+    from docket.intelligence.query.prompts import SYSTEM_PROMPT
     assert gw.generate_calls[-1]["system"] == SYSTEM_PROMPT
 
 
 def test_both_flags_off_do_not_read_eligible_files(two_fy, monkeypatch) -> None:
-    import docket.services.query.service as service_module
+    import docket.intelligence.query.service as service_module
 
     monkeypatch.setattr(service_module, "load_eligible_files", lambda e: pytest.fail("must not be called"))
     svc, _ = _service(
@@ -477,7 +477,7 @@ def test_note_text_is_pinned_and_carries_verbatim_lines() -> None:
 
 def test_run_record_and_query_result_fields_default_to_none() -> None:
     from docket.eval.schema import RunRecord
-    from docket.services.query.service import QueryResult
+    from docket.intelligence.query.service import QueryResult
 
     r = RunRecord(question_id="q", repeat=0)
     assert r.scoped_to is None and r.ambiguity is None

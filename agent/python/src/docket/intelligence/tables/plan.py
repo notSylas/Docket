@@ -13,7 +13,7 @@ from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
 
-from docket.services.tables.errors import Refusal
+from docket.intelligence.tables.errors import Refusal
 
 MAX_FILTERS = 6
 MAX_COLUMNS = 12

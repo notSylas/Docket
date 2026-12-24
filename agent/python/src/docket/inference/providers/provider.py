@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping
 
-from docket.infra.inference.gateway import InferenceConfigError
+from docket.inference.providers.gateway import InferenceConfigError
 
 KINDS = ("ollama", "openai_compatible")
 DEFAULT_HOST = "http://127.0.0.1:11434"

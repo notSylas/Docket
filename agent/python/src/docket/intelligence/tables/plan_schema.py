@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-from docket.services.tables.plan import _ADAPTER
+from docket.intelligence.tables.plan import _ADAPTER
 
 _DROP = {"title", "description", "default", "discriminator"}
 _INTERNAL = {"row_ids"}
@@ -105,7 +105,7 @@ def plan_json_schema(tables: int, *, combine: bool = False, period_combines: boo
     none = {"type": "object", "properties": {"operation": {"enum": ["none"]}}, "required": ["operation"],
             "additionalProperties": False}
     if combine:
-        from docket.services.tables.combine import COMBINES, MAX_PARTS, PERIOD_COMBINES
+        from docket.intelligence.tables.combine import COMBINES, MAX_PARTS, PERIOD_COMBINES
 
         kinds = [k for k in COMBINES if period_combines or k not in PERIOD_COMBINES]
 

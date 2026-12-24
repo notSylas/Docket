@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import openpyxl
 
-from docket.infra.parsing.structure_tabular import extract_workbook, sheet_layout
-from docket.infra.parsing.xlsx_chunker import chunk_workbook
-from docket.infra.parsing.xlsx_wrapper import XlsxParser
+from docket.documents.parsing.structure_tabular import extract_workbook, sheet_layout
+from docket.documents.parsing.xlsx_chunker import chunk_workbook
+from docket.documents.parsing.xlsx_wrapper import XlsxParser
 
 
 def _book(path, *, merge_sections=True):

@@ -1,4 +1,4 @@
-"""Tests for docket.infra.parsing.docling_wrapper.DoclingParser.
+"""Tests for docket.documents.parsing.docling_wrapper.DoclingParser.
 
 No Ollama/GPU dependency here -- everything runs locally through Docling's
 own models, so nothing in this file needs the ``integration`` marker. The
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from docket.infra.parsing.docling_wrapper import DoclingParser, ParseError, ParsedDocument
+from docket.documents.parsing.docling_wrapper import DoclingParser, ParseError, ParsedDocument
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 DOCS_DIR = REPO_ROOT / "docs" / "product"
@@ -32,7 +32,7 @@ def parser() -> DoclingParser:
 def test_pdf_page_queue_is_bounded(parser: DoclingParser) -> None:
     from docling.datamodel.base_models import InputFormat
 
-    from docket.infra.parsing.docling_wrapper import PDF_PAGE_QUEUE
+    from docket.documents.parsing.docling_wrapper import PDF_PAGE_QUEUE
 
     options = parser._converter.format_to_options[InputFormat.PDF].pipeline_options
     assert options.queue_max_size == PDF_PAGE_QUEUE <= 16
@@ -99,7 +99,7 @@ def test_parse_real_docx_smoke_test(parser: DoclingParser) -> None:
 
 def test_formula_provenance_preserves_coordinates_without_ocr_text():
     from types import SimpleNamespace as NS
-    from docket.infra.parsing.docling_wrapper import _formula_regions
+    from docket.documents.parsing.docling_wrapper import _formula_regions
     document = NS(texts=[NS(label="formula", self_ref="#/texts/2", text="invented equation",
                            prov=[NS(page_no=3, bbox=NS(l=1, t=2, r=10, b=20, coord_origin="TOPLEFT"))])],
                   pages={3: NS(size=NS(width=600, height=800))})
@@ -125,7 +125,7 @@ def _text_item(text: str, page_no: int):
 
 
 def test_insert_page_markers_at_genuine_transitions_only():
-    from docket.infra.parsing.docling_wrapper import _insert_page_markers
+    from docket.documents.parsing.docling_wrapper import _insert_page_markers
     from types import SimpleNamespace as NS
 
     # Every anchor text is >= _MIN_ANCHOR_LEN (32 chars) -- short strings are
@@ -166,7 +166,7 @@ def test_insert_page_markers_at_genuine_transitions_only():
 
 
 def test_insert_page_markers_skips_unmatched_items_without_error():
-    from docket.infra.parsing.docling_wrapper import _insert_page_markers
+    from docket.documents.parsing.docling_wrapper import _insert_page_markers
     from types import SimpleNamespace as NS
 
     markdown = "Only this sentence survived the exporter.\n"
@@ -185,7 +185,7 @@ def test_insert_page_markers_skips_unmatched_items_without_error():
 
 
 def test_insert_page_markers_never_goes_backwards():
-    from docket.infra.parsing.docling_wrapper import _insert_page_markers
+    from docket.documents.parsing.docling_wrapper import _insert_page_markers
     from types import SimpleNamespace as NS
 
     markdown = (
@@ -206,7 +206,7 @@ def test_insert_page_markers_never_goes_backwards():
 
 
 def test_insert_page_markers_no_duplicate_marker_within_same_page():
-    from docket.infra.parsing.docling_wrapper import _insert_page_markers
+    from docket.documents.parsing.docling_wrapper import _insert_page_markers
     from types import SimpleNamespace as NS
 
     markdown = (
@@ -227,7 +227,7 @@ def test_insert_page_markers_no_duplicate_marker_within_same_page():
 
 
 def test_insert_page_markers_repeated_text_matches_forward_only():
-    from docket.infra.parsing.docling_wrapper import _insert_page_markers
+    from docket.documents.parsing.docling_wrapper import _insert_page_markers
     from types import SimpleNamespace as NS
 
     # The running header appears twice -- once per page -- and must not both
@@ -266,7 +266,7 @@ def test_insert_page_markers_repeated_text_matches_forward_only():
 def test_page_images_extracts_png_bytes_and_skips_pages_without_image():
     from types import SimpleNamespace as NS
     from PIL import Image
-    from docket.infra.parsing.docling_wrapper import _page_images
+    from docket.documents.parsing.docling_wrapper import _page_images
 
     tiny_image = Image.new("RGB", (4, 4))
     document = NS(
@@ -287,7 +287,7 @@ def test_page_images_extracts_png_bytes_and_skips_pages_without_image():
 
 def test_page_images_empty_when_no_pages_have_images():
     from types import SimpleNamespace as NS
-    from docket.infra.parsing.docling_wrapper import _page_images
+    from docket.documents.parsing.docling_wrapper import _page_images
 
     document = NS(pages={1: NS(image=None), 2: NS(image=None)})
     assert _page_images(document) == {}
@@ -295,7 +295,7 @@ def test_page_images_empty_when_no_pages_have_images():
 
 def test_page_images_missing_pages_attribute_returns_empty():
     from types import SimpleNamespace as NS
-    from docket.infra.parsing.docling_wrapper import _page_images
+    from docket.documents.parsing.docling_wrapper import _page_images
 
     document = NS()
     assert _page_images(document) == {}
@@ -309,7 +309,7 @@ def test_parsed_document_page_images_end_to_end_via_fake_converter(tmp_path):
     skipped, not errored."""
     from types import SimpleNamespace as NS
     from PIL import Image
-    from docket.infra.parsing import docling_wrapper as dw
+    from docket.documents.parsing import docling_wrapper as dw
 
     tiny_image = Image.new("RGB", (4, 4))
     document = NS(
@@ -340,7 +340,7 @@ def test_parsed_document_text_has_no_markers_fake_docling_result(monkeypatch, tm
     result (no real Docling model load), confirming `ParsedDocument.text`
     stays marker-free while `text_with_page_markers` carries them."""
     from types import SimpleNamespace as NS
-    from docket.infra.parsing import docling_wrapper as dw
+    from docket.documents.parsing import docling_wrapper as dw
 
     document = NS(texts=[
         _text_item("Page one sentence that is long enough now.", 1),
@@ -395,7 +395,7 @@ def _text_pdf(path, text="The quick brown fox jumps over the lazy dog. " * 3):
 
 
 def test_pdf_has_text_layer(tmp_path):
-    from docket.infra.parsing.docling_wrapper import pdf_has_text_layer
+    from docket.documents.parsing.docling_wrapper import pdf_has_text_layer
 
     good = tmp_path / "t.pdf"
     _text_pdf(good)
@@ -411,7 +411,7 @@ def test_pdf_has_text_layer(tmp_path):
 def test_skip_ocr_flag_selects_no_ocr_converter(tmp_path):
     import types
 
-    import docket.infra.parsing.docling_wrapper as dw
+    import docket.documents.parsing.docling_wrapper as dw
 
     text_pdf, other_pdf = tmp_path / "t.pdf", tmp_path / "e.pdf"
     _text_pdf(text_pdf)
@@ -476,9 +476,9 @@ def _paged_document():
 
 def test_paged_markdown_records_the_page_of_first_page_text_tables_and_short_lines():
     from docket.core.config import settings
-    from docket.infra.parsing.chunker import chunk_document
-    from docket.infra.parsing.docling_wrapper import _paged_markdown
-    from docket.infra.parsing.recipes import docling_recipe
+    from docket.documents.parsing.chunker import chunk_document
+    from docket.documents.parsing.docling_wrapper import _paged_markdown
+    from docket.documents.parsing.recipes import docling_recipe
 
     document = _paged_document()
     annotated = _paged_markdown(document)
@@ -495,7 +495,7 @@ def test_paged_markdown_records_the_page_of_first_page_text_tables_and_short_lin
 
 
 def test_paged_markdown_is_unavailable_without_page_information():
-    from docket.infra.parsing.docling_wrapper import _paged_markdown
+    from docket.documents.parsing.docling_wrapper import _paged_markdown
 
     assert _paged_markdown(types.SimpleNamespace(texts=[])) is None
     from docling_core.types.doc import DoclingDocument
@@ -504,7 +504,7 @@ def test_paged_markdown_is_unavailable_without_page_information():
 
 
 def test_parse_uses_the_exporters_page_breaks(tmp_path):
-    from docket.infra.parsing.docling_wrapper import DoclingParser
+    from docket.documents.parsing.docling_wrapper import DoclingParser
 
     pdf = tmp_path / "parts.pdf"
     pdf.write_bytes(b"%PDF-1.4\n")
@@ -523,9 +523,9 @@ def test_paged_markdown_marks_where_a_paragraph_runs_onto_the_next_page():
     from docling_core.types.doc import BoundingBox, DocItemLabel, DoclingDocument, ProvenanceItem, Size
 
     from docket.core.config import settings
-    from docket.infra.parsing.chunker import chunk_document
-    from docket.infra.parsing.docling_wrapper import _paged_markdown
-    from docket.infra.parsing.recipes import docling_recipe
+    from docket.documents.parsing.chunker import chunk_document
+    from docket.documents.parsing.docling_wrapper import _paged_markdown
+    from docket.documents.parsing.recipes import docling_recipe
 
     first = "Each Party will notify the other of its members. "
     second = "The committee meets quarterly and decides by consensus."

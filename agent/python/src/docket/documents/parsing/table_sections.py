@@ -23,7 +23,7 @@ from __future__ import annotations
 import re
 
 from docket.core.config import settings
-from docket.infra.parsing.values import derive_value
+from docket.documents.parsing.values import derive_value
 
 _PERIOD_SECTION = re.compile(
     r"^(?:(?:fy|fiscal year|calendar year|cy|year|ended|quarter|q[1-4])\s*)(?:19|20)\d{2}(?:\s*(?:fy|q[1-4]|\([^)]*\)))?$", re.IGNORECASE

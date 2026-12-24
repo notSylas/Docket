@@ -427,15 +427,15 @@ def test_run_record_carries_index_coverage_optionally():
     assert RunRecord(question_id="q", repeat=0).index_coverage is None
     rec = RunRecord(question_id="q", repeat=0, index_coverage=COVERAGE)
     assert RunRecord.model_validate_json(rec.model_dump_json()).index_coverage == COVERAGE
-    from docket.services.query.service import QueryResult
+    from docket.intelligence.query.service import QueryResult
 
     r = _result("q", "a", [])
     assert isinstance(r, QueryResult) and r.index_coverage is None
 
 
 def test_each_question_reopens_the_vector_table_and_sees_concurrent_writes(tmp_path):
-    from docket.infra.index.base import ChunkRecord
-    from docket.infra.index.vector_index import LanceIndexWriter
+    from docket.knowledge.index.base import ChunkRecord
+    from docket.knowledge.index.vector_index import LanceIndexWriter
 
     def rec(n: int) -> ChunkRecord:
         return ChunkRecord(

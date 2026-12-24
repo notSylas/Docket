@@ -83,14 +83,14 @@ def main():
     ctx, counter = harness.make_context()
     svc = harness.build_services(ctx, ["dqc1"])["dqc1"]
     from docket.prompts.query import TABLE_PLAN_SYSTEM_PROMPT
-    from docket.services.query.scope import QueryScope, resolve as resolve_scope
-    from docket.services.sources.documents import document_id_for
-    from docket.services.query.signals import load_eligible_versions
-    from docket.services.structure.passages import load_chunks
-    from docket.services.tables.engine import TableEngine
-    from docket.services.tables.units import cell_text
+    from docket.intelligence.query.scope import QueryScope, resolve as resolve_scope
+    from docket.knowledge.sources.documents import document_id_for
+    from docket.intelligence.query.signals import load_eligible_versions
+    from docket.documents.structure.passages import load_chunks
+    from docket.intelligence.tables.engine import TableEngine
+    from docket.intelligence.tables.units import cell_text
     from oracle_replay import build_table_query, ScriptedGateway, StageRecorder
-    from docket.services.tables import query as tq_module
+    from docket.intelligence.tables import query as tq_module
 
     eligible = load_eligible_versions(svc._engine)
     by_name = {}

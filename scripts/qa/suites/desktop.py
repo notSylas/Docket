@@ -1,6 +1,6 @@
-"""make qa-desktop: the Renaissance window (apps/desktop, docket-kivon) against the real docketd and the real document worker.
+"""make qa-desktop: the Renaissance window (frontend, docket-kivon) against the real docketd and the real document worker.
 
-Model replies are SCRIPTED (tooling/qa/desktop/model_server.py); document import, embeddings, retrieval, citations, the
+Model replies are SCRIPTED (scripts/qa/desktop/model_server.py); document import, embeddings, retrieval, citations, the
 service, the launcher and the window are real. Input is XTEST on a private X display; the screen is read through AT-SPI and
 pixels. The layout audit uses the `shots` build of the same window (test hook that injects audit.js). The egui fallback is
 covered briefly.
@@ -80,7 +80,7 @@ class Session:
             self.boot()
             if documents:
                 t = time.time()
-                result = self.d.import_documents([E.ROOT / "tooling/alpha/sample-docs"])
+                result = self.d.import_documents([E.ROOT / "scripts/alpha/sample-docs"])
                 check(result.returncode == 0, f"import failed: {result.stdout[-300:]} {result.stderr[-300:]}")
                 self.import_output, self.import_seconds = (result.stdout + result.stderr).strip(), time.time() - t
         except BaseException:
@@ -913,7 +913,7 @@ def visual_regression():
     status = "FAIL" if changed else ("PASS" if compared and not new else "SKIP")
     record("visual.regression", "Visual regression against approved baselines", status,
            f"{compared} compared, {len(changed)} differ {changed[:6]}, {new} without an approved baseline (stored as unapproved "
-           f"candidates; copy reviewed ones to tooling/qa/desktop/baselines/ to approve)", "deterministic")
+           f"candidates; copy reviewed ones to scripts/qa/desktop/baselines/ to approve)", "deterministic")
 
 
 def checklist():

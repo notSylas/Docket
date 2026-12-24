@@ -6,7 +6,7 @@ import ollama
 import pytest
 
 from docket.core.config import settings
-from docket.infra.inference.gateway import (
+from docket.inference.providers.gateway import (
     FakeInferenceGateway,
     InferenceGateway,
     InferenceUnavailableError,
@@ -125,7 +125,7 @@ def test_ollama_gateway_explicit_args_override_settings() -> None:
 
 def test_generate_passes_settings_num_ctx_and_num_predict_by_default(mocker) -> None:
     mock_generate = mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         return_value={"response": "ok"},
     )
     gateway = OllamaGateway()
@@ -138,7 +138,7 @@ def test_generate_passes_settings_num_ctx_and_num_predict_by_default(mocker) -> 
 
 def test_generate_merges_num_ctx_into_caller_supplied_options(mocker) -> None:
     mock_generate = mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         return_value={"response": "ok"},
     )
     gateway = OllamaGateway()
@@ -152,7 +152,7 @@ def test_generate_merges_num_ctx_into_caller_supplied_options(mocker) -> None:
 
 def test_generate_does_not_override_caller_supplied_num_ctx(mocker) -> None:
     mock_generate = mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         return_value={"response": "ok"},
     )
     gateway = OllamaGateway()
@@ -167,7 +167,7 @@ def test_generate_does_not_override_caller_supplied_num_ctx(mocker) -> None:
 
 def test_generate_passes_through_non_options_kwargs(mocker) -> None:
     mock_generate = mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         return_value={"response": "ok"},
     )
     gateway = OllamaGateway()
@@ -184,7 +184,7 @@ def test_generate_passes_through_non_options_kwargs(mocker) -> None:
 
 def test_describe_image_calls_ollama_generate_with_images_arg(mocker) -> None:
     mock_generate = mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         return_value={"response": "a page showing a chart"},
     )
     gateway = OllamaGateway()
@@ -203,7 +203,7 @@ def test_describe_image_calls_ollama_generate_with_images_arg(mocker) -> None:
 
 def test_describe_image_merges_caller_supplied_options(mocker) -> None:
     mock_generate = mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         return_value={"response": "ok"},
     )
     gateway = OllamaGateway()
@@ -218,7 +218,7 @@ def test_describe_image_merges_caller_supplied_options(mocker) -> None:
 
 def test_describe_image_wraps_connection_failure(mocker) -> None:
     mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         side_effect=ConnectionError("Failed to connect to Ollama."),
     )
     gateway = OllamaGateway()
@@ -228,11 +228,11 @@ def test_describe_image_wraps_connection_failure(mocker) -> None:
 
 def test_describe_image_wraps_model_not_found(mocker) -> None:
     mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         side_effect=ollama.ResponseError("model 'nope:1b' not found", 404),
     )
     gateway = OllamaGateway()
-    from docket.infra.inference.gateway import ModelNotFoundError
+    from docket.inference.providers.gateway import ModelNotFoundError
 
     with pytest.raises(ModelNotFoundError):
         gateway.describe_image(b"bytes", prompt="p", model="nope:1b")
@@ -243,7 +243,7 @@ def test_describe_image_wraps_model_not_found(mocker) -> None:
 
 def test_generate_wraps_connection_failure(mocker) -> None:
     mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         side_effect=ConnectionError("Failed to connect to Ollama."),
     )
     gateway = OllamaGateway()
@@ -253,7 +253,7 @@ def test_generate_wraps_connection_failure(mocker) -> None:
 
 def test_embed_wraps_connection_failure(mocker) -> None:
     mocker.patch(
-        "docket.infra.inference.gateway._ollama.embed",
+        "docket.inference.providers.gateway._ollama.embed",
         side_effect=ConnectionError("Failed to connect to Ollama."),
     )
     gateway = OllamaGateway()
@@ -263,11 +263,11 @@ def test_embed_wraps_connection_failure(mocker) -> None:
 
 def test_generate_wraps_model_not_found(mocker) -> None:
     mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         side_effect=ollama.ResponseError("model 'nope:1b' not found", 404),
     )
     gateway = OllamaGateway(gen_model="nope:1b")
-    from docket.infra.inference.gateway import ModelNotFoundError
+    from docket.inference.providers.gateway import ModelNotFoundError
 
     with pytest.raises(ModelNotFoundError):
         gateway.generate(system="sys", prompt="hello")
@@ -275,7 +275,7 @@ def test_generate_wraps_model_not_found(mocker) -> None:
 
 def test_generate_does_not_leak_raw_ollama_exception(mocker) -> None:
     mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         side_effect=ollama.ResponseError("some server error", 500),
     )
     gateway = OllamaGateway()
@@ -309,7 +309,7 @@ def test_real_ollama_generate_returns_nonempty_string(ollama_available) -> None:
 
 @pytest.mark.integration
 def test_real_ollama_model_not_found_is_typed(ollama_available) -> None:
-    from docket.infra.inference.gateway import ModelNotFoundError
+    from docket.inference.providers.gateway import ModelNotFoundError
 
     gateway = OllamaGateway(gen_model="definitely-not-a-real-model:latest")
     with pytest.raises(ModelNotFoundError):
@@ -321,7 +321,7 @@ def test_real_ollama_model_not_found_is_typed(ollama_available) -> None:
 
 def test_generate_forwards_think_and_caller_options_and_keeps_defaults(mocker) -> None:
     mock_generate = mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate", return_value={"response": "ok"}
+        "docket.inference.providers.gateway._ollama.generate", return_value={"response": "ok"}
     )
     OllamaGateway().generate(
         system="s", prompt="p", options={"temperature": 0.0, "num_ctx": 123}, think=False
@@ -335,7 +335,7 @@ def test_generate_forwards_think_and_caller_options_and_keeps_defaults(mocker) -
 
 def test_generate_without_think_does_not_send_it(mocker) -> None:
     mock_generate = mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate", return_value={"response": "ok"}
+        "docket.inference.providers.gateway._ollama.generate", return_value={"response": "ok"}
     )
     OllamaGateway().generate(system="s", prompt="p")
     assert "think" not in mock_generate.call_args.kwargs
@@ -345,7 +345,7 @@ def test_generate_without_think_does_not_send_it(mocker) -> None:
 def test_generate_retries_once_without_think_when_server_rejects_it(mocker) -> None:
     err = ollama.ResponseError('"m" does not support thinking', 400)
     mock_generate = mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         side_effect=[err, {"response": "answer"}, {"response": "again"}],
     )
     gateway = OllamaGateway(gen_model="m")
@@ -360,7 +360,7 @@ def test_generate_retries_once_without_think_when_server_rejects_it(mocker) -> N
 
 def test_generate_other_errors_with_think_still_raise(mocker) -> None:
     mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         side_effect=ollama.ResponseError("boom", 500),
     )
     with pytest.raises(InferenceUnavailableError):
@@ -369,7 +369,7 @@ def test_generate_other_errors_with_think_still_raise(mocker) -> None:
 
 def test_generate_strips_leading_think_block(mocker) -> None:
     mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         return_value={"response": "<think>\nhmm <b>\n</think>\n\nThe answer [x #1]."},
     )
     assert OllamaGateway().generate(system="s", prompt="p") == "The answer [x #1]."
@@ -377,7 +377,7 @@ def test_generate_strips_leading_think_block(mocker) -> None:
 
 def test_generate_keeps_think_tag_that_is_not_leading(mocker) -> None:
     mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         return_value={"response": "Use <think>x</think> tags."},
     )
     assert OllamaGateway().generate(system="s", prompt="p") == "Use <think>x</think> tags."
@@ -385,7 +385,7 @@ def test_generate_keeps_think_tag_that_is_not_leading(mocker) -> None:
 
 def test_generate_model_override_is_used_and_not_forwarded_as_an_option(mocker) -> None:
     mock_generate = mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate", return_value={"response": "ok"}
+        "docket.inference.providers.gateway._ollama.generate", return_value={"response": "ok"}
     )
     gateway = OllamaGateway(gen_model="big")
     gateway.generate(system="s", prompt="p", model="small")
@@ -399,7 +399,7 @@ def test_generate_model_override_is_used_and_not_forwarded_as_an_option(mocker) 
 def test_think_rejection_is_tracked_per_model(mocker) -> None:
     err = ollama.ResponseError('"small" does not support thinking', 400)
     mock_generate = mocker.patch(
-        "docket.infra.inference.gateway._ollama.generate",
+        "docket.inference.providers.gateway._ollama.generate",
         side_effect=[err, {"response": "a"}, {"response": "b"}],
     )
     gateway = OllamaGateway(gen_model="big")
@@ -414,14 +414,14 @@ def test_think_rejection_is_tracked_per_model(mocker) -> None:
 
 
 def _filtered(pieces):
-    from docket.infra.inference.gateway import ThinkStreamFilter
+    from docket.inference.providers.gateway import ThinkStreamFilter
 
     f = ThinkStreamFilter()
     return "".join([f.feed(p) for p in pieces] + [f.flush()])
 
 
 def test_think_stream_filter_matches_strip_think_block_for_any_split():
-    from docket.infra.inference.gateway import strip_think_block
+    from docket.inference.providers.gateway import strip_think_block
 
     texts = [
         "<think>plan the answer</think>\n\nThe rate is 5.",
@@ -445,7 +445,7 @@ def test_think_stream_filter_drops_unterminated_think():
 def test_ollama_generate_stream_yields_pieces_and_translates_midstream_error(monkeypatch):
     import ollama
 
-    from docket.infra.inference import gateway as gw
+    from docket.inference.providers import gateway as gw
 
     def fake_generate(**kwargs):
         assert kwargs["stream"] is True
@@ -467,7 +467,7 @@ def test_ollama_generate_stream_yields_pieces_and_translates_midstream_error(mon
 
 
 def _replies(mocker, *replies):
-    return mocker.patch("docket.infra.inference.gateway._ollama.generate", side_effect=list(replies))
+    return mocker.patch("docket.inference.providers.gateway._ollama.generate", side_effect=list(replies))
 
 
 SPENT = {"response": "", "thinking": "hmm " * 50, "done_reason": "length", "eval_count": 4096, "prompt_eval_count": 1281}
@@ -478,7 +478,7 @@ def _said(warning) -> str:  # not caplog: another test of the suite stops this l
 
 
 def test_an_answer_lost_to_thinking_is_asked_once_more_without_thinking(mocker) -> None:
-    warning = mocker.patch("docket.infra.inference.gateway.logger.warning")
+    warning = mocker.patch("docket.inference.providers.gateway.logger.warning")
     mock = _replies(mocker, ollama.GenerateResponse(**SPENT), {"response": "2,670", "done_reason": "stop"})
     assert OllamaGateway().generate(system="s", prompt="p", think=True) == "2,670"
     assert [c.kwargs["think"] for c in mock.call_args_list] == [True, False]
@@ -493,7 +493,7 @@ def test_a_second_empty_reply_is_not_asked_again(mocker) -> None:
 
 @pytest.mark.parametrize("think,reason", [(False, "length"), (True, "stop"), (None, "length")])
 def test_other_empty_replies_are_recorded_and_left_as_they_are(mocker, think, reason) -> None:
-    warning = mocker.patch("docket.infra.inference.gateway.logger.warning")
+    warning = mocker.patch("docket.inference.providers.gateway.logger.warning")
     mock = _replies(mocker, {**SPENT, "done_reason": reason})
     assert OllamaGateway().generate(system="s", prompt="p", think=think) == ""
     assert mock.call_count == 1 and f"done_reason={reason}" in _said(warning)

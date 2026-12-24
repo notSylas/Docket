@@ -6,8 +6,8 @@ this docstring): always direct retrieve->generate, the spike's validated
 "fast path" (`archive/spike/query.py`, see `archive/spike/RESULTS.md` "Retrieval Quality" --
 12/12 correct on the eval set). That routing decision depended on the Agent
 Runtime Manager / Policy Gateway pattern (CP9), which is now done
-(`docket.services.agent.graph.build_investigation_agent`) -- so `ask()` now classifies
-each question (`docket.services.query.classifier.QueryClassifier`) and routes it to
+(`docket.intelligence.agent.graph.build_investigation_agent`) -- so `ask()` now classifies
+each question (`docket.intelligence.query.classifier.QueryClassifier`) and routes it to
 either:
 
 - FAST: the original hybrid retrieval -> evidence resolution ->
@@ -35,10 +35,10 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from pydantic import BaseModel
 from sqlalchemy import Engine, text
 
-from docket.services.query.authorization import authorize_query
-from docket.services.query.timing import phase, record_question, timed_phase
-from docket.services.agent.graph import build_investigation_agent
-from docket.services.agent.run_context import (
+from docket.intelligence.query.authorization import authorize_query
+from docket.intelligence.query.timing import phase, record_question, timed_phase
+from docket.intelligence.agent.graph import build_investigation_agent
+from docket.intelligence.agent.run_context import (
     RunContext,
     bind_run_context,
     current_boundary_ids,
@@ -47,20 +47,20 @@ from docket.services.agent.run_context import (
 )
 from docket.core.config import Settings
 from docket.core.config import settings as default_settings
-from docket.infra.inference.gateway import (
+from docket.inference.providers.gateway import (
     GenerationRefusedError,
     InferenceError,
     InferenceGateway,
     StreamingInferenceGateway,
     strip_think_block,
 )
-from docket.services.query.classifier import HeuristicQueryClassifier, QueryClassifier, QueryMode
-from docket.services.query.trust import AbstentionReason
-from docket.services.tables import contract as table_contract
-from docket.services.query.completeness import check_completeness, repair_instruction
-from docket.services.query.conversation import ConversationTurn, format_history_block, trim_history
-from docket.infra.parsing.pdf_marks import MARK_NOTE
-from docket.services.query.citations import (
+from docket.intelligence.query.classifier import HeuristicQueryClassifier, QueryClassifier, QueryMode
+from docket.intelligence.query.trust import AbstentionReason
+from docket.intelligence.tables import contract as table_contract
+from docket.intelligence.query.completeness import check_completeness, repair_instruction
+from docket.intelligence.query.conversation import ConversationTurn, format_history_block, trim_history
+from docket.documents.parsing.pdf_marks import MARK_NOTE
+from docket.intelligence.query.citations import (
     CITATION_TAG_PATTERN,
     build_context_block,
     MULTI_DOCUMENT_NOTE,
@@ -74,9 +74,9 @@ from docket.services.query.citations import (
     repair_bare_citations,
     validate_citations,
 )
-from docket.services.query.latex import normalize_latex
-from docket.services.query import datediff, diag_trace, hardening, injection
-from docket.services.query.citation_audit import figures as citation_audit_figures
+from docket.intelligence.query.latex import normalize_latex
+from docket.intelligence.query import datediff, diag_trace, hardening, injection
+from docket.intelligence.query.citation_audit import figures as citation_audit_figures
 from docket.prompts.query import (
     ADAPTIVE_QUOTE_NOTE,
     CONDITION_QUANTITY_NOTE,
@@ -86,7 +86,7 @@ from docket.prompts.query import (
     period_ambiguity_note,
     rewrite_prompt,
 )
-from docket.services.query.compute import (
+from docket.intelligence.query.compute import (
     ComputeFallback,
     derivation_for_record,
     execute_plan,
@@ -95,7 +95,7 @@ from docket.services.query.compute import (
     plan_to_dicts,
     record_for,
 )
-from docket.services.query.prompts import (
+from docket.intelligence.query.prompts import (
     ABSTENTION_PHRASE,
     AGENT_SYSTEM_PROMPT,
     AGENT_SYSTEM_PROMPT_WITH_HISTORY,
@@ -103,22 +103,22 @@ from docket.services.query.prompts import (
     SYSTEM_PROMPT,
     SYSTEM_PROMPT_WITH_HISTORY,
 )
-from docket.services.query.scope import (
+from docket.intelligence.query.scope import (
     QueryScope,
     ResolvedScope,
     ScopeKind,
     empty_scope_message,
     resolve as resolve_scope,
 )
-from docket.services.query import coverage as coverage_guard
-from docket.services.query import adaptive, table_rows, unified
-from docket.infra.retrieval.authorization import evidence_scope
-from docket.services.analysis.observe import TABULAR_SUFFIXES, stems
-from docket.services.structure.reader import StructureReader
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.query import TableQuery
-from docket.services.verification.shadow import shadow_verify
-from docket.services.query.signals import (
+from docket.intelligence.query import coverage as coverage_guard
+from docket.intelligence.query import adaptive, table_rows, unified
+from docket.knowledge.retrieval.authorization import evidence_scope
+from docket.intelligence.analysis.observe import TABULAR_SUFFIXES, stems
+from docket.documents.structure.reader import StructureReader
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.query import TableQuery
+from docket.intelligence.verification.shadow import shadow_verify
+from docket.intelligence.query.signals import (
     PeriodAmbiguity,
     QuerySignals,
     detect_period_ambiguity,
@@ -132,18 +132,18 @@ from docket.services.query.signals import (
     may_name_a_file,
 )
 from docket.core.db.engine import get_session_factory
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.evidence.structure_store import load_structure, structure_path
-from docket.infra.parsing.structure import SCHEMA_VERSION as STRUCTURE_SCHEMA_VERSION
-from docket.infra.evidence.workbook_reader import WorkbookReader
-from docket.infra.parsing.tokens import get_token_counter
-from docket.services.documents import identity_first, kag as kag_graph, reference_resolution, routing
-from docket.services.documents.layer import flag as flag_on
-from docket.infra.retrieval.clauses import ask_clauses, clauses_for_documents, document_markers
-from docket.infra.retrieval.continuity import bridge_boundaries
-from docket.infra.retrieval.hybrid import expand_heading_bodies, expand_table_captions, hybrid_search, resolve_explicit_tables
-from docket.infra.retrieval.id_followup import followup_chunk_ids
-from docket.infra.retrieval.resolver import ChunkNotFoundError, EvidenceResolver, ResolvedEvidence
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.evidence.structure_store import load_structure, structure_path
+from docket.documents.parsing.structure import SCHEMA_VERSION as STRUCTURE_SCHEMA_VERSION
+from docket.knowledge.evidence.workbook_reader import WorkbookReader
+from docket.documents.parsing.tokens import get_token_counter
+from docket.knowledge.documents import identity_first, kag as kag_graph, reference_resolution, routing
+from docket.knowledge.documents.layer import flag as flag_on
+from docket.knowledge.retrieval.clauses import ask_clauses, clauses_for_documents, document_markers
+from docket.knowledge.retrieval.continuity import bridge_boundaries
+from docket.knowledge.retrieval.hybrid import expand_heading_bodies, expand_table_captions, hybrid_search, resolve_explicit_tables
+from docket.knowledge.retrieval.id_followup import followup_chunk_ids
+from docket.knowledge.retrieval.resolver import ChunkNotFoundError, EvidenceResolver, ResolvedEvidence
 
 logger = logging.getLogger(__name__)
 
@@ -245,14 +245,14 @@ class QueryResult(BaseModel):
     # ran or it was unusable). Never evidence, never cited.
     standalone_query: str | None = None
     # File names the retrieval was restricted to because the question explicitly
-    # named them (None = not scoped). See `docket.services.query.signals`.
+    # named them (None = not scoped). See `docket.intelligence.query.signals`.
     scoped_to: list[str] | None = None
     # Set (reason "period") when the answer was asked to cover each fiscal year
     # and end with a clarifying question; None otherwise.
     ambiguity: dict[str, Any] | None = None
     # Deterministic compute stage record (None unless the stage was attempted):
     # {"status": "used"|"fallback", "plan"/"plan_raw", "derivation",
-    # "fallback_reason"}. See `docket.services.query.compute`.
+    # "fallback_reason"}. See `docket.intelligence.query.compute`.
     compute: dict[str, Any] | None = None
     # Deterministic table operation record (None unless the flagged path was
     # tried): {"status": "answered"|"limitation"|"fallback", "plan",
@@ -261,7 +261,7 @@ class QueryResult(BaseModel):
     table_query: dict[str, Any] | None = None
     # Shadow-mode claim verification record (None unless
     # `settings.claim_verification_shadow` is on and it produced a result):
-    # {"rollup", "claims": [...], ...}. Advisory only; see `docket.services.verification`.
+    # {"rollup", "claims": [...], ...}. Advisory only; see `docket.intelligence.verification`.
     claim_verification: dict[str, Any] | None = None
     # Unified-engine record (None unless `settings.unified_engine_enabled` and the question was planned):
     # {"route", "reason", "executed", "coverage": {...}, ...}. Diagnostics only; see `query.unified`.
@@ -313,11 +313,11 @@ def _citations_from_agent_messages(
     the row chunks they read in `chunk_ids`; see `_CITABLE_TOOLS`) --
     below, "`read_evidence`" is the original, fully-described case: one whose corresponding `AIMessage` tool_call was
     named "read_evidence" (correlated via `tool_call_id`, not
-    `ToolMessage.name` -- `docket.services.agent.policy_gateway.make_policy_gateway`
+    `ToolMessage.name` -- `docket.intelligence.agent.policy_gateway.make_policy_gateway`
     never sets `name` on the `ToolMessage`s it builds, only `tool_call_id`,
     so that id is the only reliable link back to which tool was called) and
     whose JSON content does NOT contain an "error" key (an invented/mistyped
-    chunk_id -- see `docket.services.agent.tools.make_read_evidence_tool`). Each
+    chunk_id -- see `docket.intelligence.agent.tools.make_read_evidence_tool`). Each
     surviving call's `chunk_id` (present in that JSON since the fix in this
     same change) is collected in first-seen order, deduped, then resolved in
     one batch via `resolver.resolve_many`.
@@ -408,7 +408,7 @@ class QueryService:
         deterministic routing with no dependencies of its own.
 
         `page_table` (visual retrieval checkpoint 3) is an optional LanceDB
-        `pages` table (see `docket.infra.index.visual_index`), threaded straight
+        `pages` table (see `docket.knowledge.index.visual_index`), threaded straight
         through to `hybrid_search`'s own `page_table` parameter on the FAST
         path. Defaults to `None`, in which case `_ask_fast` calls
         `hybrid_search` exactly as it did before this parameter existed --
@@ -417,7 +417,7 @@ class QueryService:
         when `settings.visual_index_enabled` is `True` (see `cli/main.py`'s
         `query` command and `cli/interactive/session.py`'s
         `_default_factory` for the two real wiring sites); the AGENT path's
-        `search_knowledge` tool (`docket.services.agent.tools`) is unaffected and
+        `search_knowledge` tool (`docket.intelligence.agent.tools`) is unaffected and
         still runs 2-way fusion only -- out of scope for this checkpoint.
 
         The investigation agent is deliberately NOT built here. Building one
@@ -434,7 +434,7 @@ class QueryService:
 
         `agent` is an escape hatch accepting an already-compiled agent graph
         (anything with an `.invoke(state, config=...)` method returning a
-        state dict shaped like `docket.services.agent.policy_gateway.AgentState`)
+        state dict shaped like `docket.intelligence.agent.policy_gateway.AgentState`)
         directly, instead of having `QueryService` build one. Two reasons
         this exists as its own parameter rather than folding into the lazy
         path: (1) tests -- unit-testing the AGENT branch's citation
@@ -458,12 +458,12 @@ class QueryService:
         self._trace_callback = trace_callback
         self._page_table = page_table
         # Refuses queries when the index manifest names a different embedding
-        # model (see `docket.infra.index.manifest`); `None` skips the check.
+        # model (see `docket.knowledge.index.manifest`); `None` skips the check.
         self._manifest_guard = manifest_guard
         # Only used by the flagged compute stage; built lazily when not injected.
         self._workbook_reader = workbook_reader
         # No per-run state lives on this shared instance: each ask() creates a
-        # `RunContext` (see `docket.services.agent.run_context`).
+        # `RunContext` (see `docket.intelligence.agent.run_context`).
 
     @timed_phase("scope_resolve")
     def _query_signals(
@@ -752,15 +752,15 @@ class QueryService:
         analytical_reference = None
         analytical_request = False
         if semantic_on:
-            from docket.services.query.followup_table import analytical_followup, _EXPLANATION
+            from docket.intelligence.query.followup_table import analytical_followup, _EXPLANATION
 
             analytical_request = analytical_followup(question, trimmed)
         if semantic_on and trimmed and analytical_request:
-            from docket.services.query.followup_table import resolve
+            from docket.intelligence.query.followup_table import resolve
 
             resolved_question = resolve(question, trimmed)
             if resolved_question is None:
-                from docket.services.query.analytical_context import reconstruct_request
+                from docket.intelligence.query.analytical_context import reconstruct_request
 
                 analytical_reference = reconstruct_request(question, trimmed)
                 if analytical_reference is not None:
@@ -771,10 +771,10 @@ class QueryService:
                     citations=[], abstained=True, validation_warnings=[], mode=mode.value,
                     abstention_reason=AbstentionReason.INSUFFICIENT_SUPPORT.value)
             if analytical_reference is None and resolved_question != question:
-                from docket.services.query.followup_table import analytical_request as explicit_calculation
-                from docket.services.tables.contract import _holds_numbers
-                from docket.services.tables.question import _phrase_in, _words
-                from docket.services.tables.periods import heading
+                from docket.intelligence.query.followup_table import analytical_request as explicit_calculation
+                from docket.intelligence.tables.contract import _holds_numbers
+                from docket.intelligence.tables.question import _phrase_in, _words
+                from docket.intelligence.tables.periods import heading
 
                 if not explicit_calculation(resolved_question):
                     signals = self._query_signals(resolved_question, None, None)
@@ -823,7 +823,7 @@ class QueryService:
                     mode = QueryMode.FAST  # the per-document evidence checks live on the fast path
         if diag is not None:
             try:
-                from docket.services.tables import periods as _periods
+                from docket.intelligence.tables import periods as _periods
 
                 diag.bindings(
                     periods_named=sorted(_periods.asked_years(question)),
@@ -863,7 +863,7 @@ class QueryService:
             result = table_result
         else:
             if getattr(getattr(self, "_settings", None), "table_period_binding", False):
-                from docket.services.tables import periods
+                from docket.intelligence.tables import periods
 
                 if periods.asked_years(question):  # `_period_guard` may withdraw this answer: show nothing before it has run
                     on_delta = None
@@ -880,7 +880,7 @@ class QueryService:
                 result = self._period_guard(question, result)
         adaptive.THINK_OVERRIDE.set(None)
         # Deterministic belt-and-suspenders for the system prompt's "no
-        # LaTeX" instruction (see `docket.services.query.latex`'s docstring for why):
+        # LaTeX" instruction (see `docket.intelligence.query.latex`'s docstring for why):
         # applied here, once, so neither path can add a new way to return an
         # answer without it. Citation tags are never a `normalize_latex`
         # target (see that module), so this can't disturb `result.citations`
@@ -953,7 +953,7 @@ class QueryService:
         if diag is None:
             return result
         try:
-            from docket.services import outcome as _outcome
+            from docket.intelligence import outcome as _outcome
 
             checks = result.answer_checks or {}
             if plan is not None:
@@ -977,7 +977,7 @@ class QueryService:
         """A stated figure that the cited passages do not print but another retrieved passage of a cited document does is cited
         to that passage (`reattribution`). Never raises; any fault leaves the answer as it was."""
         try:
-            from docket.services.query import reattribution
+            from docket.intelligence.query import reattribution
 
             retrieved = scope_sink.get("retrieved_evidence") or ()
             cited_ids = {c.chunk_id for c in result.citations}
@@ -998,7 +998,7 @@ class QueryService:
         """An answer that says the passages do not specify a value that a retrieved clause covers by a range is replaced by that
         clause, quoted with its citation (`range_clause`). Never raises."""
         try:
-            from docket.services.query import range_clause
+            from docket.intelligence.query import range_clause
 
             retrieved = scope_sink.get("retrieved_evidence") or ()
             by_id = {e.chunk_id: e for e in retrieved}
@@ -1025,8 +1025,8 @@ class QueryService:
                 or (result.ambiguity or {}).get("reason") == "referent" or _is_code_built(result.answer)):
             return result
         try:
-            from docket.infra.retrieval.authorization import permits
-            from docket.services.query.prose_support import prove_or_quote
+            from docket.knowledge.retrieval.authorization import permits
+            from docket.intelligence.query.prose_support import prove_or_quote
 
             cited = []
             allowed = scope_sink.get("ids")
@@ -1084,8 +1084,8 @@ class QueryService:
         """INT-05: deterministic citation checks (`citation_audit`). A cited passage outside the authorized set, or one that
         no longer resolves, is rejected and the answer is withdrawn; any other violation leaves the answer and records it
         in ``answer_checks`` (the answer's outcome is then ``partial``). Never raises."""
-        from docket.infra.retrieval.authorization import permits
-        from docket.services.query import citation_audit, direction
+        from docket.knowledge.retrieval.authorization import permits
+        from docket.intelligence.query import citation_audit, direction
 
         try:
             if result.abstained and not result.citations:
@@ -1131,7 +1131,7 @@ class QueryService:
             return self._closed_draft("audit_unavailable")
         gap = None
         try:
-            from docket.services.query import multisource
+            from docket.intelligence.query import multisource
 
             gap = None if result.abstained else multisource.check(question, result.answer, cited)
         except Exception:  # noqa: BLE001
@@ -1151,7 +1151,7 @@ class QueryService:
         if not record["violations"]:
             if not result.abstained and not (result.table_query or {}).get("status") == "answered":
                 # a figure quoted from a cited table without the unit that table declares gets it, from the declaration
-                from docket.services.query import verification
+                from docket.intelligence.query import verification
 
                 try:
                     answer, added, _wrong = verification.check_stated_units(
@@ -1165,7 +1165,7 @@ class QueryService:
             return {"answer_checks": record}
         update = {"answer_checks": record}
         injected_sole = any(v.get("code") == citation_audit.INJECTION_SOLE for v in record["violations"])
-        from docket.services.query import enforcement
+        from docket.intelligence.query import enforcement
 
         withheld = enforcement.withhold(result.answer, record, question)
         if withheld is not None:
@@ -1244,7 +1244,7 @@ class QueryService:
     @staticmethod
     def _referent_clarification(result: QueryResult, cited: list, question: str, scope_sink: dict[str, Any]) -> dict[str, Any] | None:
         """Referent cardinality (`query.referents`) for an answer read from prose; the typed table engine has its own check."""
-        from docket.services.query import referents
+        from docket.intelligence.query import referents
 
         if result.abstained or (result.table_query or {}).get("status") == "answered":
             return None
@@ -1281,7 +1281,7 @@ class QueryService:
             return final
 
     # -- unified engine (settings.unified_engine_enabled, default on) -----------------------------------------------
-    # Composes the existing routes; adds no retrieval of its own. See `docket.services.query.unified`.
+    # Composes the existing routes; adds no retrieval of its own. See `docket.intelligence.query.unified`.
 
     def _unified_plan(
         self, question: str, mode: QueryMode, mode_given: bool, boundary: ResolvedScope | None
@@ -1575,7 +1575,7 @@ class QueryService:
         year (a text answer can otherwise give August 2025's figure for August 2024)."""
         if result.abstained or not result.citations:
             return result
-        from docket.services.tables import periods
+        from docket.intelligence.tables import periods
 
         engine = TableEngine(get_session_factory(self._engine), ContentAddressedStore(self._settings.evidence_store_path),
                              max_pages=self._settings.parse_max_pages)
@@ -1701,7 +1701,7 @@ class QueryService:
             candidate_on = getattr(self._settings, "candidate_engine_enabled", False)
             variant = None
             if candidate_on:
-                from docket.services.tables import candidates as candidate_module
+                from docket.intelligence.tables import candidates as candidate_module
                 variant = getattr(candidate_module, self._settings.candidate_engine_variant)
             table_engine = TableEngine(
                 get_session_factory(self._engine),
@@ -1715,7 +1715,7 @@ class QueryService:
                 temporal_normalization=bool(getattr(self._settings, "temporal_normalization_enabled", False)),
             )
             if scope_sink.get("analytical_reference") is not None:
-                from docket.services.query.analytical_context import execute
+                from docket.intelligence.query.analytical_context import execute
 
                 outcome = execute(scope_sink["analytical_reference"], table_engine, allowed,
                     {v.version_id: v for v in load_eligible_versions(self._engine)},
@@ -1723,8 +1723,8 @@ class QueryService:
                     physical=bool(getattr(self._settings, "physical_units_enabled", False)))
             elif candidate_on:
                 # DIR-01/02 research path (opt-in): programs are built from authorized records and ranked, not generated
-                from docket.services.tables.captions import DocumentCaptions
-                from docket.services.tables.candidates import CandidateEngine
+                from docket.intelligence.tables.captions import DocumentCaptions
+                from docket.intelligence.tables.candidates import CandidateEngine
                 captions = None
                 if variant.captions:
                     captions = DocumentCaptions(table_engine, allowed, table_engine.records(allowed))
@@ -1761,7 +1761,7 @@ class QueryService:
                 covered = {p.get("table", {}).get("evidence_version_id") for p in part_records}
                 groups = (getattr(routed, "documents", ()) or tuple((v,) for v in named_ids)
                           or tuple((v,) for v in covered if v))
-                from docket.services.tables.completeness import missing_measures
+                from docket.intelligence.tables.completeness import missing_measures
 
                 gaps = missing_measures(question, table_engine.records(allowed), part_records, groups)
                 if gaps:
@@ -1776,7 +1776,7 @@ class QueryService:
                     and scope_sink.get("analytical_reference") is None):
                 # mixed question: prose the table cannot hold is quoted from the passages retrieval already returned
                 # (authorized, in scope), each with its own citation; figures stated in that prose are summed by code
-                from docket.services.tables.compose import support_text
+                from docket.intelligence.tables.compose import support_text
 
                 permitted = set(allowed)
                 passages = [e for e in self._resolver.resolve_many([r.chunk_id for r in ranked]) if e.evidence_version_id in permitted]
@@ -1891,7 +1891,7 @@ class QueryService:
         try:
             from sqlalchemy import text as sql_text
 
-            from docket.services.ingestion.coverage import coverage_statement, library_coverage
+            from docket.documents.ingestion.coverage import coverage_statement, library_coverage
 
             ids = [c.chunk_id for c in result.citations]
             used = False
@@ -2369,7 +2369,7 @@ class QueryService:
         if guard_left:
             system += coverage_guard.model_instruction(guard_left)
         try:  # a rule stated for a range ("Grade 5 and above") covers the value the question names inside it
-            from docket.services.query import range_clause
+            from docket.intelligence.query import range_clause
 
             labels = {r.chunk_id: r.citation_label for r in resolved}
             system += range_clause.model_note(question, [(r.chunk_id, r.text) for r in resolved], labels.get)
@@ -2666,7 +2666,7 @@ class QueryService:
         that names none but asks who the parties are: one for each retrieved document, after every retrieved
         passage in rank order, so budget fitting drops these first and never a retrieved one. Only versions already
         inside the search scope are read. Any failure leaves `ranked` unchanged."""
-        from docket.infra.retrieval.hybrid import RankedChunk
+        from docket.knowledge.retrieval.hybrid import RankedChunk
 
         try:
             if identity is not None:
@@ -2702,7 +2702,7 @@ class QueryService:
         title page. Only documents the question names (or the user selected) and that are inside the search scope;
         the chunks sit right after each document's best passage and count toward the evidence budget (the list is
         cut back to the larger of its original length and `top_k`, from the tail). Any failure leaves `ranked` unchanged."""
-        from docket.infra.retrieval.hybrid import RankedChunk
+        from docket.knowledge.retrieval.hybrid import RankedChunk
 
         try:
             if not reference_resolution.asks_document_metadata(question):
@@ -2769,7 +2769,7 @@ class QueryService:
         """KAG-lite soft scoping. Returns (ranked_chunks, plan); on any doubt the
         pool is returned unchanged. Scoped candidates are fused with, never
         substituted for, the global pool."""
-        from docket.infra.retrieval.hybrid import RankedChunk
+        from docket.knowledge.retrieval.hybrid import RankedChunk
 
         try:
             if routing.is_list_question(question):
@@ -2806,8 +2806,8 @@ class QueryService:
     def _identity_leg(self, doc_layer, question, standalone, scope_ids, ranked_chunks, doc_info):
         """M-B1 additive leg. The global pool is never reordered or shrunk except by the weighted fusion of at
         most SCOPED_TOP_K scoped chunks; any doubt (no decision, error) returns `ranked_chunks` unchanged."""
-        from docket.infra.retrieval.hybrid import RankedChunk
-        from docket.services.documents import identity as ident
+        from docket.knowledge.retrieval.hybrid import RankedChunk
+        from docket.knowledge.documents import identity as ident
 
         try:
             with phase("doc_identity"):
@@ -2844,7 +2844,7 @@ class QueryService:
         """The document layer, or None when every flag is off (the default)."""
         layer = getattr(self, "_doc_layer", None)
         if layer is None:
-            from docket.services.documents.layer import DocumentLayer
+            from docket.knowledge.documents.layer import DocumentLayer
 
             layer = DocumentLayer(self._engine, get_session_factory(self._engine), self._settings)
             self._doc_layer = layer

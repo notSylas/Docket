@@ -94,7 +94,7 @@ pub async fn import_cancel(app: tauri::State<'_, crate::App>, id: String) -> Res
 }
 
 // -------------------------------------------------------------------------------------------------------------- voice
-// The interface is services/voice/LISTENING.md, version 1: a state file the voice program replaces and a control file it
+// The interface is voice/LISTENING.md, version 1: a state file the voice program replaces and a control file it
 // reads appended lines from.
 
 const STATES: [&str; 7] = ["disabled", "standby", "activated", "processing", "speaking", "interrupting", "cancelled"];

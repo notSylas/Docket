@@ -9,7 +9,7 @@ never filled in by guessing.
 
 from __future__ import annotations
 
-from docket.infra.retrieval.authorization import permits
+from docket.knowledge.retrieval.authorization import permits
 
 import html
 import json

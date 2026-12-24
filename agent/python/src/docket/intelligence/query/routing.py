@@ -44,7 +44,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Mapping, Sequence
 
-from docket.services.query.signals import QuerySignals, has_period
+from docket.intelligence.query.signals import QuerySignals, has_period
 
 
 class UserMode(str, enum.Enum):

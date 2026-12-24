@@ -10,11 +10,11 @@ import openpyxl
 import pytest
 
 from docket.core.config import settings
-from docket.infra.parsing import structure_tabular as st
-from docket.infra.parsing.table_sections import apply_sections, distinguish_repeated_headings
-from docket.infra.parsing.xlsx_wrapper import XlsxParser
-from docket.services.tables import compose as compose_module
-from docket.services.tables import integrity
+from docket.documents.parsing import structure_tabular as st
+from docket.documents.parsing.table_sections import apply_sections, distinguish_repeated_headings
+from docket.documents.parsing.xlsx_wrapper import XlsxParser
+from docket.intelligence.tables import compose as compose_module
+from docket.intelligence.tables import integrity
 
 
 def _workbook(tmp_path, rows, name="t.xlsx", indent_cells=()):

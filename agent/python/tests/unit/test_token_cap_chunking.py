@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import json
 
-from docket.infra.parsing.chunker import chunk_document, split_into_units
-from docket.infra.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
+from docket.documents.parsing.chunker import chunk_document, split_into_units
+from docket.documents.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
 from docket.core.db.identity import compute_recipe_id
 
 

@@ -4,14 +4,14 @@ from __future__ import annotations
 
 import pytest
 
-from docket.services.query.classifier import HeuristicQueryClassifier, QueryMode
-from docket.services.query.routing import (
+from docket.intelligence.query.classifier import HeuristicQueryClassifier, QueryMode
+from docket.intelligence.query.routing import (
     ExecutionPath,
     RouteDecision,
     UserMode,
     classify_route,
 )
-from docket.services.query.signals import QuerySignals
+from docket.intelligence.query.signals import QuerySignals
 
 F, I, C = ExecutionPath.FAST, ExecutionPath.INVESTIGATION, ExecutionPath.CLARIFY
 

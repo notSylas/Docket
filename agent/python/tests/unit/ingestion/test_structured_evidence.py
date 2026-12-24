@@ -18,13 +18,13 @@ from sqlalchemy import select, text
 from conftest import _write_docx
 from docket.core.config import Settings
 from docket.core.db.models import Chunk, EvidenceUnit, EvidenceVersion, VersionStatus
-from docket.infra.evidence.structure_store import load_structure, save_structure, structure_path
-from docket.infra.parsing.recipes import recipe_family
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.sources.purge import SourcePurgeService
-from docket.services.structure import build
-from docket.services.structure.passages import load_chunks, stored_passages
-from docket.services.structure.reader import StructureReader
+from docket.knowledge.evidence.structure_store import load_structure, save_structure, structure_path
+from docket.documents.parsing.recipes import recipe_family
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.knowledge.sources.purge import SourcePurgeService
+from docket.documents.structure import build
+from docket.documents.structure.passages import load_chunks, stored_passages
+from docket.documents.structure.reader import StructureReader
 
 OPENING = "2.5 Non-Compete Covenant . During the Term Distributor shall not sell any Competing Product"
 MIDDLE_END = "and this restriction survives for twelve months after termination."
@@ -360,8 +360,8 @@ def test_a_structure_failure_never_fails_ingestion(structured, monkeypatch):
     def broken(*args, **kwargs):
         raise RuntimeError("boom")
 
-    monkeypatch.setattr("docket.infra.parsing.docling_wrapper.extract_docling", broken)
-    monkeypatch.setattr("docket.services.structure.build.save_structure", broken)
+    monkeypatch.setattr("docket.documents.parsing.docling_wrapper.extract_docling", broken)
+    monkeypatch.setattr("docket.documents.structure.build.save_structure", broken)
     versions = _ingest(structured)
     assert set(versions) == {"memo.docx", "invoices.csv"}
     assert _content(structured)

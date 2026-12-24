@@ -1,5 +1,5 @@
 """The guard against a stand-in server: every client library is counted once, loads are not, the cap refuses before sending.
-    services/document-worker/.venv/bin/python -m pytest tooling/alpha/test_ledger.py
+    agent/python/.venv/bin/python -m pytest scripts/alpha/test_ledger.py
 """
 import http.client, http.server, json, sys, threading, urllib.request, pathlib
 

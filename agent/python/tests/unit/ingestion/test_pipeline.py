@@ -1,4 +1,4 @@
-"""Orchestration-level tests for `docket.services.ingestion.pipeline.IngestionPipeline`
+"""Orchestration-level tests for `docket.documents.ingestion.pipeline.IngestionPipeline`
 -- the end-to-end incremental ingestion wiring (real Docling parsing, a fake
 inference gateway, and a real migrated SQLite DB + real LanceDB dir; see
 `conftest.py` for the shared `env`/`parser` fixtures).
@@ -29,11 +29,11 @@ from docket.core.db.models import (
     SourceStatus,
     VersionStatus,
 )
-from docket.services.ingestion.chunk_writer import ChunkWriter
-from docket.services.ingestion.pipeline import SourceNotActiveError
-from docket.infra.parsing.chunker import ChunkDraft, EvidenceUnitDraft
-from docket.infra.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
-from docket.services.sources.manager import SourceManager
+from docket.documents.ingestion.chunk_writer import ChunkWriter
+from docket.documents.ingestion.pipeline import SourceNotActiveError
+from docket.documents.parsing.chunker import ChunkDraft, EvidenceUnitDraft
+from docket.documents.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
+from docket.knowledge.sources.manager import SourceManager
 
 # ---------------------------------------------------------------------------
 # First run: everything is new.

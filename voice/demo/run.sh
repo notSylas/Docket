@@ -9,7 +9,7 @@ here="$(cd "$(dirname "$0")" && pwd)"; vr="$here/.."
 . "$here/scratch-env.sh"
 [ -f "$DOCKET_DATA_DIR/docket.sqlite3" ] || bash "$here/make-library.sh"
 ( cd "$vr/runtime" && . ./env.sh && cargo build --release -q )
-CARGO_TARGET_DIR="$vr/build/docketd-target" cargo build --release -q --manifest-path "$vr/../../Cargo.toml" -p docketd
+CARGO_TARGET_DIR="$vr/build/docketd-target" cargo build --release -q --manifest-path "$vr/../Cargo.toml" -p docketd
 "$vr/build/docketd-target/release/docketd" > "$vr/data/docketd.log" 2>&1 &
 daemon=$!
 trap 'kill $daemon 2>/dev/null || true; wait $daemon 2>/dev/null || true' EXIT

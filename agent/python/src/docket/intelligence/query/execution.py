@@ -16,17 +16,17 @@ from sqlalchemy import text
 
 from docket.core.sampling import sampling
 from docket.core.db.engine import get_session_factory
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.services.query import unified
-from docket.services.query.classifier import QueryMode
-from docket.services.query.conversation import trim_history
-from docket.services.query.scope import resolve, empty_scope_message
-from docket.services.query.signals import load_eligible_versions
-from docket.services.query.timing import phase
-from docket.services.tables import bound
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.errors import Refusal
-from docket.services.tables.question import _words
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.intelligence.query import unified
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.conversation import trim_history
+from docket.intelligence.query.scope import resolve, empty_scope_message
+from docket.intelligence.query.signals import load_eligible_versions
+from docket.intelligence.query.timing import phase
+from docket.intelligence.tables import bound
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.question import _words
 
 
 class State(StrEnum):
@@ -133,7 +133,7 @@ def spans(evidence, question, limit=32):
 
 
 def run(service, question, mode=None, history=None, scope=None):
-    from docket.services.query.simplified_candidate import QueryResult, Citation
+    from docket.intelligence.query.simplified_candidate import QueryResult, Citation
     from docket.prompts.shared import ABSTENTION_PHRASE
 
     boundary = resolve(service._engine, scope) if scope is not None else None
@@ -239,7 +239,7 @@ def run(service, question, mode=None, history=None, scope=None):
         # passages directly; retrieval rank is not a substitute for identity.
         extras = []
         if re.search(r"\b(title|titles|author|authors)\b", effective, re.I):
-            from docket.services.documents.identity_first import front_chunk_ids
+            from docket.knowledge.documents.identity_first import front_chunk_ids
             extras += [p for ps in front_chunk_ids(service._engine, sorted(allowed)).values() for p in ps]
         reader = engine._reader
         for number in unified.clause_numbers(effective):
@@ -260,7 +260,7 @@ def run(service, question, mode=None, history=None, scope=None):
         offered = spans(evidence, effective)
         by_chunk = {e.chunk_id: e for e in evidence}
         # Fit the final, complete prompt (including system) before generation.
-        from docket.infra.parsing.tokens import get_token_counter
+        from docket.documents.parsing.tokens import get_token_counter
         counter = get_token_counter()
         def prompt_for(items):
             return json.dumps({"question": effective, "excerpts": [

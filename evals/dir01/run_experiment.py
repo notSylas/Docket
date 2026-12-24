@@ -53,9 +53,9 @@ def has_number(text, ref):
 # ------------------------------------------------------------------ environment
 def env(work, tolerance=0.0):
     from docket.core.db.engine import get_session_factory
-    from docket.infra.evidence.store import ContentAddressedStore
-    from docket.services.query.signals import load_eligible_versions
-    from docket.services.tables.engine import TableEngine
+    from docket.knowledge.evidence.store import ContentAddressedStore
+    from docket.intelligence.query.signals import load_eligible_versions
+    from docket.intelligence.tables.engine import TableEngine
     common.setup(work)
     ctx = common.context()
     engine = TableEngine(get_session_factory(ctx.engine), ContentAddressedStore(ctx.settings.evidence_store_path),
@@ -76,7 +76,7 @@ def table_index(recs):
 
 
 def resolve_oracle(case, recs, files):
-    from docket.services.tables.plan import parse_plan
+    from docket.intelligence.tables.plan import parse_plan
     o = dict(case["oracle"])
     ref = o.pop("table")
     table = recs[files[ref["file"]]]["tables"][ref["index"]]
@@ -102,9 +102,9 @@ def _lookup_value(rec):
 
 # ------------------------------------------------------------------ oracle
 def cmd_oracle(a):
-    from docket.services.tables.answer import render
-    from docket.services.tables.errors import Refusal
-    from docket.services.tables.question import check_plan
+    from docket.intelligence.tables.answer import render
+    from docket.intelligence.tables.errors import Refusal
+    from docket.intelligence.tables.question import check_plan
     ctx, engine, allowed = env(a.work)
     recs, files = by_file(engine, allowed)
     for case in CASES:
@@ -148,8 +148,8 @@ class _CountingEmbedder:
 
 # ------------------------------------------------------------------ replay (candidate engine direct)
 def cmd_replay(a):
-    from docket.services.tables import candidates as C
-    from docket.services.tables.captions import DocumentCaptions
+    from docket.intelligence.tables import candidates as C
+    from docket.intelligence.tables.captions import DocumentCaptions
     variant = getattr(C, a.variant)
     ctx, engine, allowed_all = env(a.work, 0.25 if variant.construction_fixes else 0.0)
     embedder = _CountingEmbedder(ctx.gateway) if getattr(variant, "semantic", False) else None
@@ -184,7 +184,7 @@ def cmd_replay(a):
                    top1_features=(({k: v for k, v in sel.candidate.features.items() if k in ("coverage", "unexplained", "unexplained_share", "explained", "qualifiers", "penalty", "parent_penalty", "periods_bound")}) if sel.candidate is not None else None),
                    top5=[{"sig": json.loads(s), "score": round(c.score, 3)} for s, c in zip(s32[:5], gen.candidates[:5])])
         # execution through the full engine (authorization, execution, provenance)
-        from docket.services.tables.candidates import CandidateEngine
+        from docket.intelligence.tables.candidates import CandidateEngine
         if embedder:
             embedder.calls, embedder.seconds = 0, 0.0
         t1 = time.perf_counter()
@@ -215,9 +215,9 @@ def cmd_replay(a):
 def cmd_live(a):
     import harness
     from docket.core.config import Settings
-    from docket.services.query.scope import QueryScope
-    from docket.services.query.service import QueryService
-    from docket.services.sources.documents import document_id_for
+    from docket.intelligence.query.scope import QueryScope
+    from docket.intelligence.query.service import QueryService
+    from docket.knowledge.sources.documents import document_id_for
     from docket.core.db.models import EvidenceVersion, VersionStatus
     from sqlalchemy import select
     import candidate as cand

@@ -12,9 +12,9 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "dir01"))
 os.environ["DIR01_CASES"] = "cases_fresh.json"
 import run_experiment as R  # noqa: E402
-from docket.services.tables.plan import parse_plan  # noqa: E402
-from docket.services.tables.errors import Refusal  # noqa: E402
-from docket.services.tables.answer import render  # noqa: E402
+from docket.intelligence.tables.plan import parse_plan  # noqa: E402
+from docket.intelligence.tables.errors import Refusal  # noqa: E402
+from docket.intelligence.tables.answer import render  # noqa: E402
 
 F = lambda c, v, op="eq": {"column": c, "op": op, "value": str(v)}
 NTH = lambda c, label, n: {"column": c, "op": "eq", "value": label, "_nth": n}  # the n-th stored row with this label (0-based)

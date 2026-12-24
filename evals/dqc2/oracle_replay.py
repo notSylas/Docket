@@ -134,8 +134,8 @@ class StageRecorder:
 def build_table_query(svc, gateway, recorder, tq_module):
     """TableQuery configured exactly as QueryService._ask_table configures it."""
     from docket.core.db.engine import get_session_factory
-    from docket.infra.evidence.store import ContentAddressedStore
-    from docket.services.tables.engine import TableEngine
+    from docket.knowledge.evidence.store import ContentAddressedStore
+    from docket.intelligence.tables.engine import TableEngine
 
     s = svc._settings
     recovery = bool(getattr(s, "spreadsheet_recovery_enabled", False))
@@ -210,7 +210,7 @@ def materialize(plan: dict, records: dict, order: list):
 
     def fix_names(obj, table):
         names = [c["name"] for c in table["columns"]]
-        from docket.services.tables.units import cell_text
+        from docket.intelligence.tables.units import cell_text
         if isinstance(obj, dict):
             if "column" in obj and isinstance(obj["column"], str):
                 obj["column"] = resolve_name(obj["column"], names, "column")
@@ -286,7 +286,7 @@ def main():
     import devsetup
     harness = devsetup.setup(a.lib)
     import oracle_spec
-    from docket.services.tables import query as tq_module
+    from docket.intelligence.tables import query as tq_module
     spec = {q["id"]: q for q in json.loads((REPO / "evals/dqc1/spec.json").read_text())["questions"]}
     sel = json.loads((HERE / "selection_diag.json").read_text())["chosen"]
     executed = [i for cat, ids in sel.items() if cat != "followup" for i in ids]
@@ -294,7 +294,7 @@ def main():
     docs_dir = Path(a.docs) if a.docs else Path(a.lib) / "docs"
     ctx, _ = harness.make_context()
     svc = harness.build_services(ctx, ["dqc1"])["dqc1"]
-    from docket.services.query.signals import load_eligible_versions
+    from docket.intelligence.query.signals import load_eligible_versions
     allowed_all = [v.version_id for v in load_eligible_versions(svc._engine)]
     diag = {r["id"]: r for r in map(json.loads, open(HERE / "diag_results.jsonl"))}
 
@@ -388,7 +388,7 @@ def credit(run_result: dict, entry: dict) -> None:
 
 def cells_hold(order: list, src: list) -> dict:
     """Which verified operand figures are present as stored cells of the tables the oracle plan names."""
-    from docket.services.tables.units import cell_text
+    from docket.intelligence.tables.units import cell_text
     names = {rec["identity"]["file_name"] for _v, rec, _t in order}
     cells = {re.sub(r"[$(),\s\u2020*+-]", "", cell_text(c)) for _v, _r, t in order for r in t["rows"] for c in r["cells"]}
     cells |= {x.rstrip("0").rstrip(".") if "." in x else x for x in cells}
@@ -405,7 +405,7 @@ class bypass_validation:
     engine and renderer can be exercised on a verified plan. Never used by the product."""
 
     def __init__(self, tq_module):
-        import docket.services.tables.combine as combine_module
+        import docket.intelligence.tables.combine as combine_module
         self.targets = [(tq_module, "check_plan", lambda *a, **k: None), (tq_module, "check_only_table", lambda *a, **k: None),
                         (tq_module, "numeric_constraints", lambda *a, **k: None), (tq_module, "_grounded", lambda *a, **k: True),
                         (combine_module, "words_support", lambda *a, **k: True)]
@@ -439,7 +439,7 @@ def execute_run(run, planner, order, item, records, tq, gateway, recorder, tq_mo
     if engine is not None and outcome.status == "answered" and evidence is not None:
         # production acquisition of the prose a mixed question needs: nothing here supplies a span (the oracle's own `compose`
         # entries are only the expected result, used by the strict check)
-        from docket.services.tables.compose import support_text
+        from docket.intelligence.tables.compose import support_text
         composed = support_text(item["question"], outcome, engine, allowed, evidence)
         if composed is not None:
             outcome = composed.outcome

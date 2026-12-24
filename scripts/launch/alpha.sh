@@ -12,9 +12,9 @@
 #   app/alpha.sh type   "question" ...                (typed through the same KIVON gateway)
 #   app/alpha.sh status | stop | gens
 set -uo pipefail
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." && pwd)"; vr="$repo/services/voice"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo="$(cd "$here/../.." && pwd)"; vr="$repo/voice"
 SETTINGS="$repo/config/kernel-settings.json"
-PY="${DOCKET_WORKER_PYTHON:-$repo/services/document-worker/.venv-worker/bin/python}"          # has the audited semantic-experiment extras (Pint, Recognizers)
+PY="${DOCKET_WORKER_PYTHON:-$repo/agent/python/.venv-worker/bin/python}"          # has the audited semantic-experiment extras (Pint, Recognizers)
 REAL_LIB="${XDG_DATA_HOME:-$HOME/.local/share}/docket"
 die() { echo "alpha: $*" >&2; exit 1; }
 cmd="${1:-help}"; shift || true
@@ -154,7 +154,7 @@ guard
 mkdir -p "$data" "$st"; touch "$data/.docket-private-alpha"
 for p in docketd gateway; do alive $p && die "alpha already running for $data (app/alpha.sh stop --data $data)"; done
 [ -x "$PY" ] || die "worker python missing: $PY"
-[ -x "$repo/services/document-worker/.venv/bin/docket" ] || die "backend venv missing"
+[ -x "$repo/agent/python/.venv/bin/docket" ] || die "backend venv missing"
 [ -x "$vr/.venv-kivon/bin/python" ] || die "KIVON venv missing: voice-rd/.venv-kivon"
 curl -fsS -m 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1 || die "Ollama is not answering on 127.0.0.1:11434 (start it: ollama serve)"
 grep -q '^qwen3:14b' <<<"$(ollama list 2>/dev/null)" || die "model qwen3:14b is not installed"
@@ -172,8 +172,8 @@ PYE
 )"
 export DOCKET_DATA_DIR="$data" DOCKET_SOCKET="$sock" DOCKET_NO_HISTORY=1 DOCKET_EMBED_TOKENIZER=heuristic
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OLLAMA_HOST=http://127.0.0.1:11434
-export PYTHONPATH="$repo/services/document-worker/src:$repo/tooling/alpha" ALPHA_GEN_LOG="$st/generations.jsonl"   # every Qwen call, worker and gateway; ALPHA_GEN_CAP=N stops at N
-export DOCKET_WORKER_CMD="$PY $repo/tooling/alpha/worker.py"
+export PYTHONPATH="$repo/agent/python/src:$repo/scripts/alpha" ALPHA_GEN_LOG="$st/generations.jsonl"   # every Qwen call, worker and gateway; ALPHA_GEN_CAP=N stops at N
+export DOCKET_WORKER_CMD="$PY $repo/scripts/alpha/worker.py"
 export DOCKET_IMPORT_CMD="$PY -m docket import-run"   # the worker wrapper must not be reused for imports
 echo "$mode" > "$st/mode"; rm -f "$sock" "$gsock"
 setsid "$repo/target/release/docketd" > "$st/docketd.log" 2>&1 & echo $! > "$st/docketd.pid"
@@ -202,7 +202,7 @@ if [ "$sample" = 1 ]; then   # the worker may still be starting: wait for a real
 fi
 if [ "$count" = "0" ]; then
   echo "alpha: importing the sample documents..." >&2
-  body="$("$PY" -c 'import json,pathlib,sys;print(json.dumps({"paths":sorted(str(p) for p in pathlib.Path(sys.argv[1]).iterdir() if p.is_file())}))' "$repo/tooling/alpha/sample-docs")"
+  body="$("$PY" -c 'import json,pathlib,sys;print(json.dumps({"paths":sorted(str(p) for p in pathlib.Path(sys.argv[1]).iterdir() if p.is_file())}))' "$repo/scripts/alpha/sample-docs")"
   id="$(curl -fsS -m 30 --unix-socket "$sock" -H 'content-type: application/json' -d "$body" http://x/v1/imports | "$PY" -c 'import json,sys;print(json.load(sys.stdin)["import_id"])')" \
     || die "the sample import could not be started (see $st/docketd.log)"
   state=""

@@ -13,8 +13,8 @@ import shutil
 import subprocess
 import sys
 
-from docket.infra.models import manager
-from docket.services.doctor import Check
+from docket.inference.models import manager
+from docket.operations.doctor import Check
 
 _REQUIRED_MODULES = ("sqlalchemy", "alembic", "lancedb", "pyarrow", "pydantic", "typer")
 _DOCUMENT_MODULES = ("docling", "rapidocr")

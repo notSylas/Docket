@@ -1,4 +1,4 @@
-"""Tests for `docket.services.sources.purge.SourcePurgeService` -- the
+"""Tests for `docket.knowledge.sources.purge.SourcePurgeService` -- the
 `HARD_DELETE_PENDING -> DELETED` purge job tying together Upgrade doc 03
 sections 6 (source lifecycle) and 8 (blob reference counting / safe GC).
 
@@ -27,18 +27,18 @@ from docket.core.db.models import (
     SourceStatus,
     VersionStatus,
 )
-from docket.infra.evidence.manager import EvidenceManager
-from docket.infra.evidence.references import count_blob_references
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.manager import IndexManager
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.parsing.chunker import chunk_document
-from docket.infra.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
-from docket.services.ingestion.chunk_writer import ChunkWriter
-from docket.services.sources.manager import SourceManager, SourceNotFoundError
-from docket.services.sources.purge import SourceNotPurgeableError, SourcePurgeService
+from docket.knowledge.evidence.manager import EvidenceManager
+from docket.knowledge.evidence.references import count_blob_references
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.manager import IndexManager
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.documents.parsing.chunker import chunk_document
+from docket.documents.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
+from docket.documents.ingestion.chunk_writer import ChunkWriter
+from docket.knowledge.sources.manager import SourceManager, SourceNotFoundError
+from docket.knowledge.sources.purge import SourceNotPurgeableError, SourcePurgeService
 
 
 @pytest.fixture()
@@ -329,7 +329,7 @@ def test_purge_source_also_removes_page_image_blob_references(
     """A version's `page_images_json` hashes are a second set of references
     into the same store (section 8) -- purge must account for and trash
     those too, not just `EvidenceVersion.content_hash`."""
-    from docket.services.ingestion.visual_indexer import VisualIndexer
+    from docket.documents.ingestion.visual_indexer import VisualIndexer
     from docket.core.config import Settings
 
     folder = tmp_path / "docs"

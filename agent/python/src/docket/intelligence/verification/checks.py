@@ -21,9 +21,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
-from docket.services.tables.units import parse_amount
-from docket.services.verification.models import Claim, EvidenceItem, Provenance, Verdict
-from docket.services.verification.values import (
+from docket.intelligence.tables.units import parse_amount
+from docket.intelligence.verification.models import Claim, EvidenceItem, Provenance, Verdict
+from docket.intelligence.verification.values import (
     DOLLARS,
     ROLE_CUE_RE,
     NumberMention,

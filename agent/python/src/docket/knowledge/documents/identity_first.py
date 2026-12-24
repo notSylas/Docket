@@ -33,7 +33,7 @@ unaffected. The decision carries ids and counts for traces, never question text.
 
 from __future__ import annotations
 
-from docket.infra.retrieval.authorization import restrict_versions
+from docket.knowledge.retrieval.authorization import restrict_versions
 
 import math
 import re
@@ -44,9 +44,9 @@ from typing import Callable, Iterable, Sequence
 
 from sqlalchemy import Engine, bindparam, text
 
-from docket.services.documents import reference_resolution
-from docket.services.documents.identity import MAX_ROUTER_DOCS, canonical_key
-from docket.services.query.signals import load_eligible_versions
+from docket.knowledge.documents import reference_resolution
+from docket.knowledge.documents.identity import MAX_ROUTER_DOCS, canonical_key
+from docket.intelligence.query.signals import load_eligible_versions
 
 #: Characters of a document's opening passages that identify it.
 OPENING_CHARS = 4000

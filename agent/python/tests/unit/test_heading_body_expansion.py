@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from docket.core.config import Settings
 from docket.core.db.models import VersionStatus
-from docket.infra.index.base import ChunkRecord
-from docket.infra.retrieval.hybrid import RankedChunk, expand_heading_bodies
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.retrieval.hybrid import RankedChunk, expand_heading_bodies
 
 from test_hybrid_retrieval import _insert_metadata
 

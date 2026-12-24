@@ -1,9 +1,9 @@
 """Splits a parsed `.pptx` presentation (`pptx_wrapper.ParsedPresentation`)
 into `EvidenceUnitDraft`/`ChunkDraft` lists -- the same intermediate shape
-`docket.infra.parsing.chunker.chunk_document` produces for Docling markdown and
-`docket.infra.parsing.xlsx_chunker.chunk_workbook` produces for spreadsheets, so
-`docket.services.ingestion.chunk_writer.ChunkWriter.persist_units_and_chunks` and
-`docket.services.ingestion.pipeline.IngestionPipeline` can consume any of them
+`docket.documents.parsing.chunker.chunk_document` produces for Docling markdown and
+`docket.documents.parsing.xlsx_chunker.chunk_workbook` produces for spreadsheets, so
+`docket.documents.ingestion.chunk_writer.ChunkWriter.persist_units_and_chunks` and
+`docket.documents.ingestion.pipeline.IngestionPipeline` can consume any of them
 without caring which parser produced it.
 
 Granularity and `unit_kind` decisions:
@@ -48,14 +48,14 @@ import json
 from itertools import zip_longest
 
 from docket.core.config import settings
-from docket.infra.parsing.chunker import ChunkDraft, EvidenceUnitDraft
-from docket.infra.parsing.pptx_wrapper import (
+from docket.documents.parsing.chunker import ChunkDraft, EvidenceUnitDraft
+from docket.documents.parsing.pptx_wrapper import (
     ChartData,
     ParsedPresentation,
     SlideData,
     TableData,
 )
-from docket.infra.parsing.tokens import (
+from docket.documents.parsing.tokens import (
     TokenCounter,
     get_token_counter,
     pack_parts,

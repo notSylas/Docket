@@ -38,7 +38,7 @@ from docket.core.db.models import (
     SourceStatus,
     VersionStatus,
 )
-from docket.infra.retrieval.resolver import ChunkNotFoundError, ResolvedEvidence
+from docket.knowledge.retrieval.resolver import ChunkNotFoundError, ResolvedEvidence
 from docket.interfaces.cli.interactive.render import number_citations
 from docket.interfaces.cli.picker import NativePicker
 from docket.interfaces.cli.quiet import (
@@ -50,7 +50,7 @@ from docket.interfaces.cli.quiet import (
 )
 from docket.interfaces.cli.tui import fake_data as fd
 from docket.interfaces.cli.tui.model import INDEXING_NOTE
-from docket.services.sources.resolve import display_names
+from docket.knowledge.sources.resolve import display_names
 from docket.interfaces.cli.tui.backend import (
     AnswerView,
     AskOutcome,
@@ -71,12 +71,12 @@ from docket.interfaces.cli.tui.backend import (
     World,
     describe_error,
 )
-from docket.services.ingestion.failure import plain_failure_reason
-from docket.services.ingestion.pipeline import SUPPORTED_EXTENSIONS, SourceNotActiveError
-from docket.services.query.classifier import QueryMode
-from docket.services.query.conversation import ConversationTurn
-from docket.services.query.service import QueryService
-from docket.services.sources.manager import (
+from docket.documents.ingestion.failure import plain_failure_reason
+from docket.documents.ingestion.pipeline import SUPPORTED_EXTENSIONS, SourceNotActiveError
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.intelligence.query.service import QueryService
+from docket.knowledge.sources.manager import (
     InvalidSourceTransitionError,
     SourceCoveredError,
     SourceNotFoundError,
@@ -153,7 +153,7 @@ class RealBackend:
             query_service_factory = _default_factory
         self._factory = query_service_factory
         if health_check is None:
-            from docket.infra.inference.health import check_ollama
+            from docket.inference.providers.health import check_ollama
 
             def health_check() -> Any:
                 return check_ollama([settings.gen_model, settings.embed_model])
@@ -194,7 +194,7 @@ class RealBackend:
     # -- models ------------------------------------------------------------
     def save_feedback(self, question: str, answer: AnswerView, label: str, correction: str = "", *, answer_text: str | None = None) -> str:
         from docket.core.writer_lock import lock_for_sessions
-        from docket.services.feedback import FeedbackStore
+        from docket.operations.feedback import FeedbackStore
 
         return FeedbackStore(self._ctx.settings.data_dir, self.feedback_enabled,
                              writer_lock=lock_for_sessions(self._ctx.session_factory)).capture(
@@ -256,7 +256,7 @@ class RealBackend:
             key = (source_id, file_path or "")
             if key not in latest or observed >= latest[key][0]:
                 latest[key] = (observed, status, int(n_chunks), reason)
-        from docket.services.ingestion.ignore import IgnoreRules
+        from docket.documents.ingestion.ignore import IgnoreRules
         rules = {source.id: (IgnoreRules.for_root(Path(source.path), source.rules_json)
                              if getattr(self._ctx.settings, "ingest_ignore_enabled", True) else IgnoreRules())
                  for source in sources}
@@ -471,7 +471,7 @@ class RealBackend:
         """Folders that look like they hold documents (`FolderSuggestion`s),
         from a bounded, time-limited look at well-known places. Blocking: call
         it from a worker."""
-        from docket.services.sources.suggest import suggest_folders
+        from docket.knowledge.sources.suggest import suggest_folders
 
         roots = [
             s.path
@@ -544,7 +544,7 @@ class RealBackend:
     def plan_for(self, folder: Any) -> Any:
         """What opening Docket on `folder` means (see `resolve_session`); a
         scan problem degrades to the library rather than failing the launch."""
-        from docket.services.sources.session import KIND_LIBRARY, SessionPlan, resolve_session
+        from docket.knowledge.sources.session import KIND_LIBRARY, SessionPlan, resolve_session
 
         try:
             return resolve_session(
@@ -554,12 +554,12 @@ class RealBackend:
             return SessionPlan(KIND_LIBRARY, reason=_first_line(exc))
 
     def consent_given(self) -> bool:
-        from docket.services.sources.session import has_consent
+        from docket.knowledge.sources.session import has_consent
 
         return has_consent(Path(self._ctx.settings.data_dir))
 
     def record_consent(self) -> None:
-        from docket.services.sources.session import record_consent
+        from docket.knowledge.sources.session import record_consent
 
         try:
             record_consent(Path(self._ctx.settings.data_dir))
@@ -567,7 +567,7 @@ class RealBackend:
             pass  # asked again next time; never blocks the folder
 
     def start_folder(self, plan: Any, excluded: tuple[str, ...] = ()) -> SourceView:
-        from docket.services.sources.session import start_folder
+        from docket.knowledge.sources.session import start_folder
 
         try:
             source = start_folder(self._ctx.source_manager, plan, excluded_subfolders=tuple(excluded))
@@ -687,17 +687,17 @@ class RealBackend:
 
     # -- automatic freshness ---------------------------------------------------
     def auto_refresh_enabled(self) -> bool:
-        from docket.services.sources.freshness import auto_refresh_enabled
+        from docket.knowledge.sources.freshness import auto_refresh_enabled
 
         return auto_refresh_enabled(Path(self._ctx.settings.data_dir))
 
     def set_auto_refresh(self, enabled: bool) -> None:
-        from docket.services.sources.freshness import set_auto_refresh
+        from docket.knowledge.sources.freshness import set_auto_refresh
 
         set_auto_refresh(Path(self._ctx.settings.data_dir), enabled)
 
     def catch_up(self, source_id: str) -> Any:
-        from docket.services.sources.freshness import catch_up
+        from docket.knowledge.sources.freshness import catch_up
 
         return catch_up(
             source_id,
@@ -706,7 +706,7 @@ class RealBackend:
         )
 
     def _monitor(self) -> Any:
-        from docket.services.sources.freshness import FreshnessMonitor
+        from docket.knowledge.sources.freshness import FreshnessMonitor
 
         with self._fresh_lock:
             if self._fresh is None:
@@ -919,9 +919,9 @@ class RealBackend:
         return IndexOutcome("done", final, notices=(f"{name} was read and is searchable now.",))
 
     def narrow_plan(self, source_id: str) -> NarrowPlan | None:
-        from docket.services.ingestion.ignore import parse_rules_json
-        from docket.services.sources.scan import recent_seconds_per_file, scan_folder
-        from docket.services.sources.session import (
+        from docket.documents.ingestion.ignore import parse_rules_json
+        from docket.knowledge.sources.scan import recent_seconds_per_file, scan_folder
+        from docket.knowledge.sources.session import (
             KIND_NEW,
             SessionPlan,
             broad_location_roots,
@@ -1046,7 +1046,7 @@ class RealBackend:
         kind = getattr(chosen, "kind", "all")
         if chosen is None or kind == "all":
             return None
-        from docket.services.query.scope import QueryScope
+        from docket.intelligence.query.scope import QueryScope
 
         if kind == "source":
             return QueryScope.for_source(chosen.source_id, label=label)

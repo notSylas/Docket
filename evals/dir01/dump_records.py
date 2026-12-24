@@ -2,9 +2,9 @@ import json, sys
 sys.path.insert(0, __import__("pathlib").Path(__file__).parent.as_posix())
 import common
 from docket.core.db.engine import get_session_factory
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.services.tables.engine import TableEngine
-from docket.services.query.signals import load_eligible_versions
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.query.signals import load_eligible_versions
 work = common.setup(sys.argv[1])
 ctx = common.context()
 eng = TableEngine(get_session_factory(ctx.engine), ContentAddressedStore(ctx.settings.evidence_store_path), max_pages=ctx.settings.parse_max_pages, row_context=True)

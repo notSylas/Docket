@@ -38,7 +38,7 @@ def build(folder: Path, scratch: Path, *, gateway=None, parser=None, parse_worke
     os.environ.update(forced)
     from sqlalchemy import text
 
-    from docket.infra.inference.gateway import OllamaGateway
+    from docket.inference.providers.gateway import OllamaGateway
     from docket.interfaces.cli.context import AppContext
 
     before = snapshot(folder)

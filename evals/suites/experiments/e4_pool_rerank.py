@@ -6,7 +6,7 @@ Usage (ALWAYS with DOCKET_DATA_DIR pointed at a scratch dir; never the real one)
 Then `--report <e4.json> --md e4_results.md` renders the markdown tables.
 
 Product code is not touched: ingestion reuses docket.eval.runner.EvalRunner into a scratch data dir,
-retrieval calls docket.infra.retrieval.hybrid.hybrid_search directly, matching uses
+retrieval calls docket.knowledge.retrieval.hybrid.hybrid_search directly, matching uses
 docket.eval.scoring.span_hits. follow_up questions are skipped (they need the LLM rewrite).
 """
 from __future__ import annotations
@@ -64,8 +64,8 @@ def judge(client: httpx.Client, model: str, question: str, passage: str) -> floa
 def collect(set_name: str, scratch: Path, models: list[str]) -> dict:
     from docket.eval.runner import EvalRunner
     from docket.eval.schema import load_gold_set, QuestionType
-    from docket.infra.inference.gateway import OllamaGateway
-    from docket.infra.retrieval.hybrid import hybrid_search
+    from docket.inference.providers.gateway import OllamaGateway
+    from docket.knowledge.retrieval.hybrid import hybrid_search
 
     gold_file, corpus = SETS[set_name]
     gold = load_gold_set(EVAL / gold_file)

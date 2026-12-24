@@ -11,15 +11,15 @@ import pytest
 from sqlalchemy import text
 
 from docket.core.config import Settings
-from docket.infra.retrieval.evidence_read import EvidenceReader
-from docket.infra.retrieval.resolver import EvidenceResolver
+from docket.knowledge.retrieval.evidence_read import EvidenceReader
+from docket.knowledge.retrieval.resolver import EvidenceResolver
 from docket.interfaces.worker import INVALID_PARAMS
-from docket.services.query import service as service_module
-from docket.services.query.classifier import QueryMode
-from docket.services.query.scope import MAX_SCOPE_DOCUMENTS, QueryScope, ScopeKind, resolve
-from docket.services.query.service import QueryService
-from docket.services.query.trust import AbstentionReason
-from docket.services.sources.documents import available_version_ids, document_id_for, list_documents
+from docket.intelligence.query import service as service_module
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.scope import MAX_SCOPE_DOCUMENTS, QueryScope, ScopeKind, resolve
+from docket.intelligence.query.service import QueryService
+from docket.intelligence.query.trust import AbstentionReason
+from docket.knowledge.sources.documents import available_version_ids, document_id_for, list_documents
 
 from test_documents_scope import (  # noqa: F401  (fixtures and helpers shared with the feature tests)
     LABEL, UNAVAILABLE, CitingGateway, ask, lib, prompt, rpc, three,
@@ -32,7 +32,7 @@ class AllCitingGateway(CitingGateway):
     """Cites every label in the context (one per chunk), so each included document is cited."""
 
     def generate(self, *, system, prompt, **opts):
-        from docket.infra.inference.gateway import FakeInferenceGateway
+        from docket.inference.providers.gateway import FakeInferenceGateway
 
         FakeInferenceGateway.generate(self, system=system, prompt=prompt, **opts)
         labels = LABEL.findall(prompt)
@@ -201,7 +201,7 @@ def test_supersede_between_resolve_and_search_leaks_nothing_new_and_cites_nothin
 def test_supersede_between_resolve_and_the_agent_run_keeps_the_boundary(lib, monkeypatch):
     from langchain_core.messages import AIMessage
 
-    from docket.services.agent.run_context import current_search_scope
+    from docket.intelligence.agent.run_context import current_search_scope
 
     a, b, _ = three(lib)
     real_resolve = service_module.resolve_scope

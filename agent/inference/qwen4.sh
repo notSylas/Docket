@@ -1,6 +1,6 @@
 #!/bin/bash
-# EXPERIMENTAL: the tooling/launch/kernel.sh commands with every generation going to Qwen4 on llama.cpp (loopback only).
-#   services/inference/qwen4.sh up|start --data DIR [kernel.sh options]     services/inference/qwen4.sh stop --data DIR
+# EXPERIMENTAL: the scripts/launch/kernel.sh commands with every generation going to Qwen4 on llama.cpp (loopback only).
+#   agent/inference/qwen4.sh up|start --data DIR [kernel.sh options]     agent/inference/qwen4.sh stop --data DIR
 # Needs Ollama for embeddings, the built llama-server (LLAMA_SERVER) and the model files in ~/docket-m7-models.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"; repo="$(cd "$here/../.." && pwd)"
@@ -15,7 +15,7 @@ cmd="${1:-help}"
 # The library the servers were started for: stopping another library leaves them running.
 data=; prev=; for a in "$@"; do [ "$prev" = --data ] && data="$(realpath -m "$a")"; prev="$a"; done
 case "$cmd" in
-  stop) "$repo/tooling/launch/kernel.sh" "$@"
+  stop) "$repo/scripts/launch/kernel.sh" "$@"
         if [ -f "$run/owner" ] && [ "$(cat "$run/owner")" != "$data" ]; then
           echo "the model server belongs to another library; left running" >&2; exit 0
         fi
@@ -33,4 +33,4 @@ printf '%s\n' "$data" > "$run/owner"
 setsid python3 "$here/gate.py" 11599 "$run/requests.jsonl" /dev/null --serve >"$run/adapter.log" 2>&1 & echo "$! $(started $!)" > "$run/adapter.pid"
 for _ in $(seq 50); do curl -sf -m 1 http://127.0.0.1:11599/__state >/dev/null && break; sleep 0.1; done
 [ "$cmd" = up ] && trap down EXIT
-KERNEL_MODEL=qwen4 KERNEL_MODEL_ADDR=127.0.0.1:11599 "$repo/tooling/launch/kernel.sh" "$@" || { down; exit 1; }
+KERNEL_MODEL=qwen4 KERNEL_MODEL_ADDR=127.0.0.1:11599 "$repo/scripts/launch/kernel.sh" "$@" || { down; exit 1; }

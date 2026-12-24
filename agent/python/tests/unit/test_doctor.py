@@ -7,9 +7,9 @@ import pytest
 from typer.testing import CliRunner
 from docket.core.config import Settings
 from docket.core.writer_lock import LOCK_FILENAME
-from docket.infra.index.manifest import new_manifest, write_manifest
+from docket.knowledge.index.manifest import new_manifest, write_manifest
 from docket.interfaces.cli.context import AppContext
-from docket.services import doctor
+from docket.operations import doctor
 
 
 def tags(settings):

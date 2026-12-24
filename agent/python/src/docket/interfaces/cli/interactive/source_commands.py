@@ -18,12 +18,12 @@ from typing import Any
 from rich.table import Table
 
 from docket.core.db.models import SourceStatus
-from docket.services.sources.manager import (
+from docket.knowledge.sources.manager import (
     InvalidSourceTransitionError,
     SourceCoveredError,
     SourceNotFoundError,
 )
-from docket.services.sources.resolve import (
+from docket.knowledge.sources.resolve import (
     SourceRefError,
     display_names,
     ordered_sources,
@@ -97,7 +97,7 @@ def first_run_offer(session: Any) -> None:
     folder with documents is offered for indexing (asked once per data
     directory, then done unasked); home, a broad root or no folder does
     nothing. The bare current directory is never offered blindly."""
-    from docket.services.sources.session import (
+    from docket.knowledge.sources.session import (
         KIND_COVERED,
         KIND_EMPTY,
         KIND_NEW,
@@ -165,7 +165,7 @@ def first_run_offer(session: Any) -> None:
     except ValueError as exc:
         session.error(f"Error: {exc}")
         return
-    from docket.services.query.scope import QueryScope
+    from docket.intelligence.query.scope import QueryScope
 
     session.scope = QueryScope.for_source(source.id, label=plan.name)
     session.state.refresh_sources(ctx.source_manager)
@@ -183,7 +183,7 @@ def offer_dropped_path(session: Any, dropped: Any) -> None:
     """A pasted or dragged path at the classic prompt: offer to add it
     (y/N) instead of asking it as a question. A file offers its folder."""
     from docket.interfaces.cli.dropped import FILE_OFFER
-    from docket.services.sources.session import broad_location_reason
+    from docket.knowledge.sources.session import broad_location_reason
 
     path = Path(dropped.path)
     if not dropped.is_dir:

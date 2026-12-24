@@ -9,20 +9,20 @@ from sqlalchemy import Engine, text
 from typer.testing import CliRunner
 
 from docket.core.db.models import SourceStatus
-from docket.infra.index import reindex as reindex_module
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.manager import IndexManager
-from docket.infra.index.manifest import (
+from docket.knowledge.index import reindex as reindex_module
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.manager import IndexManager
+from docket.knowledge.index.manifest import (
     IndexManifestGuard,
     IndexManifestMismatchError,
     read_manifest,
 )
-from docket.infra.index.reindex import reindex
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.index.visual_index import LancePageIndexWriter, PageRecord
-from docket.infra.inference.gateway import FakeInferenceGateway, InferenceUnavailableError
-from docket.infra.retrieval.hybrid import fts_search, vector_search, visual_search
+from docket.knowledge.index.reindex import reindex
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.knowledge.index.visual_index import LancePageIndexWriter, PageRecord
+from docket.inference.providers.gateway import FakeInferenceGateway, InferenceUnavailableError
+from docket.knowledge.retrieval.hybrid import fts_search, vector_search, visual_search
 from test_hybrid_retrieval import _insert_metadata
 
 
@@ -211,7 +211,7 @@ def test_reindex_cli(migrated_sqlite_engine, tmp_path, monkeypatch) -> None:
 def test_reindex_renders_locator_context_same_as_ingestion(env: _Env) -> None:
     import json
 
-    from docket.infra.index.context import index_text_for_chunk
+    from docket.knowledge.index.context import index_text_for_chunk
 
     import dataclasses
 

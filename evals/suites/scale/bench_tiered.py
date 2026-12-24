@@ -19,10 +19,10 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve()
-sys.path.insert(0, str(HERE.parents[3] / "services" / "document-worker" / "tests" / "unit" / "ingestion"))
+sys.path.insert(0, str(HERE.parents[3] / "agent" / "python" / "tests" / "unit" / "ingestion"))
 
-from docket.infra.inference.gateway import FakeInferenceGateway  # noqa: E402
-from docket.infra.retrieval.hybrid import fts_search  # noqa: E402
+from docket.inference.providers.gateway import FakeInferenceGateway  # noqa: E402
+from docket.knowledge.retrieval.hybrid import fts_search  # noqa: E402
 from docket.interfaces.cli.context import AppContext  # noqa: E402
 from pool_fakes import FakeParser  # noqa: E402
 
@@ -78,7 +78,7 @@ def main() -> None:
         res["tier2"] = dict(files=s2.tier2_done, run_s=round(s2.elapsed_s, 2), failed=len(s2.failed_paths), dead=s2.dead)
         res["total_s"] = round(time.perf_counter() - t0, 2)
     res["final_query_ms_hits"] = query_ms()
-    from docket.services.ingestion.coverage import version_counts
+    from docket.documents.ingestion.coverage import version_counts
 
     res["versions"] = version_counts(ctx.engine)
     args.out.write_text(json.dumps(res, indent=2))

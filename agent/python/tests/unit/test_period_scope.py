@@ -2,9 +2,9 @@
 
 import pytest
 
-from docket.services.query import unified
-from docket.services.tables import period_scope as ps
-from docket.services.tables.plan import Aggregate, ColumnsSum, Filter
+from docket.intelligence.query import unified
+from docket.intelligence.tables import period_scope as ps
+from docket.intelligence.tables.plan import Aggregate, ColumnsSum, Filter
 
 FISCAL = "Apr May Jun Jul Aug Sep Oct Nov Dec Jan Feb Mar".split()
 CALENDAR = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
@@ -121,7 +121,7 @@ def test_adjust_turns_one_month_into_the_period_and_leaves_a_correct_plan_alone(
 
 
 def test_adjust_does_not_run_other_aggregates_on_part_of_a_period():
-    from docket.services.tables.plan import Aggregate as A
+    from docket.intelligence.tables.plan import Aggregate as A
 
     r = months("average for the first half of the financial year", FY)
     avg = A(table="t", operation="average", column=f"{SPAN} / Apr", filters=[])
@@ -201,7 +201,7 @@ def test_the_caption_of_another_sheet_establishes_nothing():
 
 
 def test_a_partial_period_is_not_answered_by_group_or_listing():
-    from docket.services.tables.plan import GroupBy
+    from docket.intelligence.tables.plan import GroupBy
 
     question = ASKED.format("January to March 2025")
     tbl = captioned("Table 1: Units by line, January to June 2025")

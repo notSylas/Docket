@@ -3,11 +3,11 @@ from decimal import Decimal
 import pytest
 from test_semantic_integration import enabled, lookup, FLAGS
 from test_table_query import fx, _write
-from docket.services.query.conversation import ConversationTurn
-from docket.services.query.classifier import QueryMode
-from docket.services.query.scope import QueryScope
-from docket.services.query.analytical_context import reconstruct_request
-from docket.services.tables.engine import TableEngine
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.scope import QueryScope
+from docket.intelligence.query.analytical_context import reconstruct_request
+from docket.intelligence.tables.engine import TableEngine
 
 PRIOR='What was May Revenue (USD) in Revenue-2025.csv?'
 QUESTION='What is the sum of that and June Revenue (USD) in Revenue-2025.csv?'
@@ -135,7 +135,7 @@ def test_deterministic_exception_cannot_fall_through_to_text(enabled,monkeypatch
     'Calculate the sum of June Revenue (USD) and Cost (USD) in Revenue-2025.csv.',
 ])
 def test_failed_routing_cannot_enable_text_calculation(enabled,monkeypatch,question):
-    from docket.services.query import unified
+    from docket.intelligence.query import unified
     fx,svc,gw=enabled;gw.plan={'operation':'none'}
     monkeypatch.setattr(svc,'_unified_plan',lambda *a,**kw:unified.text_plan('route failed'))
     monkeypatch.setattr(svc,'_ask_fast',lambda *a,**kw:pytest.fail('unsafe text fallback'))
@@ -144,8 +144,8 @@ def test_failed_routing_cannot_enable_text_calculation(enabled,monkeypatch,quest
 
 
 def test_non_analytical_text_path_still_runs(enabled,monkeypatch):
-    from docket.services.query import unified
-    from docket.services.query.service import QueryResult
+    from docket.intelligence.query import unified
+    from docket.intelligence.query.service import QueryResult
     fx,svc,gw=enabled;calls=[]
     monkeypatch.setattr(svc,'_unified_plan',lambda *a,**kw:unified.text_plan('prose'))
     def text(question,*a,**kw):
@@ -253,7 +253,7 @@ def test_measure_first_request_equivalence(enabled,prior,question):
 ])
 @pytest.mark.parametrize('prior',[PRIOR,'Explain the contractor agreement.'])
 def test_p0_text_followups_preserve_history(enabled,monkeypatch,question,prior):
-    from docket.services.query.service import QueryResult
+    from docket.intelligence.query.service import QueryResult
     fx,svc,gw=enabled;history=[ConversationTurn(question=prior,answer='Prior explanation.')];seen=[]
     def text(q,held,*a,**kw):
         seen.append((q,held))
@@ -286,7 +286,7 @@ def test_p0_period_followups_with_and_without_filename(enabled,prior):
     'What is the difference between May Revenue and June Revenue?',
 ])
 def test_p0_numeric_fallback_without_filename_is_terminal(enabled,monkeypatch,question):
-    from docket.services.query import unified
+    from docket.intelligence.query import unified
     fx,svc,gw=enabled;gw.plan={'operation':'none'}
     monkeypatch.setattr(svc,'_unified_plan',lambda *a,**kw:unified.text_plan('failed routing'))
     monkeypatch.setattr(svc,'_ask_fast',lambda *a,**kw:pytest.fail('unsupported numerical text fallback'))
@@ -307,7 +307,7 @@ def test_p0_genuine_calculation_without_filename_executes(enabled):
 @pytest.mark.parametrize('semantic',[False,True])
 @pytest.mark.parametrize('unified',[False,True])
 def test_p0_factual_tabular_question_preserves_history_across_flags(enabled,monkeypatch,semantic,unified):
-    from docket.services.query.service import QueryResult
+    from docket.intelligence.query.service import QueryResult
     fx,svc,gw=enabled
     svc._settings=svc._settings.model_copy(update=dict(semantic_recovery_enabled=semantic,unified_engine_enabled=unified))
     history=[ConversationTurn(question='Describe this document.',answer='Description.')];seen=[]
@@ -323,7 +323,7 @@ def test_p0_factual_tabular_question_preserves_history_across_flags(enabled,monk
 
 @pytest.mark.without_publication_gate
 def test_p0_agent_text_followup_keeps_history(enabled,monkeypatch):
-    from docket.services.query.service import QueryResult
+    from docket.intelligence.query.service import QueryResult
     fx,svc,gw=enabled;history=[ConversationTurn(question=PRIOR,answer='Prior answer.')];seen=[]
     def agent(q,held,*a,**kw):
         seen.append(held)
@@ -350,7 +350,7 @@ def test_p0_agent_text_followup_keeps_history(enabled,monkeypatch):
     ('Compare actual revenue against budget.',True),
 ])
 def test_n1_actual_service_routing_across_libraries(fx,monkeypatch,library,unified_on,question,computation,with_history):
-    from docket.services.query.service import QueryResult
+    from docket.intelligence.query.service import QueryResult
     root=fx.env.folder.parent/'routing-boundary';root.mkdir()
     if library in ('text','mixed'):
         (root/'Notes.txt').write_text('The board decided in March. The company has 12 employees. Leave allowed: 20 days. Revenue in June was 100 USD.')
@@ -393,7 +393,7 @@ def test_n1_actual_service_routing_across_libraries(fx,monkeypatch,library,unifi
 
 
 def test_n1_narrative_period_followup_does_not_invent_calculation_context(enabled,monkeypatch):
-    from docket.services.query.service import QueryResult
+    from docket.intelligence.query.service import QueryResult
     fx,svc,gw=enabled
     history=[ConversationTurn(question='What was decided by the board in March?',answer='A new policy.')]
     seen=[]
@@ -422,7 +422,7 @@ _ARITHMETIC_FALLBACK=[
 
 @pytest.mark.parametrize('question',_ARITHMETIC_FALLBACK)
 def test_arithmetic_phrasing_cannot_fall_back_to_text_when_routing_fails(enabled,monkeypatch,question):
-    from docket.services.query import unified
+    from docket.intelligence.query import unified
     fx,svc,gw=enabled;gw.plan={'operation':'none'}
     monkeypatch.setattr(svc,'_unified_plan',lambda *a,**kw:unified.text_plan('route failed'))
     monkeypatch.setattr(svc,'_ask_fast',lambda *a,**kw:pytest.fail('unsafe text fallback'))
@@ -443,7 +443,7 @@ def test_arithmetic_phrasing_cannot_fall_back_to_text_when_execution_raises(enab
 
 @pytest.mark.parametrize('question',_ARITHMETIC_FALLBACK)
 def test_arithmetic_phrasing_cannot_fall_back_to_text_with_history(enabled,monkeypatch,question):
-    from docket.services.query import unified
+    from docket.intelligence.query import unified
     fx,svc,gw=enabled;gw.plan={'operation':'none'}
     monkeypatch.setattr(svc,'_unified_plan',lambda *a,**kw:unified.text_plan('route failed'))
     monkeypatch.setattr(svc,'_ask_fast',lambda *a,**kw:pytest.fail('unsafe text fallback'))
@@ -464,8 +464,8 @@ def test_arithmetic_phrasing_cannot_fall_back_to_text_with_history(enabled,monke
     'Who signed the contract in June and May?',
 ])
 def test_ordinary_questions_keep_text_path_and_history(enabled,monkeypatch,question):
-    from docket.services.query import unified
-    from docket.services.query.service import QueryResult
+    from docket.intelligence.query import unified
+    from docket.intelligence.query.service import QueryResult
     fx,svc,gw=enabled;seen=[]
     history=[ConversationTurn(question='Describe the company.',answer='A firm.')]
     monkeypatch.setattr(svc,'_unified_plan',lambda *a,**kw:unified.text_plan('prose'))

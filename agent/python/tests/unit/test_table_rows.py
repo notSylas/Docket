@@ -1,4 +1,4 @@
-"""Answers about a named table row stay on that row (`docket.services.query.table_rows`)."""
+"""Answers about a named table row stay on that row (`docket.intelligence.query.table_rows`)."""
 
 from __future__ import annotations
 
@@ -10,10 +10,10 @@ import pytest
 
 import test_query_service as service_tests
 from docket.core.config import Settings
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import ResolvedEvidence
-from docket.services.query import table_rows
-from docket.services.query.prompts import ABSTENTION_PHRASE
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import ResolvedEvidence
+from docket.intelligence.query import table_rows
+from docket.intelligence.query.prompts import ABSTENTION_PHRASE
 
 HEADING = "| Ref | Balance | Change | Units | Closed |\n|---|---|---|---|---|\n"
 ROWS = [
@@ -270,9 +270,9 @@ def test_the_prompt_is_unchanged_when_no_row_is_named(ask):
 def test_damaged_row_finalization_still_fails_closed_if_evidence_disappears(mode):
     from types import SimpleNamespace
 
-    from docket.infra.retrieval.resolver import ChunkNotFoundError
-    from docket.services.query.classifier import QueryMode
-    from docket.services.query.service import QueryService
+    from docket.knowledge.retrieval.resolver import ChunkNotFoundError
+    from docket.intelligence.query.classifier import QueryMode
+    from docket.intelligence.query.service import QueryService
 
     def missing(ids):
         raise ChunkNotFoundError(ids[0])

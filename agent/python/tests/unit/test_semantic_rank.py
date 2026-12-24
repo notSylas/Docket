@@ -1,4 +1,4 @@
-"""Hybrid semantic ranking (`services/tables/semantic.py`, variant A3): a fake embedder, never a model.
+"""Hybrid semantic ranking (`intelligence/tables/semantic.py`, variant A3): a fake embedder, never a model.
 
 The embedder only re-orders programs that already survived every hard constraint and sit within `SEM_WINDOW` of the best
 lexical score. The hard-negative tests give the WRONG program the highest cosine and check that it is still not selected.
@@ -12,8 +12,8 @@ import zlib
 
 import pytest
 
-from docket.services.tables import semantic as sem
-from docket.services.tables.candidates import (
+from docket.intelligence.tables import semantic as sem
+from docket.intelligence.tables.candidates import (
     A2P, A3, CandidateEngine, MARGIN, MIN_SCORE, Variant, generate, select,
 )
 from test_candidates import PENGUINS, POWER_Q, _doc, power, record

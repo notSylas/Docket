@@ -11,7 +11,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 import interrupt_eval as ie
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-FIXTURE = ROOT.parents[1] / "crates/docketd/tests/fixtures/kernel_worker.py"
+FIXTURE = ROOT.parent / "agent/daemon/tests/fixtures/kernel_worker.py"
 TURNS = [(0.5, "Hey Kivon, what documents do I have?"), (14.0, "Hey Kivon, what is 0.1 plus 0.2?"),
          (28.0, "Hey Kivon, why is pottery glazed?")]
 seen = []

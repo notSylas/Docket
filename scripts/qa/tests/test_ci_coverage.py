@@ -3,20 +3,20 @@ import pathlib, re, subprocess, unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 CI = (ROOT / ".github/workflows/ci.yml").read_text()
-ROOT_MEMBERS = ("crates/docket-proto", "crates/docketd", "apps/desktop-legacy")  # covered by --workspace
+ROOT_MEMBERS = ("agent/protocol", "agent/daemon", "desktop/legacy")  # covered by --workspace
 # Test entry points that are not found from a manifest, with the text that runs each.
 COMMANDS = {
     "root Rust workspace": "cargo test --workspace --locked",
     "worker unit tests": "python -m pytest tests/unit",
-    "web window tests": "npm --prefix apps/desktop test",
-    "generation ledger": "pytest -q tooling/alpha/test_ledger.py",
-    "inference gate": "services/inference/test_gate.py",
+    "web window tests": "npm --prefix frontend test",
+    "generation ledger": "pytest -q scripts/alpha/test_ledger.py",
+    "inference gate": "agent/inference/test_gate.py",
     "wheelhouse check": "packaging/test_wheelhouse.py",
-    "QA gates, core profile, release settings": "unittest discover -s tooling/qa/tests",
+    "QA gates, core profile, release settings": "unittest discover -s scripts/qa/tests",
     "release lane refuses to skip": 'DOCKET_QA_REQUIRE: "1"',
 }
-NOT_COVERED = ("packaging/build-dev-preview.sh", "services/browser-worker/test_adapter.py",
-               "services/visual-worker/test_desk.py", "services/voice/tools/run_tests.py", "microphones", "real-model")
+NOT_COVERED = ("packaging/build-dev-preview.sh", "browser/test_adapter.py",
+               "computer-control/visual/test_desk.py", "voice/tools/run_tests.py", "microphones", "real-model")
 
 
 def separate_workspaces():
@@ -42,15 +42,15 @@ class Coverage(unittest.TestCase):
         self.assertEqual(uncovered(CI), [])
 
     def test_a_removed_or_commented_out_lane_is_detected(self):
-        for text in [*COMMANDS.values(), "--manifest-path services/voice/runtime/Cargo.toml",
-                     "--manifest-path apps/desktop/src-tauri/Cargo.toml",
-                     "--manifest-path services/computer-control/Cargo.toml"]:
+        for text in [*COMMANDS.values(), "--manifest-path voice/runtime/Cargo.toml",
+                     "--manifest-path desktop/tauri/Cargo.toml",
+                     "--manifest-path computer-control/Cargo.toml"]:
             self.assertTrue(uncovered(CI.replace(text, "true")), text)
         self.assertTrue(uncovered(re.sub(r"(?m)^(\s*)(run: cargo test --locked --manifest-path)", r"\1# \2", CI)))
 
     def test_a_dropped_declaration_is_detected(self):
-        self.assertEqual(uncovered(CI.replace("NOT COVERED: services/voice", "services/voice")),
-                         ["services/voice/tools/run_tests.py"])
+        self.assertEqual(uncovered(CI.replace("NOT COVERED: voice", "voice")),
+                         ["voice/tools/run_tests.py"])
 
 
 if __name__ == "__main__":

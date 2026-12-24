@@ -423,7 +423,7 @@ fn reserve(model: &str) -> anyhow::Result<()> {
         if !cfg!(debug_assertions) {
             return Ok(());
         }
-        let log = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../research/ledgers/docket-generations.jsonl");
+        let log = concat!(env!("CARGO_MANIFEST_DIR"), "/../../research/ledgers/docket-generations.jsonl");
         return append(std::fs::OpenOptions::new().create(true).read(true).append(true).open(log)?, None, model);
     };
     return append(std::fs::OpenOptions::new().create(true).read(true).append(true).open(log)?, cap, model);

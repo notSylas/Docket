@@ -13,12 +13,12 @@ from sqlalchemy import text
 
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.query.classifier import QueryMode
-from docket.services.query.scope import QueryScope
-from docket.services.query.service import QueryService
-from docket.services.query.trust import AbstentionReason
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.scope import QueryScope
+from docket.intelligence.query.service import QueryService
+from docket.intelligence.query.trust import AbstentionReason
 
 from _doc_identity_library import Spy, build_library
 
@@ -217,7 +217,7 @@ def test_agent_path_unchanged_when_all_named_files_are_available(fx, flag):
 
 @pytest.mark.parametrize("flag", FLAGS)
 def test_follow_up_that_carries_an_unavailable_file_from_the_conversation_is_refused(fx, flag):
-    from docket.services.query.conversation import ConversationTurn
+    from docket.intelligence.query.conversation import ConversationTurn
 
     fx.gw.canned_response = f'What does "{REVOKED}" say about termination?'     # the standalone rewrite of the follow-up
     r = fx.svc(flag).ask("And what about termination?", mode=QueryMode.FAST, history=[
@@ -234,7 +234,7 @@ def test_lone_unknown_file_name_is_not_answered_from_other_files(fx):
 # ---- pure matcher (punctuation-safe, longest name wins, eligible name beats an ineligible predecessor) ------------
 
 def test_find_named_sources_is_punctuation_safe_and_classifies():
-    from docket.services.query.signals import find_named_sources
+    from docket.intelligence.query.signals import find_named_sources
 
     gone = "ACME,INC_01_01_2020-(D)-SUPPLY AGREEMENT (1).txt"
     here = "BETA_02_02_2021-EX-1-LICENSE AGREEMENT.txt"
@@ -243,7 +243,7 @@ def test_find_named_sources_is_punctuation_safe_and_classifies():
 
 
 def test_find_named_sources_longest_name_wins_and_current_version_name_is_available():
-    from docket.services.query.signals import find_named_sources
+    from docket.intelligence.query.signals import find_named_sources
 
     short, longer = "ACME_01_01_2020-EX-1-SUPPLY AGREEMENT.txt", "ACME_01_01_2020-EX-1-SUPPLY AGREEMENT(1).txt"
     ns = find_named_sources(f'What is in "{longer}"?', [short], [longer])

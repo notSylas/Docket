@@ -103,7 +103,7 @@ def revision_intent(question: str) -> bool:
     """INT-06: the question asks for a figure as revised or as originally printed ("the revised budget", "the originally
     approved fee", "after the venue increase"). Only a signal: the route also needs a stored table to hold something the
     question names, and the table path (not the prose path) is where a stated update to a table value is applied."""
-    from docket.services.tables.adjust import select_as_of
+    from docket.intelligence.tables.adjust import select_as_of
 
     return select_as_of(question) is not None
 
@@ -111,7 +111,7 @@ def revision_intent(question: str) -> bool:
 def names_stored_entity(question: str, records: Iterable[dict]) -> bool:
     """True when a text cell of one of these stored tables (a site, region, ward, item) is printed in the question as a whole
     phrase. Library reads only, no model; a question about a contract or policy names none and stays on the text route."""
-    from docket.services.tables.units import cell_text, fold
+    from docket.intelligence.tables.units import cell_text, fold
 
     asked, seen = fold(question), 0
     for record in records:

@@ -44,11 +44,11 @@ def main() -> None:
 
     from docket.core.config import Settings
     from docket.core.db.engine import get_engine, get_session_factory
-    from docket.infra.inference.gateway import FakeInferenceGateway
-    from docket.infra.parsing import tokens
-    from docket.infra.retrieval.resolver import EvidenceResolver
-    from docket.services.query.classifier import QueryMode
-    from docket.services.query.service import QueryService
+    from docket.inference.providers.gateway import FakeInferenceGateway
+    from docket.documents.parsing import tokens
+    from docket.knowledge.retrieval.resolver import EvidenceResolver
+    from docket.intelligence.query.classifier import QueryMode
+    from docket.intelligence.query.service import QueryService
     from _doc_identity_library import build_library
 
     class Words:

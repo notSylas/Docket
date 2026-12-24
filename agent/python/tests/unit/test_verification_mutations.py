@@ -12,8 +12,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from docket.services import outcome
-from docket.services.query import citation_audit, completeness, multisource, verification
+from docket.intelligence import outcome
+from docket.intelligence.query import citation_audit, completeness, multisource, verification
 
 ALPHA = """## Segment performance
 Table 1: Revenue by quarter, 2023 (USD thousands)
@@ -207,7 +207,7 @@ def test_a_table_fallback_is_complete_only_when_the_audit_verified_the_calculati
 
 
 def test_a_file_name_with_underscore_digits_is_not_rewritten_as_subscripts():
-    from docket.services.query.latex import normalize_latex
+    from docket.intelligence.query.latex import normalize_latex
 
     line = "Cited source: meridian_bank_interim_statements_h1_2025.pdf, Table 2: Key ratios (page 1)"
     assert normalize_latex(line) == line
@@ -216,7 +216,7 @@ def test_a_file_name_with_underscore_digits_is_not_rewritten_as_subscripts():
 
 
 def test_the_engines_single_typed_figure_is_reported_and_nothing_else():
-    from docket.services.status import resolved_value
+    from docket.operations.status import resolved_value
 
     def result(table, abstained=False):
         return SimpleNamespace(table_query=table, abstained=abstained)

@@ -21,7 +21,7 @@ fi
 # The commit is read ONCE, here at the start, and recorded as built (a later concurrent commit cannot change it).
 FULL_SHA="$(git -C "$REPO" rev-parse HEAD)"; SHA="${FULL_SHA:0:12}"; export FULL_SHA
 # Fail if tracked files in packaged paths differ from HEAD (staged or unstaged), in either mode.
-if [ -n "$(git -C "$REPO" status --porcelain --untracked-files=no -- crates apps services/document-worker services/voice packaging config Cargo.toml Cargo.lock)" ]; then echo "error: tracked files that go into the package are modified; commit first." >&2; exit 1; fi
+if [ -n "$(git -C "$REPO" status --porcelain --untracked-files=no -- crates apps agent/python voice packaging config Cargo.toml Cargo.lock)" ]; then echo "error: tracked files that go into the package are modified; commit first." >&2; exit 1; fi
 if [ "${FROM_WORKTREE:-0}" = 1 ]; then :
 else
   EXPORT="$(mktemp -d "${TMPDIR:-/tmp}/docket-export.XXXXXX")"; trap 'rm -rf "$EXPORT"' EXIT
@@ -43,12 +43,12 @@ export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$ROOT=/src --remap-path-pre
 ( cd "$ROOT" && CARGO_TARGET_DIR="$TARGET_BASE/ws" cargo build --release --workspace --locked --offline )
 install -m 0755 "$TARGET_BASE/ws/release/docket-app" "$TARGET_BASE/ws/release/docketd" "$STAGE/bin/"
 # The Renaissance window: web page first (embedded into the binary at compile time), then the Tauri shell.
-( cd "$ROOT/apps/desktop" && npm ci --offline --no-audit --no-fund >/dev/null && npm run -s build )
-( cd "$ROOT/apps/desktop/src-tauri" && CARGO_TARGET_DIR="$TARGET_BASE/tauri" cargo build --release --locked --offline )
+( cd "$ROOT/frontend" && npm ci --offline --no-audit --no-fund >/dev/null && npm run -s build )
+( cd "$ROOT/desktop/tauri" && CARGO_TARGET_DIR="$TARGET_BASE/tauri" cargo build --release --locked --offline )
 install -m 0755 "$TARGET_BASE/tauri/release/docket-kivon" "$STAGE/bin/"
 WITH_VOICE=0
 if [ -n "${VOICE_SYSROOT:-}" ]; then
-  ( cd "$ROOT/services/voice/runtime" && DOCKET_VOICE_SYSROOT="$VOICE_SYSROOT" PKG_CONFIG_SYSROOT_DIR="$VOICE_SYSROOT" \
+  ( cd "$ROOT/voice/runtime" && DOCKET_VOICE_SYSROOT="$VOICE_SYSROOT" PKG_CONFIG_SYSROOT_DIR="$VOICE_SYSROOT" \
       PKG_CONFIG_LIBDIR="$VOICE_SYSROOT/usr/lib/x86_64-linux-gnu/pkgconfig:$VOICE_SYSROOT/usr/share/pkgconfig" \
       CARGO_TARGET_DIR="$TARGET_BASE/voice" cargo build --release --locked --offline )
   install -m 0755 "$TARGET_BASE/voice/release/docket-voice-rd" "$STAGE/bin/"; WITH_VOICE=1
@@ -57,7 +57,7 @@ else
 fi
 strip "$STAGE"/bin/* 2>/dev/null || true
 
-"$PIP" wheel --quiet --no-deps -w "$STAGE/wheelhouse" "$ROOT/services/document-worker"
+"$PIP" wheel --quiet --no-deps -w "$STAGE/wheelhouse" "$ROOT/agent/python"
 # Resolve every pinned requirement, including the exact CPU local versions.
 # A local wheel source is optional; never copy arbitrary wheels into the bundle.
 wheel_args=()
@@ -76,15 +76,15 @@ cp "$ROOT"/packaging/docs/*.md "$STAGE/docs/"
 # The whole recipe (lock, scripts, licence, patches): build-obscura.sh and package-obscura.sh read the patch and licence.
 mkdir -p "$STAGE/share/obscura" && cp -a "$ROOT"/packaging/obscura/. "$STAGE/share/obscura/"
 cp "$ROOT/config/kernel-settings.json" "$STAGE/share/"
-cp "$ROOT/services/voice/kivon/kivon.toml" "$STAGE/share/"
+cp "$ROOT/voice/kivon/kivon.toml" "$STAGE/share/"
 # The voice program starts these helper scripts from VOICE_RD_ROOT (speech engines and wording); without them it cannot run.
 if [ "$WITH_VOICE" = 1 ]; then
-  cp "$ROOT"/services/voice/tools/*.py "$STAGE/share/voice/tools/"
-  cp "$ROOT"/services/voice/kivon/*.py "$ROOT/services/voice/kivon/kivon.toml" "$STAGE/share/voice/kivon/"
+  cp "$ROOT"/voice/tools/*.py "$STAGE/share/voice/tools/"
+  cp "$ROOT"/voice/kivon/*.py "$ROOT/voice/kivon/kivon.toml" "$STAGE/share/voice/kivon/"
 fi
 cp "$ROOT/LICENSE" "$STAGE/licenses/LICENSE"
-[ ! -f "$ROOT/services/computer-control/NOTICE" ] || cp "$ROOT/services/computer-control/NOTICE" "$STAGE/licenses/NOTICE-computer-control"
-[ ! -d "$ROOT/apps/desktop-legacy/THIRD_PARTY_NOTICES" ] || cp -a "$ROOT/apps/desktop-legacy/THIRD_PARTY_NOTICES" "$STAGE/licenses/THIRD_PARTY_NOTICES-desktop-legacy"
+[ ! -f "$ROOT/computer-control/NOTICE" ] || cp "$ROOT/computer-control/NOTICE" "$STAGE/licenses/NOTICE-computer-control"
+[ ! -d "$ROOT/desktop/legacy/THIRD_PARTY_NOTICES" ] || cp -a "$ROOT/desktop/legacy/THIRD_PARTY_NOTICES" "$STAGE/licenses/THIRD_PARTY_NOTICES-desktop-legacy"
 python3 "$ROOT/packaging/gen-licenses.py" "$ROOT" "$STAGE/wheelhouse" "$STAGE/licenses/THIRD_PARTY_LICENSES.md"
 if grep -q '^torch==.*+cpu$' "$LOCK"; then
   cp "$ROOT/packaging/KNOWN-LIMITATIONS-CPU.md" "$STAGE/KNOWN-LIMITATIONS.md"

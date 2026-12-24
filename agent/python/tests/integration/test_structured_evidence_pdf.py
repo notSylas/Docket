@@ -19,17 +19,17 @@ from sqlalchemy import select
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import Chunk, EvidenceVersion
-from docket.infra.evidence.manager import EvidenceManager
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.manager import IndexManager
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.parsing.docling_wrapper import DoclingParser
-from docket.infra.parsing.recipes import docling_recipe
-from docket.services.ingestion.pipeline import IngestionPipeline
-from docket.services.sources.manager import SourceManager
-from docket.services.structure.reader import StructureReader
+from docket.knowledge.evidence.manager import EvidenceManager
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.manager import IndexManager
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.documents.parsing.docling_wrapper import DoclingParser
+from docket.documents.parsing.recipes import docling_recipe
+from docket.documents.ingestion.pipeline import IngestionPipeline
+from docket.knowledge.sources.manager import SourceManager
+from docket.documents.structure.reader import StructureReader
 
 pytestmark = [
     pytest.mark.integration,

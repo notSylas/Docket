@@ -161,7 +161,7 @@ class InferenceGateway(Protocol):
         """Returns a short text description of an image, produced by a
         vision-language model.
 
-        Used only as a retrieval-ranking signal (`docket.infra.index.visual_index`)
+        Used only as a retrieval-ranking signal (`docket.knowledge.index.visual_index`)
         -- the returned description is never citable evidence and must never
         be shown to a user or flow into `validate_citations`/
         `EvidenceResolver`."""
@@ -333,7 +333,7 @@ class OllamaGateway:
         """What makes the Ollama calls. With the default provider settings that is the `ollama` package itself (which reads
         OLLAMA_HOST); with a configured host or token it is a client for that host carrying the Authorization header. A host
         that is not this machine raises `InferenceConfigError` unless remote inference is allowed; nothing is sent then."""
-        from docket.infra.inference import provider
+        from docket.inference.providers import provider
 
         config = provider.resolve(self._settings)
         if config.kind != "ollama":
@@ -578,12 +578,12 @@ class FakeInferenceGateway:
 def make_gateway(config=None, **kwargs) -> InferenceGateway:
     """The gateway for the configured provider kind (`inference_provider`). Refuses a remote host that is not allowed before
     building anything."""
-    from docket.infra.inference import provider
+    from docket.inference.providers import provider
 
     active = config if config is not None else settings
     kind = provider.resolve(active).kind
     if kind == "openai_compatible":
-        from docket.infra.inference.openai_compat import OpenAICompatibleGateway
+        from docket.inference.providers.openai_compat import OpenAICompatibleGateway
 
         return OpenAICompatibleGateway(config=active, **kwargs)
     return OllamaGateway(config=active, **kwargs)

@@ -1,18 +1,18 @@
-"""Unit tests for `docket.services.agent.graph` GRAPH CONSTRUCTION only -- specifically
+"""Unit tests for `docket.intelligence.agent.graph` GRAPH CONSTRUCTION only -- specifically
 that `num_ctx`/`num_predict` (M1, context-window fix) reach `ChatOllama`.
 
 `ChatOllama` is mocked out (`mocker.patch.object`) so these run with no real
 Ollama/GPU dependency, unlike `tests/integration/test_agent_graph.py`, which
 covers the agent LOOP actually running against a real model.
 `engine`/`table`/`gateway`/`resolver` in `build_investigation_agent` are only
-closed over by the tool factories (see `docket.services.agent.tools`), never called at
+closed over by the tool factories (see `docket.intelligence.agent.tools`), never called at
 construction time, so plain placeholders are fine here.
 """
 
 from __future__ import annotations
 
-from docket.services.agent import graph as graph_mod
-from docket.services.agent.graph import build_agent, build_investigation_agent
+from docket.intelligence.agent import graph as graph_mod
+from docket.intelligence.agent.graph import build_agent, build_investigation_agent
 from docket.core.config import Settings
 
 

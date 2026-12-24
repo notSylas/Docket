@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from docket.services.tables.candidates import A0, A2P, generate, select
+from docket.intelligence.tables.candidates import A0, A2P, generate, select
 from test_candidates import record
 
 VARIANTS = [pytest.param(A0, id="A0"), pytest.param(A2P, id="A2P")]

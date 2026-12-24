@@ -164,7 +164,7 @@ class TuiBackend(Protocol):
     def check_folder(self, path: str) -> FolderCheck: ...
     def is_broad_location(self, path: str) -> bool: ...
     def add_source(self, path: str) -> SourceView: ...
-    # -- folder-first launch (see services/sources/session.py) ------------
+    # -- folder-first launch (see knowledge/sources/session.py) ------------
     def plan_for(self, folder: Any) -> Any: ...  # -> SessionPlan (folder None: library)
     def consent_given(self) -> bool: ...
     def record_consent(self) -> None: ...
@@ -172,7 +172,7 @@ class TuiBackend(Protocol):
     def disconnect_source(self, source_id: str) -> None: ...
     def reconnect_source(self, source_id: str) -> None: ...
     def job_finished(self, source_id: str, on_done: str) -> None: ...
-    # -- self-maintenance (services/sources/maintenance.py) -----------------
+    # -- self-maintenance (knowledge/sources/maintenance.py) -----------------
     def maintenance_plan(self) -> Any: ...  # -> MaintenancePlan, or None when unknown (worker)
     def run_maintenance(
         self,
@@ -194,7 +194,7 @@ class TuiBackend(Protocol):
     def narrow_plan(self, source_id: str) -> NarrowPlan | None: ...  # blocks (scan): worker
     def narrow_source(self, source_id: str, keep: tuple[str, ...], universe: tuple[str, ...]) -> None: ...
     def open_original_note(self, citation: CitationView) -> str: ...
-    # -- automatic freshness (services/sources/freshness.py) ---------------------
+    # -- automatic freshness (knowledge/sources/freshness.py) ---------------------
     freshness_supported: bool  # False: no automatic updates (demo, or a stub)
     def auto_refresh_enabled(self) -> bool: ...
     def set_auto_refresh(self, enabled: bool) -> None: ...  # persists; may raise OSError
@@ -293,7 +293,7 @@ class FakeBackend:
         return self.world.new_source_from_path(path)
 
     def plan_for(self, folder: Any) -> Any:
-        from docket.services.sources.session import KIND_LIBRARY, SessionPlan
+        from docket.knowledge.sources.session import KIND_LIBRARY, SessionPlan
 
         return SessionPlan(KIND_LIBRARY, reason="demo")
 
@@ -396,9 +396,9 @@ def describe_error(exc: BaseException, gen_model: str = "") -> str:
     """One short, user-presentable line for a failure (mirrors interactive/errors.py)."""
     import re
 
-    from docket.infra.inference.gateway import InferenceError, InferenceUnavailableError, ModelNotFoundError
-    from docket.services.ingestion.pipeline import SourceNotActiveError
-    from docket.services.sources.manager import SourceNotFoundError
+    from docket.inference.providers.gateway import InferenceError, InferenceUnavailableError, ModelNotFoundError
+    from docket.documents.ingestion.pipeline import SourceNotActiveError
+    from docket.knowledge.sources.manager import SourceNotFoundError
 
     if isinstance(exc, InferenceUnavailableError):
         return "Can't reach Ollama. Is it running? (ollama serve)"

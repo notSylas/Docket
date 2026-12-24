@@ -61,9 +61,9 @@ def prepare() -> None:
 
 def open_service(which: str, flag: str):
     from docket.core.config import Settings
-    from docket.infra.retrieval import hybrid as H
+    from docket.knowledge.retrieval import hybrid as H
     from docket.interfaces.cli.context import AppContext
-    from docket.services.query.service import QueryService
+    from docket.intelligence.query.service import QueryService
     import ea1_common as E1
 
     refuse_unless_scratch(which)

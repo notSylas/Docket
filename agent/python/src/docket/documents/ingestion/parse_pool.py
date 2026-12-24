@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from docket.core.config import default_parse_workers
-from docket.infra.parsing.docling_wrapper import ParseError
+from docket.documents.parsing.docling_wrapper import ParseError
 
 logger = logging.getLogger(__name__)
 

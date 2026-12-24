@@ -20,12 +20,12 @@ from sqlalchemy import text
 from typer.testing import CliRunner
 
 from docket.core.config import Settings
-from docket.infra.evidence.structure_store import load_structure, structure_path
-from docket.infra.parsing.structure import SCHEMA_VERSION
-from docket.infra.retrieval.authorization import evidence_scope
-from docket.services.structure import build
-from docket.services.structure.reader import StructureReader
-from docket.services.tables.engine import TableEngine
+from docket.knowledge.evidence.structure_store import load_structure, structure_path
+from docket.documents.parsing.structure import SCHEMA_VERSION
+from docket.knowledge.retrieval.authorization import evidence_scope
+from docket.documents.structure import build
+from docket.documents.structure.reader import StructureReader
+from docket.intelligence.tables.engine import TableEngine
 
 REAL_DATA = (Path.home() / ".local" / "share" / "docket").resolve()
 
@@ -276,7 +276,7 @@ def test_a_crash_during_the_atomic_write_leaves_no_half_written_record_and_a_rer
         raise KeyboardInterrupt("killed mid-write")                    # a BaseException, as a kill/interrupt is
 
     with monkeypatch.context() as m:
-        m.setattr("docket.infra.evidence.structure_store.os.replace", die)
+        m.setattr("docket.knowledge.evidence.structure_store.os.replace", die)
         with pytest.raises(KeyboardInterrupt):
             build.build_for_version(lib.session_factory, lib.store, version_id, settings=lib.settings)
     assert path.read_bytes() == old_bytes and json.loads(old_bytes)["builder_version"] == old["builder_version"]

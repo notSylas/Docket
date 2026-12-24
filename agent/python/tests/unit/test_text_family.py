@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from docket.infra.parsing.filecheck import InvalidFileError, check_file_signature
-from docket.infra.parsing.text_family import TextFamilyParser, chunk_text, decode_text
+from docket.documents.parsing.filecheck import InvalidFileError, check_file_signature
+from docket.documents.parsing.text_family import TextFamilyParser, chunk_text, decode_text
 
 
 @pytest.mark.parametrize("data,encoding,lossy,expected", [

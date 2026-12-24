@@ -1,5 +1,5 @@
 """Step 1a: scalable eligibility, ANN index, compaction (see
-`docket.infra.retrieval.hybrid` block comment and `docket.infra.index.tuning`)."""
+`docket.knowledge.retrieval.hybrid` block comment and `docket.knowledge.index.tuning`)."""
 
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ import pytest
 from sqlalchemy import Engine, text
 
 from docket.core.db.models import SourceStatus, VersionStatus
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.manifest import (
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.manifest import (
     IndexManifestGuard,
     check_compatible,
     new_manifest,
@@ -22,16 +22,16 @@ from docket.infra.index.manifest import (
     record_ann_index,
     write_manifest,
 )
-from docket.infra.index.vector_index import (
+from docket.knowledge.index.vector_index import (
     LanceIndexWriter,
     ann_num_partitions,
     maintain_table,
     pq_sub_vectors,
     vector_index_stats,
 )
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval import hybrid
-from docket.infra.retrieval.hybrid import fts_search, vector_search
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval import hybrid
+from docket.knowledge.retrieval.hybrid import fts_search, vector_search
 from test_hybrid_retrieval import _insert_metadata
 
 DIM = 16
@@ -206,7 +206,7 @@ def test_large_scope_is_always_a_prefilter_and_matches_legacy(migrated_sqlite_en
 
 
 def test_fts_large_scope_path_matches_scoped_sql(migrated_sqlite_engine, monkeypatch):
-    from docket.infra.index.fts_index import FtsIndexWriter
+    from docket.knowledge.index.fts_index import FtsIndexWriter
 
     recs = [_rec(f"chk_{i}", f"ev_{i}", f"zebra item{i}") for i in range(20)]
     _insert_metadata(migrated_sqlite_engine, recs)
@@ -227,7 +227,7 @@ def test_all_sources_inactive_returns_empty(migrated_sqlite_engine, tmp_path, ga
 
 
 def test_mode_env_default_and_invalid(monkeypatch):
-    from docket.infra.index import tuning
+    from docket.knowledge.index import tuning
 
     monkeypatch.delenv("DOCKET_ELIGIBILITY_MODE", raising=False)
     assert tuning.eligibility_mode() == "scalable"
@@ -325,7 +325,7 @@ def test_rebuild_when_table_doubles(tmp_path):
 def test_recall_at_30_vs_flat_1024d(tmp_path):
     """IVF_PQ with the shipped defaults vs exact flat search, 1024-d synthetic
     (clustered, so ANN is meaningful), CPU only."""
-    from docket.infra.index import tuning
+    from docket.knowledge.index import tuning
 
     n, dim, k = 60_000, 1024, 30
     vecs = _synthetic(n, dim, clusters=300)
@@ -370,7 +370,7 @@ def test_compaction_merges_fragments_and_cleans_old_versions(tmp_path):
 
 
 def test_manager_maintain_never_raises_and_disabled_flag(tmp_path, monkeypatch):
-    from docket.infra.index.manager import IndexManager
+    from docket.knowledge.index.manager import IndexManager
 
     class Boom:
         def maintain(self, **kw):
@@ -379,7 +379,7 @@ def test_manager_maintain_never_raises_and_disabled_flag(tmp_path, monkeypatch):
     mgr = IndexManager(fts_writer=None, vector_writer=Boom(), gateway=None)
     assert mgr.maintain() is None
     monkeypatch.setenv("DOCKET_COMPACT_AFTER_INGEST", "false")
-    from docket.infra.index import tuning
+    from docket.knowledge.index import tuning
 
     assert tuning.compact_after_ingest() is False
 
@@ -387,7 +387,7 @@ def test_manager_maintain_never_raises_and_disabled_flag(tmp_path, monkeypatch):
 def test_doctor_vector_index_line(tmp_path):
     from types import SimpleNamespace
 
-    from docket.services.doctor import ann_index_check
+    from docket.operations.doctor import ann_index_check
 
     s = SimpleNamespace(lancedb_path=tmp_path / "lancedb")
     assert ann_index_check(s).status == "OK"

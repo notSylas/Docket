@@ -11,13 +11,13 @@ from sqlalchemy import text
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import SourceStatus, VersionStatus
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.documents import builder
-from docket.services.query.service import QueryService
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.knowledge.documents import builder
+from docket.intelligence.query.service import QueryService
 from test_hybrid_retrieval import _insert_metadata
 
 TAG = re.compile(r"\[[^\[\]\n]+ #[^\[\]\n]+\]")

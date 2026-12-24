@@ -27,7 +27,7 @@ from docket.eval.stats import (
     paired_bootstrap_diff,
     paired_flips,
 )
-from docket.services.documents import kag as kag_graph
+from docket.knowledge.documents import kag as kag_graph
 
 N_BOOT = 2000
 

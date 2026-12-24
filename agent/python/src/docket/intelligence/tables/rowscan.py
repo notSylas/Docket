@@ -20,11 +20,11 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-from docket.services.tables import answer as _answer
-from docket.services.tables.engine import MAX_CITED_PASSAGES, VERIFIED, OperationResult
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import MAX_COLUMNS, Filter, Lookup
-from docket.services.tables.units import parse_amount
+from docket.intelligence.tables import answer as _answer
+from docket.intelligence.tables.engine import MAX_CITED_PASSAGES, VERIFIED, OperationResult
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import MAX_COLUMNS, Filter, Lookup
+from docket.intelligence.tables.units import parse_amount
 
 _MONTH_ORDER = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 _OPS = {

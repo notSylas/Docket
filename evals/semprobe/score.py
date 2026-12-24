@@ -50,8 +50,8 @@ def a2p_canon(sig):
     raise T.Invalid(op)
 
 
-from docket.services.tables.question import check_plan  # noqa: E402
-from docket.services.tables.errors import Refusal  # noqa: E402
+from docket.intelligence.tables.question import check_plan  # noqa: E402
+from docket.intelligence.tables.errors import Refusal  # noqa: E402
 ctx, engine, allowed_all = R.env(work, 0.0)
 recs_all, files = R.by_file(engine, allowed_all)
 out = []

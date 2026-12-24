@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from docket.services.query.trust import (
+from docket.intelligence.query.trust import (
     AbstentionReason,
     AnswerStatus,
     ClaimDraft,

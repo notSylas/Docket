@@ -30,9 +30,9 @@ def main():
     ids = set(a.ids.split(",")) if a.ids else None
     ctx, _ = harness.make_context()
     from docket.core.db.models import EvidenceVersion, VersionStatus
-    from docket.infra.evidence.store import ContentAddressedStore
-    from docket.services.tables.engine import TableEngine
-    from docket.services.tables.query import TableQuery
+    from docket.knowledge.evidence.store import ContentAddressedStore
+    from docket.intelligence.tables.engine import TableEngine
+    from docket.intelligence.tables.query import TableQuery
     from sqlalchemy import select
     with ctx.session_factory() as s:
         vids = {v.file_path.rsplit("/", 1)[-1]: v.id for v in s.execute(select(EvidenceVersion).where(EvidenceVersion.status == VersionStatus.READY)).scalars()}

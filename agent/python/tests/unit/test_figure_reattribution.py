@@ -1,8 +1,8 @@
 """A figure the cited passages omit but a retrieved passage of the cited document prints is cited there (never trusted)."""
 from types import SimpleNamespace as NS
 
-from docket.services.query import citation_audit
-from docket.services.query.reattribution import reattribute
+from docket.intelligence.query import citation_audit
+from docket.intelligence.query.reattribution import reattribute
 
 
 def ev(cid, version, doc, text):

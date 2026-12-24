@@ -3,7 +3,7 @@ Only a one-period substitution in an analytical request is supported.
 The expanded request still passes normal source, ambiguity and execution checks.
 """
 import re
-from docket.services.tables import periods
+from docket.intelligence.tables import periods
 
 _FILE = re.compile(r'[^\s"\'<>]+\.(?:csv|tsv|xlsx|xlsm)\b', re.I)
 _PERIOD = re.compile(rf'(?<![a-z])({periods._MONTH})\.?(?:\s+((?:19|20)\d{{2}}))?(?![a-z])', re.I)

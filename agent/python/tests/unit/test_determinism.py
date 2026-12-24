@@ -31,7 +31,7 @@ class _Gw:
 
 
 def test_table_plan_call_carries_temperature_zero_and_seed():
-    from docket.services.tables.query import TableQuery
+    from docket.intelligence.tables.query import TableQuery
 
     gw = _Gw('{"operation": "none"}')
     tq = TableQuery(SimpleNamespace(), gw, seed=7)
@@ -43,15 +43,15 @@ def test_table_plan_call_carries_temperature_zero_and_seed():
 
 
 def test_bound_planner_call_options():
-    from docket.services.tables import bound
+    from docket.intelligence.tables import bound
 
     src = open(bound.__file__).read()
     assert "sampling(settings, temperature=0.0)" in src
 
 
 def test_semantic_verifier_options():
-    from docket.services.verification.models import Claim, EvidenceItem
-    from docket.services.verification.semantic import LlmSemanticVerifier
+    from docket.intelligence.verification.models import Claim, EvidenceItem
+    from docket.intelligence.verification.semantic import LlmSemanticVerifier
 
     gw = _Gw('{"verdict": "insufficient", "quote": "", "reason": "x"}')
     LlmSemanticVerifier(gw, seed=7).verify(Claim(text="Sales were 5."), [EvidenceItem("L", "c", "d.pdf", "Sales were 5.")])
@@ -62,7 +62,7 @@ def test_semantic_verifier_options():
 
 
 def test_ollama_gateway_forwards_temperature_and_seed_and_adds_only_context_defaults(monkeypatch):
-    from docket.infra.inference import gateway as g
+    from docket.inference.providers import gateway as g
 
     seen = {}
 
@@ -79,7 +79,7 @@ def test_ollama_gateway_forwards_temperature_and_seed_and_adds_only_context_defa
 
 
 def test_openai_compat_translation_carries_temperature_and_seed():
-    from docket.infra.inference.openai_compat import OpenAICompatibleGateway
+    from docket.inference.providers.openai_compat import OpenAICompatibleGateway
 
     gw = OpenAICompatibleGateway.__new__(OpenAICompatibleGateway)
     gw._settings = Settings()
@@ -88,8 +88,8 @@ def test_openai_compat_translation_carries_temperature_and_seed():
 
 
 def _svc(**settings):
-    from docket.services.query.service import QueryService
-    from docket.infra.inference.gateway import FakeInferenceGateway
+    from docket.intelligence.query.service import QueryService
+    from docket.inference.providers.gateway import FakeInferenceGateway
 
     gw = FakeInferenceGateway(canned_response="{}")
     svc = QueryService(engine=None, table=None, gateway=gw, resolver=None, settings=Settings(**settings))  # type: ignore[arg-type]
@@ -120,7 +120,7 @@ def test_every_generation_call_site_in_the_answer_and_plan_paths_uses_the_helper
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2] / "src" / "docket"
-    for rel in ("services/query/service.py", "services/query/execution.py", "services/query/intent_exec.py",
-                "services/tables/bound.py", "services/tables/query.py", "services/verification/semantic.py"):
+    for rel in ("intelligence/query/service.py", "intelligence/query/execution.py", "intelligence/query/intent_exec.py",
+                "intelligence/tables/bound.py", "intelligence/tables/query.py", "intelligence/verification/semantic.py"):
         assert "answer_temperature" not in (root / rel).read_text(), rel  # only core/sampling.py reads it
         assert not re.search(r'"temperature":\s*(?:0\.[1-9]|[1-9])', (root / rel).read_text()), rel

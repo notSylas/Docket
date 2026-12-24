@@ -6,16 +6,16 @@ from decimal import Decimal
 import pytest
 from test_table_query import fx, _write
 from test_table_engine import lib, _csv, _table
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.query import TableQuery
-from docket.services.tables.combine import combine_results
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import parse_plan
-from docket.services.tables.question import check_plan
-from docket.services.query.conversation import ConversationTurn
-from docket.services.query.classifier import QueryMode
-from docket.services.query.scope import QueryScope
-from docket.services.sources.purge import SourcePurgeService
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.query import TableQuery
+from docket.intelligence.tables.combine import combine_results
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import parse_plan
+from docket.intelligence.tables.question import check_plan
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.scope import QueryScope
+from docket.knowledge.sources.purge import SourcePurgeService
 
 pytestmark=pytest.mark.skipif(importlib.util.find_spec('pint') is None or importlib.util.find_spec('recognizers_date_time') is None, reason='optional semantic-experiment dependencies')
 
@@ -305,7 +305,7 @@ def test_n2_percent_of_requires_proven_part_whole_evidence(lib,physical):
     ('sum','USD','kWh'),('difference','USD','kWh'),('percent_of','kg','USD'),
     ('ratio','USD','count'),('ratio','m','s'),('ratio','kWh','USD')])
 def test_n2_compound_ratio_and_incompatible_percent_are_never_unitless_answers(lib,physical,kind,first,second):
-    from docket.services.tables.answer import render_combined
+    from docket.intelligence.tables.answer import render_combined
     _csv(lib,'First.csv',[['Month',f'Value ({first})'],['June','20']])
     _csv(lib,'Second.csv',[['Month',f'Value ({second})'],['June','4']]);versions=lib.ingest()
     parts=[lib.engine.execute(lookup(_table(lib,versions,n),f'Value ({u})'),versions,figures=True)

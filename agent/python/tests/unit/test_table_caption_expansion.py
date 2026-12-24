@@ -8,8 +8,8 @@ from sqlalchemy import Engine, text
 
 from docket.core.config import Settings
 from docket.core.db.models import VersionStatus
-from docket.infra.index.base import ChunkRecord
-from docket.infra.retrieval.hybrid import RankedChunk, expand_table_captions
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.retrieval.hybrid import RankedChunk, expand_table_captions
 
 from test_hybrid_retrieval import _insert_metadata
 

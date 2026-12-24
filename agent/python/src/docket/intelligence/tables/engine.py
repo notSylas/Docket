@@ -25,25 +25,25 @@ from decimal import ROUND_HALF_UP, Decimal, localcontext
 
 from sqlalchemy.orm import sessionmaker
 
-from docket.infra.evidence.originals import read_original_bytes
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.retrieval.resolver import EvidenceResolver, ResolvedEvidence
+from docket.knowledge.evidence.originals import read_original_bytes
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.retrieval.resolver import EvidenceResolver, ResolvedEvidence
 from docket.core.db.models import EvidenceVersion
-from docket.services.structure.passages import load_chunks
-from docket.services.structure.reader import StructureReader
-from docket.services.tables import adjust, executor, integrity
-from docket.infra.retrieval.authorization import restrict_versions
-from docket.services.tables.errors import Refusal
-from docket.services.tables.periods import aggregate_rows
-from docket.services.tables.plan import (
+from docket.documents.structure.passages import load_chunks
+from docket.documents.structure.reader import StructureReader
+from docket.intelligence.tables import adjust, executor, integrity
+from docket.knowledge.retrieval.authorization import restrict_versions
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.periods import aggregate_rows
+from docket.intelligence.tables.plan import (
     RowAggregate,
     Aggregate, ColumnsSum, Count, ExtremumLookup, Filter, GroupBy, Lookup, Pairwise, Plan, Select, parse_plan,
 )
-from docket.services.tables.units import (
+from docket.intelligence.tables.units import (
     Number, Unit, accounting_prefix, cell_text, common_unit, describe_row, fold, is_label_column, is_missing, parse_amount,
     UnitInfo, declared_statements, display_unit, missing_kind, parse_amount, quantity, read_date, read_number, strip_accounting_prefix, unit_columns, unit_info as _unit_info_for,
 )
-from docket.infra.parsing.values import derive_value
+from docket.documents.parsing.values import derive_value
 
 VERIFIED, INFERRED, UNCHECKED = "verified", integrity.INFERRED, integrity.UNCHECKED
 MAX_LISTED_ROWS = 50
@@ -253,7 +253,7 @@ def _first_text_column(table: dict, column: dict) -> bool:
 def _same_value(ctx: _Context, column: dict, row: dict, cell: dict, wanted: str) -> bool:
     held = cell_text(cell)
     if ctx.temporal_normalization:
-        from docket.services.tables.temporal import equivalent
+        from docket.intelligence.tables.temporal import equivalent
 
         if equivalent(held, wanted, both_labels=True):
             return True

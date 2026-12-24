@@ -15,7 +15,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 [ -f "$DOCKET_DATA_DIR/docket.sqlite3" ] || bash "$here/make-library.sh"
-CARGO_TARGET_DIR="$vr/build/docketd-target" cargo build --release -q --manifest-path "$vr/../../Cargo.toml" -p docketd
+CARGO_TARGET_DIR="$vr/build/docketd-target" cargo build --release -q --manifest-path "$vr/../Cargo.toml" -p docketd
 [ "$what" = voice ] && ( cd "$vr/runtime" && . ./env.sh && cargo build --release -q )
 pids=()
 trap 'for p in "${pids[@]}"; do kill "$p" 2>/dev/null || true; done; wait 2>/dev/null || true' EXIT

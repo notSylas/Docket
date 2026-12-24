@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from docket.infra.models.inventory_data import COMPONENTS
+from docket.inference.models.inventory_data import COMPONENTS
 
 SCHEMA = 1
 PROFILES = ("documents", "voice", "core")
@@ -137,8 +137,8 @@ def installed_packages(roots: Roots) -> dict:
 
 def ollama_host(env) -> tuple[str, str | None]:
     """(base url, reason it may not be contacted). Loopback unless remote inference was explicitly allowed."""
-    from docket.infra.inference.provider import is_loopback_host, normalize_host
-    from docket.infra.inference.gateway import InferenceConfigError
+    from docket.inference.providers.provider import is_loopback_host, normalize_host
+    from docket.inference.providers.gateway import InferenceConfigError
 
     raw = env.get("DOCKET_INFERENCE_HOST") or env.get("OLLAMA_HOST") or "http://127.0.0.1:11434"
     try:
@@ -157,7 +157,7 @@ def ollama_models(env) -> tuple[dict | None, str]:
     if blocked:
         return None, blocked
     try:
-        from docket.infra.inference.provider import _NoRedirect
+        from docket.inference.providers.provider import _NoRedirect
 
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
         with opener.open(host + "/api/tags", timeout=4) as reply:
@@ -521,7 +521,7 @@ def pull_model(item, env, progress=None) -> None:
     if blocked:
         raise ModelError(blocked)
     body = json.dumps({"name": item["name"], "stream": True}).encode()
-    from docket.infra.inference.provider import _NoRedirect
+    from docket.inference.providers.provider import _NoRedirect
 
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
     last = {}

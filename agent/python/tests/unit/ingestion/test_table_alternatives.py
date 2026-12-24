@@ -14,11 +14,11 @@ from sqlalchemy import select
 
 from docket.core.config import Settings
 from docket.core.db.models import EvidenceVersion, VersionStatus
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import parse_plan
-from docket.services.tables.query import TableQuery, complete_truncated_values
-from docket.services.tables.question import check_plan
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import parse_plan
+from docket.intelligence.tables.query import TableQuery, complete_truncated_values
+from docket.intelligence.tables.question import check_plan
 
 STAFF_BLANK = [["job_title", "department", "salary"], ["LIEUTENANT", "FIRE", "150000"], ["LIEUTENANT", "FIRE", ""],
                ["LIEUTENANT", "POLICE", "165000"]]
@@ -259,7 +259,7 @@ def test_an_ordinary_heading_gets_no_abbreviation_note(lib):
 
 
 def test_a_definition_printed_with_the_table_suppresses_the_abbreviation_note():
-    from docket.services.tables.query import undefined_abbreviation_note
+    from docket.intelligence.tables.query import undefined_abbreviation_note
     plan = parse_plan({"operation": "lookup", "table": "T1", "columns": ["J-D"], "filters": [{"column": "Year", "op": "eq", "value": "2023"}]})
     table = {"columns": [{"id": "a", "name": "Year"}, {"id": "b", "name": "J-D"}, {"id": "c", "name": "D-N"}], "rows": []}
     assert undefined_abbreviation_note(plan, table, ("Year, J-D, D-N",)) is not None
@@ -267,7 +267,7 @@ def test_a_definition_printed_with_the_table_suppresses_the_abbreviation_note():
 
 
 def test_the_planner_is_shown_the_rows_whose_labels_share_a_rare_word_with_the_question():
-    from docket.services.tables.query import describe
+    from docket.intelligence.tables.query import describe
     rows = [[str(i), f"line {i}", str(100 + i)] for i in range(1, 30)] + [["30", "Hospitals", "5"], ["31", "Hospitals", "7"]]
     table = {"id": "t", "sheet": None, "columns": [{"id": f"c{i}", "name": n, "header_path": []} for i, n in enumerate(["No", "Description", "Amount"])],
              "rows": [{"id": f"r{j}", "passages": [], "locator": {"row": j + 2}, "cells": [{"column_id": f"c{i}", "value": v} for i, v in enumerate(r)]}

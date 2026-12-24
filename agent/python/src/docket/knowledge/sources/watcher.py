@@ -22,9 +22,9 @@ from pathlib import Path
 
 import watchfiles
 
-from docket.services.ingestion.ignore import IgnoreRules
-from docket.services.ingestion.pipeline import IngestionPipeline, IngestionJobResult
-from docket.services.sources.freshness import catch_up, classify_event
+from docket.documents.ingestion.ignore import IgnoreRules
+from docket.documents.ingestion.pipeline import IngestionPipeline, IngestionJobResult
+from docket.knowledge.sources.freshness import catch_up, classify_event
 
 logger = logging.getLogger(__name__)
 

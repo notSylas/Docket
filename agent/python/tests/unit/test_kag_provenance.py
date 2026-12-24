@@ -11,7 +11,7 @@ from sqlalchemy import text
 
 from docket.core.db.engine import get_engine, get_session_factory
 from docket.core.db.models import EvidenceVersion
-from docket.services.documents import builder, kag
+from docket.knowledge.documents import builder, kag
 from test_document_layer import BLM2, ZOG, ZOG2, _alembic_config, _name, _rec
 from test_hybrid_retrieval import _insert_metadata
 

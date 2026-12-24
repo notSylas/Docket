@@ -1,4 +1,4 @@
-"""Tests for docket.infra.parsing.pptx_chunker.chunk_presentation.
+"""Tests for docket.documents.parsing.pptx_chunker.chunk_presentation.
 
 Pure-function tests against hand-built `ParsedPresentation`/`SlideData`/
 `TableData`/`ChartData` fixtures (mirrors `test_xlsx_chunker.py`'s precedent
@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import json
 
-from docket.infra.parsing.pptx_chunker import chunk_presentation
-from docket.infra.parsing.pptx_wrapper import (
+from docket.documents.parsing.pptx_chunker import chunk_presentation
+from docket.documents.parsing.pptx_wrapper import (
     ChartData,
     ChartSeriesData,
     ParsedPresentation,

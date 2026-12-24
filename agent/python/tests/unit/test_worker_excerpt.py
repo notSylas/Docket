@@ -1,4 +1,4 @@
-from docket.infra.retrieval.evidence_read import _normalise
+from docket.knowledge.retrieval.evidence_read import _normalise
 from docket.interfaces.worker import EXCERPT_CHARS, excerpt_text
 
 

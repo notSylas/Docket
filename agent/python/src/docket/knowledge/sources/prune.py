@@ -1,5 +1,5 @@
 """`SourcePruneService` -- remove already-indexed files that the CURRENT
-discovery ignore rules (`services/ingestion/ignore.py`) would no longer pick
+discovery ignore rules (`documents/ingestion/ignore.py`) would no longer pick
 up (e.g. a virtualenv's site-packages indexed before the rules existed), and
 FAILED versions of files that are not real documents (bytes contradict the
 extension; discovery now skips those).
@@ -27,11 +27,11 @@ from sqlalchemy.orm import sessionmaker
 
 from docket.core.writer_lock import WriterLock, lock_for_sessions, writer_operation
 from docket.core.db.models import EvidenceVersion, Source, VersionStatus
-from docket.infra.evidence.manager import EvidenceManager
-from docket.infra.index.manager import IndexManager
-from docket.infra.parsing.filecheck import InvalidFileError, check_file_signature
-from docket.services.ingestion.ignore import IgnoreRules
-from docket.services.sources.manager import SourceNotFoundError
+from docket.knowledge.evidence.manager import EvidenceManager
+from docket.knowledge.index.manager import IndexManager
+from docket.documents.parsing.filecheck import InvalidFileError, check_file_signature
+from docket.documents.ingestion.ignore import IgnoreRules
+from docket.knowledge.sources.manager import SourceNotFoundError
 
 _PRUNABLE = (VersionStatus.READY, VersionStatus.TEXT_READY, VersionStatus.FAILED)
 
@@ -50,7 +50,7 @@ def supersede_and_deindex(
         index_manager.delete_version(version_id)
     factory = getattr(evidence_manager, "session_factory", None)
     if factory is not None:
-        from docket.services.documents.builder import delete_for_version
+        from docket.knowledge.documents.builder import delete_for_version
 
         delete_for_version(factory, version_id)
 

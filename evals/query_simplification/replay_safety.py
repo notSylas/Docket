@@ -15,19 +15,19 @@ from sqlalchemy import create_engine, select, event
 from sqlalchemy.orm import sessionmaker
 from docket.core.config import Settings
 from docket.core.db.models import EvidenceVersion, Chunk
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.retrieval.authorization import evidence_scope
-from docket.infra.retrieval.hybrid import RankedChunk
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.documents import identity_first
-from docket.services.query.classifier import QueryMode
-from docket.services.query.scope import QueryScope
-from docket.services.query.service import QueryService
-from docket.services.sources.documents import document_id_for
-from docket.services.tables import bound
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.errors import Refusal
-from docket.services.tables.query import TableQuery
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.retrieval.authorization import evidence_scope
+from docket.knowledge.retrieval.hybrid import RankedChunk
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.knowledge.documents import identity_first
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.scope import QueryScope
+from docket.intelligence.query.service import QueryService
+from docket.knowledge.sources.documents import document_id_for
+from docket.intelligence.tables import bound
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.query import TableQuery
 
 WORK = ROOT / 'local-archive/query-simplification-pilot'
 

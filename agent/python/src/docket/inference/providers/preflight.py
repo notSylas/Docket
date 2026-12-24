@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from docket.infra.inference.gateway import InferenceConfigError, require_model_id
+from docket.inference.providers.gateway import InferenceConfigError, require_model_id
 
 REQUIRED_MODULES = ("ollama", "pydantic", "sqlalchemy")
 HISTORICAL_NAMES = ("inference-ledger.jsonl",)
@@ -43,7 +43,7 @@ class Report:
 
 def repo_root() -> Path | None:
     root = Path(__file__).resolve().parents[6]
-    return root if (root / "tooling" / "alpha" / "ledger.py").is_file() else None
+    return root if (root / "scripts" / "alpha" / "ledger.py").is_file() else None
 
 
 def ledger_state(environ: dict[str, str] | None = None) -> dict:
@@ -51,7 +51,7 @@ def ledger_state(environ: dict[str, str] | None = None) -> dict:
     imported first (the shared worker environment's start-up hook appends the earlier checkout to the path)."""
     env = os.environ if environ is None else environ
     root = repo_root()
-    expected = (root / "tooling" / "alpha" / "ledger.py") if root else None
+    expected = (root / "scripts" / "alpha" / "ledger.py") if root else None
     module = sys.modules.get("ledger")
     loaded = Path(getattr(module, "__file__", "") or "").resolve() if module else None
     destination = env.get("ALPHA_GEN_LOG") or None
@@ -71,7 +71,7 @@ def ledger_state(environ: dict[str, str] | None = None) -> dict:
 def provider_models(host: str, timeout: float = 3.0, *, config: Any = None) -> list[str]:
     """Model names the provider holds, from its model list (Ollama `/api/tags`, OpenAI-compatible `/v1/models`), sent with the
     configured Authorization header; raises `OSError` when it cannot be reached or rejects the credentials."""
-    from docket.infra.inference import provider
+    from docket.inference.providers import provider
 
     if config is None:
         base = provider.normalize_host(host)
@@ -103,14 +103,14 @@ def check(settings: Any, *, probe: bool = True, environ: dict[str, str] | None =
     if require_canonical_ledger:
         if state["loaded"] and not state["canonical"]:
             report.fail("historical_ledger_implementation",
-                        f"the ledger implementation loaded is {state['loaded']}, not {state['expected']}; put tooling/alpha first on "
+                        f"the ledger implementation loaded is {state['loaded']}, not {state['expected']}; put scripts/alpha first on "
                         "PYTHONPATH (the launchers do)")
         if state["historical_destination"]:
             report.fail("historical_ledger_destination", f"generations would be counted in the historical ledger {state['destination']}")
         elif state["destination"] and state["canonical_destination"] and Path(state["destination"]).resolve() != Path(state["canonical_destination"]).resolve():
             report.details["ledger_note"] = "a named ledger other than the canonical one is in use"
 
-    from docket.infra.inference import provider
+    from docket.inference.providers import provider
 
     config = None
     try:

@@ -1,4 +1,4 @@
-"""Refiling a PDF table's rows from the printed positions (`docket.infra.parsing.table_regrid`)."""
+"""Refiling a PDF table's rows from the printed positions (`docket.documents.parsing.table_regrid`)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import pytest
 from docling_core.types.doc import BoundingBox, TableCell, TableData
 from docling_core.types.doc.base import CoordOrigin
 
-from docket.infra.parsing.table_regrid import Glyph, refile, regrid_tables
+from docket.documents.parsing.table_regrid import Glyph, refile, regrid_tables
 
 LEFT = [90.0, 230.0, 380.0]
 CHAR, HIGH, PITCH, PAGE = 6.0, 11.0, 12.5, 792.0

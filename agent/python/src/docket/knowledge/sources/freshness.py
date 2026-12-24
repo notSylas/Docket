@@ -49,10 +49,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
 from docket.core.db.models import EvidenceVersion, Source, SourceStatus, VersionStatus
-from docket.services.ingestion.ignore import DOCKETIGNORE_NAME, IgnoreRules, discover
-from docket.services.ingestion.pipeline import DISCOVERABLE_EXTENSIONS
-from docket.services.sources.manager import SourceNotFoundError
-from docket.services.sources.session import read_preferences, write_preferences
+from docket.documents.ingestion.ignore import DOCKETIGNORE_NAME, IgnoreRules, discover
+from docket.documents.ingestion.pipeline import DISCOVERABLE_EXTENSIONS
+from docket.knowledge.sources.manager import SourceNotFoundError
+from docket.knowledge.sources.session import read_preferences, write_preferences
 
 logger = logging.getLogger(__name__)
 

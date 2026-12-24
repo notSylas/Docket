@@ -2,10 +2,10 @@
 
 The guard sits on the HTTP layer (http.client, urllib3, httpx), so it does not matter which library makes the call. A line is
 appended to $ALPHA_GEN_LOG *before* the request leaves; ALPHA_GEN_CAP refuses further calls. The Rust kernel writes the same
-file in the same format. `tooling/alpha/guard.py` installs this in the project's Python environments at interpreter start.
+file in the same format. `scripts/alpha/guard.py` installs this in the project's Python environments at interpreter start.
 
 It does not and cannot see other programs: a shell's curl, another user's process, or a Python outside those environments.
-`tooling/alpha/reconcile.py` compares the ledger with Ollama's own log to show what was missed.
+`scripts/alpha/reconcile.py` compares the ledger with Ollama's own log to show what was missed.
 """
 import fcntl, json, os, pathlib, sys, time, urllib.parse
 
@@ -27,7 +27,7 @@ def _port_of(address: str) -> int | None:
         return None
 
 
-EXTRA_PORTS: set[int] = set()   # registered at run time by the inference provider settings (docket/infra/inference/provider.py)
+EXTRA_PORTS: set[int] = set()   # registered at run time by the inference provider settings (docket/inference/providers/provider.py)
 
 
 def add_port(port: int) -> None:

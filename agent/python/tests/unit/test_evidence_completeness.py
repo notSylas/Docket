@@ -4,9 +4,9 @@ from types import SimpleNamespace
 import dataclasses
 from sqlalchemy import create_engine, text
 
-from docket.infra.retrieval import clauses as C
-from docket.infra.retrieval import continuity as K
-from docket.services.query.citations import absence_note, multi_document_note
+from docket.knowledge.retrieval import clauses as C
+from docket.knowledge.retrieval import continuity as K
+from docket.intelligence.query.citations import absence_note, multi_document_note
 
 Q = ("I'm building a WebSocket service that authenticates clients with JWTs. What is the maximum payload length of a "
      "control frame in RFC 6455, and what does RFC 7519 say about the current time and the exp claim when I process a token?")

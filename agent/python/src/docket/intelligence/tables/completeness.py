@@ -1,6 +1,6 @@
 """Source-backed checks for explicitly named numeric columns, without model interpretation."""
 import re
-from docket.services.tables.units import cell_text, parse_amount
+from docket.intelligence.tables.units import cell_text, parse_amount
 
 def _phrase(text):
     return ' '.join(re.findall(r'[a-z0-9]+',text.casefold()))

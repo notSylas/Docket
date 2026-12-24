@@ -6,10 +6,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from docket.services.tables.combine import align
-from docket.services.tables.compose import propose
-from docket.services.tables.errors import Refusal
-from docket.services.tables.query import TableOutcome
+from docket.intelligence.tables.combine import align
+from docket.intelligence.tables.compose import propose
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.query import TableOutcome
 
 
 def _evidence(text, name="irs.pdf"):

@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import select, update, text
 from typer.testing import CliRunner
 from docket.core.db.models import Chunk, Source, SourceStatus, EvidenceVersion, VersionStatus
-from docket.infra.inference.gateway import FakeInferenceGateway
+from docket.inference.providers.gateway import FakeInferenceGateway
 from docket.interfaces.cli.context import AppContext
 from docket.interfaces.mcp import LibraryTools, Server, ToolError, serve, readonly_engine, MAX_OUTPUT, MAX_REQUEST, MAX_QUERY
 
@@ -164,8 +164,8 @@ def test_cli_help_contains_client_example_without_startup(monkeypatch):
 
 
 def test_email_preview_matches_ingestion_support():
-    from docket.services.sources.scan import SCAN_EXTENSIONS, SECONDS_PER_TYPE
-    from docket.services.sources.suggest import _TYPE_NAMES
-    from docket.services.ingestion.pipeline import SUPPORTED_EXTENSIONS
+    from docket.knowledge.sources.scan import SCAN_EXTENSIONS, SECONDS_PER_TYPE
+    from docket.knowledge.sources.suggest import _TYPE_NAMES
+    from docket.documents.ingestion.pipeline import SUPPORTED_EXTENSIONS
     assert SCAN_EXTENSIONS == SUPPORTED_EXTENSIONS
     assert all(ext in SECONDS_PER_TYPE and ext in _TYPE_NAMES for ext in ('.eml', '.mbox'))

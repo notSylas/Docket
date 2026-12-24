@@ -20,8 +20,8 @@ from __future__ import annotations
 import re
 from decimal import Decimal
 
-from docket.services.tables.plan import Aggregate, ColumnsSum, Count, Filter, plan_columns
-from docket.services.tables.units import cell_text, fold, is_label_column, parse_amount
+from docket.intelligence.tables.plan import Aggregate, ColumnsSum, Count, Filter, plan_columns
+from docket.intelligence.tables.units import cell_text, fold, is_label_column, parse_amount
 
 _TOTAL_LABEL = re.compile(
     r"(?:grand\s+|sub[\s-]*)?totals?(?:\b.*)?|(?:full|whole)[\s-]+year\b.*|year[\s-]+total|annual\s+total|all\b.*|overall|combined|sum", re.I)

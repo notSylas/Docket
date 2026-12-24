@@ -20,7 +20,7 @@ import json
 import re
 import sys
 
-from docket.services.documents.identity_first import normalise, question_names
+from docket.knowledge.documents.identity_first import normalise, question_names
 
 TAG = re.compile(r"\[[^\[\]]*#[^\[\]]*\]")
 PARTY_SENTENCE = re.compile(r"\b(?:part(?:y|ies)|counter-?part(?:y|ies)|between|among)\b", re.I)

@@ -35,13 +35,13 @@ def test_a_reused_or_unidentified_pid_is_never_signalled(tmp_path):
 
 def test_stopping_another_library_leaves_the_server_running(tmp_path):
     repo = tmp_path / "repo"
-    (repo / "services" / "inference").mkdir(parents=True)
-    (repo / "tooling" / "launch").mkdir(parents=True)
+    (repo / "agent" / "inference").mkdir(parents=True)
+    (repo / "scripts" / "launch").mkdir(parents=True)
     for name in ("qwen4.sh", "llama.sh"):
-        target = repo / "services" / "inference" / name
+        target = repo / "agent" / "inference" / name
         target.write_bytes((HERE / name).read_bytes())
         target.chmod(0o755)
-    kernel = repo / "tooling" / "launch" / "kernel.sh"
+    kernel = repo / "scripts" / "launch" / "kernel.sh"
     kernel.write_text("#!/bin/sh\nexit 0\n")
     kernel.chmod(0o755)
     run = tmp_path / "runtime" / "docket-qwen4"
@@ -53,7 +53,7 @@ def test_stopping_another_library_leaves_the_server_running(tmp_path):
     env.pop("LLAMA_RUN", None)
 
     def stop(library):
-        subprocess.run([str(repo / "services" / "inference" / "qwen4.sh"), "stop", "--data", str(tmp_path / library)],
+        subprocess.run([str(repo / "agent" / "inference" / "qwen4.sh"), "stop", "--data", str(tmp_path / library)],
                        env=env, check=True, timeout=30)
 
     try:

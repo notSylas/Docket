@@ -36,9 +36,9 @@ def settings_for(lib: Path, overrides: dict[str, str]):
 
 
 def replay_one(st, session_factory, trace: dict, question: str, flags: dict | None = None):
-    from docket.infra.evidence.store import ContentAddressedStore
-    from docket.services.tables.engine import TableEngine
-    from docket.services.tables.query import TableQuery
+    from docket.knowledge.evidence.store import ContentAddressedStore
+    from docket.intelligence.tables.engine import TableEngine
+    from docket.intelligence.tables.query import TableQuery
 
     plan_raw = ((trace.get("plan") or {}).get("proposed_raw")) or ""
     scope = list((trace.get("authorized_scope") or {}).get("version_ids") or [])
@@ -63,7 +63,7 @@ def replay_one(st, session_factory, trace: dict, question: str, flags: dict | No
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("lib"); ap.add_argument("raw"); ap.add_argument("out")
-    ap.add_argument("--src", default=str(REPO / "services" / "document-worker" / "src")); ap.add_argument("--ids", default=""); ap.add_argument("--set", action="append", default=[])
+    ap.add_argument("--src", default=str(REPO / "agent" / "python" / "src")); ap.add_argument("--ids", default=""); ap.add_argument("--set", action="append", default=[])
     a = ap.parse_args()
     sys.path.insert(0, a.src)
     st = settings_for(Path(a.lib).resolve(), {"table_recovery": "true", **dict(x.split("=", 1) for x in a.set)})  # the final-5 run ran with table_recovery on (config_printout)

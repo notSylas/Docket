@@ -9,10 +9,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from docket.core.config import Settings
-from docket.infra.inference.gateway import (
+from docket.inference.providers.gateway import (
     GenerationRefusedError, InferenceUnavailableError, ModelNotFoundError, OllamaGateway, call_with_retry, is_transient,
 )
-from docket.infra.inference.openai_compat import OpenAICompatibleGateway
+from docket.inference.providers.openai_compat import OpenAICompatibleGateway
 
 OLLAMA_OK = {"model": "m", "response": "hello", "done": True}
 OPENAI_OK = {"choices": [{"message": {"content": "hello"}}]}

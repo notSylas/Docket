@@ -9,7 +9,7 @@ search produces.
 
 from __future__ import annotations
 
-from docket.infra.retrieval.authorization import restrict_versions
+from docket.knowledge.retrieval.authorization import restrict_versions
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
@@ -19,12 +19,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import sessionmaker
 
 from docket.core.db.models import KEYWORD_SERVABLE, EvidenceVersion, Source, SourceStatus
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.evidence.structure_store import load_structure
-from docket.infra.parsing.structure import SCHEMA, SCHEMA_VERSION
-from docket.infra.parsing.values import derive_value
-from docket.infra.retrieval.resolver import EvidenceResolver, ResolvedEvidence
-from docket.services.structure.passages import link_passages, load_chunks, row_text, stored_passages
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.evidence.structure_store import load_structure
+from docket.documents.parsing.structure import SCHEMA, SCHEMA_VERSION
+from docket.documents.parsing.values import derive_value
+from docket.knowledge.retrieval.resolver import EvidenceResolver, ResolvedEvidence
+from docket.documents.structure.passages import link_passages, load_chunks, row_text, stored_passages
 
 _COMPLETE = 0.999
 

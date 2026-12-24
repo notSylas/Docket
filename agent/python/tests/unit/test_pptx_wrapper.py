@@ -1,4 +1,4 @@
-"""Tests for docket.infra.parsing.pptx_wrapper.PptxParser.
+"""Tests for docket.documents.parsing.pptx_wrapper.PptxParser.
 
 No Ollama/GPU dependency -- python-pptx parsing is fully local and fast, so
 nothing here needs the ``integration`` marker (mirrors
@@ -16,7 +16,7 @@ from pptx.chart.data import CategoryChartData
 from pptx.enum.chart import XL_CHART_TYPE
 from pptx.util import Inches
 
-from docket.infra.parsing.pptx_wrapper import (
+from docket.documents.parsing.pptx_wrapper import (
     ParseError,
     ParsedPresentation,
     PptxParser,

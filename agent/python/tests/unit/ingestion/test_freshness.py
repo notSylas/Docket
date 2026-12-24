@@ -15,7 +15,7 @@ from sqlalchemy import select
 
 from conftest import _write_xlsx
 from docket.core.db.models import EvidenceVersion, IngestionJob, SourceStatus, VersionStatus
-from docket.services.sources.freshness import catch_up
+from docket.knowledge.sources.freshness import catch_up
 
 
 def _book(path: Path, value: object = 1) -> Path:

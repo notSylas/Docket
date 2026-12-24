@@ -24,9 +24,9 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
-from docket.services.query import citation_audit, injection
-from docket.services.query.citations import CITATION_TAG_RE
-from docket.services.query.claim_coverage import segments
+from docket.intelligence.query import citation_audit, injection
+from docket.intelligence.query.citations import CITATION_TAG_RE
+from docket.intelligence.query.claim_coverage import segments
 
 MAX_QUOTATION_CHARS = 16000
 

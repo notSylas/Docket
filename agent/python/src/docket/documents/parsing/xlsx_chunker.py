@@ -1,8 +1,8 @@
 """Splits a parsed `.xlsx` workbook (`xlsx_wrapper.ParsedWorkbook`) into
 `EvidenceUnitDraft`/`ChunkDraft` lists -- the same intermediate shape
-`docket.infra.parsing.chunker.chunk_document` produces for Docling markdown, so
-`docket.services.ingestion.chunk_writer.ChunkWriter.persist_units_and_chunks` and
-`docket.services.ingestion.pipeline.IngestionPipeline` can consume either without
+`docket.documents.parsing.chunker.chunk_document` produces for Docling markdown, so
+`docket.documents.ingestion.chunk_writer.ChunkWriter.persist_units_and_chunks` and
+`docket.documents.ingestion.pipeline.IngestionPipeline` can consume either without
 caring which parser produced it.
 
 Granularity decision (EvidenceUnit = one populated row, not one cell):
@@ -41,11 +41,11 @@ from datetime import date, datetime
 from openpyxl.utils import get_column_letter
 
 from docket.core.config import settings
-from docket.infra.parsing.chunker import ChunkDraft, EvidenceUnitDraft
-from docket.infra.parsing.structure_tabular import SheetLayout, sheet_layout
-from docket.infra.parsing.xlsx_context import build_sheet_contexts, row_context
-from docket.infra.parsing.tokens import TokenCounter, get_token_counter, part_locator, split_to_fit
-from docket.infra.parsing.xlsx_wrapper import (
+from docket.documents.parsing.chunker import ChunkDraft, EvidenceUnitDraft
+from docket.documents.parsing.structure_tabular import SheetLayout, sheet_layout
+from docket.documents.parsing.xlsx_context import build_sheet_contexts, row_context
+from docket.documents.parsing.tokens import TokenCounter, get_token_counter, part_locator, split_to_fit
+from docket.documents.parsing.xlsx_wrapper import (
     MISSING_FORMULA_CACHE_ERROR,
     CellData,
     ParsedWorkbook,

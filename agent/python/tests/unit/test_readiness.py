@@ -4,7 +4,7 @@ import pytest
 
 from docket.core.db.models import Chunk, ChunkRecipe, EvidenceUnit, EvidenceVersion, SourceStatus, VersionStatus
 from docket.interfaces.cli.context import AppContext
-from docket.services.sources.readiness import ReadinessService, SearchReadiness
+from docket.knowledge.sources.readiness import ReadinessService, SearchReadiness
 
 
 @pytest.fixture

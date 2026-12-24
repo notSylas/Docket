@@ -16,9 +16,9 @@ import re
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.structure.passages import load_chunks
-from docket.services.tables.units import cell_text, parse_amount
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.documents.structure.passages import load_chunks
+from docket.intelligence.tables.units import cell_text, parse_amount
 
 TABULAR_SUFFIXES = (".csv", ".tsv", ".xlsx", ".xlsm", ".xls")
 _STOP = frozenset(
@@ -69,7 +69,7 @@ class Analyst:
 
     # -- what is in scope -------------------------------------------------------------------------------------------
     def _documents(self, ids):
-        from docket.services.sources.documents import current_documents
+        from docket.knowledge.sources.documents import current_documents
 
         wanted = None if ids is None else set(ids)
         docs = [d for d in current_documents(self._session_factory)

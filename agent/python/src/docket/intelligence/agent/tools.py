@@ -8,7 +8,7 @@ that spike was actually validating), but useless for a real investigation:
 nothing in them touched the real retrieval/resolution stack.
 
 Here, `search_knowledge`/`read_evidence` need to call real code
-(`docket.infra.retrieval.hybrid.hybrid_search`, `docket.infra.retrieval.resolver.
+(`docket.knowledge.retrieval.hybrid.hybrid_search`, `docket.knowledge.retrieval.resolver.
 EvidenceResolver`), which in turn depend on an `Engine`, a LanceDB `table`,
 an `InferenceGateway`, and a `session_factory` -- none of which exist at
 import time. They're only known once an agent is actually being built for a
@@ -26,22 +26,22 @@ from typing import Any, Callable
 from langchain_core.tools import BaseTool, tool
 
 from docket.core.config import settings
-from docket.infra.inference.gateway import InferenceGateway
-from docket.services.query import injection
+from docket.inference.providers.gateway import InferenceGateway
+from docket.intelligence.query import injection
 from pydantic import BaseModel, Field
 
-from docket.infra.evidence.workbook_reader import WorkbookReader, WorkbookReadError
+from docket.knowledge.evidence.workbook_reader import WorkbookReader, WorkbookReadError
 from docket.prompts.agent import (
     CALCULATE_DESCRIPTION,
     READ_EVIDENCE_DESCRIPTION,
     READ_RANGE_DESCRIPTION,
     SEARCH_KNOWLEDGE_DESCRIPTION,
 )
-from docket.services.agent.calculator import safe_calculate
-from docket.services.query.timing import timed_phase
-from docket.infra.retrieval.hybrid import hybrid_search
-from docket.infra.retrieval.authorization import evidence_scope
-from docket.infra.retrieval.resolver import ChunkNotFoundError, EvidenceResolver
+from docket.intelligence.agent.calculator import safe_calculate
+from docket.intelligence.query.timing import timed_phase
+from docket.knowledge.retrieval.hybrid import hybrid_search
+from docket.knowledge.retrieval.authorization import evidence_scope
+from docket.knowledge.retrieval.resolver import ChunkNotFoundError, EvidenceResolver
 
 
 def make_search_knowledge_tool(
@@ -171,7 +171,7 @@ def _validation_error_json(exc: Exception) -> str:
 
 def make_read_range_tool(*, reader: WorkbookReader) -> BaseTool:
     """Build a `read_range` tool bound to a `WorkbookReader`. Returns the
-    reader's JSON (see `docket.infra.evidence.workbook_reader`), or
+    reader's JSON (see `docket.knowledge.evidence.workbook_reader`), or
     ``{"error": ...}`` for any refusal (ineligible/unknown chunk, bad range,
     missing sheet, ...) so a bad argument never crashes the agent loop."""
 
@@ -200,7 +200,7 @@ class CalculateRef(BaseModel):
 
 
 def make_calculate_tool(*, reader: WorkbookReader) -> BaseTool:
-    """Build a `calculate` tool (see `docket.services.agent.calculator`): the
+    """Build a `calculate` tool (see `docket.intelligence.agent.calculator`): the
     tool reads its own inputs through `reader`, the model only names cells."""
 
     @tool(description=CALCULATE_DESCRIPTION)

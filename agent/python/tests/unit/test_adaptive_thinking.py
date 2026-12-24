@@ -1,4 +1,4 @@
-"""Experimental thinking-off eligibility policy (`services/query/adaptive.py`): every rule, the eight recorded pilot
+"""Experimental thinking-off eligibility policy (`intelligence/query/adaptive.py`): every rule, the eight recorded pilot
 questions, length-independence, and the flag's effect through the real `QueryService.ask` (stub gateway)."""
 
 from __future__ import annotations
@@ -10,15 +10,15 @@ from sqlalchemy import text
 
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
 from docket.prompts.query import ADAPTIVE_QUOTE_NOTE, SYSTEM_PROMPT
-from docket.services.query import adaptive
-from docket.services.query.adaptive import thinking_decision
-from docket.services.query.classifier import QueryMode
-from docket.services.query.scope import QueryScope
-from docket.services.query.service import QueryService
-from docket.services.sources.documents import document_id_for
+from docket.intelligence.query import adaptive
+from docket.intelligence.query.adaptive import thinking_decision
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.scope import QueryScope
+from docket.intelligence.query.service import QueryService
+from docket.knowledge.sources.documents import document_id_for
 
 
 def decide(q, route="identity", n_documents=1, n_passages=3, has_history=False):

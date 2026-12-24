@@ -53,12 +53,12 @@ def main() -> None:
 
     from docket.core.config import Settings
     from docket.core.db.engine import get_engine, get_session_factory
-    from docket.infra.inference.gateway import FakeInferenceGateway
-    from docket.infra.retrieval.resolver import EvidenceResolver
-    from docket.infra.parsing import tokens
-    from docket.services.query import service as service_module
-    from docket.services.query.classifier import QueryMode
-    from docket.services.query.service import QueryService
+    from docket.inference.providers.gateway import FakeInferenceGateway
+    from docket.knowledge.retrieval.resolver import EvidenceResolver
+    from docket.documents.parsing import tokens
+    from docket.intelligence.query import service as service_module
+    from docket.intelligence.query.classifier import QueryMode
+    from docket.intelligence.query.service import QueryService
 
     class Words:                                                   # offline token counter, as the unit conftest does
         name = "test:words"

@@ -32,17 +32,17 @@ def one(arm, case_id):
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     sys.path.insert(0, str((BASE if arm == "baseline" else ROOT) / "backend/src"))
     from docket.interfaces.cli.context import AppContext
-    from docket.services.query.service import QueryService
-    from docket.services.query.scope import QueryScope
-    from docket.services.sources.documents import document_id_for
+    from docket.intelligence.query.service import QueryService
+    from docket.intelligence.query.scope import QueryScope
+    from docket.knowledge.sources.documents import document_id_for
     from docket.core.db.models import EvidenceVersion
     from docket.core.config import Settings
-    from docket.infra.parsing.tokens import get_token_counter
-    from docket.infra.retrieval.resolver import EvidenceResolver
+    from docket.documents.parsing.tokens import get_token_counter
+    from docket.knowledge.retrieval.resolver import EvidenceResolver
     from sqlalchemy import select, event
-    import docket.services.documents.identity_first as identity
-    import docket.services.structure.reader as sr
-    import docket.services.tables.engine as te
+    import docket.knowledge.documents.identity_first as identity
+    import docket.documents.structure.reader as sr
+    import docket.intelligence.tables.engine as te
 
     item = next(q for q in SELECTION["items"] if q["id"] == case_id)
     ctx = AppContext()
@@ -147,7 +147,7 @@ def main():
     if len(sys.argv) == 3:
         return one(*sys.argv[1:])
     assert not (WORK / "budget.json").exists(), "one pilot only: do not repeat or reset its budget"
-    assert (BASE / "backend/src/docket/services/query/service.py").exists()
+    assert (BASE / "backend/src/docket/intelligence/query/service.py").exists()
     # One immutable imported snapshot, identical byte copies for both arms.
     for arm in ("baseline", "simplified"):
         shutil.copytree(WORK / "lib", WORK / arm / "lib")

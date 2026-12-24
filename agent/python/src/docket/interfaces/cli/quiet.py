@@ -15,7 +15,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from docket.services.ingestion.failure import condense_error as _condense_error
+from docket.documents.ingestion.failure import condense_error as _condense_error
 
 _NOISY_LOGGERS = (
     "RapidOCR",
@@ -208,7 +208,7 @@ def ignore_notices(result: object, prune_service: object, source_id: str) -> lis
     not-real-document files), and whether already-indexed files now sit in
     ignored folders (a plain statement; the update removes them, nothing here
     names a command)."""
-    from docket.services.ingestion.ignore import invalid_summary, skipped_summary
+    from docket.documents.ingestion.ignore import invalid_summary, skipped_summary
 
     skipped = int(getattr(result, "files_skipped", 0) or 0)
     invalid = int(getattr(result, "invalid_skipped", 0) or 0)
@@ -222,7 +222,7 @@ def ignore_notices(result: object, prune_service: object, source_id: str) -> lis
         for code, n in (getattr(result, "skipped_by_reason", None) or {}).items()
         if code not in ("ignored", "invalid_file")  # covered by the lines above
     }
-    from docket.services.ingestion.skips import summary_line
+    from docket.documents.ingestion.skips import summary_line
 
     line = summary_line(counts)
     if line is not None:

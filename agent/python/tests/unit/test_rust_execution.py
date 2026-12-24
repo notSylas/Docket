@@ -10,11 +10,11 @@ from pathlib import Path
 import pytest
 
 from docket.core.config import settings
-from docket.services.tables import executor
-from docket.services.tables.combine import combine_results
-from docket.services.tables.engine import Operand, OperationResult
-from docket.services.tables.errors import Refusal
-from docket.services.tables.units import Unit
+from docket.intelligence.tables import executor
+from docket.intelligence.tables.combine import combine_results
+from docket.intelligence.tables.engine import Operand, OperationResult
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.units import Unit
 
 _ROOT = Path(__file__).resolve().parents[4]
 # only a build that has the `execute` subcommand (an older docketd would try to start as the daemon)

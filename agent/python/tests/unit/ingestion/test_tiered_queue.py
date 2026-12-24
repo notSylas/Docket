@@ -16,15 +16,15 @@ from sqlalchemy import select, text
 from docket.core.config import Settings
 from docket.core.db.engine import get_engine, get_session_factory
 from docket.core.db.models import Chunk, EvidenceVersion, SourceStatus, VersionStatus
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.hybrid import fts_search, vector_search
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.hybrid import fts_search, vector_search
 from docket.interfaces.cli.tui.yield_gate import YieldGate
-from docket.services.ingestion.queue import DEAD, DONE, QUEUED, RUNNING, IngestQueue, QueuePolicy
-from docket.services.ingestion.tiered import TieredIndexer, status_line, tier_status
-from docket.services.sources.manager import SourceManager
+from docket.documents.ingestion.queue import DEAD, DONE, QUEUED, RUNNING, IngestQueue, QueuePolicy
+from docket.documents.ingestion.tiered import TieredIndexer, status_line, tier_status
+from docket.knowledge.sources.manager import SourceManager
 
 from conftest import _write_docx
 from test_hybrid_retrieval import _insert_metadata
@@ -507,7 +507,7 @@ def test_cli_tier1_only_then_deepen_and_status(tmp_path, monkeypatch):
 
 
 def test_reindex_keeps_keyword_only_chunks_searchable_and_vectorless(migrated_sqlite_engine, tmp_path):
-    from docket.infra.index.reindex import reindex
+    from docket.knowledge.index.reindex import reindex
     from test_tiered import _chunk_ids, _env, _tier1, _tier2, _vector_ids
 
     engine = migrated_sqlite_engine
@@ -529,8 +529,8 @@ def test_reindex_keeps_keyword_only_chunks_searchable_and_vectorless(migrated_sq
 def test_answer_coverage_statement_when_some_files_are_keyword_only(migrated_sqlite_engine, tmp_path):
     from types import SimpleNamespace
 
-    from docket.services.ingestion.coverage import coverage_statement, library_coverage
-    from docket.services.query.service import Citation, QueryResult, QueryService
+    from docket.documents.ingestion.coverage import coverage_statement, library_coverage
+    from docket.intelligence.query.service import Citation, QueryResult, QueryService
     from test_tiered import _env, _tier1, _tier2
 
     engine = migrated_sqlite_engine

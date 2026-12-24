@@ -37,15 +37,15 @@ def _load_guard():
 
 def test_guard_accepts_docket_inside_expected_src(tmp_path):
     g = _load_guard()
-    src = tmp_path / "wt" / "services" / "document-worker" / "src"
+    src = tmp_path / "wt" / "agent" / "python" / "src"
     (src / "docket").mkdir(parents=True)
     assert g.check_docket_checkout(src, module_file=str(src / "docket" / "__init__.py"), isolated=False) == src / "docket"
 
 
 def test_guard_rejects_other_checkout_and_mentions_dash_I(tmp_path):
     g = _load_guard()
-    expected = tmp_path / "wt" / "services" / "document-worker" / "src"
-    other = tmp_path / "main" / "services" / "document-worker" / "src" / "docket"
+    expected = tmp_path / "wt" / "agent" / "python" / "src"
+    other = tmp_path / "main" / "agent" / "python" / "src" / "docket"
     other.mkdir(parents=True)
     expected.mkdir(parents=True)
     with pytest.raises(SystemExit, match="expected under"):

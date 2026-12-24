@@ -14,11 +14,11 @@ from sqlalchemy.orm import sessionmaker
 
 from docket.core.config import Settings
 from docket.core.db.models import EvidenceVersion
-from docket.infra.evidence.references import add_blob_reference
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.index.manifest import IndexManifestGuard
-from docket.infra.index.visual_index import LancePageIndexWriter, PageRecord
-from docket.infra.inference.gateway import InferenceGateway, embed_texts
+from docket.knowledge.evidence.references import add_blob_reference
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.index.manifest import IndexManifestGuard
+from docket.knowledge.index.visual_index import LancePageIndexWriter, PageRecord
+from docket.inference.providers.gateway import InferenceGateway, embed_texts
 from docket.prompts.vision import PAGE_DESCRIPTION_PROMPT
 
 

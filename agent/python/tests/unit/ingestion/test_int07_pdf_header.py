@@ -10,8 +10,8 @@ import subprocess
 import docx
 import pytest
 
-from docket.infra.parsing.table_context import INFERRED_HEADER, infer_header_row
-from docket.services.tables.answer import render
+from docket.documents.parsing.table_context import INFERRED_HEADER, infer_header_row
+from docket.intelligence.tables.answer import render
 
 from tests.unit.ingestion.test_int03_context import _row, _tables, lib  # noqa: F401
 

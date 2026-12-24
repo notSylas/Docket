@@ -8,7 +8,7 @@ import time
 
 from docket.core.config import Settings
 from docket.interfaces.cli.context import AppContext
-from docket.services.query.service import QueryService
+from docket.intelligence.query.service import QueryService
 
 assert "scratch" in os.environ["DOCKET_DATA_DIR"], "use a scratch copy of the library"
 ctx=AppContext(); spec={q["id"]:q["question"] for q in json.load(open(__import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "..", "e5_unified_smoke", "spec.json")))["questions"]}

@@ -10,9 +10,9 @@ import pytest
 from docket.core.config import Settings
 from docket.core.db.engine import get_engine, get_session_factory
 from docket.core.db.models import Base, EvidenceVersion
-from docket.infra.evidence.manager import EvidenceManager
-from docket.infra.evidence.originals import OriginalState, check_original, read_original_bytes
-from docket.infra.evidence.store import ContentAddressedStore, ObjectNotFoundError
+from docket.knowledge.evidence.manager import EvidenceManager
+from docket.knowledge.evidence.originals import OriginalState, check_original, read_original_bytes
+from docket.knowledge.evidence.store import ContentAddressedStore, ObjectNotFoundError
 from test_evidence_manager import _make_source
 
 
@@ -189,10 +189,10 @@ from types import SimpleNamespace  # noqa: E402
 
 from sqlalchemy import select  # noqa: E402
 
-from docket.infra.inference.gateway import FakeInferenceGateway  # noqa: E402
+from docket.inference.providers.gateway import FakeInferenceGateway  # noqa: E402
 from docket.interfaces.cli.context import AppContext  # noqa: E402
-from docket.services import backup as snapshots  # noqa: E402
-from docket.services.ingestion.pipeline import RechunkCandidate  # noqa: E402
+from docket.operations import backup as snapshots  # noqa: E402
+from docket.documents.ingestion.pipeline import RechunkCandidate  # noqa: E402
 
 
 @pytest.fixture

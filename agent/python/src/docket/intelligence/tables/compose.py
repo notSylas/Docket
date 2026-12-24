@@ -24,9 +24,9 @@ from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import Iterable
 
-from docket.services.structure.passages import load_chunks
-from docket.services.tables.query import TableOutcome
-from docket.services.tables.units import fold, parse_amount
+from docket.documents.structure.passages import load_chunks
+from docket.intelligence.tables.query import TableOutcome
+from docket.intelligence.tables.units import fold, parse_amount
 
 _WINDOW = 320
 
@@ -192,7 +192,7 @@ def _stem(word: str) -> str:
 
 
 def _stems(text: str) -> set[str]:
-    from docket.services.tables.relevance import _terms
+    from docket.intelligence.tables.relevance import _terms
 
     return {_stem(w) for w in _terms(text)}
 
@@ -263,7 +263,7 @@ def support_text(question: str, outcome: TableOutcome, engine, allowed_version_i
             documents.add(doc)
     words: set[str] = set()
     try:
-        from docket.services.tables.relevance import table_terms
+        from docket.intelligence.tables.relevance import table_terms
 
         wanted = {(part.get("table") or {}).get("table_id") for part in (outcome.record or {}).get("parts") or [outcome.record or {}]}
         allowed = set(allowed_version_ids)

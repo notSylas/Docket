@@ -22,7 +22,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
-from docket.infra.retrieval.resolver import ResolvedEvidence
+from docket.knowledge.retrieval.resolver import ResolvedEvidence
 
 # A name that picks out more rows than this is a filter ("which rows are in
 # Aldwick"), not a row.

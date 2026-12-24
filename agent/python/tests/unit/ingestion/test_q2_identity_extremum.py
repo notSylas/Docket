@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import pytest
 
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Aggregate, ExtremumLookup
-from docket.services.tables.question import check_plan, identity_extremum
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import Aggregate, ExtremumLookup
+from docket.intelligence.tables.question import check_plan, identity_extremum
 
 
 def _table(*names):

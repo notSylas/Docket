@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 from conftest import PlainTextParser, ScriptedGateway
 
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.services.query.prompts import ABSTENTION_PHRASE
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.intelligence.query.prompts import ABSTENTION_PHRASE
 
 KIT = Path(__file__).resolve().parents[5] / "evals" / "private-kit"
 sys.path.insert(0, str(KIT))

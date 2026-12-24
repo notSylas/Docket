@@ -15,11 +15,11 @@ import docx
 import pytest
 
 from docket.core.config import Settings
-from docket.services.structure.reader import StructureReader
-from docket.services.tables.adjust import Adjustment, extract_adjustments, parse_statement_amount, select_as_of
-from docket.services.tables.answer import render
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.errors import Refusal
+from docket.documents.structure.reader import StructureReader
+from docket.intelligence.tables.adjust import Adjustment, extract_adjustments, parse_statement_amount, select_as_of
+from docket.intelligence.tables.answer import render
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.errors import Refusal
 
 
 # ---- hand-built records -----------------------------------------------------------------------------------------------
@@ -397,8 +397,8 @@ def _versions(stem_a, stem_b):
     ("What was the original hall cost?", "va"), ("What is the revised hall cost?", "vb"),
 ])
 def test_question_wording_prefers_the_file_whose_name_says_original_or_amended(question, ok):
-    from docket.services.tables.plan import parse_plan
-    from docket.services.tables.question import check_only_table
+    from docket.intelligence.tables.plan import parse_plan
+    from docket.intelligence.tables.question import check_only_table
 
     a, b = _versions("Fete_Budget_Original", "Fete_Budget_Amended")
     records = {a[0]: a[1], b[0]: b[1]}
@@ -413,8 +413,8 @@ def test_question_wording_prefers_the_file_whose_name_says_original_or_amended(q
 
 
 def test_a_question_without_a_version_word_still_sees_both_documents_as_rivals():
-    from docket.services.tables.plan import parse_plan
-    from docket.services.tables.question import check_only_table
+    from docket.intelligence.tables.plan import parse_plan
+    from docket.intelligence.tables.question import check_only_table
 
     a, b = _versions("Fete_Budget_Original", "Fete_Budget_Amended")
     plan = parse_plan({"operation": "lookup", "table": a[2]["id"], "filters": [{"column": "Line", "value": "Hall"}], "columns": ["Amount"]})

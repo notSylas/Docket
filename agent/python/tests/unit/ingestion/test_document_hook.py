@@ -5,7 +5,7 @@ from __future__ import annotations
 from sqlalchemy import text
 
 from docket.core.config import settings as singleton_settings
-from docket.services.documents import builder
+from docket.knowledge.documents import builder
 
 BODY = ("DISTRIBUTOR AGREEMENT\n\nThis Distributor Agreement is made as of May 9, 2019 (the \"Effective Date\") by and between "
         "Zogenix, Inc., a Delaware corporation, and Acme Distribution LLC, whereas the parties wish to cooperate.\n\n"

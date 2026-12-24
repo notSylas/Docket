@@ -57,7 +57,7 @@ def recipe_family(file_path: str | None) -> str:
     """Parser family for a stored file path (by extension; unknown/legacy
     paths are the Docling text path, matching how ingestion routes files)."""
     suffix = Path(file_path).suffix.lower() if file_path else ""
-    from docket.infra.parsing.text_family import TEXT_EXTENSIONS
+    from docket.documents.parsing.text_family import TEXT_EXTENSIONS
 
     if suffix in {".eml", ".mbox"}:
         return FAMILY_MAIL
@@ -107,7 +107,7 @@ def pdf_recipes(base: ChunkRecipe) -> list[ChunkRecipe]:
 
 def xlsx_recipe(settings, parser_name: str, parser_version: str) -> ChunkRecipe:
     """Hashes only what the row chunker depends on (no word window)."""
-    from docket.infra.parsing.xlsx_context import XLSX_CONTEXT_VERSION
+    from docket.documents.parsing.xlsx_context import XLSX_CONTEXT_VERSION
 
     return ChunkRecipe(
         chunk_size=0,
@@ -133,7 +133,7 @@ def pptx_recipe(settings, parser_name: str, parser_version: str) -> ChunkRecipe:
 
 
 def text_recipe(settings, parser_name: str, parser_version: str) -> ChunkRecipe:
-    from docket.infra.parsing.text_family import DECODED_TEXT_VERSION
+    from docket.documents.parsing.text_family import DECODED_TEXT_VERSION
 
     return ChunkRecipe(0, 0,
         f"text_exact_v1:max_tokens={settings.chunk_max_tokens}:decoded_v={DECODED_TEXT_VERSION}",

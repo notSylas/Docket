@@ -10,7 +10,7 @@ from unittest import mock
 
 import pytest
 
-from docket.infra.models import manager
+from docket.inference.models import manager
 
 DATA = b'SYNTHETIC weights only' * 4096
 SHA = hashlib.sha256(DATA).hexdigest()

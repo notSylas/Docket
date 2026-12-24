@@ -24,27 +24,27 @@ from decimal import Decimal
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from docket.infra.inference.gateway import InferenceError
-from docket.infra.retrieval.resolver import ResolvedEvidence
-from docket.services.tables.plan_schema import plan_json_schema
+from docket.inference.providers.gateway import InferenceError
+from docket.knowledge.retrieval.resolver import ResolvedEvidence
+from docket.intelligence.tables.plan_schema import plan_json_schema
 from docket.prompts.query import TABLE_COMBINE_NOTE, TABLE_PLAN_NONE_RULE_COMBINE, TABLE_PERIOD_COMBINE_NOTE, TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
-from docket.services.tables import contract, requirements, scope
-from docket.services.tables.adjust import select_as_of
-from docket.services.tables.answer import render, render_alternatives, render_combined, render_limitation
-from docket.services.tables import agreement
-from docket.services.tables import combine as combine_module
-from docket.services.tables import totals as totals_module
-from docket.services.tables import labels as labels_module
-from docket.services.tables import rounding as rounding_module
-from docket.services.tables.derive import percent_note
-from docket.services.tables.entities import requested_entity
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.errors import Refusal
-from docket.services.tables import periods
-from docket.services.tables import period_scope
-from docket.services.tables.relevance import heading_terms, phrase_bonus, rank_scores, table_terms, table_texts
-from docket.services.tables.plan import Aggregate, ColumnsSum, Count, GroupBy, Lookup, Pairwise, RowAggregate, Select, parse_plan, plan_columns, plan_filters
-from docket.services.tables.question import (
+from docket.intelligence.tables import contract, requirements, scope
+from docket.intelligence.tables.adjust import select_as_of
+from docket.intelligence.tables.answer import render, render_alternatives, render_combined, render_limitation
+from docket.intelligence.tables import agreement
+from docket.intelligence.tables import combine as combine_module
+from docket.intelligence.tables import totals as totals_module
+from docket.intelligence.tables import labels as labels_module
+from docket.intelligence.tables import rounding as rounding_module
+from docket.intelligence.tables.derive import percent_note
+from docket.intelligence.tables.entities import requested_entity
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables import periods
+from docket.intelligence.tables import period_scope
+from docket.intelligence.tables.relevance import heading_terms, phrase_bonus, rank_scores, table_terms, table_texts
+from docket.intelligence.tables.plan import Aggregate, ColumnsSum, Count, GroupBy, Lookup, Pairwise, RowAggregate, Select, parse_plan, plan_columns, plan_filters
+from docket.intelligence.tables.question import (
     _column_values, _forms, _grounded, _words, _amounts, check_only_table, check_plan, check_result, fold, merge_parent_filters, normalize_plan,
     orient_change,
     bind_value_columns,
@@ -52,9 +52,9 @@ from docket.services.tables.question import (
     identity_extremum,
     unknown_plan_columns,
     numeric_constraints, bind_value, selected_row_text, inherited_years, caption_text)
-from docket.services.tables.units import cell_text, describe_row, is_label_column, parse_amount
+from docket.intelligence.tables.units import cell_text, describe_row, is_label_column, parse_amount
 
-from docket.services.query import injection  # noqa: E402
+from docket.intelligence.query import injection  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -174,7 +174,7 @@ _SUPERLATIVE_OPERATIONS = {
 def _offered_operations(question: str) -> frozenset[str] | None:
     """The operations the planner may write for this question. A question that asks for the highest or lowest figure is never
     answered by reading one stored cell, so `lookup` and `filter` are not offered; other questions are not restricted."""
-    from docket.services.tables.question import operation_intent
+    from docket.intelligence.tables.question import operation_intent
 
     return _SUPERLATIVE_OPERATIONS.get(operation_intent(question) or "")
 
@@ -183,7 +183,7 @@ def _without_other_years(question: str, found: list) -> list:
     """Tables whose own period column establishes ONE calendar year that is not any year the question names are not offered
     to the planner while another table remains: a question about 2025 cannot be planned across a 2023 file. A table that
     establishes no year (or the question names none) is never dropped, so nothing is lost on doubt."""
-    from docket.services.tables.question import _file_years
+    from docket.intelligence.tables.question import _file_years
 
     asked = set(re.findall(r"\b(?:19|20)\d{2}\b", question))
     if not asked:
@@ -648,7 +648,7 @@ class TableQuery(_AlternativesMixin):
             if plan.operation not in ("lookup", "sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "count",
                                       "difference", "columns_sum") and not (plan.operation == "group" and plan.pick != "all"):
                 raise Refusal("unsupported", "each part of a combined calculation must resolve to one figure")
-            from docket.services.tables.question import check_operation_intent, operation_intent
+            from docket.intelligence.tables.question import check_operation_intent, operation_intent
 
             # A part is one figure of a composed calculation: "how many more passengers in the busiest month than the quietest" is a
             # count-shaped question whose parts are a maximum and a minimum. Only an aggregate the question does not ask for at all (an
@@ -671,14 +671,14 @@ class TableQuery(_AlternativesMixin):
         names, headers, filters = [], [], []
         consumed_numbers: set = set()
         for plan, (version_id, table_record, table) in zip(parts, chosen_parts):
-            from docket.services.tables.entities import check_entity_plan
-            from docket.services.tables.question import _names, _header_text  # noqa: PLC0415 -- same module family
+            from docket.intelligence.tables.entities import check_entity_plan
+            from docket.intelligence.tables.question import _names, _header_text  # noqa: PLC0415 -- same module family
 
             check_entity_plan(question, table, plan_filters(plan))
             if self._period_binding and periods.scenario_conflicts(question, table_record, table):
                 raise Refusal("plan_mismatch", f"a part reads {periods.scenario(table_record, table)} figures, which the question does not ask for")
             if self._temporal_normalization:
-                from docket.services.tables.temporal import validate_source_year
+                from docket.intelligence.tables.temporal import validate_source_year
 
                 validate_source_year(question, table_record, table, [v for f in plan_filters(plan) for v in f.texts])
             if self._period_binding:
@@ -693,7 +693,7 @@ class TableQuery(_AlternativesMixin):
                     continue
                 for text in f.texts:
                     if self._temporal_normalization:
-                        from docket.services.tables.question import _file_years, _temporal_grounded
+                        from docket.intelligence.tables.question import _file_years, _temporal_grounded
 
                         if _temporal_grounded(text, question, _file_years(table_record, table)):
                             continue

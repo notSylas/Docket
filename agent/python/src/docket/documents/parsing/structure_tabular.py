@@ -14,9 +14,9 @@ from decimal import Decimal
 from openpyxl.utils import get_column_letter, range_boundaries
 
 from docket.core.config import settings
-from docket.infra.parsing.text_family import ParsedText, csv_rows
-from docket.infra.parsing.values import derive_value
-from docket.infra.parsing.xlsx_wrapper import CellData, ParsedWorkbook, SheetData
+from docket.documents.parsing.text_family import ParsedText, csv_rows
+from docket.documents.parsing.values import derive_value
+from docket.documents.parsing.xlsx_wrapper import CellData, ParsedWorkbook, SheetData
 
 
 def _typed(cell: CellData) -> tuple[object, str]:

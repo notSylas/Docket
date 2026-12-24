@@ -1,7 +1,7 @@
 """Private output helpers for eval artifacts (runs, judged files, reports, label sheets).
 
 Eval outputs hold full prompts, answers and passage text of the user's documents, so every
-file the tooling creates is mode 0600 inside a 0700 directory (directories the tool creates;
+file the scripts creates is mode 0600 inside a 0700 directory (directories the tool creates;
 existing directories are never re-permissioned). `--redact` style helpers strip the
 text-bearing fields so an exported copy can be shared as aggregate data only.
 """

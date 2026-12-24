@@ -30,7 +30,7 @@ from datetime import date, datetime
 from importlib.metadata import version
 from pathlib import Path
 
-from docket.infra.parsing.filecheck import check_file_signature
+from docket.documents.parsing.filecheck import check_file_signature
 
 # Literal cell values Excel itself writes into a cell when a formula's cached
 # result is an error. openpyxl has no distinct "error" value type for this --
@@ -56,7 +56,7 @@ FORMULA_ERROR_LITERALS = {
 # -- e.g. the formula was inserted by a tool other than Excel and the
 # workbook was never opened/recalculated/saved in Excel). Doc 02 section 4:
 # "Missing or unverifiable formula results must be reported." Public (not
-# underscore-prefixed): `docket.infra.parsing.xlsx_chunker` compares against it
+# underscore-prefixed): `docket.documents.parsing.xlsx_chunker` compares against it
 # directly when rendering an explanatory message for this specific case.
 MISSING_FORMULA_CACHE_ERROR = "#CACHE_MISSING"
 
@@ -425,7 +425,7 @@ class XlsxParser:
         import openpyxl
 
         if path.suffix.lower() != ".xlsx":
-            # Defense in depth: `docket.services.ingestion.pipeline` already
+            # Defense in depth: `docket.documents.ingestion.pipeline` already
             # routes `.xls`/`.xlsm` to an explicit per-file failure before
             # ever calling this parser, but a direct caller (script, future
             # CLI command, test) bypassing that dispatch still gets a named

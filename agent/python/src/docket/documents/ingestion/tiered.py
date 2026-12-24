@@ -1,5 +1,5 @@
 """Tiered indexing driver: Tier 1 (quick keyword pass) then Tier 2 (full index)
-over the persisted work queue (`docket.services.ingestion.queue`).
+over the persisted work queue (`docket.documents.ingestion.queue`).
 
 Responsibilities kept here, not in the pipeline: choosing what to run next,
 pausing for questions, stopping, retry bookkeeping and progress. The pipeline
@@ -24,9 +24,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from docket.services.ingestion.coverage import library_coverage, version_counts
-from docket.services.ingestion.failure import condense_error
-from docket.services.ingestion.queue import (
+from docket.documents.ingestion.coverage import library_coverage, version_counts
+from docket.documents.ingestion.failure import condense_error
+from docket.documents.ingestion.queue import (
     DEAD,
     DONE,
     QUEUED,

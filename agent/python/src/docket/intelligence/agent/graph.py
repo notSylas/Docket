@@ -12,7 +12,7 @@ answers), just parameterized instead of hardcoded:
   model can't even attempt an unbound tool name because it was never told
   the tool exists)
 - an `agent` node that calls the model
-- a `gateway` node (`docket.services.agent.policy_gateway.make_policy_gateway`) that
+- a `gateway` node (`docket.intelligence.agent.policy_gateway.make_policy_gateway`) that
   is the second, independent enforcement layer -- it doesn't trust the
   first layer's cooperation (spike Case 3)
 - a conditional edge routing to `gateway` while there are pending tool
@@ -41,7 +41,7 @@ citation) only ever appears in a `read_evidence` result, never in
 `search_knowledge`'s.
 
 `build_investigation_agent()` is the real-use convenience wrapper: it builds
-the real `search_knowledge`/`read_evidence` tools (via `docket.services.agent.tools`)
+the real `search_knowledge`/`read_evidence` tools (via `docket.intelligence.agent.tools`)
 bound to a caller-supplied engine/table/gateway/resolver, and assembles them
 into a graph via `build_agent()`, pulling its model/iteration/call-budget/
 context config from `Settings` (`gen_model`, `max_agent_iterations`,
@@ -50,7 +50,7 @@ module-level constants. This
 is the function a later milestone's Agent Runtime Manager / QueryService
 routing would call to hand off a question to the bounded-investigation path
 -- not wired into the CLI yet (routing fast-path-vs-agent-path is out of
-scope here, per CP7's design note in `docket.services.query.service`), but it must
+scope here, per CP7's design note in `docket.intelligence.query.service`), but it must
 work end-to-end when called directly.
 """
 
@@ -64,21 +64,21 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langchain_ollama import ChatOllama
 from langgraph.graph import END, StateGraph
 
-from docket.services.query.timing import phase
-from docket.services.agent.policy_gateway import AgentState, make_policy_gateway
+from docket.intelligence.query.timing import phase
+from docket.intelligence.agent.policy_gateway import AgentState, make_policy_gateway
 from docket.core.db.engine import get_session_factory
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.evidence.workbook_reader import WorkbookReader
-from docket.services.agent.tools import (
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.evidence.workbook_reader import WorkbookReader
+from docket.intelligence.agent.tools import (
     make_calculate_tool,
     make_read_evidence_tool,
     make_read_range_tool,
     make_search_knowledge_tool,
 )
 from docket.core.config import Settings, settings as default_settings
-from docket.infra.inference.gateway import InferenceGateway
+from docket.inference.providers.gateway import InferenceGateway
 from docket.prompts.agent import missing_any_tool_message, missing_required_tool_message
-from docket.infra.retrieval.resolver import EvidenceResolver
+from docket.knowledge.retrieval.resolver import EvidenceResolver
 
 
 def _has_successful_call(messages: list, tool_name: str | tuple[str, ...]) -> bool:
@@ -92,7 +92,7 @@ def _has_successful_call(messages: list, tool_name: str | tuple[str, ...]) -> bo
     budget-exhausted -- `content` starts with "POLICY DENIED", see
     `make_policy_gateway`) or one the tool itself reported failing (a JSON
     body with an "error" key, e.g. `read_evidence` on an invented chunk_id --
-    see `docket.services.agent.tools.make_read_evidence_tool`).
+    see `docket.intelligence.agent.tools.make_read_evidence_tool`).
 
     Same matching technique as `query.service._citations_from_agent_
     messages`, generalized from "collect read_evidence's chunk_ids" to "did
@@ -150,7 +150,7 @@ def build_agent(
     own generic construction tests, which use a bare/empty tool set with no
     particular tool name to require."""
     from docket.core.config import settings as _provider_settings
-    from docket.infra.inference.provider import chat_ollama_kwargs
+    from docket.inference.providers.provider import chat_ollama_kwargs
 
     llm = ChatOllama(
         model=gateway_llm_model, temperature=0, num_ctx=num_ctx, num_predict=num_predict,

@@ -15,8 +15,8 @@ import http.client
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 TARGET = pathlib.Path(os.environ.get("QA_DESKTOP_TARGET", ROOT.parent / "product-target-qa-desktop"))
-XVFB = ROOT.parent / "Docket/services/visual-worker/vendor/usr/bin/Xvfb"
-VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV", ROOT.parent / "Docket/services/document-worker/.venv"))
+XVFB = ROOT.parent / "Docket/computer-control/visual/vendor/usr/bin/Xvfb"
+VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV", ROOT.parent / "Docket/agent/python/.venv"))
 HF_HOME = os.environ.get("QA_HF_HOME") or os.path.expanduser("~/.cache/huggingface")
 # Read before a session replaces HOME: cargo and rustup need the real one.
 REAL_HOME = os.environ.get("HOME", "")
@@ -27,8 +27,8 @@ BINARIES = {"docketd": TARGET / "release/docketd", "egui": TARGET / "release/doc
 def build(log):
     """Build the web bundle, the service, both desktops and the scripted-screenshot variant of the Renaissance window."""
     env = dict(os.environ, CARGO_TARGET_DIR=str(TARGET))
-    tauri = ROOT / "apps/desktop/src-tauri"
-    steps = [(["npm", "run", "-s", "build"], ROOT / "apps/desktop", env),
+    tauri = ROOT / "desktop/tauri"
+    steps = [(["npm", "run", "-s", "build"], ROOT / "frontend", env),
              (["cargo", "build", "--release", "--offline", "-p", "docketd", "-p", "docket-app"], ROOT, env),
              (["cargo", "build", "--release", "--offline"], tauri, dict(env, CARGO_TARGET_DIR=str(TARGET / "tauri"))),
              (["cargo", "build", "--release", "--offline", "--features", "shots"], tauri,
@@ -153,7 +153,7 @@ class Desktop:
         env = self.base_env()
         env.update({"DOCKET_DATA_DIR": str(self.root / "data"), "DOCKET_SOCKET": self.sock, "DOCKET_SKIP_DOCTOR": "1",
                     "OLLAMA_HOST": f"http://127.0.0.1:{model_port}", "DOCKET_EMBED_TOKENIZER": "heuristic",
-                    "PYTHONPATH": f"{ROOT}/services/document-worker/src:{ROOT}/tooling/alpha", "HF_HUB_OFFLINE": "1",
+                    "PYTHONPATH": f"{ROOT}/agent/python/src:{ROOT}/scripts/alpha", "HF_HUB_OFFLINE": "1",
                     "TRANSFORMERS_OFFLINE": "1", "DOCKET_NO_HISTORY": "1",
                     # Already-downloaded document-analysis models (not bundled with the product), used offline.
                     "HF_HOME": HF_HOME, "DOCKET_KERNEL_DIR": str(self.root / "data/records"),
@@ -180,8 +180,8 @@ class Desktop:
                 if pid not in own and any(k in cmd for k in ("docketd", "docket-kivon", "-m docket", "docket-desktop", "docket-reaper"))]
 
     def import_documents(self, folders):
-        env = dict(self.base_env(), PYTHONPATH=f"{ROOT}/services/document-worker/src")
-        return subprocess.run([f"{VENV}/bin/python", str(ROOT / "apps/cli/chat.py"), "--socket", self.sock, "--import", *map(str, folders)],
+        env = dict(self.base_env(), PYTHONPATH=f"{ROOT}/agent/python/src")
+        return subprocess.run([f"{VENV}/bin/python", str(ROOT / "agent/cli/chat.py"), "--socket", self.sock, "--import", *map(str, folders)],
                               env=env, capture_output=True, text=True, timeout=600)
 
     def shot(self, path):

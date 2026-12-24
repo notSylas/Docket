@@ -267,7 +267,7 @@ class RunRecord(BaseModel):
     # File names the retrieval was scoped to (explicit file reference), if any.
     scoped_to: list[str] | None = None
     # Period ambiguity the answer was asked to resolve, if any (see
-    # `docket.services.query.signals`): {"reason": "period", "options": [...]}.
+    # `docket.intelligence.query.signals`): {"reason": "period", "options": [...]}.
     ambiguity: dict[str, Any] | None = None
     # Deterministic compute stage (flag compute_stage_enabled): plan, derivation
     # and fallback reason; None when the stage was off or did not apply.
@@ -287,10 +287,10 @@ class RunRecord(BaseModel):
     revoked_source_ids: list[str] = Field(default_factory=list)
     latency_s: float = 0.0
     # Structured trust fields (doc 07 section 9); None on runs recorded before
-    # they existed. `answer_status` is a docket.services.query.trust.AnswerStatus
+    # they existed. `answer_status` is a docket.intelligence.query.trust.AnswerStatus
     # value, `abstention_reason` an AbstentionReason value.
     answer_status: str | None = None
-    # INT-05: the closed `docket.services.outcome.AnswerOutcome` value (None on older runs) and the citation audit record.
+    # INT-05: the closed `docket.intelligence.outcome.AnswerOutcome` value (None on older runs) and the citation audit record.
     answer_outcome: str | None = None
     answer_checks: dict[str, Any] | None = None
     abstention_reason: str | None = None

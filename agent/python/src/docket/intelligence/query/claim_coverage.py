@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from docket.services.query.citations import CITATION_TAG_RE
+from docket.intelligence.query.citations import CITATION_TAG_RE
 
 _SOURCE_LINE = re.compile(r"\s*Cited source:")
 

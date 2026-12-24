@@ -5,7 +5,7 @@ directory) holding `schema_version`, `embed_model`, `embed_dimension`,
 `embed_instruction` (null for now), `tokenizer` (the chunk-size token counter's
 name, informational only: it decides chunk cuts, not the vector space, so a
 difference is never a mismatch), `index_text_version` (the chunk-context prefix
-format, see `docket.infra.index.context`; 1 = file name + heading breadcrumb
+format, see `docket.knowledge.index.context`; 1 = file name + heading breadcrumb
 prefixed to embedded/FTS text, 0 = none, which is also how a legacy manifest
 without the field reads; informational only, since the prefix does not change
 the vector space, so a difference is never a mismatch and nothing enforces it)
@@ -46,7 +46,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Iterable
 
-from docket.infra.index.context import INDEX_TEXT_VERSION
+from docket.knowledge.index.context import INDEX_TEXT_VERSION
 
 SCHEMA_VERSION = 1
 

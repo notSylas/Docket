@@ -8,16 +8,16 @@ from dataclasses import dataclass
 from decimal import localcontext
 import re
 
-from docket.services.query import followup_table
-from docket.services.sources.documents import document_id_for
-from docket.services.tables import periods, contract
-from docket.services.tables.answer import render_combined, render_limitation
-from docket.services.tables.combine import combine_results, scalar, _unit_parts
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import parse_plan
-from docket.services.tables.query import TableOutcome
-from docket.services.tables.question import check_plan, check_result
-from docket.services.tables.units import fold, cell_text
+from docket.intelligence.query import followup_table
+from docket.knowledge.sources.documents import document_id_for
+from docket.intelligence.tables import periods, contract
+from docket.intelligence.tables.answer import render_combined, render_limitation
+from docket.intelligence.tables.combine import combine_results, scalar, _unit_parts
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import parse_plan
+from docket.intelligence.tables.query import TableOutcome
+from docket.intelligence.tables.question import check_plan, check_result
+from docket.intelligence.tables.units import fold, cell_text
 
 _CELL = re.compile(
     rf'(?P<period>{periods._MONTH})(?:\s+(?P<year>(?:19|20)\d{{2}}))?\s+'

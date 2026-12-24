@@ -17,8 +17,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 from docket.core.config import settings
-from docket.infra.parsing.chunker import ChunkDraft, EvidenceUnitDraft
-from docket.infra.parsing.tokens import get_token_counter
+from docket.documents.parsing.chunker import ChunkDraft, EvidenceUnitDraft
+from docket.documents.parsing.tokens import get_token_counter
 
 TEXT_EXTENSIONS = {".txt", ".md", ".csv", ".html", ".htm"}
 DECODED_TEXT_VERSION = 1
@@ -268,7 +268,7 @@ class TextFamilyParser:
     parser_version = "1"
 
     def parse(self, source_id: str, path: Path, *, csv_has_header: bool | None = None) -> ParsedText:
-        from docket.infra.parsing.filecheck import check_file_signature
+        from docket.documents.parsing.filecheck import check_file_signature
 
         check_file_signature(path)
         decoded = decode_text(path.read_bytes())

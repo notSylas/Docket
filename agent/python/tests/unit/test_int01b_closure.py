@@ -7,11 +7,11 @@ import pytest
 from pydantic import ValidationError
 
 from docket.core.config import Settings
-from docket.infra.inference import gateway, preflight
-from docket.services.query import unified
-from docket.services.query.service import QueryService
-from docket.services.tables import combine
-from docket.services.tables.errors import Refusal
+from docket.inference.providers import gateway, preflight
+from docket.intelligence.query import unified
+from docket.intelligence.query.service import QueryService
+from docket.intelligence.tables import combine
+from docket.intelligence.tables.errors import Refusal
 
 GOOD = SimpleNamespace(gen_model="m1:7b", embed_model="e1")
 
@@ -88,7 +88,7 @@ def test_a_historical_ledger_implementation_or_destination_is_refused(monkeypatc
     assert root is not None
     fake_ledger(monkeypatch, tmp_path / "ledger.py")
     assert "historical_ledger_implementation" in codes(preflight.check(GOOD, probe=False, environ={}))
-    fake_ledger(monkeypatch, root / "tooling" / "alpha" / "ledger.py")
+    fake_ledger(monkeypatch, root / "scripts" / "alpha" / "ledger.py")
     assert preflight.check(GOOD, probe=False, environ={}).ok
     bad = {"ALPHA_GEN_LOG": str(tmp_path / "inference-ledger.jsonl")}
     assert "historical_ledger_destination" in codes(preflight.check(GOOD, probe=False, environ=bad))

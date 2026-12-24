@@ -10,9 +10,9 @@ from __future__ import annotations
 import re
 from decimal import Decimal, InvalidOperation
 
-from docket.services.tables.engine import OperationResult
-from docket.services.tables.plan import Pairwise, Plan
-from docket.services.tables.units import fold, parse_amount
+from docket.intelligence.tables.engine import OperationResult
+from docket.intelligence.tables.plan import Pairwise, Plan
+from docket.intelligence.tables.units import fold, parse_amount
 
 _PERCENT_OF_RE = re.compile(r"(?:\bpercent(?:age)?|\bper cent|%)\s+of\s+(?:the\s+)?(.+)$")
 

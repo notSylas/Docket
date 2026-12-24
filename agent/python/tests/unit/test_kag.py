@@ -9,7 +9,7 @@ from sqlalchemy import text
 
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
-from docket.services.documents import builder, kag
+from docket.knowledge.documents import builder, kag
 from test_document_layer import BLM, BLM2, ZOG, ZOG2, _name, _rec, _alembic_config  # noqa: F401
 from test_hybrid_retrieval import _insert_metadata
 
@@ -251,7 +251,7 @@ def _kag_service(e, settings, monkeypatch, calls, results):
 
 
 def test_service_flag_off_is_one_unscoped_search(lib, monkeypatch):
-    from docket.services.query.classifier import QueryMode
+    from docket.intelligence.query.classifier import QueryMode
 
     e, _ = lib
     calls: list = []
@@ -262,7 +262,7 @@ def test_service_flag_off_is_one_unscoped_search(lib, monkeypatch):
 
 
 def test_service_kag_adds_scoped_candidates_and_keeps_global(lib, monkeypatch):
-    from docket.services.query.classifier import QueryMode
+    from docket.intelligence.query.classifier import QueryMode
 
     e, _ = lib
     calls: list = []
@@ -275,7 +275,7 @@ def test_service_kag_adds_scoped_candidates_and_keeps_global(lib, monkeypatch):
 
 
 def test_service_kag_no_entity_falls_back_to_global_only(lib, monkeypatch):
-    from docket.services.query.classifier import QueryMode
+    from docket.intelligence.query.classifier import QueryMode
 
     e, _ = lib
     calls: list = []

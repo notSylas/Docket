@@ -33,9 +33,9 @@ from __future__ import annotations
 
 import re
 
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Plan
-from docket.services.tables.units import cell_text, fold, parse_amount
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import Plan
+from docket.intelligence.tables.units import cell_text, fold, parse_amount
 
 COMPUTED = "computed"
 UNRESOLVED_INTENT = "unresolved_intent"
@@ -176,7 +176,7 @@ def record_for(cls: str, reason: str, **extra: object) -> dict:
 
 def render(cls: str, refusal: Refusal, document: str | None) -> str:
     """The deterministic answer text for a failed numeric request."""
-    from docket.services.tables.answer import _clean
+    from docket.intelligence.tables.answer import _clean
 
     where = f" in {_clean(document)}" if document else ""
     detail = _clean(refusal.message)

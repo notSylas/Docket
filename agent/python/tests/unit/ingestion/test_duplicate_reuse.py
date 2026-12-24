@@ -26,7 +26,7 @@ class CountingParser(FakeParser):
 def _run(engine, tmp_path, settings=None):
     parser = CountingParser()
     sf, pipeline = _pipeline(engine, tmp_path, parser, settings or Settings())
-    from docket.services.sources.manager import SourceManager
+    from docket.knowledge.sources.manager import SourceManager
 
     folder = tmp_path / "docs"
     (folder / "sub").mkdir(parents=True)

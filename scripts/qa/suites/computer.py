@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """COMPUTER: the linux-atspi backend on a private Xvfb, private session and AT-SPI buses, with disposable GTK3, GTK4 and
-WebKitGTK test applications (services/computer-control/tests/real/run.sh), plus the contract's mock tests and the
+WebKitGTK test applications (computer-control/tests/real/run.sh), plus the contract's mock tests and the
 kernel's computer.act path. The kernel path uses the simulated backend; the real backend is exercised at crate level."""
 import os, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import qalib
 
 ROOT = qalib.ROOT
-CRATE = ROOT / "services" / "computer-control"
+CRATE = ROOT / "computer-control"
 RUN = CRATE / "tests" / "real" / "run.sh"
 
 # id, test name, what it shows
@@ -64,9 +64,9 @@ def leftovers():
 
 
 def real_cases(env):
-    xvfb = os.environ.get("XVFB") or shutil.which("Xvfb") or str(ROOT / "services/visual-worker/vendor/usr/bin/Xvfb")
+    xvfb = os.environ.get("XVFB") or shutil.which("Xvfb") or str(ROOT / "computer-control/visual/vendor/usr/bin/Xvfb")
     if not os.access(xvfb, os.X_OK):   # a fresh worktree has no vendored copy; the main checkout does
-        xvfb = str(ROOT.parent / "Docket/services/visual-worker/vendor/usr/bin/Xvfb")
+        xvfb = str(ROOT.parent / "Docket/computer-control/visual/vendor/usr/bin/Xvfb")
     needed = [xvfb, "/usr/libexec/at-spi-bus-launcher", "/usr/bin/python3"]
     missing = [p for p in needed if not os.access(p, os.X_OK)] + ([] if shutil.which("dbus-run-session") else ["dbus-run-session"])
     if missing:

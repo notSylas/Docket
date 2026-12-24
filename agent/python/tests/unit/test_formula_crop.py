@@ -1,4 +1,4 @@
-"""Tests for `docket.infra.parsing.formula_crop` -- cropping and size-filtering of
+"""Tests for `docket.documents.parsing.formula_crop` -- cropping and size-filtering of
 individual detected formula regions (Phase B checkpoint 1 of "verified
 formula transcription").
 
@@ -13,8 +13,8 @@ from io import BytesIO
 
 from PIL import Image
 
-from docket.infra.parsing.docling_wrapper import PAGE_IMAGES_SCALE
-from docket.infra.parsing.formula_crop import (
+from docket.documents.parsing.docling_wrapper import PAGE_IMAGES_SCALE
+from docket.documents.parsing.formula_crop import (
     FORMULA_CROP_PADDING_PX,
     MIN_FORMULA_REGION_AREA_PT2,
     crop_formula_region,

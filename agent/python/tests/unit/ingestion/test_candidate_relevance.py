@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from docket.services.tables.query import TableQuery
-from docket.services.tables.relevance import phrase_bonus, question_phrases, rank_scores, table_terms, table_texts
+from docket.intelligence.tables.query import TableQuery
+from docket.intelligence.tables.relevance import phrase_bonus, question_phrases, rank_scores, table_terms, table_texts
 
 
 def _table(tid, columns, labels, passages):

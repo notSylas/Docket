@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from docket.infra.evidence.store import ContentAddressedStore
+from docket.knowledge.evidence.store import ContentAddressedStore
 
 
 class OriginalState(str, Enum):

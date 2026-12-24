@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from docket.infra.inference import gateway as gateway_module
-from docket.infra.inference.gateway import (
+from docket.inference.providers import gateway as gateway_module
+from docket.inference.providers.gateway import (
     FakeInferenceGateway,
     InferenceError,
     InferenceUnavailableError,

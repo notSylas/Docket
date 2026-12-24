@@ -1,4 +1,4 @@
-"""Intent-layer prototype (`services/query/intent_exec.py`): catalog and authorization, intent repair, table vs text,
+"""Intent-layer prototype (`intelligence/query/intent_exec.py`): catalog and authorization, intent repair, table vs text,
 evidence requirements, selection, thinking, call counting. Real synthetic library, scripted gateway, no model."""
 
 from __future__ import annotations
@@ -12,15 +12,15 @@ from _doc_identity_library import build_library
 
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
 from docket.prompts.shared import ABSTENTION_PHRASE
-from docket.services.query import intent_exec as ix
-from docket.services.query.conversation import ConversationTurn
-from docket.services.query.scope import QueryScope, resolve as resolve_scope
-from docket.services.query.service import QueryService
-from docket.services.sources.documents import document_id_for
-from docket.services.tables.query import TableOutcome
+from docket.intelligence.query import intent_exec as ix
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.intelligence.query.scope import QueryScope, resolve as resolve_scope
+from docket.intelligence.query.service import QueryService
+from docket.knowledge.sources.documents import document_id_for
+from docket.intelligence.tables.query import TableOutcome
 from sqlalchemy import text
 
 

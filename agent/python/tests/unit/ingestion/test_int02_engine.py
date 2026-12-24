@@ -10,12 +10,12 @@ import docx
 import pytest
 
 from docket.core.config import Settings
-from docket.services.structure.reader import StructureReader
-from docket.services.tables.answer import render
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import parse_plan
-from docket.services.tables.plan_schema import plan_json_schema
+from docket.documents.structure.reader import StructureReader
+from docket.intelligence.tables.answer import render
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import parse_plan
+from docket.intelligence.tables.plan_schema import plan_json_schema
 
 
 @pytest.fixture()
@@ -196,7 +196,7 @@ def test_a_docx_with_two_identically_headed_tables_is_not_executed(lib):
 
 # ---- the planner is offered only operations that can answer the question ------------------------------------------------
 def test_superlative_questions_are_not_offered_lookup_or_filter():
-    from docket.services.tables.query import _offered_operations
+    from docket.intelligence.tables.query import _offered_operations
 
     assert _offered_operations("Which month had the highest output?") >= {"max", "group"}
     ops = _offered_operations("Which month had the highest output?")
@@ -226,7 +226,7 @@ def _grid():
 
 
 def test_a_row_name_filter_on_a_figure_column_is_moved_to_the_row_name_column():
-    from docket.services.tables.query import rebind_row_filters
+    from docket.intelligence.tables.query import rebind_row_filters
 
     table = _grid()
     plan = parse_plan({"table": "t", "operation": "sum", "column": "Full year", "filters": [f("Full year", "All wards")]})
@@ -235,7 +235,7 @@ def test_a_row_name_filter_on_a_figure_column_is_moved_to_the_row_name_column():
 
 
 def test_a_filter_value_that_the_named_column_really_holds_is_not_moved():
-    from docket.services.tables.query import rebind_row_filters
+    from docket.intelligence.tables.query import rebind_row_filters
 
     table = _grid()
     plan = parse_plan({"table": "t", "operation": "sum", "column": "Full year", "filters": [f("Ward", "All wards")]})
@@ -243,8 +243,8 @@ def test_a_filter_value_that_the_named_column_really_holds_is_not_moved():
 
 
 def test_a_table_of_another_year_is_not_offered_when_one_of_the_named_year_remains():
-    from docket.services.tables import periods
-    from docket.services.tables.query import _without_other_years
+    from docket.intelligence.tables import periods
+    from docket.intelligence.tables.query import _without_other_years
 
     found = [(0, "v1", {"id": "a"}, {"id": "ta"}), (1, "v2", {"id": "b"}, {"id": "tb"})]
     original = periods.coverage_year
@@ -273,7 +273,7 @@ def _pair(first, second, a="Q1", b="Q4"):
     ("How much higher were Q1 admissions than Q4?", "Q1", "Q4", False),
 ])
 def test_a_change_between_two_periods_is_the_later_minus_the_earlier(question, first, second, refused):
-    from docket.services.tables.question import check_change_direction
+    from docket.intelligence.tables.question import check_change_direction
 
     if refused:
         with pytest.raises(Refusal):
@@ -283,7 +283,7 @@ def test_a_change_between_two_periods_is_the_later_minus_the_earlier(question, f
 
 
 def test_a_side_that_filters_on_the_column_it_reads_by_a_value_the_question_does_not_state_is_cleaned():
-    from docket.services.tables.question import normalize_plan
+    from docket.intelligence.tables.question import normalize_plan
 
     plan = parse_plan({"table": "t", "operation": "difference",
                        "left": {"filters": [f("Ward", "All wards"), f("Q4", "1303")], "column": "Q4"},
@@ -297,7 +297,7 @@ def test_a_side_that_filters_on_the_column_it_reads_by_a_value_the_question_does
 
 
 def test_a_change_is_oriented_by_the_questions_own_order_and_the_swap_is_recorded():
-    from docket.services.tables.question import orient_change
+    from docket.intelligence.tables.question import orient_change
 
     swapped, note = orient_change(_pair("Q1", "Q4"), "How did admissions change between Q1 and Q4?")
     assert swapped.left.column == "Q4" and swapped.right.column == "Q1" and note["action"].startswith("difference_sides")

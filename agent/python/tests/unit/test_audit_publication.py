@@ -4,9 +4,10 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from docket.services import outcome, status
-from docket.services.query import citation_audit, citations, multisource, verification
-from docket.services.query.prose_support import prove_or_quote
+from docket.intelligence import outcome
+from docket.operations import status
+from docket.intelligence.query import citation_audit, citations, multisource, verification
+from docket.intelligence.query.prose_support import prove_or_quote
 from test_verification_enforcement import _service, _result, Q
 
 
@@ -31,7 +32,7 @@ def test_any_rejected_citation_withdraws_every_draft_surface(tmp_path):
 
 @pytest.mark.parametrize('checker', ['audit', 'roles', 'completeness', 'units', 'referent'])
 def test_mandatory_check_failure_never_releases_the_draft(tmp_path, monkeypatch, checker):
-    from docket.services.query import direction
+    from docket.intelligence.query import direction
     lib, svc, version, wrong, right = _service(tmp_path)
     draft = _result(svc, right, 'The cost for Parks and open spaces in September 2024 was 255. LABEL')
     def fail(*args, **kwargs):
@@ -128,11 +129,11 @@ def ask(tmp_path, monkeypatch, source, draft, question="What does the document s
     from test_evidence_get import Lib
 
     from docket.core.config import Settings
-    from docket.infra.inference.gateway import FakeInferenceGateway
-    from docket.infra.retrieval.hybrid import RankedChunk
-    from docket.infra.retrieval.resolver import EvidenceResolver
-    from docket.services import status
-    from docket.services.query import service as service_module
+    from docket.inference.providers.gateway import FakeInferenceGateway
+    from docket.knowledge.retrieval.hybrid import RankedChunk
+    from docket.knowledge.retrieval.resolver import EvidenceResolver
+    from docket.operations import status
+    from docket.intelligence.query import service as service_module
 
     lib = Lib(tmp_path)
     sid = lib.source("/a")
@@ -220,7 +221,7 @@ def test_quotation_adds_only_arithmetic_it_has_recomputed():
 
 
 def test_ask_fails_closed_when_the_support_check_breaks(tmp_path, monkeypatch):
-    from docket.services.query import prose_support
+    from docket.intelligence.query import prose_support
 
     def fail(*args, **kwargs):
         raise RuntimeError("SYNTHETIC-CHECKER-SECRET")

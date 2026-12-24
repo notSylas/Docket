@@ -1,4 +1,4 @@
-"""Source-supported projections (`services/tables/projection.py`) and their use by the candidate generator under the
+"""Source-supported projections (`intelligence/tables/projection.py`) and their use by the candidate generator under the
 ablation variants A1 / A2. Everything is synthetic and in memory: no database, no model, no real library.
 """
 
@@ -7,9 +7,9 @@ from __future__ import annotations
 import pytest
 from test_candidates import PENGUINS, power, record, run  # noqa: F401  (hand-built record helpers)
 
-from docket.services.tables import candidates as cand
-from docket.services.tables.candidates import A0, A1, A2, extract_constraints
-from docket.services.tables.projection import (
+from docket.intelligence.tables import candidates as cand
+from docket.intelligence.tables.candidates import A0, A1, A2, extract_constraints
+from docket.intelligence.tables.projection import (
     measure_qualifiers, propagate_header_years, source_aliases, units_in,
 )
 

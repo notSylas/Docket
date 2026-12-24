@@ -41,7 +41,7 @@ from docket.eval.schema import (
 )
 from docket.eval.outputs import write_private_text
 from docket.eval.scoring import normalize_text
-from docket.infra.inference.gateway import InferenceGateway
+from docket.inference.providers.gateway import InferenceGateway
 from docket.prompts.draft import DRAFT_SYSTEM, draft_prompt
 
 MIN_CHUNK_CHARS = 80

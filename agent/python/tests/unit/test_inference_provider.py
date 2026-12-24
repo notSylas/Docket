@@ -18,12 +18,12 @@ import ledger
 from docket.core import effective_config as ec
 from docket.core import portability
 from docket.core.config import Settings
-from docket.infra.inference import preflight, provider
-from docket.infra.inference.gateway import (
+from docket.inference.providers import preflight, provider
+from docket.inference.providers.gateway import (
     GenerationRefusedError, InferenceConfigError, InferenceUnavailableError, ModelNotFoundError, OllamaGateway, make_gateway,
 )
-from docket.infra.inference.openai_compat import OpenAICompatibleGateway
-from docket.services import doctor
+from docket.inference.providers.openai_compat import OpenAICompatibleGateway
+from docket.operations import doctor
 
 TOKEN = "tok-4f9a8c7d2b1e6a53-SECRET"
 
@@ -399,8 +399,8 @@ def test_doctor_shows_remote_inference_and_uses_the_token(stand_factory, tmp_pat
 # --- portability findings --------------------------------------------------------------------------------------------------------
 def test_portability_reports_linked_environment_editable_target_and_ledger_hook(tmp_path):
     root = tmp_path / "checkout"
-    (root / "tooling" / "alpha").mkdir(parents=True)
-    (root / "tooling" / "alpha" / "ledger.py").write_text("")
+    (root / "scripts" / "alpha").mkdir(parents=True)
+    (root / "scripts" / "alpha" / "ledger.py").write_text("")
     other = tmp_path / "other"
     (other / "backend" / "src").mkdir(parents=True)
     (other / "venv").mkdir()

@@ -14,8 +14,8 @@ from conftest import _write_xlsx
 from docket.core.db.models import EvidenceVersion, VersionStatus
 from docket.interfaces.cli import main as cli_main
 from docket.interfaces.cli.quiet import ignore_notices
-from docket.services.sources.manager import SourceNotFoundError
-from docket.services.sources.prune import SourcePruneService
+from docket.knowledge.sources.manager import SourceNotFoundError
+from docket.knowledge.sources.prune import SourcePruneService
 
 
 def _statuses(env) -> dict[str, VersionStatus]:
@@ -126,7 +126,7 @@ def test_hint_when_nothing_skipped_but_index_has_ignored_files(indexed):
 
 
 def test_cli_prune_dry_run_and_apply(monkeypatch, tmp_path):
-    from docket.services.sources.prune import PruneCandidate
+    from docket.knowledge.sources.prune import PruneCandidate
 
     calls = []
     cand = PruneCandidate("ev_1", tmp_path / ".venv" / "a.pdf", Path(".venv/a.pdf"), "ready")

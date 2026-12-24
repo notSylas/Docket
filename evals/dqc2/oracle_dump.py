@@ -6,11 +6,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import devsetup
 h = devsetup.setup(sys.argv[1])
 ctx, _ = h.make_context(); svc = h.build_services(ctx, ["dqc1"])["dqc1"]
-from docket.services.tables.engine import TableEngine
+from docket.intelligence.tables.engine import TableEngine
 from docket.core.db.engine import get_session_factory
-from docket.infra.evidence.store import ContentAddressedStore as CAS
-from docket.services.query.signals import load_eligible_versions
-from docket.services.tables.units import cell_text
+from docket.knowledge.evidence.store import ContentAddressedStore as CAS
+from docket.intelligence.query.signals import load_eligible_versions
+from docket.intelligence.tables.units import cell_text
 arg = sys.argv[3] if len(sys.argv) > 3 else None
 finder = arg.startswith("num:") if arg else False
 nums = [n.replace(",", "") for n in arg[4:].split(",")] if finder else []

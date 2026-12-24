@@ -8,9 +8,9 @@ data="${1:-$(mktemp -d "${TMPDIR:-/tmp}/docket-dev.XXXXXX")}"
 mkdir -p "$data"
 export DOCKET_DATA_DIR="$data"
 export DOCKET_SOCKET="${DOCKET_SOCKET:-$data/docketd.sock}"
-export PYTHONPATH="$repo/services/document-worker/src${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$repo/agent/python/src${PYTHONPATH:+:$PYTHONPATH}"
 # The venv's `docket` script imports the code on PYTHONPATH (this checkout).
-docket_bin="${DOCKET_BIN:-$repo/services/document-worker/.venv/bin/docket}"
+docket_bin="${DOCKET_BIN:-$repo/agent/python/.venv/bin/docket}"
 [ -x "$docket_bin" ] || docket_bin="$(command -v docket)"
 export DOCKET_WORKER_CMD="${DOCKET_WORKER_CMD:-$docket_bin worker}"
 cargo build --manifest-path "$repo/Cargo.toml" -q

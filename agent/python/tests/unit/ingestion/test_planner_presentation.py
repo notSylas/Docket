@@ -1,5 +1,5 @@
-from docket.services.tables.plan import parse_plan
-from docket.services.tables.query import describe, rebind_row_filters
+from docket.intelligence.tables.plan import parse_plan
+from docket.intelligence.tables.query import describe, rebind_row_filters
 
 TABLE = {
     "id": "t1", "sheet": "S",

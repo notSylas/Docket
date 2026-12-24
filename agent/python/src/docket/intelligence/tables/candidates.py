@@ -26,19 +26,19 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
-from docket.services.tables import answer as _answer
-from docket.services.tables import rowscan as _rowscan
-from docket.services.tables import semantic as _semantic
-from docket.services.tables.engine import TableEngine, _cell, _Context, _matching
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import Aggregate, Count, Filter, Lookup, Pairwise, Plan, Side
-from docket.services.tables.projection import (
+from docket.intelligence.tables import answer as _answer
+from docket.intelligence.tables import rowscan as _rowscan
+from docket.intelligence.tables import semantic as _semantic
+from docket.intelligence.tables.engine import TableEngine, _cell, _Context, _matching
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import Aggregate, Count, Filter, Lookup, Pairwise, Plan, Side
+from docket.intelligence.tables.projection import (
     BASE_YEAR, SPECIAL_QUALIFIERS, measure_qualifiers, mentions_percent, propagate_header_years, source_aliases,
     states_level, units_in,
 )
-from docket.services.tables.query import TableOutcome
-from docket.services.tables.rowscan import RowScan
-from docket.services.tables.units import _header_units, cell_text, is_label_column, is_missing, parse_amount
+from docket.intelligence.tables.query import TableOutcome
+from docket.intelligence.tables.rowscan import RowScan
+from docket.intelligence.tables.units import _header_units, cell_text, is_label_column, is_missing, parse_amount
 
 @dataclass(frozen=True)
 class Variant:

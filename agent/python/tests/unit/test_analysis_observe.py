@@ -1,8 +1,8 @@
 """Deterministic observations, and the fallback to prose when a table was offered for a question that was not about it."""
 from types import SimpleNamespace
 
-from docket.services.analysis.observe import Analyst, stems
-from docket.services.query.service import QueryService
+from docket.intelligence.analysis.observe import Analyst, stems
+from docket.intelligence.query.service import QueryService
 
 
 def _table(columns, rows):

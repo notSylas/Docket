@@ -2,7 +2,7 @@
 
 import pytest
 
-from docket.services.documents import identity_first as nd
+from docket.knowledge.documents import identity_first as nd
 
 LIBRARY = {
     "acme": ("AcmeCorp_Supply Agreement.pdf", "SUPPLY AGREEMENT This Supply Agreement is between Acme Corporation and Northwind Traders, Inc."),

@@ -30,7 +30,7 @@ from collections import defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-REPO_BACKEND = HERE.parents[2] / "services" / "document-worker"
+REPO_BACKEND = HERE.parents[2] / "agent" / "python"
 
 STAGES = ["discovery", "evidence_copy_hash", "parse", "formula_regions", "page_images_store", "chunk",
           "sqlite_chunks_write", "index_existing_check", "embed", "fts_write", "lance_write"]
@@ -56,10 +56,10 @@ def timed(stage: str, fn, count_fn=None):
 
 
 def install_patches(ctx_cls_modules: dict) -> None:
-    from docket.infra.evidence import manager as ev_mgr
-    from docket.infra.index import fts_index, manager as idx_mgr, vector_index
-    from docket.infra.parsing import docling_wrapper, pptx_wrapper, xlsx_wrapper, text_family
-    from docket.services.ingestion import chunk_writer, formula_transcriber, pipeline, visual_indexer
+    from docket.knowledge.evidence import manager as ev_mgr
+    from docket.knowledge.index import fts_index, manager as idx_mgr, vector_index
+    from docket.documents.parsing import docling_wrapper, pptx_wrapper, xlsx_wrapper, text_family
+    from docket.documents.ingestion import chunk_writer, formula_transcriber, pipeline, visual_indexer
 
     pipeline.discover_files = timed("discovery", pipeline.discover_files)
     ev_mgr.EvidenceManager.ingest_file = timed("evidence_copy_hash", ev_mgr.EvidenceManager.ingest_file)

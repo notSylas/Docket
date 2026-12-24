@@ -15,12 +15,12 @@ from sqlalchemy import text
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import SourceStatus, VersionStatus
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.services.documents import builder, kag
-from docket.services.query.classifier import QueryMode
-from docket.services.sources.manager import SourceManager
-from docket.services.sources.prune import supersede_and_deindex
-from docket.services.sources.purge import SourcePurgeService
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.documents import builder, kag
+from docket.intelligence.query.classifier import QueryMode
+from docket.knowledge.sources.manager import SourceManager
+from docket.knowledge.sources.prune import supersede_and_deindex
+from docket.knowledge.sources.purge import SourcePurgeService
 from test_document_layer import BLM, BLM2, ZOG, ZOG2, _name, _rec, _service
 from test_hybrid_retrieval import _insert_metadata
 

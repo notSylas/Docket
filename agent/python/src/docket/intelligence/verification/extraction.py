@@ -11,9 +11,9 @@ from __future__ import annotations
 import re
 
 from docket.prompts.shared import ABSTENTION_PHRASE
-from docket.services.query.citations import CITATION_TAG_RE
-from docket.services.verification.models import Claim, ClaimKind
-from docket.services.verification.values import (
+from docket.intelligence.query.citations import CITATION_TAG_RE
+from docket.intelligence.verification.models import Claim, ClaimKind
+from docket.intelligence.verification.values import (
     mask_dates,
     parse_dates,
     parse_jurisdictions,

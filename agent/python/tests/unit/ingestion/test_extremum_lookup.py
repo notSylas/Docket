@@ -9,12 +9,12 @@ import docx
 import pytest
 
 from docket.core.config import Settings
-from docket.services.structure.reader import StructureReader
-from docket.services.tables.answer import render
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import parse_plan
-from docket.services.tables.plan_schema import plan_json_schema
+from docket.documents.structure.reader import StructureReader
+from docket.intelligence.tables.answer import render
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import parse_plan
+from docket.intelligence.tables.plan_schema import plan_json_schema
 
 
 @pytest.fixture()
@@ -180,9 +180,9 @@ def test_a_docx_table_with_section_rows_and_a_caption_unit(lib):
 
 
 # ---- the question-to-plan checks, direction vocabulary and routing -----------------------------------------------------------
-from docket.services.query.unified import table_intent  # noqa: E402
-from docket.services.tables.plan import ExtremumLookup  # noqa: E402
-from docket.services.tables.question import check_plan  # noqa: E402
+from docket.intelligence.query.unified import table_intent  # noqa: E402
+from docket.intelligence.tables.plan import ExtremumLookup  # noqa: E402
+from docket.intelligence.tables.question import check_plan  # noqa: E402
 
 _LOW_WORDS = ["weakest", "lowest", "smallest", "worst", "least", "poorest", "fewest"]
 _HIGH_WORDS = ["strongest", "highest", "largest", "best", "biggest", "greatest", "most"]
@@ -246,7 +246,7 @@ def test_plain_prose_questions_do_not_gain_the_table_signal():
 # ---- end to end through the planner path with a scripted (no-model) gateway ---------------------------------------------------
 import json  # noqa: E402
 
-from docket.services.tables.query import TableQuery  # noqa: E402
+from docket.intelligence.tables.query import TableQuery  # noqa: E402
 
 
 class _Scripted:

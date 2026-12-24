@@ -199,7 +199,7 @@ def test_ping_advertises_features_without_changing_protocol():
 
 
 def test_health_method_returns_sections_and_never_leaks(tmp_path, monkeypatch):
-    from docket.services import status as st
+    from docket.operations import status as st
 
     monkeypatch.setattr(st, "models_section", lambda *a, **k: st._section("unavailable", "ollama_unreachable"))
     ctx = make_context()

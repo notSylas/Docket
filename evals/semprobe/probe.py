@@ -60,7 +60,7 @@ class Stub:
 
 def to_plan(tree_d, table_id):
     """Translate the answer node to the closed plan language when it has an equivalent (None otherwise)."""
-    from docket.services.tables.plan import parse_plan
+    from docket.intelligence.tables.plan import parse_plan
     nodes = {n["id"]: n for n in tree_d["nodes"]}
     a = nodes[tree_d["answer"]]
     t = a["type"]
@@ -89,8 +89,8 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("mode"); ap.add_argument("work"); ap.add_argument("out")
     ap.add_argument("--arms", default="planner,tree"); ap.add_argument("--ids", default="f02,f03,f05,f08,f09,f10,f20,f22")
     a = ap.parse_args()
-    from docket.services.tables.query import TableQuery, describe
-    from docket.services.tables.errors import Refusal
+    from docket.intelligence.tables.query import TableQuery, describe
+    from docket.intelligence.tables.errors import Refusal
     import harness, common
     common.setup(a.work)
     ctx, _counter = harness.make_context()

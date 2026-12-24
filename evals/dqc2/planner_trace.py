@@ -95,8 +95,8 @@ def main():
     ctx, counter = harness.make_context()
     svc = harness.build_services(ctx, ["dqc1"])["dqc1"]
     from docket.prompts.query import TABLE_PLAN_SYSTEM_PROMPT
-    from docket.services.query.signals import load_eligible_versions
-    from docket.services.tables import query as tq_module
+    from docket.intelligence.query.signals import load_eligible_versions
+    from docket.intelligence.tables import query as tq_module
 
     real = svc._gateway
     allowed_all = [v.version_id for v in load_eligible_versions(svc._engine)]

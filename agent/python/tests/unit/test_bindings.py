@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from docket.services.tables.bindings import justify
-from docket.services.tables.question import _year_conflict, _year_established  # noqa: F401
+from docket.intelligence.tables.bindings import justify
+from docket.intelligence.tables.question import _year_conflict, _year_established  # noqa: F401
 
 
 def _table(labels, extra_cols=(), contexts=None, label_col="Item"):
@@ -120,7 +120,7 @@ def test_year_span_written_two_ways_binds_only_the_same_consecutive_years():
 
 
 def test_a_path_value_binds_when_a_line_number_column_precedes_the_label_column():
-    from docket.services.tables.engine import _first_text_column
+    from docket.intelligence.tables.engine import _first_text_column
     cols = [{"id": "n", "name": "Line", "index": 0}, {"id": "l", "name": "Description", "index": 1}]
     rows = [{"id": "r", "cells": [{"column_id": "n", "value": 4, "value_type": "number"}, {"column_id": "l", "value": "Education", "value_type": "text"}]}]
     table = {"columns": cols, "rows": rows}

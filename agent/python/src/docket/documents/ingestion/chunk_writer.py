@@ -1,7 +1,7 @@
 """`ChunkWriter` -- persists parsed content as `EvidenceUnit`/`Chunk` rows and
 answers the two lookups `IngestionPipeline` needs around that: the id of a
 source+file's *current* `EvidenceVersion` (used for the before/after
-unchanged-vs-changed snapshot -- see `docket.services.ingestion.pipeline`'s module
+unchanged-vs-changed snapshot -- see `docket.documents.ingestion.pipeline`'s module
 docstring, point 1) and the full set of chunk_ids currently reachable from a
 source's current versions (used for the single end-of-run reconcile pass --
 see that same docstring, point 2). Extracted from `IngestionPipeline` (Phase
@@ -27,9 +27,9 @@ from docket.core.db.models import (
     VersionStatus,
     _new_id,
 )
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.context import index_text_for_chunk
-from docket.infra.parsing.recipes import ChunkRecipe
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.context import index_text_for_chunk
+from docket.documents.parsing.recipes import ChunkRecipe
 
 
 @dataclass
@@ -137,7 +137,7 @@ class ChunkWriter:
         random, so they would otherwise be duplicated. Blob references are
         untouched: none are keyed by chunk/unit rows (they belong to the
         version's content and page images)."""
-        from docket.services.documents.kag import invalidate_graph_for_version
+        from docket.knowledge.documents.kag import invalidate_graph_for_version
 
         with self._session_factory() as session:
             session.execute(delete(Chunk).where(Chunk.evidence_version_id == evidence_version_id))
@@ -323,7 +323,7 @@ class ChunkWriter:
         says READY) and reconcile removes any that a crash left behind."""
         from sqlalchemy import text as sql_text
 
-        from docket.services.documents.kag import invalidate_graph_for_version
+        from docket.knowledge.documents.kag import invalidate_graph_for_version
 
         with self._session_factory() as session:
             version = session.get(EvidenceVersion, evidence_version_id)
@@ -417,7 +417,7 @@ class ChunkWriter:
         bookkeeping (plus blob references)."""
         import json
 
-        from docket.infra.evidence.references import add_blob_reference
+        from docket.knowledge.evidence.references import add_blob_reference
 
         recipe = recipe or self._chunk_recipe
         with self._session_factory() as session:

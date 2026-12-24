@@ -1,17 +1,17 @@
 """Retrieval only, on the scratch library, with the 42 public development questions. No generative call, no engine change.
 A: production retrieval.  B: A + document profiles (actual/budget, financial year) over a wider pool.  C: A + the units note of each retrieved file.
 D: A + the whole sheet of each retrieved row (parent evidence).  Each arm changes one thing.
-  . demo/scratch-env.sh && ../document-worker/.venv/bin/python -I bench/retrieval_probe.py"""
+  . demo/scratch-env.sh && ../agent/python/.venv/bin/python -I bench/retrieval_probe.py"""
 import json, os, pathlib, re, statistics, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT.parent / "document-worker/src"))
+sys.path.insert(0, str(ROOT.parent / "agent/python/src"))
 assert "scratch-library" in os.environ.get("DOCKET_DATA_DIR", ""), "source demo/scratch-env.sh first"
 import yaml
 from docket.interfaces.cli.context import AppContext
-from docket.services.query.service import QueryService
-from docket.services.query.signals import load_eligible_versions
-from docket.services.structure.passages import load_chunks
+from docket.intelligence.query.service import QueryService
+from docket.intelligence.query.signals import load_eligible_versions
+from docket.documents.structure.passages import load_chunks
 
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 alnum = lambda t: re.sub(r"[^0-9a-z]+", "", str(t).lower())
@@ -81,7 +81,7 @@ def main():
                     hits.append((name, c.chunk_id, c.text))
         return hits
 
-    gold = [q for q in yaml.safe_load((ROOT.parents[1] / "evals/suites/gold-extended.yaml").read_text())["questions"]
+    gold = [q for q in yaml.safe_load((ROOT.parent / "evals/suites/gold-extended.yaml").read_text())["questions"]
             if q.get("split") == "dev" and q.get("answerable") and q.get("gold_spans")]
     typed = {r["id"]: r["typed_pass"] for r in json.loads((ROOT / "results/docket_parity.json").read_text())["rows"]}
     report = {"questions": len(gold), "generative_calls": 0, "arms": {}}

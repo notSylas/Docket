@@ -19,7 +19,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from docket.services.sources.scan import scan_folder
+from docket.knowledge.sources.scan import scan_folder
 
 WELL_KNOWN_PLACES: tuple[str, ...] = ("Documents", "Downloads", "Desktop")
 DEFAULT_TIME_BUDGET_S = 3.0

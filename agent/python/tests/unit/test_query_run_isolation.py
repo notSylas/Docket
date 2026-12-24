@@ -11,19 +11,19 @@ from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.tools import tool
 
 from docket.core.config import settings as default_settings
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.services.agent import graph as graph_mod
-from docket.services.agent.graph import build_agent
-from docket.services.agent.run_context import (
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.intelligence.agent import graph as graph_mod
+from docket.intelligence.agent.graph import build_agent
+from docket.intelligence.agent.run_context import (
     RunContext,
     bind_run_context,
     current_extra_queries,
     current_scope_ids,
 )
-from docket.services.query.classifier import QueryMode
-from docket.services.query.prompts import ABSTENTION_PHRASE
-from docket.services.query.service import QueryService
-from docket.services.query.timing import QuestionTiming, _timing, timed_phase
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.prompts import ABSTENTION_PHRASE
+from docket.intelligence.query.service import QueryService
+from docket.intelligence.query.timing import QuestionTiming, _timing, timed_phase
 
 N = 4
 

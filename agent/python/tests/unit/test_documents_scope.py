@@ -14,17 +14,17 @@ from sqlalchemy import text
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import SourceStatus, VersionStatus
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
 from docket.interfaces.worker import FEATURES, INVALID_PARAMS, build_methods, serve
-from docket.services.query.classifier import QueryMode
-from docket.services.query.scope import QueryScope, ScopeKind, empty_scope_message, resolve
-from docket.services.query.service import QueryService
-from docket.services.query.trust import AbstentionReason
-from docket.services.sources.documents import document_id_for, list_documents
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.scope import QueryScope, ScopeKind, empty_scope_message, resolve
+from docket.intelligence.query.service import QueryService
+from docket.intelligence.query.trust import AbstentionReason
+from docket.knowledge.sources.documents import document_id_for, list_documents
 
 from _doc_identity_library import Spy
 from test_hybrid_retrieval import _insert_metadata
@@ -124,7 +124,7 @@ def test_two_of_three_limits_retrieval_prompt_and_citations(lib):
 def test_agent_path_is_bounded_by_the_selection(lib):
     from langchain_core.messages import AIMessage
 
-    from docket.services.agent.run_context import current_search_scope
+    from docket.intelligence.agent.run_context import current_search_scope
 
     a, b, c = three(lib)
     seen = []

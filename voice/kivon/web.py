@@ -114,12 +114,12 @@ def _screen():
     global _SCREEN
     if _SCREEN is False:
         import importlib, pathlib, sys
-        src = pathlib.Path(__file__).resolve().parents[2] / "document-worker" / "src"
+        src = pathlib.Path(__file__).resolve().parents[2] / "agent" / "python" / "src"
         added = src.is_dir() and str(src) not in sys.path
         try:
             if added:
                 sys.path.insert(0, str(src))
-            _SCREEN = importlib.import_module("docket.services.query.injection")
+            _SCREEN = importlib.import_module("docket.intelligence.query.injection")
         except Exception:  # noqa: BLE001 -- the screen is an addition; its absence must never break a search
             _SCREEN = None
         finally:

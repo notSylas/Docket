@@ -1,5 +1,5 @@
 """Wrong routing is not a failed calculation: a prose question the table path was offered by chance returns to ordinary
-retrieval; a real calculation that did not compute stays a limitation (see `docket.services.tables.contract`)."""
+retrieval; a real calculation that did not compute stays a limitation (see `docket.intelligence.tables.contract`)."""
 
 from __future__ import annotations
 
@@ -7,9 +7,9 @@ import json
 
 import pytest
 
-from docket.services.tables import contract
-from docket.services.tables.errors import Refusal
-from docket.services.tables.query import TableQuery
+from docket.intelligence.tables import contract
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.query import TableQuery
 
 
 def _table(columns, rows, tid="st_1"):

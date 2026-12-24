@@ -39,9 +39,9 @@ def main() -> None:
     from sqlalchemy import event, text
 
     from docket.core.db.engine import get_engine
-    from docket.services.query import service as service_module
-    from docket.services.query.service import QueryService
-    from docket.services.query.signals import QuerySignals, load_eligible_files
+    from docket.intelligence.query import service as service_module
+    from docket.intelligence.query.service import QueryService
+    from docket.intelligence.query.signals import QuerySignals, load_eligible_files
 
     cfg = Config(str(backend / "alembic.ini"))
     cfg.set_main_option("script_location", str(backend / "src" / "docket" / "core" / "db" / "migrations"))

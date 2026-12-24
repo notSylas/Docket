@@ -12,9 +12,9 @@ from test_identity_first_service import TWO
 from test_unified_engine import frozen, fx, labels, scopes  # noqa: F401  (fx is a fixture)
 
 from docket.core.config import Settings
-from docket.services.query import coverage as cg
-from docket.services.query.classifier import QueryMode
-from docket.services.query.service import UNKNOWN_DOCUMENT_MESSAGE
+from docket.intelligence.query import coverage as cg
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.service import UNKNOWN_DOCUMENT_MESSAGE
 
 TERM_Q = ("What is the initial term of the Promotion Agreement with Nantz Communications and of the Master License "
           "Agreement with Hazelnut Systems?")

@@ -19,19 +19,19 @@ from conftest import _write_docx
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import Chunk, EvidenceBlobReference, EvidenceVersion, VersionStatus
-from docket.infra.evidence.manager import EvidenceManager
-from docket.infra.evidence.references import count_blob_references
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.manager import IndexManager
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.index.visual_index import LancePageIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.services.ingestion.pipeline import IngestionPipeline
-from docket.services.ingestion.visual_indexer import VisualIndexer
-from docket.infra.parsing.docling_wrapper import ParsedDocument
-from docket.infra.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
-from docket.services.sources.manager import SourceManager
+from docket.knowledge.evidence.manager import EvidenceManager
+from docket.knowledge.evidence.references import count_blob_references
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.manager import IndexManager
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.knowledge.index.visual_index import LancePageIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.documents.ingestion.pipeline import IngestionPipeline
+from docket.documents.ingestion.visual_indexer import VisualIndexer
+from docket.documents.parsing.docling_wrapper import ParsedDocument
+from docket.documents.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
+from docket.knowledge.sources.manager import SourceManager
 
 # ---------------------------------------------------------------------------
 # Page provenance (Chunk.page_start/page_end) -- visual retrieval checkpoint 1.

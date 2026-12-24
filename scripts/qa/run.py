@@ -1,4 +1,4 @@
-"""Run QA suites into one run directory: python3 tooling/qa/run.py [--profile core] [--strict] SUITE... | all
+"""Run QA suites into one run directory: python3 scripts/qa/run.py [--profile core] [--strict] SUITE... | all
 
 Exit code: 0 nothing failed (which is not the same as passed: read the verdicts), 1 a suite or the report failed,
 2 the harness itself failed (suite missing, killed or without results; report crashed or unreadable input),

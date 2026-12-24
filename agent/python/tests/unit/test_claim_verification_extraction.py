@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from docket.prompts.shared import ABSTENTION_PHRASE
-from docket.services.verification.extraction import extract_claims
-from docket.services.verification.models import ClaimKind
+from docket.intelligence.verification.extraction import extract_claims
+from docket.intelligence.verification.models import ClaimKind
 
 A = "[Master Agreement.pdf #chk_aaaa1111]"
 B = "[Other Doc.pdf #chk_bbbb2222]"

@@ -12,7 +12,7 @@ citation label are untouched; only the text shown to the model is extended. Read
 
 from __future__ import annotations
 
-from docket.infra.retrieval.authorization import permits
+from docket.knowledge.retrieval.authorization import permits
 
 import dataclasses
 import json

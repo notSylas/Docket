@@ -11,12 +11,12 @@ import openpyxl
 import pytest
 
 from docket.core.config import Settings
-from docket.services.sources.purge import SourcePurgeService
-from docket.services.structure.reader import StructureReader
-from docket.services.tables.answer import render
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import parse_plan
+from docket.knowledge.sources.purge import SourcePurgeService
+from docket.documents.structure.reader import StructureReader
+from docket.intelligence.tables.answer import render
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import parse_plan
 
 
 @pytest.fixture()
@@ -460,7 +460,7 @@ def test_row_aggregate_does_not_mix_units_from_the_column_headings(lib):
 
 
 def test_a_column_that_states_dollars_is_not_rescaled_by_the_sheets_thousands_note():
-    from docket.services.tables.units import heading_states_whole_units
+    from docket.intelligence.tables.units import heading_states_whole_units
 
     avg = {"id": "a", "name": "All returns / AGI / Average (dollars)", "header_path": ["All returns", "AGI", "Average (dollars)"]}
     amount = {"id": "b", "name": "All returns / AGI / Amount", "header_path": ["All returns", "AGI", "Amount"]}

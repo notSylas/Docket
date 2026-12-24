@@ -42,16 +42,16 @@ from docket.eval.schema import (
 )
 from docket.eval.outputs import open_private
 from docket.eval.scoring import normalize_text
-from docket.infra.inference.gateway import (
+from docket.inference.providers.gateway import (
     InferenceError,
     InferenceGateway,
     OllamaGateway,
     strip_think_block,
 )
-from docket.services.query.classifier import QueryMode
-from docket.services.query.conversation import ConversationTurn
-from docket.services.query.service import QueryService
-from docket.infra.retrieval.resolver import EvidenceResolver, ResolvedEvidence
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.intelligence.query.service import QueryService
+from docket.knowledge.retrieval.resolver import EvidenceResolver, ResolvedEvidence
 
 ProgressFn = Callable[[int, int, RunRecord], None]
 
@@ -373,7 +373,7 @@ class EvalRunner:
             record.model_calls = list(self._agent_calls) + [asdict(call) for call in self._gateway.calls]
             record.retrieved = _to_record_chunks(self._resolver.resolved)
             record.error = f"{type(exc).__name__}: {exc}"
-            from docket.services.outcome import for_error
+            from docket.intelligence.outcome import for_error
 
             record.answer_outcome = for_error(exc).value
             record.latency_s = time.perf_counter() - start
@@ -397,7 +397,7 @@ class EvalRunner:
         if getattr(result, "abstention_reason", None) is not None:
             record.abstention_reason = result.abstention_reason
         record.citations = [RecordedCitation(**c.model_dump()) for c in result.citations]
-        from docket.services.outcome import classify
+        from docket.intelligence.outcome import classify
 
         record.answer_outcome = classify(result).value
         record.answer_checks = getattr(result, "answer_checks", None)

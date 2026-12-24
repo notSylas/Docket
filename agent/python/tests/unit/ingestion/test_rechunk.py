@@ -20,8 +20,8 @@ from docket.core.db.models import (
     SourceStatus,
     VersionStatus,
 )
-from docket.infra.parsing import xlsx_context
-from docket.infra.parsing.recipes import (
+from docket.documents.parsing import xlsx_context
+from docket.documents.parsing.recipes import (
     DEFAULT_SPLITTER,
     ChunkRecipe,
     docling_recipe,
@@ -30,7 +30,7 @@ from docket.infra.parsing.recipes import (
     xlsx_recipe,
 )
 from docket.interfaces.cli.main import app
-from docket.services.ingestion.pipeline import IngestionPipeline
+from docket.documents.ingestion.pipeline import IngestionPipeline
 
 
 @pytest.fixture(autouse=True)
@@ -199,7 +199,7 @@ def test_stale_detection_and_exclusions(env, monkeypatch) -> None:
 
     # revoked source -> refused
     env.source_manager.deactivate_source(env.source.id)
-    from docket.services.ingestion.pipeline import SourceNotActiveError
+    from docket.documents.ingestion.pipeline import SourceNotActiveError
 
     with pytest.raises(SourceNotActiveError):
         env.pipeline.find_stale_versions(env.source.id)

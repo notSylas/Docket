@@ -25,7 +25,7 @@ def run(arm):
     sock = ROOT / "data/planner.sock"
     env = {k: v for k, v in os.environ.items() if not k.startswith("DOCKET_")}
     env.update(DOCKET_DATA_DIR=str(ROOT / "data/scratch-library"), DOCKET_SOCKET=str(sock), DOCKET_NO_HISTORY="1", HF_HUB_OFFLINE="1",
-               PYTHONPATH=str(ROOT.parent / "document-worker/src"), DOCKET_WORKER_CMD=f"{ROOT.parent}/document-worker/.venv/bin/docket worker",
+               PYTHONPATH=str(ROOT.parent / "agent/python/src"), DOCKET_WORKER_CMD=f"{ROOT.parent}/agent/python/.venv/bin/docket worker",
                **{f"DOCKET_{f}": "true" for f in ARMS[arm]})
     sock.unlink(missing_ok=True)
     with open(ROOT / f"data/planner-{arm}.log", "w") as log:

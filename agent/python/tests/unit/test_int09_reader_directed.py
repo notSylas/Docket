@@ -8,10 +8,10 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from docket.services import outcome as oc
-from docket.services.outcome import AnswerOutcome as O
-from docket.services.query import citation_audit as ca
-from docket.services.query import conflict, injection
+from docket.intelligence import outcome as oc
+from docket.intelligence.outcome import AnswerOutcome as O
+from docket.intelligence.query import citation_audit as ca
+from docket.intelligence.query import conflict, injection
 
 Q = "How many passengers did the Orchard Bay ferry carry in May?"
 BASE = "The Orchard Bay ferry carried 2,310 passengers in May and 2,875 passengers in June."
@@ -114,8 +114,8 @@ def test_service_shows_both_values_and_the_outcome_is_partial(tmp_path):
     from test_evidence_get import Lib
     from test_int05_contract import _query_result
 
-    from docket.infra.retrieval.resolver import EvidenceResolver
-    from docket.services.query.service import QueryService
+    from docket.knowledge.retrieval.resolver import EvidenceResolver
+    from docket.intelligence.query.service import QueryService
 
     lib = Lib(tmp_path)
     try:

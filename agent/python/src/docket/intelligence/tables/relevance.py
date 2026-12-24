@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 import re
 
-from docket.services.tables.units import cell_text
+from docket.intelligence.tables.units import cell_text
 
 _STOP = frozenset(
     "the and for are was were what which who whom whose when where how many much does did has have had that this these those with from "

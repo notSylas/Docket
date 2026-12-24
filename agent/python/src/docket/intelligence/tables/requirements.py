@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import re
 
-from docket.services.tables import periods, scope
-from docket.services.tables.units import cell_text, fold
+from docket.intelligence.tables import periods, scope
+from docket.intelligence.tables.units import cell_text, fold
 
 COMPLETE, PARTIAL, INSUFFICIENT = "complete", "partial", "insufficient_evidence"
 _ARITHMETIC = frozenset({"sum", "average", "min", "max", "row_sum", "row_average", "row_min", "row_max", "difference",

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from docket.infra.parsing import table_text_recovery as T
+from docket.documents.parsing import table_text_recovery as T
 
 pytestmark = pytest.mark.skipif(shutil.which("pdftotext") is None, reason="pdftotext is not installed")
 

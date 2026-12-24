@@ -9,7 +9,7 @@ is a different document with a different id and is never a substitute.
 
 `list_documents` backs the worker method `documents.list`; `current_documents`
 and `available_version_ids` back the DOCUMENTS query scope
-(`docket.services.query.scope`). Everything here is read-only. No absolute
+(`docket.intelligence.query.scope`). Everything here is read-only. No absolute
 path, evidence-version id or chunk id ever leaves this module in a listing.
 """
 
@@ -169,7 +169,7 @@ _INTERNAL_ID = re.compile(r"\b(?:ev|eu|ch|chunk|rcp|src|auth|ws|doc|job|rec)_[A-
 def _safe_error(doc: CurrentDocument, name: str) -> str | None:
     if doc.version_status != VersionStatus.FAILED:
         return None
-    from docket.services.ingestion.importer import _FALLBACK_MESSAGE, failure_message  # plain-language + path scrub
+    from docket.documents.ingestion.importer import _FALLBACK_MESSAGE, failure_message  # plain-language + path scrub
 
     reason = doc.failure_reason or ""
     if "Traceback (most recent call last)" in reason or 'File "' in reason:
@@ -243,7 +243,7 @@ def list_documents(
     document of `source_id` (or of all sources) ignoring `query`. With `ids`, exactly those documents are returned
     (unknown ones omitted, request order, duplicates collapsed; `query`, `limit` and `offset` are ignored) and
     `has_more` is false. Order is (name, folder, id) casefolded, so pages never overlap or skip."""
-    from docket.services.sources.resolve import display_names
+    from docket.knowledge.sources.resolve import display_names
 
     needle = (query or "").strip().casefold()
     with session_factory() as session:

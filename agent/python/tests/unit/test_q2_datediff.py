@@ -7,7 +7,7 @@ from decimal import Decimal
 
 import pytest
 
-from docket.services.query import datediff, derivation
+from docket.intelligence.query import datediff, derivation
 
 PASSAGE = ("Flood barrier west was completed on 3 February 2025. The Riverside footbridge is expected to open to the public on "
            "12 September 2025.")
@@ -61,7 +61,7 @@ def test_verify_still_rejects_a_wrong_day_count():
 # ---- through the citation audit (the production path) --------------------------------------------------------------------
 from types import SimpleNamespace
 
-from docket.services.query import citation_audit
+from docket.intelligence.query import citation_audit
 
 
 def _audit(answer):
@@ -79,8 +79,8 @@ def test_audit_accepts_the_exact_day_count_and_rejects_a_wrong_one():
 # -- TV10 routing: no plan, the engaged table has no date column, the question asks a day span -> prose may answer
 from types import SimpleNamespace
 
-from docket.services.query.datediff import asks_day_span, holds_dates
-from docket.services.query.service import QueryService
+from docket.intelligence.query.datediff import asks_day_span, holds_dates
+from docket.intelligence.query.service import QueryService
 
 
 def _table(columns, *rows):
@@ -114,7 +114,7 @@ def test_a_table_holds_dates_by_heading_or_by_cell():
 
 
 def _service(monkeypatch, tables):
-    from docket.services.query import service as module
+    from docket.intelligence.query import service as module
 
     monkeypatch.setattr(module, "load_structure", lambda *a: {"tables": tables})
     monkeypatch.setattr(module, "ContentAddressedStore", lambda path: None)

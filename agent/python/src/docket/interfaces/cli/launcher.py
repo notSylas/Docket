@@ -147,7 +147,7 @@ def window_title(folder: str | None) -> str:
     Desktop keeps the plain title: that window shows the library)."""
     if not folder:
         return WINDOW_TITLE
-    from docket.services.sources.session import broad_location_reason
+    from docket.knowledge.sources.session import broad_location_reason
 
     if broad_location_reason(Path(folder)):
         return WINDOW_TITLE

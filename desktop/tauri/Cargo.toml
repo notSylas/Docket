@@ -7,7 +7,7 @@ license = "Apache-2.0"
 publish = false
 
 [dependencies]
-docket-proto = { path = "../../../crates/docket-proto" }
+docket-proto = { path = "../../agent/protocol" }
 tauri = { version = "=2.11.6", features = [] }
 serde_json = "1"
 gtk = "0.18"

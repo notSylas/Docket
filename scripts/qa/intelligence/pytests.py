@@ -2,15 +2,15 @@
 import os, pathlib, subprocess, xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-WORKER = ROOT / "services/document-worker"
-PYTHON = os.environ.get("DOCKET_QA_PYTHON") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket/services/document-worker/.venv/bin/python"
+WORKER = ROOT / "agent/python"
+PYTHON = os.environ.get("DOCKET_QA_PYTHON") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket/agent/python/.venv/bin/python"
 
 
 def run(groups: dict[str, list[str]], out: pathlib.Path) -> dict[str, dict]:
     """{group: [test file under tests/unit]} -> {group: {passed, failed, skipped, missing, failures, seconds}}"""
     present = sorted({f for files in groups.values() for f in files if (WORKER / "tests/unit" / f).exists()})
     junit = out / "pytest.xml"
-    env = dict(os.environ, PYTHONPATH=f"{WORKER}/src:{ROOT}/tooling/alpha", PYTHONDONTWRITEBYTECODE="1",
+    env = dict(os.environ, PYTHONPATH=f"{WORKER}/src:{ROOT}/scripts/alpha", PYTHONDONTWRITEBYTECODE="1",
                ALPHA_GEN_LOG=str(out / "standin-calls.jsonl"))
     env.pop("ALPHA_GEN_CAP", None)
     junit.unlink(missing_ok=True)

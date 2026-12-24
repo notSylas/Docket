@@ -4,7 +4,7 @@
 
 Per row count N: a LanceDB `chunks` table (1024-d clustered synthetic vectors, 30 chunks per version) and a
 migrated SQLite DB with N/30 evidence versions (a fraction superseded but still present in the vector table, to
-exercise the eligibility check). Queries call `docket.infra.retrieval.hybrid._search_eligible` directly in each mode
+exercise the eligibility check). Queries call `docket.knowledge.retrieval.hybrid._search_eligible` directly in each mode
 (DOCKET_ELIGIBILITY_MODE=legacy|scalable), top_k=30. Recall@30 is vs the legacy flat result (the exact eligible
 top-30). Synthetic vectors, so recall numbers are indicative, not a quality claim. Numbers move with CPU load.
 """
@@ -79,7 +79,7 @@ def build_sqlite(path: Path, n_versions: int, stale_frac: float):
     import sys
 
     sys.path.insert(0, str(root / "tests" / "unit"))
-    from docket.infra.index.base import ChunkRecord
+    from docket.knowledge.index.base import ChunkRecord
     from test_hybrid_retrieval import _insert_metadata  # type: ignore
 
     rec = ChunkRecord(chunk_id="chk_tpl", source_id="src_main", evidence_version_id="tpl", evidence_unit_id="eu_tpl",
@@ -113,7 +113,7 @@ def du(p: Path) -> int:
 
 
 def run_queries(table, engine, queries, mode, nprobes=None, refine=None, k=30):
-    from docket.infra.retrieval import hybrid
+    from docket.knowledge.retrieval import hybrid
 
     os.environ["DOCKET_ELIGIBILITY_MODE"] = mode
     if nprobes:
@@ -144,7 +144,7 @@ def main():
     ap.add_argument("--grid", action="store_true", help="also sweep (nprobes, refine_factor)")
     a = ap.parse_args()
     import docket
-    from docket.infra.index.vector_index import maintain_table, vector_index_stats
+    from docket.knowledge.index.vector_index import maintain_table, vector_index_stats
 
     print("docket from", docket.__file__)
     a.work.mkdir(parents=True, exist_ok=True)
@@ -169,7 +169,7 @@ def main():
         R["ann_build_s"] = round(time.perf_counter() - t0, 1)
         R["ann_index_bytes"] = (vector_index_stats(table) or {}).get("size_bytes") or du(d / "lancedb") - before
         R["ann_params"] = rep["ann"]
-        from docket.infra.index import tuning
+        from docket.knowledge.index import tuning
         R["scalable_ann"], res = run_queries(table, engine, queries, "scalable", tuning.ann_nprobes(), tuning.ann_refine_factor())
         R["scalable_ann"]["recall30"] = recall(res, truth)
         R["scalable_ann"]["nprobes"], R["scalable_ann"]["refine"] = tuning.ann_nprobes(), tuning.ann_refine_factor()

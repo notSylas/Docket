@@ -1,8 +1,8 @@
-"""Tests for docket.infra.parsing.normalize.unescape_markdown."""
+"""Tests for docket.documents.parsing.normalize.unescape_markdown."""
 
 from __future__ import annotations
 
-from docket.infra.parsing.normalize import unescape_markdown
+from docket.documents.parsing.normalize import unescape_markdown
 
 
 def test_unescapes_snake_case_identifier() -> None:

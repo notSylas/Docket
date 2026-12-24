@@ -12,7 +12,7 @@ from test_tui_real import scenario
 
 from docket.interfaces.cli.picker import PickResult
 from docket.interfaces.cli.tui import overlays as ov
-from docket.services.sources.suggest import FolderSuggestion
+from docket.knowledge.sources.suggest import FolderSuggestion
 
 
 class StubPicker:

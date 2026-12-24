@@ -1,5 +1,5 @@
 //! When may speech become a request? The listening modes, the short windows in which the next thing said is taken without
-//! the wake phrase, and the state file the desktop reads. Interface: services/voice/LISTENING.md.
+//! the wake phrase, and the state file the desktop reads. Interface: voice/LISTENING.md.
 use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 

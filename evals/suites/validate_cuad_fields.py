@@ -19,10 +19,10 @@ from datetime import date
 from pathlib import Path
 
 from docket.core.config import settings
-from docket.infra.parsing.chunker import chunk_document
-from docket.infra.parsing.recipes import docling_recipe
-from docket.services.documents import classify
-from docket.services.documents.fields import ChunkText, extract_all, parse_duration
+from docket.documents.parsing.chunker import chunk_document
+from docket.documents.parsing.recipes import docling_recipe
+from docket.knowledge.documents import classify
+from docket.knowledge.documents.fields import ChunkText, extract_all, parse_duration
 
 PRESENCE = {
     "exclusivity": "Exclusivity-Answer", "non_compete": "Non-Compete-Answer",

@@ -6,19 +6,19 @@ import pytest
 from sqlalchemy import select
 
 from docket.core.db.models import Chunk, Source, SourceStatus
-from docket.infra.evidence.structure_store import load_structure
-from docket.infra.retrieval.authorization import evidence_scope, restrict_versions
-from docket.infra.retrieval.continuity import bridge_boundaries
-from docket.infra.retrieval.hybrid import fts_search, vector_search, expand_table_captions, resolve_explicit_tables
-from docket.infra.retrieval.resolver import ChunkNotFoundError, EvidenceResolver
-from docket.services.documents import identity_first
-from docket.services.query.scope import QueryScope
-from docket.services.structure.reader import StructureReader
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import parse_plan
-from docket.services.tables.entities import bind_entity, check_entity_result
-from docket.services.tables.question import check_plan
+from docket.knowledge.evidence.structure_store import load_structure
+from docket.knowledge.retrieval.authorization import evidence_scope, restrict_versions
+from docket.knowledge.retrieval.continuity import bridge_boundaries
+from docket.knowledge.retrieval.hybrid import fts_search, vector_search, expand_table_captions, resolve_explicit_tables
+from docket.knowledge.retrieval.resolver import ChunkNotFoundError, EvidenceResolver
+from docket.knowledge.documents import identity_first
+from docket.intelligence.query.scope import QueryScope
+from docket.documents.structure.reader import StructureReader
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import parse_plan
+from docket.intelligence.tables.entities import bind_entity, check_entity_result
+from docket.intelligence.tables.question import check_plan
 from test_table_query import fx, plan, f, _write  # noqa: F401
 
 
@@ -32,8 +32,8 @@ def test_scope_enforced_before_identity_schema_resolver_and_neighbor_reads(fx, m
     with fx.env.session_factory() as session:
         denied_chunk = session.scalar(select(Chunk.id).where(Chunk.evidence_version_id == denied))
     denied_evidence = resolver.resolve(denied_chunk)
-    from docket.services.agent.tools import make_read_evidence_tool
-    from docket.infra.evidence.workbook_reader import WorkbookReader, WorkbookReadError
+    from docket.intelligence.agent.tools import make_read_evidence_tool
+    from docket.knowledge.evidence.workbook_reader import WorkbookReader, WorkbookReadError
     tool = make_read_evidence_tool(resolver=resolver, boundary_provider=lambda: [allowed])
     assert 'PRIVATE_PAYLOAD' not in tool.invoke({'chunk_id': denied_chunk})
     assert 'chunk not found' in tool.invoke({'chunk_id': denied_chunk})
@@ -52,7 +52,7 @@ def test_scope_enforced_before_identity_schema_resolver_and_neighbor_reads(fx, m
         assert not fts_search(engine, 'PRIVATE_PAYLOAD', 12, [denied])
         ids = vector_search(fx.env.vector.table, engine, fx.gw, 'PRIVATE_PAYLOAD', 12, scope_version_ids=[allowed, denied])
         assert all(e.evidence_version_id == allowed for e in resolver.resolve_many(ids))
-        from docket.infra.retrieval.hybrid import RankedChunk
+        from docket.knowledge.retrieval.hybrid import RankedChunk
         ranked = [RankedChunk(denied_chunk, 1)]
         assert expand_table_captions(engine, ranked, 'Table I-A', 12) == ranked
         trace = {}
@@ -72,7 +72,7 @@ def test_outer_scope_covers_fast_routing_and_all_model_inputs(fx, monkeypatch):
         return result
     monkeypatch.setattr(identity_first, '_openings', openings)
     # Scope by evidence version through the public source document identity.
-    from docket.services.sources.documents import document_id_for
+    from docket.knowledge.sources.documents import document_id_for
     from docket.core.db.models import EvidenceVersion
     with fx.env.session_factory() as session:
         version = session.get(EvidenceVersion, allowed)
@@ -147,7 +147,7 @@ def test_absent_and_ambiguous_entities_never_substitute_or_claim_absence(fx):
 
 
 def test_large_scopes_are_filtered_before_index_materialization(fx, monkeypatch):
-    import docket.infra.retrieval.hybrid as hybrid
+    import docket.knowledge.retrieval.hybrid as hybrid
     from sqlalchemy import event
     _write(fx.env.folder / 'secret.csv', [['Company', 'Secret'], ['Restricted Entity', 'PRIVATE_PAYLOAD']])
     versions = fx.ingest()

@@ -10,8 +10,8 @@ from docket.eval.calibration import CalibrationResult
 from docket.eval.judge import ClaimJudge, judge_runs
 from docket.eval.report import build_report
 from docket.eval.schema import GoldSet, GoldSetError, Question, fingerprint
-from docket.services.ingestion.pipeline import SUPPORTED_EXTENSIONS
-from docket.services.query.prompts import ABSTENTION_PHRASE
+from docket.documents.ingestion.pipeline import SUPPORTED_EXTENSIONS
+from docket.intelligence.query.prompts import ABSTENTION_PHRASE
 
 
 def test_benchmark_reuses_the_canonical_supported_extensions_constant():

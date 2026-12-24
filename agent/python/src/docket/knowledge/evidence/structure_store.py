@@ -15,8 +15,8 @@ import re
 import uuid
 from pathlib import Path
 
-from docket.infra.retrieval.authorization import permits
-from docket.infra.evidence.store import ContentAddressedStore
+from docket.knowledge.retrieval.authorization import permits
+from docket.knowledge.evidence.store import ContentAddressedStore
 
 STRUCTURE_DIR = "structure"
 _VERSION_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")

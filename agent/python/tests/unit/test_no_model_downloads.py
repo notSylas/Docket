@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from docket.infra.parsing import offline
+from docket.documents.parsing import offline
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 TEXT_PDF = Path(__file__).resolve().parents[1] / "fixtures" / "pdf_totals" / "totals.pdf"
@@ -26,7 +26,7 @@ def refuse(*a, **k):
     attempts.append(repr(a[:2]))
     raise OSError("network disabled by the test")
 socket.socket.connect = socket.socket.connect_ex = socket.getaddrinfo = socket.create_connection = refuse
-from docket.infra.parsing.docling_wrapper import DoclingParser, ParseError
+from docket.documents.parsing.docling_wrapper import DoclingParser, ParseError
 ocr_absent, files = sys.argv[1] == "1", sys.argv[2:]
 if ocr_absent:
     from rapidocr.utils.download_file import DownloadFile
@@ -38,7 +38,7 @@ for name in files:
         results.append({"ok": parser.parse("s", name).text})
     except ParseError as exc:
         results.append({"error": str(exc.cause)})
-from docket.infra.parsing.tokens import load_token_counter
+from docket.documents.parsing.tokens import load_token_counter
 print("RESULT" + json.dumps({"files": results, "attempts": attempts,
                              "tokenizer": load_token_counter("example/not-on-disk").name}))
 """
@@ -88,7 +88,7 @@ def test_without_ocr_models_text_pdfs_are_read_and_scans_say_why(scanned_pdf):
 
 
 def test_messages_survive_the_stored_reason_wording():
-    from docket.services.ingestion.importer import failure_message
+    from docket.documents.ingestion.importer import failure_message
 
     for message in (offline.OCR_MISSING, offline.MODELS_MISSING):
         assert failure_message(message, "a.pdf") == message

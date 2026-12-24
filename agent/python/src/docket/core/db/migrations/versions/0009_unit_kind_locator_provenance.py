@@ -23,7 +23,7 @@ written by the current Docling-markdown-section path) is exactly the
   'generated' are today's three values but are conceptual categories that
   may need refinement later): not null, defaults to 'extracted', since every
   chunk today is produced only from parsed document text (see
-  `docket.infra.parsing.chunker`) -- `derived`/`generated` only become
+  `docket.documents.parsing.chunker`) -- `derived`/`generated` only become
   reachable once a future adapter actually produces them.
 
 Revision ID: f9749e87a0e7

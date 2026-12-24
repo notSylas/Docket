@@ -63,7 +63,7 @@ def code_for_text(text: str | None) -> str | None:
 def classify_exception(exc: BaseException) -> str | None:
     """Skip code for a per-file ingestion exception, or None when it is an
     ordinary failure (still reported as failed, with READ_FAILED in reports)."""
-    from docket.infra.parsing.legacy_office import (
+    from docket.documents.parsing.legacy_office import (
         ConversionError,
         ConversionTimeout,
         ConverterUnavailable,

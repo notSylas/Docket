@@ -7,8 +7,8 @@ import threading
 import pytest
 from typer.testing import CliRunner
 
-from docket.infra.models import manager
-from docket.infra.models.inventory_data import COMPONENTS
+from docket.inference.models import manager
+from docket.inference.models.inventory_data import COMPONENTS
 from docket.interfaces.cli import models_cmd
 
 PAYLOAD = bytes(range(256)) * 4096  # 1 MiB

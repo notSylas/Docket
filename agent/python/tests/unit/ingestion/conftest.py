@@ -29,17 +29,17 @@ from docket.core.db.models import (
     IngestionJobStatus,
     VersionStatus,
 )
-from docket.infra.evidence.manager import EvidenceManager
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.manager import IndexManager
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.parsing.legacy_office import LegacyConverter
-from docket.services.ingestion.pipeline import IngestionPipeline
-from docket.infra.parsing.docling_wrapper import DoclingParser
-from docket.infra.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
-from docket.services.sources.manager import SourceManager
+from docket.knowledge.evidence.manager import EvidenceManager
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.manager import IndexManager
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.documents.parsing.legacy_office import LegacyConverter
+from docket.documents.ingestion.pipeline import IngestionPipeline
+from docket.documents.parsing.docling_wrapper import DoclingParser
+from docket.documents.parsing.recipes import DEFAULT_SPLITTER, ChunkRecipe
+from docket.knowledge.sources.manager import SourceManager
 
 
 def _write_docx(path: Path, heading: str, body: str) -> None:

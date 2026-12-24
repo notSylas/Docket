@@ -10,8 +10,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from docket.interfaces.cli.interactive import errors, ingestion_ui, query_flow, source_commands
-from docket.services.ingestion.pipeline import FileIngestResult, IngestionJobResult
-from docket.infra.inference.gateway import InferenceUnavailableError, ModelNotFoundError
+from docket.documents.ingestion.pipeline import FileIngestResult, IngestionJobResult
+from docket.inference.providers.gateway import InferenceUnavailableError, ModelNotFoundError
 
 
 class FakeSession:

@@ -5,7 +5,7 @@ lacks what a question is phrased with: the fiscal-year label lives in the file
 name, the units on a separate Notes sheet, and the month is abbreviated. This
 module builds a small, bounded list of context strings per row, stored in the
 unit's `locator_json["context"]` and rendered ONLY into the indexed text
-(`docket.infra.index.context.index_text_for_chunk`). `Chunk.text` is never
+(`docket.knowledge.index.context.index_text_for_chunk`). `Chunk.text` is never
 changed, so citations still quote the workbook verbatim.
 
 Rules (deterministic, no model calls, doc 02 section 4):
@@ -32,7 +32,7 @@ import re
 from datetime import date, datetime
 from pathlib import Path
 
-from docket.infra.parsing.xlsx_wrapper import ParsedWorkbook, RowData, SheetData
+from docket.documents.parsing.xlsx_wrapper import ParsedWorkbook, RowData, SheetData
 
 # Bump when the context rules above change: it is part of the xlsx chunk recipe,
 # so already-ingested workbooks are reported stale (`docket ingest --rechunk`).

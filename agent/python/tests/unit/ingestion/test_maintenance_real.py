@@ -11,9 +11,9 @@ from sqlalchemy import select
 
 from conftest import _write_xlsx
 from docket.core.db.models import EvidenceVersion, IngestionJob, VersionStatus
-from docket.services.ingestion.failure import plain_failure_reason
-from docket.services.sources.maintenance import LibraryMaintenance
-from docket.services.sources.prune import SourcePruneService
+from docket.documents.ingestion.failure import plain_failure_reason
+from docket.knowledge.sources.maintenance import LibraryMaintenance
+from docket.knowledge.sources.prune import SourcePruneService
 
 
 def _maintenance(env) -> LibraryMaintenance:

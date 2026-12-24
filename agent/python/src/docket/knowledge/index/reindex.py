@@ -1,7 +1,7 @@
 """`reindex` -- rebuild FTS5 and the LanceDB `chunks`/`pages` tables from
 SQLite under the currently configured embedding model, then write the index
-manifest (see `docket.infra.index.manifest`). Embedded and FTS-indexed chunk
-text gets the file-name/heading context prefix (`docket.infra.index.context`);
+manifest (see `docket.knowledge.index.manifest`). Embedded and FTS-indexed chunk
+text gets the file-name/heading context prefix (`docket.knowledge.index.context`);
 this is how an index built before the prefix existed is upgraded.
 
 What is indexed: the chunks of READY evidence versions whose source is ACTIVE
@@ -52,11 +52,11 @@ from sqlalchemy import Engine, bindparam, text
 
 from docket.core.writer_lock import WriterLock
 from docket.core.db.models import SourceStatus, VersionStatus
-from docket.infra.index.context import INDEX_TEXT_VERSION, index_text_for_chunk
-from docket.infra.index.fts_index import ensure_fts_chunk_map_in
-from docket.infra.index.manifest import new_manifest, read_manifest, write_manifest
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.inference.gateway import InferenceGateway, embed_texts
+from docket.knowledge.index.context import INDEX_TEXT_VERSION, index_text_for_chunk
+from docket.knowledge.index.fts_index import ensure_fts_chunk_map_in
+from docket.knowledge.index.manifest import new_manifest, read_manifest, write_manifest
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.inference.providers.gateway import InferenceGateway, embed_texts
 
 _CHUNKS = "chunks"
 _PAGES = "pages"

@@ -2,9 +2,9 @@
 
 import pytest
 
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import parse_plan
-from docket.services.tables.question import check_plan
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import parse_plan
+from docket.intelligence.tables.question import check_plan
 
 
 def _table(columns, rows):
@@ -90,7 +90,7 @@ def test_sum_is_not_an_average_even_over_an_average_column():
 
 
 # ---- unit suffixes ("_pct", "_g") read only when the table states its other units the same way ----
-from docket.services.tables.units import unit_info  # noqa: E402
+from docket.intelligence.tables.units import unit_info  # noqa: E402
 
 
 def _info(columns, name, suffixes=True):

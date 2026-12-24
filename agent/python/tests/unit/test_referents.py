@@ -2,9 +2,9 @@
 
 from types import SimpleNamespace
 
-from docket.services import outcome
-from docket.services.query import referents
-from docket.services.query.service import QueryResult, QueryService
+from docket.intelligence import outcome
+from docket.intelligence.query import referents
+from docket.intelligence.query.service import QueryResult, QueryService
 
 TABLE = """## Sales
 Table 1: Sales by region and line (units)
@@ -69,7 +69,7 @@ def test_the_hook_turns_an_ambiguous_prose_answer_into_a_clarification_outcome()
 
 from decimal import Decimal  # noqa: E402
 
-from docket.services.query import multisource  # noqa: E402
+from docket.intelligence.query import multisource  # noqa: E402
 
 
 def doc(name, text):

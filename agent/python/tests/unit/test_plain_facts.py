@@ -50,6 +50,6 @@ class _Passage:
     ("Maria Lopez approves loans.", "Loans are approved by Maria Lopez. However, laptops need a director.", False),
 ])
 def test_an_active_sentence_stands_only_for_its_passive_source(claim, source, holds):
-    from docket.services.query.prose_support import _active_form
+    from docket.intelligence.query.prose_support import _active_form
 
     assert _active_form(claim, _Passage(source)) is holds

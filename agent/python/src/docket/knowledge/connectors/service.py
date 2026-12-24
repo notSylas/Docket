@@ -14,8 +14,8 @@ from sqlalchemy import select
 
 from docket.core.db.models import ConnectorAccount
 from docket.core.writer_lock import lock_for_sessions
-from docket.services.connectors.base import Connector, ConnectorError, ConsentRequired
-from docket.services.connectors.gmail_imap import DEFAULT_CONFIG as GMAIL_DEFAULTS, GmailImapConnector
+from docket.knowledge.connectors.base import Connector, ConnectorError, ConsentRequired
+from docket.knowledge.connectors.gmail_imap import DEFAULT_CONFIG as GMAIL_DEFAULTS, GmailImapConnector
 
 PROVIDERS: dict[str, Callable[..., Connector]] = {"gmail": GmailImapConnector}
 PROVIDER_DEFAULTS = {"gmail": GMAIL_DEFAULTS}

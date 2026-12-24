@@ -9,8 +9,8 @@ from sqlalchemy import select
 
 from docket.core.config import Settings
 from docket.core.db.models import Chunk, EvidenceVersion
-from docket.infra.parsing.docling_wrapper import ParseError
-from docket.services.ingestion.parse_pool import ParsePool, default_parse_workers
+from docket.documents.parsing.docling_wrapper import ParseError
+from docket.documents.ingestion.parse_pool import ParsePool, default_parse_workers
 from conftest import _write_docx
 from pool_fakes import FakeParser, make_fast, make_slow
 from test_page_images_optional import _pipeline, _setup

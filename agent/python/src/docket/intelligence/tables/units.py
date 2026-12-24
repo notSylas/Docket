@@ -12,10 +12,10 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal
 
-from docket.infra.evidence.workbook_reader import parse_unit_text
-from docket.infra.parsing.table_context import MEASURE_FRAME_RE, MEASURE_WORDS, PAREN_ONLY_MEASURES, measure_phrase, scaled_noun
-from docket.infra.parsing.values import derive_value
-from docket.services.tables.errors import Refusal
+from docket.knowledge.evidence.workbook_reader import parse_unit_text
+from docket.documents.parsing.table_context import MEASURE_FRAME_RE, MEASURE_WORDS, PAREN_ONLY_MEASURES, measure_phrase, scaled_noun
+from docket.documents.parsing.values import derive_value
+from docket.intelligence.tables.errors import Refusal
 
 #: Cell texts that say "no value". Never read as zero.
 MISSING_TEXT = frozenset({"", "-", "–", "—", "n/a", "na", "n.a.", "null", "none", "nil", "tbd", "tba", "?"})

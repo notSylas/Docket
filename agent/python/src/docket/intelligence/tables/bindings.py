@@ -26,7 +26,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from docket.services.tables.units import cell_text, fold, strip_accounting_prefix
+from docket.intelligence.tables.units import cell_text, fold, strip_accounting_prefix
 
 
 @dataclass(frozen=True)

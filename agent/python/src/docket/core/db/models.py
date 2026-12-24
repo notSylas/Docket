@@ -186,12 +186,12 @@ class Source(Base):
     # reasons is expected to grow as real connectors are built.
     status_reason: Mapped[str | None] = mapped_column(String, nullable=True)
     # Optional user-facing name; None means "derive it from the folder name"
-    # (`services/sources/resolve.py`).
+    # (`knowledge/sources/resolve.py`).
     display_name: Mapped[str | None] = mapped_column(String, nullable=True)
     # JSON text: {"version": 1, "exclude": [gitignore-style patterns],
     # "include": [...], "ignored_files": [relative paths]}. Per-source
     # discovery rules layered over the built-in ignore rules and
-    # `.docketignore` (`services/ingestion/ignore.py`). None = no rules.
+    # `.docketignore` (`documents/ingestion/ignore.py`). None = no rules.
     rules_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(default=_utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
@@ -267,7 +267,7 @@ class EvidenceVersion(Base):
     chunks: Mapped[list["Chunk"]] = relationship(
         back_populates="evidence_version", cascade="all, delete-orphan"
     )
-    # Document-layer record (one per version; see docket.services.documents).
+    # Document-layer record (one per version; see docket.knowledge.documents).
     # The cascade makes purge/delete paths remove it with the version.
     document: Mapped["Document | None"] = relationship(
         back_populates="evidence_version", cascade="all, delete-orphan", uselist=False
@@ -410,7 +410,7 @@ class Chunk(Base):
     # EvidenceUnit doesn't. Nullable: existing rows (ingested before this
     # column existed) and any chunk for which no page marker was ever
     # matched stay NULL rather than guessing -- see
-    # docket.infra.parsing.chunker's module docstring.
+    # docket.documents.parsing.chunker's module docstring.
     page_start: Mapped[int | None] = mapped_column(Integer, nullable=True)
     page_end: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Distinguishes a literal extracted value from a Docket-computed
@@ -418,12 +418,12 @@ class Chunk(Base):
     # visual description or formula transcription (`generated`). Lives on
     # `Chunk`, not `EvidenceUnit`, because `Chunk` is what retrieval actually
     # filters and serves -- see Upgrade doc 03 section 7 and
-    # `docket.infra.retrieval.hybrid`, where `Chunk` rows are the thing
+    # `docket.knowledge.retrieval.hybrid`, where `Chunk` rows are the thing
     # returned to the caller. Plain string, NOT a DB enum: `extracted`/
     # `derived`/`generated` are today's three values but are conceptual
     # categories that may need refinement later (contrast `VersionStatus`,
     # whose value set is fixed). Every chunk today is produced only from
-    # parsed document text (see `docket.infra.parsing.chunker`), so
+    # parsed document text (see `docket.documents.parsing.chunker`), so
     # `extracted` is the correct default for all existing and new rows until
     # a `derived`/`generated` producer actually exists.
     provenance: Mapped[str] = mapped_column(String, nullable=False, default="extracted")
@@ -511,7 +511,7 @@ class ChunkAlias(Base):
 class IngestQueueItem(Base):
     """One persisted unit of tiered-indexing work: (source, file, tier).
 
-    State machine (docket.services.ingestion.queue): queued -> running ->
+    State machine (docket.documents.ingestion.queue): queued -> running ->
     done | queued (retry, `not_before` = backoff) | dead (dead-letter after
     `max_attempts`); `running` rows found at startup (kill -9) go back to
     queued. `prio_class` 0 = user-touched, 1 = recently modified, 2 = rest;

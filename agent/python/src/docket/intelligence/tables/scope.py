@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from docket.services.tables.units import cell_text, fold
+from docket.intelligence.tables.units import cell_text, fold
 
 _NUMBER_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
                  "twelve": 12, "both": 2}
@@ -195,7 +195,7 @@ def row_shortfall(question: str, plan, table: dict | None) -> list[Shortfall]:
 def widen(plan, question: str, table: dict | None):
     """A single-column ``sum`` over rows, with a question that claims every period of that column's sibling set, becomes a
     ``columns_sum`` over exactly that set. Returns ``(plan, note)``; ``(plan, None)`` when nothing applies."""
-    from docket.services.tables.plan import Aggregate, ColumnsSum, RowAggregate
+    from docket.intelligence.tables.plan import Aggregate, ColumnsSum, RowAggregate
 
     if table is None or not isinstance(plan, Aggregate) or plan.operation not in ("sum", "average") or not plan.column:
         return plan, None
@@ -234,7 +234,7 @@ def measure_ambiguity(question: str, plan, table: dict | None) -> tuple[str, ...
     """The measure columns the table offers when the question speaks of a generic measure ("the sales", "the results") that none
     of their headings names and the plan picked a single one of two or more; empty when nothing is ambiguous. A heading that
     shares a content word with the question, or a plan that reads every measure column, means the question chose."""
-    from docket.services.tables.units import parse_amount
+    from docket.intelligence.tables.units import parse_amount
 
     if table is None or getattr(plan, "operation", None) not in ("lookup", "sum", "average", "min", "max", "filter"):
         return ()

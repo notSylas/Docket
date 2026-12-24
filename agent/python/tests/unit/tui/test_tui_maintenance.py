@@ -30,10 +30,10 @@ from docket.interfaces.cli.tui.backend import (
     IndexProgress,
     NarrowPlan,
 )
-from docket.services.ingestion.pipeline import FileIngestResult, IngestionJobResult
-from docket.services.sources.maintenance import MaintenancePlan, MaintenanceStep
-from docket.services.sources.scan import ScanResult
-from docket.services.sources.session import KIND_NEW, SessionPlan
+from docket.documents.ingestion.pipeline import FileIngestResult, IngestionJobResult
+from docket.knowledge.sources.maintenance import MaintenancePlan, MaintenanceStep
+from docket.knowledge.sources.scan import ScanResult
+from docket.knowledge.sources.session import KIND_NEW, SessionPlan
 
 
 def _plan(*kinds: str) -> MaintenancePlan:
@@ -447,7 +447,7 @@ class _PruneOnRows:
     """The real SourcePruneService, built over the scratch context (no index)."""
 
     def __new__(cls, ctx_):
-        from docket.services.sources.prune import SourcePruneService
+        from docket.knowledge.sources.prune import SourcePruneService
 
         return SourcePruneService(ctx_.session_factory, ctx_.evidence_manager, None)
 

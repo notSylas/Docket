@@ -6,7 +6,7 @@ import pytest
 
 from docket.eval.schema import QuestionType, load_gold_set
 from docket.eval.benchmark import freeze_benchmark
-from docket.infra.parsing.text_family import TextFamilyParser, chunk_text
+from docket.documents.parsing.text_family import TextFamilyParser, chunk_text
 
 PUBLIC = Path(__file__).resolve().parents[5] / "evals" / "suites"
 CORPUS = PUBLIC / "corpus-synthetic-g4-hostile"

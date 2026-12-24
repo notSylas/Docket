@@ -21,7 +21,7 @@ from typing import Iterable, Sequence
 
 from sqlalchemy import Connection, Engine, bindparam, text
 
-from docket.infra.index.base import ChunkRecord
+from docket.knowledge.index.base import ChunkRecord
 
 # Keep IN-lists well under SQLite's variable limit.
 _BATCH = 500

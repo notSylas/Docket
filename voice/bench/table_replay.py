@@ -140,7 +140,7 @@ def controls():
 
 
 def run(mode, ids=None):
-    from docket.services.query.conversation import ConversationTurn
+    from docket.intelligence.query.conversation import ConversationTurn
     traces = json.loads((ROOT / "results" / os.environ.get("REPLAY_TRACE", "table_trace_A.json")).read_text())
     cases = {c["id"]: c for c in json.loads(CASES.read_text())}
     svc = service()

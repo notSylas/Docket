@@ -16,8 +16,8 @@ from types import SimpleNamespace as NS
 import pytest
 
 from test_answer_completeness import fx  # noqa: F401 -- fixture
-from docket.services.query import citation_audit as ca
-from docket.services.query import conflict, injection
+from docket.intelligence.query import citation_audit as ca
+from docket.intelligence.query import conflict, injection
 
 TABLE = ("Table 2: Plant running costs, 2025 (EUR thousands)\n| Plant | Fuel cost | Upkeep cost | Fuel and upkeep |\n|---|---|---|---|\n"
          "| Quillfeather | 310 | 120 | 430 |\n| Brindle | 210 | 95 | 305 |\n| All plants | 520 | 215 | 735 |")
@@ -139,7 +139,7 @@ def test_figure_in_another_row_of_a_retrieved_passage_is_not_nowhere():
 
 
 def _capture_audit(monkeypatch):
-    from docket.services.query.service import QueryService
+    from docket.intelligence.query.service import QueryService
 
     seen = []
     real = QueryService._audit_answer
@@ -154,7 +154,7 @@ def _capture_audit(monkeypatch):
 
 def test_agent_route_hands_the_retrieved_set_to_the_audit(fx, monkeypatch):
     from test_answer_completeness import ReadingAgent
-    from docket.services.query.classifier import QueryMode
+    from docket.intelligence.query.classifier import QueryMode
 
     seen = _capture_audit(monkeypatch)
     fx.svc("off", agent=ReadingAgent(["ev_s1_1"], answer="Something [x].")).ask("What does the first agreement say?", mode=QueryMode.AGENT)
@@ -163,7 +163,7 @@ def test_agent_route_hands_the_retrieved_set_to_the_audit(fx, monkeypatch):
 
 
 def test_fast_route_still_hands_the_retrieved_set_to_the_audit(fx, monkeypatch):
-    from docket.services.query.classifier import QueryMode
+    from docket.intelligence.query.classifier import QueryMode
 
     seen = _capture_audit(monkeypatch)
     fx.svc("off").ask("What does the first agreement say?", mode=QueryMode.FAST)
@@ -174,9 +174,9 @@ def test_partial_with_a_loose_figure_never_stays_a_plain_answer(tmp_path):
     from test_evidence_get import Lib
     from test_int05_contract import _query_result
 
-    from docket.infra.retrieval.resolver import EvidenceResolver
-    from docket.services import outcome as oc
-    from docket.services.query.service import QueryService
+    from docket.knowledge.retrieval.resolver import EvidenceResolver
+    from docket.intelligence import outcome as oc
+    from docket.intelligence.query.service import QueryService
 
     lib = Lib(tmp_path)
     try:

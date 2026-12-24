@@ -3,8 +3,8 @@
 import pytest
 
 from docket.prompts.query import TABLE_COMBINE_NOTE, TABLE_PERIOD_COMBINE_NOTE
-from docket.services.tables import combine, periods, query
-from docket.services.tables.plan_schema import plan_json_schema
+from docket.intelligence.tables import combine, periods, query
+from docket.intelligence.tables.plan_schema import plan_json_schema
 
 
 def record(name, months=("Apr", "May", "Jun", "Q1 subtotal", "Jul"), note=None):

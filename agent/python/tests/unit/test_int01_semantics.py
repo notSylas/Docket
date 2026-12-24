@@ -4,12 +4,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from docket.infra.inference.gateway import GenerationRefusedError, InferenceUnavailableError, _translate_error
-from docket.services.query import unified
-from docket.services.tables import combine, periods, query
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import parse_plan
-from docket.services.tables.question import check_operation_intent, operation_intent
+from docket.inference.providers.gateway import GenerationRefusedError, InferenceUnavailableError, _translate_error
+from docket.intelligence.query import unified
+from docket.intelligence.tables import combine, periods, query
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import parse_plan
+from docket.intelligence.tables.question import check_operation_intent, operation_intent
 
 
 def table(rows, columns=("Period", "Amount"), sheet=None):

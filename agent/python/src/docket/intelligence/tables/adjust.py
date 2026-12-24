@@ -38,9 +38,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from docket.services.query import injection
-from docket.services.tables.errors import Refusal
-from docket.services.tables.units import _SYMBOLS, Number, Unit, cell_text, is_missing, is_label_column
+from docket.intelligence.query import injection
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.units import _SYMBOLS, Number, Unit, cell_text, is_missing, is_label_column
 
 KINDS = ("increase", "decrease", "replace", "percent_increase", "percent_decrease", "exclude")
 MAX_BLOCKS_EACH_WAY = 8

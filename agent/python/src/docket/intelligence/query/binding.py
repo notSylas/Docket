@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Iterable
 
-from docket.services.query import conflict, injection
+from docket.intelligence.query import conflict, injection
 
 
 @dataclass(frozen=True)
@@ -121,7 +121,7 @@ def unbound_figures(question: str, stated: Iterable[Decimal], passages: Iterable
     ``identity_hit``: ids of passages whose document identity (file name, title, heading) carries a name the question uses: that is the
     document the question is about, so other names inside a clause of it ("ISO") do not contradict it."""
     if figures is None:
-        from docket.services.query.citation_audit import figures  # local import: citation_audit imports this module
+        from docket.intelligence.query.citation_audit import figures  # local import: citation_audit imports this module
     passages = [(cid, text or "") for cid, text in passages]
     identity_hit = set(identity_hit)
     facts = prose_facts(question, passages) + table_facts(record)

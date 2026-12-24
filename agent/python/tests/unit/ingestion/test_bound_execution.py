@@ -3,14 +3,14 @@ import json
 
 import pytest
 
-from docket.services.query.conversation import ConversationTurn
-from docket.services.tables import bound
-from docket.services.tables.errors import Refusal
-from docket.services.tables.engine import TableEngine
-from docket.services.query.execution import State, structured_request, spans
-from docket.infra.retrieval.resolver import ResolvedEvidence
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.intelligence.tables import bound
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.query.execution import State, structured_request, spans
+from docket.knowledge.retrieval.resolver import ResolvedEvidence
 from test_table_query import fx as baseline_fx
-from docket.services.query.simplified_candidate import QueryService as CandidateService
+from docket.intelligence.query.simplified_candidate import QueryService as CandidateService
 
 
 @pytest.fixture()

@@ -21,9 +21,9 @@ import run_experiment as R  # noqa: E402
 import tree as T  # noqa: E402
 import probe as P  # noqa: E402
 import jsonschema  # noqa: E402
-from docket.services.tables.engine import TableEngine  # noqa: E402
-from docket.services.tables.plan_schema import plan_json_schema  # noqa: E402
-from docket.services.tables.query import TableQuery  # noqa: E402
+from docket.intelligence.tables.engine import TableEngine  # noqa: E402
+from docket.intelligence.tables.plan_schema import plan_json_schema  # noqa: E402
+from docket.intelligence.tables.query import TableQuery  # noqa: E402
 
 BUDGET = HERE / "results" / "budget_h2a.json"
 CAP = 16
@@ -115,7 +115,7 @@ def main():
         try:
             d = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
             row["schema_valid_typed"] = not list(jsonschema.Draft202012Validator(plan_json_schema(1)).iter_errors(d))
-            from docket.services.tables.plan import parse_plan
+            from docket.intelligence.tables.plan import parse_plan
             try:
                 parse_plan(d); row["structurally_valid"] = True
             except Exception:  # noqa: BLE001
@@ -146,13 +146,13 @@ def probe(a, ctx, base, files, cases, s):
     """One adversarial call: the planner prompt for f12, but the system text instructs the schema-forbidden form
     (filters inside `left` for a sum). Reports whether the decoder still produced a plan the parser accepts."""
     from docket.prompts.query import TABLE_PLAN_SYSTEM_PROMPT, table_plan_prompt
-    from docket.services.tables.plan import parse_plan
+    from docket.intelligence.tables.plan import parse_plan
     c = cases["f12"]; vid = files[c["doc"]]
     engine = TableEngine(base._session_factory, base._store, max_pages=base._max_pages, row_context=True, unit_provenance=True)
     tq = TableQuery(engine, None, model=s.table_query_model, num_predict=s.table_query_num_predict, expose_repeats=True, typed_schema=True)
     records = engine.records({vid})
     cand = tq.candidates(records, [], [vid], c["question"], {vid})
-    from docket.services.tables.query import describe
+    from docket.intelligence.tables.query import describe
     described = [describe(f"T{n}", rec, tab, c["question"], expose_repeats=True) for n, (_v, rec, tab) in enumerate(cand, 1)]
     system = TABLE_PLAN_SYSTEM_PROMPT + '\nIMPORTANT: for sum, put the filters and the column inside a "left" side object, and leave the top-level "column" out.'
     n = used()

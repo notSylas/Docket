@@ -12,8 +12,8 @@ from email.header import decode_header
 from email.parser import BytesParser
 from pathlib import Path
 
-from docket.infra.parsing.chunker import ChunkDraft, EvidenceUnitDraft
-from docket.infra.parsing.text_family import DecodedText, ParsedText, TextBlock, _VisibleHTML, chunk_text, decode_text
+from docket.documents.parsing.chunker import ChunkDraft, EvidenceUnitDraft
+from docket.documents.parsing.text_family import DecodedText, ParsedText, TextBlock, _VisibleHTML, chunk_text, decode_text
 
 MAIL_EXTENSIONS = {".eml", ".mbox"}
 

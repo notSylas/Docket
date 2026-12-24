@@ -12,8 +12,8 @@ import pytest
 
 import test_query_service as service_tests
 from docket.core.config import Settings
-from docket.infra.retrieval.resolver import ResolvedEvidence, format_location, printed_table_caption
-from docket.services.query.citations import source_check, source_note
+from docket.knowledge.retrieval.resolver import ResolvedEvidence, format_location, printed_table_caption
+from docket.intelligence.query.citations import source_check, source_note
 
 CAPTION = "TABLE I-A. Selected Indicators, All FDIC-Insured Institutions*"
 ROW = "|  | 2023 | 2022 | 2021 | 2020 | 2019 |\n|---|---|---|---|---|---|\n| Number of failed institutions | 5 | 0 | 0 | 4 | 4 |"

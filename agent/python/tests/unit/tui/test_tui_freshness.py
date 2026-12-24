@@ -24,7 +24,7 @@ from test_tui_real import (
 from docket.interfaces.cli.tui import fake_data as fd
 from docket.interfaces.cli.tui import overlays as ov
 from docket.interfaces.cli.tui.backend import IndexOutcome, IndexProgress
-from docket.services.sources.freshness import Batch, ChangeSet
+from docket.knowledge.sources.freshness import Batch, ChangeSet
 
 
 class FreshBackend(StubBackend):

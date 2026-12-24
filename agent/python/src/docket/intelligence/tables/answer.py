@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 from decimal import Decimal
 
-from docket.services.tables.engine import MAX_CITED_PASSAGES, VERIFIED, OperationResult, Operand
-from docket.services.tables.errors import Refusal
-from docket.services.tables.units import display_unit
-from docket.services.tables.plan import Aggregate, ColumnsSum, Count, ExtremumLookup, Filter, GroupBy, Pairwise, RowAggregate
+from docket.intelligence.tables.engine import MAX_CITED_PASSAGES, VERIFIED, OperationResult, Operand
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.units import display_unit
+from docket.intelligence.tables.plan import Aggregate, ColumnsSum, Count, ExtremumLookup, Filter, GroupBy, Pairwise, RowAggregate
 
 _SIGNS = {"eq": "is", "ne": "is not", "gt": "is over", "gte": "is at least", "lt": "is under", "lte": "is at most", "in": "is one of"}
 _AGGREGATES = {"sum": "Sum", "average": "Average", "min": "Lowest", "max": "Highest"}

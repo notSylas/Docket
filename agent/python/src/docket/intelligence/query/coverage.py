@@ -6,7 +6,7 @@ axis: for every (document x requested fact), does a retrieved passage of that do
 Everything here is deterministic and makes no model call. A question is only decomposed when BOTH sides are reliable:
 
 * the requested facts come from a small closed vocabulary ("initial term", "governing law", "effective date" ...),
-  and the passage-side check reuses the contract-field extractors in `docket.services.documents.fields`;
+  and the passage-side check reuses the contract-field extractors in `docket.knowledge.documents.fields`;
 * the documents are the ones the unified plan already resolved, or organisation names typed in the question whose
   distinctive word opens exactly one in-scope document (a party-line alias; ambiguous or absent names stay unresolved).
 
@@ -22,8 +22,8 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from docket.services.documents import fields as F
-from docket.services.documents.identity_first import normalise
+from docket.knowledge.documents import fields as F
+from docket.knowledge.documents.identity_first import normalise
 
 COMPLETE = "complete"
 PARTIAL = "partial"

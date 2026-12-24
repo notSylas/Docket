@@ -8,7 +8,7 @@ the query embedding call, and whole hybrid_search, each as p50 over 5 repeats.""
 import json, statistics, sys, time
 from pathlib import Path
 
-from docket.infra.retrieval import hybrid
+from docket.knowledge.retrieval import hybrid
 from docket.interfaces.cli.context import AppContext
 
 data, out, queries = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:] or ["governing law", "payment terms"]

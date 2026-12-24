@@ -17,9 +17,9 @@ from docket.core.db.models import (
     VersionStatus,
     Workspace,
 )
-from docket.infra.evidence.manager import EvidenceManager
-from docket.infra.evidence.references import count_blob_references
-from docket.infra.evidence.store import ContentAddressedStore
+from docket.knowledge.evidence.manager import EvidenceManager
+from docket.knowledge.evidence.references import count_blob_references
+from docket.knowledge.evidence.store import ContentAddressedStore
 
 
 @pytest.fixture()

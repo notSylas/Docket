@@ -185,7 +185,7 @@ def rewrite_prompt(history_block: str, question: str) -> str:
 
 # Added to the FAST-path system prompt only when the question states no period
 # and the evidence spans same-named sheets of different fiscal years (doc 05
-# section 6, `docket.services.query.signals.detect_period_ambiguity`). The option
+# section 6, `docket.intelligence.query.signals.detect_period_ambiguity`). The option
 # lines are metadata derived from the workbooks' stored context, like the
 # Location line: never evidence, never cited.
 PERIOD_AMBIGUITY_NOTE_HEAD = """
@@ -266,7 +266,7 @@ cover, answer that part from the context as usual.
 
 
 def compute_note(steps: list[dict]) -> str:
-    """`steps`: derivation dicts built by `docket.services.query.compute`. Only
+    """`steps`: derivation dicts built by `docket.intelligence.query.compute`. Only
     calculator output goes in here, never model-written text."""
     lines: list[str] = []
     for index, step in enumerate(steps, start=1):

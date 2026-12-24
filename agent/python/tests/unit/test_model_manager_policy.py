@@ -6,8 +6,8 @@ import urllib.request
 
 import pytest
 
-from docket.infra.models import manager
-from docket.infra.inference.provider import _NoRedirect
+from docket.inference.models import manager
+from docket.inference.providers.provider import _NoRedirect
 
 
 @pytest.mark.parametrize('host', ['http://127.untrusted.invalid:11434', 'http://192.0.2.1:11434',

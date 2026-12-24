@@ -19,7 +19,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from docket.eval.schema import GoldSetError
-from docket.services.documents import kag as kag_graph
+from docket.knowledge.documents import kag as kag_graph
 
 SILVER = "silver_unreviewed"
 HUMAN = "human_reviewed"

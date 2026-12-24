@@ -72,7 +72,7 @@ class Settings(BaseSettings):
         if text.lower() in {"null", "none", "nil", "undefined", "nan"} or any(c.isspace() for c in text):
             raise ValueError(f"not a model id: {value!r}")
         return text
-    # Model provider (docket.infra.inference.provider). Local by default: a host that is not this machine is refused unless
+    # Model provider (docket.inference.providers.provider). Local by default: a host that is not this machine is refused unless
     # `allow_remote_inference` is on. A bearer token is never a setting: name the environment variable or the file that holds it.
     inference_provider: str = "ollama"        # "ollama" or "openai_compatible"
     inference_host: str = ""                  # base URL; empty means OLLAMA_HOST, then http://127.0.0.1:11434
@@ -164,7 +164,7 @@ class Settings(BaseSettings):
     # instead of parsing it again (DOCKET_REUSE_DUPLICATE_CONTENT=false disables).
     reuse_duplicate_content: bool = True
 
-    # Tiered indexing queue (docket.services.ingestion.queue). Files modified
+    # Tiered indexing queue (docket.documents.ingestion.queue). Files modified
     # within `tier_recent_days` are claimed before older ones (after
     # user-touched folders); a failing file is retried with exponential backoff
     # from `tier_backoff_s` and dead-lettered after `tier_max_attempts`.
@@ -189,7 +189,7 @@ class Settings(BaseSettings):
 
     # Off by default, same posture as `visual_index_enabled`: this checkpoint
     # builds the formula-region crop + VLM transcription + storage
-    # infrastructure (`docket.infra.parsing.formula_crop`,
+    # infrastructure (`docket.documents.parsing.formula_crop`,
     # `FormulaTranscriber.transcribe`), but produces only
     # unverified transcriptions (`EvidenceVersion.formula_transcriptions_json`)
     # -- never promoted into searchable/citable evidence. Nothing should call
@@ -233,7 +233,7 @@ class Settings(BaseSettings):
     generation_seed: int = 7
     answer_think: bool = True
     # QUALIFICATION POLICY, DEFAULT ON (env DOCKET_ADAPTIVE_THINKING_ENABLED=false turns it off). Fast-path answers
-    # to questions that meet the frozen eligibility rules (`docket.services.query.adaptive`) are generated with
+    # to questions that meet the frozen eligibility rules (`docket.intelligence.query.adaptive`) are generated with
     # thinking off; every other question keeps `answer_think`. Also appends one no-quoting sentence to the system
     # prompt and warns (never rewrites) about quoted text absent from the cited passages. Off = unchanged.
     adaptive_thinking_enabled: bool = True
@@ -263,14 +263,14 @@ class Settings(BaseSettings):
     # (`QueryService` drops lowest-ranked chunks past `num_ctx - reserve`).
     answer_token_reserve: int = 1024
 
-    # Texts per embedding request (`docket.infra.inference.gateway.embed_texts`).
+    # Texts per embedding request (`docket.inference.providers.gateway.embed_texts`).
     embed_batch_size: int = 32
 
     chunk_size_words: int = 200
     chunk_overlap_words: int = 40
 
     # Upper bound on tokens per chunk, enforced by every chunker
-    # (`docket.infra.parsing.tokens`). Sized for `embed_model`'s context.
+    # (`docket.documents.parsing.tokens`). Sized for `embed_model`'s context.
     chunk_max_tokens: int = 512
     # Sheet/period context (fiscal-year labels, units from Notes sheets/title
     # rows, month names) stored in each spreadsheet row's `locator_json["context"]`
@@ -331,13 +331,13 @@ class Settings(BaseSettings):
     # retrieval leg fused with the global pool; never exclusive; explicit file scope always
     # wins. Independent of `doc_routing` and `kag_scoping` (KAG-lite stays off unless set separately);
     # no clause retrieval. (M-B2: a question that names an unavailable file next to an available one is now
-    # refused with SOURCE_UNAVAILABLE for ANY flag value, see services/query/service.py `_named_source_gap`.)
+    # refused with SOURCE_UNAVAILABLE for ANY flag value, see intelligence/query/service.py `_named_source_gap`.)
     # Not for production use until independently validated (see evals/suites/experiments/mb1b_report.md).
     # "first" (EXPERIMENTAL) is identity-first retrieval, separate from "on": when the question names documents the
     # caller may search (title plus party), search only inside them with the names removed from the search query and
     # send each one's party passage; refuse a named document that is absent or ambiguous; for library-wide questions
     # that ask who the parties are, add retrieved documents' party passages. Needs no document layer or re-chunking.
-    # See services/documents/identity_first.py.
+    # See knowledge/documents/identity_first.py.
     doc_identity_routing: str = "off"
 
     # Re-bracket citation labels the model copied without brackets (env
@@ -370,7 +370,7 @@ class Settings(BaseSettings):
     table_query_num_predict: int = 384
     table_query_max_tables: int = 6
     # EXPERIMENTAL, DEFAULT OFF (env DOCKET_TABLE_PERIOD_BINDING=true): month and fiscal-year binding and the
-    # actual/budget guard of the table checks (`services/tables/periods.py`).
+    # actual/budget guard of the table checks (`intelligence/tables/periods.py`).
     table_period_binding: bool = False
     # Evidence-driven integration opt-ins. Disabled independently of the frozen three-flag candidate.
     semantic_recovery_enabled: bool = False
@@ -401,7 +401,7 @@ class Settings(BaseSettings):
     # Publication gate (audit A02-A04): generated text is held until checked (no draft deltas), and prose that
     # `query.prose_support` cannot establish is replaced by the cited passages. Turning it off publishes unproved prose.
     publication_gate: bool = True
-    # Who does the deterministic arithmetic of table operations (`services/tables/executor.py`): "python" (the reference),
+    # Who does the deterministic arithmetic of table operations (`intelligence/tables/executor.py`): "python" (the reference),
     # "shadow" (both, Python's result used, differences recorded) or "rust" (`docketd execute` only; a refusal or an
     # unavailable core refuses, never a Python fallback). The daemon gives the worker the binary's path.
     rust_execution: Literal["python", "shadow", "rust"] = "python"
@@ -490,7 +490,7 @@ class Settings(BaseSettings):
 
     # 4, not 3: the minimum a well-behaved investigation needs is 3 agent
     # turns (search_knowledge -> read_evidence -> cited final answer). 3
-    # left no headroom at all for `docket.services.agent.graph.build_agent`'s
+    # left no headroom at all for `docket.intelligence.agent.graph.build_agent`'s
     # `force_tool_use` retry (added so the model can't skip straight to an
     # uncited answer -- see that module's docstring for the real-eval bug
     # this closes), which costs one extra turn whenever the model tries to

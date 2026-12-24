@@ -17,13 +17,13 @@ from sqlalchemy import select
 
 from docket.core.config import Settings
 from docket.core.db.models import EvidenceVersion, VersionStatus
-from docket.services.query import unified
-from docket.services.tables.derive import percent_base
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import parse_plan
-from docket.services.tables.query import TableQuery
-from docket.services.tables.question import _month_in_question, check_plan, merge_parent_filters
+from docket.intelligence.query import unified
+from docket.intelligence.tables.derive import percent_base
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import parse_plan
+from docket.intelligence.tables.query import TableQuery
+from docket.intelligence.tables.question import _month_in_question, check_plan, merge_parent_filters
 
 DEFICIT = [["Item", "Amount (in millions of dollars)"], ["Deficit", "1832816"], ["Receipts", "4918000"]]
 CREDIT = [["Item", "Amount (in billions of dollars)"], ["Consumer credit", "4947.2"], ["Revolving", "1300"]]
@@ -306,7 +306,7 @@ def test_percent_of_difference_names_its_base_and_refuses_when_unclear():
     from decimal import Decimal
     from types import SimpleNamespace as NS
 
-    from docket.services.tables import combine as c
+    from docket.intelligence.tables import combine as c
 
     def plan(year):
         return NS(filters=[NS(texts=[year])])
@@ -323,7 +323,7 @@ def test_percent_of_difference_names_its_base_and_refuses_when_unclear():
 
 
 def test_words_support_reads_how_many_more():
-    from docket.services.tables.combine import words_support
+    from docket.intelligence.tables.combine import words_support
 
     assert words_support("difference", "How many more doctorates were awarded in 2022 than in 2012?")
     assert not words_support("difference", "What were the doctorates in 2022 and in 2012?")
@@ -332,7 +332,7 @@ def test_words_support_reads_how_many_more():
 def test_reading_a_date_leaves_decimal_precision_alone():
     from decimal import getcontext
 
-    from docket.services.tables import temporal
+    from docket.intelligence.tables import temporal
 
     temporal._recognizer.cache_clear()
     before = getcontext().prec

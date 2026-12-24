@@ -6,8 +6,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from docket.core.config import Settings
-from docket.infra.parsing import pdf_marks
-from docket.infra.parsing.pdf_marks import MARK_NOTE, detect_struck_runs
+from docket.documents.parsing import pdf_marks
+from docket.documents.parsing.pdf_marks import MARK_NOTE, detect_struck_runs
 
 
 def _pdf(tmp_path: Path, texts: list[tuple[float, float, str]], rects: list[tuple[float, float, float, float]]) -> Path:
@@ -77,7 +77,7 @@ def test_annotation_is_additive_and_keeps_text():
 
 def test_flag_defaults_off_and_wrapper_leaves_text_when_off(tmp_path):
     assert Settings().pdf_format_marks is False
-    from docket.infra.parsing.docling_wrapper import DoclingParser
+    from docket.documents.parsing.docling_wrapper import DoclingParser
 
     assert DoclingParser.__init__.__defaults__[-1] is False  # format_marks
 

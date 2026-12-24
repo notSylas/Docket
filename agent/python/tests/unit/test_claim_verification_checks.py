@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from docket.services.verification.checks import (
+from docket.intelligence.verification.checks import (
     check_dates,
     check_governing_law,
     check_numbers,
@@ -10,7 +10,7 @@ from docket.services.verification.checks import (
     check_source,
     check_verbatim,
 )
-from docket.services.verification.models import Claim, EvidenceItem, Provenance, Verdict
+from docket.intelligence.verification.models import Claim, EvidenceItem, Provenance, Verdict
 
 L1 = "[Contract.pdf #chk_11111111]"
 L2 = "[Other.pdf #chk_22222222]"

@@ -10,7 +10,7 @@ h = devsetup.setup(sys.argv[1])
 spec = {q["id"]: q for q in json.loads((HERE.parent / "dqc1" / "spec.json").read_text())["questions"]}
 ctx, counter = h.make_context()
 svc = h.build_services(ctx, ["dqc1"])["dqc1"]
-from docket.services.tables.query import TableQuery
+from docket.intelligence.tables.query import TableQuery
 seen = {}
 import os
 LIVE = os.environ.get("TRACE_LIVE") == "1"
@@ -18,7 +18,7 @@ _real = TableQuery._plan_call
 def fake_plan(self, question, candidates):
     seen["tables"] = [(c[1]["identity"]["file_name"], c[2]["id"], len(c[2]["rows"])) for c in candidates]
     if os.environ.get("TRACE_PROMPT"):
-        from docket.services.tables.query import describe
+        from docket.intelligence.tables.query import describe
         for n,(v,r,t) in enumerate(candidates,1): print(describe(f"T{n}", r, t, question)[:int(os.environ["TRACE_PROMPT"])])
     return _real(self, question, candidates) if LIVE else '{"operation":"none"}'
 TableQuery._plan_call = fake_plan

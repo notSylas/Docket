@@ -16,7 +16,7 @@ estimate; `run(plan)` carries it out in the one order that is always right:
                (stale versions only; a file that failed is never retried by an
                update, it stays listed with its reason).
 * **reindex**  the search index was built with another embedding model or an
-               older text format: `infra/index/reindex.reindex`, which builds
+               older text format: `knowledge/index/reindex.reindex`, which builds
                the new index in scratch tables and swaps it in last, so a
                failure leaves the old index serving. Global, so it is only
                planned when no source filter is given.
@@ -52,9 +52,9 @@ from docket.core.db.models import (
     SourceStatus,
     VersionStatus,
 )
-from docket.infra.index.context import INDEX_TEXT_VERSION
-from docket.infra.index.manifest import read_manifest
-from docket.services.sources.scan import (
+from docket.knowledge.index.context import INDEX_TEXT_VERSION
+from docket.knowledge.index.manifest import read_manifest
+from docket.knowledge.sources.scan import (
     estimate_seconds,
     format_duration,
     recent_seconds_per_file,
@@ -226,7 +226,7 @@ class LibraryMaintenance:
         returning it (building the document parser is slow, so it is only
         asked for when a source actually has indexed files to inspect or work
         to do). `reindex` performs the whole-index rebuild and returns what
-        `infra/index/reindex.reindex` returns."""
+        `knowledge/index/reindex.reindex` returns."""
         self._writer_lock = writer_lock or lock_for_sessions(session_factory)
         self._session_factory = session_factory
         self._sources = source_manager
@@ -265,7 +265,7 @@ class LibraryMaintenance:
         return out
 
     def _names(self, sources: list[Any]) -> dict[str, str]:
-        from docket.services.sources.resolve import display_names
+        from docket.knowledge.sources.resolve import display_names
 
         try:
             return display_names(self._sources.list_sources())

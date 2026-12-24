@@ -30,7 +30,7 @@ def canonical(text, *, source=False):
     if re.search(r'\d/\d|\bfy\b|\bfy\d|last|next|yesterday|today|tomorrow', text, re.I):
         return None
     # Do not run a temporal extractor over arbitrary quantities/entity labels.
-    from docket.services.tables.periods import _MONTH
+    from docket.intelligence.tables.periods import _MONTH
     if not re.search(rf"(?<![a-z]){_MONTH}(?![a-z])|\b\d{{4}}-\d{{2}}(?:-\d{{2}})?\b", text, re.I):
         return None
     text = text.strip()
@@ -59,8 +59,8 @@ def validate_source_year(question, record, table, values):
     requested = canonical(question)
     if not requested or requested.startswith('XXXX'):
         return
-    from docket.services.tables import periods
-    from docket.services.tables.errors import Refusal
+    from docket.intelligence.tables import periods
+    from docket.intelligence.tables.errors import Refusal
     for value in values:
         stated = canonical(value, source=True)
         if stated and stated.startswith('XXXX'):

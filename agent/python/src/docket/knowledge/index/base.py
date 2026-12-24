@@ -1,8 +1,8 @@
 """Shared types and the `IndexWriter` protocol for Docket's index backends.
 
-Both the lexical index (SQLite FTS5, see `docket.infra.index.fts_index`) and the
-vector index (LanceDB, see `docket.infra.index.vector_index`) implement
-`IndexWriter`. `docket.infra.index.manager.IndexManager` orchestrates both writers
+Both the lexical index (SQLite FTS5, see `docket.knowledge.index.fts_index`) and the
+vector index (LanceDB, see `docket.knowledge.index.vector_index`) implement
+`IndexWriter`. `docket.knowledge.index.manager.IndexManager` orchestrates both writers
 plus embedding via an `InferenceGateway` so callers never talk to either
 backend directly.
 """
@@ -32,14 +32,14 @@ class ChunkRecord:
     text: str
     content_hash: str
     # 1-indexed page numbers this chunk spans, or None when no page marker
-    # was ever matched before/within it (see docket.infra.parsing.chunker). Not
+    # was ever matched before/within it (see docket.documents.parsing.chunker). Not
     # consumed by any index backend yet (checkpoint 1 of the visual
     # retrieval plan) -- carried here so a later checkpoint can map a page
     # image back to the chunk_ids on that page without a DB round trip.
     page_start: int | None = None
     page_end: int | None = None
     # `text` prefixed with the file name and heading breadcrumb (see
-    # `docket.infra.index.context`): what is embedded and FTS-indexed. `None`
+    # `docket.knowledge.index.context`): what is embedded and FTS-indexed. `None`
     # means "same as `text`". `text` itself stays verbatim for the LanceDB
     # `text` column.
     index_text: str | None = None

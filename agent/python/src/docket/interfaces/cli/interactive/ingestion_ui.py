@@ -18,9 +18,9 @@ from docket.interfaces.cli.quiet import (
     quiet_ingest,
     stale_recipe_notice,
 )
-from docket.services.ingestion.pipeline import SUPPORTED_EXTENSIONS, ProgressEvent, SourceNotActiveError
-from docket.services.sources.manager import SourceNotFoundError
-from docket.services.sources.resolve import SourceRefError, resolve_source
+from docket.documents.ingestion.pipeline import SUPPORTED_EXTENSIONS, ProgressEvent, SourceNotActiveError
+from docket.knowledge.sources.manager import SourceNotFoundError
+from docket.knowledge.sources.resolve import SourceRefError, resolve_source
 
 
 def cmd_ingest(session: Any, arg: str) -> None:

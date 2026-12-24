@@ -31,10 +31,10 @@ from sqlalchemy import select, text
 
 from docket.core.db.models import EvidenceVersion, Source, VersionStatus
 from docket.core.writer_lock import lock_for_sessions
-from docket.infra.evidence.references import count_blob_references, delete_blob_references_for
-from docket.infra.evidence.structure_store import delete_structures
-from docket.services.ingestion.ignore import dump_rules_json, parse_rules_json
-from docket.services.sources.documents import document_id_for
+from docket.knowledge.evidence.references import count_blob_references, delete_blob_references_for
+from docket.knowledge.evidence.structure_store import delete_structures
+from docket.documents.ingestion.ignore import dump_rules_json, parse_rules_json
+from docket.knowledge.sources.documents import document_id_for
 
 logger = logging.getLogger(__name__)
 
@@ -95,7 +95,7 @@ def _versions(session, source_id: str, path: str) -> list[EvidenceVersion]:
 
 
 def _managed_folder(context) -> str:
-    from docket.services.ingestion.importer import MANAGED_DIRNAME
+    from docket.documents.ingestion.importer import MANAGED_DIRNAME
 
     return os.path.realpath(Path(context.settings.data_dir) / MANAGED_DIRNAME)
 
@@ -166,8 +166,8 @@ def _carry_out(context, journal: Path) -> RemovalResult:
     for version_id in version_ids:
         context.index_manager.delete_version(version_id)
     delete_structures(context.store, version_ids)
-    from docket.services.documents.builder import delete_for_version
-    from docket.services.documents.kag import gc_orphan_entities
+    from docket.knowledge.documents.builder import delete_for_version
+    from docket.knowledge.documents.kag import gc_orphan_entities
 
     for version_id in version_ids:
         delete_for_version(context.session_factory, version_id)

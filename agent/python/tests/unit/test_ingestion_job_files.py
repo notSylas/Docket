@@ -7,10 +7,10 @@ from alembic import command
 from sqlalchemy import select
 
 from docket.core.db.models import IngestionFileResult, IngestionJob, IngestionJobStatus
-from docket.infra.inference.gateway import FakeInferenceGateway
+from docket.inference.providers.gateway import FakeInferenceGateway
 from docket.interfaces.cli.context import AppContext
 from docket.interfaces.cli.tui.real_backend import RealBackend
-from docket.services.ingestion.job_results import JobFiles
+from docket.documents.ingestion.job_results import JobFiles
 
 
 @pytest.fixture

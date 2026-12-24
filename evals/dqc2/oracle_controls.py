@@ -81,11 +81,11 @@ def main():
     a = ap.parse_args()
     import devsetup
     harness = devsetup.setup(a.lib)
-    from docket.services.tables import query as tq_module
+    from docket.intelligence.tables import query as tq_module
     spec = {q["id"]: q for q in json.loads((REPO / "evals/dqc1/spec.json").read_text())["questions"]}
     ctx, _ = harness.make_context()
     svc = harness.build_services(ctx, ["dqc1"])["dqc1"]
-    from docket.services.query.signals import load_eligible_versions
+    from docket.intelligence.query.signals import load_eligible_versions
     allowed_all = [v.version_id for v in load_eligible_versions(svc._engine)]
     gateway, recorder = ScriptedGateway(), StageRecorder()
     tq, engine = build_table_query(svc, gateway, recorder, tq_module)

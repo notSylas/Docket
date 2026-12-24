@@ -60,7 +60,7 @@ def check_ollama(
     if host is None and client is None:
         try:
             from docket.core.config import settings
-            from docket.infra.inference import provider
+            from docket.inference.providers import provider
 
             config = provider.resolve(settings)
         except Exception as exc:  # noqa: BLE001 -- health checks must never raise

@@ -207,7 +207,7 @@ class TuiApp:
         self.health: Any = None
         self._health_running = False
         self._health_announced = False
-        # Automatic freshness (services/sources/freshness.py): changed paths
+        # Automatic freshness (knowledge/sources/freshness.py): changed paths
         # wait here, per source, until nothing else holds the indexing slot
         # and no question is active.
         self.auto_refresh = bool(getattr(backend, "freshness_supported", False)) and backend.auto_refresh_enabled()

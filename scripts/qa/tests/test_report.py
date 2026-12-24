@@ -1,4 +1,4 @@
-"""Verdict rules: python3 -m unittest discover -s tooling/qa/tests (also runs under pytest)."""
+"""Verdict rules: python3 -m unittest discover -s scripts/qa/tests (also runs under pytest)."""
 import json, pathlib, sys, tempfile, unittest
 import xml.etree.ElementTree as ET
 

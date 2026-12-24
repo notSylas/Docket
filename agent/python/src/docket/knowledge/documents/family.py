@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from docket.core.db.models import Document, EvidenceVersion, Source, SourceStatus, VersionStatus
-from docket.services.documents import classify
+from docket.knowledge.documents import classify
 
 _TITLE = r"(?P<title>[A-Z][A-Za-z0-9&,'’\- ]{3,90}?(?:Agreement|Contract|Lease|License|Addendum))"
 _DATE = r"(?:\s*,?\s*(?:dated|made)(?:\s+as\s+of|\s+on)?\s+(?P<date>[A-Za-z0-9 ,./-]{6,30}?\d{4}))?"

@@ -8,11 +8,11 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import text
 
-from docket.infra.index.base import ChunkRecord
-from docket.infra.retrieval.hybrid import RankedChunk
-from docket.services.documents import reference_resolution as rr
-from docket.services.documents.identity_first import front_chunk_ids, resolve_in_library
-from docket.services.query.service import QueryService
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.retrieval.hybrid import RankedChunk
+from docket.knowledge.documents import reference_resolution as rr
+from docket.knowledge.documents.identity_first import front_chunk_ids, resolve_in_library
+from docket.intelligence.query.service import QueryService
 
 from test_hybrid_retrieval import _insert_metadata
 

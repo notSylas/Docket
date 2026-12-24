@@ -258,7 +258,7 @@ def test_run_eval_gpu_lane_records_summary_in_manifest_and_fails_on_offload(fixt
     from docket.eval.manifest import load_manifest
     from docket.eval.runner import run_eval
     from docket.eval.schema import load_gold_set
-    from docket.services.query.classifier import QueryMode
+    from docket.intelligence.query.classifier import QueryMode
 
     gold = load_gold_set(fixtures_dir / "gold.yaml")
     ps = {"v": PS_GPU}

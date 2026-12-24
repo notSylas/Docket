@@ -1,4 +1,4 @@
-"""Tests for docket.infra.parsing.tokens and the manifest `tokenizer` field."""
+"""Tests for docket.documents.parsing.tokens and the manifest `tokenizer` field."""
 
 from __future__ import annotations
 
@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from docket.infra.index import manifest as manifest_module
-from docket.infra.index.manifest import IndexManifestGuard, read_manifest
-from docket.infra.parsing import tokens
-from docket.infra.parsing.tokens import (
+from docket.knowledge.index import manifest as manifest_module
+from docket.knowledge.index.manifest import IndexManifestGuard, read_manifest
+from docket.documents.parsing import tokens
+from docket.documents.parsing.tokens import (
     HEURISTIC_NAME,
     HFTokenCounter,
     HeuristicTokenCounter,

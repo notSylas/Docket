@@ -2,7 +2,7 @@
 
 Same contract as `OllamaGateway`: the model id is refused when null or blank before any request, a remote host is refused unless
 allowed (`provider.resolve`), errors are `InferenceError` subclasses, and every generation request goes over httpx where the
-project's generation ledger counts it (`tooling/alpha/ledger.py` guards `httpx.Client.send` for the provider's port, including
+project's generation ledger counts it (`scripts/alpha/ledger.py` guards `httpx.Client.send` for the provider's port, including
 the default 80 and 443). Embeddings are not generations and are not counted.
 
 Ollama-only options are translated or dropped: `options.num_predict` -> `max_tokens`; `temperature`, `top_p`, `seed`, `stop`
@@ -18,7 +18,7 @@ from typing import Any, Iterator
 import httpx
 
 from docket.core.config import settings
-from docket.infra.inference.gateway import (
+from docket.inference.providers.gateway import (
     call_with_retry, GenerationRefusedError, InferenceConfigError, InferenceError, InferenceUnavailableError, ModelNotFoundError,
     ThinkStreamFilter, _generation_refused, require_model_id, strip_think_block,
 )
@@ -67,7 +67,7 @@ class OpenAICompatibleGateway:
         self._timeout = timeout
 
     def _provider(self):
-        from docket.infra.inference import provider
+        from docket.inference.providers import provider
 
         config = provider.resolve(self._settings)
         if config.kind != "openai_compatible":

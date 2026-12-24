@@ -25,7 +25,7 @@ PRECEDENCE = [
     "1. Arguments passed in code (tests, embedding applications)",
     "2. Process environment: DOCKET_<SETTING NAME IN CAPITALS> (nothing else is read: no .env file, no settings file)",
     "3. Defaults in docket/core/config.py",
-    "Launchers: tooling/launch/kernel.sh removes every inherited DOCKET_* variable, then exports config/kernel-settings.json "
+    "Launchers: scripts/launch/kernel.sh removes every inherited DOCKET_* variable, then exports config/kernel-settings.json "
     "as DOCKET_<NAME>, then its own fixed values; a DOCKET_* value set in your shell does not reach the service.",
     "Kernel (Rust) variables are read once at start-up from the same environment; only the exact words given below enable a feature.",
 ]
@@ -55,7 +55,7 @@ def redact(name: str, value: Any) -> Any:
     return value
 
 
-# --- kernel variables (read by crates/docketd/src/kernel/mod.rs `KernelConfig::from_env`) --------------------------------------
+# --- kernel variables (read by agent/daemon/src/kernel/mod.rs `KernelConfig::from_env`) --------------------------------------
 @dataclass(frozen=True)
 class KernelVar:
     name: str
@@ -151,30 +151,30 @@ RULES: list[Rule] = [
     Rule("claim_semantic_needs_shadow", "warning", "claim_verification_semantic",
          lambda v: v["claim_verification_semantic"] and not v["claim_verification_shadow"],
          "claim_verification_semantic is read only inside the shadow-verification branch; with claim_verification_shadow off it does nothing.",
-         "services/query/service.py:816-831", ("claim_verification_shadow",)),
+         "intelligence/query/service.py:816-831", ("claim_verification_shadow",)),
     Rule("claim_model_needs_shadow", "warning", "claim_verification_model",
          lambda v: v["claim_verification_model"] and not v["claim_verification_shadow"],
          "claim_verification_model is used only when claim_verification_shadow is on.",
-         "services/query/service.py:816-831", ("claim_verification_shadow",)),
+         "intelligence/query/service.py:816-831", ("claim_verification_shadow",)),
     Rule("coverage_guard_needs_unified", "warning", "coverage_guard_enabled",
          lambda v: v["coverage_guard_enabled"] and not v["unified_engine_enabled"],
          "coverage_guard_enabled acts only on a unified-engine plan; with unified_engine_enabled off it does nothing.",
-         "services/query/service.py:729-739", ("unified_engine_enabled",)),
+         "intelligence/query/service.py:729-739", ("unified_engine_enabled",)),
     Rule("table_query_ignored_under_unified", "info", "table_query_enabled",
          lambda v: v["unified_engine_enabled"],
          "With unified_engine_enabled on, table routing follows the unified plan; table_query_enabled is consulted only for a question "
          "that gets no plan (a follow-up with history while semantic_recovery_enabled is off). Turning it off does not disable table answers.",
-         "services/query/service.py:746-748", ("unified_engine_enabled",)),
+         "intelligence/query/service.py:746-748", ("unified_engine_enabled",)),
     Rule("no_table_route", "warning", "table_query_enabled",
          lambda v: not _table_route_possible(v) and any(v[f] for f in TABLE_ROUTE_FLAGS),
          "Table-route settings are on, but neither unified_engine_enabled, table_query_enabled nor semantic_recovery_enabled is: "
          "no question can reach the table path, so those settings have no effect.",
-         "services/query/service.py:729-760", TABLE_ROUTE_FLAGS + ("unified_engine_enabled", "semantic_recovery_enabled")),
+         "intelligence/query/service.py:729-760", TABLE_ROUTE_FLAGS + ("unified_engine_enabled", "semantic_recovery_enabled")),
     Rule("candidate_bypasses_planner", "info", "candidate_engine_enabled",
          lambda v: v["candidate_engine_enabled"] and any(v[f] for f in PLANNER_ONLY if isinstance(v[f], bool)),
          "candidate_engine_enabled replaces the model-proposed plan; the planner-only settings (typed schema, source grounding, repeated "
          "labels, alternatives, recovery, combine, source-bound, period binding, table_query_*) are not passed to it.",
-         "services/query/service.py:1197-1252", PLANNER_ONLY),
+         "intelligence/query/service.py:1197-1252", PLANNER_ONLY),
     Rule("answer_temperature_overridden", "info", "answer_temperature",
          lambda v: v["deterministic_generation"],
          "With deterministic_generation on (the default) grounded answers are generated at temperature 0 with generation_seed; "
@@ -183,23 +183,23 @@ RULES: list[Rule] = [
     Rule("rewrite_off", "warning", "rewrite_model",
          lambda v: v["rewrite_model"] and not v["rewrite_enabled"],
          "rewrite_model is used only when rewrite_enabled is on (and the question has history).",
-         "services/query/service.py:2429-2453", ("rewrite_enabled",)),
+         "intelligence/query/service.py:2429-2453", ("rewrite_enabled",)),
     Rule("compute_off", "warning", "compute_model",
          lambda v: v["compute_model"] and not v["compute_stage_enabled"],
          "compute_model is used only when compute_stage_enabled is on.",
-         "services/query/service.py:1840,2409", ("compute_stage_enabled",)),
+         "intelligence/query/service.py:1840,2409", ("compute_stage_enabled",)),
     Rule("period_binding_blocks_streaming", "info", "table_period_binding",
          lambda v: v["table_period_binding"],
          "With table_period_binding on, an answer to a question that names a year is not streamed (it may be withdrawn first).",
-         "services/query/service.py:769-772"),
+         "intelligence/query/service.py:769-772"),
     Rule("semantic_recovery_reroutes", "info", "semantic_recovery_enabled",
          lambda v: v["semantic_recovery_enabled"] and not v["unified_engine_enabled"],
          "semantic_recovery_enabled sends analytical follow-ups to the table path even though unified_engine_enabled is off.",
-         "services/query/service.py:735-745", ("unified_engine_enabled",)),
+         "intelligence/query/service.py:735-745", ("unified_engine_enabled",)),
     Rule("vision_model_unused", "info", "vision_model",
          lambda v: not v["visual_index_enabled"] and not v["formula_transcription_enabled"],
          "vision_model is read only by the visual index and formula transcription, both off.",
-         "services/ingestion/visual_indexer.py:100; formula_transcriber.py:104", ("visual_index_enabled", "formula_transcription_enabled")),
+         "documents/ingestion/visual_indexer.py:100; formula_transcriber.py:104", ("visual_index_enabled", "formula_transcription_enabled")),
 ]
 
 
@@ -285,8 +285,8 @@ def build_report(settings: Settings | None = None, environ: Mapping[str, str] | 
     diagnostics += _kernel_diagnostics(env)
 
     # provider and models
-    from docket.infra.inference import provider as _provider
-    from docket.infra.inference.gateway import InferenceConfigError
+    from docket.inference.providers import provider as _provider
+    from docket.inference.providers.gateway import InferenceConfigError
 
     kernel_on = env.get("DOCKET_KERNEL", "").strip() == "on"
     kernel_addr = env.get("DOCKET_KERNEL_MODEL_ADDR", "") or "127.0.0.1:11434"
@@ -300,24 +300,24 @@ def build_report(settings: Settings | None = None, environ: Mapping[str, str] | 
         worker_local = _is_loopback(_host_of(ollama_host))
     if refused:
         diagnostics.append({"level": "warning", "code": "inference_provider_invalid", "setting": "inference_provider",
-                            "message": refused, "source": "docket/infra/inference/provider.py resolve()"})
+                            "message": refused, "source": "docket/inference/providers/provider.py resolve()"})
     elif not worker_local and not values["allow_remote_inference"]:
         diagnostics.append({"level": "warning", "code": "model_server_not_loopback", "setting": "OLLAMA_HOST",
                             "message": f"The model server {_host_of(shown)} is not this machine. Docket REFUSES to send anything there "
                                        "(every generation and embedding fails) unless DOCKET_ALLOW_REMOTE_INFERENCE=true.",
-                            "source": "docket/infra/inference/provider.py resolve()"})
+                            "source": "docket/inference/providers/provider.py resolve()"})
     elif not worker_local:
         diagnostics.append({"level": "warning", "code": "remote_inference_enabled", "setting": "allow_remote_inference",
                             "message": f"REMOTE INFERENCE IS ENABLED: documents, retrieved passages and questions leave this machine "
                                        f"and are sent to {_host_of(shown)}"
                                        + (" with a bearer token in clear text (http)." if p_desc and p_desc["auth"]["cleartext_to_remote"] else "."),
-                            "source": "docket/infra/inference/provider.py resolve()"})
+                            "source": "docket/inference/providers/provider.py resolve()"})
     if pconf is not None and pconf.auth_file_loose():
         diagnostics.append({"level": "warning", "code": "inference_token_file_permissions", "setting": "inference_auth_file",
-                            "message": "The inference token file is readable by group or others.", "source": "docket/infra/inference/provider.py"})
+                            "message": "The inference token file is readable by group or others.", "source": "docket/inference/providers/provider.py"})
     if pconf is not None and pconf.kind == "openai_compatible" and not pconf.has_auth and not worker_local:
         diagnostics.append({"level": "info", "code": "remote_provider_without_auth", "setting": "inference_auth_env",
-                            "message": "A remote provider is configured without a token.", "source": "docket/infra/inference/provider.py"})
+                            "message": "A remote provider is configured without a token.", "source": "docket/inference/providers/provider.py"})
     from docket.core import portability
 
     for finding in portability.couplings():
@@ -337,7 +337,7 @@ def build_report(settings: Settings | None = None, environ: Mapping[str, str] | 
     if kernel_on and models["kernel_planner"] != values["gen_model"]:
         diagnostics.append({"level": "info", "code": "two_generation_models", "setting": "DOCKET_KERNEL_MODEL",
                             "message": f"The kernel planner uses {models['kernel_planner']} and the document worker uses {values['gen_model']}.",
-                            "source": "crates/docketd/src/kernel/mod.rs:136"})
+                            "source": "agent/daemon/src/kernel/mod.rs:136"})
     provider = {
         "document_worker": {"kind": values["inference_provider"], "address": redact("OLLAMA_HOST", shown), "loopback": worker_local,
                             "remote_allowed": bool(values["allow_remote_inference"]), "refused": refused,
@@ -363,7 +363,7 @@ def build_report(settings: Settings | None = None, environ: Mapping[str, str] | 
     ledger = {"log": ledger_log or "(none named: the default ledger research/ledgers/docket-generations.jsonl)",
               "cap": env.get("ALPHA_GEN_CAP") or None,
               "historical_ledger": "research/inference-ledger.jsonl (kept, never written by new runs)"}
-    from docket.infra.inference import preflight
+    from docket.inference.providers import preflight
 
     state = preflight.ledger_state(env)
     ledger["implementation"] = state["loaded"]
@@ -371,12 +371,12 @@ def build_report(settings: Settings | None = None, environ: Mapping[str, str] | 
     if state["loaded"] and not state["canonical"]:
         diagnostics.append({"level": "warning", "code": "historical_ledger_implementation", "setting": "ledger",
                             "message": f"The generation ledger implementation loaded is {state['loaded']}, not this checkout's. "
-                                       "Put tooling/alpha first on PYTHONPATH (the launchers do); a worker that counts generations refuses to start otherwise.",
-                            "source": "infra/inference/preflight.py ledger_state()"})
+                                       "Put scripts/alpha first on PYTHONPATH (the launchers do); a worker that counts generations refuses to start otherwise.",
+                            "source": "inference/providers/preflight.py ledger_state()"})
     if env.get("ALPHA_GEN_CAP") and not ledger_log:
         diagnostics.append({"level": "info", "code": "cap_without_log", "setting": "ALPHA_GEN_CAP",
                             "message": "A cap is set but no ledger is named; calls are counted in the default ledger, which also holds earlier runs.",
-                            "source": "tooling/alpha/ledger.py reserve()"})
+                            "source": "scripts/alpha/ledger.py reserve()"})
 
     safety = {
         "settings": {f["name"]: f["value"] for f in fields if f["safety"]},
@@ -398,45 +398,45 @@ def _kernel_diagnostics(env: Mapping[str, str]) -> list[dict[str, Any]]:
     if get("DOCKET_KERNEL") and not kernel_on:
         out.append({"level": "warning", "code": "kernel_not_exactly_on", "setting": "DOCKET_KERNEL",
                     "message": f"DOCKET_KERNEL={get('DOCKET_KERNEL')!r} is not exactly `on`: the kernel is off and every DOCKET_KERNEL_* variable is ignored.",
-                    "source": "crates/docketd/src/kernel/mod.rs:116"})
+                    "source": "agent/daemon/src/kernel/mod.rs:116"})
     if not kernel_on:
         stray = [kv.name for kv in KERNEL_VARS if kv.name not in ("DOCKET_KERNEL", "DOCKET_KERNEL_CLIENT", "DOCKET_KERNEL_RESERVE_MIB") and get(kv.name)]
         if stray and not get("DOCKET_KERNEL"):
             out.append({"level": "warning", "code": "kernel_vars_without_kernel", "setting": "DOCKET_KERNEL",
                         "message": "Kernel variables are set (%s) but DOCKET_KERNEL is not `on`; they are ignored." % ", ".join(stray),
-                        "source": "crates/docketd/src/kernel/mod.rs:116"})
+                        "source": "agent/daemon/src/kernel/mod.rs:116"})
         return out
     for kv in KERNEL_VARS:
         raw = get(kv.name)
         if kv.exact and raw and raw != kv.exact and kv.name != "DOCKET_KERNEL":
             out.append({"level": "warning", "code": "not_exact_word", "setting": kv.name,
                         "message": f"{kv.name}={raw!r} is silently treated as off: only the exact value `{kv.exact}` enables it.",
-                        "source": "crates/docketd/src/kernel/mod.rs:136-160"})
+                        "source": "agent/daemon/src/kernel/mod.rs:136-160"})
         elif raw and kv.needs and not all(get(n) for n in kv.needs):
             missing = [n for n in kv.needs if not get(n)]
             out.append({"level": "warning", "code": "needs_other_variable", "setting": kv.name,
-                        "message": f"{kv.name} has no effect without {', '.join(missing)}.", "source": "crates/docketd/src/kernel/mod.rs:136-160"})
+                        "message": f"{kv.name} has no effect without {', '.join(missing)}.", "source": "agent/daemon/src/kernel/mod.rs:136-160"})
     if get("DOCKET_KERNEL_ACTIONS") == "on" and not get("DOCKET_KERNEL_APPROVER") and get("DOCKET_KERNEL_APPROVAL") != "http-test":
         out.append({"level": "warning", "code": "actions_without_approver", "setting": "DOCKET_KERNEL_ACTIONS",
-                    "message": "Actions are on but no approver is configured: no change can be approved.", "source": "crates/docketd/src/kernel/mod.rs:140-142"})
+                    "message": "Actions are on but no approver is configured: no change can be approved.", "source": "agent/daemon/src/kernel/mod.rs:140-142"})
     if get("DOCKET_KERNEL_ACTIONS") == "on" and get("DOCKET_KERNEL_APPROVAL") == "http-test":
         out.append({"level": "warning", "code": "approval_test_mode", "setting": "DOCKET_KERNEL_APPROVAL",
                     "message": "SAFETY: http-test approval lets any local process approve actions. Fixtures only.",
-                    "source": "tooling/launch/kernel.sh (KERNEL_APPROVAL_TEST)"})
+                    "source": "scripts/launch/kernel.sh (KERNEL_APPROVAL_TEST)"})
     if get("DOCKET_KERNEL_VISION") == "ocr" and not get("DOCKET_KERNEL_OCR"):
         out.append({"level": "warning", "code": "ocr_reader_missing", "setting": "DOCKET_KERNEL_VISION",
-                    "message": "vision=ocr needs DOCKET_KERNEL_OCR; without it vision stays off.", "source": "crates/docketd/src/kernel/mod.rs:149-157"})
+                    "message": "vision=ocr needs DOCKET_KERNEL_OCR; without it vision stays off.", "source": "agent/daemon/src/kernel/mod.rs:149-157"})
     if get("DOCKET_KERNEL_VISION") not in ("", "ocr", "image"):
         out.append({"level": "warning", "code": "vision_value", "setting": "DOCKET_KERNEL_VISION",
-                    "message": "DOCKET_KERNEL_VISION must be `ocr` or `image`; anything else leaves vision off.", "source": "crates/docketd/src/kernel/mod.rs:149-157"})
+                    "message": "DOCKET_KERNEL_VISION must be `ocr` or `image`; anything else leaves vision off.", "source": "agent/daemon/src/kernel/mod.rs:149-157"})
     for name in ("DOCKET_KERNEL_MODEL_ADDR", "DOCKET_KERNEL_EMBED_ADDR"):
         if get(name) and not _is_loopback(_host_of(get(name))):
             out.append({"level": "warning", "code": "not_loopback", "setting": name,
-                        "message": f"{name} must be a loopback address; the daemon refuses to start otherwise.", "source": "crates/docketd/src/kernel/mod.rs:121-126"})
+                        "message": f"{name} must be a loopback address; the daemon refuses to start otherwise.", "source": "agent/daemon/src/kernel/mod.rs:121-126"})
     if not get("DOCKET_KERNEL_KEY_CMD"):
         out.append({"level": "info", "code": "records_not_sealed", "setting": "DOCKET_KERNEL_KEY_CMD",
                     "message": "Conversations, memory and action records are stored as plain owner-only files (no key command).",
-                    "source": "crates/docketd/src/kernel/mod.rs:103"})
+                    "source": "agent/daemon/src/kernel/mod.rs:103"})
     return out
 
 

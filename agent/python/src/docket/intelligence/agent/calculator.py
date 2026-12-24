@@ -4,7 +4,7 @@
 This is NOT a general code interpreter: there is no `eval`, no free-form
 expression, and no way for the model to supply a number. The model names
 WHERE the numbers are (chunk + sheet + cell/range); this module reads them
-itself through `docket.infra.evidence.workbook_reader.WorkbookReader` (the same
+itself through `docket.knowledge.evidence.workbook_reader.WorkbookReader` (the same
 reader `read_range` uses, so an invented cell address simply fails), checks
 that they are numeric and in comparable units, and does the arithmetic with
 `Decimal` (so 21245 / 3 -> 7081.67 and percent changes round half-up, not
@@ -30,7 +30,7 @@ from __future__ import annotations
 from decimal import ROUND_HALF_UP, Decimal, DivisionByZero, InvalidOperation, localcontext
 from typing import Any
 
-from docket.infra.evidence.workbook_reader import (
+from docket.knowledge.evidence.workbook_reader import (
     AMBIGUOUS_PREFIX,
     NOT_STATED,
     PERCENT,

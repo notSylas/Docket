@@ -6,9 +6,9 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import parse_plan
-from docket.services.tables.plan_schema import plan_json_schema
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import parse_plan
+from docket.intelligence.tables.plan_schema import plan_json_schema
 
 F = {"column": "Ward", "op": "eq", "value": "Maternity"}
 IN = {"column": "Month", "op": "in", "values": ["June", "July"]}

@@ -9,21 +9,21 @@ from pathlib import Path
 import pytest
 from sqlalchemy import Engine
 
-from docket.infra.index import manifest as manifest_module
-from docket.infra.index.fts_index import FtsIndexWriter
-from docket.infra.index.manager import IndexManager
-from docket.infra.index.manifest import (
+from docket.knowledge.index import manifest as manifest_module
+from docket.knowledge.index.fts_index import FtsIndexWriter
+from docket.knowledge.index.manager import IndexManager
+from docket.knowledge.index.manifest import (
     IndexManifestGuard,
     IndexManifestMismatchError,
     new_manifest,
     read_manifest,
     write_manifest,
 )
-from docket.infra.index.base import ChunkRecord
-from docket.infra.index.vector_index import LanceIndexWriter
-from docket.infra.index.visual_index import LancePageIndexWriter, PageRecord
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.hybrid import vector_search, visual_search
+from docket.knowledge.index.base import ChunkRecord
+from docket.knowledge.index.vector_index import LanceIndexWriter
+from docket.knowledge.index.visual_index import LancePageIndexWriter, PageRecord
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.hybrid import vector_search, visual_search
 from test_hybrid_retrieval import _insert_metadata
 
 

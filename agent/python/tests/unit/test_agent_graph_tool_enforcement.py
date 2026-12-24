@@ -1,4 +1,4 @@
-"""Unit tests for the tool-use-enforcement fix in `docket.services.agent.graph.build_agent`.
+"""Unit tests for the tool-use-enforcement fix in `docket.intelligence.agent.graph.build_agent`.
 
 Root cause this covers (found via a real 93-run Physics eval, not
 speculative): once a question got misrouted to the agent path, the original
@@ -34,8 +34,8 @@ import json
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.tools import tool
 
-from docket.services.agent import graph as graph_mod
-from docket.services.agent.graph import build_agent
+from docket.intelligence.agent import graph as graph_mod
+from docket.intelligence.agent.graph import build_agent
 
 
 @tool

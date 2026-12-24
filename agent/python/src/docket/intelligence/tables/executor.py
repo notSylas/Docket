@@ -21,8 +21,8 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 
 from docket.core.config import settings
-from docket.services.tables.errors import Refusal
-from docket.services.tables.units import Unit
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.units import Unit
 
 log = logging.getLogger(__name__)
 

@@ -15,8 +15,8 @@ def main():
     used = json.loads(budget.read_text())["calls"] if budget.exists() else 0
     ctx, counter = harness.make_context()
     from docket.core.db.models import EvidenceVersion, VersionStatus
-    from docket.services.query.scope import QueryScope
-    from docket.services.sources.documents import document_id_for
+    from docket.intelligence.query.scope import QueryScope
+    from docket.knowledge.sources.documents import document_id_for
     from sqlalchemy import select
     with ctx.session_factory() as s:
         versions = {v.file_path.rsplit("/", 1)[-1]: v for v in s.execute(select(EvidenceVersion).where(EvidenceVersion.status == VersionStatus.READY)).scalars()}

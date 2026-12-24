@@ -8,7 +8,7 @@ from docling_core.types.doc import (
     TableData,
 )
 
-from docket.infra.parsing.table_repair import repair_tables
+from docket.documents.parsing.table_repair import repair_tables
 
 LEFT = [90, 180, 300]
 HEADER = ["Part", "Stock", "Bin"]

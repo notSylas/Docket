@@ -28,7 +28,7 @@ import re
 from contextvars import ContextVar
 from dataclasses import dataclass
 
-from docket.services.query import hardening
+from docket.intelligence.query import hardening
 
 PLACEHOLDER = "[instruction-like text in the document removed]"
 CODE = "injection_suspected"

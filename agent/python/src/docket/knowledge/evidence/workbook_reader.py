@@ -23,7 +23,7 @@ stored bytes, never from a search snippet and never from a model's memory:
 
 Provenance: everything returned here is `extracted` (what the workbook states,
 including a formula's cached result). Derived numbers come from
-`docket.services.agent.calculator`, which resolves its inputs through this
+`docket.intelligence.agent.calculator`, which resolves its inputs through this
 same reader.
 """
 
@@ -51,11 +51,11 @@ from docket.core.db.models import (
     SourceStatus,
     VersionStatus,
 )
-from docket.infra.retrieval.authorization import restrict_versions
-from docket.infra.evidence.originals import read_original_bytes
-from docket.infra.evidence.store import ContentAddressedStore, ObjectNotFoundError
-from docket.infra.parsing.xlsx_context import sheet_scope_lines
-from docket.infra.parsing.xlsx_wrapper import (
+from docket.knowledge.retrieval.authorization import restrict_versions
+from docket.knowledge.evidence.originals import read_original_bytes
+from docket.knowledge.evidence.store import ContentAddressedStore, ObjectNotFoundError
+from docket.documents.parsing.xlsx_context import sheet_scope_lines
+from docket.documents.parsing.xlsx_wrapper import (
     MISSING_FORMULA_CACHE_ERROR,
     ParsedWorkbook,
     SheetData,
@@ -64,7 +64,7 @@ from docket.infra.parsing.xlsx_wrapper import (
     _merge_lookup,
     _scaling_hint,
 )
-from docket.infra.retrieval.resolver import _citation_label
+from docket.knowledge.retrieval.resolver import _citation_label
 
 MAX_CELLS = 200
 MAX_ROWS = 60

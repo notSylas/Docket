@@ -8,7 +8,7 @@ from pathlib import Path
 
 import docx
 
-from docket.infra.parsing.docling_wrapper import ParsedDocument, ParseError
+from docket.documents.parsing.docling_wrapper import ParsedDocument, ParseError
 
 
 class FakeParser:

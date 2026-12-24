@@ -26,20 +26,20 @@ from sqlalchemy import text as sql
 
 from docket.core.sampling import sampling
 from docket.core.db.engine import get_session_factory
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.evidence.structure_store import load_structure
-from docket.infra.parsing.structure import SCHEMA_VERSION
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.evidence.structure_store import load_structure
+from docket.documents.parsing.structure import SCHEMA_VERSION
 from docket.prompts.query import ADAPTIVE_QUOTE_NOTE
 from docket.prompts.shared import ABSTENTION_PHRASE
-from docket.services.query import adaptive
-from docket.services.query.citations import validate_citations
-from docket.services.query.classifier import QueryMode
-from docket.services.query.conversation import ConversationTurn, format_history_block, trim_history
-from docket.services.query.scope import QueryScope, resolve as resolve_scope
-from docket.services.query.service import Citation, QueryService
-from docket.services.query.signals import load_eligible_versions
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.query import TableQuery
+from docket.intelligence.query import adaptive
+from docket.intelligence.query.citations import validate_citations
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.conversation import ConversationTurn, format_history_block, trim_history
+from docket.intelligence.query.scope import QueryScope, resolve as resolve_scope
+from docket.intelligence.query.service import Citation, QueryService
+from docket.intelligence.query.signals import load_eligible_versions
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.query import TableQuery
 
 EVIDENCE_CAP = 8
 MAX_RECOVERIES = 2

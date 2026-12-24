@@ -5,10 +5,10 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import select
 from docket.core.db.models import Chunk, EvidenceUnit, EvidenceVersion
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.parsing.filecheck import InvalidFileError, check_file_signature
-from docket.infra.parsing.mail_family import MailParser, MailLimitError, chunk_mail
-from docket.infra.parsing.recipes import FAMILY_MAIL, mail_recipe, recipe_family
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.documents.parsing.filecheck import InvalidFileError, check_file_signature
+from docket.documents.parsing.mail_family import MailParser, MailLimitError, chunk_mail
+from docket.documents.parsing.recipes import FAMILY_MAIL, mail_recipe, recipe_family
 from docket.interfaces.cli.context import AppContext
 from docket.interfaces.cli.quiet import ignore_notices
 
@@ -89,7 +89,7 @@ def test_hostile_html_offline(tmp_path, monkeypatch):
 
 
 def test_5000_message_bound(tmp_path, monkeypatch):
-    import docket.infra.parsing.mail_family as mail
+    import docket.documents.parsing.mail_family as mail
     calls = []
     original = mail._message
     def counted(*a, **kw):

@@ -15,17 +15,17 @@ from sqlalchemy import select
 
 from docket.core.config import Settings
 from docket.core.db.models import EvidenceVersion, VersionStatus
-from docket.infra.evidence.structure_store import delete_structures
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
+from docket.knowledge.evidence.structure_store import delete_structures
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
 from docket.prompts.query import TABLE_PLAN_SYSTEM_PROMPT
-from docket.services.query.classifier import QueryMode
-from docket.services.query.scope import QueryScope
-from docket.services.query.service import QueryService
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.errors import Refusal
-from docket.services.tables.plan import parse_plan
-from docket.services.tables.question import check_plan
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.scope import QueryScope
+from docket.intelligence.query.service import QueryService
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.errors import Refusal
+from docket.intelligence.tables.plan import parse_plan
+from docket.intelligence.tables.question import check_plan
 
 ORDERS = [
     ["Order", "Region", "Status", "Units", "Amount (GBP)"],
@@ -239,7 +239,7 @@ def test_two_tables_that_could_answer_need_the_file_to_be_named(fx):
 def test_only_tables_inside_the_selected_scope_are_offered_or_computed(fx):
     _write(fx.env.folder / "secret.csv", [["Order", "Salary"], ["S-1", "90000"]])
     versions = fx.ingest()
-    from docket.services.sources.documents import document_id_for
+    from docket.knowledge.sources.documents import document_id_for
 
     with fx.env.session_factory() as session:
         row = session.get(EvidenceVersion, versions["orders.csv"])
@@ -263,7 +263,7 @@ def test_off_by_default_and_off_changes_nothing(fx):
 
 
 def test_no_planner_call_without_a_structured_table_or_in_a_follow_up(fx):
-    from docket.services.query.conversation import ConversationTurn
+    from docket.intelligence.query.conversation import ConversationTurn
 
     fx.service().ask("And the total?", mode=QueryMode.FAST,
                      history=[ConversationTurn(question="q", answer="a")])
@@ -363,8 +363,8 @@ def test_a_lookup_that_matches_no_row_is_not_answered_from_text_when_recovering(
 
 
 def test_absence_is_not_claimed_when_the_table_may_be_incomplete(fx, monkeypatch):
-    from docket.services.tables.engine import TableEngine
-    from docket.services.tables.errors import Refusal
+    from docket.intelligence.tables.engine import TableEngine
+    from docket.intelligence.tables.errors import Refusal
 
     def unreliable(self, ctx, problem):
         raise Refusal("incomplete_data", "only the first pages of this PDF were read")
@@ -564,7 +564,7 @@ def test_malformed_in_filters_do_not_parse(bad):
 
 
 def test_a_year_section_label_is_grounded_by_the_question_year():
-    from docket.services.tables.question import _grounded, _words
+    from docket.intelligence.tables.question import _grounded, _words
     q = "What was net generation in January, February and March of 2025 combined?"
     for value in ("Year 2025 / January", "Year 2025 / March"):
         assert _grounded(value, q.lower(), _words(q), set())
@@ -605,7 +605,7 @@ def test_a_row_stored_with_an_accounting_prefix_is_answered_through_ask_with_its
 def test_a_prefix_relaxation_never_reaches_a_table_outside_the_selected_scope(fx):
     _write(fx.env.folder / "saving.csv", SAVING)
     versions = fx.ingest()
-    from docket.services.sources.documents import document_id_for
+    from docket.knowledge.sources.documents import document_id_for
 
     with fx.env.session_factory() as session:
         row = session.get(EvidenceVersion, versions["orders.csv"])

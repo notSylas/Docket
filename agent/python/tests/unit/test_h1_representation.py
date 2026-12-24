@@ -7,10 +7,10 @@ import pytest
 from openpyxl.styles import Alignment, Font
 
 from docket.core.config import settings
-from docket.infra.parsing.structure_tabular import extract_workbook
-from docket.infra.parsing.xlsx_wrapper import XlsxParser
-from docket.services.tables.question import block_row
-from docket.services.tables.units import measure_tokens, missing_kind, unit_info
+from docket.documents.parsing.structure_tabular import extract_workbook
+from docket.documents.parsing.xlsx_wrapper import XlsxParser
+from docket.intelligence.tables.question import block_row
+from docket.intelligence.tables.units import measure_tokens, missing_kind, unit_info
 
 
 def book(path, rows, *, bold=(), indent=None, merge=()):
@@ -131,7 +131,7 @@ def info(*, header=None, lines=(), cell=None):
     ("(mm)", {"mm"}), ("(a)", {"a"}), ("(Thousand Megawatthours)", {"megawatthours"}),
 ])
 def test_prepositions_are_not_units(text, expected):
-    from docket.services.tables.units import _PAREN_RE
+    from docket.intelligence.tables.units import _PAREN_RE
     parts = _PAREN_RE.findall(text) or [text]
     assert set().union(*(measure_tokens(p) for p in parts)) == expected
 

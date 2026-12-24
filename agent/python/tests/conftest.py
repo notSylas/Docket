@@ -16,7 +16,7 @@ for _flag in ("STRUCTURED_EVIDENCE", "TABLE_QUERY_ENABLED", "UNIFIED_ENGINE_ENAB
     os.environ.setdefault("DOCKET_" + _flag, "false")
 
 # Ordinary tests never reach the model. A live-model run says so, and names the ledger and the cap it is counted against.
-_APP = Path(__file__).resolve().parents[3] / "tooling" / "alpha"
+_APP = Path(__file__).resolve().parents[3] / "scripts" / "alpha"
 sys.path.append(str(_APP))
 import ledger  # noqa: E402
 
@@ -64,7 +64,7 @@ class WordCounter:
 def _offline_token_counter():
     # Chunker default counter -> whitespace words, so no test touches the
     # network and the 512-token default cap never alters word-window tests.
-    from docket.infra.parsing import tokens
+    from docket.documents.parsing import tokens
 
     patch = pytest.MonkeyPatch()
     patch.setattr(tokens, "load_token_counter", lambda model: WordCounter())
@@ -105,6 +105,6 @@ def _publication_gate_off_where_marked(request, monkeypatch):
     """Tests of other stages drive them with scripted answers that no cited passage supports; marked ones run without the
     publication gate, which `test_audit_publication.py` covers. Their assertions are unchanged."""
     if request.node.get_closest_marker("without_publication_gate"):
-        from docket.services.query.service import QueryService
+        from docket.intelligence.query.service import QueryService
 
         monkeypatch.setattr(QueryService, "_gated", lambda self: False)

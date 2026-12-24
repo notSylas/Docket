@@ -9,8 +9,8 @@ from sqlalchemy import text
 from docket.core.db.engine import get_session_factory
 from docket.core.db.models import Chunk, EvidenceUnit, EvidenceVersion, VersionStatus
 from docket.core.writer_lock import WriterLock
-from docket.services.documents import builder, kag
-from docket.services.ingestion.chunk_writer import BuiltRows, ChunkWriter
+from docket.knowledge.documents import builder, kag
+from docket.documents.ingestion.chunk_writer import BuiltRows, ChunkWriter
 from test_document_layer import BLM, BLM2, ZOG, ZOG2, _name, _rec
 from test_hybrid_retrieval import _insert_metadata
 

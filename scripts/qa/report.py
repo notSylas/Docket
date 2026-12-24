@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""QA dashboard: python3 tooling/qa/report.py --out RUN_DIR [--previous OTHER_RUN_DIR] [--profile core] [--strict]
+"""QA dashboard: python3 scripts/qa/report.py --out RUN_DIR [--previous OTHER_RUN_DIR] [--profile core] [--strict]
 
 Reads RUN_DIR/<suite>/results.json and writes RUN_DIR/report.html (self-contained, no network), results.json and
 junit.xml. Exit code 1 when the overall verdict is FAIL, 2 when a suite's results are unreadable, 3 with --strict (the

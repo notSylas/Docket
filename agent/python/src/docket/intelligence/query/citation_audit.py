@@ -20,8 +20,8 @@ from typing import Any, Iterable
 
 import logging
 
-from docket.services.query import binding, conflict, derivation, direction, hardening, injection, verification
-from docket.services.query.citations import CITATION_TAG_RE
+from docket.intelligence.query import binding, conflict, derivation, direction, hardening, injection, verification
+from docket.intelligence.query.citations import CITATION_TAG_RE
 
 logger = logging.getLogger(__name__)
 
@@ -271,7 +271,7 @@ def _audit(answer, cited, *, allowed_version_ids, unresolved, question, table_re
     if not (table_record and table_record.get("status") == "answered") and not any(v["code"] == UNCITED for v in violations):
         # A04: each material claim needs its own tag. The one exception is a sentence that only states arithmetic this audit
         # recomputed: every figure in it is an operand or a result of a verified derivation.
-        from docket.services.query.claim_coverage import uncovered
+        from docket.intelligence.query.claim_coverage import uncovered
 
         computed = {_dec(str(d.get("value"))) for d in checked.get("derivations") or []}
         computed |= {_dec(str(o.get("value"))) for d in checked.get("derivations") or [] for o in d.get("operands") or []}

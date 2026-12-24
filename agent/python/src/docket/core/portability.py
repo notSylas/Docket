@@ -16,9 +16,9 @@ _APPEND = re.compile(r"sys\.path\.(?:append|insert)\(\s*(?:\d+\s*,\s*)?['\"]([^'
 
 
 def repo_root() -> Path | None:
-    """The checkout this source file belongs to (the folder holding `tooling/alpha/ledger.py`), or None for an installed copy."""
+    """The checkout this source file belongs to (the folder holding `scripts/alpha/ledger.py`), or None for an installed copy."""
     for parent in Path(__file__).resolve().parents:
-        if (parent / "tooling" / "alpha" / "ledger.py").is_file():
+        if (parent / "scripts" / "alpha" / "ledger.py").is_file():
             return parent
     return None
 
@@ -58,11 +58,11 @@ def couplings(root: Path | None = None, *, prefix: str | Path | None = None, pac
         out.append({"code": "venv_symlink_outside_checkout", "level": "warning",
                     "message": "The Python environment is a link to a folder outside this checkout.",
                     "evidence": f"{prefix} -> {resolved}",
-                    "fix": "Create the project's own environment: tooling/launch/make-venv.sh"})
+                    "fix": "Create the project's own environment: scripts/launch/make-venv.sh"})
     elif resolved != Path(sys.base_prefix).resolve() and not _inside(resolved, root):
         out.append({"code": "venv_outside_checkout", "level": "info",
                     "message": "The Python environment lives outside this checkout.", "evidence": str(resolved),
-                    "fix": "Acceptable for an installed copy; for a checkout use tooling/launch/make-venv.sh"})
+                    "fix": "Acceptable for an installed copy; for a checkout use scripts/launch/make-venv.sh"})
     # the docket package itself
     import docket
 
@@ -71,8 +71,8 @@ def couplings(root: Path | None = None, *, prefix: str | Path | None = None, pac
         out.append({"code": "editable_install_outside_checkout", "level": "warning",
                     "message": "The docket package that runs is not this checkout's source (an editable install of another checkout).",
                     "evidence": f"{package} is outside {root}",
-                    "fix": "Reinstall from this checkout (pip install -e services/document-worker in the project's own environment) "
-                           "or put services/document-worker/src first on PYTHONPATH (the launchers do)"})
+                    "fix": "Reinstall from this checkout (pip install -e agent/python in the project's own environment) "
+                           "or put agent/python/src first on PYTHONPATH (the launchers do)"})
     # start-up hooks that import code from elsewhere
     for directory in (site_dirs if site_dirs is not None else _site_dirs()):
         for pth in sorted(Path(directory).glob("*.pth")):
@@ -85,8 +85,8 @@ def couplings(root: Path | None = None, *, prefix: str | Path | None = None, pac
                     out.append({"code": "ledger_hook_outside_checkout", "level": "warning",
                                 "message": "A start-up hook imports the generation ledger from another checkout.",
                                 "evidence": f"{pth}: appends {target} to sys.path and imports ledger",
-                                "fix": "Launchers put tooling/alpha first on PYTHONPATH so this checkout's ledger wins; remove the .pth "
-                                       "from the environment or build a new one with tooling/launch/make-venv.sh"})
+                                "fix": "Launchers put scripts/alpha first on PYTHONPATH so this checkout's ledger wins; remove the .pth "
+                                       "from the environment or build a new one with scripts/launch/make-venv.sh"})
             for line in text.splitlines():
                 stripped = line.strip()
                 if stripped and not stripped.startswith(("import ", "#")) and Path(stripped).is_absolute() and not _inside(Path(stripped), root):

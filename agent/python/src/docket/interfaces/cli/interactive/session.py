@@ -24,10 +24,10 @@ from rich.console import Console
 from rich.table import Table
 
 from docket import __version__
-from docket.infra.inference.health import HealthReport, format_health_warning
-from docket.services.query.classifier import QueryMode
-from docket.services.query.conversation import ConversationTurn
-from docket.services.query.service import QueryService
+from docket.inference.providers.health import HealthReport, format_health_warning
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.intelligence.query.service import QueryService
 
 from . import ingestion_ui, query_flow, source_commands
 from .commands import BARE_WORDS, HELP_FOOTER, CommandRegistry, default_registry

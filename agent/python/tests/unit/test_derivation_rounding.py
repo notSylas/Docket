@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from docket.services.query import citation_audit, derivation
+from docket.intelligence.query import citation_audit, derivation
 
 COUNTS = "## Activity 2024\nThe Trust operated 612 general and acute beds on average during 2024.\n"
 TABLE = "| Division | Q1 | Q2 | Q3 | Q4 | Year 2024 |\n|---|---|---|---|---|---|\n| Trust total | 16,621 | 17,051 | 16,856 | 16,918 | 67,446 |\n"

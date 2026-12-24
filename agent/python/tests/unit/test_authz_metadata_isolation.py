@@ -7,9 +7,9 @@ import re
 
 import pytest
 
-from docket.services.query.classifier import QueryMode
-from docket.services.query.conversation import ConversationTurn
-from docket.services.query.scope import QueryScope
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.conversation import ConversationTurn
+from docket.intelligence.query.scope import QueryScope
 
 from test_documents_scope import CitingGateway, lib, three  # noqa: F401
 

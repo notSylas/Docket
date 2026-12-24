@@ -5,7 +5,7 @@ turns a `docling_wrapper._formula_regions()` dict plus its page's already-
 rendered PNG bytes (`docling_wrapper._page_images()`) into a small cropped
 PNG suitable for a VLM transcription call, and decides which regions are
 even worth that call. It does not call any VLM itself (see
-`docket.services.ingestion.formula_transcriber.FormulaTranscriber.transcribe`), and nothing here
+`docket.documents.ingestion.formula_transcriber.FormulaTranscriber.transcribe`), and nothing here
 ever touches `Chunk.text`, the FTS/vector indexes, `EvidenceResolver`, or
 citation validation -- transcriptions produced from these crops are stored
 unverified (`EvidenceVersion.formula_transcriptions_json`) and are never
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from io import BytesIO
 
-from docket.infra.parsing.docling_wrapper import PAGE_IMAGES_SCALE
+from docket.documents.parsing.docling_wrapper import PAGE_IMAGES_SCALE
 
 # Minimum bbox area, in PDF points^2 (i.e. *before* PAGE_IMAGES_SCALE is
 # applied -- these are the same units as `region["bbox"]`/`page_width`/

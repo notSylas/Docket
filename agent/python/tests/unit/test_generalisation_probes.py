@@ -6,13 +6,13 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from docket.services.query.range_clause import covering, one_clause
-from docket.services.query.reattribution import reattribute
-from docket.services.tables import period_scope as ps
-from docket.services.tables.completeness import missing_measures
-from docket.services.tables.periods import month_list_incomplete
-from docket.services.tables.plan import ColumnsSum
-from docket.services.tables.units import declaration_statements, read_date
+from docket.intelligence.query.range_clause import covering, one_clause
+from docket.intelligence.query.reattribution import reattribute
+from docket.intelligence.tables import period_scope as ps
+from docket.intelligence.tables.completeness import missing_measures
+from docket.intelligence.tables.periods import month_list_incomplete
+from docket.intelligence.tables.plan import ColumnsSum
+from docket.intelligence.tables.units import declaration_statements, read_date
 
 FISCAL = "Apr May Jun Jul Aug Sep Oct Nov Dec Jan Feb Mar".split()
 CALENDAR = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()

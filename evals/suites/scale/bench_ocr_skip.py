@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pypdfium2 as pdfium
 
-from docket.infra.parsing.docling_wrapper import DoclingParser, pdf_has_text_layer
+from docket.documents.parsing.docling_wrapper import DoclingParser, pdf_has_text_layer
 
 
 def pages_of(p: Path) -> int:

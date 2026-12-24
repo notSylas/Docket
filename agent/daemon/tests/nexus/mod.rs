@@ -13,7 +13,7 @@ fn fact(source: &str, about: &str, value: &str, quote: &str) -> Value {
 
 /// The resolver, mail, workspace and actions; with `portal`, the real browser over the synthetic studio site.
 async fn world(portal: bool) -> World {
-    let web = portal.then(|| docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../../services/browser-worker/sandbox.sh").into(), site: "studio".into(), headed: false, shots: false, vision: None });
+    let web = portal.then(|| docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../../browser/sandbox.sh").into(), site: "studio".into(), headed: false, shots: false, vision: None });
     World::start_config(None, true, None, None, false, Some(docketd::kernel::execute::ActionConfig { ttl_ms: 60_000, approver: None, http_approval: true, timeout: None }), web, true).await
 }
 
@@ -521,9 +521,9 @@ async fn a_date_that_moves_replaces_the_old_one_beside_a_draft() {
 
 /// The portal with its drawn views, and the kernel reading text off the pictures of them.
 async fn view_world() -> World {
-    let web = docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../../services/browser-worker/sandbox.sh").into(), site: "studio".into(), headed: false, shots: false,
-        vision: Some(docketd::kernel::visual::VisionConfig { mode: docketd::kernel::visual::Mode::Ocr, ocr: Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../services/visual-worker/ocr.sh").into()),
-        desk: Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../services/visual-worker/desk.sh").into()) }) };
+    let web = docketd::kernel::web::WebConfig { launcher: concat!(env!("CARGO_MANIFEST_DIR"), "/../../browser/sandbox.sh").into(), site: "studio".into(), headed: false, shots: false,
+        vision: Some(docketd::kernel::visual::VisionConfig { mode: docketd::kernel::visual::Mode::Ocr, ocr: Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../computer-control/visual/ocr.sh").into()),
+        desk: Some(concat!(env!("CARGO_MANIFEST_DIR"), "/../../computer-control/visual/desk.sh").into()) }) };
     let w = World::start_config(None, true, None, None, false, Some(docketd::kernel::execute::ActionConfig { ttl_ms: 60_000, approver: None, http_approval: true, timeout: None }), Some(web), true).await;
     let dir = w.dir.path().join("kernel/portal-state");
     std::fs::create_dir_all(&dir).unwrap();

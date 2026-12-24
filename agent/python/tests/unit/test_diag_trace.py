@@ -1,4 +1,4 @@
-"""WP-1: the opt-in, bounded development diagnostic trace (`docket.services.query.diag_trace`)."""
+"""WP-1: the opt-in, bounded development diagnostic trace (`docket.intelligence.query.diag_trace`)."""
 
 from __future__ import annotations
 
@@ -11,12 +11,12 @@ from test_identity_first_service import ASHWORTH, _documents
 
 from docket.core.config import Settings
 from docket.core.db.engine import get_session_factory
-from docket.infra.inference.gateway import FakeInferenceGateway
-from docket.infra.retrieval.resolver import EvidenceResolver
-from docket.services.query import diag_trace
-from docket.services.query.classifier import QueryMode
-from docket.services.query.diag_trace import DiagTrace
-from docket.services.query.service import QueryService
+from docket.inference.providers.gateway import FakeInferenceGateway
+from docket.knowledge.retrieval.resolver import EvidenceResolver
+from docket.intelligence.query import diag_trace
+from docket.intelligence.query.classifier import QueryMode
+from docket.intelligence.query.diag_trace import DiagTrace
+from docket.intelligence.query.service import QueryService
 
 
 @pytest.fixture
@@ -94,7 +94,7 @@ def test_text_only_with_the_second_flag(fx):
 
 
 def test_token_budget_drops_are_recorded_as_rejections(fx, monkeypatch):
-    from docket.services.query import service as sm
+    from docket.intelligence.query import service as sm
 
     real = sm.QueryService._fit_prompt
 
@@ -178,7 +178,7 @@ def test_table_record_maps_plan_operands_and_refusal():
 
 
 def test_citation_audit_trace_records_claims_and_never_changes_the_record():
-    from docket.services.query import citation_audit
+    from docket.intelligence.query import citation_audit
 
     ev = SimpleNamespace(chunk_id="c1", citation_label="[a.pdf #c1]", evidence_version_id="v", text="Net income was 18.4 million.",
                          source_display_name="a.pdf")

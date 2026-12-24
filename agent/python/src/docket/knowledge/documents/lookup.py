@@ -16,7 +16,7 @@ from datetime import date
 from sqlalchemy import Engine, text
 
 from docket.core.db.models import SourceStatus, VersionStatus
-from docket.services.documents.fields import LOOKUP_MIN_CONFIDENCE
+from docket.knowledge.documents.fields import LOOKUP_MIN_CONFIDENCE
 
 # (field, kind, regex). kind: value = a value question; presence = "does X ... ?"
 _INTENTS: list[tuple[str, str, re.Pattern[str]]] = [

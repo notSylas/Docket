@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 from docket.eval.schema import load_gold_set
-from docket.services.feedback import FeedbackError, FeedbackStore
+from docket.operations.feedback import FeedbackError, FeedbackStore
 
 
 QUOTE = "The committee approved the revised budget."

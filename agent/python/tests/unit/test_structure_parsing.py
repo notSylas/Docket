@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from docket.infra.parsing.structure import build_sections, join_page_fragment, read_numbering
-from docket.infra.parsing.values import derive_value
-from docket.services.structure.passages import StoredChunk, _TextIndex
+from docket.documents.parsing.structure import build_sections, join_page_fragment, read_numbering
+from docket.documents.parsing.values import derive_value
+from docket.documents.structure.passages import StoredChunk, _TextIndex
 
 
 @pytest.mark.parametrize(("text", "number", "title"), [

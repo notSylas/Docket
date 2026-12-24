@@ -1,4 +1,4 @@
-"""`services/sources/resolve.py` (names, numbers, prefixes) and the
+"""`knowledge/sources/resolve.py` (names, numbers, prefixes) and the
 no-overlap registration rule in `SourceManager.register_source`."""
 
 from __future__ import annotations
@@ -12,9 +12,9 @@ import pytest
 
 from docket.core.db.engine import get_engine, get_session_factory
 from docket.core.db.models import Base, SourceStatus
-from docket.services.ingestion.ignore import IgnoreRules
-from docket.services.sources.manager import SourceCoveredError, SourceManager
-from docket.services.sources.resolve import (
+from docket.documents.ingestion.ignore import IgnoreRules
+from docket.knowledge.sources.manager import SourceCoveredError, SourceManager
+from docket.knowledge.sources.resolve import (
     AmbiguousSourceRefError,
     UnknownSourceRefError,
     display_names,

@@ -13,13 +13,13 @@ from sqlalchemy import select
 from conftest import _write_xlsx
 from docket.core.db.models import EvidenceVersion, Source, VersionStatus
 from docket.interfaces.cli.quiet import ignore_notices
-from docket.services.ingestion.ignore import (
+from docket.documents.ingestion.ignore import (
     IgnoreRules,
     discover,
     dump_rules_json,
     invalid_summary,
 )
-from docket.services.sources.prune import SourcePruneService
+from docket.knowledge.sources.prune import SourcePruneService
 
 EXT = {".pdf", ".docx", ".xlsx", ".txt"}
 

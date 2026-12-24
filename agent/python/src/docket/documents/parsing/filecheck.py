@@ -30,7 +30,7 @@ def check_file_signature(path: Path) -> None:
     """Raise `InvalidFileError` when `path`'s magic bytes contradict its
     extension. Extensions without a known signature are never rejected."""
     suffix = Path(path).suffix.lower()
-    from docket.infra.parsing.text_family import TEXT_EXTENSIONS, is_text_bytes
+    from docket.documents.parsing.text_family import TEXT_EXTENSIONS, is_text_bytes
 
     if suffix in {".eml", ".mbox"}:
         with open(path, "rb") as fh:

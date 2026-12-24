@@ -199,8 +199,8 @@ def reindex(lib, version_id, source_id, texts, record_aliases=False):
     import hashlib
 
     from docket.core.db.identity import compute_chunk_id
-    from docket.infra.index.fts_index import FtsIndexWriter
-    from docket.services.ingestion.chunk_writer import BuiltRows, ChunkWriter
+    from docket.knowledge.index.fts_index import FtsIndexWriter
+    from docket.documents.ingestion.chunk_writer import BuiltRows, ChunkWriter
 
     units, chunks = [], []
     for i, text in enumerate(texts):
@@ -224,7 +224,7 @@ def reindex(lib, version_id, source_id, texts, record_aliases=False):
 
 
 def test_07_lifecycle_changes_fail_safely_with_typed_outcomes(lib, daemon):
-    from docket.services.sources.manager import SourceManager
+    from docket.knowledge.sources.manager import SourceManager
 
     mgr = SourceManager(lib.factory)
     docs = {}

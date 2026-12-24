@@ -127,8 +127,8 @@ def main():
     harness = devsetup.setup(lib)
     ctx, _ = harness.make_context()
     svc = harness.build_services(ctx, ["dqc1"])["dqc1"]
-    from docket.services.query.signals import load_eligible_versions
-    from docket.services.tables import query as tqm
+    from docket.intelligence.query.signals import load_eligible_versions
+    from docket.intelligence.tables import query as tqm
     al = [v.version_id for v in load_eligible_versions(svc._engine)]
     _tq, eng = build_table_query(svc, ScriptedGateway(), StageRecorder(), tqm)
     records = eng.records(set(al))

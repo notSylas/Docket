@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from email import policy
 from typing import Callable
 
-from docket.services.connectors.base import (
+from docket.knowledge.connectors.base import (
     Change,
     ChangeBatch,
     ConnectorError,

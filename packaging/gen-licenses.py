@@ -7,8 +7,8 @@ from pathlib import Path
 
 root, wheelhouse, out = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3])
 manifests = {"docketd + docket-app (egui)": root / "Cargo.toml",
-             "docket-kivon (Tauri window)": root / "apps/desktop/src-tauri/Cargo.toml",
-             "docket-voice-rd (voice runtime)": root / "services/voice/runtime/Cargo.toml"}
+             "docket-kivon (Tauri window)": root / "desktop/tauri/Cargo.toml",
+             "docket-voice-rd (voice runtime)": root / "voice/runtime/Cargo.toml"}
 roots = {"docketd + docket-app (egui)": ("docketd", "docket-app"), "docket-kivon (Tauri window)": ("docket-kivon",), "docket-voice-rd (voice runtime)": ("docket-voice-rd",)}
 
 def crates(manifest, names):
@@ -59,6 +59,6 @@ lines += ["", "## Linked from the system, not bundled", "",
           "- `docket-voice-rd`: `libasound2t64` (LGPL-2.1+), `libspeexdsp1` (BSD-3-Clause), `libwebrtc-audio-processing1` (BSD-3-Clause), from the distribution; ONNX Runtime (MIT) is loaded at run time from `ORT_DYLIB_PATH` and is not shipped (the Python environment has no `onnxruntime` wheel).",
           "", "## Deliberately NOT bundled", "",
           "- Language-model and embedding weights (Ollama, `qwen3:14b`, `qwen3-embedding:0.6b`): chosen and downloaded by the user under their own licences.",
-          "- Speech models (whisper, parakeet, silero VAD, text-to-speech voices) and the Docling/RapidOCR model caches: not shipped in this package; each carries its own licence, which the user accepts when obtaining it. Some of the voices and models investigated in `services/voice` have restrictive or unchecked licences (see `services/voice/REUSE_AUDIT.md`), which is why none are redistributed here.",
+          "- Speech models (whisper, parakeet, silero VAD, text-to-speech voices) and the Docling/RapidOCR model caches: not shipped in this package; each carries its own licence, which the user accepts when obtaining it. Some of the voices and models investigated in `voice` have restrictive or unchecked licences (see `voice/REUSE_AUDIT.md`), which is why none are redistributed here.",
           "- Ollama, LibreOffice.", ""]
 out.write_text("\n".join(lines))

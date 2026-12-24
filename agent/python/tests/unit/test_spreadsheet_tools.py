@@ -31,8 +31,8 @@ from docket.core.db.models import (
     VersionStatus,
     Workspace,
 )
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.infra.evidence.workbook_reader import (
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.evidence.workbook_reader import (
     MAX_CELLS,
     MAX_ROWS,
     WorkbookReader,
@@ -41,10 +41,10 @@ from docket.infra.evidence.workbook_reader import (
     context_units,
     parse_a1_range,
 )
-from docket.infra.parsing.xlsx_chunker import chunk_workbook
-from docket.infra.parsing.xlsx_wrapper import XlsxParser
-from docket.services.agent.calculator import CalculationError, calculate, safe_calculate
-from docket.services.agent.tools import make_calculate_tool, make_read_range_tool
+from docket.documents.parsing.xlsx_chunker import chunk_workbook
+from docket.documents.parsing.xlsx_wrapper import XlsxParser
+from docket.intelligence.agent.calculator import CalculationError, calculate, safe_calculate
+from docket.intelligence.agent.tools import make_calculate_tool, make_read_range_tool
 
 
 def _inject_cached(xlsx_path: Path, cell_ref: str, cached: str, sheet_file: str) -> None:
@@ -535,7 +535,7 @@ def test_exact_decimal_division_and_rounding(env: Env) -> None:
     # 21245 / 3 -> 7081.67 and half-up (not banker's / binary-float) rounding
     from decimal import Decimal
 
-    from docket.services.agent.calculator import _compute, _quantize
+    from docket.intelligence.agent.calculator import _compute, _quantize
 
     total, _ = _compute("average", [Decimal(7980), Decimal(8280), Decimal(4985)])
     assert str(_quantize(total, 2)) == "7081.67"

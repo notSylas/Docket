@@ -4,8 +4,8 @@ a table. Hand-built tables; no ingestion, no model."""
 
 from __future__ import annotations
 
-from docket.infra.parsing.table_sections import _line_numbered, apply_sections
-from docket.services.tables.units import is_label_column
+from docket.documents.parsing.table_sections import _line_numbered, apply_sections
+from docket.intelligence.tables.units import is_label_column
 from tests.unit.ingestion.test_table_block_grounding import PERCENT, _cell, _row
 
 HEAD = "Change from preceding period in billions of dollars"

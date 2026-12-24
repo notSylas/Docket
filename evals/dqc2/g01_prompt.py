@@ -8,9 +8,9 @@ h = devsetup.setup("/tmp/dqc2work")
 spec = {q["id"]: q for q in json.loads((HERE.parent / "dqc1" / "spec.json").read_text())["questions"]}
 ctx, _ = h.make_context()
 from docket.core.db.models import EvidenceVersion
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.services.tables.engine import TableEngine
-from docket.services.tables.query import TableQuery, describe
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.intelligence.tables.engine import TableEngine
+from docket.intelligence.tables.query import TableQuery, describe
 from sqlalchemy import select
 q = spec[sys.argv[1]]
 with ctx.session_factory() as s:
@@ -25,8 +25,8 @@ for n, (v, rec, tab) in enumerate(cand, 1):
     t = describe(f"T{n}", rec, tab, q["question"], expose_repeats=True, matching_labels=True)
     print(f"--- T{n}: {len(tab['columns'])} columns, {len(tab['rows'])} rows, chars {len(t)}")
     print(t[:600]); print("\n".join(l for l in t.splitlines() if "sharing a word" in l))
-from docket.services.tables.query import _matching_labels
-from docket.services.tables.units import is_label_column
+from docket.intelligence.tables.query import _matching_labels
+from docket.intelligence.tables.units import is_label_column
 tab = cand[0][2]
 print("label cols:", [c["name"] for c in tab["columns"] if is_label_column(c)])
 print("matching:", _matching_labels(tab, q["question"]))

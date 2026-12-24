@@ -10,10 +10,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from docket.infra.parsing import docling_wrapper as dw
-from docket.infra.parsing.docling_wrapper import ParseError
-from docket.infra.parsing.filecheck import InvalidFileError, check_file_signature
-from docket.infra.parsing.xlsx_wrapper import XlsxParser
+from docket.documents.parsing import docling_wrapper as dw
+from docket.documents.parsing.docling_wrapper import ParseError
+from docket.documents.parsing.filecheck import InvalidFileError, check_file_signature
+from docket.documents.parsing.xlsx_wrapper import XlsxParser
 from docket.interfaces.cli.quiet import (
     FailureReporter,
     condense_error,

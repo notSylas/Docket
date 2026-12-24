@@ -8,11 +8,11 @@ from sqlalchemy import text
 
 from docket.core.db.engine import get_session_factory
 from docket.core.writer_lock import WriterLock
-from docket.infra.evidence.store import ContentAddressedStore
-from docket.services.documents import builder, kag
-from docket.services.sources.manager import SourceManager
-from docket.services.sources.prune import supersede_and_deindex
-from docket.services.sources.purge import SourcePurgeService
+from docket.knowledge.evidence.store import ContentAddressedStore
+from docket.knowledge.documents import builder, kag
+from docket.knowledge.sources.manager import SourceManager
+from docket.knowledge.sources.prune import supersede_and_deindex
+from docket.knowledge.sources.purge import SourcePurgeService
 from test_document_layer import BLM, BLM2, ZOG, ZOG2, _name, _rec
 from test_hybrid_retrieval import _insert_metadata
 
@@ -163,7 +163,7 @@ def test_purge_rollback_keeps_entities(lib, tmp_path, monkeypatch):
         raise RuntimeError("simulated failure after GC, before commit")
 
     monkeypatch.setattr(store, "move_to_trash", boom)
-    monkeypatch.setattr("docket.services.sources.purge.count_blob_references", lambda *a, **k: 0)
+    monkeypatch.setattr("docket.knowledge.sources.purge.count_blob_references", lambda *a, **k: 0)
     # make sure there is at least one blob to trash so the failure is reached
     with e.connect() as c:
         assert c.execute(text("SELECT COUNT(*) FROM evidence_versions WHERE source_id='src_z'")).scalar_one() == 1

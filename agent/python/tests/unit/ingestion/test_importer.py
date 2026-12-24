@@ -12,10 +12,10 @@ import pytest
 from typer.testing import CliRunner
 
 from docket.core.db.models import Source
-from docket.infra.inference.gateway import FakeInferenceGateway
+from docket.inference.providers.gateway import FakeInferenceGateway
 from docket.interfaces.cli.context import AppContext
-from docket.services.ingestion import importer
-from docket.services.ingestion.pipeline import FileIngestResult
+from docket.documents.ingestion import importer
+from docket.documents.ingestion.pipeline import FileIngestResult
 
 BACKEND = Path(__file__).resolve().parents[3]
 
@@ -119,7 +119,7 @@ def test_failed_file_reported_then_retried(ctx, src_dir, monkeypatch):
     def fake(source_id, paths, progress=None, **kw):
         if not state["fail"]:
             return real(source_id, paths, progress=progress, **kw)
-        from docket.services.ingestion.pipeline import ProgressEvent
+        from docket.documents.ingestion.pipeline import ProgressEvent
         for i, p in enumerate(paths, 1):
             progress(ProgressEvent("start", i, len(paths), p))
             progress(ProgressEvent("done", i, len(paths), p, FileIngestResult(

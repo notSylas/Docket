@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from docket.infra.parsing.docling_wrapper import DoclingParser, parse_threads
+from docket.documents.parsing.docling_wrapper import DoclingParser, parse_threads
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "pdf_totals" / "totals.pdf"
 
