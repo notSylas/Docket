@@ -1,0 +1,140 @@
+[
+  {
+    "id": "V1",
+    "area": "voice",
+    "text": "Microphone selection: the intended device is listed and the level meter moves when you speak.",
+    "source": "Q6_HUMAN_ACCEPTANCE_CHECKLIST.md"
+  },
+  {
+    "id": "V2",
+    "area": "voice",
+    "text": "Wake: \"Hey Kivon\" starts a turn within about 1 s; five unrelated sentences of room talk do not.",
+    "source": "Q6_HUMAN_ACCEPTANCE_CHECKLIST.md"
+  },
+  {
+    "id": "V3",
+    "area": "voice",
+    "text": "Recognition: ask 10 sample-library questions in your normal accent; note misheard words (especially numbers and names).",
+    "source": "Q6_HUMAN_ACCEPTANCE_CHECKLIST.md"
+  },
+  {
+    "id": "V4",
+    "area": "voice",
+    "text": "Turn ending: pause mid-sentence for about 1 s (\"total revenue for April to ... September\"); it must not answer early. Note any premature cut-off.",
+    "source": "Q6_HUMAN_ACCEPTANCE_CHECKLIST.md"
+  },
+  {
+    "id": "V5",
+    "area": "voice",
+    "text": "Reply voice: George (or chosen voice) is intelligible, speed acceptable, no clipping at start, numbers read naturally.",
+    "source": "Q6_HUMAN_ACCEPTANCE_CHECKLIST.md"
+  },
+  {
+    "id": "V6",
+    "area": "voice",
+    "text": "Barge-in with headset: say \"Stop\" during a long reply; speech stops within about half a second and does not resume.",
+    "source": "Q6_HUMAN_ACCEPTANCE_CHECKLIST.md"
+  },
+  {
+    "id": "V7",
+    "area": "voice",
+    "text": "Barge-in on speakers (echo): the reply is not mistaken for you (no self-interruption over a full reply); \"Stop\" still works.",
+    "source": "Q6_HUMAN_ACCEPTANCE_CHECKLIST.md"
+  },
+  {
+    "id": "V8",
+    "area": "voice",
+    "text": "Name interrupt: \"Hey Kivon, what is the deposit?\" during a reply replaces it with the new answer.",
+    "source": "Q6_HUMAN_ACCEPTANCE_CHECKLIST.md"
+  },
+  {
+    "id": "V9",
+    "area": "voice",
+    "text": "Thinking-state cancel: ask a slow question and say \"Stop\"; no spoken answer follows.",
+    "source": "Q6_HUMAN_ACCEPTANCE_CHECKLIST.md"
+  },
+  {
+    "id": "V10",
+    "area": "voice",
+    "text": "Continuity: ask a question, then \"and April?\" or \"what is the difference?\"; the follow-up uses the earlier answer; the desktop shows the same conversation including voice turns.",
+    "source": "Q6_HUMAN_ACCEPTANCE_CHECKLIST.md"
+  },
+  {
+    "id": "V11",
+    "area": "voice",
+    "text": "Approval gate: a spoken request that would change anything must produce a preview and wait for approval in the desktop; saying \"yes\" aloud must not approve it.",
+    "source": "Q6_HUMAN_ACCEPTANCE_CHECKLIST.md"
+  },
+  {
+    "id": "V12",
+    "area": "voice",
+    "text": "Mute and sleep: instant mute (`m`) and \"go to sleep\" return to waiting for the wake phrase.",
+    "source": "Q6_HUMAN_ACCEPTANCE_CHECKLIST.md"
+  },
+  {
+    "id": "V13",
+    "area": "voice",
+    "text": "Ten-minute soak: no growth in latency, no stuck \"HEARING YOU\", no orphaned `docket-voice-rd` or server processes after quitting (`pgrep -af docket-voice-rd`).",
+    "source": "Q6_HUMAN_ACCEPTANCE_CHECKLIST.md"
+  },
+  {
+    "id": "V14",
+    "area": "voice",
+    "text": "Noise: with a TV or a second person speaking, no turns are sent from background speech.",
+    "source": "Q6_HUMAN_ACCEPTANCE_CHECKLIST.md"
+  },
+  {
+    "id": "D1",
+    "area": "desktop",
+    "text": "Window opens, Setup shows Ready, closing the window leaves no `docketd` or worker (`pgrep -af docketd`).",
+    "source": "Q8_DESKTOP_REPORT.md"
+  },
+  {
+    "id": "D2",
+    "area": "desktop",
+    "text": "Ask a question; progress lines appear; the answer is cited; clicking a citation opens the passage in the right-hand inspector and Esc closes it.",
+    "source": "Q8_DESKTOP_REPORT.md"
+  },
+  {
+    "id": "D3",
+    "area": "desktop",
+    "text": "Resize below 1220 px wide: the inspector becomes an overlay and is still readable and closable.",
+    "source": "Q8_DESKTOP_REPORT.md"
+  },
+  {
+    "id": "D4",
+    "area": "desktop",
+    "text": "Ask something the documents cannot answer: heading is \"Insufficient evidence\", no figure is invented.",
+    "source": "Q8_DESKTOP_REPORT.md"
+  },
+  {
+    "id": "D5",
+    "area": "desktop",
+    "text": "Press Stop during a slow answer: heading \"Stopped\", the input is usable again.",
+    "source": "Q8_DESKTOP_REPORT.md"
+  },
+  {
+    "id": "D6",
+    "area": "desktop",
+    "text": "Setup, Model endpoint: type `10.0.0.5:11434` (refused with a sentence), `127.0.0.1:11434` (Saved). Restart Docket and confirm it still shows the saved value.",
+    "source": "Q8_DESKTOP_REPORT.md"
+  },
+  {
+    "id": "D7",
+    "area": "desktop",
+    "text": "Ask a follow-up (\"and the deposit?\") and confirm it answers in the same conversation; reload the conversation list and confirm the old answers keep their status headings.",
+    "source": "Q8_DESKTOP_REPORT.md"
+  },
+  {
+    "id": "D8",
+    "area": "desktop",
+    "text": "Keyboard only: Tab reaches every control, focus rings are visible in both themes.",
+    "source": "Q8_DESKTOP_REPORT.md"
+  },
+  {
+    "id": "D9",
+    "area": "desktop",
+    "text": "Kill the window process (`kill -9`) and confirm `docketd` and the worker disappear within a few seconds.",
+    "source": "Q8_DESKTOP_REPORT.md"
+  }
+]
