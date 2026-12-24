@@ -49,6 +49,7 @@ class Daemon:
                    PYTHONPATH=f"{ROOT}/services/document-worker/src", PATH=f"{VENV}/bin:{os.environ['PATH']}",
                    DOCKET_DATA_DIR=str(self.data), DOCKET_SOCKET=self.sock, OLLAMA_HOST=model_url,
                    DOCKET_WORKER_CMD=f"{VENV}/bin/python -m docket worker")
+        env["ALPHA_GEN_LOG"] = str(suite.dir / "standin-calls.jsonl")  # never the real generation ledger
         self.env, self.proc = env, None
         import harness
         self.http = harness.Daemon.__new__(harness.Daemon)  # reuse the e2e HTTP and SSE client on this socket

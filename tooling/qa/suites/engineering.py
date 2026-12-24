@@ -21,6 +21,7 @@ env.update(
     PYTHONPATH=f"{ROOT}/services/document-worker/src:{ROOT}/tooling/alpha",
     OLLAMA_HOST="http://127.0.0.1:9", DOCKET_KERNEL_MODEL_ADDR="127.0.0.1:9",
 )
+env["ALPHA_GEN_LOG"] = str(suite.dir / "standin-calls.jsonl")  # never the real generation ledger
 for key in ("DISPLAY", "WAYLAND_DISPLAY"):
     env.pop(key, None)
 
