@@ -5,12 +5,16 @@ edition = "2021"
 license.workspace = true
 publish.workspace = true
 
+[features]
+default = ["vendored-protoc"]
+vendored-protoc = ["docket-knowledge/vendored-protoc"]
+
 [dependencies]
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio", "json"] }
 base64 = "0.22"
 docket-computer-control = { path = "../../computer-control" }
 docket-core = { version = "0.1.0", path = "../intelligence/core" }
-docket-knowledge = { path = "../intelligence/knowledge" }
+docket-knowledge = { path = "../intelligence/knowledge", default-features = false }
 docket-proto = { version = "0.1.0", path = "../protocol" }
 fancy-regex = "0.16"
 futures-util = "0.3.34"
