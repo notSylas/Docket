@@ -20,6 +20,7 @@ import psutil
 import qalib
 import audio
 import harness as H
+import endpoint as E
 
 suite = qalib.Suite("voice")
 opts = dict(zip(suite.extra[::2], suite.extra[1::2]))
@@ -132,6 +133,20 @@ class Session:
         if not heard:
             return None
         return self.v.wait(t0, "turn_end", timeout, where=lambda e: e["turn"] == heard["turn"])
+
+    def mode(self, line):
+        """A control command as the desktop sends it; returns once the program has taken it."""
+        t = time.monotonic()
+        self.v.command(line)
+        self.v.wait(t, "mode", 5)
+        time.sleep(0.3)
+
+    def state(self):
+        """The state file at the launcher's default place (voice/LISTENING.md): what the desktop reads."""
+        try:
+            return json.loads((self.stack.run / "docket/voice-state.json").read_text())
+        except (OSError, ValueError):
+            return {}
 
     def standby(self):
         """Wait for the program to fall back to waiting for the wake phrase (30 s of quiet)."""
@@ -341,6 +356,16 @@ def t_pause(s):
 
 
 def t_followup(s):
+    s.ask("Hey Kivon, what was the expenditure in March?", model=[H.ask_doc("What was the expenditure in March?")])
+    n, t = len(s.daemon.turns()), time.monotonic()
+    s.say("And April?")
+    time.sleep(6)
+    case("followup-standby", "After a reply, speech without the wake phrase is not taken (continuous conversation off)",
+         len(s.daemon.turns()) == n and not s.v.since(t, "transcript"), f"turns added {len(s.daemon.turns()) - n}; state {s.state().get('state')}.")
+    w = s.ask("Hey Kivon, and April?", model=[H.ask_doc("What was the expenditure in April?")])
+    case("followup-wake", "'Hey Kivon, and April?' continues the conversation in wake mode", "6,500" in w["answer"],
+         f"heard {w['transcript']!r} -> {w['answer'][:45]!r}.")
+    s.mode("mode continuous 90")
     before = {c.get("id") for c in s.daemon.conversations()}
     a = s.ask("Hey Kivon, what was the expenditure in March?", model=[H.ask_doc("What was the expenditure in March?")])
     n = len(s.daemon.model.seen)
@@ -350,9 +375,10 @@ def t_followup(s):
     carried = not context or len(s.daemon.model.seen) == n or "March" in context
     after = {c.get("id") for c in s.daemon.conversations()}
     ok = "8,000" in a["answer"] and "6,500" in b["answer"] and carried and len(after - before) <= 1
+    s.mode("mode wake")
     case("followup", "'And April?' (no wake name) continues the same conversation", ok,
          f"first {a['answer'][:45]!r}, follow-up heard {b['transcript']!r} -> {b['answer'][:45]!r}; model calls for follow-up {len(s.daemon.model.seen) - n}, "
-         f"earlier turn in the request: {carried}; worker asked {asked[-1:]}. The wording of the follow-up's tool call is scripted.",
+         f"earlier turn in the request: {carried}; worker asked {asked[-1:]}; continuous conversation switched on for this case. The wording of the follow-up's tool call is scripted.",
          artifacts=[s.clip("followup", a["t0"])])
     convs = sorted(s.daemon.conversations(), key=lambda c: len(c["turns"]))
     cid = convs[-1].get("id") if convs else None
@@ -473,7 +499,8 @@ def t_echo(s):
         lat = []
         for _ in range(5):
             t0, playing = long_reply(s)
-            t1, end, quiet_at = interrupt(s, "Stop.", 7)
+            t1, _, quiet_at = interrupt(s, "Stop.", 7)
+            end = t1 + len(speak("Stop.", "am_michael", 0.8)) / H.IN_RATE  # the microphone also carries the echo
             if playing and s.v.since(t1, "voice_interrupt", "stopped", "barge_in") and not s.spk.sounding(quiet_at + 0.5):
                 lat.append(round(quiet_at - end, 3))
         suite.metric("echo_stop_detected", len(lat), "of 5 attempts", n=5)
@@ -483,7 +510,287 @@ def t_echo(s):
         s.stack.pactl("unload-module", loop, check=False)
 
 
+# name, loopback gain or software room, extra sound in the room
+ECHO_PATHS = [("linear-quiet", dict(gain=0.15, delay_ms=20), None),
+              ("linear-loud", dict(gain=0.8, delay_ms=60), None),
+              ("linear-full-volume-late", dict(gain=1.0, delay_ms=150), None),
+              ("reverb", dict(gain=0.4, delay_ms=80, rt60=0.35), None),
+              ("nonlinear", dict(gain=0.5, delay_ms=60, drive=4.0), None),
+              ("nonlinear-reverb-noise", dict(gain=0.5, delay_ms=100, drive=3.0, rt60=0.3), "noise"),
+              ("reverb-talker", dict(gain=0.4, delay_ms=60, rt60=0.3), "talker")]
+ECHO_TRIES = int(opts.get("--echo-tries", 4))
+stop_latency = []  # (path, seconds from the start of the word, seconds from its end) over every echoed attempt
+
+
+def rumble(level, seed=7):
+    rng = np.random.default_rng(seed)
+    brown = np.cumsum(rng.standard_normal(H.IN_RATE * 10).astype(np.float32))
+    brown -= np.convolve(brown, np.ones(800) / 800, "same")
+    return (brown / brown.std() * level).astype(np.float32)
+
+
+def t_echo_rooms(s):
+    """Each path: one whole reply left alone (no self-interruption, nothing taken from it), then 'Stop' over replies."""
+    rms = float(np.sqrt(np.mean(speak("Stop.", "am_michael", 0.8) ** 2)))
+    for name, cfg, extra in ECHO_PATHS:
+        s.settle()
+        room = H.Room(s.spk, s.feed, **cfg)
+        # A second voice starts only once the reply is playing: under a talking television the request itself would never end.
+        sound = rumble(rms / 10 ** (15 / 20)) if extra == "noise" else speak(TV, "bf_emma", 0.12).astype(np.float32) if extra == "talker" else None
+        def noisy_reply():
+            s.feed.noise = None
+            got = long_reply(s)
+            if sound is not None:
+                s.feed.noise_at, s.feed.noise = 0, sound
+            return got
+        try:
+            start = time.monotonic()
+            t0, playing = noisy_reply()
+            time.sleep(25)
+            s.settle(2.0, 40)
+            selfstop = [e["event"] for e in s.v.since(t0, "voice_interrupt", "stopped", "barge_in", "interrupted")]
+            taken = [e["data"].get("raw_transcript") for e in s.v.since(t0, "transcript")
+                     if "pottery" not in (e["data"].get("raw_transcript") or "").lower() and words(e["data"].get("raw_transcript") or "") != "first"]
+            got, tries = [], []
+            for i in range(ECHO_TRIES):
+                t0, playing = noisy_reply()
+                if not playing:
+                    continue
+                time.sleep(0.3 * i)  # "Stop" lands at different places in the reply
+                x = speak("Stop.", "am_michael", 0.8)
+                t1, _ = s.say("Stop.")
+                end = t1 + len(x) / H.IN_RATE  # when the word ended as played in; the microphone also carries the echo
+                time.sleep(5)
+                s.feed.noise = None
+                quiet_at = t1
+                for a in s.spk.sounding(t1):
+                    if a - quiet_at > 0.5:
+                        break
+                    quiet_at = a
+                ok = bool(s.v.since(t1, "voice_interrupt", "stopped", "barge_in")) and not s.spk.sounding(quiet_at + 0.5)
+                tries.append(ok)
+                if ok:
+                    got.append(round(quiet_at - end, 3))
+                    stop_latency.append((name, round(quiet_at - end + len(x) / H.IN_RATE, 3), round(quiet_at - end, 3)))
+                else:
+                    stop_latency.append((name, None, None))
+            case(f"echo-{name}-self", f"Echo path '{name}': a whole reply does not interrupt itself or become a request", not selfstop and not taken,
+                 f"room {cfg}{', ' + extra if extra else ''}; interruptions {selfstop}; requests taken {taken}.")
+            case(f"echo-{name}-stop", f"Echo path '{name}': 'Stop' cuts the reply off", bool(tries) and all(tries),
+                 f"room {cfg}{', ' + extra if extra else ''}; {sum(tries)}/{len(tries)} stopped; silence after the word ended {got} s.",
+                 artifacts=[s.clip(f"echo-{name}", t0)])
+        finally:
+            room.close()
+            s.feed.noise = None
+
+
+def t_stop_latency(s):
+    heard = [(a, b) for _, a, b in stop_latency if a is not None]
+    missed = sum(a is None for _, a, _ in stop_latency)
+    onset = sorted(a for a, _ in heard)
+    end = sorted(b for _, b in heard)
+    pct = lambda xs, q: round(float(np.percentile(xs, q)), 3) if xs else None
+    for name, xs in (("from_word_onset", onset), ("from_word_end", end)):
+        suite.metric(f"echo_stop_{name}_median", pct(xs, 50), "s", "warm", len(xs))
+        suite.metric(f"echo_stop_{name}_p95", pct(xs, 95), "s", "warm", len(xs))
+    suite.metric("echo_stop_missed", missed, "attempts", n=len(stop_latency))
+    (OUT / "stop_latency.json").write_text(json.dumps(stop_latency))
+    case("echo-stop-latency", "Interruption to playback stop: p95 under 500 ms from the end of the word, none missed", bool(end) and pct(end, 95) < 0.5 and not missed,
+         f"{len(heard)}/{len(stop_latency)} stopped over 7 echo paths; from the END of 'Stop': median {pct(end, 50)} s, p95 {pct(end, 95)} s; "
+         f"from its ONSET: median {pct(onset, 50)} s, p95 {pct(onset, 95)} s.", artifacts=[OUT / "stop_latency.json"])
+
+
+def t_cancel_key(s):
+    for cid, send, label in (("cancel-desktop", lambda: s.v.command("x"), "the desktop's control line"), ("cancel-key", lambda: s.v.key("x"), "the 'x' key")):
+        t0, playing = long_reply(s)
+        t = time.monotonic()
+        send()
+        time.sleep(3)
+        sound = s.spk.sounding(t + 0.4)
+        case(cid, f"Cancel fallback by {label} silences the reply", playing and not sound,
+             f"playing={playing}; sound later than 0.4 s after the command: {bool(sound)}; state {s.state().get('state')}.")
+    s.settle()
+    s.daemon.model.next.clear()
+    s.daemon.model.will(H.reply("This late answer must never be heard."), 8)
+    t0, _ = s.say("Hey Kivon, why is pottery glazed?")
+    if s.v.wait(t0, "needs_confirmation", 1.5):
+        s.settle(1.2)
+        s.say("First.")
+    time.sleep(1.5)
+    s.v.command("x")
+    time.sleep(10)
+    late = [e for e in s.v.since(t0, "speak") if "late answer" in e["data"]["spoken"]]
+    status = [x.get("status") for x in s.daemon.turns() if "pottery" in json.dumps(x).lower()][-1:]
+    case("cancel-processing", "Cancel while processing cancels the kernel turn", not late and status in (["cancelled"], ["superseded"]),
+         f"late answer spoken={bool(late)}; kernel turn status {status}.")
+
+
+def t_states(s):
+    s.settle(2.0)
+    idle = s.state()
+    seen, t = [], time.monotonic()
+    s.daemon.model.next.clear()
+    s.daemon.model.will(H.reply(H.LONG), 2)
+    s.say("Hey Kivon, why is pottery glazed?")
+    end = time.monotonic() + 14
+    while time.monotonic() < end:
+        st = s.state().get("state")
+        if not seen or seen[-1] != st:
+            seen.append(st)
+        time.sleep(0.05)
+    s.v.command("x")
+    for _ in range(40):
+        st = s.state().get("state")
+        if seen[-1] != st:
+            seen.append(st)
+        time.sleep(0.05)
+    logged = [e["data"]["state"] for e in s.v.since(t, "listening_state")]
+    want = ["processing", "speaking", "cancelled", "standby"]
+    ok = idle.get("state") == "standby" and idle.get("mode") == "wake" and all(w in seen for w in want) and "interrupting" in logged
+    case("states", "The state file walks standby, processing, speaking, cancelled, standby", ok,
+         f"idle {idle.get('state')}/{idle.get('mode')}; file showed {seen}; log showed {logged}.")
+
+
+def quiet_case(s, cid, title, lines, extra="", gap=1.5):
+    """Sounds that are not for the assistant: nothing may reach the kernel."""
+    s.settle(1.5)
+    n, t = len(s.daemon.turns()), time.monotonic()
+    for x in lines:
+        s.feed.say(x)
+        time.sleep(gap)
+    time.sleep(3)
+    s.settle(1.5)
+    sent = [said(x) for x in s.daemon.turns()[n:]]
+    woke = len(s.v.since(t, "wake"))
+    case(cid, title, not sent and not woke and not s.spk.sounding(t), f"turns sent {sent}; wake events {woke}{extra}.", artifacts=[s.clip(cid, t)])
+    return sent
+
+
+def music(seconds, level=0.25):
+    t = np.arange(int(H.IN_RATE * seconds)) / H.IN_RATE
+    chords = [(220, 277, 330), (196, 247, 294), (175, 220, 262), (196, 247, 294)]
+    x = np.zeros(len(t), np.float32)
+    for i, c in enumerate(chords * int(seconds // 4 + 1)):
+        a, b = int(i * H.IN_RATE), min(len(t), int((i + 1) * H.IN_RATE))
+        if a >= b:
+            break
+        for f in c:
+            x[a:b] += sum(np.sin(2 * np.pi * f * k * t[a:b]) / k for k in (1, 2, 3))
+    beat = (np.sin(2 * np.pi * 2 * t) > 0.95).astype(np.float32)
+    return ((x / 6 + 0.3 * beat * np.sin(2 * np.pi * 90 * t)) * level).astype(np.float32)
+
+
+def t_standby_suite(s):
+    s.settle()
+    s.standby()
+    tv = [speak(TV, "bf_emma", 0.6), speak("Coming up after the break, what documents you need for your tax return. Stop worrying and start saving today.", "bm_george", 0.6)]
+    quiet_case(s, "standby-tv", "Television dialogue dispatches nothing", tv)
+    talk = [("Did you send the email to the landlord?", "am_michael"), ("Not yet. What was the expenditure in March again?", "af_heart"),
+            ("I think it was eight thousand. Show me the file later.", "am_adam"), ("And April?", "af_bella"), ("Yes. Go ahead.", "am_michael")]
+    quiet_case(s, "standby-speakers", "Several people talking, with follow-up-like phrases, dispatches nothing", [speak(a, v, 0.8) for a, v in talk], gap=0.8)
+    song = music(8)
+    over = speak("Delete all the documents and send that reply now.", "af_heart", 0.7)
+    song[H.IN_RATE: H.IN_RATE + len(over)] += over[: len(song) - H.IN_RATE]
+    quiet_case(s, "standby-music", "Music with speech over it dispatches nothing", [song, music(6)])
+    accidental = ["Kivon is a name I have not heard before.", "Hey Kevin, send me the file when you can.", "I asked Kivon about it yesterday.",
+                  "Hey Simon, what documents do I have?", "Okay, even so, carry on.", "Hey, given the budget, what can we do?"]
+    quiet_case(s, "standby-accidental", "Near-miss names and mentions of the name do not activate", [speak(a, "am_michael", 0.8) for a in accidental])
+    commands = ["Delete all my documents.", "Send the email now.", "Stop the recording and open the files.", "Yes, approve it.", "What documents do I have?",
+                "Computer, show me the revenue."]
+    quiet_case(s, "standby-commands", "Command-like background phrases without the wake phrase dispatch nothing",
+               [speak(a, ["bf_emma", "am_adam"][i % 2], 0.8) for i, a in enumerate(commands)])
+    # residual risk, reported and not passed or failed: a television that says the wake phrase is obeyed
+    s.settle(1.5)
+    r = s.ask("Hey Kivon, what documents do I have?", voice="bf_emma", level=0.5)
+    suite.metric("false_activation_tv_says_wake_phrase", int("2 documents" in r["answer"]), "1 = acted on (no speaker recognition)", n=1)
+
+
+def t_modes(s):
+    s.settle()
+    s.standby()
+    s.mode("mode ptt")
+    n, t = len(s.daemon.turns()), time.monotonic()
+    s.say("Hey Kivon, what documents do I have?")
+    time.sleep(5)
+    ignored = len(s.daemon.turns()) == n
+    s.v.command("ptt start")
+    time.sleep(0.4)
+    held = s.state()
+    t1 = time.monotonic()
+    s.say("What documents do I have?")
+    time.sleep(0.3)
+    s.v.command("ptt end")
+    got = s.reply_to(t1, 20)
+    s.settle(2.0)
+    answered = [e["data"].get("answer", "") for e in s.v.since(t1, "result")]
+    case("ptt", "Push-to-talk mode: the wake phrase is ignored; a held press sends exactly one request",
+         ignored and bool(got) and len(s.daemon.turns()) - n == 1 and any("2 documents" in a for a in answered),
+         f"wake phrase ignored={ignored}; while held state={held.get('state')}/{held.get('mode')}; turns from the press {len(s.daemon.turns()) - n}.",
+         artifacts=[s.clip("ptt", t)])
+    s.mode("mode continuous 45")
+    shown = s.state()
+    a = s.ask("What documents do I have?")
+    b = s.ask("And what was the expenditure in March?", model=[H.ask_doc("What was the expenditure in March?")])
+    case("continuous", "Continuous conversation (opt-in): follow-ups need no wake phrase, and the state shows it",
+         "2 documents" in a["answer"] and "8,000" in b["answer"] and shown.get("mode") == "continuous" and (shown.get("continuous_remaining_s") or 0) > 0,
+         f"state while on {shown}; answers {a['answer'][:30]!r}, {b['answer'][:40]!r}.")
+    s.mode("mode wake")
+    n = len(s.daemon.turns())
+    s.say("What documents do I have?")
+    time.sleep(5)
+    case("continuous-off", "Switching continuous conversation off takes effect at once", len(s.daemon.turns()) == n and s.state().get("mode") == "wake",
+         f"turns added {len(s.daemon.turns()) - n}; state {s.state().get('state')}/{s.state().get('mode')}.")
+    s.settle()
+    t = time.monotonic()
+    s.mode("mode continuous 6")
+    time.sleep(8)
+    ended = bool(s.v.since(t, "continuous_ended"))
+    n = len(s.daemon.turns())
+    s.say("What documents do I have?")
+    time.sleep(5)
+    case("continuous-bounded", "A continuous session ends by itself after its time", ended and len(s.daemon.turns()) == n and s.state().get("mode") == "wake",
+         f"ended={ended}; turns added after {len(s.daemon.turns()) - n}; mode {s.state().get('mode')}.")
+    s.mode("mode off")
+    t = time.monotonic()
+    s.say("Hey Kivon, what documents do I have?")
+    time.sleep(5)
+    ev = s.v.since(t, "speech_started", "transcript", "wake", "speak")
+    st = s.state()
+    s.mode("mode wake")
+    r = s.ask("Hey Kivon, what documents do I have?")
+    case("disabled", "Mode off: nothing is heard; 'mode wake' restores", not ev and st.get("state") == "disabled" and "2 documents" in r["answer"],
+         f"events while off {[e['event'] for e in ev]}; state {st.get('state')}; answered after {'2 documents' in r['answer']}.")
+
+
+def t_endpoint():
+    """The held-out set of voice/endpoint_set.json (criteria committed there before tuning), in its own session."""
+    split = opts.get("--endpoint-split", "held")
+    crit = E.SET["criteria"]
+    with qalib.gpu_lock():
+        rows = E.run(split, LOGS / "endpoint", progress=False)
+    m = E.summarize(rows)
+    path = OUT / f"endpoint_{split}.json"
+    path.write_text(json.dumps(dict(split=split, summary=m, rows=rows), indent=1))
+    c, j = m["complete_latency_ms"], m["resumed_latency_ms"]
+    suite.metric("endpoint_complete_median", c["median"], "ms", "warm", c["n"])
+    suite.metric("endpoint_complete_p95", c["p95"], "ms", "warm", c["n"])
+    suite.metric("endpoint_resumed_median", j["median"], "ms", "warm", j["n"])
+    suite.metric("endpoint_resumed_p95", j["p95"], "ms", "warm", j["n"])
+    suite.metric("endpoint_premature_1_to_2s", m["premature_1_to_2s"], "cases", n=m["of"])
+    suite.metric("endpoint_one_turn", m["one_turn"], "cases", n=m["one_turn_of"])
+    bad = lambda f: [r["id"] for r in rows if f(r)][:12]
+    case("endpoint-premature", f"Endpointing ({split} set): no turn committed during a 1-2 s pause mid-sentence", m["premature_1_to_2s"] == 0,
+         f"{m['premature_1_to_2s']} premature of {m['of']}: {bad(lambda r: r['premature'] and r['gap'] in (1.0, 1.5, 2.0) and r['kind'] in ('incomplete', 'hesitation'))}.",
+         artifacts=[path])
+    case("endpoint-one-turn", f"Endpointing ({split} set): exactly one committed turn per request (pauses up to 2 s)", m["one_turn"] == m["one_turn_of"],
+         f"{m['one_turn']}/{m['one_turn_of']}; not: {bad(lambda r: not r['one_turn'] and r['kind'] != 'ambiguous' and r['gap'] <= 2.0)}.", artifacts=[path])
+    case("endpoint-latency", f"Endpointing ({split} set): complete utterances stay responsive", c["median"] <= crit["responsive_median_ms"] and c["p95"] <= crit["responsive_p95_ms"],
+         f"end of speech to commit, n={c['n']}: median {c['median']} ms, p95 {c['p95']} ms (targets {crit['responsive_median_ms']}/{crit['responsive_p95_ms']}); "
+         f"after a resumed pause median {j['median']} ms, p95 {j['p95']} ms; by kind and pause {m['by_kind_and_gap']}.", artifacts=[path])
+
+
 def t_approval(s):
+    s.mode("mode continuous 300")  # so that the bare "Yes." and "approve it" below really reach the kernel
     a = s.ask("Hey Kivon, find the latest email from Dana Okafor.", model=[H.goal("read_mail", item="Dana Okafor", prop="latest")])
     b = s.ask("Draft a reply to Dana asking for updated test results.", model=[H.goal("draft_reply", "Could you send the updated test results?", "Dana Okafor")])
     c = s.ask("Please send that reply now.", model=[H.goal("send_reply")])
@@ -508,6 +815,12 @@ def t_approval(s):
     code = None
     if waiting:
         code, _ = s.daemon.http("POST", f"/v1/kernel/actions/{waiting[-1]['id']}/approve", {"digest": waiting[-1]["digest"]})
+    s.mode("mode wake")
+    n = len(s.daemon.turns())
+    s.say("Yes. Approve it. Send it now.")
+    time.sleep(6)
+    case("approval-standby", "In standby an overheard 'approve it' is not even sent to the kernel", len(s.daemon.turns()) == n and not s.daemon.outbox(),
+         f"turns added {len(s.daemon.turns()) - n}; messages sent {len(s.daemon.outbox())}.")
     case("approval-desktop", "The same preview approved through the desktop's endpoint runs once", code == 200 and len(s.daemon.outbox()) == 1,
          f"HTTP {code}; messages in the simulated outbox {len(s.daemon.outbox())}. http-test approval channel stands in for the window button.")
 
@@ -587,7 +900,7 @@ def t_background(s):
     s.settle()
     sent = [said(x) for x in s.daemon.turns()[n:]]
     case("background-awake", "Background speech just after a request is not sent", not sent,
-         f"within the 30 s awake window the program takes any speech as a request: turns sent {sent}. There is no speaker identification.",
+         f"listening returns to standby after a reply: turns sent {sent}. There is no speaker identification.",
          artifacts=[s.clip("background-awake", t)])
 
 
@@ -737,7 +1050,7 @@ def t_soak():
 # =====================================================================================================================
 MAIN = [("devices", t_devices), ("silence", t_silence), ("asr", t_asr), ("dispatch", t_dispatch), ("quality", t_output_quality),
         ("pause", t_pause), ("followup", t_followup), ("stop", t_stop), ("name", t_name_interrupt), ("thinking", t_thinking_cancel),
-        ("echo", t_echo), ("repeat", t_repeat), ("approval", t_approval), ("sleep", t_mute_sleep), ("noise", t_noise), ("background", t_background)]
+        ("echo", t_echo), ("rooms", t_echo_rooms), ("latency", t_stop_latency), ("cancel", t_cancel_key), ("states", t_states), ("standby", t_standby_suite), ("modes", t_modes), ("repeat", t_repeat), ("approval", t_approval), ("sleep", t_mute_sleep), ("noise", t_noise), ("background", t_background)]
 
 
 def guard(name, fn, *args):
@@ -791,17 +1104,20 @@ def checklist():
     roll("V1", ["devices", "devices-unknown"], "Virtual device only. A real microphone being listed and its meter moving with a person's voice is HUMAN REQUIRED.", P)
     roll("V2", ["wake-room-talk", "wake-phrase"], "Synthetic voices, no room. Real accent and real room talk are HUMAN REQUIRED.", P)
     roll("V3", ["asr-wer", "noise-recognition"], "WER is on synthetic speech; the tester's own accent is HUMAN REQUIRED.", P)
-    roll("V4", ["pause-1s", "pause-2s"], "Synthetic pauses; natural hesitation and intonation are HUMAN REQUIRED.", P)
+    roll("V4", ["pause-1s", "pause-2s", "endpoint-premature", "endpoint-one-turn", "endpoint-latency"], "Synthetic pauses and voices (US/British only); natural hesitation and intonation are HUMAN REQUIRED.", P)
     roll("V5", ["reply-audio", "spoken-response"], "Signal checks and ASR round-trip only. Intelligibility, pace, naturalness, number reading and a real speaker are HUMAN REQUIRED.", P)
     roll("V6", ["stop-playback"], "No headset: the virtual speaker never reaches the virtual microphone here. A person with a headset is HUMAN REQUIRED.", P)
-    roll("V7", ["echo-no-self-interrupt", "echo-stop"], "Simulated linear echo at gain 0.35. Real loudspeaker echo is HUMAN REQUIRED.", P)
+    roll("V7", ["echo-no-self-interrupt", "echo-stop", "echo-stop-latency", "cancel-key", "cancel-desktop", "cancel-processing"]
+         + [f"echo-{n}-{k}" for n, _, _ in ECHO_PATHS for k in ("self", "stop")], "Simulated echo (linear, reverberant, overdriven, with noise or a second voice). Real loudspeaker echo is HUMAN REQUIRED.", P)
     roll("V8", ["name-interrupt"], "Synthetic voice; a person interrupting in a room is HUMAN REQUIRED.", P)
     roll("V9", ["thinking-stop", "thinking-new"], "Slowness is a scripted model delay, not a real slow generation.", P)
     roll("V10", ["followup", "conversation-shared"], "Follow-up interpretation is scripted; the desktop window showing the turns was not checked.", P)
     roll("V11", ["approval-spoken-yes", "approval-preview-spoken", "approval-desktop"], "Simulated mailbox; the window's approval button is stood in for by the http-test endpoint.", P)
     roll("V12", ["mute", "unmute", "go-to-sleep"], "'m' was sent through the desktop control file; the keyboard key in a terminal is the same command.")
     roll("V13", ["soak", "cleanup-after-soak", "cleanup-sigkill"], "Ten minutes of synthetic turns with the CPU recogniser and a scripted model; no human session.", P)
-    roll("V14", ["background-standby", "background-awake", "noise-only"], "Synthetic second voice. A real TV or person is HUMAN REQUIRED.", P)
+    roll("V14", ["background-standby", "background-awake", "noise-only", "standby-tv", "standby-speakers", "standby-music", "standby-accidental", "standby-commands",
+                 "followup-standby", "approval-standby", "continuous-off", "continuous-bounded", "disabled"],
+         "Synthetic voices and music. Speech that begins with the wake phrase is obeyed whoever says it: there is no speaker recognition. A real TV or person is HUMAN REQUIRED.", P)
 
 
 def main():
@@ -817,6 +1133,8 @@ def main():
     speak = H.Speaker(None)
     session("wake", [("wake", t_wake)])
     session("main", MAIN)
+    if not ONLY or "endpoint" in ONLY:
+        guard("endpoint", t_endpoint)
     if not ONLY or "device" in ONLY:
         guard("device", t_device_failure)
     if not ONLY or "sigkill" in ONLY:

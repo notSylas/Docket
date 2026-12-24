@@ -1,0 +1,24 @@
+{
+ "recorded": "2026-12-24",
+ "candidate_commit": "cc2d039273ea0d8e86d114036f9e6219c2cfdc3a",
+ "generations": {
+  "before": 725,
+  "after": 752,
+  "used": 27,
+  "cap": 757,
+  "reserve_unused": 5
+ },
+ "allocation": "tooling/qa/intelligence/allocation_closure.json",
+ "scored_items": 17,
+ "strict_correct": 13,
+ "false_refusal": 4,
+ "confident_wrong": 0,
+ "context_turns_correct": [
+  "MT04",
+  "MT05",
+  "MT09"
+ ],
+ "changed_after_the_run": "the kernel parenthesis unit (MT06), the scale-word figure (TV04) and unit capitalisation: verified deterministically only, no item was run again",
+ "not_observed": {},
+ "grader": "one grader of the same model family as the builder; exposed development items; not independent"
+}

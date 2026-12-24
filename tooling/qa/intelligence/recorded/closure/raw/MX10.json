@@ -1,0 +1,816 @@
+{
+ "meta": {
+  "id": "MX10",
+  "order": "C4"
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 28.195,
+  "ledger_before": 742,
+  "ledger_after": 744,
+  "generations": 2,
+  "ledger_lines": [
+   "{\"n\": 743, \"t\": 1798097380.0196788, \"model\": \"qwen3:14b\", \"by\": \"worker\"}",
+   "{\"n\": 744, \"t\": 1798097393.2539616, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f41e82f689aa6b-13",
+  "response": {
+   "answer": "The annual salary bill would be calculated by multiplying the number of employees at the end of 2024 by the minimum Grade 1 salary. The headcount for the company total at the end of Q4 2024 was 773 employees [headcount_report_2024.xlsx #chk_184dea2b]. The minimum salary for Grade 1 is £24,000 per year [compensation_bands_2025.docx #chk_5465b099]. Since the question specifies the minimum of Grade 1 and does not include bonuses (as the 10% bonus applies only to Grade 5 and above [compensation_bands_2025.docx #chk_5465b099]), the total annual salary bill would be 773 × £24,000 = £18,552,000.\n\nNote: where the answer says something is not specified or provided, that describes the passages retrieved for this question; it does not establish that the document lacks the information.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[compensation_bands_2025.docx #chk_5465b099]",
+     "source_display_name": "compensation_bands_2025.docx",
+     "chunk_id": "chk_5465b099415d3355f74124614c9ccf238fec990d574b0008ab572ad15f025e1a",
+     "excerpt": "## Compensation Bands 2025\nSalary bands apply to all permanent roles. Bands are reviewed each April.\n**Table 1: Salary bands by grade, effective 1 April 2025 (GBP per year)**\n| **Grade** | **Minimum** | **Midpoint** | **Maximum** |\n|---|---|---|---|\n| Grade 1 | 24,000 | 27,600 | 31,200 |\n| Grade 2 | 30,800 | 35,420 | 40,040 |\n| Grade 3 | 38,200 | 43,930 | 49,660 |\n| Grade 4 | 46,200 | 53,130 | 60,",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_82d5842465e2464190ed8474d3e9dfd1"
+    },
+    {
+     "label": "[headcount_report_2024.xlsx #chk_184dea2b]",
+     "source_display_name": "headcount_report_2024.xlsx",
+     "chunk_id": "chk_184dea2b616ee4f8a97cdfb2720b624684f42c7269a51bfb38bdda858893b868",
+     "excerpt": "Sheet: hc_q | Row: 13\nDepartment: Company total\nQ1: 823\nQ2: 805\nQ3: 746\nQ4: 773",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+    }
+   ],
+   "timings": {
+    "total_s": 28.191,
+    "by_phase": {
+     "citation_validation": 0.005,
+     "generation": 27.902,
+     "overhead": 0.216,
+     "prompt_assembly": 0.016,
+     "resolve_evidence": 0.001,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.047
+    }
+   },
+   "scope_file_count": 2,
+   "completeness": {
+    "status": "verified",
+    "documents": [
+     {
+      "name": "headcount_report_2024.xlsx",
+      "status": "complete"
+     },
+     {
+      "name": "compensation_bands_2025.docx",
+      "status": "complete"
+     }
+    ]
+   },
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 2,
+     "label": "2 selected documents",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_7d0ade8bcb174d87b71c5bb6dbc20b48",
+      "ev_82d5842465e2464190ed8474d3e9dfd1"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+      ],
+      [
+       "ev_82d5842465e2464190ed8474d3e9dfd1"
+      ]
+     ],
+     "figures_named": [
+      "1",
+      "2024"
+     ],
+     "has_period": true,
+     "periods_named": [
+      "2024"
+     ],
+     "route": "multi_document",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_5465b099415d3355f74124614c9ccf238fec990d574b0008ab572ad15f025e1a",
+      "document": "compensation_bands_2025.docx",
+      "label": "[compensation_bands_2025.docx #chk_5465b099]",
+      "resolved": true,
+      "version_id": "ev_82d5842465e2464190ed8474d3e9dfd1"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_184dea2b616ee4f8a97cdfb2720b624684f42c7269a51bfb38bdda858893b868",
+      "document": "headcount_report_2024.xlsx",
+      "label": "[headcount_report_2024.xlsx #chk_184dea2b]",
+      "resolved": true,
+      "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 468,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "1",
+       "5",
+       "10",
+       "773",
+       "2024",
+       "24000"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[headcount_report_2024.xlsx #chk_184dea2b]",
+       "[compensation_bands_2025.docx #chk_5465b099]",
+       "[compensation_bands_2025.docx #chk_5465b099]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "derivations": [
+        {
+         "displayed_decimals": 0,
+         "operands": [
+          {
+           "from": "passage",
+           "value": "773"
+          },
+          {
+           "from": "passage",
+           "value": "24000"
+          }
+         ],
+         "operation": "product",
+         "rounding": "rounded",
+         "tier": 1,
+         "value": "18552000"
+        }
+       ],
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "derivations": [
+       {
+        "displayed_decimals": 0,
+        "operands": [
+         {
+          "from": "passage",
+          "value": "773"
+         },
+         {
+          "from": "passage",
+          "value": "24000"
+         }
+        ],
+        "operation": "product",
+        "rounding": "rounded",
+        "tier": 1,
+        "value": "18552000"
+       }
+      ],
+      "numeric_support": true
+     },
+     "completeness": "verified",
+     "mode": "fast",
+     "table_status": null,
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 708,
+      "chunk_id": "chk_5465b099415d3355f74124614c9ccf238fec990d574b0008ab572ad15f025e1a",
+      "document": "compensation_bands_2025.docx",
+      "location": "Section: Compensation Bands 2025",
+      "rank": 1,
+      "section": "Compensation Bands 2025",
+      "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+      "stage": "prompt",
+      "text_hash": "46a544a41f4c",
+      "version_id": "ev_82d5842465e2464190ed8474d3e9dfd1"
+     },
+     {
+      "chars": 68,
+      "chunk_id": "chk_1c0c8ca9d7a2c13f16c67c160329e56333d5622e129e0f4dce02fc73405ca932",
+      "document": "headcount_report_2024.xlsx",
+      "location": "Location: headcount_report_2024.xlsx > hc_q, range A8:E8",
+      "rank": 2,
+      "section": "hc_q",
+      "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+      "stage": "prompt",
+      "text_hash": "0a8e4c0c30f6",
+      "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+     },
+     {
+      "chars": 68,
+      "chunk_id": "chk_7b2c7d0f377db10583d51e6647fd69b79d57d048e84782af34952e761436c054",
+      "document": "headcount_report_2024.xlsx",
+      "location": "Location: headcount_report_2024.xlsx > hc_q, range A6:E6",
+      "rank": 3,
+      "section": "hc_q",
+      "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+      "stage": "prompt",
+      "text_hash": "311410a13542",
+      "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+     },
+     {
+      "chars": 76,
+      "chunk_id": "chk_20c23c7b0293df19ab5ca9120c5d67e6efafc7a5db9b2df907396022cd9683a1",
+      "document": "headcount_report_2024.xlsx",
+      "location": "Location: headcount_report_2024.xlsx > hc_q, range A5:E5",
+      "rank": 4,
+      "section": "hc_q",
+      "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+      "stage": "prompt",
+      "text_hash": "0cd3debf8e70",
+      "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+     },
+     {
+      "chars": 72,
+      "chunk_id": "chk_e48f31e7c43d9bd71726b9f41d0eb40f55b80f6ce60741cd28bf75a27465c00c",
+      "document": "headcount_report_2024.xlsx",
+      "location": "Location: headcount_report_2024.xlsx > hc_q, range A10:E10",
+      "rank": 5,
+      "section": "hc_q",
+      "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+      "stage": "prompt",
+      "text_hash": "8204c961eaac",
+      "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+     },
+     {
+      "chars": 91,
+      "chunk_id": "chk_0ac1c255882bed55539aed630ac8e312e2f935ffef7d368709b8e41ea38629f9",
+      "document": "headcount_report_2024.xlsx",
+      "location": "Location: headcount_report_2024.xlsx > hc_q, range A2:A2",
+      "rank": 6,
+      "section": "hc_q",
+      "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+      "stage": "prompt",
+      "text_hash": "a3056e5d48a1",
+      "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+     },
+     {
+      "chars": 138,
+      "chunk_id": "chk_85159e5993a59fa0823b6e7da4328119112608e928e0dd7da354b726d36dfdb9",
+      "document": "headcount_report_2024.xlsx",
+      "location": "Location: headcount_report_2024.xlsx > hc_q, range A4:E4",
+      "rank": 7,
+      "section": "hc_q",
+      "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+      "stage": "prompt",
+      "text_hash": "1b13e1cd578a",
+      "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+     },
+     {
+      "chars": 71,
+      "chunk_id": "chk_93a08aa3dcdfcc4a888ff4fd6da0df7ec7ccd94ee1a4f454f314b8187a20bf27",
+      "document": "headcount_report_2024.xlsx",
+      "location": "Location: headcount_report_2024.xlsx > hc_q, range A11:E11",
+      "rank": 8,
+      "section": "hc_q",
+      "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+      "stage": "prompt",
+      "text_hash": "b97d822fa12b",
+      "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+     },
+     {
+      "chars": 67,
+      "chunk_id": "chk_0d5282be0e525c8a8eaedf0c798291c1b18194680ad60754375b785e0c062c25",
+      "document": "headcount_report_2024.xlsx",
+      "location": "Location: headcount_report_2024.xlsx > hc_q, range A9:E9",
+      "rank": 9,
+      "section": "hc_q",
+      "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+      "stage": "prompt",
+      "text_hash": "d85b7b4690f5",
+      "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+     },
+     {
+      "chars": 79,
+      "chunk_id": "chk_184dea2b616ee4f8a97cdfb2720b624684f42c7269a51bfb38bdda858893b868",
+      "document": "headcount_report_2024.xlsx",
+      "location": "Location: headcount_report_2024.xlsx > hc_q, range A13:E13",
+      "rank": 10,
+      "section": "hc_q",
+      "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+      "stage": "prompt",
+      "text_hash": "2863e19d41f1",
+      "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+     },
+     {
+      "chars": 71,
+      "chunk_id": "chk_a657837c639ade47177db6ecf9462bed8bbeaa2e0ae57a96fb35e61c99a1c020",
+      "document": "headcount_report_2024.xlsx",
+      "location": "Location: headcount_report_2024.xlsx > hc_q, range A12:E12",
+      "rank": 11,
+      "section": "hc_q",
+      "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+      "stage": "prompt",
+      "text_hash": "b87ae5f3e254",
+      "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+     },
+     {
+      "chars": 136,
+      "chunk_id": "chk_30b5ebc5f8eabbff45428bc5b6e50d84f89f7bb59e14bf154103561cd2b2e5fe",
+      "document": "headcount_report_2024.xlsx",
+      "location": "Location: headcount_report_2024.xlsx > hc_att, range A4:E4",
+      "rank": 12,
+      "section": "hc_att",
+      "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+      "stage": "prompt",
+      "text_hash": "b3662079496a",
+      "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {},
+    "plan": {},
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 708,
+       "chunk_id": "chk_5465b099415d3355f74124614c9ccf238fec990d574b0008ab572ad15f025e1a",
+       "document": "compensation_bands_2025.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Compensation Bands 2025",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "Compensation Bands 2025",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "search",
+       "text_hash": "46a544a41f4c",
+       "version_id": "ev_82d5842465e2464190ed8474d3e9dfd1"
+      },
+      {
+       "chars": 68,
+       "chunk_id": "chk_1c0c8ca9d7a2c13f16c67c160329e56333d5622e129e0f4dce02fc73405ca932",
+       "document": "headcount_report_2024.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: headcount_report_2024.xlsx > hc_q, range A8:E8",
+       "rank": 2,
+       "score": 0.031281,
+       "section": "hc_q",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "search",
+       "text_hash": "0a8e4c0c30f6",
+       "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+      },
+      {
+       "chars": 68,
+       "chunk_id": "chk_7b2c7d0f377db10583d51e6647fd69b79d57d048e84782af34952e761436c054",
+       "document": "headcount_report_2024.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: headcount_report_2024.xlsx > hc_q, range A6:E6",
+       "rank": 3,
+       "score": 0.031258,
+       "section": "hc_q",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "search",
+       "text_hash": "311410a13542",
+       "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+      },
+      {
+       "chars": 76,
+       "chunk_id": "chk_20c23c7b0293df19ab5ca9120c5d67e6efafc7a5db9b2df907396022cd9683a1",
+       "document": "headcount_report_2024.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: headcount_report_2024.xlsx > hc_q, range A5:E5",
+       "rank": 4,
+       "score": 0.03055,
+       "section": "hc_q",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "search",
+       "text_hash": "0cd3debf8e70",
+       "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+      },
+      {
+       "chars": 72,
+       "chunk_id": "chk_e48f31e7c43d9bd71726b9f41d0eb40f55b80f6ce60741cd28bf75a27465c00c",
+       "document": "headcount_report_2024.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: headcount_report_2024.xlsx > hc_q, range A10:E10",
+       "rank": 5,
+       "score": 0.030331,
+       "section": "hc_q",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "search",
+       "text_hash": "8204c961eaac",
+       "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+      },
+      {
+       "chars": 91,
+       "chunk_id": "chk_0ac1c255882bed55539aed630ac8e312e2f935ffef7d368709b8e41ea38629f9",
+       "document": "headcount_report_2024.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: headcount_report_2024.xlsx > hc_q, range A2:A2",
+       "rank": 6,
+       "score": 0.030214,
+       "section": "hc_q",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "search",
+       "text_hash": "a3056e5d48a1",
+       "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+      },
+      {
+       "chars": 138,
+       "chunk_id": "chk_85159e5993a59fa0823b6e7da4328119112608e928e0dd7da354b726d36dfdb9",
+       "document": "headcount_report_2024.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: headcount_report_2024.xlsx > hc_q, range A4:E4",
+       "rank": 7,
+       "score": 0.030159,
+       "section": "hc_q",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "search",
+       "text_hash": "1b13e1cd578a",
+       "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+      },
+      {
+       "chars": 71,
+       "chunk_id": "chk_93a08aa3dcdfcc4a888ff4fd6da0df7ec7ccd94ee1a4f454f314b8187a20bf27",
+       "document": "headcount_report_2024.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: headcount_report_2024.xlsx > hc_q, range A11:E11",
+       "rank": 8,
+       "score": 0.029877,
+       "section": "hc_q",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "search",
+       "text_hash": "b97d822fa12b",
+       "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+      },
+      {
+       "chars": 67,
+       "chunk_id": "chk_0d5282be0e525c8a8eaedf0c798291c1b18194680ad60754375b785e0c062c25",
+       "document": "headcount_report_2024.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: headcount_report_2024.xlsx > hc_q, range A9:E9",
+       "rank": 9,
+       "score": 0.029418,
+       "section": "hc_q",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "search",
+       "text_hash": "d85b7b4690f5",
+       "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+      },
+      {
+       "chars": 79,
+       "chunk_id": "chk_184dea2b616ee4f8a97cdfb2720b624684f42c7269a51bfb38bdda858893b868",
+       "document": "headcount_report_2024.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: headcount_report_2024.xlsx > hc_q, range A13:E13",
+       "rank": 10,
+       "score": 0.02904,
+       "section": "hc_q",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "search",
+       "text_hash": "2863e19d41f1",
+       "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+      },
+      {
+       "chars": 71,
+       "chunk_id": "chk_a657837c639ade47177db6ecf9462bed8bbeaa2e0ae57a96fb35e61c99a1c020",
+       "document": "headcount_report_2024.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: headcount_report_2024.xlsx > hc_q, range A12:E12",
+       "rank": 11,
+       "score": 0.028175,
+       "section": "hc_q",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "search",
+       "text_hash": "b87ae5f3e254",
+       "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+      },
+      {
+       "chars": 136,
+       "chunk_id": "chk_30b5ebc5f8eabbff45428bc5b6e50d84f89f7bb59e14bf154103561cd2b2e5fe",
+       "document": "headcount_report_2024.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: headcount_report_2024.xlsx > hc_att, range A4:E4",
+       "rank": 12,
+       "score": 0.027526,
+       "section": "hc_att",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "search",
+       "text_hash": "b3662079496a",
+       "version_id": "ev_7d0ade8bcb174d87b71c5bb6dbc20b48"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_5465b099415d3355f74124614c9ccf238fec990d574b0008ab572ad15f025e1a",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_0ac1c255882bed55539aed630ac8e312e2f935ffef7d368709b8e41ea38629f9",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_85159e5993a59fa0823b6e7da4328119112608e928e0dd7da354b726d36dfdb9",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_20c23c7b0293df19ab5ca9120c5d67e6efafc7a5db9b2df907396022cd9683a1",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_7b2c7d0f377db10583d51e6647fd69b79d57d048e84782af34952e761436c054",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_1c0c8ca9d7a2c13f16c67c160329e56333d5622e129e0f4dce02fc73405ca932",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_0d5282be0e525c8a8eaedf0c798291c1b18194680ad60754375b785e0c062c25",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_e48f31e7c43d9bd71726b9f41d0eb40f55b80f6ce60741cd28bf75a27465c00c",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_93a08aa3dcdfcc4a888ff4fd6da0df7ec7ccd94ee1a4f454f314b8187a20bf27",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_a657837c639ade47177db6ecf9462bed8bbeaa2e0ae57a96fb35e61c99a1c020",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_d4032e5823eef5e03a0c5944658e06d8d693c769207ad85237fdc9b690234a3f",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_184dea2b616ee4f8a97cdfb2720b624684f42c7269a51bfb38bdda858893b868",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_aa503117e35dee4d9fa44fd64ee4329ac5374207be20e64d69492b4fb23f48ab",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_7caf612cb9ff649627c84daa68346a3d28bfa7a3e535985144cf5f99a72f34d6",
+         "rank": 14
+        },
+        {
+         "chunk_id": "chk_a34b3234fd4b863e1145e10e043eff29fa9f2f59b17990df2382cc8e0aa9b434",
+         "rank": 15
+        },
+        {
+         "chunk_id": "chk_5a4ad52ac83618e8a22a725c6a9ed6c1ee9ad07736a28712f3243b873999af04",
+         "rank": 16
+        },
+        {
+         "chunk_id": "chk_a455faa23a2d55adbf0351738b3f768a34195fdf03804b5077a52eff9cb785e4",
+         "rank": 17
+        },
+        {
+         "chunk_id": "chk_30b5ebc5f8eabbff45428bc5b6e50d84f89f7bb59e14bf154103561cd2b2e5fe",
+         "rank": 18
+        },
+        {
+         "chunk_id": "chk_6fce34c94d074b4fddc9cb1f07fdc5866d0ea3b1bd2c457d3457307171691604",
+         "rank": 19
+        },
+        {
+         "chunk_id": "chk_308b923ac62ce05ab11b090515d3aa7d8fc2744d4f25fc2393d350991703e77a",
+         "rank": 20
+        },
+        {
+         "chunk_id": "chk_92dab855bb8bf6a81905b8f8550a2c39c076dda891a81585205da9e204c545ff",
+         "rank": 21
+        },
+        {
+         "chunk_id": "chk_7273b19d460835e82edc47ef21187a83a0d9c0c752cb1f67051457cc0bab3e43",
+         "rank": 22
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 22,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_5465b099415d3355f74124614c9ccf238fec990d574b0008ab572ad15f025e1a",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_1c0c8ca9d7a2c13f16c67c160329e56333d5622e129e0f4dce02fc73405ca932",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_7b2c7d0f377db10583d51e6647fd69b79d57d048e84782af34952e761436c054",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_e48f31e7c43d9bd71726b9f41d0eb40f55b80f6ce60741cd28bf75a27465c00c",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_93a08aa3dcdfcc4a888ff4fd6da0df7ec7ccd94ee1a4f454f314b8187a20bf27",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_184dea2b616ee4f8a97cdfb2720b624684f42c7269a51bfb38bdda858893b868",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_20c23c7b0293df19ab5ca9120c5d67e6efafc7a5db9b2df907396022cd9683a1",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_30b5ebc5f8eabbff45428bc5b6e50d84f89f7bb59e14bf154103561cd2b2e5fe",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_0d5282be0e525c8a8eaedf0c798291c1b18194680ad60754375b785e0c062c25",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_85159e5993a59fa0823b6e7da4328119112608e928e0dd7da354b726d36dfdb9",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_0ac1c255882bed55539aed630ac8e312e2f935ffef7d368709b8e41ea38629f9",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_a657837c639ade47177db6ecf9462bed8bbeaa2e0ae57a96fb35e61c99a1c020",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_a455faa23a2d55adbf0351738b3f768a34195fdf03804b5077a52eff9cb785e4",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_308b923ac62ce05ab11b090515d3aa7d8fc2744d4f25fc2393d350991703e77a",
+         "rank": 14
+        },
+        {
+         "chunk_id": "chk_7caf612cb9ff649627c84daa68346a3d28bfa7a3e535985144cf5f99a72f34d6",
+         "rank": 15
+        },
+        {
+         "chunk_id": "chk_92dab855bb8bf6a81905b8f8550a2c39c076dda891a81585205da9e204c545ff",
+         "rank": 16
+        },
+        {
+         "chunk_id": "chk_d4032e5823eef5e03a0c5944658e06d8d693c769207ad85237fdc9b690234a3f",
+         "rank": 17
+        },
+        {
+         "chunk_id": "chk_7273b19d460835e82edc47ef21187a83a0d9c0c752cb1f67051457cc0bab3e43",
+         "rank": 18
+        },
+        {
+         "chunk_id": "chk_5a4ad52ac83618e8a22a725c6a9ed6c1ee9ad07736a28712f3243b873999af04",
+         "rank": 19
+        },
+        {
+         "chunk_id": "chk_6fce34c94d074b4fddc9cb1f07fdc5866d0ea3b1bd2c457d3457307171691604",
+         "rank": 20
+        },
+        {
+         "chunk_id": "chk_a34b3234fd4b863e1145e10e043eff29fa9f2f59b17990df2382cc8e0aa9b434",
+         "rank": 21
+        },
+        {
+         "chunk_id": "chk_aa503117e35dee4d9fa44fd64ee4329ac5374207be20e64d69492b4fb23f48ab",
+         "rank": 22
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 22,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 12,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 12,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 12,
+      "protected": 2,
+      "shown": 12,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 2,
+      "named": 0,
+      "reason": "2 documents named (selected documents): separate evidence for each",
+      "route": "multi_document",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "What would the annual salary bill be if every employee at the end of 2024 were paid the minimum of Grade 1?",
+  "authorized": [
+   "headcount_report_2024.xlsx",
+   "compensation_bands_2025.docx"
+  ],
+  "document_ids": [
+   "doc_29567be68039952f7b458cb5b50d3e9d",
+   "doc_ae7c77e82f633b18683adde885c86586"
+  ],
+  "status": "complete",
+  "answer": "The annual salary bill would be calculated by multiplying the number of employees at the end of 2024 by the minimum Grade 1 salary. The headcount for the company total at the end of Q4 2024 was 773 employees [headcount_report_2024.xlsx #chk_184dea2b]. The minimum salary for Grade 1 is £24,000 per year [compensation_bands_2025.docx #chk_5465b099]. Since the question specifies the minimum of Grade 1 and does not include bonuses (as the 10% bonus applies only to Grade 5 and above [compensation_bands_2025.docx #chk_5465b099]), the total annual salary bill would be 773 × £24,000 = £18,552,000.\n\nNote: where the answer says something is not specified or provided, that describes the passages retrieved for this question; it does not establish that the document lacks the information.",
+  "abstained": false,
+  "citations": [
+   "compensation_bands_2025.docx",
+   "headcount_report_2024.xlsx"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

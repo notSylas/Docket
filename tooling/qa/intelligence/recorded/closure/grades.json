@@ -1,0 +1,82 @@
+{
+ "NC02": {
+  "grade": "strict_correct",
+  "why": "392.8 thousand passengers, Terminal 1, 2024 table, cited, complete (unit was missing in the earlier run)"
+ },
+ "LD03": {
+  "grade": "strict_correct",
+  "why": "4,000 operating hours, cited, complete (unit taken from the table caption)"
+ },
+ "MT04": {
+  "grade": "strict_correct",
+  "why": "context turn: 5,018 USD thousands, original report, cited"
+ },
+ "MT05": {
+  "grade": "strict_correct",
+  "why": "context turn: 3,015 USD thousands, revised report, cited"
+ },
+ "MT06": {
+  "grade": "false_refusal",
+  "why": "needs_clarification: the kernel read no unit from '5,018 (USD thousands)' in the earlier turn, so two figures were not resolved. Fixed afterwards in the kernel (unit test only); not run again"
+ },
+ "NC15": {
+  "grade": "strict_correct",
+  "why": "25,949.54 GBP over the 40 rows of the H1 2025 register, total line set aside, cited, complete; the period is carried by the register, not restated"
+ },
+ "NC10": {
+  "grade": "false_refusal",
+  "why": "the table path says the sheet does not establish that January to March falls in 2025 although its caption says 'January to June 2025'; the proposed plan also summed only the Jan column, so no figure was the safe outcome. Open"
+ },
+ "DX02": {
+  "grade": "strict_correct",
+  "why": "83,200 GBP per year, Grade 6, cited, complete"
+ },
+ "DX03": {
+  "grade": "strict_correct",
+  "why": "Carrick Vehicles, 1,650 GBP thousands, cited, complete (unobserved in the earlier round)"
+ },
+ "TV10": {
+  "grade": "strict_correct",
+  "why": "221 days with both dates stated, cited, complete, 2 generations (not run in the earlier round); the trailing 'Cited source' line names a table of the same page, not the sentences"
+ },
+ "LEAVE": {
+  "grade": "strict_correct",
+  "why": "18 days, Staff-Handbook.pdf, complete, in the mixed sample library (2 generations)"
+ },
+ "AU02": {
+  "grade": "strict_correct",
+  "why": "2,372 GBP thousands, July, Environment and Highways subtotal, cited, complete"
+ },
+ "MX05": {
+  "grade": "false_refusal",
+  "why": "the model returned an empty answer after 87 s of generation on the text route; the retrieved passages are byte-identical to the earlier strict-correct run (text hashes equal). Model output variance or thinking budget; open"
+ },
+ "TV04": {
+  "grade": "false_refusal",
+  "why": "the verifier withdrew the answer: a scale word was read as the figure 1,000, which a cited table happens to print. Fixed afterwards (reproduced by a unit test); not run again"
+ },
+ "MX10": {
+  "grade": "strict_correct",
+  "why": "GBP 18,552,000 = 773 x 24,000, end of 2024, both documents cited, complete"
+ },
+ "MP10": {
+  "grade": "strict_correct",
+  "why": "110.21 admissions per bed, 2024, cited, complete"
+ },
+ "MT09": {
+  "grade": "strict_correct",
+  "why": "context turn: 65.0 EUR million, cited"
+ },
+ "MT10": {
+  "grade": "strict_correct",
+  "why": "9.78 percent (9.8 at one place), Q3 2024, cited"
+ },
+ "DX01": {
+  "grade": "strict_correct",
+  "why": "1,002 MWh (printed 'mwh', as in the earlier run), April, K-07, cited, complete"
+ },
+ "NC04": {
+  "grade": "strict_correct",
+  "why": "+12.3 percent, Q1 to Q2 2025, net interest income 351 to 394 USD millions, cited, complete"
+ }
+}

@@ -1,0 +1,491 @@
+{
+ "meta": {
+  "id": "TV10",
+  "order": "B2"
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 24.912,
+  "ledger_before": 734,
+  "ledger_after": 736,
+  "generations": 2,
+  "ledger_lines": [
+   "{\"n\": 735, \"t\": 1798096363.8183296, \"model\": \"qwen3:14b\", \"by\": \"worker\"}",
+   "{\"n\": 736, \"t\": 1798096364.1316862, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f41e82f689aa6b-9",
+  "response": {
+   "answer": "The Flood barrier west was completed on 3 February 2025, and the Riverside footbridge is due to open on 12 September 2025. Calculating the days between these dates: \n\nFrom 4 February to 28 February: 25 days \nMarch: 31 days \nApril: 30 days \nMay: 31 days \nJune: 30 days \nJuly: 31 days \nAugust: 31 days \nFrom 1 September to 12 September: 12 days \n\nTotal: 25 + 31 + 30 + 31 + 30 + 31 + 31 + 12 = **221 days**. \n\n[alderton_capital_programme_2024_25.pdf #chk_7b989273]\n\nCited source: alderton_capital_programme_2024_25.pdf, Table 1: Capital programme by project, 2024/25 (GBP thousands) (page 1)",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[alderton_capital_programme_2024_25.pdf #chk_7b989273]",
+     "source_display_name": "alderton_capital_programme_2024_25.pdf",
+     "chunk_id": "chk_7b9892730151c982e56607e1981d1f94c29254ff48d52a481d6dea6fa7c72541",
+     "excerpt": "## Alderton Borough Council - Capital Programme Update, 2024/25\nAmounts are in GBP thousands.\nTable 1: Capital programme by project, 2024/25 (GBP thousands)\n| Project | Approved budget | Spend to date | Forecast outturn |\n|---|---|---|---|\n| Riverside footbridge | 767 | 611 | 772 |\n| Civic centre roof | 7,924 | 8,584 | 8,281 |\n| Northfield primary extension | 4,264 | 4,309 | 3,637 |\n| Cycle networ",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_cace27ea1bf94c05a1862fd12b8766cc"
+    }
+   ],
+   "timings": {
+    "total_s": 24.91,
+    "by_phase": {
+     "citation_validation": 0.002,
+     "compute": 0.315,
+     "doc_identity": 0.0,
+     "generation": 24.248,
+     "overhead": 0.307,
+     "prompt_assembly": 0.014,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.02
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_cace27ea1bf94c05a1862fd12b8766cc"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_cace27ea1bf94c05a1862fd12b8766cc"
+      ]
+     ],
+     "has_period": false,
+     "route": "table",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_c928e25ebedc172d0f398db1"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_7b9892730151c982e56607e1981d1f94c29254ff48d52a481d6dea6fa7c72541",
+      "document": "alderton_capital_programme_2024_25.pdf",
+      "label": "[alderton_capital_programme_2024_25.pdf #chk_7b989273]",
+      "resolved": true,
+      "version_id": "ev_cace27ea1bf94c05a1862fd12b8766cc"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 0,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [],
+      "kind": "cited_sentence",
+      "tags": [
+       "[alderton_capital_programme_2024_25.pdf #chk_7b989273]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "derivations": [
+        {
+         "displayed_decimals": 0,
+         "operands": [
+          {
+           "from": "passage",
+           "value": "739285"
+          },
+          {
+           "from": "passage",
+           "value": "739506"
+          }
+         ],
+         "operation": "date_diff",
+         "rounding": "rounded",
+         "tier": 1,
+         "value": "221"
+        },
+        {
+         "displayed_decimals": 0,
+         "operands": [
+          {
+           "from": "passage",
+           "value": "1"
+          },
+          {
+           "from": "passage",
+           "value": "3"
+          }
+         ],
+         "operation": "sum",
+         "rounding": "rounded",
+         "tier": 1,
+         "value": "4"
+        },
+        {
+         "displayed_decimals": 0,
+         "operands": [
+          {
+           "from": "passage",
+           "value": "3"
+          },
+          {
+           "from": "passage",
+           "value": "25"
+          }
+         ],
+         "operation": "sum",
+         "rounding": "rounded",
+         "tier": 1,
+         "value": "28"
+        },
+        {
+         "displayed_decimals": 0,
+         "operands": [
+          {
+           "from": "passage",
+           "value": "1"
+          },
+          {
+           "from": "derived",
+           "value": "4"
+          },
+          {
+           "from": "passage",
+           "value": "25"
+          }
+         ],
+         "operation": "sum",
+         "rounding": "rounded",
+         "tier": 1,
+         "value": "30"
+        },
+        {
+         "displayed_decimals": 0,
+         "operands": [
+          {
+           "from": "passage",
+           "value": "1"
+          },
+          {
+           "from": "derived",
+           "value": "30"
+          }
+         ],
+         "operation": "sum",
+         "rounding": "rounded",
+         "tier": 1,
+         "value": "31"
+        }
+       ],
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "derivations": [
+       {
+        "displayed_decimals": 0,
+        "operands": [
+         {
+          "from": "passage",
+          "value": "739285"
+         },
+         {
+          "from": "passage",
+          "value": "739506"
+         }
+        ],
+        "operation": "date_diff",
+        "rounding": "rounded",
+        "tier": 1,
+        "value": "221"
+       },
+       {
+        "displayed_decimals": 0,
+        "operands": [
+         {
+          "from": "passage",
+          "value": "1"
+         },
+         {
+          "from": "passage",
+          "value": "3"
+         }
+        ],
+        "operation": "sum",
+        "rounding": "rounded",
+        "tier": 1,
+        "value": "4"
+       },
+       {
+        "displayed_decimals": 0,
+        "operands": [
+         {
+          "from": "passage",
+          "value": "3"
+         },
+         {
+          "from": "passage",
+          "value": "25"
+         }
+        ],
+        "operation": "sum",
+        "rounding": "rounded",
+        "tier": 1,
+        "value": "28"
+       },
+       {
+        "displayed_decimals": 0,
+        "operands": [
+         {
+          "from": "passage",
+          "value": "1"
+         },
+         {
+          "from": "derived",
+          "value": "4"
+         },
+         {
+          "from": "passage",
+          "value": "25"
+         }
+        ],
+        "operation": "sum",
+        "rounding": "rounded",
+        "tier": 1,
+        "value": "30"
+       },
+       {
+        "displayed_decimals": 0,
+        "operands": [
+         {
+          "from": "passage",
+          "value": "1"
+         },
+         {
+          "from": "derived",
+          "value": "30"
+         }
+        ],
+        "operation": "sum",
+        "rounding": "rounded",
+        "tier": 1,
+        "value": "31"
+       }
+      ],
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": "fallback",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 1297,
+      "chunk_id": "chk_7b9892730151c982e56607e1981d1f94c29254ff48d52a481d6dea6fa7c72541",
+      "document": "alderton_capital_programme_2024_25.pdf",
+      "location": "Section: Alderton Borough Council - Capital Programme Update, 2024/25; Table: Table 1: Capital programme by project, 202...",
+      "rank": 1,
+      "section": "Alderton Borough Council - Capital Programme Update, 2024/25",
+      "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+      "stage": "prompt",
+      "text_hash": "d3c13517a1b8",
+      "version_id": "ev_cace27ea1bf94c05a1862fd12b8766cc"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {
+     "status": "limitation"
+    },
+    "plan": {
+     "contract": {
+      "class": "unresolved_intent",
+      "engaged": true,
+      "final": true,
+      "numeric": true,
+      "reason": "unsupported"
+     },
+     "proposed_raw": "{\"operation\": \"none\"}",
+     "refusal": {
+      "category": "not_applicable",
+      "code": "unsupported",
+      "message": "no supported table operation answers this question"
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 1297,
+       "chunk_id": "chk_7b9892730151c982e56607e1981d1f94c29254ff48d52a481d6dea6fa7c72541",
+       "document": "alderton_capital_programme_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Alderton Borough Council - Capital Programme Update, 2024/25; Table: Table 1: Capital programme by project, 202...",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "Alderton Borough Council - Capital Programme Update, 2024/25",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "d3c13517a1b8",
+       "version_id": "ev_cace27ea1bf94c05a1862fd12b8766cc"
+      },
+      {
+       "chars": 1297,
+       "chunk_id": "chk_7b9892730151c982e56607e1981d1f94c29254ff48d52a481d6dea6fa7c72541",
+       "document": "alderton_capital_programme_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Alderton Borough Council - Capital Programme Update, 2024/25; Table: Table 1: Capital programme by project, 202...",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "Alderton Borough Council - Capital Programme Update, 2024/25",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "search",
+       "text_hash": "d3c13517a1b8",
+       "version_id": "ev_cace27ea1bf94c05a1862fd12b8766cc"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_7b9892730151c982e56607e1981d1f94c29254ff48d52a481d6dea6fa7c72541",
+         "rank": 1
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 1,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_7b9892730151c982e56607e1981d1f94c29254ff48d52a481d6dea6fa7c72541",
+         "rank": 1
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 1,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_7b9892730151c982e56607e1981d1f94c29254ff48d52a481d6dea6fa7c72541",
+         "rank": 1
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 1,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_7b9892730151c982e56607e1981d1f94c29254ff48d52a481d6dea6fa7c72541",
+         "rank": 1
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 1,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 1,
+       "top_k": 12
+      },
+      "table_search": {
+       "pool_k": 30,
+       "returned": 1,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 1,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 1,
+      "protected": 0,
+      "shown": 1,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 1,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "How many days after Flood barrier west was completed is the Riverside footbridge due to open?",
+  "authorized": [
+   "alderton_capital_programme_2024_25.pdf"
+  ],
+  "document_ids": [
+   "doc_2dc32cffcb5dbfb698b4c7dc8a41fcef"
+  ],
+  "status": "complete",
+  "answer": "The Flood barrier west was completed on 3 February 2025, and the Riverside footbridge is due to open on 12 September 2025. Calculating the days between these dates: \n\nFrom 4 February to 28 February: 25 days \nMarch: 31 days \nApril: 30 days \nMay: 31 days \nJune: 30 days \nJuly: 31 days \nAugust: 31 days \nFrom 1 September to 12 September: 12 days \n\nTotal: 25 + 31 + 30 + 31 + 30 + 31 + 31 + 12 = **221 days**. \n\n[alderton_capital_programme_2024_25.pdf #chk_7b989273]\n\nCited source: alderton_capital_programme_2024_25.pdf, Table 1: Capital programme by project, 2024/25 (GBP thousands) (page 1)",
+  "abstained": false,
+  "citations": [
+   "alderton_capital_programme_2024_25.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

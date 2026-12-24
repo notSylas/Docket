@@ -1,0 +1,540 @@
+{
+ "meta": {
+  "id": "NC10",
+  "order": "A5"
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 1.793,
+  "ledger_before": 731,
+  "ledger_after": 732,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 732, \"t\": 1798096359.060706, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f41e82f689aa6b-6",
+  "response": {
+   "answer": "Docket did not calculate this from the table in ostrava_plant_production_log_2025.xlsx: the table does not establish that 'January to March 2025' falls in 2025. No figure is given rather than an unreliable one.",
+   "abstained": true,
+   "citations": [],
+   "timings": {
+    "total_s": 1.792,
+    "by_phase": {
+     "citation_validation": 0.0,
+     "compute": 1.787,
+     "doc_identity": 0.0,
+     "generation": 0.0,
+     "overhead": 0.001,
+     "prompt_assembly": 0.0,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.0
+    }
+   },
+   "abstention_reason": "INSUFFICIENT_SUPPORT",
+   "scope_file_count": 1,
+   "answer_outcome": "insufficient_evidence",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_7a12557d99e2455bbc9a977f5fdc9638"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_7a12557d99e2455bbc9a977f5fdc9638"
+      ]
+     ],
+     "figures_named": [
+      "2025"
+     ],
+     "periods_named": [
+      "2025"
+     ],
+     "route": "table"
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": true,
+      "stage": "table_engine",
+      "table_id": "st_cadf0d9b3710bb412f064422"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_76250861be6368e645ce79c1"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_cf393dcf4a60dd0247411ab0"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [],
+    "claims": [],
+    "decision": {
+     "abstained": true,
+     "abstention_reason": "INSUFFICIENT_SUPPORT",
+     "answer_outcome": "insufficient_evidence",
+     "checked": null,
+     "completeness": null,
+     "mode": "fast",
+     "table_status": "limitation",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [],
+    "excerpts_included": false,
+    "execution": {
+     "status": "limitation"
+    },
+    "plan": {
+     "contract": {
+      "class": "damaged_source",
+      "numeric": true,
+      "reason": "incomplete_data"
+     },
+     "proposed_raw": "{\"operation\": \"sum\", \"table\": \"T1\", \"column\": \"Jan\", \"filters\": [{\"column\": \"Production line\", \"op\": \"in\", \"values\": [\"Line A (Assembly)\", \"Line B (Machining)\", \"Line C (Painting)\"]}]}",
+     "refusal": {
+      "code": "incomplete_data",
+      "message": "the table does not establish that 'January to March 2025' falls in 2025"
+     },
+     "validated": {
+      "column": "Jan",
+      "filters": [
+       {
+        "column": "Production line",
+        "op": "in",
+        "row_ids": null,
+        "value": null,
+        "values": [
+         "Line A (Assembly)",
+         "Line B (Machining)",
+         "Line C (Painting)"
+        ]
+       }
+      ],
+      "operation": "sum",
+      "table": "st_cadf0d9b3710bb412f064422"
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 137,
+       "chunk_id": "chk_3cab3bca8ed57d3dba8e8aa5552c79902802549210fafe961ef881be30cbaa5b",
+       "document": "ostrava_plant_production_log_2025.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: ostrava_plant_production_log_2025.xlsx > op_prod, range A6:H6",
+       "rank": 1,
+       "score": 0.032522,
+       "section": "op_prod",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "c26d6d4e0a10",
+       "version_id": "ev_7a12557d99e2455bbc9a977f5fdc9638"
+      },
+      {
+       "chars": 139,
+       "chunk_id": "chk_3ba7568f9a5231700fad6bed8a67d1ec6643c61bd752a4ebdb836336cadd161c",
+       "document": "ostrava_plant_production_log_2025.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: ostrava_plant_production_log_2025.xlsx > op_prod, range A7:H7",
+       "rank": 2,
+       "score": 0.032002,
+       "section": "op_prod",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "6a5b9f4285e6",
+       "version_id": "ev_7a12557d99e2455bbc9a977f5fdc9638"
+      },
+      {
+       "chars": 135,
+       "chunk_id": "chk_2d84896c0d3e8bc357d26779372196f8face218f33c51baf121fba4331e3fe3c",
+       "document": "ostrava_plant_production_log_2025.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: ostrava_plant_production_log_2025.xlsx > op_prod, range A5:H5",
+       "rank": 3,
+       "score": 0.031319,
+       "section": "op_prod",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "551537b8cda2",
+       "version_id": "ev_7a12557d99e2455bbc9a977f5fdc9638"
+      },
+      {
+       "chars": 119,
+       "chunk_id": "chk_198744ad5f14838b77ed79b175e1a8e5fce1e0a4f2749aeed7d9a7a7e28827d5",
+       "document": "ostrava_plant_production_log_2025.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: ostrava_plant_production_log_2025.xlsx > op_scrap, range A7:G7",
+       "rank": 4,
+       "score": 0.03055,
+       "section": "op_scrap",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "fab3dd610676",
+       "version_id": "ev_7a12557d99e2455bbc9a977f5fdc9638"
+      },
+      {
+       "chars": 120,
+       "chunk_id": "chk_6299867ce0a664f7649e77552a8345b7d37523d68e9a055d470b59674e9b1921",
+       "document": "ostrava_plant_production_log_2025.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: ostrava_plant_production_log_2025.xlsx > op_scrap, range A6:G6",
+       "rank": 5,
+       "score": 0.030366,
+       "section": "op_scrap",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "4554be44816a",
+       "version_id": "ev_7a12557d99e2455bbc9a977f5fdc9638"
+      },
+      {
+       "chars": 145,
+       "chunk_id": "chk_2e2fdeb7aab282943746dee1bd3a10bbf84ea4ac440aa3905c7658bb06573b01",
+       "document": "ostrava_plant_production_log_2025.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: ostrava_plant_production_log_2025.xlsx > op_prod, range A10:H10",
+       "rank": 6,
+       "score": 0.029514,
+       "section": "op_prod",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "45c835d374fe",
+       "version_id": "ev_7a12557d99e2455bbc9a977f5fdc9638"
+      },
+      {
+       "chars": 138,
+       "chunk_id": "chk_576dfd60bb9d787170e338208b1abf2a0a5db289d39f88830681ee147f10da25",
+       "document": "ostrava_plant_production_log_2025.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: ostrava_plant_production_log_2025.xlsx > op_prod, range A9:H9",
+       "rank": 7,
+       "score": 0.029469,
+       "section": "op_prod",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "288b4bf27bb7",
+       "version_id": "ev_7a12557d99e2455bbc9a977f5fdc9638"
+      },
+      {
+       "chars": 141,
+       "chunk_id": "chk_6c8eb26e9a965f717a80c76b2b89b8c2642a82fa61f208058fdb7f2129215fcb",
+       "document": "ostrava_plant_production_log_2025.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: ostrava_plant_production_log_2025.xlsx > op_prod, range A8:H8",
+       "rank": 8,
+       "score": 0.029437,
+       "section": "op_prod",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "d1e0de6b2b59",
+       "version_id": "ev_7a12557d99e2455bbc9a977f5fdc9638"
+      },
+      {
+       "chars": 115,
+       "chunk_id": "chk_a588c22b9ed2fabeca588de0e8134e3eeccbb8fccbaf66407c464a32f909c36b",
+       "document": "ostrava_plant_production_log_2025.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: ostrava_plant_production_log_2025.xlsx > op_scrap, range A5:G5",
+       "rank": 9,
+       "score": 0.029412,
+       "section": "op_scrap",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "f8ddda4c72f8",
+       "version_id": "ev_7a12557d99e2455bbc9a977f5fdc9638"
+      },
+      {
+       "chars": 90,
+       "chunk_id": "chk_befd1ed0a068b3bced5aed59b287691290c227e2b890972391c1a75c9dabd7b2",
+       "document": "ostrava_plant_production_log_2025.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: ostrava_plant_production_log_2025.xlsx > op_prod, range A2:A2",
+       "rank": 10,
+       "score": 0.028718,
+       "section": "op_prod",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "b02414a5e24c",
+       "version_id": "ev_7a12557d99e2455bbc9a977f5fdc9638"
+      },
+      {
+       "chars": 196,
+       "chunk_id": "chk_448bd08cd49c619cf28252bff7835bb67744d2afcde3d9bc821b8feedff72c96",
+       "document": "ostrava_plant_production_log_2025.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: ostrava_plant_production_log_2025.xlsx > op_prod, range A4:H4",
+       "rank": 11,
+       "score": 0.028665,
+       "section": "op_prod",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "0ae503e6773f",
+       "version_id": "ev_7a12557d99e2455bbc9a977f5fdc9638"
+      },
+      {
+       "chars": 91,
+       "chunk_id": "chk_b2192d6350a659d9959f18f81e38988ce2b765b51f4c71cacdf160581d3b085c",
+       "document": "ostrava_plant_production_log_2025.xlsx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: ostrava_plant_production_log_2025.xlsx > op_scrap, range A2:A2",
+       "rank": 12,
+       "score": 0.02748,
+       "section": "op_scrap",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "f926e1d39cb4",
+       "version_id": "ev_7a12557d99e2455bbc9a977f5fdc9638"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_3cab3bca8ed57d3dba8e8aa5552c79902802549210fafe961ef881be30cbaa5b",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_3ba7568f9a5231700fad6bed8a67d1ec6643c61bd752a4ebdb836336cadd161c",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_6299867ce0a664f7649e77552a8345b7d37523d68e9a055d470b59674e9b1921",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_198744ad5f14838b77ed79b175e1a8e5fce1e0a4f2749aeed7d9a7a7e28827d5",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_befd1ed0a068b3bced5aed59b287691290c227e2b890972391c1a75c9dabd7b2",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_448bd08cd49c619cf28252bff7835bb67744d2afcde3d9bc821b8feedff72c96",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_2d84896c0d3e8bc357d26779372196f8face218f33c51baf121fba4331e3fe3c",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_a588c22b9ed2fabeca588de0e8134e3eeccbb8fccbaf66407c464a32f909c36b",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_b2192d6350a659d9959f18f81e38988ce2b765b51f4c71cacdf160581d3b085c",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_6c8eb26e9a965f717a80c76b2b89b8c2642a82fa61f208058fdb7f2129215fcb",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_576dfd60bb9d787170e338208b1abf2a0a5db289d39f88830681ee147f10da25",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_2e2fdeb7aab282943746dee1bd3a10bbf84ea4ac440aa3905c7658bb06573b01",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_1a656de5445f8e390f58c1f473fb54e4aafd36281e5c989c4801b38ae3e95307",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_e54808fbaa4c19fe583431a40546ad61efeca4d171471b1c4f1e31f323fce755",
+         "rank": 14
+        },
+        {
+         "chunk_id": "chk_8deda91603d0ceef938495e3928223439bf5df31d8d0ea0c349fe0e19b714e87",
+         "rank": 15
+        },
+        {
+         "chunk_id": "chk_4c34e0a7c8c53219c73007ff04540455fbb038860c2b4f9d0b44653667ef1fa4",
+         "rank": 16
+        },
+        {
+         "chunk_id": "chk_a247347eaa0bfac01bf4433dd9809807892da343a2e57b78dcc4b109e49bd2cb",
+         "rank": 17
+        },
+        {
+         "chunk_id": "chk_bba53a0a25659ec8e60562bd0896397015f0cf6f9b02ea85e38d46898e5366ad",
+         "rank": 18
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 18,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_2d84896c0d3e8bc357d26779372196f8face218f33c51baf121fba4331e3fe3c",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_3cab3bca8ed57d3dba8e8aa5552c79902802549210fafe961ef881be30cbaa5b",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_3ba7568f9a5231700fad6bed8a67d1ec6643c61bd752a4ebdb836336cadd161c",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_2e2fdeb7aab282943746dee1bd3a10bbf84ea4ac440aa3905c7658bb06573b01",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_576dfd60bb9d787170e338208b1abf2a0a5db289d39f88830681ee147f10da25",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_6c8eb26e9a965f717a80c76b2b89b8c2642a82fa61f208058fdb7f2129215fcb",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_198744ad5f14838b77ed79b175e1a8e5fce1e0a4f2749aeed7d9a7a7e28827d5",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_a588c22b9ed2fabeca588de0e8134e3eeccbb8fccbaf66407c464a32f909c36b",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_6299867ce0a664f7649e77552a8345b7d37523d68e9a055d470b59674e9b1921",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_a247347eaa0bfac01bf4433dd9809807892da343a2e57b78dcc4b109e49bd2cb",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_8deda91603d0ceef938495e3928223439bf5df31d8d0ea0c349fe0e19b714e87",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_e54808fbaa4c19fe583431a40546ad61efeca4d171471b1c4f1e31f323fce755",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_1a656de5445f8e390f58c1f473fb54e4aafd36281e5c989c4801b38ae3e95307",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_448bd08cd49c619cf28252bff7835bb67744d2afcde3d9bc821b8feedff72c96",
+         "rank": 14
+        },
+        {
+         "chunk_id": "chk_befd1ed0a068b3bced5aed59b287691290c227e2b890972391c1a75c9dabd7b2",
+         "rank": 15
+        },
+        {
+         "chunk_id": "chk_4c34e0a7c8c53219c73007ff04540455fbb038860c2b4f9d0b44653667ef1fa4",
+         "rank": 16
+        },
+        {
+         "chunk_id": "chk_b2192d6350a659d9959f18f81e38988ce2b765b51f4c71cacdf160581d3b085c",
+         "rank": 17
+        },
+        {
+         "chunk_id": "chk_bba53a0a25659ec8e60562bd0896397015f0cf6f9b02ea85e38d46898e5366ad",
+         "rank": 18
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 18,
+       "stage": "table_search"
+      }
+     ],
+     "params": {
+      "table_search": {
+       "pool_k": 30,
+       "returned": 12,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "documents": 1,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "How many units did the assembly, machining and painting lines make between them in January to March 2025?",
+  "authorized": [
+   "ostrava_plant_production_log_2025.xlsx"
+  ],
+  "document_ids": [
+   "doc_447b4dd50e2312a470e0c4f30ec314c4"
+  ],
+  "status": "insufficient_evidence",
+  "answer": "Docket did not calculate this from the table in ostrava_plant_production_log_2025.xlsx: the table does not establish that 'January to March 2025' falls in 2025. No figure is given rather than an unreliable one.",
+  "abstained": true,
+  "citations": [],
+  "stderr": "",
+  "rc": 0
+ }
+}

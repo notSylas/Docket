@@ -28,7 +28,9 @@ def supertonic(texts_voices, speed_of):
                 "for i,(t,v,sp) in enumerate(req):\n"
                 "    k=(v,sp)\n"
                 "    if k not in made: made[k]=s.load(v[3:], sp, 8)\n"
-                "    out[str(i)]=made[k](t)\n"
+                "    for _ in range(5):\n"   # the engine draws random noise and now and then returns silence for one short word
+                "        out[str(i)]=made[k](t)\n"
+                "        if np.abs(out[str(i)]).max()>0.05: break\n"
                 "np.savez(sys.argv[3], **out)\n")
         pathlib.Path(d, "r.json").write_text(json.dumps(req))
         subprocess.run([str(ALT_PY), "-c", code, str(H.VOICE / "tools"), f"{d}/r.json", f"{d}/o.npz"], check=True)
@@ -43,7 +45,7 @@ def to16k(x, rate):
 
 def trim(x):
     loud = np.flatnonzero(np.abs(x) > 0.01)
-    return x[loud[0]: loud[-1] + 1]
+    return x[loud[0]: loud[-1] + 1] if len(loud) else x
 
 
 class Synth:
@@ -204,12 +206,12 @@ def summarize(rows):
                 complete_missed=sum(r["kind"] == "complete" and not r["one_turn"] for r in rows), by_kind_and_gap=by_gap)
 
 
-def run(split, logs, only="", gaps=None, progress=True, name="endpoint"):
+def run(split, logs, only="", gaps=None, progress=True, name="endpoint", extra=()):
     synth = Synth()
     todo = [c for c in cases(split, gaps) if only in c["id"]]
     synth.prepare([(t, c["voice"], c["speed"]) for c in todo if c["voice"].startswith("st:")
                    for t in ([c["first"]] if c["second"] is None else [c["first"], c["second"], f"{c['first']} {c['second']}"])])
-    r = Run(logs, name)
+    r = Run(logs, name, extra)
     rows = []
     try:
         for c in todo:
@@ -229,12 +231,14 @@ if __name__ == "__main__":
     a.add_argument("--out", required=True)
     a.add_argument("--only", default="")
     a.add_argument("--gaps")
+    a.add_argument("--end-silence-ms", help="for the latency / premature-cut trade-off: the quiet that proposes an end of turn")
     args = a.parse_args()
     out = pathlib.Path(args.out).resolve()
     logs = out.parent / (out.stem + "-logs")
     logs.mkdir(parents=True, exist_ok=True)
     import qalib
     with qalib.gpu_lock():
-        rows = run(args.split, logs, args.only, [float(g) for g in args.gaps.split(",")] if args.gaps else None)
+        rows = run(args.split, logs, args.only, [float(g) for g in args.gaps.split(",")] if args.gaps else None,
+                   extra=("--end-silence-ms", args.end_silence_ms) if args.end_silence_ms else ())
     out.write_text(json.dumps(dict(split=args.split, summary=summarize(rows), rows=rows), indent=1))
     print(json.dumps(summarize(rows), indent=1))

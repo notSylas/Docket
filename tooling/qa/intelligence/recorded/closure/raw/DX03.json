@@ -1,0 +1,610 @@
+{
+ "meta": {
+  "id": "DX03",
+  "order": "B1"
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 1.244,
+  "ledger_before": 733,
+  "ledger_after": 734,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 734, \"t\": 1798096362.5437813, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f41e82f689aa6b-8",
+  "response": {
+   "answer": "Lowest of Bid price (GBP thousands) over 5 rows: 1,650 GBP thousands, for Bidder Carrick Vehicles [tender_evaluation_fleet_vehicles.docx #chk_950c70e3]\nNote: unit GBP thousands stated in the source as 'Bid price (GBP thousands)' (column: column heading 'Bid price (GBP thousands)').\nComputed by Docket from the table in tender_evaluation_fleet_vehicles.docx.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[tender_evaluation_fleet_vehicles.docx #chk_950c70e3]",
+     "source_display_name": "tender_evaluation_fleet_vehicles.docx",
+     "chunk_id": "chk_950c70e32d6a6a28adaa57aabd26865b2f12eed48749a69a4c896a3a0c1f4602",
+     "excerpt": "## Tender Evaluation Report – Fleet Vehicle Replacement\nFive bids were received and evaluated against the published criteria.\n**Table 1: Tender evaluation scores (points; prices in GBP thousands)**\n| **Bidder** | **Technical score (max 60)** | **Price score (max 40)** | **Bid price (GBP thousands)** | **Combined score** |\n|---|---|---|---|---|\n| Axiom Motors | 48.5 | 31.0 | 1,840 | 79.5 |\n| Bright",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_afd1bfb89af34401878be0c44113012a"
+    }
+   ],
+   "timings": {
+    "total_s": 1.241,
+    "by_phase": {
+     "citation_validation": 0.0,
+     "compute": 1.186,
+     "doc_identity": 0.0,
+     "generation": 0.0,
+     "overhead": 0.052,
+     "prompt_assembly": 0.0,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.0
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_afd1bfb89af34401878be0c44113012a"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_afd1bfb89af34401878be0c44113012a"
+      ]
+     ],
+     "route": "table"
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": true,
+      "stage": "table_engine",
+      "table_id": "st_64d25d1a21745e3304e2b9ac"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_950c70e32d6a6a28adaa57aabd26865b2f12eed48749a69a4c896a3a0c1f4602",
+      "document": "tender_evaluation_fleet_vehicles.docx",
+      "label": "[tender_evaluation_fleet_vehicles.docx #chk_950c70e3]",
+      "resolved": true,
+      "version_id": "ev_afd1bfb89af34401878be0c44113012a"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 97,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "5",
+       "1650"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[tender_evaluation_fleet_vehicles.docx #chk_950c70e3]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": "answered",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [],
+    "excerpts_included": false,
+    "execution": {
+     "answer_status": "complete",
+     "operands": [
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_950c70e32d6a6a28adaa57aabd26865b2f12eed48749a69a4c896a3a0c1f4602"
+       ],
+       "column": "Bid price (GBP thousands)",
+       "column_id": "sc_56ca7790960294f1def3624b",
+       "locator": {
+        "bbox": null,
+        "page": null,
+        "parser_row": 3,
+        "part": 0
+       },
+       "number": "1650",
+       "original": "1,650",
+       "role": "value",
+       "row_id": "sr_e848b8ad333ed24a06837c70",
+       "unit": "GBP thousands",
+       "unit_info": {
+        "conflicts": [],
+        "sources": [
+         {
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "column heading 'Bid price (GBP thousands)'",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "column",
+          "text": "Bid price (GBP thousands)"
+         },
+         {
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "column heading 'Bid price (GBP thousands)'",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "column",
+          "text": "GBP thousands"
+         },
+         {
+          "applies_to": [
+           "price"
+          ],
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "preceding paragraph (#/texts/2)",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "table",
+          "text": "Table 1: Tender evaluation scores (points; prices in GBP thousands)"
+         }
+        ],
+        "status": "stated",
+        "unit": "GBP thousands"
+       }
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_950c70e32d6a6a28adaa57aabd26865b2f12eed48749a69a4c896a3a0c1f4602"
+       ],
+       "column": "Bid price (GBP thousands)",
+       "column_id": "sc_56ca7790960294f1def3624b",
+       "locator": {
+        "bbox": null,
+        "page": null,
+        "parser_row": 1,
+        "part": 0
+       },
+       "number": "1840",
+       "original": "1,840",
+       "role": "value",
+       "row_id": "sr_0f6c879f096ca563ed9ecd93",
+       "unit": "GBP thousands",
+       "unit_info": {
+        "conflicts": [],
+        "sources": [
+         {
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "column heading 'Bid price (GBP thousands)'",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "column",
+          "text": "Bid price (GBP thousands)"
+         },
+         {
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "column heading 'Bid price (GBP thousands)'",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "column",
+          "text": "GBP thousands"
+         },
+         {
+          "applies_to": [
+           "price"
+          ],
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "preceding paragraph (#/texts/2)",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "table",
+          "text": "Table 1: Tender evaluation scores (points; prices in GBP thousands)"
+         }
+        ],
+        "status": "stated",
+        "unit": "GBP thousands"
+       }
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_950c70e32d6a6a28adaa57aabd26865b2f12eed48749a69a4c896a3a0c1f4602"
+       ],
+       "column": "Bid price (GBP thousands)",
+       "column_id": "sc_56ca7790960294f1def3624b",
+       "locator": {
+        "bbox": null,
+        "page": null,
+        "parser_row": 2,
+        "part": 0
+       },
+       "number": "2010",
+       "original": "2,010",
+       "role": "value",
+       "row_id": "sr_e2072b239ed070a845879981",
+       "unit": "GBP thousands",
+       "unit_info": {
+        "conflicts": [],
+        "sources": [
+         {
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "column heading 'Bid price (GBP thousands)'",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "column",
+          "text": "Bid price (GBP thousands)"
+         },
+         {
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "column heading 'Bid price (GBP thousands)'",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "column",
+          "text": "GBP thousands"
+         },
+         {
+          "applies_to": [
+           "price"
+          ],
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "preceding paragraph (#/texts/2)",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "table",
+          "text": "Table 1: Tender evaluation scores (points; prices in GBP thousands)"
+         }
+        ],
+        "status": "stated",
+        "unit": "GBP thousands"
+       }
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_950c70e32d6a6a28adaa57aabd26865b2f12eed48749a69a4c896a3a0c1f4602"
+       ],
+       "column": "Bid price (GBP thousands)",
+       "column_id": "sc_56ca7790960294f1def3624b",
+       "locator": {
+        "bbox": null,
+        "page": null,
+        "parser_row": 4,
+        "part": 0
+       },
+       "number": "2230",
+       "original": "2,230",
+       "role": "value",
+       "row_id": "sr_c671d5c745071035544d5542",
+       "unit": "GBP thousands",
+       "unit_info": {
+        "conflicts": [],
+        "sources": [
+         {
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "column heading 'Bid price (GBP thousands)'",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "column",
+          "text": "Bid price (GBP thousands)"
+         },
+         {
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "column heading 'Bid price (GBP thousands)'",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "column",
+          "text": "GBP thousands"
+         },
+         {
+          "applies_to": [
+           "price"
+          ],
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "preceding paragraph (#/texts/2)",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "table",
+          "text": "Table 1: Tender evaluation scores (points; prices in GBP thousands)"
+         }
+        ],
+        "status": "stated",
+        "unit": "GBP thousands"
+       }
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_950c70e32d6a6a28adaa57aabd26865b2f12eed48749a69a4c896a3a0c1f4602"
+       ],
+       "column": "Bid price (GBP thousands)",
+       "column_id": "sc_56ca7790960294f1def3624b",
+       "locator": {
+        "bbox": null,
+        "page": null,
+        "parser_row": 5,
+        "part": 0
+       },
+       "number": "1760",
+       "original": "1,760",
+       "role": "value",
+       "row_id": "sr_e5395f7d9d0e6461f7d0abe4",
+       "unit": "GBP thousands",
+       "unit_info": {
+        "conflicts": [],
+        "sources": [
+         {
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "column heading 'Bid price (GBP thousands)'",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "column",
+          "text": "Bid price (GBP thousands)"
+         },
+         {
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "column heading 'Bid price (GBP thousands)'",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "column",
+          "text": "GBP thousands"
+         },
+         {
+          "applies_to": [
+           "price"
+          ],
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "preceding paragraph (#/texts/2)",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "table",
+          "text": "Table 1: Tender evaluation scores (points; prices in GBP thousands)"
+         }
+        ],
+        "status": "stated",
+        "unit": "GBP thousands"
+       }
+      }
+     ],
+     "requirements": [
+      {
+       "evidence": [
+        "chk_950c70e32d6a6a28adaa57aabd26865b2f12eed48749a69a4c896a3a0c1f4602"
+       ],
+       "kind": "operands",
+       "requirement": "every requested value was read from the table",
+       "satisfied": true
+      },
+      {
+       "evidence": [
+        "chk_950c70e32d6a6a28adaa57aabd26865b2f12eed48749a69a4c896a3a0c1f4602"
+       ],
+       "kind": "operand_numbers",
+       "requirement": "every figure used is a number",
+       "satisfied": true
+      }
+     ],
+     "result": "1650",
+     "status": "answered",
+     "verification": "verified"
+    },
+    "plan": {
+     "contract": {
+      "class": "computed",
+      "numeric": true,
+      "reason": "executed by the table engine"
+     },
+     "normalized": [
+      {
+       "action": "identity_extremum_as_min_max",
+       "by": "Bid price (GBP thousands)",
+       "pick": "min",
+       "reason": "the question asks which row holds the extreme; the extreme's own answer names the row"
+      }
+     ],
+     "proposed_raw": "{\"operation\": \"extremum_lookup\", \"table\": \"T1\", \"pick\": \"min\", \"by\": \"Bid price (GBP thousands)\", \"columns\": [\"Bidder\"]}",
+     "validated": {
+      "column": "Bid price (GBP thousands)",
+      "filters": [],
+      "operation": "min",
+      "table": "st_64d25d1a21745e3304e2b9ac"
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 744,
+       "chunk_id": "chk_950c70e32d6a6a28adaa57aabd26865b2f12eed48749a69a4c896a3a0c1f4602",
+       "document": "tender_evaluation_fleet_vehicles.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Tender Evaluation Report – Fleet Vehicle Replacement",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "Tender Evaluation Report – Fleet Vehicle Replacement",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "2161c66c9d78",
+       "version_id": "ev_afd1bfb89af34401878be0c44113012a"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_950c70e32d6a6a28adaa57aabd26865b2f12eed48749a69a4c896a3a0c1f4602",
+         "rank": 1
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 1,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_950c70e32d6a6a28adaa57aabd26865b2f12eed48749a69a4c896a3a0c1f4602",
+         "rank": 1
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 1,
+       "stage": "table_search"
+      }
+     ],
+     "params": {
+      "table_search": {
+       "pool_k": 30,
+       "returned": 1,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "documents": 1,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   },
+   "resolved_value": {
+    "number": "1650",
+    "unit": "GBP thousands"
+   }
+  },
+  "question": "Which bidder put forward the lowest price in the fleet vehicle tender?",
+  "authorized": [
+   "tender_evaluation_fleet_vehicles.docx"
+  ],
+  "document_ids": [
+   "doc_2b5ea59f8d9e08464ae79efc02a4c06a"
+  ],
+  "status": "complete",
+  "answer": "Lowest of Bid price (GBP thousands) over 5 rows: 1,650 GBP thousands, for Bidder Carrick Vehicles [tender_evaluation_fleet_vehicles.docx #chk_950c70e3]\nNote: unit GBP thousands stated in the source as 'Bid price (GBP thousands)' (column: column heading 'Bid price (GBP thousands)').\nComputed by Docket from the table in tender_evaluation_fleet_vehicles.docx.",
+  "abstained": false,
+  "citations": [
+   "tender_evaluation_fleet_vehicles.docx"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

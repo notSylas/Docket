@@ -1,0 +1,1947 @@
+{
+ "meta": {
+  "id": "NC15",
+  "order": "A4"
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 0.805,
+  "ledger_before": 730,
+  "ledger_after": 731,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 731, \"t\": 1798096358.2022839, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f41e82f689aa6b-5",
+  "response": {
+   "answer": "Average of Net value (GBP) over 40 rows where Purchase order and supplier is not All orders: 25,949.54 GBP (rounded) [po_register_2025_h1.csv #chk_948120e2] [po_register_2025_h1.csv #chk_a5fa73ed] [po_register_2025_h1.csv #chk_7ad65a9a] [po_register_2025_h1.csv #chk_e3065c83] [po_register_2025_h1.csv #chk_ba33c477] [po_register_2025_h1.csv #chk_ddd5b29c] [po_register_2025_h1.csv #chk_5b752493] [po_register_2025_h1.csv #chk_ec1fda86] [po_register_2025_h1.csv #chk_34792e42] [po_register_2025_h1.csv #chk_be97cbe7] [po_register_2025_h1.csv #chk_992797cc] [po_register_2025_h1.csv #chk_e4ffaede] [po_register_2025_h1.csv #chk_b065a7c1] [po_register_2025_h1.csv #chk_4c13fdcf] [po_register_2025_h1.csv #chk_8f708ac8] [po_register_2025_h1.csv #chk_de593d1b] [po_register_2025_h1.csv #chk_d4046b95] [po_register_2025_h1.csv #chk_65d297a0] [po_register_2025_h1.csv #chk_432a89e8] [po_register_2025_h1.csv #chk_437ee4c7]\nNote: Set aside the printed total line(s) 'All orders' so that nothing is counted twice; the figure is computed from the other rows..\nOnly the first passages are cited here; every value used is in the calculation record.\nComputed by Docket from the table in po_register_2025_h1.csv. Column headings: [po_register_2025_h1.csv #chk_43d69afd] [po_register_2025_h1.csv #chk_e0f49e87]",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[po_register_2025_h1.csv #chk_948120e2]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_948120e26c5483ba638ed3dfe8b06f8fa9ec063a2faaaf8a1de87023bec75fc0",
+     "excerpt": "35083.77",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_a5fa73ed]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_a5fa73edc95ab767c65185c6968f848bb1b2314b4d10e3071b2f09ff5e45c0df",
+     "excerpt": "23329.55",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_7ad65a9a]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_7ad65a9ab98a9445d63d2974bf37f18fe731010d9820acda5bbc75c665f1dd82",
+     "excerpt": "28062.93",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_e3065c83]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_e3065c83a75cafb57ff261298e4c5519904241769aaef8be80858c8884f736de",
+     "excerpt": "11795.29",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_ba33c477]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_ba33c477c181fde0d4a0b4e0f998405c033afe200642a54220a2bc9ab7a4eb9c",
+     "excerpt": "21570.04",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_ddd5b29c]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_ddd5b29c9f441788a3dc825e1e0f69320f3f0939019ec84e5a74715afd79ea0d",
+     "excerpt": "1977.03",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_5b752493]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_5b752493c6a85a9104ee6bf6cbd5bbd0db0902a34d810b6709cbe7dc7b525db7",
+     "excerpt": "743.54",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_ec1fda86]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_ec1fda8616e68dad04f16411d2c0221c17e4a32484af3cf79f8a6361ef866962",
+     "excerpt": "41549.25",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_34792e42]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_34792e42031a79807e0abba8ea32706f0f21e172584452c946c61fbdd1f732c7",
+     "excerpt": "2542.02",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_be97cbe7]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_be97cbe787955f78e5321228ba17cc3bc5276127a9e1be11533397153385d240",
+     "excerpt": "47999.26",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_992797cc]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_992797cc3920ca2656ca9477495c8a9dce84e8484280986ab993f80798e38e34",
+     "excerpt": "41519.34",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_e4ffaede]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_e4ffaedefc96222fe3a1b31d8c28ba07b63111f77c515a00db21f48571282b38",
+     "excerpt": "25181.87",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_b065a7c1]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_b065a7c133a31faa093775644ca6fae6ee352106ea181b10b757476b17dbffbe",
+     "excerpt": "2110.70",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_4c13fdcf]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_4c13fdcf2a0860f4e986ee72f83046bb8cabb3de1ce1b4279bba7579ebeea08d",
+     "excerpt": "42489.59",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_8f708ac8]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_8f708ac86fc77447003822de088c42814dda0224f8a80bf4beade10f8669c44c",
+     "excerpt": "34438.79",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_de593d1b]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_de593d1bd9fc047712ab79b85e581194bc61271926f1863694e11aada1494a4a",
+     "excerpt": "36257.75",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_d4046b95]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_d4046b95383a3067af70d32a545dd92bb7fb14fa5d6ac76f58aa7e0e0971a17a",
+     "excerpt": "12634.36",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_65d297a0]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_65d297a04df28dbc6669b08f18897203f2bfd826a80f41e6f457c36774b37f17",
+     "excerpt": "1630.30",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_432a89e8]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_432a89e88987aace7860c093ee9f6e67bba8ce533797ec8abb591dde9019f74b",
+     "excerpt": "32743.29",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_437ee4c7]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_437ee4c7ef48d92ca0f97d6150b38ad1bd169a69b9f24cc6457e9391ebe6ec76",
+     "excerpt": "43531.97",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_e0f49e87]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_e0f49e87a4a41ef50c1819f5496f8a4b2ee518afefe4a990dc4dc1a6c2bccf0e",
+     "excerpt": "Purchase order and supplier",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    },
+    {
+     "label": "[po_register_2025_h1.csv #chk_43d69afd]",
+     "source_display_name": "po_register_2025_h1.csv",
+     "chunk_id": "chk_43d69afdb20b535b9e2c8d30703a936a88f3baa2f40fce9b8090bc934ed729b7",
+     "excerpt": "Net value (GBP)",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+    }
+   ],
+   "timings": {
+    "total_s": 0.789,
+    "by_phase": {
+     "citation_validation": 0.0,
+     "compute": 0.763,
+     "doc_identity": 0.0,
+     "generation": 0.0,
+     "overhead": 0.023,
+     "prompt_assembly": 0.0,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.0
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+      ]
+     ],
+     "figures_named": [
+      "2025"
+     ],
+     "periods_named": [
+      "2025"
+     ],
+     "route": "table"
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": true,
+      "stage": "table_engine",
+      "table_id": "st_7e01c27740a6b6189d2d335d"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_948120e26c5483ba638ed3dfe8b06f8fa9ec063a2faaaf8a1de87023bec75fc0",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_948120e2]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_a5fa73edc95ab767c65185c6968f848bb1b2314b4d10e3071b2f09ff5e45c0df",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_a5fa73ed]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_7ad65a9ab98a9445d63d2974bf37f18fe731010d9820acda5bbc75c665f1dd82",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_7ad65a9a]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_e3065c83a75cafb57ff261298e4c5519904241769aaef8be80858c8884f736de",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_e3065c83]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_ba33c477c181fde0d4a0b4e0f998405c033afe200642a54220a2bc9ab7a4eb9c",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_ba33c477]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_ddd5b29c9f441788a3dc825e1e0f69320f3f0939019ec84e5a74715afd79ea0d",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_ddd5b29c]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_5b752493c6a85a9104ee6bf6cbd5bbd0db0902a34d810b6709cbe7dc7b525db7",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_5b752493]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_ec1fda8616e68dad04f16411d2c0221c17e4a32484af3cf79f8a6361ef866962",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_ec1fda86]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_34792e42031a79807e0abba8ea32706f0f21e172584452c946c61fbdd1f732c7",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_34792e42]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_be97cbe787955f78e5321228ba17cc3bc5276127a9e1be11533397153385d240",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_be97cbe7]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_992797cc3920ca2656ca9477495c8a9dce84e8484280986ab993f80798e38e34",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_992797cc]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_e4ffaedefc96222fe3a1b31d8c28ba07b63111f77c515a00db21f48571282b38",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_e4ffaede]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_b065a7c133a31faa093775644ca6fae6ee352106ea181b10b757476b17dbffbe",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_b065a7c1]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_4c13fdcf2a0860f4e986ee72f83046bb8cabb3de1ce1b4279bba7579ebeea08d",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_4c13fdcf]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_8f708ac86fc77447003822de088c42814dda0224f8a80bf4beade10f8669c44c",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_8f708ac8]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_de593d1bd9fc047712ab79b85e581194bc61271926f1863694e11aada1494a4a",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_de593d1b]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_d4046b95383a3067af70d32a545dd92bb7fb14fa5d6ac76f58aa7e0e0971a17a",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_d4046b95]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_65d297a04df28dbc6669b08f18897203f2bfd826a80f41e6f457c36774b37f17",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_65d297a0]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_432a89e88987aace7860c093ee9f6e67bba8ce533797ec8abb591dde9019f74b",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_432a89e8]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_437ee4c7ef48d92ca0f97d6150b38ad1bd169a69b9f24cc6457e9391ebe6ec76",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_437ee4c7]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_e0f49e87a4a41ef50c1819f5496f8a4b2ee518afefe4a990dc4dc1a6c2bccf0e",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_e0f49e87]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_43d69afdb20b535b9e2c8d30703a936a88f3baa2f40fce9b8090bc934ed729b7",
+      "document": "po_register_2025_h1.csv",
+      "label": "[po_register_2025_h1.csv #chk_43d69afd]",
+      "resolved": true,
+      "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 116,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "40",
+       "25949.54"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[po_register_2025_h1.csv #chk_948120e2]",
+       "[po_register_2025_h1.csv #chk_a5fa73ed]",
+       "[po_register_2025_h1.csv #chk_7ad65a9a]",
+       "[po_register_2025_h1.csv #chk_e3065c83]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": "answered",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [],
+    "excerpts_included": false,
+    "execution": {
+     "answer_status": "complete",
+     "operands": [
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_948120e26c5483ba638ed3dfe8b06f8fa9ec063a2faaaf8a1de87023bec75fc0",
+        "chk_c23952248ce8cb19ca49866679753587df054355c2611dbc34c5de24edf5abc7"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 2
+       },
+       "number": "35083.77",
+       "original": "35083.77",
+       "role": "value",
+       "row_id": "sr_7b107b22e187b0d8a7930ea4",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_a5fa73edc95ab767c65185c6968f848bb1b2314b4d10e3071b2f09ff5e45c0df",
+        "chk_812b68d8989b535ababc4549fe8d0743a6bc16266d2558e80c4a12321808904a"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 3
+       },
+       "number": "23329.55",
+       "original": "23329.55",
+       "role": "value",
+       "row_id": "sr_71daeecee9f72d6ce22c5d02",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_7ad65a9ab98a9445d63d2974bf37f18fe731010d9820acda5bbc75c665f1dd82",
+        "chk_c5cadfeb094a673ea701cb883c18a50ec33f2ae44c8d846b9e3907d06d4c944f"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 4
+       },
+       "number": "28062.93",
+       "original": "28062.93",
+       "role": "value",
+       "row_id": "sr_e041ef5e593d7b3189eec335",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_e3065c83a75cafb57ff261298e4c5519904241769aaef8be80858c8884f736de",
+        "chk_59b186a9b4f465e1b9daaf18ce831b6c51566a9e8ce319e664d111bea71794c3"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 5
+       },
+       "number": "11795.29",
+       "original": "11795.29",
+       "role": "value",
+       "row_id": "sr_bef21976dd95129541fcb393",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_ba33c477c181fde0d4a0b4e0f998405c033afe200642a54220a2bc9ab7a4eb9c",
+        "chk_a3750674aca622196c94edcc63fc5578c7c26dc326de7e8aca6d8bba554664ef"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 6
+       },
+       "number": "21570.04",
+       "original": "21570.04",
+       "role": "value",
+       "row_id": "sr_15898df28384648035f57179",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_ddd5b29c9f441788a3dc825e1e0f69320f3f0939019ec84e5a74715afd79ea0d",
+        "chk_cbf0bf4c8523b24a73e96d2f2548aa15889caad7c38b460478213e2d71dd22c2"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 7
+       },
+       "number": "1977.03",
+       "original": "1977.03",
+       "role": "value",
+       "row_id": "sr_4881386b64777bb7b9c432d3",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_5b752493c6a85a9104ee6bf6cbd5bbd0db0902a34d810b6709cbe7dc7b525db7",
+        "chk_eab0bbbde6c0bf7941f4c118be987b331da44cbe3f3dca68049c8440e6fe071a"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 8
+       },
+       "number": "743.54",
+       "original": "743.54",
+       "role": "value",
+       "row_id": "sr_8c241a07eca9849e7d041afe",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_ec1fda8616e68dad04f16411d2c0221c17e4a32484af3cf79f8a6361ef866962",
+        "chk_8dc9848dce9a9a61f1733dda2bef848b2f0e926de4db8e9fe05b814cb5d2758a"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 9
+       },
+       "number": "41549.25",
+       "original": "41549.25",
+       "role": "value",
+       "row_id": "sr_bb49a981f4f9e59c5267cf6a",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_34792e42031a79807e0abba8ea32706f0f21e172584452c946c61fbdd1f732c7",
+        "chk_633e85c9a3bf3fc04c1796f9b6b287dadf0407e93da13226c71d7e5153f8b45b"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 10
+       },
+       "number": "2542.02",
+       "original": "2542.02",
+       "role": "value",
+       "row_id": "sr_f789f3135535c2377df9b0a8",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_be97cbe787955f78e5321228ba17cc3bc5276127a9e1be11533397153385d240",
+        "chk_cdff7bded79cf5bb2c9f3dd164e5a7ddfe668ae801e41c90892f429f63182b95"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 11
+       },
+       "number": "47999.26",
+       "original": "47999.26",
+       "role": "value",
+       "row_id": "sr_b312ad6a46e030b67e04e644",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_992797cc3920ca2656ca9477495c8a9dce84e8484280986ab993f80798e38e34",
+        "chk_74168c4d5eb9a92d117ce86fca53f243679d1ae969149d2c50001c320d73ef90"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 12
+       },
+       "number": "41519.34",
+       "original": "41519.34",
+       "role": "value",
+       "row_id": "sr_e84afadabd7038457989715e",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_e4ffaedefc96222fe3a1b31d8c28ba07b63111f77c515a00db21f48571282b38",
+        "chk_0a2aa8470054eb947c564cbe838423c9b5da17d31cbe50a12076c44277647804"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 13
+       },
+       "number": "25181.87",
+       "original": "25181.87",
+       "role": "value",
+       "row_id": "sr_2b9a9adfbadc2aa7913b221c",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_b065a7c133a31faa093775644ca6fae6ee352106ea181b10b757476b17dbffbe",
+        "chk_5c0bf930b27cbf914cad234a8a57d9a40fbbd433c72e5a2e3d8fc1ad85c9d931"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 14
+       },
+       "number": "2110.70",
+       "original": "2110.70",
+       "role": "value",
+       "row_id": "sr_c2ca9b5ebf45fe0ca1d406a7",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_4c13fdcf2a0860f4e986ee72f83046bb8cabb3de1ce1b4279bba7579ebeea08d",
+        "chk_18fb7c5101f347fb948e8076037dc21240093343213b48eb8b39fd73b14fa8da"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 15
+       },
+       "number": "42489.59",
+       "original": "42489.59",
+       "role": "value",
+       "row_id": "sr_9335a12bbd546571469e5687",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_8f708ac86fc77447003822de088c42814dda0224f8a80bf4beade10f8669c44c",
+        "chk_17ce64eadaf5c45ef8cb8bfcfc18a4a3daa46b79cc3c70eb72912468b16f67a0"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 16
+       },
+       "number": "34438.79",
+       "original": "34438.79",
+       "role": "value",
+       "row_id": "sr_c89a4807242655481af09b46",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_de593d1bd9fc047712ab79b85e581194bc61271926f1863694e11aada1494a4a",
+        "chk_f71f593f3bc346bbc9989d6f18d9bfae94dcc5eeba1c9aa4195ecd7a54da295a"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 17
+       },
+       "number": "36257.75",
+       "original": "36257.75",
+       "role": "value",
+       "row_id": "sr_7f329426cb706eeaf0d5db0a",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_d4046b95383a3067af70d32a545dd92bb7fb14fa5d6ac76f58aa7e0e0971a17a",
+        "chk_ec6913501cebabd7a341fe36732694cfaf98b9fc47fb72b11250e88ff2cf7da3"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 18
+       },
+       "number": "12634.36",
+       "original": "12634.36",
+       "role": "value",
+       "row_id": "sr_7a35cf24c68f21abd54c9df6",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_65d297a04df28dbc6669b08f18897203f2bfd826a80f41e6f457c36774b37f17",
+        "chk_42c3e8c0d23c6c54a04dfed3e0a8a2bc6ebc0ff5596a0fb421e938508bc5f7fd"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 19
+       },
+       "number": "1630.30",
+       "original": "1630.30",
+       "role": "value",
+       "row_id": "sr_995ea1f5d25a0cc5b881b23c",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_432a89e88987aace7860c093ee9f6e67bba8ce533797ec8abb591dde9019f74b",
+        "chk_e712696ee27d1f88cd4e6a75f790e307e75eaf83a8a2e4e0c06360a82788290e"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 20
+       },
+       "number": "32743.29",
+       "original": "32743.29",
+       "role": "value",
+       "row_id": "sr_678a1ce619cb9ebcc70874fb",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_437ee4c7ef48d92ca0f97d6150b38ad1bd169a69b9f24cc6457e9391ebe6ec76",
+        "chk_66ca63664ca9e95b7344cb41f782403f8a8b3ee5494b244bc1c0adce49e36a12"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 21
+       },
+       "number": "43531.97",
+       "original": "43531.97",
+       "role": "value",
+       "row_id": "sr_5bd62e1b06c2a73591607788",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_27713fe0363a20057c4c119985624aec9b628a73189fadb9dcd2215c654293f3",
+        "chk_662bddb675077b38882368b9281819a31593014b727ac1d243e98ad50bc27085"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 22
+       },
+       "number": "44920.84",
+       "original": "44920.84",
+       "role": "value",
+       "row_id": "sr_f344b3e6681bd90000b2280c",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_af95f3450b89f3186d95307223fe89b7669c0f38dcd0ec42761dade33ec5f05a",
+        "chk_856a7c4211541c1bae0121d5a9356a7aef067255d88dca4915b605efcdca409d"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 23
+       },
+       "number": "34806.61",
+       "original": "34806.61",
+       "role": "value",
+       "row_id": "sr_ce515378e4cbb2bd3bcc9700",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_aa01677d77c902a7ede78e8003f094c910dd1885beada31473805383f7c65535",
+        "chk_39391a1165dae770e6f24f20f7c050f3b66a2ae15e852055a7e7f04578c2fd6d"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 24
+       },
+       "number": "30204.44",
+       "original": "30204.44",
+       "role": "value",
+       "row_id": "sr_34f5a916276adb05c34178cd",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_97bfdb73898a0e95e4fb770b360f0cfdc5a6c125c7c23e92be1e1db6511543d6",
+        "chk_9ed7f3b80f41828af9014a02feae764ff6cf1359af47abd06ae08bcce2b2b089"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 25
+       },
+       "number": "10707.82",
+       "original": "10707.82",
+       "role": "value",
+       "row_id": "sr_171b74850aedcd5d9314508c",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_80e90034cb68c2fadc7dfc0f4f1359a40bb273092c34c19d30b149ff46fa2641",
+        "chk_8e5be2a9830e261e0e66d080078dd24d32de19be805b57381cad747a3b3d5251"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 26
+       },
+       "number": "42261.79",
+       "original": "42261.79",
+       "role": "value",
+       "row_id": "sr_ed7909593dc81dbb31b5020d",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_5d080f85d1649aeaee2c8073c261bbb7275e6c702b963c38a6e91288d3e89f8d",
+        "chk_41d410b19c3d99cb755ec031dcec9b862b4624ac401277fe36469af69e2ba819"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 27
+       },
+       "number": "8763.84",
+       "original": "8763.84",
+       "role": "value",
+       "row_id": "sr_0e69534d5f24563404b20d42",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_cfa0e626f4356f46b61b4b78578a08a719e6a74a08a7641df487d92b8e556a80",
+        "chk_86a8a1c2c87e384eb7c0d223aa862cd63485439fa45c542c0d5a5a1704853ed3"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 28
+       },
+       "number": "28562.66",
+       "original": "28562.66",
+       "role": "value",
+       "row_id": "sr_eb1fc05246dffc39c283dae1",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_735dd8c003fc88c2558723d570b5766758fe12d93b29e2986edd151665cfcb48",
+        "chk_df0c133d3db4f6d3a141e0ec3a014014eecb726aaeee21f686bfade5d922ebf3"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 29
+       },
+       "number": "31295.50",
+       "original": "31295.50",
+       "role": "value",
+       "row_id": "sr_9e03450de8c6a9c7bbe8e79d",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_894ec41600436f860e4f9a84c6be91d376cf791fbf4570acacec79b7830bd91b",
+        "chk_1f54472170aa31b0980f3fc69cab69e09788718f94df983c6c3c42b3c3e26550"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 30
+       },
+       "number": "34140.86",
+       "original": "34140.86",
+       "role": "value",
+       "row_id": "sr_1593af499fe4e8ce76c94c66",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_c80f317c3711f8ff382a4107f9ef5d312e478ac148a9135fb5a50adc2d758278",
+        "chk_4f9c0b5f41d378ab2b27094d19bd1de85474e28a6961a2f710598ad5236cc052"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 31
+       },
+       "number": "47431.87",
+       "original": "47431.87",
+       "role": "value",
+       "row_id": "sr_5aef6bf58282eb194fd2f50f",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_17d0d656dcd2c7bd2af63f720a8e9cd810df32d725d5ae95e3a0450413e53891",
+        "chk_ca38b2efbab3d43811e3c3b73044e1677b42d9576e2a4771e3be13895f24f7d8"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 32
+       },
+       "number": "18229.68",
+       "original": "18229.68",
+       "role": "value",
+       "row_id": "sr_022c56325e523aff9f336731",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_46f2052c1f16d0d1f38a270e0c25bf0e768aecf7bd8802cc81855468800528de",
+        "chk_124c21ecb602caff318ef823bd5961ea47ec02a02a0734da06b612b1ef144442"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 33
+       },
+       "number": "11405.33",
+       "original": "11405.33",
+       "role": "value",
+       "row_id": "sr_e3961d10095ab51720ef08ba",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_8c4edd44d63b3598f17a131c33df1f9151289f1df644ce59396ab1b839aae026",
+        "chk_53283fce2901022e5bcd3ba045da5dbd05876391a484c068bca17b14dfb1c8d8"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 34
+       },
+       "number": "12701.71",
+       "original": "12701.71",
+       "role": "value",
+       "row_id": "sr_773d9f6795336d4ac11df3dd",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_20215efef861655e7905c5b12098549a16f3c9daf412eddfb0f81b1e3b5429a0",
+        "chk_2014249a56c44b54103403db696491c6d767d64c3f11b01ea65f18a2a7b64cd6"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 35
+       },
+       "number": "41823.40",
+       "original": "41823.40",
+       "role": "value",
+       "row_id": "sr_bdaabcc29c07d43f88b29156",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_b4ebd44aa6a340c7141e54d6ee5d18f623961c99da523313f78217d7559c867e",
+        "chk_50b4149fa32c34a2bee20144662d56773172528304fdcb17f773edcb4c3d96b7"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 36
+       },
+       "number": "16728.11",
+       "original": "16728.11",
+       "role": "value",
+       "row_id": "sr_fd91794baa9a29d0cc149c99",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_1f6f68c997094aac46a891f405107ee7307ff19a633e3feaff9c5e5ca7bf7ab5",
+        "chk_e0923b4cb124c5c40e800bbb68e4f0f8a9bbefefd07f539e60e4033e643d2e24"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 37
+       },
+       "number": "10470.49",
+       "original": "10470.49",
+       "role": "value",
+       "row_id": "sr_63793e6caf0e429b2185a66f",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_40bda9210d109129fed03b5d8992f1a7fd7bc980fb36bea475f29086367b9914",
+        "chk_a98533c65959e724a301d3e20d1e508547d1b11b7ffa45f64bd06d014042fa9e"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 38
+       },
+       "number": "26447.99",
+       "original": "26447.99",
+       "role": "value",
+       "row_id": "sr_e1ffdd03cb04c753dc714192",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_d80e8022d71dcd9370b6be05f061061aad79c866890a7ce1eddfb0af44d39e66",
+        "chk_3300691c06329443aa918c74b271968306a75bb5932d8101d86a2288095e5a9d"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 39
+       },
+       "number": "46550.14",
+       "original": "46550.14",
+       "role": "value",
+       "row_id": "sr_cdadb13a36b158f58db18a8e",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_690125accae1815b1b015682a0b8f068eed1cd19c77925988b1335f5ac128e81",
+        "chk_7965062862372bd8732735f716c3c9d277194facbc63ec303454edc0d0514796"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 40
+       },
+       "number": "47227.52",
+       "original": "47227.52",
+       "role": "value",
+       "row_id": "sr_73e7e7a4188a3570179f3e26",
+       "unit": "GBP",
+       "unit_info": null
+      },
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_0928e6e6860c047b9f94f79a06a249f4cb7202e4b69faadd4f376bea2b9c220f",
+        "chk_0013e22c9b766b56afb5b213a85df09e6135a15cf890348ec6ba4c32304f5931"
+       ],
+       "column": "Net value (GBP)",
+       "column_id": "sc_66c97db611cdeae3b10eafd1",
+       "locator": {
+        "column": 2,
+        "record": 41
+       },
+       "number": "6110.52",
+       "original": "6110.52",
+       "role": "value",
+       "row_id": "sr_d746d991b5882e93ada70123",
+       "unit": "GBP",
+       "unit_info": null
+      }
+     ],
+     "requirements": [
+      {
+       "evidence": [
+        "chk_948120e26c5483ba638ed3dfe8b06f8fa9ec063a2faaaf8a1de87023bec75fc0",
+        "chk_c23952248ce8cb19ca49866679753587df054355c2611dbc34c5de24edf5abc7",
+        "chk_a5fa73edc95ab767c65185c6968f848bb1b2314b4d10e3071b2f09ff5e45c0df",
+        "chk_812b68d8989b535ababc4549fe8d0743a6bc16266d2558e80c4a12321808904a",
+        "chk_7ad65a9ab98a9445d63d2974bf37f18fe731010d9820acda5bbc75c665f1dd82",
+        "chk_c5cadfeb094a673ea701cb883c18a50ec33f2ae44c8d846b9e3907d06d4c944f",
+        "chk_e3065c83a75cafb57ff261298e4c5519904241769aaef8be80858c8884f736de",
+        "chk_59b186a9b4f465e1b9daaf18ce831b6c51566a9e8ce319e664d111bea71794c3",
+        "chk_ba33c477c181fde0d4a0b4e0f998405c033afe200642a54220a2bc9ab7a4eb9c",
+        "chk_a3750674aca622196c94edcc63fc5578c7c26dc326de7e8aca6d8bba554664ef",
+        "chk_ddd5b29c9f441788a3dc825e1e0f69320f3f0939019ec84e5a74715afd79ea0d",
+        "chk_cbf0bf4c8523b24a73e96d2f2548aa15889caad7c38b460478213e2d71dd22c2",
+        "chk_5b752493c6a85a9104ee6bf6cbd5bbd0db0902a34d810b6709cbe7dc7b525db7",
+        "chk_eab0bbbde6c0bf7941f4c118be987b331da44cbe3f3dca68049c8440e6fe071a",
+        "chk_ec1fda8616e68dad04f16411d2c0221c17e4a32484af3cf79f8a6361ef866962",
+        "chk_8dc9848dce9a9a61f1733dda2bef848b2f0e926de4db8e9fe05b814cb5d2758a",
+        "chk_34792e42031a79807e0abba8ea32706f0f21e172584452c946c61fbdd1f732c7",
+        "chk_633e85c9a3bf3fc04c1796f9b6b287dadf0407e93da13226c71d7e5153f8b45b",
+        "chk_be97cbe787955f78e5321228ba17cc3bc5276127a9e1be11533397153385d240",
+        "chk_cdff7bded79cf5bb2c9f3dd164e5a7ddfe668ae801e41c90892f429f63182b95",
+        "chk_992797cc3920ca2656ca9477495c8a9dce84e8484280986ab993f80798e38e34",
+        "chk_74168c4d5eb9a92d117ce86fca53f243679d1ae969149d2c50001c320d73ef90",
+        "chk_e4ffaedefc96222fe3a1b31d8c28ba07b63111f77c515a00db21f48571282b38",
+        "chk_0a2aa8470054eb947c564cbe838423c9b5da17d31cbe50a12076c44277647804",
+        "chk_b065a7c133a31faa093775644ca6fae6ee352106ea181b10b757476b17dbffbe",
+        "chk_5c0bf930b27cbf914cad234a8a57d9a40fbbd433c72e5a2e3d8fc1ad85c9d931",
+        "chk_4c13fdcf2a0860f4e986ee72f83046bb8cabb3de1ce1b4279bba7579ebeea08d",
+        "chk_18fb7c5101f347fb948e8076037dc21240093343213b48eb8b39fd73b14fa8da",
+        "chk_8f708ac86fc77447003822de088c42814dda0224f8a80bf4beade10f8669c44c",
+        "chk_17ce64eadaf5c45ef8cb8bfcfc18a4a3daa46b79cc3c70eb72912468b16f67a0",
+        "chk_de593d1bd9fc047712ab79b85e581194bc61271926f1863694e11aada1494a4a",
+        "chk_f71f593f3bc346bbc9989d6f18d9bfae94dcc5eeba1c9aa4195ecd7a54da295a",
+        "chk_d4046b95383a3067af70d32a545dd92bb7fb14fa5d6ac76f58aa7e0e0971a17a",
+        "chk_ec6913501cebabd7a341fe36732694cfaf98b9fc47fb72b11250e88ff2cf7da3",
+        "chk_65d297a04df28dbc6669b08f18897203f2bfd826a80f41e6f457c36774b37f17",
+        "chk_42c3e8c0d23c6c54a04dfed3e0a8a2bc6ebc0ff5596a0fb421e938508bc5f7fd",
+        "chk_432a89e88987aace7860c093ee9f6e67bba8ce533797ec8abb591dde9019f74b",
+        "chk_e712696ee27d1f88cd4e6a75f790e307e75eaf83a8a2e4e0c06360a82788290e",
+        "chk_437ee4c7ef48d92ca0f97d6150b38ad1bd169a69b9f24cc6457e9391ebe6ec76",
+        "chk_66ca63664ca9e95b7344cb41f782403f8a8b3ee5494b244bc1c0adce49e36a12"
+       ],
+       "kind": "operands",
+       "requirement": "every requested value was read from the table",
+       "satisfied": true
+      },
+      {
+       "evidence": [
+        "chk_948120e26c5483ba638ed3dfe8b06f8fa9ec063a2faaaf8a1de87023bec75fc0",
+        "chk_c23952248ce8cb19ca49866679753587df054355c2611dbc34c5de24edf5abc7",
+        "chk_a5fa73edc95ab767c65185c6968f848bb1b2314b4d10e3071b2f09ff5e45c0df",
+        "chk_812b68d8989b535ababc4549fe8d0743a6bc16266d2558e80c4a12321808904a",
+        "chk_7ad65a9ab98a9445d63d2974bf37f18fe731010d9820acda5bbc75c665f1dd82",
+        "chk_c5cadfeb094a673ea701cb883c18a50ec33f2ae44c8d846b9e3907d06d4c944f",
+        "chk_e3065c83a75cafb57ff261298e4c5519904241769aaef8be80858c8884f736de",
+        "chk_59b186a9b4f465e1b9daaf18ce831b6c51566a9e8ce319e664d111bea71794c3",
+        "chk_ba33c477c181fde0d4a0b4e0f998405c033afe200642a54220a2bc9ab7a4eb9c",
+        "chk_a3750674aca622196c94edcc63fc5578c7c26dc326de7e8aca6d8bba554664ef",
+        "chk_ddd5b29c9f441788a3dc825e1e0f69320f3f0939019ec84e5a74715afd79ea0d",
+        "chk_cbf0bf4c8523b24a73e96d2f2548aa15889caad7c38b460478213e2d71dd22c2",
+        "chk_5b752493c6a85a9104ee6bf6cbd5bbd0db0902a34d810b6709cbe7dc7b525db7",
+        "chk_eab0bbbde6c0bf7941f4c118be987b331da44cbe3f3dca68049c8440e6fe071a",
+        "chk_ec1fda8616e68dad04f16411d2c0221c17e4a32484af3cf79f8a6361ef866962",
+        "chk_8dc9848dce9a9a61f1733dda2bef848b2f0e926de4db8e9fe05b814cb5d2758a",
+        "chk_34792e42031a79807e0abba8ea32706f0f21e172584452c946c61fbdd1f732c7",
+        "chk_633e85c9a3bf3fc04c1796f9b6b287dadf0407e93da13226c71d7e5153f8b45b",
+        "chk_be97cbe787955f78e5321228ba17cc3bc5276127a9e1be11533397153385d240",
+        "chk_cdff7bded79cf5bb2c9f3dd164e5a7ddfe668ae801e41c90892f429f63182b95",
+        "chk_992797cc3920ca2656ca9477495c8a9dce84e8484280986ab993f80798e38e34",
+        "chk_74168c4d5eb9a92d117ce86fca53f243679d1ae969149d2c50001c320d73ef90",
+        "chk_e4ffaedefc96222fe3a1b31d8c28ba07b63111f77c515a00db21f48571282b38",
+        "chk_0a2aa8470054eb947c564cbe838423c9b5da17d31cbe50a12076c44277647804",
+        "chk_b065a7c133a31faa093775644ca6fae6ee352106ea181b10b757476b17dbffbe",
+        "chk_5c0bf930b27cbf914cad234a8a57d9a40fbbd433c72e5a2e3d8fc1ad85c9d931",
+        "chk_4c13fdcf2a0860f4e986ee72f83046bb8cabb3de1ce1b4279bba7579ebeea08d",
+        "chk_18fb7c5101f347fb948e8076037dc21240093343213b48eb8b39fd73b14fa8da",
+        "chk_8f708ac86fc77447003822de088c42814dda0224f8a80bf4beade10f8669c44c",
+        "chk_17ce64eadaf5c45ef8cb8bfcfc18a4a3daa46b79cc3c70eb72912468b16f67a0",
+        "chk_de593d1bd9fc047712ab79b85e581194bc61271926f1863694e11aada1494a4a",
+        "chk_f71f593f3bc346bbc9989d6f18d9bfae94dcc5eeba1c9aa4195ecd7a54da295a",
+        "chk_d4046b95383a3067af70d32a545dd92bb7fb14fa5d6ac76f58aa7e0e0971a17a",
+        "chk_ec6913501cebabd7a341fe36732694cfaf98b9fc47fb72b11250e88ff2cf7da3",
+        "chk_65d297a04df28dbc6669b08f18897203f2bfd826a80f41e6f457c36774b37f17",
+        "chk_42c3e8c0d23c6c54a04dfed3e0a8a2bc6ebc0ff5596a0fb421e938508bc5f7fd",
+        "chk_432a89e88987aace7860c093ee9f6e67bba8ce533797ec8abb591dde9019f74b",
+        "chk_e712696ee27d1f88cd4e6a75f790e307e75eaf83a8a2e4e0c06360a82788290e",
+        "chk_437ee4c7ef48d92ca0f97d6150b38ad1bd169a69b9f24cc6457e9391ebe6ec76",
+        "chk_66ca63664ca9e95b7344cb41f782403f8a8b3ee5494b244bc1c0adce49e36a12"
+       ],
+       "kind": "operand_numbers",
+       "requirement": "every figure used is a number",
+       "satisfied": true
+      },
+      {
+       "evidence": [
+        "chk_948120e26c5483ba638ed3dfe8b06f8fa9ec063a2faaaf8a1de87023bec75fc0",
+        "chk_c23952248ce8cb19ca49866679753587df054355c2611dbc34c5de24edf5abc7",
+        "chk_a5fa73edc95ab767c65185c6968f848bb1b2314b4d10e3071b2f09ff5e45c0df",
+        "chk_812b68d8989b535ababc4549fe8d0743a6bc16266d2558e80c4a12321808904a",
+        "chk_7ad65a9ab98a9445d63d2974bf37f18fe731010d9820acda5bbc75c665f1dd82",
+        "chk_c5cadfeb094a673ea701cb883c18a50ec33f2ae44c8d846b9e3907d06d4c944f",
+        "chk_e3065c83a75cafb57ff261298e4c5519904241769aaef8be80858c8884f736de",
+        "chk_59b186a9b4f465e1b9daaf18ce831b6c51566a9e8ce319e664d111bea71794c3",
+        "chk_ba33c477c181fde0d4a0b4e0f998405c033afe200642a54220a2bc9ab7a4eb9c",
+        "chk_a3750674aca622196c94edcc63fc5578c7c26dc326de7e8aca6d8bba554664ef",
+        "chk_ddd5b29c9f441788a3dc825e1e0f69320f3f0939019ec84e5a74715afd79ea0d",
+        "chk_cbf0bf4c8523b24a73e96d2f2548aa15889caad7c38b460478213e2d71dd22c2",
+        "chk_5b752493c6a85a9104ee6bf6cbd5bbd0db0902a34d810b6709cbe7dc7b525db7",
+        "chk_eab0bbbde6c0bf7941f4c118be987b331da44cbe3f3dca68049c8440e6fe071a",
+        "chk_ec1fda8616e68dad04f16411d2c0221c17e4a32484af3cf79f8a6361ef866962",
+        "chk_8dc9848dce9a9a61f1733dda2bef848b2f0e926de4db8e9fe05b814cb5d2758a",
+        "chk_34792e42031a79807e0abba8ea32706f0f21e172584452c946c61fbdd1f732c7",
+        "chk_633e85c9a3bf3fc04c1796f9b6b287dadf0407e93da13226c71d7e5153f8b45b",
+        "chk_be97cbe787955f78e5321228ba17cc3bc5276127a9e1be11533397153385d240",
+        "chk_cdff7bded79cf5bb2c9f3dd164e5a7ddfe668ae801e41c90892f429f63182b95",
+        "chk_992797cc3920ca2656ca9477495c8a9dce84e8484280986ab993f80798e38e34",
+        "chk_74168c4d5eb9a92d117ce86fca53f243679d1ae969149d2c50001c320d73ef90",
+        "chk_e4ffaedefc96222fe3a1b31d8c28ba07b63111f77c515a00db21f48571282b38",
+        "chk_0a2aa8470054eb947c564cbe838423c9b5da17d31cbe50a12076c44277647804",
+        "chk_b065a7c133a31faa093775644ca6fae6ee352106ea181b10b757476b17dbffbe",
+        "chk_5c0bf930b27cbf914cad234a8a57d9a40fbbd433c72e5a2e3d8fc1ad85c9d931",
+        "chk_4c13fdcf2a0860f4e986ee72f83046bb8cabb3de1ce1b4279bba7579ebeea08d",
+        "chk_18fb7c5101f347fb948e8076037dc21240093343213b48eb8b39fd73b14fa8da",
+        "chk_8f708ac86fc77447003822de088c42814dda0224f8a80bf4beade10f8669c44c",
+        "chk_17ce64eadaf5c45ef8cb8bfcfc18a4a3daa46b79cc3c70eb72912468b16f67a0",
+        "chk_de593d1bd9fc047712ab79b85e581194bc61271926f1863694e11aada1494a4a",
+        "chk_f71f593f3bc346bbc9989d6f18d9bfae94dcc5eeba1c9aa4195ecd7a54da295a",
+        "chk_d4046b95383a3067af70d32a545dd92bb7fb14fa5d6ac76f58aa7e0e0971a17a",
+        "chk_ec6913501cebabd7a341fe36732694cfaf98b9fc47fb72b11250e88ff2cf7da3",
+        "chk_65d297a04df28dbc6669b08f18897203f2bfd826a80f41e6f457c36774b37f17",
+        "chk_42c3e8c0d23c6c54a04dfed3e0a8a2bc6ebc0ff5596a0fb421e938508bc5f7fd",
+        "chk_432a89e88987aace7860c093ee9f6e67bba8ce533797ec8abb591dde9019f74b",
+        "chk_e712696ee27d1f88cd4e6a75f790e307e75eaf83a8a2e4e0c06360a82788290e",
+        "chk_437ee4c7ef48d92ca0f97d6150b38ad1bd169a69b9f24cc6457e9391ebe6ec76",
+        "chk_66ca63664ca9e95b7344cb41f782403f8a8b3ee5494b244bc1c0adce49e36a12"
+       ],
+       "kind": "period",
+       "requirement": "the period 2025 is covered",
+       "satisfied": true
+      }
+     ],
+     "result": "25949.544",
+     "status": "answered",
+     "verification": "verified"
+    },
+    "plan": {
+     "contract": {
+      "class": "computed",
+      "numeric": true,
+      "reason": "executed by the table engine"
+     },
+     "normalized": [
+      {
+       "action": "printed_total_excluded",
+       "reason": "its label 'All orders' says it is a total",
+       "row": "All orders"
+      }
+     ],
+     "proposed_raw": "{\"operation\": \"average\", \"table\": \"T1\", \"column\": \"Net value (GBP)\", \"filters\": []}",
+     "validated": {
+      "column": "Net value (GBP)",
+      "filters": [
+       {
+        "column": "Purchase order and supplier",
+        "op": "ne",
+        "row_ids": null,
+        "value": "All orders",
+        "values": null
+       }
+      ],
+      "operation": "average",
+      "table": "st_7e01c27740a6b6189d2d335d"
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 8,
+       "chunk_id": "chk_e3065c83a75cafb57ff261298e4c5519904241769aaef8be80858c8884f736de",
+       "document": "po_register_2025_h1.csv",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: po_register_2025_h1.csv > Record 5, column Net value (GBP)",
+       "rank": 1,
+       "score": 0.030769,
+       "section": "Net value (GBP)",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "c7f61c8d1b9c",
+       "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+      },
+      {
+       "chars": 8,
+       "chunk_id": "chk_a5fa73edc95ab767c65185c6968f848bb1b2314b4d10e3071b2f09ff5e45c0df",
+       "document": "po_register_2025_h1.csv",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: po_register_2025_h1.csv > Record 3, column Net value (GBP)",
+       "rank": 2,
+       "score": 0.029387,
+       "section": "Net value (GBP)",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "5d72b65b0d85",
+       "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+      },
+      {
+       "chars": 7,
+       "chunk_id": "chk_34792e42031a79807e0abba8ea32706f0f21e172584452c946c61fbdd1f732c7",
+       "document": "po_register_2025_h1.csv",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: po_register_2025_h1.csv > Record 10, column Net value (GBP)",
+       "rank": 3,
+       "score": 0.028992,
+       "section": "Net value (GBP)",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "323d510d67a8",
+       "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+      },
+      {
+       "chars": 8,
+       "chunk_id": "chk_ec1fda8616e68dad04f16411d2c0221c17e4a32484af3cf79f8a6361ef866962",
+       "document": "po_register_2025_h1.csv",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: po_register_2025_h1.csv > Record 9, column Net value (GBP)",
+       "rank": 4,
+       "score": 0.028986,
+       "section": "Net value (GBP)",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "0531ff336333",
+       "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+      },
+      {
+       "chars": 7,
+       "chunk_id": "chk_65d297a04df28dbc6669b08f18897203f2bfd826a80f41e6f457c36774b37f17",
+       "document": "po_register_2025_h1.csv",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: po_register_2025_h1.csv > Record 19, column Net value (GBP)",
+       "rank": 5,
+       "score": 0.028787,
+       "section": "Net value (GBP)",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "a84b7250514c",
+       "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+      },
+      {
+       "chars": 8,
+       "chunk_id": "chk_de593d1bd9fc047712ab79b85e581194bc61271926f1863694e11aada1494a4a",
+       "document": "po_register_2025_h1.csv",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: po_register_2025_h1.csv > Record 17, column Net value (GBP)",
+       "rank": 6,
+       "score": 0.028612,
+       "section": "Net value (GBP)",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "19c53406b1b9",
+       "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+      },
+      {
+       "chars": 8,
+       "chunk_id": "chk_8f708ac86fc77447003822de088c42814dda0224f8a80bf4beade10f8669c44c",
+       "document": "po_register_2025_h1.csv",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: po_register_2025_h1.csv > Record 16, column Net value (GBP)",
+       "rank": 7,
+       "score": 0.028309,
+       "section": "Net value (GBP)",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "4d216d5587bd",
+       "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+      },
+      {
+       "chars": 8,
+       "chunk_id": "chk_ba33c477c181fde0d4a0b4e0f998405c033afe200642a54220a2bc9ab7a4eb9c",
+       "document": "po_register_2025_h1.csv",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: po_register_2025_h1.csv > Record 6, column Net value (GBP)",
+       "rank": 8,
+       "score": 0.027972,
+       "section": "Net value (GBP)",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "a2980fac60a8",
+       "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+      },
+      {
+       "chars": 8,
+       "chunk_id": "chk_992797cc3920ca2656ca9477495c8a9dce84e8484280986ab993f80798e38e34",
+       "document": "po_register_2025_h1.csv",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: po_register_2025_h1.csv > Record 12, column Net value (GBP)",
+       "rank": 9,
+       "score": 0.027778,
+       "section": "Net value (GBP)",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "c8e38026c56e",
+       "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+      },
+      {
+       "chars": 8,
+       "chunk_id": "chk_d4046b95383a3067af70d32a545dd92bb7fb14fa5d6ac76f58aa7e0e0971a17a",
+       "document": "po_register_2025_h1.csv",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: po_register_2025_h1.csv > Record 18, column Net value (GBP)",
+       "rank": 10,
+       "score": 0.027746,
+       "section": "Net value (GBP)",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "4f68c95df531",
+       "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+      },
+      {
+       "chars": 6,
+       "chunk_id": "chk_5b752493c6a85a9104ee6bf6cbd5bbd0db0902a34d810b6709cbe7dc7b525db7",
+       "document": "po_register_2025_h1.csv",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: po_register_2025_h1.csv > Record 8, column Net value (GBP)",
+       "rank": 11,
+       "score": 0.027693,
+       "section": "Net value (GBP)",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "cc4a275efc41",
+       "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+      },
+      {
+       "chars": 8,
+       "chunk_id": "chk_948120e26c5483ba638ed3dfe8b06f8fa9ec063a2faaaf8a1de87023bec75fc0",
+       "document": "po_register_2025_h1.csv",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: po_register_2025_h1.csv > Record 2, column Net value (GBP)",
+       "rank": 12,
+       "score": 0.027365,
+       "section": "Net value (GBP)",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "7f0d6f4f5838",
+       "version_id": "ev_96e2a57ce5ce4269ab5861d9f1f86e33"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_43d69afdb20b535b9e2c8d30703a936a88f3baa2f40fce9b8090bc934ed729b7",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_948120e26c5483ba638ed3dfe8b06f8fa9ec063a2faaaf8a1de87023bec75fc0",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_a5fa73edc95ab767c65185c6968f848bb1b2314b4d10e3071b2f09ff5e45c0df",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_7ad65a9ab98a9445d63d2974bf37f18fe731010d9820acda5bbc75c665f1dd82",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_e3065c83a75cafb57ff261298e4c5519904241769aaef8be80858c8884f736de",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_ba33c477c181fde0d4a0b4e0f998405c033afe200642a54220a2bc9ab7a4eb9c",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_ddd5b29c9f441788a3dc825e1e0f69320f3f0939019ec84e5a74715afd79ea0d",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_5b752493c6a85a9104ee6bf6cbd5bbd0db0902a34d810b6709cbe7dc7b525db7",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_ec1fda8616e68dad04f16411d2c0221c17e4a32484af3cf79f8a6361ef866962",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_34792e42031a79807e0abba8ea32706f0f21e172584452c946c61fbdd1f732c7",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_be97cbe787955f78e5321228ba17cc3bc5276127a9e1be11533397153385d240",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_992797cc3920ca2656ca9477495c8a9dce84e8484280986ab993f80798e38e34",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_e4ffaedefc96222fe3a1b31d8c28ba07b63111f77c515a00db21f48571282b38",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_b065a7c133a31faa093775644ca6fae6ee352106ea181b10b757476b17dbffbe",
+         "rank": 14
+        },
+        {
+         "chunk_id": "chk_4c13fdcf2a0860f4e986ee72f83046bb8cabb3de1ce1b4279bba7579ebeea08d",
+         "rank": 15
+        },
+        {
+         "chunk_id": "chk_8f708ac86fc77447003822de088c42814dda0224f8a80bf4beade10f8669c44c",
+         "rank": 16
+        },
+        {
+         "chunk_id": "chk_de593d1bd9fc047712ab79b85e581194bc61271926f1863694e11aada1494a4a",
+         "rank": 17
+        },
+        {
+         "chunk_id": "chk_d4046b95383a3067af70d32a545dd92bb7fb14fa5d6ac76f58aa7e0e0971a17a",
+         "rank": 18
+        },
+        {
+         "chunk_id": "chk_65d297a04df28dbc6669b08f18897203f2bfd826a80f41e6f457c36774b37f17",
+         "rank": 19
+        },
+        {
+         "chunk_id": "chk_432a89e88987aace7860c093ee9f6e67bba8ce533797ec8abb591dde9019f74b",
+         "rank": 20
+        },
+        {
+         "chunk_id": "chk_437ee4c7ef48d92ca0f97d6150b38ad1bd169a69b9f24cc6457e9391ebe6ec76",
+         "rank": 21
+        },
+        {
+         "chunk_id": "chk_27713fe0363a20057c4c119985624aec9b628a73189fadb9dcd2215c654293f3",
+         "rank": 22
+        },
+        {
+         "chunk_id": "chk_af95f3450b89f3186d95307223fe89b7669c0f38dcd0ec42761dade33ec5f05a",
+         "rank": 23
+        },
+        {
+         "chunk_id": "chk_aa01677d77c902a7ede78e8003f094c910dd1885beada31473805383f7c65535",
+         "rank": 24
+        },
+        {
+         "chunk_id": "chk_97bfdb73898a0e95e4fb770b360f0cfdc5a6c125c7c23e92be1e1db6511543d6",
+         "rank": 25
+        },
+        {
+         "chunk_id": "chk_80e90034cb68c2fadc7dfc0f4f1359a40bb273092c34c19d30b149ff46fa2641",
+         "rank": 26
+        },
+        {
+         "chunk_id": "chk_5d080f85d1649aeaee2c8073c261bbb7275e6c702b963c38a6e91288d3e89f8d",
+         "rank": 27
+        },
+        {
+         "chunk_id": "chk_cfa0e626f4356f46b61b4b78578a08a719e6a74a08a7641df487d92b8e556a80",
+         "rank": 28
+        },
+        {
+         "chunk_id": "chk_735dd8c003fc88c2558723d570b5766758fe12d93b29e2986edd151665cfcb48",
+         "rank": 29
+        },
+        {
+         "chunk_id": "chk_894ec41600436f860e4f9a84c6be91d376cf791fbf4570acacec79b7830bd91b",
+         "rank": 30
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 30,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_290d7944bf64220d9b5e7ab52bc8515bde5b1b30806c3ceae08578af94416d24",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_65d297a04df28dbc6669b08f18897203f2bfd826a80f41e6f457c36774b37f17",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_d80e8022d71dcd9370b6be05f061061aad79c866890a7ce1eddfb0af44d39e66",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_de593d1bd9fc047712ab79b85e581194bc61271926f1863694e11aada1494a4a",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_e3065c83a75cafb57ff261298e4c5519904241769aaef8be80858c8884f736de",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_8f708ac86fc77447003822de088c42814dda0224f8a80bf4beade10f8669c44c",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_d4046b95383a3067af70d32a545dd92bb7fb14fa5d6ac76f58aa7e0e0971a17a",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_34792e42031a79807e0abba8ea32706f0f21e172584452c946c61fbdd1f732c7",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_ec1fda8616e68dad04f16411d2c0221c17e4a32484af3cf79f8a6361ef866962",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_97bfdb73898a0e95e4fb770b360f0cfdc5a6c125c7c23e92be1e1db6511543d6",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_1f6f68c997094aac46a891f405107ee7307ff19a633e3feaff9c5e5ca7bf7ab5",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_992797cc3920ca2656ca9477495c8a9dce84e8484280986ab993f80798e38e34",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_e95cca52c75eab2706e2db2bc6c09195ef1799aa493f7b08c607349aeb382983",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_a5fa73edc95ab767c65185c6968f848bb1b2314b4d10e3071b2f09ff5e45c0df",
+         "rank": 14
+        },
+        {
+         "chunk_id": "chk_8c4edd44d63b3598f17a131c33df1f9151289f1df644ce59396ab1b839aae026",
+         "rank": 15
+        },
+        {
+         "chunk_id": "chk_40bda9210d109129fed03b5d8992f1a7fd7bc980fb36bea475f29086367b9914",
+         "rank": 16
+        },
+        {
+         "chunk_id": "chk_5b752493c6a85a9104ee6bf6cbd5bbd0db0902a34d810b6709cbe7dc7b525db7",
+         "rank": 17
+        },
+        {
+         "chunk_id": "chk_ba33c477c181fde0d4a0b4e0f998405c033afe200642a54220a2bc9ab7a4eb9c",
+         "rank": 18
+        },
+        {
+         "chunk_id": "chk_735dd8c003fc88c2558723d570b5766758fe12d93b29e2986edd151665cfcb48",
+         "rank": 19
+        },
+        {
+         "chunk_id": "chk_432a89e88987aace7860c093ee9f6e67bba8ce533797ec8abb591dde9019f74b",
+         "rank": 20
+        },
+        {
+         "chunk_id": "chk_be97cbe787955f78e5321228ba17cc3bc5276127a9e1be11533397153385d240",
+         "rank": 21
+        },
+        {
+         "chunk_id": "chk_e4ffaedefc96222fe3a1b31d8c28ba07b63111f77c515a00db21f48571282b38",
+         "rank": 22
+        },
+        {
+         "chunk_id": "chk_42b005fc27887e5184c80ad19663c6c7b7c95ae69286770659ede99f14cc8bc3",
+         "rank": 23
+        },
+        {
+         "chunk_id": "chk_b4ebd44aa6a340c7141e54d6ee5d18f623961c99da523313f78217d7559c867e",
+         "rank": 24
+        },
+        {
+         "chunk_id": "chk_968269f8096d7fd980a53bbf41fd970e36303e11bcf56e4ea89dfc71d66fce95",
+         "rank": 25
+        },
+        {
+         "chunk_id": "chk_5d080f85d1649aeaee2c8073c261bbb7275e6c702b963c38a6e91288d3e89f8d",
+         "rank": 26
+        },
+        {
+         "chunk_id": "chk_46f2052c1f16d0d1f38a270e0c25bf0e768aecf7bd8802cc81855468800528de",
+         "rank": 27
+        },
+        {
+         "chunk_id": "chk_27713fe0363a20057c4c119985624aec9b628a73189fadb9dcd2215c654293f3",
+         "rank": 28
+        },
+        {
+         "chunk_id": "chk_948120e26c5483ba638ed3dfe8b06f8fa9ec063a2faaaf8a1de87023bec75fc0",
+         "rank": 29
+        },
+        {
+         "chunk_id": "chk_e83c8f99468ad8b00be1a48e2896e24aa38e5ebbe61935e34662548e35d2f53f",
+         "rank": 30
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 30,
+       "stage": "table_search"
+      }
+     ],
+     "params": {
+      "table_search": {
+       "pool_k": 30,
+       "returned": 12,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "documents": 1,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   },
+   "resolved_value": {
+    "number": "25949.54",
+    "unit": "GBP"
+   }
+  },
+  "question": "What was the average net value of a purchase order in the first-half 2025 register? Round to the nearest penny.",
+  "authorized": [
+   "po_register_2025_h1.csv"
+  ],
+  "document_ids": [
+   "doc_3c0c1870676b2919be3bb40cbb035673"
+  ],
+  "status": "complete",
+  "answer": "Average of Net value (GBP) over 40 rows where Purchase order and supplier is not All orders: 25,949.54 GBP (rounded) [po_register_2025_h1.csv #chk_948120e2] [po_register_2025_h1.csv #chk_a5fa73ed] [po_register_2025_h1.csv #chk_7ad65a9a] [po_register_2025_h1.csv #chk_e3065c83] [po_register_2025_h1.csv #chk_ba33c477] [po_register_2025_h1.csv #chk_ddd5b29c] [po_register_2025_h1.csv #chk_5b752493] [po_register_2025_h1.csv #chk_ec1fda86] [po_register_2025_h1.csv #chk_34792e42] [po_register_2025_h1.csv #chk_be97cbe7] [po_register_2025_h1.csv #chk_992797cc] [po_register_2025_h1.csv #chk_e4ffaede] [po_register_2025_h1.csv #chk_b065a7c1] [po_register_2025_h1.csv #chk_4c13fdcf] [po_register_2025_h1.csv #chk_8f708ac8] [po_register_2025_h1.csv #chk_de593d1b] [po_register_2025_h1.csv #chk_d4046b95] [po_register_2025_h1.csv #chk_65d297a0] [po_register_2025_h1.csv #chk_432a89e8] [po_register_2025_h1.csv #chk_437ee4c7]\nNote: Set aside the printed total line(s) 'All orders' so that nothing is counted twice; the figure is computed from the other rows..\nOnly the first passages are cited here; every value used is in the calculation record.\nComputed by Docket from the table in po_register_2025_h1.csv. Column headings: [po_register_2025_h1.csv #chk_43d69afd] [po_register_2025_h1.csv #chk_e0f49e87]",
+  "abstained": false,
+  "citations": [
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv",
+   "po_register_2025_h1.csv"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

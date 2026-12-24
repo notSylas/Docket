@@ -791,9 +791,20 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                         held_bare = false;
                         // End of turn: the words and the turn model decide whether to commit now or wait a bounded while.
                         let quiet = (quiet_frames as usize * vad::WINDOW).min(a.len());
-                        let waiting_reply = core.awaiting.lock().unwrap().is_some();
+                        // A short answer to "first or second?" is not a sentence to wait for; a long one is a new request.
+                        let waiting_reply = core.awaiting.lock().unwrap().is_some() && a.len() < 16000 * 3;
                         if !waiting_reply && a.len() < 16000 * turn_policy::MAX_UTTERANCE_S {
-                            let words = core.checker.as_ref().and_then(|c| c.transcribe(&a, &Default::default()).ok()).map(|t| t.text).unwrap_or_default();
+                            // Both recognisers, side by side: they drop or rewrite different last words ("in", "and", "to"), and
+                            // either one hearing an unfinished sentence is enough to wait.
+                            let (words, other) = std::thread::scope(|scope| {
+                                let other = scope.spawn(|| core.stt.transcribe(&a, &Default::default()).map(|t| t.text).unwrap_or_default());
+                                let words = core.checker.as_ref().and_then(|c| c.transcribe(&a, &Default::default()).ok()).map(|t| t.text);
+                                let other = other.join().unwrap_or_default();
+                                match words {
+                                    Some(w) => (w, other),
+                                    None => (other, String::new()),
+                                }
+                            });
                             let parsed = wake::parse(&words, &core.wake_names);
                             // Only the wake phrase so far: the request may follow after a breath.
                             if parsed.as_ref().is_some_and(|w| w.command.is_empty()) {
@@ -806,13 +817,18 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                                 eprintln!("turn model: {e}");
                                 None
                             });
+                            let second = wake::parse(&other, &core.wake_names).map(|w| w.command).unwrap_or(other);
                             let mut wording = turn_policy::wording(&request);
+                            if !second.trim().is_empty() {
+                                wording = wording.max(turn_policy::wording(&second));
+                            }
+                            let question = request.trim_end().ends_with('?') && (second.trim().is_empty() || second.trim_end().ends_with('?'));
                             // The provisional text ended on a word no sentence ends with and the full reading lost it.
-                            if wording == turn_policy::Wording::Closed && shown_open && !request.trim_end().ends_with('?') {
+                            if wording == turn_policy::Wording::Closed && shown_open && !question {
                                 wording = turn_policy::Wording::Ambiguous;
                             }
                             // Nothing was recognised: that is for the recognisers to report, not a reason to wait.
-                            let extra = if request.trim().is_empty() { 0 } else { turn_policy::extra_wait_ms(wording, request.trim_end().ends_with('?'), complete) };
+                            let extra = if request.trim().is_empty() { 0 } else { turn_policy::extra_wait_ms(wording, question, complete) };
                             core.events.emit(0, "endpoint", json!({"reason": if extra == 0 { "complete" } else { "hold" }, "complete": complete,
                                 "wording": format!("{wording:?}"), "extra_ms": extra, "quiet_ms": quiet_frames * turn_policy::FRAME_MS}));
                             if extra > 0 {

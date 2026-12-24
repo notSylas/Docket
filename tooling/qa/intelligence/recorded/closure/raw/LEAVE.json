@@ -1,0 +1,598 @@
+{
+ "meta": {
+  "id": "LEAVE",
+  "order": "B3"
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 8.426,
+  "ledger_before": 736,
+  "ledger_after": 738,
+  "generations": 2,
+  "ledger_lines": [
+   "{\"n\": 737, \"t\": 1798097258.0322385, \"model\": \"qwen3:14b\", \"by\": \"worker\"}",
+   "{\"n\": 738, \"t\": 1798097262.1914802, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f41fe5f7c209a7-1",
+  "response": {
+   "answer": "Each employee receives 18 days of paid leave per year. [Staff-Handbook.pdf #chk_21e8a04b]",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[Staff-Handbook.pdf #chk_21e8a04b]",
+     "source_display_name": "Staff-Handbook.pdf",
+     "chunk_id": "chk_21e8a04b8bc76d6ffe9e19b1bdd06adf927658d049fda323a4146849613950d2",
+     "excerpt": "Harbor Lane Bakery Staff Handbook The bakery opens at 6:30 in the morning and closes at 3:00 in the afternoon. Every employee receives 18 days of paid leave per year. Ovens must be cleaned at the end of every shift. Any burn injury must be reported to the shift lead within 2 hours.",
+     "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+     "evidence_version_id": "ev_e03d94ed41f94c1e856614b44acfee16"
+    }
+   ],
+   "timings": {
+    "total_s": 8.422,
+    "by_phase": {
+     "citation_validation": 0.001,
+     "compute": 4.15,
+     "doc_identity": 0.001,
+     "generation": 3.466,
+     "overhead": 0.111,
+     "prompt_assembly": 0.023,
+     "resolve_evidence": 0.001,
+     "rewrite": 0.0,
+     "scope_resolve": 0.004,
+     "search": 0.025
+    }
+   },
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": null,
+     "unrestricted": true,
+     "version_ids": []
+    },
+    "bindings": {
+     "has_period": false,
+     "route": "table",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_798058013c9de50e0c1e3ef2"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_21e8a04b8bc76d6ffe9e19b1bdd06adf927658d049fda323a4146849613950d2",
+      "document": "Staff-Handbook.pdf",
+      "label": "[Staff-Handbook.pdf #chk_21e8a04b]",
+      "resolved": true,
+      "version_id": "ev_e03d94ed41f94c1e856614b44acfee16"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 54,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "18"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[Staff-Handbook.pdf #chk_21e8a04b]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": "fallback",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 282,
+      "chunk_id": "chk_21e8a04b8bc76d6ffe9e19b1bdd06adf927658d049fda323a4146849613950d2",
+      "document": "Staff-Handbook.pdf",
+      "location": "Location: page 1",
+      "rank": 1,
+      "section": null,
+      "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+      "stage": "prompt",
+      "text_hash": "33ca1c1b3096",
+      "version_id": "ev_e03d94ed41f94c1e856614b44acfee16"
+     },
+     {
+      "chars": 315,
+      "chunk_id": "chk_e50aab664cb16147c4d48ea847799c3626000140bab025332982ac95e3bbbb37",
+      "document": "Supplier-Agreement.docx",
+      "location": "Section: Harbor Lane Bakery: Supplier Agreement",
+      "rank": 2,
+      "section": "Harbor Lane Bakery: Supplier Agreement",
+      "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+      "stage": "prompt",
+      "text_hash": "b724cd4cae74",
+      "version_id": "ev_e8597e94fa684a5ea6acd65b03d17197"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {
+     "status": "limitation"
+    },
+    "plan": {
+     "contract": {
+      "class": "unresolved_intent",
+      "engaged": false,
+      "final": true,
+      "numeric": true,
+      "reason": "unsupported"
+     },
+     "proposed_raw": "{\"operation\": \"none\"}",
+     "refusal": {
+      "category": "not_applicable",
+      "code": "unsupported",
+      "message": "no supported table operation answers this question"
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 282,
+       "chunk_id": "chk_21e8a04b8bc76d6ffe9e19b1bdd06adf927658d049fda323a4146849613950d2",
+       "document": "Staff-Handbook.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: page 1",
+       "rank": 1,
+       "score": 0.032787,
+       "section": null,
+       "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+       "stage": "table_search",
+       "text_hash": "33ca1c1b3096",
+       "version_id": "ev_e03d94ed41f94c1e856614b44acfee16"
+      },
+      {
+       "chars": 315,
+       "chunk_id": "chk_e50aab664cb16147c4d48ea847799c3626000140bab025332982ac95e3bbbb37",
+       "document": "Supplier-Agreement.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Harbor Lane Bakery: Supplier Agreement",
+       "rank": 2,
+       "score": 0.029287,
+       "section": "Harbor Lane Bakery: Supplier Agreement",
+       "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+       "stage": "table_search",
+       "text_hash": "b724cd4cae74",
+       "version_id": "ev_e8597e94fa684a5ea6acd65b03d17197"
+      },
+      {
+       "chars": 11,
+       "chunk_id": "chk_480b0adf7ec948c2dfa4da5bc6085ba84b0ee5535c7310becb8ff6764931e75b",
+       "document": "Harbor-Menu-Prices.csv",
+       "legs": [
+        "vector#q0"
+       ],
+       "location": "Location: Harbor-Menu-Prices.csv > Record 1, column Daily Units",
+       "rank": 3,
+       "score": 0.016129,
+       "section": "Daily Units",
+       "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+       "stage": "table_search",
+       "text_hash": "8a959acb5647",
+       "version_id": "ev_92e65664b5cf42ddb605c95d00ebce1d"
+      },
+      {
+       "chars": 2,
+       "chunk_id": "chk_5946b76db37a0aea1ecddc6734650a8a9b6f73feee5cbfb69298efa5ba5ed03f",
+       "document": "Harbor-Menu-Prices.csv",
+       "legs": [
+        "vector#q0"
+       ],
+       "location": "Location: Harbor-Menu-Prices.csv > Record 2, column Daily Units",
+       "rank": 4,
+       "score": 0.015873,
+       "section": "Daily Units",
+       "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+       "stage": "table_search",
+       "text_hash": "d59eced1ded0",
+       "version_id": "ev_92e65664b5cf42ddb605c95d00ebce1d"
+      },
+      {
+       "chars": 2,
+       "chunk_id": "chk_67c89885649eb4f729c3dbb099771413f059d6004c74e811bea35366837476c5",
+       "document": "Harbor-Menu-Prices.csv",
+       "legs": [
+        "vector#q0"
+       ],
+       "location": "Location: Harbor-Menu-Prices.csv > Record 4, column Daily Units",
+       "rank": 5,
+       "score": 0.015625,
+       "section": "Daily Units",
+       "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+       "stage": "table_search",
+       "text_hash": "108c995b953c",
+       "version_id": "ev_92e65664b5cf42ddb605c95d00ebce1d"
+      },
+      {
+       "chars": 2,
+       "chunk_id": "chk_59031ac0270796bcf3a47a4c1405c26e0931471b230c48f00aa09ea8467638f7",
+       "document": "Harbor-Menu-Prices.csv",
+       "legs": [
+        "vector#q0"
+       ],
+       "location": "Location: Harbor-Menu-Prices.csv > Record 5, column Daily Units",
+       "rank": 6,
+       "score": 0.015385,
+       "section": "Daily Units",
+       "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+       "stage": "table_search",
+       "text_hash": "624b60c58c9d",
+       "version_id": "ev_92e65664b5cf42ddb605c95d00ebce1d"
+      },
+      {
+       "chars": 2,
+       "chunk_id": "chk_ba71e3d0fcf093bcc5f9ad88b355d5aa067f9e908925429cd3b710ac88af015c",
+       "document": "Harbor-Menu-Prices.csv",
+       "legs": [
+        "vector#q0"
+       ],
+       "location": "Location: Harbor-Menu-Prices.csv > Record 3, column Daily Units",
+       "rank": 7,
+       "score": 0.015152,
+       "section": "Daily Units",
+       "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+       "stage": "table_search",
+       "text_hash": "785f3ec7eb32",
+       "version_id": "ev_92e65664b5cf42ddb605c95d00ebce1d"
+      },
+      {
+       "chars": 4,
+       "chunk_id": "chk_79777143ae6085a052e81d8fbcc9af88c8ed5fbe4aa4fed42d84f822f6d80ffc",
+       "document": "Harbor-Menu-Prices.csv",
+       "legs": [
+        "vector#q0"
+       ],
+       "location": "Location: Harbor-Menu-Prices.csv > Record 3, column Price (USD)",
+       "rank": 8,
+       "score": 0.014925,
+       "section": "Price (USD)",
+       "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+       "stage": "table_search",
+       "text_hash": "95d90b42a3c6",
+       "version_id": "ev_92e65664b5cf42ddb605c95d00ebce1d"
+      },
+      {
+       "chars": 4,
+       "chunk_id": "chk_a8669b6a95a9bca5a004290700d78bf4d96f95994594ecedc7126f006b18b69f",
+       "document": "Harbor-Menu-Prices.csv",
+       "legs": [
+        "vector#q0"
+       ],
+       "location": "Location: Harbor-Menu-Prices.csv > Record 4, column Price (USD)",
+       "rank": 9,
+       "score": 0.014706,
+       "section": "Price (USD)",
+       "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+       "stage": "table_search",
+       "text_hash": "8c9d9d6d5ec9",
+       "version_id": "ev_92e65664b5cf42ddb605c95d00ebce1d"
+      },
+      {
+       "chars": 11,
+       "chunk_id": "chk_8b5d3a80fd9c207dd3b4075e5b67e00c8cbde4684ba08e5521e7cbae0f0a6f54",
+       "document": "Harbor-Menu-Prices.csv",
+       "legs": [
+        "vector#q0"
+       ],
+       "location": "Location: Harbor-Menu-Prices.csv > Record 1, column Price (USD)",
+       "rank": 10,
+       "score": 0.014493,
+       "section": "Price (USD)",
+       "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+       "stage": "table_search",
+       "text_hash": "28af28fcb2d8",
+       "version_id": "ev_92e65664b5cf42ddb605c95d00ebce1d"
+      },
+      {
+       "chars": 4,
+       "chunk_id": "chk_696bdaadc00cba44d9bb768d9539ea4b7e0c2d45ec11750c16333fed5baa62fb",
+       "document": "Harbor-Menu-Prices.csv",
+       "legs": [
+        "vector#q0"
+       ],
+       "location": "Location: Harbor-Menu-Prices.csv > Record 5, column Price (USD)",
+       "rank": 11,
+       "score": 0.014286,
+       "section": "Price (USD)",
+       "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+       "stage": "table_search",
+       "text_hash": "b259b971e528",
+       "version_id": "ev_92e65664b5cf42ddb605c95d00ebce1d"
+      },
+      {
+       "chars": 4,
+       "chunk_id": "chk_8f6c66ee4c547dd7750d240e79f763994786f6860e0080900e4e29a3468fb727",
+       "document": "Harbor-Menu-Prices.csv",
+       "legs": [
+        "vector#q0"
+       ],
+       "location": "Location: Harbor-Menu-Prices.csv > Record 2, column Price (USD)",
+       "rank": 12,
+       "score": 0.014085,
+       "section": "Price (USD)",
+       "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+       "stage": "table_search",
+       "text_hash": "ebc12b8f34d0",
+       "version_id": "ev_92e65664b5cf42ddb605c95d00ebce1d"
+      },
+      {
+       "chars": 282,
+       "chunk_id": "chk_21e8a04b8bc76d6ffe9e19b1bdd06adf927658d049fda323a4146849613950d2",
+       "document": "Staff-Handbook.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Location: page 1",
+       "rank": 1,
+       "score": 0.032787,
+       "section": null,
+       "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+       "stage": "search",
+       "text_hash": "33ca1c1b3096",
+       "version_id": "ev_e03d94ed41f94c1e856614b44acfee16"
+      },
+      {
+       "chars": 315,
+       "chunk_id": "chk_e50aab664cb16147c4d48ea847799c3626000140bab025332982ac95e3bbbb37",
+       "document": "Supplier-Agreement.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Harbor Lane Bakery: Supplier Agreement",
+       "rank": 2,
+       "score": 0.032258,
+       "section": "Harbor Lane Bakery: Supplier Agreement",
+       "source_id": "src_c2fdc8dc899442ce92cc3654fffe5e0c",
+       "stage": "search",
+       "text_hash": "b724cd4cae74",
+       "version_id": "ev_e8597e94fa684a5ea6acd65b03d17197"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_21e8a04b8bc76d6ffe9e19b1bdd06adf927658d049fda323a4146849613950d2",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_e50aab664cb16147c4d48ea847799c3626000140bab025332982ac95e3bbbb37",
+         "rank": 2
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 2,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_21e8a04b8bc76d6ffe9e19b1bdd06adf927658d049fda323a4146849613950d2",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_480b0adf7ec948c2dfa4da5bc6085ba84b0ee5535c7310becb8ff6764931e75b",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_5946b76db37a0aea1ecddc6734650a8a9b6f73feee5cbfb69298efa5ba5ed03f",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_67c89885649eb4f729c3dbb099771413f059d6004c74e811bea35366837476c5",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_59031ac0270796bcf3a47a4c1405c26e0931471b230c48f00aa09ea8467638f7",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_ba71e3d0fcf093bcc5f9ad88b355d5aa067f9e908925429cd3b710ac88af015c",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_79777143ae6085a052e81d8fbcc9af88c8ed5fbe4aa4fed42d84f822f6d80ffc",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_a8669b6a95a9bca5a004290700d78bf4d96f95994594ecedc7126f006b18b69f",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_8b5d3a80fd9c207dd3b4075e5b67e00c8cbde4684ba08e5521e7cbae0f0a6f54",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_696bdaadc00cba44d9bb768d9539ea4b7e0c2d45ec11750c16333fed5baa62fb",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_8f6c66ee4c547dd7750d240e79f763994786f6860e0080900e4e29a3468fb727",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_17c50eac5c3dabfbf53ec6b9e54089f89d796dfdc63dd8dec125ea7f22b2bcce",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_e1eb7a30017f18666932e82af13771432378216fd1ee0ece2c0055d6a28e7d41",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_06e8f3c8e55b9d25bb5cebb59833617a07614575bf0d2539e15615a2eeb63a40",
+         "rank": 14
+        },
+        {
+         "chunk_id": "chk_c30521e0c05d80a737112bde576a5c967dd28551e3fe78b89d11bfb482193739",
+         "rank": 15
+        },
+        {
+         "chunk_id": "chk_e50aab664cb16147c4d48ea847799c3626000140bab025332982ac95e3bbbb37",
+         "rank": 16
+        },
+        {
+         "chunk_id": "chk_b48426071a809caed2cedadf8aebec8320b43379cdfeb46c1aa94fef48ca81ca",
+         "rank": 17
+        },
+        {
+         "chunk_id": "chk_b3370d84009c3a5182e8be4554f74a9761f0cd45ed29930a634df8b1ce45693d",
+         "rank": 18
+        },
+        {
+         "chunk_id": "chk_8b8a8302fcb3c4c37556c087d017c9bf8379dec871dfec35fcf8295e7d283f6e",
+         "rank": 19
+        },
+        {
+         "chunk_id": "chk_0935b4a5ad83ea7417f720f9e773ed70f941f8211d4a4357f3b5b58e9558b1ec",
+         "rank": 20
+        },
+        {
+         "chunk_id": "chk_aa1b5577f1f501ada553f1c29ba431099452f1d312b1ff699ca83a4406e728f7",
+         "rank": 21
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 21,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_21e8a04b8bc76d6ffe9e19b1bdd06adf927658d049fda323a4146849613950d2",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_e50aab664cb16147c4d48ea847799c3626000140bab025332982ac95e3bbbb37",
+         "rank": 2
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 2,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_21e8a04b8bc76d6ffe9e19b1bdd06adf927658d049fda323a4146849613950d2",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_e50aab664cb16147c4d48ea847799c3626000140bab025332982ac95e3bbbb37",
+         "rank": 2
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 2,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 2,
+       "top_k": 12
+      },
+      "table_search": {
+       "pool_k": 30,
+       "returned": 12,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 2,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 2,
+      "protected": 0,
+      "shown": 2,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 0,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "How many days of paid leave does each employee receive?",
+  "authorized": [
+   "ALL"
+  ],
+  "document_ids": [],
+  "status": "complete",
+  "answer": "Each employee receives 18 days of paid leave per year. [Staff-Handbook.pdf #chk_21e8a04b]",
+  "abstained": false,
+  "citations": [
+   "Staff-Handbook.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

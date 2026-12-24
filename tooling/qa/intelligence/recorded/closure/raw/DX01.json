@@ -1,0 +1,406 @@
+{
+ "meta": {
+  "id": "DX01",
+  "order": "C7"
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 1.709,
+  "ledger_before": 750,
+  "ledger_after": 751,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 751, \"t\": 1798097481.8632035, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f41e82f689aa6b-17",
+  "response": {
+   "answer": "Where Turbine is K-07:\n- Apr: 1,002 mwh [kestrel_wind_operations_report_2025.docx #chk_05f04233]\nNote: unit mwh stated in the source as 'Table 1: Net electricity generation by turbine, January to June 2025 (MWh)' (table: preceding paragraph (#/texts/8)).\nComputed by Docket from the table in kestrel_wind_operations_report_2025.docx.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[kestrel_wind_operations_report_2025.docx #chk_05f04233]",
+     "source_display_name": "kestrel_wind_operations_report_2025.docx",
+     "chunk_id": "chk_05f04233972694a93c787e7f7995385971d119e2a414ae235533f3ea6b9defc2",
+     "excerpt": "### Generation\nNet generation by turbine is shown in Table 1. Figures are in MWh.\n**Table 1: Net electricity generation by turbine, January to June 2025 (MWh)**\n| **Turbine** | **Jan** | **Feb** | **Mar** | **Apr** | **May** | **Jun** | **H1 2025** |\n|---|---|---|---|---|---|---|---|\n| K-01 | 2,064 | 1,833 | 2,170 | 1,890 | 1,906 | 2,117 | 11,980 |\n| K-02 | 1,699 | 1,480 | 1,441 | 1,282 | 1,614 | ",
+     "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+     "evidence_version_id": "ev_66e5181ab8fd45bebda4581af082003b"
+    }
+   ],
+   "timings": {
+    "total_s": 1.705,
+    "by_phase": {
+     "citation_validation": 0.0,
+     "compute": 1.666,
+     "doc_identity": 0.0,
+     "generation": 0.0,
+     "overhead": 0.036,
+     "prompt_assembly": 0.0,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.0
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_66e5181ab8fd45bebda4581af082003b"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_66e5181ab8fd45bebda4581af082003b"
+      ]
+     ],
+     "figures_named": [
+      "2025",
+      "7"
+     ],
+     "identifiers": [
+      "K-07"
+     ],
+     "periods_named": [
+      "2025"
+     ],
+     "route": "table"
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": true,
+      "stage": "table_engine",
+      "table_id": "st_1ba133374d86f97ca1c4008d"
+     },
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_69529263fffe8a94a388cd6a"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_05f04233972694a93c787e7f7995385971d119e2a414ae235533f3ea6b9defc2",
+      "document": "kestrel_wind_operations_report_2025.docx",
+      "label": "[kestrel_wind_operations_report_2025.docx #chk_05f04233]",
+      "resolved": true,
+      "version_id": "ev_66e5181ab8fd45bebda4581af082003b"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 16,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "1002"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[kestrel_wind_operations_report_2025.docx #chk_05f04233]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": "answered",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [],
+    "excerpts_included": false,
+    "execution": {
+     "answer_status": "complete",
+     "operands": [
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_05f04233972694a93c787e7f7995385971d119e2a414ae235533f3ea6b9defc2"
+       ],
+       "column": "Apr",
+       "column_id": "sc_a021b3498cb9008911c3e2c6",
+       "locator": {
+        "bbox": null,
+        "page": null,
+        "parser_row": 7,
+        "part": 0
+       },
+       "number": "1002",
+       "original": "1,002",
+       "role": "value",
+       "row_id": "sr_6c83eaf3839e39f5a452c58b",
+       "unit": "mwh",
+       "unit_info": {
+        "conflicts": [],
+        "sources": [
+         {
+          "currency": [],
+          "measure": [
+           "mwh"
+          ],
+          "origin": "preceding paragraph (#/texts/8)",
+          "percent": false,
+          "scale": [],
+          "scope": "table",
+          "text": "Table 1: Net electricity generation by turbine, January to June 2025 (MWh)"
+         }
+        ],
+        "status": "stated",
+        "unit": "mwh"
+       }
+      }
+     ],
+     "requirements": [
+      {
+       "evidence": [
+        "chk_05f04233972694a93c787e7f7995385971d119e2a414ae235533f3ea6b9defc2"
+       ],
+       "kind": "operands",
+       "requirement": "every requested value was read from the table",
+       "satisfied": true
+      },
+      {
+       "evidence": [
+        "chk_05f04233972694a93c787e7f7995385971d119e2a414ae235533f3ea6b9defc2"
+       ],
+       "kind": "period",
+       "requirement": "the period 2025 is covered",
+       "satisfied": true
+      },
+      {
+       "evidence": [
+        "chk_05f04233972694a93c787e7f7995385971d119e2a414ae235533f3ea6b9defc2"
+       ],
+       "kind": "entity",
+       "requirement": "k-07 is covered",
+       "satisfied": true
+      }
+     ],
+     "result": null,
+     "status": "answered",
+     "verification": "verified"
+    },
+    "plan": {
+     "contract": {
+      "class": "computed",
+      "numeric": true,
+      "reason": "executed by the table engine"
+     },
+     "proposed_raw": "{\"operation\": \"lookup\", \"table\": \"T1\", \"filters\": [{\"column\": \"Turbine\", \"op\": \"eq\", \"value\": \"K-07\"}], \"columns\": [\"Apr\"]}",
+     "validated": {
+      "columns": [
+       "Apr"
+      ],
+      "filters": [
+       {
+        "column": "Turbine",
+        "op": "eq",
+        "row_ids": null,
+        "value": "K-07",
+        "values": null
+       }
+      ],
+      "operation": "lookup",
+      "table": "st_1ba133374d86f97ca1c4008d"
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 1153,
+       "chunk_id": "chk_05f04233972694a93c787e7f7995385971d119e2a414ae235533f3ea6b9defc2",
+       "document": "kestrel_wind_operations_report_2025.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Kestrel Ridge Wind Farm – Operations Report, January to June 2025 > Generation",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "Generation",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "e5952696d70e",
+       "version_id": "ev_66e5181ab8fd45bebda4581af082003b"
+      },
+      {
+       "chars": 977,
+       "chunk_id": "chk_62214c0cf3f0d271e8d6d2696ff2f62d0755f363c36bbf3b904a61b180ccb342",
+       "document": "kestrel_wind_operations_report_2025.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Kestrel Ridge Wind Farm – Operations Report, January to June 2025 > Availability",
+       "rank": 2,
+       "score": 0.032258,
+       "section": "Availability",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "ec615d3e7fae",
+       "version_id": "ev_66e5181ab8fd45bebda4581af082003b"
+      },
+      {
+       "chars": 186,
+       "chunk_id": "chk_0fd6763b5bb8b5f35030aca6871ce849137555473482f1360db8dbfdb9c9848e",
+       "document": "kestrel_wind_operations_report_2025.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Kestrel Ridge Wind Farm – Operations Report, January to June 2025",
+       "rank": 3,
+       "score": 0.031746,
+       "section": "Kestrel Ridge Wind Farm – Operations Report, January to June 2025",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "d38c997118d3",
+       "version_id": "ev_66e5181ab8fd45bebda4581af082003b"
+      },
+      {
+       "chars": 157,
+       "chunk_id": "chk_94a86f1d41c0949ff19c76148d212514ad76a296fb2ac5fc3a8eeadb54301939",
+       "document": "kestrel_wind_operations_report_2025.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Kestrel Ridge Wind Farm – Operations Report, January to June 2025 > Site overview",
+       "rank": 4,
+       "score": 0.03125,
+       "section": "Site overview",
+       "source_id": "src_415ca40912254d7ca9327c3c2452892f",
+       "stage": "table_search",
+       "text_hash": "d36951c56190",
+       "version_id": "ev_66e5181ab8fd45bebda4581af082003b"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_05f04233972694a93c787e7f7995385971d119e2a414ae235533f3ea6b9defc2",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_62214c0cf3f0d271e8d6d2696ff2f62d0755f363c36bbf3b904a61b180ccb342",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_0fd6763b5bb8b5f35030aca6871ce849137555473482f1360db8dbfdb9c9848e",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_94a86f1d41c0949ff19c76148d212514ad76a296fb2ac5fc3a8eeadb54301939",
+         "rank": 4
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 4,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_05f04233972694a93c787e7f7995385971d119e2a414ae235533f3ea6b9defc2",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_62214c0cf3f0d271e8d6d2696ff2f62d0755f363c36bbf3b904a61b180ccb342",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_0fd6763b5bb8b5f35030aca6871ce849137555473482f1360db8dbfdb9c9848e",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_94a86f1d41c0949ff19c76148d212514ad76a296fb2ac5fc3a8eeadb54301939",
+         "rank": 4
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 4,
+       "stage": "table_search"
+      }
+     ],
+     "params": {
+      "table_search": {
+       "pool_k": 30,
+       "returned": 4,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "documents": 1,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   },
+   "resolved_value": {
+    "number": "1002",
+    "unit": "mwh"
+   }
+  },
+  "question": "How much electricity did turbine K-07 generate in April 2025?",
+  "authorized": [
+   "kestrel_wind_operations_report_2025.docx"
+  ],
+  "document_ids": [
+   "doc_424ba2c5f0d941045c1519ea354edc0c"
+  ],
+  "status": "complete",
+  "answer": "Where Turbine is K-07:\n- Apr: 1,002 mwh [kestrel_wind_operations_report_2025.docx #chk_05f04233]\nNote: unit mwh stated in the source as 'Table 1: Net electricity generation by turbine, January to June 2025 (MWh)' (table: preceding paragraph (#/texts/8)).\nComputed by Docket from the table in kestrel_wind_operations_report_2025.docx.",
+  "abstained": false,
+  "citations": [
+   "kestrel_wind_operations_report_2025.docx"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

@@ -84,14 +84,14 @@ pub fn is_noise_burst(voiced_frames: u32) -> bool {
 // joined with what comes next. A finished one is not made to wait.
 
 /// What the words so far say about the sentence.
-#[derive(Debug, PartialEq, Clone, Copy)]
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Copy)]
 pub enum Wording {
     /// Nothing in the words says it goes on.
     Closed,
-    /// It may go on: "... April 2" is how "April to" is often written.
-    Ambiguous,
     /// A question mark after a preposition: "what is it for?" is finished, "who did we sign with" may not be.
     Trailing,
+    /// It may go on: "... April 2" is how "April to" is often written.
+    Ambiguous,
     /// No request ends like this ("... in the", "... and", "um").
     Open,
 }

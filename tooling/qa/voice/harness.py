@@ -90,6 +90,7 @@ class Feeder:
         self.stack = stack
         self.queue, self.lock, self.stopped = collections.deque(), threading.Lock(), False
         self.noise, self.noise_at = None, 0
+        self.room = collections.deque()  # echo samples from a simulated room (Room), mixed in as they are due
         self.open()
 
     def open(self):
@@ -120,6 +121,16 @@ class Feeder:
                     idx = (self.noise_at + np.arange(n)) % len(self.noise)
                     x += self.noise[idx]
                     self.noise_at += n
+                have = 0
+                while self.room and have < n:
+                    head = self.room[0]
+                    take = min(n - have, len(head))
+                    x[have: have + take] += head[:take]
+                    have += take
+                    if take == len(head):
+                        self.room.popleft()
+                    else:
+                        self.room[0] = head[take:]
             try:
                 self.p.stdin.write((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
                 self.p.stdin.flush()
@@ -144,6 +155,50 @@ class Feeder:
             pass
         self.p.terminate()
         self.p.wait(5)
+
+
+class Room:
+    """A loudspeaker and a room in software: what the virtual speaker plays is distorted, reverberated, delayed and added to the
+    microphone. Harder than the sound server's loopback (which is linear); still not a real loudspeaker in a real room."""
+
+    def __init__(self, spk, feed, gain=0.35, delay_ms=60, drive=0.0, rt60=0.0, seed=11):
+        self.spk, self.feed, self.gain, self.drive = spk, feed, gain, drive
+        rng = np.random.default_rng(seed)
+        ir = np.zeros(1, np.float32)
+        if rt60:
+            n = int(IN_RATE * rt60)
+            ir = (rng.standard_normal(n) * np.exp(-6.9 * np.arange(n) / n) * 0.08).astype(np.float32)
+            ir[0] = 1.0
+        self.ir, self.tail = ir, np.zeros(len(ir) - 1, np.float32)
+        self.stopped = False
+        feed.room.clear()
+        feed.room.append(np.zeros(int(IN_RATE * delay_ms / 1000), np.float32))
+        with spk.lock:
+            self.seen = len(spk.chunks)
+        self.t = threading.Thread(target=self._run, daemon=True)
+        self.t.start()
+
+    def _run(self):
+        while not self.stopped:
+            with self.spk.lock:
+                new = [x for _, x in self.spk.chunks[self.seen:]]
+                self.seen += len(new)
+            if new:
+                x = np.concatenate(new).astype(np.float32) / 32768
+                x = np.interp(np.arange(int(len(x) * IN_RATE / OUT_RATE)) * OUT_RATE / IN_RATE, np.arange(len(x)), x).astype(np.float32)
+                if self.drive:  # an overdriven small loudspeaker: odd harmonics the canceller's linear filter cannot model
+                    x = np.tanh(self.drive * x) / self.drive
+                if len(self.ir) > 1:
+                    full = np.convolve(x, self.ir).astype(np.float32)
+                    full[: len(self.tail)] += self.tail
+                    x, self.tail = full[: len(x)], full[len(x):]
+                self.feed.room.append(x * self.gain)
+            time.sleep(0.005)
+
+    def close(self):
+        self.stopped = True
+        self.t.join(2)
+        self.feed.room.clear()
 
 
 # ---- scripted model server and daemon ----------------------------------------------------------------------------------
