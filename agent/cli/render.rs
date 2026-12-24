@@ -12,6 +12,10 @@ fn text(v: &Value) -> String {
     }
 }
 
+fn count(v: &Value) -> usize {
+    v.as_object().map_or_else(|| items(v).count(), serde_json::Map::len)
+}
+
 fn items(v: &Value) -> impl Iterator<Item = &Value> {
     v.as_array().into_iter().flatten()
 }
@@ -69,7 +73,7 @@ pub fn config(report: &Value, all: bool) -> String {
         format!(
             "Profile: matches none exactly; closest {} ({} differences)",
             text(&profile["closest"]["name"]),
-            items(&profile["closest"]["differences"]).count()
+            count(&profile["closest"]["differences"])
         )
     } else {
         format!("Profile: {}", matches.join(", "))
