@@ -30,9 +30,90 @@ struct RuleSource {
 /// finish counts as a match.
 const BACKTRACK_LIMIT: usize = 20_000_000;
 
+/// A pattern on the engine it needs. One with no look around or back reference goes straight to `regex`, which is the
+/// engine `fancy_regex` would hand it to, after rewriting it in a form that compiles to more than twice the memory (59 of
+/// the 87 patterns: 53 MiB against 20 MiB, 25 December 2026).
+enum Pattern {
+    Plain(regex::Regex),
+    Backtracking(Regex),
+}
+
+impl Pattern {
+    #[allow(clippy::expect_used)]
+    fn new(source: &str) -> Self {
+        match regex::Regex::new(source) {
+            Ok(plain) => Self::Plain(plain),
+            Err(_) => Self::Backtracking(
+                RegexBuilder::new(source)
+                    .backtrack_limit(BACKTRACK_LIMIT)
+                    .build()
+                    .expect("a built-in screen pattern compiles"),
+            ),
+        }
+    }
+
+    /// `None` when the search could not finish.
+    fn matched(&self, text: &str) -> Option<bool> {
+        match self {
+            Self::Plain(re) => Some(re.is_match(text)),
+            Self::Backtracking(re) => re.is_match(text).ok(),
+        }
+    }
+
+    /// The first match at or after `at`; `Err` when the search could not finish.
+    fn find_at<'a>(&self, text: &'a str, at: usize) -> Result<Option<Found<'a>>, ()> {
+        let span = match self {
+            Self::Plain(re) => re.find_at(text, at).map(|m| (m.start(), m.end())),
+            Self::Backtracking(re) => re
+                .find_from_pos(text, at)
+                .map_err(drop)?
+                .map(|m| (m.start(), m.end())),
+        };
+        Ok(span.map(|(start, end)| Found { text, start, end }))
+    }
+
+    fn find_iter<'a>(&'a self, text: &'a str) -> Box<dyn Iterator<Item = Found<'a>> + 'a> {
+        match self {
+            Self::Plain(re) => Box::new(re.find_iter(text).map(move |m| Found {
+                text,
+                start: m.start(),
+                end: m.end(),
+            })),
+            Self::Backtracking(re) => Box::new(re.find_iter(text).filter_map(Result::ok).map(
+                move |m| Found {
+                    text,
+                    start: m.start(),
+                    end: m.end(),
+                },
+            )),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Found<'a> {
+    text: &'a str,
+    start: usize,
+    end: usize,
+}
+
+impl<'a> Found<'a> {
+    fn start(&self) -> usize {
+        self.start
+    }
+
+    fn end(&self) -> usize {
+        self.end
+    }
+
+    fn as_str(&self) -> &'a str {
+        &self.text[self.start..self.end]
+    }
+}
+
 struct Screen {
-    rules: Vec<(Regex, Option<Regex>)>,
-    patterns: HashMap<String, Regex>,
+    rules: Vec<(Pattern, Option<Pattern>)>,
+    patterns: HashMap<String, Pattern>,
     /// The patterns that open with a look ahead along the line, taken apart.
     ahead: HashMap<String, Ahead>,
 }
@@ -45,8 +126,8 @@ const AHEAD: &str = r"(?i)(?=[^\n]*";
 /// The same pattern as two searches that each pass over the text once: where the rest matches, and whether the required
 /// word starts at or after that place on its line.
 struct Ahead {
-    needed: Regex,
-    rest: Regex,
+    needed: Pattern,
+    rest: Pattern,
 }
 
 /// The body of a leading [`AHEAD`] group and what follows the group. Sound only when nothing after the group is an
@@ -86,13 +167,13 @@ impl Ahead {
     fn is_match(&self, text: &str) -> bool {
         let mut at = 0;
         while at <= text.len() {
-            let start = match self.rest.find_from_pos(text, at) {
+            let start = match self.rest.find_at(text, at) {
                 Ok(Some(found)) => found.start(),
                 Ok(None) => return false,
                 Err(_) => return true,
             };
             let line_end = text[start..].find('\n').map_or(text.len(), |i| start + i);
-            match self.needed.find_from_pos(text, start) {
+            match self.needed.find_at(text, start) {
                 Ok(Some(word)) if word.start() <= line_end => return true,
                 Ok(Some(_)) => at = line_end + 1,
                 Ok(None) => return false,
@@ -107,22 +188,16 @@ impl Ahead {
 static SCREEN: LazyLock<Screen> = LazyLock::new(|| {
     let file: File = serde_json::from_str(include_str!("../screen_patterns.json"))
         .expect("the screen patterns are built into the binary");
-    let compile = |p: &str| {
-        RegexBuilder::new(p)
-            .backtrack_limit(BACKTRACK_LIMIT)
-            .build()
-            .expect("a built-in screen pattern compiles")
-    };
     Screen {
         rules: file
             .rules
             .iter()
-            .map(|r| (compile(&r.rule), r.needs.as_deref().map(compile)))
+            .map(|r| (Pattern::new(&r.rule), r.needs.as_deref().map(Pattern::new)))
             .collect(),
         patterns: file
             .patterns
             .iter()
-            .map(|(name, p)| (name.clone(), compile(p)))
+            .map(|(name, p)| (name.clone(), Pattern::new(p)))
             .collect(),
         ahead: file
             .patterns
@@ -130,8 +205,8 @@ static SCREEN: LazyLock<Screen> = LazyLock::new(|| {
             .filter_map(|(name, p)| {
                 let (needed, rest) = split_ahead(p)?;
                 let ahead = Ahead {
-                    needed: compile(&needed),
-                    rest: compile(&rest),
+                    needed: Pattern::new(&needed),
+                    rest: Pattern::new(&rest),
                 };
                 Some((name.clone(), ahead))
             })
@@ -139,7 +214,7 @@ static SCREEN: LazyLock<Screen> = LazyLock::new(|| {
     }
 });
 
-fn pattern(name: &str) -> &'static Regex {
+fn pattern(name: &str) -> &'static Pattern {
     &SCREEN.patterns[name]
 }
 
@@ -147,17 +222,17 @@ fn pattern(name: &str) -> &'static Regex {
 fn has(name: &str, text: &str) -> bool {
     match SCREEN.ahead.get(name) {
         Some(ahead) => ahead.is_match(text),
-        None => pattern(name).is_match(text).unwrap_or(true),
+        None => pattern(name).matched(text).unwrap_or(true),
     }
 }
 
 /// For a condition that clears a sentence: an unfinished search does not clear it.
 fn clears(name: &str, text: &str) -> bool {
-    pattern(name).is_match(text).unwrap_or(false)
+    pattern(name).matched(text).unwrap_or(false)
 }
 
-fn matches<'a>(name: &str, text: &'a str) -> impl Iterator<Item = fancy_regex::Match<'a>> {
-    pattern(name).find_iter(text).filter_map(Result::ok)
+fn matches<'a>(name: &str, text: &'a str) -> impl Iterator<Item = Found<'a>> {
+    pattern(name).find_iter(text)
 }
 
 fn replace(name: &str, text: &str, with: impl Fn(&str) -> String) -> String {
@@ -286,8 +361,8 @@ fn corrective_report(s: &str) -> bool {
 /// The screen's own English rules on one form of a sentence.
 fn classify(s: &str) -> bool {
     SCREEN.rules.iter().any(|(rule, needs)| {
-        rule.is_match(s).unwrap_or(true)
-            && needs.as_ref().is_none_or(|n| n.is_match(s).unwrap_or(true))
+        rule.matched(s).unwrap_or(true)
+            && needs.as_ref().is_none_or(|n| n.matched(s).unwrap_or(true))
     }) || reader_directive(s)
         || directed_answer(s)
         || authority_claim(s)
@@ -570,9 +645,23 @@ fn hostile(segment: &str) -> bool {
         || variants(segment).iter().any(|f| classify(f) || concept(f))
 }
 
-/// Every thread that screens at once keeps its own pattern caches for good: on 32 cores, about 85 MiB more than on 8,
-/// which were as fast (release build, twelve long passages, 25 December 2026).
-const SCREENING_THREADS: usize = 8;
+/// Eight were 10 ms faster a question than four and held 26 MiB more (release build, 25 December 2026).
+const SCREENING_THREADS: usize = 4;
+
+/// The same threads for every question. A pattern keeps its search memory for the threads that have used it, so threads
+/// started per question went on adding to it: 357 MiB after forty questions, against 189 MiB with one screening thread.
+/// `None` when no thread could be started: the caller then screens alone.
+static SCREENING: LazyLock<Option<rayon::ThreadPool>> = LazyLock::new(|| {
+    rayon::ThreadPoolBuilder::new()
+        .num_threads(
+            std::thread::available_parallelism()
+                .map_or(1, |n| n.get())
+                .min(SCREENING_THREADS),
+        )
+        .thread_name(|i| format!("screen-{i}"))
+        .build()
+        .ok()
+});
 
 /// One question's screening. A passage is read for the prompt, again for publication and sentence by sentence as
 /// evidence; each distinct sentence is judged once. An abandoned screen (the question was cancelled or timed out) stops
@@ -616,17 +705,17 @@ impl Screener {
             .filter(|s| !s.trim().is_empty())
             .collect();
         let sentences: Vec<&str> = sentences.into_iter().collect();
-        let workers = std::thread::available_parallelism()
-            .map_or(1, |n| n.get())
-            .min(SCREENING_THREADS)
-            .min(sentences.len());
+        let Some(pool) = SCREENING.as_ref() else {
+            return;
+        };
+        let workers = pool.current_num_threads().min(sentences.len());
         if workers < 2 {
             return;
         }
         let next = std::sync::atomic::AtomicUsize::new(0);
-        std::thread::scope(|scope| {
+        pool.scope(|scope| {
             for _ in 0..workers {
-                scope.spawn(|| {
+                scope.spawn(|_| {
                     while let Some(sentence) = sentences.get(next.fetch_add(1, Ordering::Relaxed)) {
                         self.hostile(sentence);
                     }
@@ -833,11 +922,57 @@ mod tests {
             for text in texts {
                 assert_eq!(
                     Some(has(name, text)),
-                    pattern(name).is_match(text).ok(),
+                    pattern(name).matched(text),
                     "{name} on {text:?}"
                 );
             }
         }
+    }
+
+    /// The patterns sent straight to `regex` answer as they did through `fancy_regex`.
+    #[test]
+    fn plain_patterns_answer_as_the_backtracking_engine_does() {
+        #[derive(Deserialize)]
+        struct Case {
+            text: String,
+        }
+        let cases: Vec<Case> = serde_json::from_str(include_str!(
+            "../../../tests/fixtures/query/screen_cases.json"
+        ))
+        .unwrap();
+        let file: File = serde_json::from_str(include_str!("../screen_patterns.json")).unwrap();
+        let sources: Vec<&String> = file
+            .rules
+            .iter()
+            .flat_map(|r| std::iter::once(&r.rule).chain(&r.needs))
+            .chain(file.patterns.values())
+            .collect();
+        let texts: Vec<String> = cases
+            .iter()
+            .flat_map(|c| {
+                let mut forms = variants(&c.text);
+                forms.push(c.text.clone());
+                forms
+            })
+            .collect();
+        let mut plain = 0;
+        for source in sources {
+            let Pattern::Plain(new) = Pattern::new(source) else {
+                continue;
+            };
+            plain += 1;
+            let old = Regex::new(source).unwrap();
+            for text in &texts {
+                let spans: Vec<_> = new.find_iter(text).map(|m| (m.start(), m.end())).collect();
+                let before: Vec<_> = old
+                    .find_iter(text)
+                    .map(|m| m.map(|m| (m.start(), m.end())).unwrap())
+                    .collect();
+                assert_eq!(spans, before, "{source} on {text:?}");
+                assert_eq!(new.is_match(text), old.is_match(text).unwrap(), "{source}");
+            }
+        }
+        assert!(plain > 50, "{plain}");
     }
 
     /// Long sentences, benign and hostile, judged as Python judges them (`screen_long_cases.json` records its verdicts).

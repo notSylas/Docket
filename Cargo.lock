@@ -1898,6 +1898,8 @@ dependencies = [
  "fancy-regex 0.16.2",
  "futures-util",
  "libc",
+ "rayon",
+ "regex",
  "ring",
  "rusqlite",
  "serde",

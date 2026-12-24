@@ -9,6 +9,54 @@ and nothing here measures answer quality. Ollama was not measured.
     python3 scripts/qa/rust/binary_size.py DIR/docketd-release     # sections and code by crate
     DOCKET_TEST_DOCKETD=... agent/python/.venv/bin/python scripts/qa/rust/compare.py [--files 0]
 
+## Screening memory and speed (25 December 2026, later round)
+
+Native path, no worker for questions, stand-in model, hashed vectors. A generated library of 150 text files of about
+16 KB each; 41 prose questions, one at a time. Release builds before and after, three alternated runs each, medians;
+load average 3 to 5. The 41 answers were identical in all six runs.
+
+| | Before | After |
+|---|---|---|
+| Daemon answering HTTP | 21 ms | 21 ms |
+| Idle PSS | 17 MiB | 17 MiB |
+| First question (wall) | 659 ms | 412 ms |
+| Warm question (wall) | 182 ms | 141 ms |
+| PSS after the first question | 214 MiB | 166 MiB |
+| PSS after 41 questions | 315 MiB | 190 MiB |
+| Anonymous memory after 41 questions | 262 MiB | 137 MiB |
+| Peak RSS | 329 MiB | 205 MiB |
+
+| Phase, ms (first question; a warm one) | Before | After |
+|---|---|---|
+| search | 27; 11 | 21; 12 |
+| generation (screening and prompt; the stand-in answers at once) | 488; 94 | 260; 57 |
+| citation_validation | 130; 78 | 122; 71 |
+| scope_resolve, plan, rewrite together | 7; 4 | 6; 3 |
+
+Two causes, both in `query/publish/screen.rs`:
+
+- `fancy_regex` rewrites a pattern that needs no look around before handing it to `regex`, and the rewritten form
+  compiles much larger: those 59 of 87 patterns held 53 MiB against 20 MiB (measured on the patterns alone). They now
+  go to `regex` directly; a test compares both engines' matches over the screening corpus.
+- Screening threads were started for each question, and each pattern's search memory grew with the threads that had
+  used it: 357 MiB after forty questions with 2, 4 or 8 threads, 189 MiB with one. They are now one fixed pool of four.
+  Eight gave 128 ms warm and 216 MiB, four 138 ms and 190 MiB.
+
+The other 28 patterns (look around) hold about 29 MiB compiled and are unchanged.
+
+Already so, and not changed:
+
+- Cancelling a question or passing its deadline drops the model connection (`inference/transport.rs`; tests in
+  `inference/tests.rs` and `query/tests.rs`) and abandons the screen.
+- The answer is sent as one delta after every check. Draft text is not streamed, because it is unchecked.
+- Every generation asks for `num_ctx` 8192 and the prompt is fitted below it. A smaller value per question was not
+  tried: retrieval budget decides what the answer can be drawn from.
+
+Open:
+
+- Native questions run one at a time and kernel tasks queue at `kernel/gate.rs`, but the two do not share a gate, so a
+  question and a task can each have a generation running.
+
 ## Build variants of `docketd`
 
 One clean build each, `CARGO_BUILD_JOBS=6`. Other agents were building at the same time (load average 1 to 14), so
@@ -125,12 +173,8 @@ The final runs used a binary built before the last change, which only stops `lan
 
 ## Found, not fixed (owners elsewhere)
 
-1. **Passage screening dominates native prose answers.** `publish::screen::trusted_text` took 225 ms for twelve
-   passages of about 2,000 characters in a release build, and each passage is screened once to build the prompt and
-   again to publish: the `generation` and `citation_validation` phases are 0.4 to 0.55 s each on the large library.
-   It runs synchronously on an async worker thread, so cancellation and the deadline cannot interrupt it. Proposed:
-   screen each passage once per question (or keep a small cache keyed by text), and run it in `spawn_blocking`.
-   Python's `prompt_assembly` for the same passages is about 100 ms.
+1. **Passage screening** was the largest cost of a native prose answer. It now runs off the async threads, judges each
+   sentence once per question and is described above.
 2. **The planning phase can be slow for prose** (about 0.12 s for one of the two prose questions, 11 ms for the
    other). `query/planner.rs` retrieves once to test whether the text answers, and `Route::Prose` retrieves again.
 3. **Stored tables are parsed repeatedly.** `tables()` parses every version's structure record and `table()` parses
