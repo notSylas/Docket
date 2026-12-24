@@ -469,6 +469,11 @@ pub fn run_turn(core: &Core, turn: &Turn, input: Input, show: bool) -> anyhow::R
                     println!("   check: {} ({})", f["span"].as_str().unwrap_or(""), f["why"].as_str().unwrap_or(""));
                 }
             }
+            if !core.wake_names.is_empty() && crate::wake::is_sleep_request(&text) {
+                core.sleep.store(true, Ordering::SeqCst);
+                say_now(core, turn, "Going to sleep.")?;
+                return Ok(Value::Object(t));
+            }
             let mut risks: Vec<String> = fix["risks"].as_array().into_iter().flatten().filter_map(|r| r.as_str().map(String::from)).collect();
             if let Some(why) = discarded {
                 risks.push(why.into());

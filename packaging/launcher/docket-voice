@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Waits for the wake phrase ("Hey <name>") so that talk in the room is not taken as a request; `--wake off` listens to all speech.
 # Voice companion (optional). Needs a running service (start the desktop or docket-daemon), a microphone, a speaker and speech
 # models that this package does not ship: see README-INSTALL.md. Arguments are passed to docket-voice-rd talk.
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
@@ -20,4 +21,4 @@ c = tomllib.load(open(sys.argv[1], "rb"))["identity"]
 print(c["name"] + "|" + ",".join(c["wake_names"]))
 PYT
 )"
-exec "$PREFIX/bin/docket-voice-rd" talk --answerer kernel --socket "$DOCKET_SOCKET" --hands-free --assistant "${name%%|*}" --wake-names "${name##*|}" "$@"
+exec "$PREFIX/bin/docket-voice-rd" talk --answerer kernel --socket "$DOCKET_SOCKET" --hands-free --wake on --partials on --assistant "${name%%|*}" --wake-names "${name##*|}" "$@"

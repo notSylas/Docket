@@ -142,8 +142,26 @@ pub fn interruption<'a>(heard: &str, names: &[String], said: impl IntoIterator<I
     (words.iter().any(|w| w == "stop") && !said.iter().any(|w| w == "stop")).then_some(Interrupt::Stop)
 }
 
+/// "Go to sleep": back to waiting for the wake phrase. The whole request must be this, so that a question that merely
+/// mentions sleeping is still asked. The legacy gateway recognised these itself; the kernel has no notion of listening.
+pub fn is_sleep_request(command: &str) -> bool {
+    let words: String = command.to_lowercase().chars().filter(|c| *c != '\'').map(|c| if c.is_alphanumeric() { c } else { ' ' }).collect();
+    let said: Vec<&str> = words.split_whitespace().filter(|w| !matches!(*w, "okay" | "ok" | "please" | "now")).collect();
+    matches!(said.join(" ").as_str(), "go to sleep" | "sleep" | "stop listening" | "thats all" | "that is all" | "goodbye")
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_a_whole_request_to_sleep_puts_it_to_sleep() {
+        for yes in ["Go to sleep.", "Please go to sleep now.", "That's all.", "Stop listening", "Goodbye."] {
+            assert!(super::is_sleep_request(yes), "{yes}");
+        }
+        for no in ["How much sleep do I need?", "What is all the rent?", "Stop listening to the March figures", "Stop."] {
+            assert!(!super::is_sleep_request(no), "{no}");
+        }
+    }
+
     use super::*;
 
     #[test]

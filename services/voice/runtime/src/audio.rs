@@ -23,6 +23,9 @@ pub struct DeviceStats {
     pub output_latency_us: AtomicU64,
 }
 
+/// This many stream errors (not xruns) means a stream is not coming back.
+pub const FAILED_STREAM: u64 = 100;
+
 pub struct Chunk {
     pub samples: Vec<f32>, // mono, device rate
     pub captured: Instant,
@@ -303,8 +306,11 @@ fn count_error(e: &cpal::Error, stats: &DeviceStats, input: bool) {
         }
         cpal::ErrorKind::RealtimeDenied => {}
         _ => {
-            stats.stream_errors.fetch_add(1, Ordering::Relaxed);
-            eprintln!("audio stream error: {e}");
+            // A stream whose sound server has gone reports the same failure as fast as it can be called (millions of times
+            // a minute); the first few are enough. `FAILED_STREAM` is when the caller gives the stream up for dead.
+            if stats.stream_errors.fetch_add(1, Ordering::Relaxed) < 3 {
+                eprintln!("audio stream error: {e}");
+            }
         }
     }
 }

@@ -1030,6 +1030,26 @@ fn main() -> anyhow::Result<()> {
     let reset_vad = Arc::new(AtomicBool::new(false));
     let reset_in = reset_vad.clone();
     let ev_lost = events.clone();
+    // A microphone chosen with --mic that is unplugged does not go quiet: the sound server moves the stream to another
+    // source (another microphone, or even a loudspeaker's monitor). Watch for the chosen one and stop listening without it.
+    let mic_gone = Arc::new(AtomicBool::new(false));
+    if let (true, None, Ok(name)) = (args.opts.contains_key("mic"), &sim, std::env::var("PULSE_SOURCE")) {
+        let (gone, ev) = (mic_gone.clone(), events.clone());
+        std::thread::spawn(move || loop {
+            std::thread::sleep(Duration::from_secs(1));
+            let Ok(sources) = mic::pulse_devices("sources") else { continue };
+            let missing = !sources.iter().any(|(n, _)| *n == name);
+            if gone.swap(missing, Ordering::Relaxed) != missing {
+                let (event, message) = if missing {
+                    ("audio_lost", "The chosen microphone was removed. KIVON is not listening until it is back.")
+                } else {
+                    ("audio_restored", "The chosen microphone is back.")
+                };
+                ev.emit(0, event, json!({"device": "microphone", "message": message}));
+                eprintln!("\n{message}");
+            }
+        });
+    }
     std::thread::spawn(move || {
         let mut fe = FrontEnd::new(mic_rate, rate, aec, 60, vad);
         if let Some(s) = spot_aec {
@@ -1039,6 +1059,14 @@ fn main() -> anyhow::Result<()> {
         // After 2 s of nothing the state is reported as lost instead of staying "listening"; delivery resuming reports it restored.
         let mut lost_since: Option<Instant> = None;
         loop {
+            // The sound server was restarted or the device's stream broke: these streams never recover, and left alone the
+            // program stays up, deaf, with a callback spinning. Say so and stop; starting it again reconnects.
+            if st.stream_errors.load(Ordering::Relaxed) >= audio::FAILED_STREAM {
+                let message = "The audio system stopped or was restarted. Restart the voice companion.";
+                ev_lost.emit(0, "audio_lost", json!({"device": "sound system", "message": message}));
+                eprintln!("\n{message}");
+                std::process::exit(3);
+            }
             let c = match mic_rx.recv_timeout(Duration::from_secs(2)) {
                 Ok(c) => c,
                 Err(crossbeam_channel::RecvTimeoutError::Timeout) => {
@@ -1053,6 +1081,9 @@ fn main() -> anyhow::Result<()> {
                     return;
                 }
             };
+            if mic_gone.load(Ordering::Relaxed) {
+                continue; // the chosen microphone is gone: whatever is being delivered instead was not chosen
+            }
             if let Some(t) = lost_since.take() {
                 ev_lost.emit(0, "audio_restored", json!({"device": "microphone", "lost_s": t.elapsed().as_secs_f64().round()}));
             }
