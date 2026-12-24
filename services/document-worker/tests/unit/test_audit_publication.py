@@ -251,3 +251,26 @@ def test_a_figure_does_not_carry_an_unestablished_claim(tmp_path, monkeypatch, s
 def test_the_gate_holds_draft_text_until_it_is_checked(tmp_path, monkeypatch):
     result, _, _ = ask(tmp_path, monkeypatch, HANDBOOK, "The bakery never closes. LABEL")
     assert "never closes" not in result.answer  # `ask` also asserts the only delta is the checked answer
+
+
+@dataclass
+class Headed(Passage):
+    heading: str | None = None
+
+
+@pytest.mark.parametrize("heading,body,draft,published", [
+    ("5.2 Notice", "Staff at Grade 5 give 3 months notice of resignation.",
+     "Staff at Grade 5 give 3 months notice of resignation.", True),
+    # one stored line used to read as a heading only, so no qualification of its body was seen
+    ("Fees", "The fee is 500 unless it is waived.", "The fee is 500.", False),
+    ("Access", "Access is allowed unless the account is suspended.", "Access is allowed.", False),
+    ("Parties", "The buyer pays the seller 500.", "The seller pays the buyer 500.", False),
+    ("Audits", "Access is allowed. However, suspended accounts are refused.", "Access is allowed.", False),
+    ("Prohibited uses", "Staff may share the key.", "Staff may share the key.", False),
+])
+def test_a_heading_stored_on_the_same_line_does_not_hide_the_body(heading, body, draft, published):
+    c = Headed(f"## {heading} {body}", heading=heading)
+    out = prove_or_quote(f"{draft} {c.citation_label}", [c])
+    assert out.limited is not published, out.answer
+    if not published:
+        assert f"> ## {heading} {body}" in out.answer

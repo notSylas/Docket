@@ -77,6 +77,19 @@ def _plain(line: str) -> str:
     return re.sub(r"^\s*(?:[-*•]\s+|\d+[.)]\s+)", "", CITATION_TAG_RE.sub("", line).replace("**", "").replace("`", "")).strip()
 
 
+_HEADING_LIMITS = re.compile(r"\b(?:except\w*|exclu\w*|not|never|prohibit\w*|forbid\w*|former\w*|previous\w*|superseded|withdrawn|draft|proposed|example)\b", re.I)
+
+
+def _heading_apart(passage: Any) -> str:
+    """The passage's text with its own heading on a line of its own. A section is often stored as one line, "## 5.2 Notice
+    Employees must ...": read like that, the whole line is a heading, so no sentence of the body could be matched and no
+    qualification in it was seen. Only the passage's recorded heading is split off, and never one that limits what follows."""
+    heading = (getattr(passage, "heading", None) or "").strip()
+    if not heading or _HEADING_LIMITS.search(heading):
+        return passage.text
+    return re.sub(rf"^(#{{1,6}}[ \t]+{re.escape(heading)})[ \t]+(?=\S)", "\\1\n\n", passage.text, flags=re.M)
+
+
 def _sentences(text: str) -> list[str]:
     """Source sentences. A wrapped line is NOT a boundary (the next line may hold the exception); blank and heading lines are."""
     out = []
@@ -281,7 +294,7 @@ def prove_or_quote(answer: str, cited: list[Any], derivations: list[dict[str, An
             continue
     # support comes from the text the model was given: a quarantined instruction-like sentence is evidence of nothing
     clean = [replace(c, text=injection.trusted_text(c.text)) for c in cited]
-    used = _supported(answer, cited, clean, derived)
+    used = _supported(answer, cited, [replace(c, text=_heading_apart(c)) for c in clean], derived)
     if used is not None:
         return SupportedProse(answer, used, False)
     blocks: list[str] = []
