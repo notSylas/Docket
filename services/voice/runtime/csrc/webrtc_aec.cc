@@ -18,14 +18,15 @@ static void fill(AudioFrame& f, const int16_t* pcm) {
 }
 
 extern "C" {
-void* wa_new() {
+// `gentle`: low suppression and no extended filter, so that a voice talking over the echo is left in (spotter use).
+void* wa_new(int gentle) {
   webrtc::Config cfg;
-  cfg.Set<webrtc::ExtendedFilter>(new webrtc::ExtendedFilter(true));
-  cfg.Set<webrtc::DelayAgnostic>(new webrtc::DelayAgnostic(true));
+  cfg.Set<webrtc::ExtendedFilter>(new webrtc::ExtendedFilter(!gentle));
+  cfg.Set<webrtc::DelayAgnostic>(new webrtc::DelayAgnostic(!gentle));
   AudioProcessing* apm = AudioProcessing::Create(cfg);
   if (!apm) return nullptr;
   apm->echo_cancellation()->enable_drift_compensation(false);
-  apm->echo_cancellation()->set_suppression_level(webrtc::EchoCancellation::kHighSuppression);
+  apm->echo_cancellation()->set_suppression_level(gentle ? webrtc::EchoCancellation::kLowSuppression : webrtc::EchoCancellation::kHighSuppression);
   apm->echo_cancellation()->Enable(true);
   apm->high_pass_filter()->Enable(true);
   return new Aec{apm};

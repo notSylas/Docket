@@ -5,7 +5,7 @@ use std::os::raw::c_int;
 pub const FRAME: usize = 160;
 
 extern "C" {
-    fn wa_new() -> *mut c_void;
+    fn wa_new(gentle: c_int) -> *mut c_void;
     fn wa_process(h: *mut c_void, mic: *const i16, far: *const i16, out: *mut i16, delay_ms: c_int) -> c_int;
     fn wa_free(h: *mut c_void);
     fn speex_echo_state_init(frame: c_int, filter_len: c_int) -> *mut c_void;
@@ -56,12 +56,12 @@ impl Aec {
                 }
                 Aec::Speex { echo, pre }
             },
-            "webrtc" => {
-                let h = unsafe { wa_new() };
+            "webrtc" | "webrtc-low" => {
+                let h = unsafe { wa_new((kind == "webrtc-low") as c_int) };
                 anyhow::ensure!(!h.is_null(), "webrtc audio processing init failed");
                 Aec::WebRtc(h)
             }
-            other => anyhow::bail!("unknown echo canceller {other} (none|speex|speex-linear|webrtc)"),
+            other => anyhow::bail!("unknown echo canceller {other} (none|speex|speex-linear|webrtc|webrtc-low)"),
         })
     }
 

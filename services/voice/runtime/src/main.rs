@@ -345,6 +345,7 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
     // "stop", so that a reply can always be cut off by voice.
     let spot_names = wake_names(args);
     let mut heard_over: std::collections::VecDeque<f32> = Default::default();
+    let mut heard_over2: std::collections::VecDeque<f32> = Default::default();
     let (mut heard_new, spotting) = (0usize, hands_free && !barge && args.get("voice-stop", "on") != "off" && core.checker.is_some());
     if spotting {
         println!("While I am speaking, say my name or \"stop\" to cut me off.");
@@ -552,6 +553,10 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     while heard_over.len() > 16000 * 2 {
                         heard_over.pop_front();
                     }
+                    heard_over2.extend(f.spot2.iter().copied());
+                    while heard_over2.len() > 16000 * 2 {
+                        heard_over2.pop_front();
+                    }
                 }
                 if hands_free {
                     // Without barge-in the microphone is deaf only while we are audible and for 300 ms after.
@@ -560,6 +565,10 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                     if !barge && (speaking || quiet_since.elapsed() < Duration::from_millis(300)) {
                         if spotting {
                             let audio = if f.spot.is_empty() { &f.pcm } else { &f.spot };
+                            heard_over2.extend(f.spot2.iter().copied());
+                            while heard_over2.len() > 16000 * 2 {
+                                heard_over2.pop_front();
+                            }
                             heard_over.extend(audio.iter().copied());
                             heard_new += audio.len();
                             while heard_over.len() > 16000 * 2 {
@@ -578,9 +587,23 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                             if ended || heard_new >= 16000 / 4 {
                                 heard_new = 0;
                                 let window: Vec<f32> = heard_over.iter().copied().collect();
-                                if dsp::dbfs(&window) > -48.0 {
-                                    let text = core.checker.as_ref().and_then(|c| c.transcribe(&window, &Default::default()).ok()).map(|t| t.text).unwrap_or_default();
+                                // The linear residual first; the second canceller's reading only when that one said nothing of use.
+                                let second: Vec<f32> = heard_over2.iter().copied().collect();
+                                let mut found = None;
+                                for reading in [&window, &second] {
+                                    if reading.is_empty() || dsp::dbfs(reading) <= -48.0 {
+                                        continue;
+                                    }
+                                    let text = core.checker.as_ref().and_then(|c| c.transcribe(reading, &Default::default()).ok()).map(|t| t.text).unwrap_or_default();
+                                    if std::env::var_os("DOCKET_VOICE_DEBUG").is_some() {
+                                        core.events.emit(0, "spot", json!({"text": text, "dbfs": dsp::dbfs(reading), "frame_dbfs": dsp::dbfs(audio), "ended": ended}));
+                                    }
                                     if let Some(kind) = wake::interruption(&text, &spot_names, core.voiced.lock().unwrap().iter()) {
+                                        found = Some((text, kind));
+                                        break;
+                                    }
+                                }
+                                if let Some((text, kind)) = found {
                                         core.events.emit(0, "voice_interrupt", json!({"heard": text, "by": format!("{kind:?}")}));
                                         if kind == wake::Interrupt::Stop {
                                             cancel!();
@@ -604,11 +627,11 @@ fn talk(args: &Args, core: Arc<Core>, frames: Receiver<Frame>, cmds: Receiver<St
                                             core.named_interrupt.store(true, Ordering::SeqCst);
                                         }
                                         ear = Some(next);
+                                        heard_over2.clear();
                                         continue;
                                     }
                                 }
                             }
-                        }
                         ear = Some(fresh(EndpointCfg::LISTEN));
                         core.hearing.store(false, Ordering::SeqCst);
                         overlap = None;
@@ -1202,7 +1225,8 @@ fn main() -> anyhow::Result<()> {
     }
 
     let aec = aec::Aec::new(args.get("aec", "none"))?;
-    let spot_aec = (args.get("aec", "none") == "none" && !args.has("barge-in")).then(|| aec::Aec::new(args.get("spot-aec", "speex-linear"))).transpose()?;
+    let spot_aec = (args.get("aec", "none") == "none" && !args.has("barge-in"))
+        .then(|| anyhow::Ok((aec::Aec::new(args.get("spot-aec", "speex-linear"))?, aec::Aec::new(args.get("spot-aec2", "webrtc-low"))?))).transpose()?;
     let (_in, mic_rx, mic_rate, script_end) = match &sim {
         Some(path) => {
             let speech = dsp::read_wav(path, 16000)?;
@@ -1252,8 +1276,8 @@ fn main() -> anyhow::Result<()> {
     std::thread::spawn(move || {
         // 40 ms: where echo_ref places the reference relative to its echo.
         let mut fe = FrontEnd::new(mic_rate, rate, aec, 40, vad);
-        if let Some(s) = spot_aec {
-            fe.spot_with(s);
+        if let Some((s, second)) = spot_aec {
+            fe.spot_with(s, second);
         }
         // A microphone that vanishes (unplugged, suspended by the sound server) stops delivering audio without closing the channel.
         // After 2 s of nothing the state is reported as lost instead of staying "listening"; delivery resuming reports it restored.

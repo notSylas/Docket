@@ -111,7 +111,8 @@ impl EchoRef {
         }
         // Two measurements in a row must agree: a voice talking over the echo must not move the reference.
         let wanted = offset - delay + LEAD;
-        match self.candidate {
+        // The very first placement is taken on one clear measurement: a reply can be only a few seconds old when "stop" comes.
+        match self.candidate.or((self.aligned == 0 && best > 0.4).then_some(wanted)) {
             Some(c) if (c - wanted).abs() <= TOLERANCE => {
                 self.offset = Some(wanted);
                 self.aligned += 1;

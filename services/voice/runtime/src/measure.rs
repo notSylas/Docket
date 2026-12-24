@@ -132,7 +132,7 @@ fn speak_into(vad: &mut Silero, audio: &[f32]) -> anyhow::Result<Option<(Vec<f32
         if i * WINDOW < speech_end_sample {
             ended = due;
         }
-        let frame = Frame { pcm: w.to_vec(), prob: vad.prob(w)?, captured: due, spot: vec![] };
+        let frame = Frame { pcm: w.to_vec(), prob: vad.prob(w)?, captured: due, spot: vec![], spot2: vec![] };
         if let Heard::Utterance(a, _) = ear.push(frame) {
             let endpoint_ms = Instant::now().saturating_duration_since(ended).as_secs_f64() * 1e3;
             return Ok(Some((a, ended, endpoint_ms)));

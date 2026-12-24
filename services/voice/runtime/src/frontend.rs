@@ -13,6 +13,8 @@ pub struct Frame {
     pub captured: Instant,
     /// The same 32 ms with our own playback cancelled out, for the interrupt spotter only. Empty when not produced.
     pub spot: Vec<f32>,
+    /// A second canceller's reading of the same audio (they fail at different times). Empty when not produced.
+    pub spot2: Vec<f32>,
 }
 
 pub struct FrontEnd {
@@ -29,6 +31,8 @@ pub struct FrontEnd {
     /// requests keeps the untouched signal.
     spotter: Option<Aec>,
     spot_out: Vec<f32>,
+    second: Option<Aec>,
+    second_out: Vec<f32>,
     /// DOCKET_VOICE_AEC_DUMP=DIR (diagnosis only): microphone, reference and cancelled signal as raw 16 kHz mono s16le.
     dump: Option<[std::fs::File; 3]>,
 }
@@ -36,15 +40,16 @@ pub struct FrontEnd {
 impl FrontEnd {
     pub fn new(mic_rate: u32, ref_rate: u32, aec: Aec, delay_ms: i32, vad: Silero) -> Self {
         FrontEnd { mic_rate, mic_rs: To16k::new(mic_rate), ref_rs: To16k::new(ref_rate), mic: vec![], far: EchoRef::default(), out: vec![], aec,
-                   delay_ms, vad, spotter: None, spot_out: vec![],
+                   delay_ms, vad, spotter: None, spot_out: vec![], second: None, second_out: vec![],
                    dump: std::env::var_os("DOCKET_VOICE_AEC_DUMP").and_then(|d| {
                        let open = |n: &str| std::fs::File::create(std::path::Path::new(&d).join(n)).ok();
                        Some([open("near.raw")?, open("far.raw")?, open("spot.raw")?])
                    }) }
     }
 
-    pub fn spot_with(&mut self, aec: Aec) {
+    pub fn spot_with(&mut self, aec: Aec, second: Aec) {
         self.spotter = Some(aec);
+        self.second = Some(second);
     }
 
     pub fn reset_vad(&mut self) {
@@ -76,6 +81,10 @@ impl FrontEnd {
                 }
                 self.spot_out.extend(echoless);
             }
+            if let Some(s) = self.second.as_mut() {
+                let echoless = s.process(&near, &far, self.delay_ms);
+                self.second_out.extend(echoless);
+            }
             let cleaned = self.aec.process(&near, &far, self.delay_ms);
             self.out.extend(cleaned);
         }
@@ -85,7 +94,8 @@ impl FrontEnd {
             let pcm: Vec<f32> = self.out.drain(..WINDOW).collect();
             let prob = self.vad.prob(&pcm)?;
             let spot = if self.spot_out.len() >= WINDOW { self.spot_out.drain(..WINDOW).collect() } else { vec![] };
-            frames.push(Frame { pcm, prob, captured: at, spot });
+            let spot2 = if self.second_out.len() >= WINDOW { self.second_out.drain(..WINDOW).collect() } else { vec![] };
+            frames.push(Frame { pcm, prob, captured: at, spot, spot2 });
         }
         Ok(frames)
     }
@@ -224,7 +234,7 @@ mod listener_tests {
     use crate::vad::EndpointCfg;
 
     fn feed(l: &mut Listener, prob: f32, n: usize) -> Vec<&'static str> {
-        (0..n).map(|_| match l.push(Frame { pcm: vec![0.1; WINDOW], prob, captured: Instant::now(), spot: vec![] }) {
+        (0..n).map(|_| match l.push(Frame { pcm: vec![0.1; WINDOW], prob, captured: Instant::now(), spot: vec![], spot2: vec![] }) {
             Heard::Nothing => "nothing", Heard::Started => "started", Heard::Utterance(..) => "utterance" }).collect()
     }
 
