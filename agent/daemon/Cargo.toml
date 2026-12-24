@@ -19,6 +19,10 @@ docket-proto = { version = "0.1.0", path = "../protocol" }
 fancy-regex = "0.16"
 futures-util = "0.3.34"
 libc = "0.2.191"
+# Screening patterns that need no look around; already built as part of fancy-regex's tree.
+regex = "1.13"
+# The screening threads; already built as part of lance's tree.
+rayon = "1.12"
 ring = "0.17"
 # The one native library write of ingestion (settling an interrupted import); same version as docket-knowledge.
 rusqlite = { version = "0.37", features = ["bundled"] }
