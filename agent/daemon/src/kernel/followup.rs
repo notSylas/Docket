@@ -539,26 +539,58 @@ impl Run<'_> {
             .collect())
     }
 
-    /// A version the user chose earlier and that is still in the library: the one an unscoped question stays with.
+    /// The document an unscoped question stays with, if the conversation has one. An elliptical follow-up ("And April?")
+    /// stays with what the last document answer read. A choice between versions of one document also holds for a question
+    /// about the same subject. Any other question searches the whole library: having named a file once does not hide the
+    /// rest from what is asked next.
     pub(super) async fn bound_version(
         &self,
         context: &Context,
+        said: &str,
+        question: &str,
     ) -> Option<(String, String, String)> {
-        let (id, action) = context.turns.iter().rev().find_map(|t| {
-            let th = t.thread.as_ref()?;
-            th.pin.as_ref().map(|p| {
-                (
-                    p.0.clone(),
-                    t.action
-                        .as_ref()
-                        .map_or_else(|| t.id.clone(), |a| a.id.clone()),
-                )
+        let leaning = super::semantics::leans(said, context.pending().is_some());
+        let latest = context
+            .turns
+            .iter()
+            .rev()
+            .find(|t| t.thread.as_ref().is_some_and(|th| th.kind == "ask"));
+        let docs: Vec<Doc> = self
+            .inventory()
+            .await
+            .ok()?
+            .into_iter()
+            .map(|(id, name)| Doc { id, name })
+            .collect();
+        let versions = families(&docs);
+        let (t, pinned) = context
+            .turns
+            .iter()
+            .rev()
+            .find_map(|t| Some((t, t.thread.as_ref()?.pin.as_ref()?)))?;
+        let chosen = versions.iter().flatten().any(|d| d.id == pinned.0);
+        let same_subject = || {
+            t.thread.as_ref().is_some_and(|th| {
+                th.facts
+                    .iter()
+                    .any(|f| super::semantics::related(&f.question, question))
             })
-        })?;
-        let docs = self.inventory().await.ok()?;
+        };
+        let stays = if chosen {
+            leaning || same_subject()
+        } else {
+            leaning && latest.is_some_and(|l| l.id == t.id)
+        };
+        if !stays {
+            return None;
+        }
+        let action = t
+            .action
+            .as_ref()
+            .map_or_else(|| t.id.clone(), |a| a.id.clone());
         docs.into_iter()
-            .find(|(d, _)| *d == id)
-            .map(|(id, name)| (id, name, action))
+            .find(|d| d.id == pinned.0)
+            .map(|d| (d.id, d.name, action))
     }
 
     /// After a document answer: what it resolved (for "and April?" and "the difference"), and, when the engine could not

@@ -953,3 +953,21 @@ async fn an_oversized_trace_is_cut_to_a_stub_that_says_so() {
         r.to_string().len()
     );
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn naming_a_file_once_does_not_hide_the_others_from_the_next_question() {
+    let w = World::start().await;
+    w.will(json!({"action": "documents.ask", "relation": "new", "arguments": {"question": "How much is the rent in the Orchard lease?", "document": "Orchard-Lease"}}));
+    w.say("c1", "How much is the rent in the Orchard lease?")
+        .await;
+    // An elliptical follow-up stays with it; a question that stands on its own searches everything.
+    w.will(ask_doc("And the deposit?"));
+    w.say("c1", "And the deposit?").await;
+    w.will(ask_doc("When are flour invoices payable to Millstone?"));
+    w.say("c1", "When are flour invoices payable to Millstone?")
+        .await;
+    assert_eq!(
+        scopes(&w),
+        [json!(["doc_lease"]), json!(["doc_lease"]), Value::Null]
+    );
+}

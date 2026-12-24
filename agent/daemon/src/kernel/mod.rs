@@ -2859,7 +2859,9 @@ impl Run<'_> {
                     "no single document is called {named}, so the whole library was searched"
                 )),
             }
-        } else if let Some((id, name, action)) = self.bound_version(context).await {
+        } else if let Some((id, name, action)) =
+            self.bound_version(context, &turn.original, &question).await
+        {
             // The user chose a version earlier in this conversation ("use the revised report"): it stays the one read.
             scope.documents = Some(vec![id.clone()]);
             recorded.insert(
