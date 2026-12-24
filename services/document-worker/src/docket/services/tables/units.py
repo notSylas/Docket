@@ -344,9 +344,14 @@ _SINGULAR_SCALE_RE = re.compile(r"\b(thousand|million|billion|lakh|crore)s (?=[a
 _DURATIONS = frozenset("h hr hrs hour hours min mins minute minutes sec secs second seconds day days week weeks month months year years".split())
 
 
+_WRITTEN = {"kw": "kW", "mw": "MW", "gw": "GW", "kwh": "kWh", "mwh": "MWh", "gwh": "GWh"}  # units are matched in lower case
+
+
 def display_unit(unit: str | None) -> str | None:
     """A unit as it is written after a figure: "thousands passengers" reads "thousand passengers"."""
-    return None if unit is None else _SINGULAR_SCALE_RE.sub(r"\1 ", unit)
+    if unit is None:
+        return None
+    return " ".join(_WRITTEN.get(word, word) for word in _SINGULAR_SCALE_RE.sub(r"\1 ", unit).split(" "))
 
 
 def quantity(value: str | None, unit: str | None, unit_info: dict | None = None) -> dict | None:

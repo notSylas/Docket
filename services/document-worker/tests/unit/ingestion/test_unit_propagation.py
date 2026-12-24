@@ -160,3 +160,14 @@ def test_a_figure_quoted_from_prose_after_the_table_route_declined_is_complete()
     assert classify(_result(question="What is the total leave of all employees?")) == AnswerOutcome.PARTIAL
     assert classify(_result(table_query={"status": "fallback", "contract": {"numeric": True}})) == AnswerOutcome.PARTIAL
     assert classify(_result(answer_checks={"violations": [{"code": "x"}], "checked": {}})) == AnswerOutcome.PARTIAL
+
+
+@pytest.mark.parametrize("answer", ["Libraries in March: 208 thousand [a.pdf #chk_1].", "Libraries in March: GBP 208 thousand [a.pdf #chk_1]."])
+def test_a_scale_word_is_not_a_figure_even_when_the_table_holds_that_number(answer):
+    from docket.services.query import citation_audit
+
+    text = "Table 1: Net expenditure by month (GBP thousands)\n| Service | Mar |\n|---|---|\n| Libraries | 208 |\n| ICT | 1,000 |"
+    passage = SimpleNamespace(chunk_id="chk_1", text=text, citation_label="[a.pdf #chk_1]", evidence_version_id="v",
+                              source_display_name="a.pdf", location=None, section=None)
+    record = citation_audit.audit(answer, [passage], allowed_version_ids=None, unresolved=[], question="What is the March Libraries figure?")
+    assert record["violations"] == []

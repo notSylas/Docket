@@ -441,7 +441,7 @@ def _selection_checks(violations: list[dict], checked: dict, question: str, line
     """WP-2 selection checks over the cited tables (see `verification`). An advisory check never fails an answer."""
     try:
         texts = [injection.trusted_text(c.text) for c in cited]
-        stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", _PAGES.sub(" ", ln)))} - asked - derived
+        stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", _PAGES.sub(" ", ln)))} - asked - derived - _scale_constants(lines)
         table_answer = bool(table_record and table_record.get("status") == "answered")
         unit = verification.check_unit_dimension(question, lines, texts)
         if unit:
@@ -621,7 +621,7 @@ def _directed_figure_check(violations: list[dict], checked: dict, question: str,
     passages = {c.chunk_id: c.text for c in cited}
     for cid, text in retrieved or ():
         passages.setdefault(cid, text)
-    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", _PAGES.sub(" ", ln)))} - outside
+    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", _PAGES.sub(" ", ln)))} - outside - _scale_constants(lines)
     if not stated:
         return
     try:
@@ -657,7 +657,7 @@ def _binding_check(violations: list[dict], checked: dict, question: str, lines: 
     derived (an operand, a result, the question's own figure). A number that only sits somewhere in a retrieved document under another
     entity, period or measure is ``figure_unbound`` (outcome ``partial``; the caller adds a "Not established" line showing both values).
     Figures that only a screened or reader-directed sentence holds are left to ``injection_sole_support`` / ``figure_directed_only``."""
-    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", _PAGES.sub(" ", ln)))} - outside
+    stated = {d for ln in lines for d in figures(CITATION_TAG_RE.sub(" ", _PAGES.sub(" ", ln)))} - outside - _scale_constants(lines)
     if not stated:
         return
     passages = {c.chunk_id: c.text for c in cited}
