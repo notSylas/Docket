@@ -32,7 +32,8 @@ def run(groups: dict[str, list[str]], out: pathlib.Path) -> dict[str, dict]:
 def status(result: dict) -> str:
     if result["failed"]:
         return "FAIL"
-    return "PASS" if result["passed"] and not result["missing"] else "BLOCKED"
+    # A skipped test is a property that was not checked, whatever else in its group passed.
+    return "PASS" if result["passed"] and not result["missing"] and not result["skipped"] else "BLOCKED"
 
 
 def detail(result: dict) -> str:

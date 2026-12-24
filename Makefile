@@ -55,7 +55,7 @@ test-workers:
 	services/browser-worker/.venv/bin/python services/browser-worker/test_adapter.py
 	python3 services/visual-worker/test_desk.py
 	python3 services/inference/test_gate.py
-	python3 tooling/alpha/test_ledger.py
+	"$(PYTHON)" -m pytest -q tooling/alpha/test_ledger.py
 
 lint:
 	cargo fmt --all --check
@@ -69,13 +69,24 @@ stop:
 
 QA_PYTHON ?= python3
 
-.PHONY: qa-doctor qa-engineering qa-desktop qa-voice qa-intelligence qa-computer qa-browser qa-security qa-performance qa-package qa-all qa-report
+.PHONY: qa-doctor qa-engineering qa-desktop qa-voice qa-intelligence qa-computer qa-browser qa-security qa-performance qa-package qa-all qa-core qa-release qa-release-core qa-report
 
 qa-doctor qa-engineering qa-desktop qa-voice qa-intelligence qa-computer qa-browser qa-security qa-performance qa-package:
 	$(QA_PYTHON) tooling/qa/run.py $(patsubst qa-%,%,$@)
 
 qa-all:
 	$(QA_PYTHON) tooling/qa/run.py all
+
+# Core intelligence qualification only; voice, browser, computer control, desktop and package are excluded, not passed.
+qa-core:
+	$(QA_PYTHON) tooling/qa/run.py --profile core all
+
+# Release gates: non-zero unless every verdict of the profile is PASS.
+qa-release-core:
+	$(QA_PYTHON) tooling/qa/run.py --profile core --strict all
+
+qa-release:
+	$(QA_PYTHON) tooling/qa/run.py --strict all
 
 qa-report:
 	$(QA_PYTHON) tooling/qa/report.py --out $(or $(QA_RUN),$(lastword $(sort $(wildcard research/automated-qualification/*))))

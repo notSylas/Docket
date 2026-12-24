@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""QA dashboard: python3 tooling/qa/report.py --out RUN_DIR [--previous OTHER_RUN_DIR]
+"""QA dashboard: python3 tooling/qa/report.py --out RUN_DIR [--previous OTHER_RUN_DIR] [--profile core] [--strict]
 
 Reads RUN_DIR/<suite>/results.json and writes RUN_DIR/report.html (self-contained, no network), results.json and
-junit.xml. Exit code 1 when the overall verdict is FAIL."""
+junit.xml. Exit code 1 when the overall verdict is FAIL, 2 when a suite's results are unreadable, 3 with --strict (the
+release gate) when the overall verdict is anything but PASS. Exit code 0 without --strict is not a pass: read the verdicts."""
 import argparse, base64, html, json, mimetypes, os, pathlib, subprocess, sys, time
 import xml.etree.ElementTree as ET
 
@@ -26,6 +27,7 @@ def load_suites(run):
         try:
             data = json.loads(path.read_text())
             assert isinstance(data.get("cases"), list)
+            assert all(isinstance(c.get("id"), str) and c.get("status") in V.CASE_STATUSES[:-1] for c in data["cases"])
             suites[path.parent.name] = data
         except Exception as exc:  # noqa: BLE001 - an unreadable result is reported, never counted
             broken[path.parent.name] = f"results.json is unreadable: {type(exc).__name__}"
@@ -78,16 +80,20 @@ def compare(current, previous):
     }
 
 
-def build(run, previous=None):
-    suites, broken = load_suites(run)
-    rows = V.checklist_rows(json.loads((HERE / "checklist.json").read_text()), suites)
-    results = V.verdicts(suites, rows)
-    data = {
+def build(run, previous=None, profile="full"):
+    loaded, broken = load_suites(run)
+    suites, excluded = V.apply_profile(loaded, profile)
+    checklist = json.loads((HERE / "checklist.json").read_text())
+    rows = V.checklist_rows(checklist, suites)
+    if profile == "core":
+        rows = [dict(r, status=V.EXCLUDED, note="not part of the core intelligence profile", cases=[]) for r in rows]
+    results = V.verdicts(suites, rows, profile)
+    data = {"profile": profile, "core_scope": V.core_scope(results, suites), "excluded": excluded,
         "generated": time.strftime("%Y-%m-%d %H:%M:%S"), "run": str(run), "commit": git("rev-parse", "HEAD"),
         "branch": git("rev-parse", "--abbrev-ref", "HEAD"),
         "uncommitted_files": len([l for l in git("status", "--porcelain").splitlines() if l]),
-        "overall": V.overall(results, suites), "verdicts": results, "checklist": rows,
-        "not_run": [s for s in SUITES if s not in suites], "broken": broken, "ledger": ledger(), "suites": suites,
+        "overall": V.overall(results, suites, profile), "verdicts": results, "checklist": rows,
+        "not_run": [s for s in SUITES if s not in loaded and (profile == "full" or s in (*V.CORE, "doctor"))], "broken": broken, "ledger": ledger(), "suites": suites,
     }
     if broken and data["overall"] == V.PASS:
         data["overall"] = V.INCOMPLETE
@@ -114,8 +120,14 @@ def junit(data):
 
     for name in dict.fromkeys([*SUITES, *data["suites"]]):
         d = data["suites"].get(name)
-        suite(name, [(c["id"], c["status"], c.get("detail", ""), c.get("seconds"), c.get("evidence", "")) for c in d["cases"]]
-              if d else [(f"{name}.not-run", "SKIP", data["broken"].get(name, "NOT RUN"), 0, "")])
+        if name in data["broken"]:  # unreadable results are a harness failure, not a skipped suite
+            cases = [(f"{name}.results", "FAIL", data["broken"][name], 0, "")]
+        elif d:
+            cases = [(c["id"], c["status"], c.get("detail", ""), c.get("seconds"), c.get("evidence", "")) for c in d["cases"]]
+        else:
+            out_of_scope = data["profile"] == "core" and name not in (*V.CORE, "doctor")
+            cases = [(f"{name}.not-run", "SKIP", "EXCLUDED by the profile" if out_of_scope else "NOT RUN", 0, "")]
+        suite(name, cases)
     status = {"AUTOMATED PASS": "PASS", "AUTOMATED FAIL": "FAIL"}
     suite("checklist", [(r["id"], status.get(r["status"], "SKIP"), f"{r['status']}: {r['note']}", 0, "")
                         for r in data["checklist"]])
@@ -197,12 +209,15 @@ def render(data, run):
     media = Embedder(run)
     led = data["ledger"]
     body = [f"<h1>Docket product qualification: {badge(data['overall'])}</h1>",
+            f"<p>Profile: <b>{e(data['profile'])}</b>. {e(V.CORE_SCOPE)}: {badge(data['core_scope'])}"
+            + (" Voice, browser, computer control, desktop, package and performance are excluded from this verdict."
+               if data["profile"] == "core" else "") + "</p>",
             f"<p class=muted>Commit {e(data['commit'])} on {e(data['branch'])}, {data['uncommitted_files']} uncommitted "
             f"file(s) at report time. Generated {e(data['generated'])}. Run directory {e(data['run'])}.</p>",
             "<p>The verdicts are independent of each other. PASS means every check of that area ran and passed; "
             "INCOMPLETE, BLOCKED and NOT RUN are not passes.</p>",
-            table(["Verdict", "Result", "Basis"],
-                  [[e(v["name"]), badge(v["verdict"]), e(v["reason"])] for v in data["verdicts"]])]
+            table(["Verdict", "Scope", "Result", "Basis"],
+                  [[e(v["name"]), e(v["scope"]), badge(v["verdict"]), e(v["reason"])] for v in data["verdicts"]])]
     if data["not_run"] or data["broken"]:
         body.append(f"<p>{badge('NOT RUN')} Suites without results: {e(', '.join(data['not_run']) or 'none')}. "
                     + e("; ".join(f"{k}: {v}" for k, v in data["broken"].items())) + "</p>")
@@ -217,7 +232,7 @@ def render(data, run):
                        for r in data["checklist"]]))
     body.append("<h2>Remaining manual checks</h2><ul>" + "".join(
         f"<li><b>{e(r['id'])}</b> ({e(r['status'])}): {e(r['text'])}</li>"
-        for r in data["checklist"] if r["status"] != "AUTOMATED PASS") + "</ul>"
+        for r in data["checklist"] if r["status"] not in ("AUTOMATED PASS", V.EXCLUDED)) + "</ul>"
         "<p>A recording or screenshot is evidence to look at, not a pass of a subjective check.</p>")
 
     body.append("<h2>Failures and blocked checks</h2>")
@@ -229,7 +244,9 @@ def render(data, run):
     for name in dict.fromkeys([*SUITES, *data["suites"]]):
         d = data["suites"].get(name)
         if not d:
-            body.append(f"<h3>{e(name)}: {badge('NOT RUN')}</h3>")
+            out_of_scope = data["profile"] == "core" and name not in (*V.CORE, "doctor")
+            body.append(f"<h3>{e(name)}: {badge(V.EXCLUDED if out_of_scope else 'NOT RUN')}</h3>"
+                        + (f"<p class=muted>{e(data['excluded'][name])}</p>" if name in data["excluded"] else ""))
             continue
         stale = "" if d.get("commit") == data["commit"] else " (run at an earlier commit than this report)"
         body.append(f"<h3>{e(name)}</h3><p class=muted>commit {e(str(d.get('commit'))[:12])}{stale}; "
@@ -293,17 +310,24 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True)
     parser.add_argument("--previous")
+    parser.add_argument("--profile", choices=V.PROFILES, default="full")
+    parser.add_argument("--strict", action="store_true")
     args = parser.parse_args(argv)
     run = pathlib.Path(args.out).resolve()
     run.mkdir(parents=True, exist_ok=True)
-    data = build(run, args.previous)
+    data = build(run, args.previous, args.profile)
     (run / "results.json").write_text(json.dumps(data, indent=2))
     junit(data).write(run / "junit.xml", encoding="utf-8", xml_declaration=True)
     (run / "report.html").write_text(render(data, run))
     for v in data["verdicts"]:
         print(f"  {v['verdict']:<10} {v['name']}")
-    print(f"overall: {data['overall']} -> {run / 'report.html'}")
-    return 1 if data["overall"] == V.FAIL else 0
+    print(f"{V.CORE_SCOPE}: {data['core_scope']}")
+    print(f"overall ({args.profile} profile): {data['overall']} -> {run / 'report.html'}")
+    if data["overall"] == V.FAIL:
+        return 1
+    if data["broken"]:
+        return 2
+    return 3 if args.strict and data["overall"] != V.PASS else 0
 
 
 if __name__ == "__main__":

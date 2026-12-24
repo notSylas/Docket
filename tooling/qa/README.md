@@ -9,6 +9,23 @@
 `QA_RUN=<dir>` collects several commands into one run; without it each command makes a new
 `research/automated-qualification/<timestamp>/`. The same `tooling/qa/run.py SUITE...` works without make.
 
+## Scopes, profiles and gates
+
+| Scope | Verdicts |
+|---|---|
+| core | engineering, intelligence development, security |
+| product | desktop, package |
+| optional | voice, computer control, browser |
+
+`make qa-core` (`run.py --profile core`) runs doctor, engineering, intelligence and security only. Every other verdict and
+checklist item shows as `EXCLUDED`, which is never a pass; a failure in any security case still fails the scope. The full
+profile reports the core scope as its own line beside the other verdicts. The core product configuration is
+`DOCKET_PROFILE=core` (packaging/README-INSTALL.md). Independent intelligence qualification is outside both and stays `BLOCKED`.
+
+Exit status: 0 nothing failed (not a pass), 1 failed, 2 the harness or its input failed, 3 `--strict` and the overall
+verdict is not `PASS`. Release gates: `make qa-release-core`, and `make qa-release` for the full profile (which cannot
+succeed while independent qualification is `BLOCKED`).
+
 ## Output
 
 - `<run>/report.html` self-contained dashboard (no network). Large screenshots or recordings are linked, not embedded.
@@ -21,7 +38,9 @@
 Each area has its own verdict; they are never merged. `PASS` needs every case of the area to have run and passed, and for
 desktop and voice every one of the human checklist items (`checklist.json`) to be `AUTOMATED PASS`. `INCOMPLETE`,
 `BLOCKED` and `NOT RUN` are not passes. A checklist item counts as passed only when it names cases that exist and passed.
-Independent intelligence qualification stays `BLOCKED`: no suite here can provide it.
+A test group with skipped tests, and a test command that ran no test, are not passes. Each verdict states what its
+passes rest on (scripted-model, real-model, ...). Independent intelligence qualification stays `BLOCKED`: no suite here
+can provide it.
 
 Evidence labels: `static`, `deterministic`, `scripted-model` (a stand-in model: says nothing about real answers),
 `real-model`, `virtual-device` (synthetic audio, not a physical microphone). A screenshot or recording is something to
