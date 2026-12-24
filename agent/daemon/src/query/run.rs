@@ -196,6 +196,8 @@ impl Turn<'_> {
             (self.emit)(Event::Phase(Phase::Validating));
         })
         .await
+        // The person's own wording, never a rewrite, decides whether one reading was picked for them.
+        .map(|reply| super::referent::review(&self.question.text, reply))
     }
 
     /// Everything read must still be readable when the answer is released. A reply without citations that is not the

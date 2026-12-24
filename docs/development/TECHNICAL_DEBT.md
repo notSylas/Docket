@@ -27,3 +27,11 @@ said. Full regression, packaging and qualification wait for a release milestone.
   on an async thread (about 225 ms for twelve long passages), so cancel and deadline cannot interrupt it.
 - The planner may retrieve twice for one question; stored table records are re-parsed on each lookup.
 - Boot recovery, when it is needed, is still a Python process of about 800 MiB.
+
+## Native query path: close before it becomes the default (25 December 2026)
+- Compare, "why" and list-all questions get one retrieval pass; `intent::classify` is ported but nothing acts on it.
+- No period ambiguity note (same sheet, different fiscal years, no year asked); passages carry no sheet or unit context.
+- Missing versus Python: completeness check and repair, figure re-attribution, range-clause repair, source-check and
+  multi-document notes, named-table-row guard, index coverage warning, stored version order, adaptive thinking.
+- Table calculation reads CSV and plain one-table workbooks only (no PDF, DOCX or formatted spreadsheets).
+- Ingestion: `discover` and `specialist::extract` have no production caller; normal import is still Python.
