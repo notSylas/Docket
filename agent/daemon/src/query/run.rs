@@ -286,7 +286,7 @@ impl NativeQuery {
             biased;
             _ = cancel.cancelled() => Err(QueryError::Cancelled.into()),
             _ = tokio::time::sleep_until(deadline) => Err(QueryError::TimedOut.into()),
-            reply = turn.answer() => Ok(reply?),
+            reply = retrieve::once_per_turn(turn.answer()) => Ok(reply?),
         }
     }
 }
