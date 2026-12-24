@@ -29,7 +29,7 @@ def build(log):
     env = dict(os.environ, CARGO_TARGET_DIR=str(TARGET))
     tauri = ROOT / "desktop/tauri"
     steps = [(["npm", "run", "-s", "build"], ROOT / "frontend", env),
-             (["cargo", "build", "--release", "--offline", "-p", "docketd", "-p", "docket-app"], ROOT, env),
+             (["cargo", "build", "--release", "--offline", "-p", "docketd", "-p", "docket-app", "-p", "docket-proto"], ROOT, env),
              (["cargo", "build", "--release", "--offline"], tauri, dict(env, CARGO_TARGET_DIR=str(TARGET / "tauri"))),
              (["cargo", "build", "--release", "--offline", "--features", "shots"], tauri,
               dict(env, CARGO_TARGET_DIR=str(TARGET / "tauri-shots")))]
@@ -181,7 +181,7 @@ class Desktop:
 
     def import_documents(self, folders):
         env = dict(self.base_env(), PYTHONPATH=f"{ROOT}/agent/python/src")
-        return subprocess.run([f"{VENV}/bin/python", str(ROOT / "agent/cli/chat.py"), "--socket", self.sock, "--import", *map(str, folders)],
+        return subprocess.run([str(ROOT / "target/release/docket-cli"), "import", "--socket", self.sock, *map(str, folders)],
                               env=env, capture_output=True, text=True, timeout=600)
 
     def shot(self, path):

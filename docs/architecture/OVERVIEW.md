@@ -27,7 +27,7 @@ flowchart TD
 | `agent/protocol` | Shared Rust crate | library | none of ours |
 | `frontend` | Active application | `desktop/tauri/src/main.rs`, `frontend/src/main.tsx` | `docket-proto` |
 | `desktop/legacy` | Active application (fallback) | `src/main.rs` | `docket-proto` |
-| `agent/cli` | Active application | `chat.py` | the service socket |
+| `agent/cli` | Active application | `docket-cli` (Rust, built as a binary of `docket-proto`) | the service socket |
 | `agent/python` | Active Python service and the `docket` command | `docket.interfaces.worker`, `docket.interfaces.cli.main` | Ollama |
 | `browser` | Active Python service | `sandbox.sh` then `worker.py` | Playwright, bubblewrap |
 | `computer-control/visual` | Active Python service | `desk.sh`, `ocr.sh` | Xvfb, RapidOCR, bubblewrap |
