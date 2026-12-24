@@ -11,6 +11,7 @@ use docket_proto::api::{WorkerInfo, WorkerState, WorkerStatus};
 use docket_proto::rpc::{self, Incoming, Request, RpcError};
 use docket_proto::task::{CancelSource, WorkerExit};
 use serde_json::{json, Value};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -82,6 +83,14 @@ pub struct Progress {
 #[derive(Default)]
 pub struct CallOpts {
     pub timeout: Duration,
+    /// Absolute submission deadline, including channel admission and worker startup.
+    pub deadline: Option<Instant>,
+    /// Background upkeep nobody is waiting on (the health refresh): `timeout` counts from the write, not from submission, so the
+    /// caller holds at most one such call in the queue. Never set for a request a person is waiting on.
+    pub from_write: bool,
+    /// Set by the supervisor when the request is about to be written. A caller whose deadline passes after that waits for the
+    /// supervisor's own answer (bounded by the same deadline), so the worker's state is settled before anyone acts on the timeout.
+    pub(crate) dispatched: Arc<AtomicBool>,
     pub progress: Option<mpsc::UnboundedSender<Progress>>,
     pub cancel: Option<CancelToken>,
     pub task: Option<String>,
@@ -198,6 +207,26 @@ impl WorkerHandle {
         (Self { tx, info, meta }, task)
     }
 
+    #[cfg(test)]
+    pub(crate) fn scripted(result: Value, delay: Duration) -> (Self, Arc<std::sync::atomic::AtomicUsize>) {
+        let (tx, mut rx) = mpsc::channel::<Call>(8);
+        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let count = calls.clone();
+        tokio::spawn(async move {
+            while let Some(call) = rx.recv().await {
+                count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                if let Some(progress) = &call.opts.progress {
+                    let _ = progress.send(Progress { generation: 1, params: json!({"text": "SYNTHETIC-UNCHECKED-DRAFT"}) });
+                }
+                tokio::time::sleep(delay).await;
+                let _ = call.reply.send(Ok(result.clone()));
+            }
+        });
+        (Self { tx, info: Arc::new(Mutex::new(WorkerInfo {
+            state: WorkerState::Up, restarts: 0, model: "scripted".into(), chunks: Some(1),
+        })), meta: Arc::new(Mutex::new(WorkerMeta::default())) }, calls)
+    }
+
     pub fn info(&self) -> WorkerInfo {
         self.info.lock().map(|g| g.clone()).unwrap_or(WorkerInfo {
             state: WorkerState::Down,
@@ -215,22 +244,43 @@ impl WorkerHandle {
         &self,
         method: &str,
         params: Value,
-        opts: CallOpts,
+        mut opts: CallOpts,
     ) -> Result<Value, CallError> {
-        let (reply, rx) = oneshot::channel();
+        if opts.from_write {
+            let (reply, rx) = oneshot::channel();
+            let shut = || CallError::Unavailable("service is shutting down".into());
+            self.tx.send(Call { method: method.into(), params, opts, reply }).await.map_err(|_| shut())?;
+            return rx.await.unwrap_or_else(|_| Err(shut()));
+        }
+        let deadline = opts.deadline.unwrap_or_else(|| Instant::now() + opts.timeout);
+        opts.deadline = Some(deadline);
+        if Instant::now() >= deadline {
+            return Err(CallError::Timeout);
+        }
+        let cancel = opts.cancel.clone();
+        let dispatched = opts.dispatched.clone();
+        let (reply, mut rx) = oneshot::channel();
         let call = Call {
             method: method.into(),
             params,
             opts,
             reply,
         };
-        self.tx
-            .send(call)
-            .await
-            .map_err(|_| CallError::Unavailable("service is shutting down".into()))?;
-        rx.await.unwrap_or(Err(CallError::Unavailable(
-            "service is shutting down".into(),
-        )))
+        tokio::select! {
+            biased;
+            by = async { match cancel { Some(c) => c.cancelled().await, None => std::future::pending().await } } =>
+                return Err(CallError::Cancelled { by, worker: None }),
+            sent = timeout_at(deadline, self.tx.send(call)) => {
+                sent.map_err(|_| CallError::Timeout)?
+                    .map_err(|_| CallError::Unavailable("service is shutting down".into()))?;
+            }
+        }
+        let answer = match timeout_at(deadline, &mut rx).await {
+            Ok(answer) => answer,
+            Err(_) if dispatched.load(Ordering::SeqCst) => rx.await,
+            Err(_) => return Err(CallError::Timeout),
+        };
+        answer.unwrap_or(Err(CallError::Unavailable("service is shutting down".into())))
     }
 }
 
@@ -330,8 +380,23 @@ impl Supervisor {
                 .send(Err(CallError::Cancelled { by, worker: None }));
             return;
         }
+        let deadline = (!call.opts.from_write)
+            .then(|| call.opts.deadline.unwrap_or_else(|| Instant::now() + call.opts.timeout));
+        let expired = |reply: &oneshot::Sender<Result<Value, CallError>>| {
+            reply.is_closed() || deadline.is_some_and(|d| Instant::now() >= d)
+        };
+        if expired(&call.reply) {
+            let _ = call.reply.send(Err(CallError::Timeout));
+            return;
+        }
+        // Startup keeps its own limit: a short-lived caller (a health check) must not kill a worker that is still starting. That
+        // caller has already been answered by its own deadline, and its expired request is never written.
         let result = match self.ensure_started().await {
-            Ok(()) => self.exchange(&call.method, call.params, call.opts).await,
+            Ok(()) if expired(&call.reply) => Err(CallError::Timeout),
+            Ok(()) => {
+                call.opts.dispatched.store(true, Ordering::SeqCst);
+                self.exchange(&call.method, call.params, call.opts).await
+            }
             Err(e) => Err(e),
         };
         let cancelled_by = match &result {
@@ -490,7 +555,10 @@ impl Supervisor {
         let id = self.next_id;
         self.next_id += 1;
         let line = Request::new(id, method, params).to_line();
-        let deadline = Instant::now() + opts.timeout;
+        let deadline = opts.deadline.unwrap_or_else(|| Instant::now() + opts.timeout);
+        if Instant::now() >= deadline {
+            return Err(CallError::Timeout);
+        }
         let generation = self.generation;
         let cancel = opts.cancel.clone();
         let soft = opts.soft_timeout;
@@ -674,5 +742,83 @@ async fn read_response(
                 debug!(target: "docketd::worker", len = line.len(), noise, "ignored non-protocol line");
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod deadline_tests {
+    use super::*;
+
+    fn handle(tx: mpsc::Sender<Call>) -> WorkerHandle {
+        WorkerHandle { tx, info: Arc::new(Mutex::new(WorkerInfo {
+            state: WorkerState::Down, restarts: 0, model: String::new(), chunks: None,
+        })), meta: Arc::new(Mutex::new(WorkerMeta::default())) }
+    }
+
+    #[tokio::test]
+    async fn an_expired_supervisor_queue_item_starts_no_process() {
+        let mut cfg = Config::from_env().unwrap();
+        cfg.worker_cmd = vec!["/usr/bin/false".into()];
+        let (tx, _rx) = mpsc::channel(1);
+        let handle = handle(tx);
+        let mut supervisor = Supervisor { cfg, info: handle.info, meta: handle.meta, child: None,
+            generation: 0, next_id: 1, failures: 0, retry_at: Instant::now(), starts: 0 };
+        let (reply, rx) = oneshot::channel();
+        supervisor.handle(Call { method: "query.ask".into(), params: Value::Null,
+            opts: CallOpts { deadline: Some(Instant::now() - Duration::from_millis(1)), ..CallOpts::default() }, reply }).await;
+        assert!(matches!(rx.await.unwrap(), Err(CallError::Timeout)));
+        assert_eq!(supervisor.starts, 0);
+        assert!(supervisor.child.is_none());
+    }
+
+    #[tokio::test]
+    async fn caller_budget_includes_a_slow_scripted_worker_startup() {
+        let dir = tempfile::tempdir().unwrap();
+        let worker = dir.path().join("slow.py");
+        let requests = dir.path().join("requests");
+        std::fs::write(&worker, r#"import sys,time,json
+for line in sys.stdin:
+    request=json.loads(line)
+    with open(sys.argv[1], 'a') as out: out.write(request['method']+'\n')
+    if request['method']=='ping': time.sleep(.1)
+    print(json.dumps({'jsonrpc':'2.0','id':request['id'],'result':{'pong':True,'protocol':1}}),flush=True)
+"#).unwrap();
+        let mut cfg = Config::from_env().unwrap();
+        cfg.worker_cmd = vec!["/usr/bin/python3".into(), worker.display().to_string(), requests.display().to_string()];
+        cfg.data_dir = Some(dir.path().to_path_buf());
+        cfg.startup_timeout = Duration::from_secs(1);
+        cfg.call_timeout = Duration::from_millis(300);
+        cfg.ping_interval = Duration::from_secs(60);
+        let (stop, shutdown) = watch::channel(false);
+        let (worker, join) = WorkerHandle::spawn(&cfg, shutdown);
+        let result = worker.call("query.ask", Value::Null, CallOpts::timeout(Duration::from_millis(10))).await;
+        assert!(matches!(result, Err(CallError::Timeout)), "{result:?}");
+        tokio::time::sleep(Duration::from_millis(250)).await;
+        stop.send(true).unwrap();
+        tokio::time::timeout(Duration::from_secs(2), join).await.unwrap().unwrap();
+        assert!(!std::fs::read_to_string(requests).unwrap_or_default().contains("query.ask"));
+    }
+
+    #[tokio::test]
+    async fn reply_wait_counts_toward_the_call_deadline() {
+        let (tx, mut rx) = mpsc::channel::<Call>(1);
+        tokio::spawn(async move {
+            let call = rx.recv().await.unwrap();
+            tokio::time::sleep(Duration::from_millis(60)).await;
+            let _ = call.reply.send(Ok(json!({"unchecked": true})));
+        });
+        let result = handle(tx).call("query.ask", Value::Null, CallOpts::timeout(Duration::from_millis(10))).await;
+        assert!(matches!(result, Err(CallError::Timeout)), "{result:?}");
+    }
+
+    #[tokio::test]
+    async fn congested_channel_cannot_extend_the_call_deadline() {
+        let (tx, _rx) = mpsc::channel::<Call>(1);
+        let (reply, _) = oneshot::channel();
+        tx.send(Call { method: "occupied".into(), params: Value::Null, opts: CallOpts::default(), reply }).await.unwrap();
+        let result = tokio::time::timeout(Duration::from_millis(80), handle(tx).call(
+            "query.ask", Value::Null, CallOpts::timeout(Duration::from_millis(10)),
+        )).await;
+        assert!(matches!(result, Ok(Err(CallError::Timeout))), "{result:?}");
     }
 }

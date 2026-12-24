@@ -210,6 +210,7 @@ RIGHT = "N-2097: change -13.6%, units 5,532,767, closed no [T]."
 WRONG = "N-2097: change 21.0%, units 7,323,449, closed n/a [T]."
 
 
+@pytest.mark.without_publication_gate
 def test_a_right_answer_is_kept_and_the_row_was_in_the_prompt(ask):
     result, gateway, label = ask(QUESTION, [RIGHT])
     assert result.answer == RIGHT.replace("[T]", label) and not result.abstained
@@ -217,6 +218,7 @@ def test_a_right_answer_is_kept_and_the_row_was_in_the_prompt(ask):
     assert f"{label}\nRef: N-2097; Balance: 648,067" in gateway.generate_calls[0]["prompt"]
 
 
+@pytest.mark.without_publication_gate
 def test_a_wrong_row_answer_is_generated_once_more(ask):
     result, gateway, label = ask(QUESTION, [WRONG, RIGHT])
     assert result.answer == RIGHT.replace("[T]", label)
@@ -243,6 +245,7 @@ def test_an_abstention_is_left_alone(ask):
     assert result.abstained and len(gateway.generate_calls) == 1
 
 
+@pytest.mark.without_publication_gate
 def test_a_checked_answer_is_not_streamed_before_the_check(ask):
     shown: list[str] = []
     result, *_ = ask(QUESTION, [WRONG, RIGHT], on_delta=shown.append)
@@ -342,6 +345,7 @@ def test_a_question_that_depends_on_the_table_is_still_checked(ask):
     assert result.answer.startswith("I could not give a reliable answer from this table")
 
 
+@pytest.mark.without_publication_gate
 def test_damaged_year_row_prose_question_reaches_the_model_and_table_question_does_not(ask):
     result, gateway, _ = ask("What did the letter say about 2024?", ["It said little [T]."], text=YEARS_DAMAGED, years_need_table=True)
     assert len(gateway.generate_calls) == 1 and result.answer.startswith("It said little")

@@ -245,6 +245,7 @@ def test_measure_first_request_equivalence(enabled,prior,question):
     assert not r.abstained and Decimal(r.table_query['value'])==Decimal('500.50') and not gw.calls
 
 
+@pytest.mark.without_publication_gate
 @pytest.mark.parametrize('question',[
     'Can you summarize it?', 'What about the second clause?', 'And for contractors?',
     'Why was it changed?', 'What may explain the variance in Sales-2025.csv?',
@@ -302,6 +303,7 @@ def test_p0_genuine_calculation_without_filename_executes(enabled):
     assert not r.abstained and '500.50' in r.answer and r.citations
 
 
+@pytest.mark.without_publication_gate
 @pytest.mark.parametrize('semantic',[False,True])
 @pytest.mark.parametrize('unified',[False,True])
 def test_p0_factual_tabular_question_preserves_history_across_flags(enabled,monkeypatch,semantic,unified):
@@ -319,6 +321,7 @@ def test_p0_factual_tabular_question_preserves_history_across_flags(enabled,monk
     assert not r.abstained and seen==[history] and not gw.calls
 
 
+@pytest.mark.without_publication_gate
 def test_p0_agent_text_followup_keeps_history(enabled,monkeypatch):
     from docket.services.query.service import QueryResult
     fx,svc,gw=enabled;history=[ConversationTurn(question=PRIOR,answer='Prior answer.')];seen=[]
@@ -331,6 +334,7 @@ def test_p0_agent_text_followup_keeps_history(enabled,monkeypatch):
     assert not r.abstained and seen==[history] and not gw.calls
 
 
+@pytest.mark.without_publication_gate
 @pytest.mark.parametrize('with_history',[False,True])
 @pytest.mark.parametrize('library',['text','table','mixed'])
 @pytest.mark.parametrize('unified_on',[False,True])
@@ -447,6 +451,7 @@ def test_arithmetic_phrasing_cannot_fall_back_to_text_with_history(enabled,monke
     assert r.abstained and not r.citations
 
 
+@pytest.mark.without_publication_gate
 @pytest.mark.parametrize('question',[
     'What did the board decide in March?',
     'How many employees does the company have?',

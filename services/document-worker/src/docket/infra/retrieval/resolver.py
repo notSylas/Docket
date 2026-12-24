@@ -44,6 +44,7 @@ class ResolvedEvidence:
     heading: str | None
     citation_label: str  # centralized, correctly-formatted citation tag
     source_id: str = ""
+    document_id: str = ""
     formula_regions: list[dict] = field(default_factory=list)  # document-level coordinates
     # One-line, human-readable position derived from stored structure (see
     # `format_location`); `None` when the chunk has none. Shown in the context
@@ -299,6 +300,8 @@ class EvidenceResolver:
             # 0002_evidence_version_file_path); fall back to Source.path for
             # pre-CP8 rows where a source mapped to exactly one file and
             # file_path was never recorded.
+            from docket.services.sources.documents import document_id_for
+
             display_path = evidence_version.file_path or source.path
             source_display_name = Path(display_path).name
             sheet, context = _locator_sheet_and_context(unit.locator_json)
@@ -311,6 +314,7 @@ class EvidenceResolver:
                     heading=chunk.heading,
                     citation_label=_citation_label(source_display_name, chunk.id),
                     source_id=source.id,
+                    document_id=document_id_for(source.id, display_path),
                     sheet=sheet,
                     context=context,
                     provisional=bool(chunk.provisional),

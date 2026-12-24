@@ -6,7 +6,7 @@ launcher or the service is gone, however it died (SIGKILL included), it ends eve
 process group, removes the socket and pid file, and exits. It never signals a pid whose start time changed (pid reuse), and
 never anything it did not see descend from the service.
 """
-import argparse, os, signal, sys, time
+import argparse, os, signal, socket, sys, time
 
 
 def start_time(pid):
@@ -60,6 +60,30 @@ def send(pid, st, sig):
             pass
 
 
+def identity(path):
+    """Which file is at this path now (a re-bound socket is a new one), or None."""
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return None
+    return st.st_dev, st.st_ino, st.st_ctime_ns
+
+
+def listening(path):
+    """Whether something still accepts on this socket. Only a refused connection or a missing path says no."""
+    s = socket.socket(socket.AF_UNIX)
+    s.settimeout(1.0)
+    try:
+        s.connect(path)
+        return True
+    except (ConnectionRefusedError, FileNotFoundError):
+        return False
+    except OSError:
+        return True
+    finally:
+        s.close()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--launcher", type=int, required=True)
@@ -70,9 +94,11 @@ def main():
     lst, sst = start_time(a.launcher), start_time(a.service)
     if lst is None or sst is None:
         return 0
-    seen = {}
+    seen, bound = {}, None
     while alive(a.launcher, lst) and alive(a.service, sst):
         seen.update(descendants(a.service))
+        if a.socket:
+            bound = identity(a.socket) or bound
         time.sleep(0.4)
     seen.update(descendants(a.service))
     members = dict(seen)
@@ -81,10 +107,12 @@ def main():
         for pid, st in members.items():
             send(pid, st, sig)
         # the service's own process group (it was started with setsid): catches children forked since the last look
-        try:
-            os.killpg(a.service, sig)
-        except OSError:
-            pass
+        # A leader pid now held by another process means that group number is no longer the service's.
+        if start_time(a.service) in (None, sst):
+            try:
+                os.killpg(a.service, sig)
+            except OSError:
+                pass
         end = time.time() + grace
         while time.time() < end and any(alive(p, s) for p, s in members.items()):
             time.sleep(0.05)
@@ -98,9 +126,11 @@ def main():
                 os.unlink(a.pidfile)
         except OSError:
             pass
-    if a.socket:
+    if a.socket and not alive(a.service, sst):
         try:
-            if os.path.exists(a.socket) and not alive(a.service, sst):
+            # A restarted service may own this path by now: remove only our own dead endpoint, never one that answers.
+            now = identity(a.socket)
+            if now is not None and (bound is None or now == bound) and not listening(a.socket):
                 os.unlink(a.socket)
         except OSError:
             pass

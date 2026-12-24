@@ -8,6 +8,8 @@ SQLite) on every new connection.
 from __future__ import annotations
 
 from pathlib import Path
+import sqlite3
+from urllib.parse import quote
 
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import sessionmaker
@@ -40,6 +42,25 @@ def get_engine(sqlite_path: Path) -> Engine:
         cursor.execute("PRAGMA synchronous=NORMAL")
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()
+
+    return engine
+
+
+def get_readonly_engine(sqlite_path: Path) -> Engine:
+    """Read existing SQLite state without migrations, directory creation or journal changes.
+
+    URI mode=ro enforces the role even if query_only is later switched off.
+    WAL readers still see subsequent authorized commits; immutable mode is not used.
+    This is a connection capability, not an OS sandbox for the Python process.
+    """
+    uri = "file:" + quote(str(Path(sqlite_path).absolute()), safe="/") + "?mode=ro"
+    engine = create_engine("sqlite://", creator=lambda: sqlite3.connect(uri, uri=True), future=True)
+
+    @event.listens_for(engine, "connect")
+    def _reader_pragmas(connection, _record):
+        connection.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
+        connection.execute("PRAGMA foreign_keys=ON")
+        connection.execute("PRAGMA query_only=ON")
 
     return engine
 

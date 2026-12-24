@@ -132,6 +132,7 @@ def test_the_diagnostic_trace_never_names_or_quotes_an_unauthorized_document(lib
     assert_clean(everything_seen(lib, results))
 
 
+@pytest.mark.without_publication_gate
 @pytest.mark.parametrize("quote", ["", '"'])
 def test_a_named_unauthorized_document_is_answered_like_a_name_that_does_not_exist(lib, quote):
     """"What about the X document?" must not confirm that X exists: the reply is the one given for an unknown file name."""

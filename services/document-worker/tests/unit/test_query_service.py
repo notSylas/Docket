@@ -585,6 +585,7 @@ class _FakeAgent:
         }
 
 
+@pytest.mark.without_publication_gate
 def test_agent_mode_reconstructs_citations_from_real_tool_trace(
     migrated_sqlite_engine: Engine, tmp_path: Path, built: dict
 ) -> None:
@@ -1458,6 +1459,7 @@ def _stream_setup(migrated_sqlite_engine, tmp_path, built, **fake_kwargs):
     return gateway, _service(migrated_sqlite_engine, table, gateway, built)
 
 
+@pytest.mark.without_publication_gate
 def test_stream_deltas_arrive_before_validation_and_match_final_answer(
     migrated_sqlite_engine: Engine, tmp_path: Path, built: dict
 ) -> None:
@@ -1482,6 +1484,7 @@ def test_stream_deltas_arrive_before_validation_and_match_final_answer(
     assert len(gateway.generate_calls) == 1 and gateway.generate_calls[0]["stream"] is True
 
 
+@pytest.mark.without_publication_gate
 def test_stream_invalid_citation_at_end_is_replaced_by_abstention(
     migrated_sqlite_engine: Engine, tmp_path: Path, built: dict
 ) -> None:
@@ -1511,6 +1514,7 @@ def test_stream_uncited_answer_is_replaced_by_abstention(
     assert result.abstained is True and result.answer == ABSTENTION_PHRASE
 
 
+@pytest.mark.without_publication_gate
 def test_stream_failure_mid_stream_raises_like_non_streaming(
     migrated_sqlite_engine: Engine, tmp_path: Path, built: dict
 ) -> None:
@@ -1528,6 +1532,7 @@ def test_stream_failure_mid_stream_raises_like_non_streaming(
     assert len(gateway.generate_calls) == 1  # no silent retry after text was shown
 
 
+@pytest.mark.without_publication_gate
 def test_stream_failure_before_first_piece_falls_back_to_plain_generate(
     migrated_sqlite_engine: Engine, tmp_path: Path, built: dict
 ) -> None:
@@ -1571,6 +1576,7 @@ def test_without_on_delta_generation_is_not_streamed(
     assert all("stream" not in c for c in gateway.generate_calls)
 
 
+@pytest.mark.without_publication_gate
 def test_gateway_without_streaming_ignores_on_delta(
     migrated_sqlite_engine: Engine, tmp_path: Path, built: dict
 ) -> None:

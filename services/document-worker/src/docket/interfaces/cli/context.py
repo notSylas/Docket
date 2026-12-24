@@ -208,6 +208,23 @@ class AppContext:
         return context
 
     @cached_property
+    def query_reader(self) -> "AppContext":
+        """A separate SQLite reader role. Startup/removal keep this context's writer.
+
+        Do not copy cached services: they may hold the writer's session factory.
+        The query reader never runs migrations or resumes lifecycle mutations.
+        """
+        from docket.core.db.engine import get_readonly_engine
+
+        reader = AppContext.__new__(AppContext)
+        reader.settings = self.settings
+        reader.engine = get_readonly_engine(self.settings.sqlite_path)
+        reader.session_factory = get_session_factory(reader.engine)
+        if "gateway" in self.__dict__:
+            reader.__dict__["gateway"] = self.__dict__["gateway"]
+        return reader
+
+    @cached_property
     def store(self) -> ContentAddressedStore:
         return ContentAddressedStore(self.settings.evidence_store_path)
 

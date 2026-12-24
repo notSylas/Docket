@@ -679,7 +679,7 @@ impl Run<'_> {
             excerpt: format!("{}\n(read from the page, version {} of tab {})", clip(excerpt, 600), o.version, o.page),
             source_id: Some("web".into()), evidence_version_id: Some(version.clone()), resolved_chunk_id: None }];
         if let Some(a) = &mut turn.action {
-            a.evidence = vec![Evidence { chunk_id: chunk, version_id: version, name: o.title.clone() }];
+            a.evidence = vec![Evidence { document_id: String::new(), chunk_id: chunk, version_id: version, name: o.title.clone() }];
             a.values = provenance::figures(excerpt);
             a.entities = vec![format!("web:{}", o.url)];
             a.brief = brief;

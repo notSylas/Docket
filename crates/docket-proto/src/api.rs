@@ -59,8 +59,8 @@ pub struct AskRequest {
     pub question: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scope: Option<Scope>,
-    /// Ask for `delta` events (the answer as it is generated, unvalidated)
-    /// on the SSE stream. Absent or false: behaviour is unchanged.
+    /// Ask for a final checked answer delta on the SSE stream. Generated drafts
+    /// stay private until the mandatory publication checks finish.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub stream: bool,
     /// Earlier turns of this conversation (oldest first), used only to resolve
@@ -149,9 +149,27 @@ pub struct AskResult {
     /// Absent unless the engine answered completely with a single figure.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolved_value: Option<ResolvedValue>,
+    /// Cited chunk id -> stable document identity from the evidence authority (never a display name). Kept beside the
+    /// citations, not in them, so that clients that build a `Citation` themselves are unaffected.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub citation_documents: BTreeMap<String, String>,
 }
 
 impl AskResult {
+    /// The worker states each citation's document identity inside the citation; read it from the raw reply.
+    pub fn adopt_documents(&mut self, raw: &serde_json::Value) {
+        for c in raw["citations"].as_array().into_iter().flatten() {
+            if let (Some(chunk), Some(document)) = (c["chunk_id"].as_str(), c["document_id"].as_str()) {
+                self.citation_documents.insert(chunk.into(), document.into());
+            }
+        }
+    }
+
+    /// The identity of the document a citation was read from, or empty when the worker stated none.
+    pub fn document_of(&self, chunk_id: &str) -> String {
+        self.citation_documents.get(chunk_id).cloned().unwrap_or_default()
+    }
+
     /// Closed codes of the worker's citation checks that mean "a figure stated in the answer is not supported for what was asked".
     /// A worker that withheld such a figure reports `figure_withheld` instead, so any of these on an answer means the worker's own
     /// enforcement did not run.
@@ -221,12 +239,36 @@ impl AskResult {
     /// withdrawal that states no figure and cites nothing (the typed value, the citations and the unmet requirements of the draft go
     /// with it). It does not rely on the worker having done this. Returns whether it acted. Idempotent.
     pub fn enforce_verification(&mut self) -> bool {
+        let authorization = self.citation_violations.iter().any(|c| c == "citation_unauthorized")
+            || self.answer_outcome.as_deref() == Some("authorization_failure");
+        let unavailable = self.citation_violations.iter().any(|c| c == "audit_unavailable")
+            || self.answer_outcome.as_deref() == Some("infrastructure_failure");
+        let unsupported_claim = self.citation_violations.iter().any(|c| matches!(c.as_str(), "claim_unsupported" | "claim_unverified" | "uncited_answer"));
+        if authorization || unavailable || unsupported_claim {
+            let outcome = if authorization { "authorization_failure" } else if unavailable { "infrastructure_failure" } else { "insufficient_evidence" };
+            let reason = if authorization { "PERMISSION_CHANGED" } else if unavailable { "VERIFIER_UNAVAILABLE" } else { "INSUFFICIENT_SUPPORT" };
+            let changed = self.answer != "I don't know based on the available evidence." || !self.abstained
+                || !self.citations.is_empty() || self.diagnostic_trace.is_some() || self.resolved_value.is_some();
+            self.answer = "I don't know based on the available evidence.".into();
+            self.abstained = true;
+            self.citations.clear();
+            self.citation_documents.clear();
+            self.resolved_value = None;
+            self.diagnostic_trace = None;
+            self.completeness = None;
+            self.unmet_requirements.clear();
+            self.warning_codes.clear();
+            self.answer_outcome = Some(outcome.into());
+            self.abstention_reason = Some(reason.into());
+            return changed;
+        }
         if !self.carries_unsupported_figure() {
             return false;
         }
         self.answer = Self::WITHHELD.to_string();
         self.abstained = true;
         self.citations.clear();
+        self.citation_documents.clear();
         self.resolved_value = None;
         self.answer_outcome = Some("insufficient_evidence".into());
         if self.abstention_reason.is_none() {
@@ -632,6 +674,27 @@ mod tests {
         let mut abst = draft("insufficient_evidence", &["numeric_unsupported"]);
         abst.abstained = true;
         assert!(!abst.enforce_verification());
+    }
+
+    /// The worker's wire shapes at final publication: a failed mandatory check closes the whole result, and passages quoted
+    /// in place of an unproved answer are published as sent.
+    #[test]
+    fn publication_closes_failed_checks_and_keeps_limited_quotations() {
+        let wire = |code: &str, outcome: &str| -> AskResult {
+            serde_json::from_value(json!({
+                "answer": "SYNTHETIC-TEXT 991", "abstained": false, "answer_outcome": outcome, "citation_violations": [code],
+                "citations": [{"label": "[p.txt #c]", "source_display_name": "p.txt", "chunk_id": "c"}],
+            }))
+            .unwrap()
+        };
+        for code in ["citation_unauthorized", "audit_unavailable", "claim_unsupported", "claim_unverified", "uncited_answer"] {
+            let mut r = wire(code, "partial");
+            assert!(r.enforce_verification(), "{code}");
+            assert!(r.abstained && r.citations.is_empty() && !r.answer.contains("SYNTHETIC"), "{code}: {r:?}");
+        }
+        let mut quoted = wire("prose_limited", "partial");
+        let before = quoted.clone();
+        assert!(!quoted.enforce_verification() && quoted == before);
     }
 
     #[test]

@@ -5,6 +5,8 @@ person confirmed. `--from DIR` means offline: nothing is ever requested from the
 """
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import hashlib
 import http.client
 import importlib.metadata
@@ -135,14 +137,19 @@ def installed_packages(roots: Roots) -> dict:
 
 def ollama_host(env) -> tuple[str, str | None]:
     """(base url, reason it may not be contacted). Loopback unless remote inference was explicitly allowed."""
-    host = env.get("DOCKET_INFERENCE_HOST") or env.get("OLLAMA_HOST") or "http://127.0.0.1:11434"
-    if "://" not in host:
-        host = "http://" + host
-    name = urllib.parse.urlsplit(host).hostname or ""
+    from docket.infra.inference.provider import is_loopback_host, normalize_host
+    from docket.infra.inference.gateway import InferenceConfigError
+
+    raw = env.get("DOCKET_INFERENCE_HOST") or env.get("OLLAMA_HOST") or "http://127.0.0.1:11434"
+    try:
+        host = normalize_host(raw)
+        name = urllib.parse.urlsplit(host).hostname or ""
+    except (InferenceConfigError, ValueError):
+        return "", "invalid inference host; no request was sent"
     allowed = str(env.get("DOCKET_ALLOW_REMOTE_INFERENCE", "")).lower() in ("1", "true", "yes", "on")
-    if not (name in ("localhost", "::1") or name.startswith("127.") or allowed):
+    if not (is_loopback_host(name) or allowed):
         return host, f"{host} is not this computer and remote inference is not allowed (DOCKET_ALLOW_REMOTE_INFERENCE)"
-    return host.rstrip("/"), None
+    return host, None
 
 
 def ollama_models(env) -> tuple[dict | None, str]:
@@ -150,7 +157,9 @@ def ollama_models(env) -> tuple[dict | None, str]:
     if blocked:
         return None, blocked
     try:
-        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        from docket.infra.inference.provider import _NoRedirect
+
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
         with opener.open(host + "/api/tags", timeout=4) as reply:
             return {m["name"]: m.get("digest", "") for m in json.load(reply).get("models", [])}, ""
     except (OSError, ValueError, KeyError, urllib.error.URLError):
@@ -377,67 +386,98 @@ def _finish_part(part: Path, destination: Path, sha: str) -> None:
     os.replace(part, destination)
 
 
-def copy_verified(source: Path, destination: Path, sha: str) -> None:
+@contextlib.contextmanager
+def _install_lock(destination: Path):
+    """One owner for resumable state and verified promotion, across processes.
+
+    Keep the lock inode after release: unlinking it would let new installers
+    lock a different inode while an existing waiter still owns the old one.
+    """
     destination.parent.mkdir(parents=True, exist_ok=True)
-    part = Path(str(destination) + ".part")
-    part.unlink(missing_ok=True)
-    shutil.copyfile(source, part)
-    _finish_part(part, destination, sha)
+    lock = Path(str(destination) + ".install.lock")
+    fd = os.open(lock, os.O_CREAT | os.O_RDWR | os.O_CLOEXEC | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "a+b") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def _verified_destination(destination: Path, sha: str) -> bool:
+    try:
+        return destination.is_file() and sha256_of(destination) == sha
+    except OSError:
+        return False
+
+
+def copy_verified(source: Path, destination: Path, sha: str) -> None:
+    with _install_lock(destination):
+        if _verified_destination(destination, sha):
+            return
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        part = Path(str(destination) + ".part")
+        part.unlink(missing_ok=True)
+        shutil.copyfile(source, part)
+        _finish_part(part, destination, sha)
 
 
 def download_verified(url: str, destination: Path, size: int, sha: str, progress=None, timeout=60) -> None:
     """Resumable: bytes collect in <file>.part; a later run asks only for the rest; the result is checked before use."""
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    part = Path(str(destination) + ".part")
-    have = part.stat().st_size if part.is_file() else 0
-    if have > size:
-        part.unlink()
-        have = 0
-    if have < size:
-        request = urllib.request.Request(url, headers={"User-Agent": "docket-models"})
-        if have:
-            request.add_header("Range", f"bytes={have}-")
-        try:
-            with urllib.request.urlopen(request, timeout=timeout) as reply:
-                resumed = have and reply.status == 206
-                if not resumed:
-                    have = 0  # the server sent the whole file again
-                with open(part, "ab" if resumed else "wb") as out:
-                    while block := reply.read(CHUNK):
-                        out.write(block)
-                        have += len(block)
-                        if have > size:
-                            raise ModelError(f"{url}: the server sent more than the expected {size} bytes")
-                        if progress:
-                            progress(have, size)
-        except (urllib.error.URLError, http.client.HTTPException, OSError) as error:
-            raise ModelError(f"download of {destination.name} stopped ({error}). What arrived is kept; run the same "
-                             "command to resume, or obtain the file elsewhere and pass --from DIR.") from error
+    with _install_lock(destination):
+        if _verified_destination(destination, sha):
+            return
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        part = Path(str(destination) + ".part")
+        have = part.stat().st_size if part.is_file() else 0
+        if have > size:
+            part.unlink()
+            have = 0
         if have < size:
-            raise ModelError(f"download of {destination.name} is incomplete ({have} of {size} bytes). Run the same "
-                             "command to resume.")
-    _finish_part(part, destination, sha)
+            request = urllib.request.Request(url, headers={"User-Agent": "docket-models"})
+            if have:
+                request.add_header("Range", f"bytes={have}-")
+            try:
+                with urllib.request.urlopen(request, timeout=timeout) as reply:
+                    resumed = have and reply.status == 206
+                    if not resumed:
+                        have = 0  # the server sent the whole file again
+                    with open(part, "ab" if resumed else "wb") as out:
+                        while block := reply.read(CHUNK):
+                            out.write(block)
+                            have += len(block)
+                            if have > size:
+                                raise ModelError(f"{url}: the server sent more than the expected {size} bytes")
+                            if progress:
+                                progress(have, size)
+            except (urllib.error.URLError, http.client.HTTPException, OSError) as error:
+                raise ModelError(f"download of {destination.name} stopped ({error}). What arrived is kept; run the same "
+                                 "command to resume, or obtain the file elsewhere and pass --from DIR.") from error
+            if have < size:
+                raise ModelError(f"download of {destination.name} is incomplete ({have} of {size} bytes). Run the same "
+                                 "command to resume.")
+        _finish_part(part, destination, sha)
 
 
-# ---- the voice Python environment ------------------------------------------------------------------------------------
-def voice_environment(roots: Roots) -> Path:
-    """voice/.venv: its own packages first, then Docket's (torch, transformers, numpy are not installed twice)."""
-    venv = roots.voice / ".venv"
-    python = venv / "bin/python"
-    if not python.exists():
-        roots.voice.mkdir(parents=True, exist_ok=True)
-        base = getattr(sys, "_base_executable", None) or sys.executable
-        subprocess.run([base, "-m", "venv", str(venv)], check=True, capture_output=True)
-    site = voice_site(roots)
-    site.mkdir(parents=True, exist_ok=True)
-    main = roots.prefix / "venv/lib" / site.parent.name / "site-packages" if roots.prefix else Path(sysconfig.get_paths()["purelib"])
-    # relative, so the installed folder can still be moved
-    (site / "docket-base.pth").write_text(os.path.relpath(main, site) + "\n")
-    for alias in VOICE_VENV_ALIASES:
-        link = roots.voice / alias
-        if not link.exists() and not link.is_symlink():
-            link.symlink_to(".venv")
-    return python
+    # ---- the voice Python environment ------------------------------------------------------------------------------------
+    def voice_environment(roots: Roots) -> Path:
+        """voice/.venv: its own packages first, then Docket's (torch, transformers, numpy are not installed twice)."""
+        venv = roots.voice / ".venv"
+        python = venv / "bin/python"
+        if not python.exists():
+            roots.voice.mkdir(parents=True, exist_ok=True)
+            base = getattr(sys, "_base_executable", None) or sys.executable
+            subprocess.run([base, "-m", "venv", str(venv)], check=True, capture_output=True)
+        site = voice_site(roots)
+        site.mkdir(parents=True, exist_ok=True)
+        main = roots.prefix / "venv/lib" / site.parent.name / "site-packages" if roots.prefix else Path(sysconfig.get_paths()["purelib"])
+        # relative, so the installed folder can still be moved
+        (site / "docket-base.pth").write_text(os.path.relpath(main, site) + "\n")
+        for alias in VOICE_VENV_ALIASES:
+            link = roots.voice / alias
+            if not link.exists() and not link.is_symlink():
+                link.symlink_to(".venv")
+        return python
 
 
 def copy_distribution(dist, site: Path) -> None:
@@ -481,7 +521,9 @@ def pull_model(item, env, progress=None) -> None:
     if blocked:
         raise ModelError(blocked)
     body = json.dumps({"name": item["name"], "stream": True}).encode()
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    from docket.infra.inference.provider import _NoRedirect
+
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
     last = {}
     try:
         with opener.open(urllib.request.Request(host + "/api/pull", data=body,

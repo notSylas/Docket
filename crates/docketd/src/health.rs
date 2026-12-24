@@ -185,7 +185,7 @@ pub async fn refresh_loop(
         }
         last_attempt = Some(Instant::now());
         match worker
-            .call("health", Value::Null, CallOpts::soft(cfg.health_timeout))
+            .call("health", Value::Null, CallOpts { from_write: true, ..CallOpts::soft(cfg.health_timeout) })
             .await
         {
             Ok(v) => match serde_json::from_value::<WorkerHealth>(v) {

@@ -144,6 +144,7 @@ def test_percent_change_plan(env: Env, monkeypatch) -> None:
     assert result.compute["derivation"][0]["units"] == "percent"
 
 
+@pytest.mark.without_publication_gate
 @pytest.mark.parametrize(
     "plan_builder, reason_part",
     [
@@ -186,6 +187,7 @@ def test_failures_fall_back_unchanged(env: Env, monkeypatch, plan_builder, reaso
     assert compared.model_dump(exclude=timing_fields) == result.model_dump(exclude=timing_fields)
 
 
+@pytest.mark.without_publication_gate
 def test_planner_error_falls_back(env: Env, monkeypatch) -> None:
     l4 = _label(env, 4)
     gateway = PlanAwareGateway(None, f"Answer {l4}.")

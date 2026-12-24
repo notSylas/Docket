@@ -396,6 +396,9 @@ class Settings(BaseSettings):
     # millisecond); the optional semantic check (DOCKET_CLAIM_VERIFICATION_SEMANTIC)
     # asks the local model one question per claim and adds seconds to `ask`.
     # Both off (default) = the question path is unchanged.
+    # Publication gate (audit A02-A04): generated text is held until checked (no draft deltas), and prose that
+    # `query.prose_support` cannot establish is replaced by the cited passages. Turning it off publishes unproved prose.
+    publication_gate: bool = True
     claim_verification_shadow: bool = False
     claim_verification_semantic: bool = False
     claim_verification_model: str | None = None  # None = the generation model

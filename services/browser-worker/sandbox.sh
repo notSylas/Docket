@@ -7,8 +7,19 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 session="$(realpath -m "${1:?session directory}")"; shift
 mkdir -p "$session"; chmod 700 "$session"
 args=(--unshare-user --unshare-net --unshare-pid --unshare-uts --unshare-cgroup-try --die-with-parent --new-session
-      --ro-bind / / --dev /dev --proc /proc)
-for d in /home /root /run /tmp /var/tmp /media /mnt /srv; do [ -d "$d" ] && args+=(--tmpfs "$d"); done
+      --tmpfs / --dev /dev --proc /proc --tmpfs /tmp --dir /run --dir /home)
+# Empty root, then only executable/runtime assets. Confidential host roots do not
+# depend on a mask list. Chrome's own sandbox and the worker's origin rules remain on.
+for d in /usr/bin /usr/lib /usr/lib64 /usr/share/fonts /usr/share/fontconfig /usr/share/glib-2.0/schemas \
+         /etc/fonts /etc/ld.so.cache /etc/alternatives/google-chrome /opt/google/chrome; do
+  # A link stays a link: Chrome's launcher finds its files by following it.
+  if [ -L "$d" ]; then args+=(--symlink "$(readlink "$d")" "$d")
+  elif [ -e "$d" ]; then args+=(--ro-bind "$d" "$d"); fi
+done
+for d in /bin /sbin /lib /lib64; do
+  if [ -L "$d" ]; then args+=(--symlink "$(readlink "$d")" "$d")
+  elif [ -d "$d" ]; then args+=(--ro-bind "$d" "$d"); fi
+done
 args+=(--ro-bind "$here" "$here" --bind "$session" "$session" --chdir "$session"
        --clearenv --setenv PATH /usr/bin:/bin --setenv HOME /tmp --setenv LANG C.UTF-8 --setenv PYTHONDONTWRITEBYTECODE 1)
 # The one other writable directory: the editable portal's records, when the kernel passes it.
@@ -19,12 +30,16 @@ for a in "$@"; do
   prev="$a"
 done
 if [ "$headed" = 1 ]; then
-  # A visible window needs the display socket. That is a wider opening than headless: an X11 client can see other windows.
-  [ -n "${DISPLAY:-}" ] || { echo '{"fatal":"no display for a headed browser"}'; exit 1; }
-  n="${DISPLAY#*:}"; n="${n%%.*}"
-  args+=(--ro-bind "/tmp/.X11-unix/X$n" "/tmp/.X11-unix/X$n" --setenv DISPLAY "$DISPLAY")
-  auth="${XAUTHORITY:-$HOME/.Xauthority}"
-  [ -f "$auth" ] && args+=(--ro-bind "$auth" /tmp/.Xauthority --setenv XAUTHORITY /tmp/.Xauthority)
+  # Only an explicitly supplied disposable display, never the ambient desktop.
+  display="${DOCKET_BROWSER_DISPLAY:-}"
+  [[ "$display" =~ ^:([0-9]+)(\.[0-9]+)?$ ]] && (( 10#${BASH_REMATCH[1]} >= 10 )) && [ "$display" != "${DISPLAY:-}" ] || {
+    echo '{"fatal":"headed browser requires a distinct disposable DOCKET_BROWSER_DISPLAY (:N, N >= 10)"}'; exit 1;
+  }
+  n="${display#*:}"; n="${n%%.*}"
+  args+=(--ro-bind "/tmp/.X11-unix/X$n" "/tmp/.X11-unix/X$n" --setenv DISPLAY "$display")
+  # This optional file belongs to that disposable display; never infer an owner profile.
+  auth="${DOCKET_BROWSER_XAUTHORITY:-}"
+  [ -z "$auth" ] || args+=(--ro-bind "$auth" /tmp/.Xauthority --setenv XAUTHORITY /tmp/.Xauthority)
 else
   args+=(--unshare-ipc)
 fi

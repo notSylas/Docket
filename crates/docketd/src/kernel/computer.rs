@@ -1,9 +1,11 @@
 //! Computer control as one permissioned tool, `computer.act`. Off unless `DOCKET_KERNEL_COMPUTER` names a backend, and the
-//! only backend in this build is a simulated application (`fixture`): no real display, accessibility bus or input device is
-//! touched. Everything else is the real path: a proposal like any other change, the approval control that binds a SHA-256
-//! digest of the exact steps, the one window the user selected, whole-batch validation, revalidation before every input,
-//! post-condition verification, revocation, and cancellation between steps. A model never writes these steps: they come
-//! from a client that names a window the person chose.
+//! providers are the simulated application (`fixture`) and explicitly configured real Linux AT-SPI.
+//! Every input still requires a native approval bound to the exact steps and selected window, followed by
+//! per-step validation, post-condition checks, revocation and cancellation.
+//!
+//! Observation, selection and emergency revocation are local-owner-global. Keyed sessions identify conversation
+//! callers; they do not isolate mutually hostile programs running as the same OS owner (see sessions.rs).
+//! Delegated clients must not treat these routes as a per-session desktop capability.
 
 use super::actions::Record;
 use super::execute::{Actions, Done};
@@ -27,9 +29,10 @@ const MAX_STEPS: usize = 8;
 const MAX_TEXT: usize = 200;
 const KEYS: [&str; 11] = ["enter", "tab", "escape", "up", "down", "left", "right", "home", "end", "page_up", "page_down"];
 
-/// Where the windows come from. A real implementation (X11 with AT-SPI) does not exist in this build.
+/// Where the windows come from and whether inputs are simulated. Unknown providers default to real.
 pub trait Provider: Send + Sync {
     fn name(&self) -> String;
+    fn simulated(&self) -> bool { false }
     fn open(&self) -> Result<Box<dyn Backend + Send>, String>;
     /// The person revoked the selected window: a real backend stops delivering anything until the next selection.
     fn revoke(&self) {}
@@ -101,6 +104,7 @@ impl Backend for Shared {
 }
 
 impl Provider for Fixture {
+    fn simulated(&self) -> bool { true }
     fn name(&self) -> String {
         "fixture (simulated application; no real display)".into()
     }
@@ -121,8 +125,7 @@ impl std::fmt::Debug for ComputerConfig {
 }
 
 impl ComputerConfig {
-    /// `DOCKET_KERNEL_COMPUTER=fixture`. Any other value is refused at start: a real backend does not exist yet, and a
-    /// silent fall back to "off" would let someone believe it was on.
+    /// Explicit fixture or disposable Linux backend. Unknown values are refused rather than silently disabled.
     pub fn from_env() -> Result<Option<Self>, String> {
         match std::env::var("DOCKET_KERNEL_COMPUTER").ok().map(|v| v.trim().to_string()).filter(|v| !v.is_empty() && v != "off") {
             None => Ok(None),
@@ -373,10 +376,16 @@ fn bad(code: StatusCode, message: &str) -> Response {
     (code, Json(json!({"error": {"message": message}}))).into_response()
 }
 
-pub async fn status(State(k): State<Arc<Kernel>>) -> Response {
-    let Some(c) = &k.computer else { return Json(json!({"enabled": false})).into_response() };
+fn status_value(computer: Option<&Computer>) -> Value {
+    let Some(c) = computer else { return json!({"enabled": false}) };
     let sel = c.selection();
-    Json(json!({"enabled": true, "backend": c.provider.name(), "simulated": true, "selected": sel.map(|s| json!({"app_id": s.app_id, "window_id": s.window_id, "title": s.title}))})).into_response()
+    json!({"enabled": true, "backend": c.provider.name(), "simulated": c.provider.simulated(),
+           "scope": "local_owner", "session_isolation": false,
+           "selected": sel.map(|s| json!({"app_id": s.app_id, "window_id": s.window_id, "title": s.title}))})
+}
+
+pub async fn status(State(k): State<Arc<Kernel>>) -> Response {
+    Json(status_value(k.computer.as_deref())).into_response()
 }
 
 pub async fn windows(State(k): State<Arc<Kernel>>) -> Response {
@@ -466,5 +475,41 @@ pub async fn propose(State(k): State<Arc<Kernel>>, RawQuery(q): RawQuery, header
     match a.journal.propose(record) {
         Ok((r, fresh)) => Json(json!({"fresh": fresh, "action": {"id": r.id, "digest": r.digest, "state": r.state, "preview": r.preview(), "report": r.report()}})).into_response(),
         Err(refused) => bad(StatusCode::CONFLICT, &refused.0),
+    }
+}
+
+#[cfg(test)]
+mod provider_metadata_tests {
+    use super::*;
+
+    #[test]
+    fn status_distinguishes_disabled_fixture_and_real_without_delivering_input() {
+        assert_eq!(status_value(None), json!({"enabled": false}));
+        let fixture = Fixture::new();
+        let simulated = Computer::new(ComputerConfig { provider: Arc::new(fixture.clone()) });
+        assert_eq!(status_value(Some(&simulated))["simulated"], true);
+        assert!(fixture.inputs().is_empty());
+        let cfg = docket_computer_control::linux_atspi::LinuxConfig::validate(
+            ":99", "unix:path=/tmp/docket-synthetic-bus-not-opened", true, Some(":0"), None, "/usr/bin/python3", "",
+        ).unwrap();
+        let real = Computer::new(ComputerConfig { provider: Arc::new(LinuxProvider { cfg, rev: Default::default() }) });
+        let status = status_value(Some(&real));
+        assert_eq!(status["simulated"], false);
+        assert!(status["backend"].as_str().unwrap().starts_with("linux-atspi"));
+        assert_eq!(status["scope"], "local_owner");
+        assert_eq!(status["session_isolation"], false);
+    }
+
+    #[test]
+    fn owner_global_selection_and_emergency_revoke_are_explicit() {
+        let c = Arc::new(Computer::new(ComputerConfig { provider: Arc::new(Fixture::new()) }));
+        let first_client = c.clone();
+        let second_client = c.clone();
+        let w = first_client.windows().unwrap().remove(0);
+        first_client.select(w["app_id"].as_str().unwrap(), w["window_id"].as_str().unwrap()).unwrap();
+        assert_eq!(first_client.selection(), second_client.selection());
+        second_client.deselect();
+        assert!(first_client.selection().is_none());
+        assert_eq!(status_value(Some(&c))["session_isolation"], false);
     }
 }

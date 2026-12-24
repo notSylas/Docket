@@ -315,7 +315,7 @@ const LIMIT: i128 = 1_000_000_000_000 * SCALE; // |value| <= 10^12
 const MAX_EXPRESSION: usize = 200;
 
 /// A fixed-point decimal.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Decimal(i128);
 
 impl Decimal {
