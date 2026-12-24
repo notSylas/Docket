@@ -55,7 +55,7 @@ A UI should only append to the file, never truncate it while the voice program r
 ## Rules that hold in every mode
 
 - After a reply, listening returns to `standby` unless continuous conversation is on.
-- When the assistant has just asked a question ("first or second?"), a short matching answer is accepted for a few seconds
+- When the assistant has just asked a question ("first or second?"), a short matching answer is accepted for 10 seconds
   without the wake phrase; other speech is ignored.
 - "Stop" and the wake name can cut off a reply. "Stop" cancels a request that is still being processed.
 - Voice never approves a tool action. Approval is only the desktop's approval control.
