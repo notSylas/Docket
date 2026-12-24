@@ -179,3 +179,10 @@ def test_genuine_cross_document_breadth_with_across_still_routes_to_agent() -> N
 )
 def test_genuine_comparisons_still_route_to_agent(question: str) -> None:
     assert classifier.classify(question) == QueryMode.AGENT
+
+
+def test_cross_period_and_cross_document_phrasings_it_does_not_recognise():
+    assert classifier.classify("Compare Q2 and Q3 revenue.") is QueryMode.AGENT
+    assert classifier.classify("What was revenue in June?") is QueryMode.FAST
+    assert classifier.classify("List every month in which revenue exceeded budget.") is QueryMode.FAST
+    assert classifier.classify("Do the deck and the memo agree on revenue?") is QueryMode.FAST
