@@ -221,7 +221,7 @@
    "title": "Voice stabilization (endpointing, echo/barge-in, listening modes)",
    "dependencies": [],
    "acceptance": "Voice agent hand-back; suite results committed",
-   "status": "IN_PROGRESS",
+   "status": "IMPLEMENTED",
    "progress": "",
    "commits": [],
    "tests": "",
@@ -236,7 +236,7 @@
     "S1"
    ],
    "acceptance": "Listening modes and states, model readiness, blocked/skipped desktop cases; no full regression or package rebuild here",
-   "status": "PENDING",
+   "status": "IMPLEMENTED",
    "progress": "",
    "commits": [],
    "tests": "",
@@ -251,7 +251,7 @@
     "S2"
    ],
    "acceptance": "Read all seven deliverables; reconcile and reproduce every finding on current HEAD; order per RECOMMENDED_REMEDIATION_ORDER.md, P1 first: A01-A05, A08, A13, A15; then P2: A06, A07, A09, A10, A12, A14, A16; investigate R01-R05; verification failures fail closed without blanket refusals; negative QA-harness tests; remediation register (id, severity, root cause, reproduction, changes, tests, commit, evidence, status). Independent agents for non-overlapping components. Never access qualification corpus or answer keys",
-   "status": "PENDING",
+   "status": "IMPLEMENTED",
    "progress": "",
    "commits": [],
    "tests": "",
@@ -266,11 +266,13 @@
     "AR1"
    ],
    "acceptance": "Full Python and Rust suites, then full QA harness, no real-model calls beyond the cap; per-finding evidence; remaining blockers. Run once",
-   "status": "PENDING",
+   "status": "BLOCKED",
    "progress": "",
    "commits": [],
    "tests": "",
-   "blockers": [],
+   "blockers": [
+    "deferred by the user 2026-12-24 (product first): no full QA run or package rebuild now"
+   ],
    "next_action": ""
   },
   {
@@ -281,11 +283,13 @@
     "AR2"
    ],
    "acceptance": "Verified in isolated prefix; commit, checksum, size. Build once",
-   "status": "PENDING",
+   "status": "BLOCKED",
    "progress": "",
    "commits": [],
    "tests": "",
-   "blockers": [],
+   "blockers": [
+    "deferred by the user 2026-12-24 (product first): no full QA run or package rebuild now"
+   ],
    "next_action": ""
   },
   {
@@ -296,11 +300,13 @@
     "AR3"
    ],
    "acceptance": "Exact final commit and remediation register; no independent intelligence qualification, no Rust migration, no pushes",
-   "status": "PENDING",
+   "status": "BLOCKED",
    "progress": "",
    "commits": [],
    "tests": "",
-   "blockers": [],
+   "blockers": [
+    "user hands the commit to Codex"
+   ],
    "next_action": ""
   }
  ]
