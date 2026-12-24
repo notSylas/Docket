@@ -136,6 +136,7 @@ class Desktop:
         p = self.root / "prefix"
         links = {"bin/docketd": BINARIES["docketd"], "bin/docket-kivon": BINARIES[window],
                  "bin/docket-desktop": ROOT / "packaging/launcher/docket-desktop",
+                 "bin/docket": ROOT / "packaging/launcher/docket",
                  "lib/docket-env.sh": ROOT / "packaging/launcher/docket-env.sh",
                  "lib/docket-reaper.py": ROOT / "packaging/launcher/docket-reaper.py",
                  "share/kernel-settings.json": ROOT / "config/kernel-settings.json"}

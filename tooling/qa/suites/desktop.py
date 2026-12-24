@@ -261,8 +261,6 @@ def renaissance():
             shot = s.shot("library-1440x900")
             return f"imported by the service's client ({s.import_output}) with real parsing and embeddings; Library lists all 4", [shot]
         step(s, "kivon.import", "Document import and library listing (import via the service client, not the window)", imported)
-        record("kivon.import-in-window", "Importing a document from the Renaissance window", "BLOCKED",
-               "The window has no import control (Settings says: not connected to this window yet).", "static")
 
         def navigation():
             shots = []
@@ -423,9 +421,103 @@ def renaissance():
 
         sizes(s)
         keyboard(s)
+        step(s, "kivon.import-in-window", "Adding a document from the window through the native file chooser",
+             lambda: import_in_window(s))
+        step(s, "kivon.readiness", "Model readiness from `docket models list --json` shown in Settings",
+             lambda: readiness(s), "deterministic")
+        step(s, "kivon.voice-indicators", "Listening-mode controls and state indicator (the voice program is a stand-in)",
+             lambda: voice_indicators(s), "deterministic")
         step(s, "kivon.shutdown-close", "Closing the window leaves no service, worker or window", lambda: shutdown(s, "close"))
     finally:
         s.close()
+
+
+def close_panel(s):
+    if s.app.find(label="Close panel"):
+        s.press("Close panel")
+
+
+def import_in_window(s):
+    folder = s.d.root / "new-documents"
+    folder.mkdir(exist_ok=True)
+    file = folder / "Delivery-Rota.txt"
+    file.write_text("Delivery rota. The flour van arrives on Tuesdays at seven.\n")
+    close_panel(s)
+    s.press("Library")
+    s.press("Add documents")
+    E.wait("the file chooser", 20, lambda: s.x.windows("Docket: add documents"))
+    chooser = s.x.windows("Docket: add documents")[0][0]
+    s.x.place(chooser, 900, 650)
+    time.sleep(1)
+    s.x.type(str(file))  # "/" opens the chooser's location line
+    time.sleep(1)
+    s.x.key("Return")
+    E.wait("the chooser to close", 20, lambda: not s.x.windows("Docket: add documents"))
+    s.x.place(s.window, 1440, 900)
+    s.app.wait_text("Added.", 180)
+    E.wait("the new document in the list", 30, lambda: s.app.text().count("Delivery-Rota.txt") >= 1)
+    status, body = s.d.http("GET", "/v1/documents?limit=200&offset=0")
+    check(status == 200 and "Delivery-Rota.txt" in body, f"the service does not list it: {status} {body[:200]}")
+    shot = s.shot("import-added-1440x900")
+    close_panel(s)
+    return "Add documents opened the native chooser; the typed file was imported by the real service and listed", [shot]
+
+
+def readiness(s):
+    close_panel(s)
+    s.press("Settings")
+    s.app.wait_text("MODELS AND ENGINES", 15)
+    s.app.wait_text("Voice conversation", 90)
+    text = s.app.text()
+    for title in ("Import PDFs that carry their own text", "Import scanned PDFs (OCR)", "Answer questions (model server)"):
+        check(title in text, f"feature not shown: {title}")
+    check("could not be run" not in text, "the model check failed to run")
+    shot = s.shot("readiness-1440x900")
+    close_panel(s)
+    return "the four features of the real command are listed with their status in this scratch install", [shot]
+
+
+def voice_indicators(s):
+    import threading
+    run = pathlib.Path(s.d.base_env()["XDG_RUNTIME_DIR"]) / "docket"
+    run.mkdir(parents=True, exist_ok=True)
+    state, control = run / "voice-state.json", run / "voice-control"
+    check(s.app.find(label="Voice, unavailable"), "without a voice program the microphone button must be unavailable")
+    control.write_text("")
+    now = {"state": "standby", "mode": "wake"}
+    stop = threading.Event()
+
+    def publish():
+        while not stop.is_set():
+            temporary = state.with_suffix(".tmp")
+            temporary.write_text(json.dumps(dict(now, version=1, continuous_remaining_s=90 if now["mode"] == "continuous" else None,
+                                                 pid=os.getpid(), updated_ms=int(time.time() * 1000))))
+            temporary.rename(state)
+            stop.wait(0.3)
+
+    thread = threading.Thread(target=publish, daemon=True)
+    thread.start()
+    try:
+        s.app.wait_text("Voice on · Waiting for the wake phrase", 20)
+        s.press("Turn the microphone off")
+        E.wait("the mute command", 10, lambda: "mode off" in control.read_text().splitlines())
+        s.press("Settings")
+        s.app.wait_text("VOICE LISTENING", 15)
+        s.press("Continuous (2 minutes)")
+        E.wait("the continuous command", 10, lambda: "mode continuous" in control.read_text().splitlines())
+        now.update(state="activated", mode="continuous")
+        s.app.wait_text("90s left", 15)
+        s.app.wait_text("is being taken as a request", 15)
+        shot = s.shot("voice-continuous-1440x900")
+        close_panel(s)
+    finally:
+        stop.set()
+        thread.join(2)
+    s.app.wait_text("Voice not connected · Microphone off", 20)  # a state file that stops being written is stale
+    state.unlink(missing_ok=True)
+    control.unlink(missing_ok=True)
+    return ("unavailable without a voice program; state shown; microphone and mode buttons append the documented commands; "
+            "continuous mode is indicated; a stale file reads as off. No voice program, audio or microphone was involved"), [shot]
 
 
 def open_evidence(s):

@@ -210,12 +210,12 @@ impl TurnModel {
     }
 
     /// Probability that the utterance is complete.
-    pub fn complete(&self, pcm: &[f32]) -> anyhow::Result<f64> {
+    pub fn complete(&self, pcm: &[f32], cancel: &Cancel) -> anyhow::Result<f64> {
         const B: &str = "----docketturn";
         let mut body = format!("--{B}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"u.wav\"\r\n\r\n").into_bytes();
         body.extend(crate::dsp::wav_bytes(pcm, 16000));
         let mut out = String::new();
-        http::request(self.0.port, "POST", "/inference", &format!("multipart/form-data; boundary={B}"), &body, None)?.read_to_string(&mut out)?;
+        http::request(self.0.port, "POST", "/inference", &format!("multipart/form-data; boundary={B}"), &body, Some(cancel))?.read_to_string(&mut out)?;
         serde_json::from_str::<Value>(&out)?["complete"].as_f64().ok_or_else(|| anyhow::anyhow!("no probability from the turn model"))
     }
 }

@@ -41,6 +41,21 @@ Default `http://127.0.0.1:11434` (local Ollama; no model is bundled). Change it 
 (`show`, `set-model gen|embed NAME`, `set-provider`, `allow-remote on|off`, `reset`); the settings live in `~/.config/docket/provider.env`
 and an environment variable always wins. See `docs/INFERENCE-CONFIG.md`.
 
+## Core profile (documents only)
+`DOCKET_PROFILE=core` (in the environment, or as a line in `~/.config/docket/provider.env`) is the configuration for the
+core intelligence scope. Document import, questions, citations and conversations stay; these are disabled whatever else
+is set:
+
+| Capability | Under `core` |
+|---|---|
+| Voice | `docket-voice` refuses to start; the desktop is given no way to launch it |
+| Browser, page reading, pictures of test applications | the service starts without them: no browser tools exist |
+| Computer control | no backend: the routes answer "off" and `computer.act` is never offered |
+
+The default is `full`, in which each of these is still opt-in. Any other value stops the launcher. Stop a running service
+(`docket-stop`) before switching: it keeps what it was started with. The profile is applied by the launchers; `docketd` or
+`docket-voice-rd` run directly do not read it. Mail, workspace and action settings are not affected.
+
 ## Optional page reader (Obscura)
 Not in this package (separate 45 MB archive). `PREFIX/bin/docket-obscura install FILE`, then `docket-obscura enable`. See `docs/OBSCURA.md`.
 

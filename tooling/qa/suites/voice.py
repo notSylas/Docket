@@ -54,14 +54,14 @@ def words(text):
 class Session:
     """One run of the voice program with a daemon behind it, plus the two recorders."""
 
-    def __init__(self, name, extra=(), stack=None):
+    def __init__(self, name, extra=(), stack=None, defaults=False):
         self.name = name
         self.stack = stack or audio.AudioStack(LOGS / f"audio-{name}").start()
         self.spk = H.Recorder(self.stack, f"{audio.SINK}.monitor", H.OUT_RATE)
         self.mic = H.Recorder(self.stack, audio.MIC, H.IN_RATE)
         self.feed = H.Feeder(self.stack)
         self.daemon = H.Daemon(LOGS)
-        self.v = H.Voice(self.stack, self.daemon, H.make_prefix(self.daemon.dir), LOGS, name, extra)
+        self.v = H.Voice(self.stack, self.daemon, H.make_prefix(self.daemon.dir), LOGS, name, extra, defaults)
         self.startup_s = self.v.ready()
 
     def close(self):
@@ -762,6 +762,23 @@ def t_modes(s):
          f"events while off {[e['event'] for e in ev]}; state {st.get('state')}; answered after {'2 documents' in r['answer']}.")
 
 
+def t_defaults():
+    """What a user gets without opting in: push-to-talk, and nothing heard over a reply."""
+    with qalib.gpu_lock():
+        s = Session("defaults", defaults=True)
+        try:
+            s.settle(2.0)
+            n = len(s.daemon.turns())
+            s.say("Hey Kivon, what documents do I have?")
+            time.sleep(4)
+            shown = s.state()
+            case("safe-defaults", "Without opting in, voice is push-to-talk: the wake phrase starts nothing",
+                 shown.get("mode") == "ptt" and len(s.daemon.turns()) == n and not s.v.since(0, "voice_interrupt"),
+                 f"state {shown.get('state')}/{shown.get('mode')}; turns from the wake phrase {len(s.daemon.turns()) - n}.")
+        finally:
+            s.close()
+
+
 def t_endpoint():
     """The held-out set of voice/endpoint_set.json (criteria committed there before tuning), in its own session."""
     split = opts.get("--endpoint-split", "held")
@@ -1108,7 +1125,7 @@ def checklist():
     roll("V5", ["reply-audio", "spoken-response"], "Signal checks and ASR round-trip only. Intelligibility, pace, naturalness, number reading and a real speaker are HUMAN REQUIRED.", P)
     roll("V6", ["stop-playback"], "No headset: the virtual speaker never reaches the virtual microphone here. A person with a headset is HUMAN REQUIRED.", P)
     roll("V7", ["echo-no-self-interrupt", "echo-stop", "echo-stop-latency", "cancel-key", "cancel-desktop", "cancel-processing"]
-         + [f"echo-{n}-{k}" for n, _, _ in ECHO_PATHS for k in ("self", "stop")], "Simulated echo (linear, reverberant, overdriven, with noise or a second voice). Real loudspeaker echo is HUMAN REQUIRED.", P)
+         + [f"echo-{n}-{k}" for n, _, _ in ECHO_PATHS for k in ("self", "stop")], "Simulated echo (linear, reverberant, overdriven, with noise or a second voice), measured with spoken stop switched on; it is off by default. Real loudspeaker echo is HUMAN REQUIRED.", P)
     roll("V8", ["name-interrupt"], "Synthetic voice; a person interrupting in a room is HUMAN REQUIRED.", P)
     roll("V9", ["thinking-stop", "thinking-new"], "Slowness is a scripted model delay, not a real slow generation.", P)
     roll("V10", ["followup", "conversation-shared"], "Follow-up interpretation is scripted; the desktop window showing the turns was not checked.", P)
@@ -1116,7 +1133,7 @@ def checklist():
     roll("V12", ["mute", "unmute", "go-to-sleep"], "'m' was sent through the desktop control file; the keyboard key in a terminal is the same command.")
     roll("V13", ["soak", "cleanup-after-soak", "cleanup-sigkill"], "Ten minutes of synthetic turns with the CPU recogniser and a scripted model; no human session.", P)
     roll("V14", ["background-standby", "background-awake", "noise-only", "standby-tv", "standby-speakers", "standby-music", "standby-accidental", "standby-commands",
-                 "followup-standby", "approval-standby", "continuous-off", "continuous-bounded", "disabled"],
+                 "followup-standby", "approval-standby", "continuous-off", "continuous-bounded", "disabled", "safe-defaults"],
          "Synthetic voices and music. Speech that begins with the wake phrase is obeyed whoever says it: there is no speaker recognition. A real TV or person is HUMAN REQUIRED.", P)
 
 
@@ -1133,6 +1150,8 @@ def main():
     speak = H.Speaker(None)
     session("wake", [("wake", t_wake)])
     session("main", MAIN)
+    if not ONLY or "defaults" in ONLY:
+        guard("defaults", t_defaults)
     if not ONLY or "endpoint" in ONLY:
         guard("endpoint", t_endpoint)
     if not ONLY or "device" in ONLY:

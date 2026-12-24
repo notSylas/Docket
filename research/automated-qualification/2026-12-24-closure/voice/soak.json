@@ -1,0 +1,500 @@
+{
+ "turns": [
+  {
+   "t": 15.4,
+   "ok": true,
+   "first_audio_s": 1.333,
+   "stt_ms": 278,
+   "heard": "Hey Kivan, what documents do I have?"
+  },
+  {
+   "t": 30.9,
+   "ok": true,
+   "first_audio_s": 1.674,
+   "stt_ms": 319,
+   "heard": "Hey Kivan, what was the expenditure in March?"
+  },
+  {
+   "t": 46.9,
+   "ok": true,
+   "first_audio_s": 1.564,
+   "stt_ms": 352,
+   "heard": "Hey Kivan, how much is the deposit?"
+  },
+  {
+   "t": 57.4,
+   "ok": true,
+   "first_audio_s": 1.343,
+   "stt_ms": 271,
+   "heard": "Hey Kivan, why is pottery glazed?"
+  },
+  {
+   "t": 70.1,
+   "ok": true,
+   "first_audio_s": 1.263,
+   "stt_ms": 279,
+   "heard": "Hey Kivan, what documents do I have?"
+  },
+  {
+   "t": 97.9,
+   "ok": true,
+   "first_audio_s": 1.789,
+   "stt_ms": 304,
+   "heard": "Hey Kivan, what was the expenditure in March?"
+  },
+  {
+   "t": 112.8,
+   "ok": true,
+   "first_audio_s": 1.567,
+   "stt_ms": 319,
+   "heard": "Hey Kivan, how much is the deposit?"
+  },
+  {
+   "t": 123.3,
+   "ok": true,
+   "first_audio_s": 1.311,
+   "stt_ms": 263,
+   "heard": "Hey Kivon, why is pottery glazed?"
+  },
+  {
+   "t": 136.1,
+   "ok": true,
+   "first_audio_s": 1.354,
+   "stt_ms": 275,
+   "heard": "Hey Kivan, what documents do I have?"
+  },
+  {
+   "t": 151.7,
+   "ok": true,
+   "first_audio_s": 1.503,
+   "stt_ms": 291,
+   "heard": "Hey Kivan, what was the expenditure in March?"
+  },
+  {
+   "t": 179.1,
+   "ok": true,
+   "first_audio_s": 1.573,
+   "stt_ms": 328,
+   "heard": "Hey Kivan, how much is the deposit?"
+  },
+  {
+   "t": 189.7,
+   "ok": true,
+   "first_audio_s": 1.498,
+   "stt_ms": 267,
+   "heard": "Hey Kivon, why is pottery glazed?"
+  },
+  {
+   "t": 202.4,
+   "ok": true,
+   "first_audio_s": 1.511,
+   "stt_ms": 292,
+   "heard": "Hey Kivan, what documents do I have?"
+  },
+  {
+   "t": 218.0,
+   "ok": true,
+   "first_audio_s": 1.634,
+   "stt_ms": 301,
+   "heard": "Hey Kivan, what was the expenditure in March?"
+  },
+  {
+   "t": 233.1,
+   "ok": true,
+   "first_audio_s": 1.405,
+   "stt_ms": 278,
+   "heard": "Hey Kivan, how much is the deposit?"
+  },
+  {
+   "t": 255.8,
+   "ok": true,
+   "first_audio_s": 1.447,
+   "stt_ms": 291,
+   "heard": "Hey Kivon, why is pottery glazed?"
+  },
+  {
+   "t": 269.0,
+   "ok": true,
+   "first_audio_s": 1.519,
+   "stt_ms": 294,
+   "heard": "Hey Kivan, what documents do I have?"
+  },
+  {
+   "t": 284.4,
+   "ok": true,
+   "first_audio_s": 1.829,
+   "stt_ms": 306,
+   "heard": "Hey Kivan, what was the expenditure in March?"
+  },
+  {
+   "t": 299.6,
+   "ok": true,
+   "first_audio_s": 1.618,
+   "stt_ms": 277,
+   "heard": "Hey Kivan, how much is the deposit?"
+  },
+  {
+   "t": 310.4,
+   "ok": true,
+   "first_audio_s": 1.607,
+   "stt_ms": 265,
+   "heard": "Hey Kivon, why is pottery glazed?"
+  },
+  {
+   "t": 335.8,
+   "ok": true,
+   "first_audio_s": 1.482,
+   "stt_ms": 282,
+   "heard": "Hey Kivan, what documents do I have?"
+  },
+  {
+   "t": 351.7,
+   "ok": true,
+   "first_audio_s": 1.738,
+   "stt_ms": 278,
+   "heard": "Hey Kivan, what was the expenditure in March?"
+  },
+  {
+   "t": 366.8,
+   "ok": true,
+   "first_audio_s": 1.65,
+   "stt_ms": 280,
+   "heard": "Hey Kivan, how much is the deposit?"
+  },
+  {
+   "t": 377.6,
+   "ok": true,
+   "first_audio_s": 1.655,
+   "stt_ms": 279,
+   "heard": "Hey Kivon, why is pottery glazed?"
+  },
+  {
+   "t": 391.1,
+   "ok": true,
+   "first_audio_s": 1.72,
+   "stt_ms": 294,
+   "heard": "Hey Kivan, what documents do I have?"
+  },
+  {
+   "t": 419.1,
+   "ok": true,
+   "first_audio_s": 1.903,
+   "stt_ms": 323,
+   "heard": "Hey Kivan, what was the expenditure in March?"
+  },
+  {
+   "t": 434.8,
+   "ok": true,
+   "first_audio_s": 1.719,
+   "stt_ms": 292,
+   "heard": "Hey Kivan, how much is the deposit?"
+  },
+  {
+   "t": 445.7,
+   "ok": true,
+   "first_audio_s": 1.69,
+   "stt_ms": 267,
+   "heard": "Hey Kivon, why is pottery glazed?"
+  },
+  {
+   "t": 458.5,
+   "ok": true,
+   "first_audio_s": 1.471,
+   "stt_ms": 280,
+   "heard": "Hey Kivan, what documents do I have?"
+  },
+  {
+   "t": 474.1,
+   "ok": true,
+   "first_audio_s": 1.909,
+   "stt_ms": 328,
+   "heard": "Hey Kivan, what was the expenditure in March?"
+  },
+  {
+   "t": 501.5,
+   "ok": true,
+   "first_audio_s": 1.621,
+   "stt_ms": 309,
+   "heard": "Hey Kivan, how much is the deposit?"
+  },
+  {
+   "t": 512.5,
+   "ok": true,
+   "first_audio_s": 1.797,
+   "stt_ms": 281,
+   "heard": "Hey Kivon, why is pottery glazed?"
+  },
+  {
+   "t": 525.5,
+   "ok": true,
+   "first_audio_s": 1.594,
+   "stt_ms": 297,
+   "heard": "Hey Kivan, what documents do I have?"
+  },
+  {
+   "t": 541.4,
+   "ok": true,
+   "first_audio_s": 1.906,
+   "stt_ms": 322,
+   "heard": "Hey Kivan, what was the expenditure in March?"
+  },
+  {
+   "t": 556.6,
+   "ok": true,
+   "first_audio_s": 1.559,
+   "stt_ms": 285,
+   "heard": "Hey Kivan, how much is the deposit?"
+  },
+  {
+   "t": 579.8,
+   "ok": true,
+   "first_audio_s": 1.807,
+   "stt_ms": 281,
+   "heard": "Hey Kivon, why is pottery glazed?"
+  },
+  {
+   "t": 592.9,
+   "ok": true,
+   "first_audio_s": 1.73,
+   "stt_ms": 293,
+   "heard": "Hey Kivan, what documents do I have?"
+  },
+  {
+   "t": 608.6,
+   "ok": true,
+   "first_audio_s": 1.901,
+   "stt_ms": 309,
+   "heard": "Hey Kivan, what was the expenditure in March?"
+  }
+ ],
+ "resources": [
+  {
+   "t": 88140.432904936,
+   "rss_mb": 3928.140625,
+   "cpu_s": 27.5,
+   "procs": 7
+  },
+  {
+   "t": 88155.873702505,
+   "rss_mb": 4041.109375,
+   "cpu_s": 39.36,
+   "procs": 7
+  },
+  {
+   "t": 88171.911145321,
+   "rss_mb": 4049.57421875,
+   "cpu_s": 51.27,
+   "procs": 7
+  },
+  {
+   "t": 88182.463827147,
+   "rss_mb": 4050.28125,
+   "cpu_s": 59.87,
+   "procs": 7
+  },
+  {
+   "t": 88207.413762726,
+   "rss_mb": 4056.41015625,
+   "cpu_s": 91.66000000000001,
+   "procs": 7
+  },
+  {
+   "t": 88222.906800251,
+   "rss_mb": 4068.01171875,
+   "cpu_s": 103.49000000000001,
+   "procs": 7
+  },
+  {
+   "t": 88237.80968311,
+   "rss_mb": 4072.8671875,
+   "cpu_s": 114.09,
+   "procs": 7
+  },
+  {
+   "t": 88248.276648473,
+   "rss_mb": 4080.6640625,
+   "cpu_s": 122.67,
+   "procs": 7
+  },
+  {
+   "t": 88261.162294509,
+   "rss_mb": 4064.86328125,
+   "cpu_s": 131.35,
+   "procs": 7
+  },
+  {
+   "t": 88288.990788371,
+   "rss_mb": 4088.1875,
+   "cpu_s": 165.12,
+   "procs": 7
+  },
+  {
+   "t": 88304.10159377,
+   "rss_mb": 4109.0546875,
+   "cpu_s": 176.28,
+   "procs": 7
+  },
+  {
+   "t": 88314.703739401,
+   "rss_mb": 4124.26171875,
+   "cpu_s": 184.93,
+   "procs": 7
+  },
+  {
+   "t": 88327.434487884,
+   "rss_mb": 4109.84375,
+   "cpu_s": 193.97,
+   "procs": 7
+  },
+  {
+   "t": 88343.063541334,
+   "rss_mb": 4125.8515625,
+   "cpu_s": 205.88,
+   "procs": 7
+  },
+  {
+   "t": 88370.350781295,
+   "rss_mb": 4117.2109375,
+   "cpu_s": 239.27,
+   "procs": 7
+  },
+  {
+   "t": 88380.837387996,
+   "rss_mb": 4133.20703125,
+   "cpu_s": 247.95000000000002,
+   "procs": 7
+  },
+  {
+   "t": 88394.033779728,
+   "rss_mb": 4126.72265625,
+   "cpu_s": 257.02,
+   "procs": 7
+  },
+  {
+   "t": 88409.397090007,
+   "rss_mb": 4134.4765625,
+   "cpu_s": 268.93,
+   "procs": 7
+  },
+  {
+   "t": 88424.650879494,
+   "rss_mb": 4142.92578125,
+   "cpu_s": 279.04,
+   "procs": 7
+  },
+  {
+   "t": 88447.732819384,
+   "rss_mb": 4133.03515625,
+   "cpu_s": 308.49,
+   "procs": 7
+  },
+  {
+   "t": 88460.867451351,
+   "rss_mb": 4133.03515625,
+   "cpu_s": 317.23,
+   "procs": 7
+  },
+  {
+   "t": 88476.687279777,
+   "rss_mb": 4150.75,
+   "cpu_s": 328.93,
+   "procs": 7
+  },
+  {
+   "t": 88491.819713666,
+   "rss_mb": 4146.7265625,
+   "cpu_s": 339.47,
+   "procs": 7
+  },
+  {
+   "t": 88502.630237758,
+   "rss_mb": 4149.0,
+   "cpu_s": 348.28000000000003,
+   "procs": 7
+  },
+  {
+   "t": 88528.373033366,
+   "rss_mb": 4133.22265625,
+   "cpu_s": 379.53,
+   "procs": 7
+  },
+  {
+   "t": 88544.146664183,
+   "rss_mb": 4148.7578125,
+   "cpu_s": 391.45,
+   "procs": 7
+  },
+  {
+   "t": 88559.799871726,
+   "rss_mb": 4146.6640625,
+   "cpu_s": 402.34000000000003,
+   "procs": 7
+  },
+  {
+   "t": 88570.69821322,
+   "rss_mb": 4148.8203125,
+   "cpu_s": 410.9,
+   "procs": 7
+  },
+  {
+   "t": 88583.564677713,
+   "rss_mb": 4151.46484375,
+   "cpu_s": 420.51,
+   "procs": 7
+  },
+  {
+   "t": 88611.353715317,
+   "rss_mb": 4141.03125,
+   "cpu_s": 453.62,
+   "procs": 7
+  },
+  {
+   "t": 88626.502174054,
+   "rss_mb": 4165.37109375,
+   "cpu_s": 464.36,
+   "procs": 7
+  },
+  {
+   "t": 88637.477538936,
+   "rss_mb": 4172.54296875,
+   "cpu_s": 473.04,
+   "procs": 7
+  },
+  {
+   "t": 88650.506759765,
+   "rss_mb": 4155.3984375,
+   "cpu_s": 481.81,
+   "procs": 7
+  },
+  {
+   "t": 88666.384721936,
+   "rss_mb": 4170.60546875,
+   "cpu_s": 493.92,
+   "procs": 7
+  },
+  {
+   "t": 88693.894207961,
+   "rss_mb": 4155.58203125,
+   "cpu_s": 525.55,
+   "procs": 7
+  },
+  {
+   "t": 88704.798359689,
+   "rss_mb": 4176.4296875,
+   "cpu_s": 534.62,
+   "procs": 7
+  },
+  {
+   "t": 88717.953494438,
+   "rss_mb": 4155.5859375,
+   "cpu_s": 543.51,
+   "procs": 7
+  },
+  {
+   "t": 88733.634426668,
+   "rss_mb": 4170.9609375,
+   "cpu_s": 555.45,
+   "procs": 7
+  }
+ ]
+}

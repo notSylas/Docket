@@ -7,6 +7,8 @@
 #   OLLAMA_HOST / DOCKET_INFERENCE_HOST   model server (default http://127.0.0.1:11434); see docs/INFERENCE-CONFIG.md
 #   DOCKET_SHARED_DAEMON=1   start the service for the whole session and leave it running when the window closes
 #   DOCKET_SKIP_DOCTOR=1     skip the start-up diagnostics
+#   DOCKET_PROFILE=core      documents only: voice, browser (and page reading) and computer control are disabled whatever
+#                            else is set. Default `full`. Any other value stops the launcher.
 #   HF_HOME                  document-analysis model cache (default <prefix>/models/hf)
 #   DOCKET_NO_WINDOW=1       docket-desktop: supervise the service without opening the window (headless session, tests)
 #   <config>/docket/provider.env   persistent provider settings (KEY=VALUE, allow-listed keys only), written by docket-provider;
@@ -23,7 +25,7 @@ docket_load_provider_env() {
   [ -f "$f" ] || return 0
   while IFS='=' read -r k v || [ -n "$k" ]; do
     case "$k" in
-      OLLAMA_HOST|DOCKET_INFERENCE_HOST|DOCKET_INFERENCE_PROVIDER|DOCKET_GEN_MODEL|DOCKET_EMBED_MODEL|DOCKET_ALLOW_REMOTE_INFERENCE|DOCKET_INFERENCE_AUTH_ENV|DOCKET_KERNEL_MODEL_ADDR|DOCKET_KERNEL_EMBED|DOCKET_KERNEL_PAGEREAD) ;;
+      OLLAMA_HOST|DOCKET_INFERENCE_HOST|DOCKET_INFERENCE_PROVIDER|DOCKET_GEN_MODEL|DOCKET_EMBED_MODEL|DOCKET_ALLOW_REMOTE_INFERENCE|DOCKET_INFERENCE_AUTH_ENV|DOCKET_KERNEL_MODEL_ADDR|DOCKET_KERNEL_EMBED|DOCKET_KERNEL_PAGEREAD|DOCKET_PROFILE) ;;
       *) continue ;;
     esac
     v="${v%\"}"; v="${v#\"}"
@@ -32,6 +34,18 @@ docket_load_provider_env() {
   return 0
 }
 docket_load_provider_env
+# The core profile removes every switch of the optional capabilities. It runs after all of them have been set.
+docket_apply_profile() {
+  case "${DOCKET_PROFILE:-full}" in
+    full) return 0 ;;
+    core) ;;
+    *) echo "docket: unknown DOCKET_PROFILE '${DOCKET_PROFILE}' (use full or core)." >&2; exit 2 ;;
+  esac
+  unset DOCKET_VOICE_BIN DOCKET_VOICE_LAUNCH DOCKET_VOICE_LOG DOCKET_VOICE_CONTROL
+  unset DOCKET_KERNEL_WEB DOCKET_KERNEL_WEB_SITE DOCKET_KERNEL_WEB_HEADED DOCKET_KERNEL_WEB_SHOTS DOCKET_KERNEL_BROWSER
+  unset DOCKET_KERNEL_VISION DOCKET_KERNEL_OCR DOCKET_KERNEL_DESK DOCKET_KERNEL_PAGEREAD_OBSCURA
+  export DOCKET_KERNEL_PAGEREAD=off DOCKET_KERNEL_COMPUTER=off
+}
 export PATH="$PREFIX/venv/bin:$PATH"
 export DOCKET_PREFIX="$PREFIX"
 # Speech engines installed by `docket models install --profile voice` live in their own environment under the prefix.
@@ -94,7 +108,10 @@ docket_kernel_env() {
     export DOCKET_KERNEL_EMBED_ADDR="$DOCKET_KERNEL_MODEL_ADDR"
   fi
   docket_apply_kernel_settings
+  docket_apply_profile
 }
+
+docket_apply_profile
 
 # Ask the running service a question over its socket (no curl needed). Prints the body; exit status 0 only for HTTP 2xx.
 docket_http() {  # METHOD PATH

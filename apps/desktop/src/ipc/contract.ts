@@ -37,4 +37,14 @@ export interface Passage { chunk_id: string; source_display_name: string; text: 
 export interface Evidence { passage?: Passage; context_before?: Passage[]; context_after?: Passage[]; notice?: string; status?: string; message?: string }
 /** `saved` is in the provider file; `running` is the address of the service that opened this window, when one did. */
 export interface Endpoint { saved: string | null; effective: string; running: string | null; file: string }
+/** The voice program's listening state (services/voice/LISTENING.md). `running: false` for no file, a stale one or a dead program. */
+export type VoiceState =
+  | { running: false }
+  | { running: true; state: 'disabled' | 'standby' | 'activated' | 'processing' | 'speaking' | 'interrupting' | 'cancelled'; mode: 'wake' | 'ptt' | 'continuous' | 'off'; continuous_remaining_s: number | null };
+export type VoiceCommand = 'mode wake' | 'mode ptt' | 'mode continuous' | 'mode off' | 'ptt start' | 'ptt end' | 'x';
+/** One feature line of `docket models list --json`. */
+export interface Feature { id: string; title: string; status: 'ready' | 'needs_install' | 'unknown'; action: string | null }
+export interface Readiness { features: Feature[] }
+export interface ImportFile { name: string; state: string; message?: string }
+export interface ImportStatus { import_id: string; state: string; files: ImportFile[]; message?: string; done: number; total: number }
 export interface Documents { documents: { document_id: string; name: string; file_type: string; source_name: string }[]; total: number }

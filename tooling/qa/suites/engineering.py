@@ -26,7 +26,7 @@ for key in ("DISPLAY", "WAYLAND_DISPLAY"):
     env.pop(key, None)
 
 
-def run(case_id, title, command, cwd=ROOT, timeout=3600, needs=(), extra=None):
+def run(case_id, title, command, cwd=ROOT, timeout=3600, needs=(), extra=None, counted=True):
     """One test command as one case: PASS on exit 0; the detail carries the tool's own counts when it prints any."""
     missing = [str(n) for n in needs if not pathlib.Path(n).exists() and not shutil.which(str(n))]
     if missing:
@@ -48,11 +48,17 @@ def run(case_id, title, command, cwd=ROOT, timeout=3600, needs=(), extra=None):
         ran = sum(int(r[0]) for r in rust)
     elif node := re.search(r"(?m)^\S+ pass (\d+)\n\S+ fail (\d+)", text):
         tally, ran = f"{node[1]} passed, {node[2]} failed", int(node[1])
+    elif unit := re.search(r"(?m)^Ran (\d+) tests? in", text):
+        skipped = re.search(r"(?m)^OK \(skipped=(\d+)", text)
+        ran = int(unit[1]) - (int(skipped[1]) if skipped else 0)
+        tally = f"{ran} passed" + (f", {skipped[1]} skipped" if skipped else "") if code == 0 else f"{unit[1]} ran"
     else:
         found = re.findall(r"(\d+) (passed|failed|skipped|errors?)\b", "\n".join(text.splitlines()[-40:]))
         tally = ", ".join(f"{n} {w}" for n, w in found)
         ran = sum(int(n) for n, w in found if w == "passed") or len(re.findall(r"(?m)^(?:ok\b|PASS\b)", text))
-    if code == 0:
+    if code == 0 and counted and not ran:  # exit 0 with nothing executed proves nothing
+        suite.case(case_id, title, "BLOCKED", "deterministic", f"exit 0 but no test ran ({tally or 'no count found'})", seconds, [log])
+    elif code == 0:
         suite.case(case_id, title, "PASS", "deterministic", tally or f"exit 0 ({ran or 'no'} counted tests)", seconds, [log])
     else:
         lines = [l for l in text.splitlines() if re.search(r"FAILED|panicked|^error|Error:|^not ok|\.\.\. FAIL", l)]
@@ -67,10 +73,14 @@ run("python-unit", "Python worker unit tests", [PY, "-m", "pytest", "tests/unit"
     cwd=ROOT / "services/document-worker", needs=[PY])
 web = ROOT / "apps/desktop"
 run("web-unit", "Web window unit tests", ["npm", "test"], cwd=web, needs=["npm", web / "node_modules"])
-run("web-types", "Web window type check", ["npx", "--no-install", "tsc", "--noEmit"], cwd=web, needs=["npx", web / "node_modules"])
+run("web-types", "Web window type check", ["npx", "--no-install", "tsc", "--noEmit"], cwd=web, needs=["npx", web / "node_modules"], counted=False)
 run("tauri-rust", "Web window shell (Tauri) Rust tests", cargo, cwd=web / "src-tauri", needs=["cargo"])
 run("inference-gate", "Inference gate tests", [sys.executable, "services/inference/test_gate.py"])
-run("ledger", "Generation ledger tests", [PY, "tooling/alpha/test_ledger.py"], needs=[PY])
-run("qa-harness", "QA harness verdict tests", [sys.executable, "-m", "unittest", "discover", "-s", "tooling/qa/tests"])
+# A pytest module: run as a script it defines its tests, runs none and exits 0.
+run("ledger", "Generation ledger tests", [PY, "-m", "pytest", "tooling/alpha/test_ledger.py", "-q", "-p", "no:cacheprovider"], needs=[PY])
+# Includes the core profile and release settings on the service built above; a missing prerequisite fails, not skips.
+built = pathlib.Path(env.get("CARGO_TARGET_DIR") or ROOT / "target").resolve() / "debug/docketd"
+run("qa-harness", "QA gates, core profile and release settings", [sys.executable, "-m", "unittest", "discover", "-s", "tooling/qa/tests"],
+    extra={"DOCKET_QA_DOCKETD": str(built), "DOCKET_QA_REQUIRE": "1"})
 shutil.rmtree(scratch, ignore_errors=True)
 suite.finish()

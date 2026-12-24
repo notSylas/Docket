@@ -353,7 +353,7 @@ def make_prefix(scratch):
 
 
 class Voice:
-    def __init__(self, stack, daemon, prefix, logdir, name, extra=()):
+    def __init__(self, stack, daemon, prefix, logdir, name, extra=(), defaults=False):
         self.name, self.log, self.control = name, logdir / f"{name}.events.jsonl", logdir / f"{name}.control"
         self.log.unlink(missing_ok=True)
         self.control.write_text("")
@@ -361,6 +361,10 @@ class Voice:
         env = dict(stack.env, DOCKET_SOCKET=str(daemon.sock), HOME=str(daemon.dir), ORT_DYLIB_PATH=str(ORT),
                    XDG_CONFIG_HOME=str(daemon.dir / "config"), DOCKET_DATA_DIR=str(daemon.dir / "data"))
         env.pop("VOICE_RD_ROOT", None)
+        # Hands-free and spoken interruption are opt-in in the launcher; `defaults` leaves it as a user would get it.
+        env.pop("DOCKET_VOICE_MODE", None), env.pop("DOCKET_VOICE_STOP", None)
+        if not defaults:
+            env.update(DOCKET_VOICE_MODE="wake", DOCKET_VOICE_STOP="on")
         args = [str(prefix / "bin/docket-voice"), "--mic", audio.MIC_DESC, "--speaker", audio.SINK_DESC, "--log", str(self.log),
                 "--control", str(self.control), *extra]
         self.out = open(logdir / f"{name}.out", "w")

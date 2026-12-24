@@ -3,6 +3,7 @@ mod approval;
 mod daemon;
 mod dialog;
 mod endpoint;
+mod local;
 #[cfg(feature = "shots")]
 mod shots;
 
@@ -228,12 +229,14 @@ fn main() {
     #[cfg(not(feature = "shots"))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         status, conversations, conversation_open, conversation_new, conversation_delete, ask, cancel, evidence, documents, activity,
-        work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save
+        work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save,
+        local::import_choose, local::import_status, local::import_cancel, local::voice_state, local::voice_command, local::readiness
     ]);
     #[cfg(feature = "shots")]
     let builder = builder.invoke_handler(tauri::generate_handler![
         status, conversations, conversation_open, conversation_new, conversation_delete, ask, cancel, evidence, documents, activity,
-        work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save, shots::shot
+        work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save,
+        local::import_choose, local::import_status, local::import_cancel, local::voice_state, local::voice_command, local::readiness, shots::shot
     ]);
     builder
         .setup(|app| {

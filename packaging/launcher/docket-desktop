@@ -35,6 +35,9 @@ on_signal() { cleanup; exit "$1"; }
 trap 'on_signal 143' TERM; trap 'on_signal 130' INT; trap 'on_signal 129' HUP; trap 'cleanup' EXIT
 
 if docket_http GET /v1/status >/dev/null; then
+  if [ "${DOCKET_PROFILE:-full}" = core ]; then
+    echo "docket: a service is already running and may have optional capabilities on; stop it (docket-stop) and start again for DOCKET_PROFILE=core." >&2; exit 1
+  fi
   echo "docket: using the service that is already running (it will be left running)." >&2
 else
   rm -f "$DOCKET_SOCKET"

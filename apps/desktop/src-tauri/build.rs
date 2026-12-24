@@ -3,6 +3,7 @@ const COMMANDS: &[&str] = &[
     "status", "conversations", "conversation_open", "conversation_new", "conversation_delete", "ask", "cancel", "evidence",
     "documents", "activity", "work_cancel", "notice_dismiss", "action_reject", "action_review", "consent_review", "consent_discard",
     "endpoint", "endpoint_save",
+    "import_choose", "import_status", "import_cancel", "voice_state", "voice_command", "readiness",
     #[cfg(feature = "shots")]
     "shot",
 ];
