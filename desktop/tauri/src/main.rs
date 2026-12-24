@@ -4,6 +4,7 @@ mod daemon;
 mod dialog;
 mod endpoint;
 mod local;
+mod remove;
 #[cfg(feature = "shots")]
 mod shots;
 
@@ -68,8 +69,8 @@ async fn conversation_delete(app: State<'_, App>, id: String) -> Result<Value, S
 }
 
 #[tauri::command]
-async fn ask(app: State<'_, App>, text: String, conversation: Option<String>, request_id: String, on_event: tauri::ipc::Channel<Value>) -> Result<(), String> {
-    let body = daemon::turn_body(&text, conversation.as_deref(), &request_id, &[])?;
+async fn ask(app: State<'_, App>, text: String, conversation: Option<String>, request_id: String, documents: Vec<String>, on_event: tauri::ipc::Channel<Value>) -> Result<(), String> {
+    let body = daemon::turn_body(&text, conversation.as_deref(), &request_id, &documents)?;
     let socket = app.socket.clone();
     work(move || {
         daemon::turn(&socket, &body, |event| {
@@ -230,13 +231,13 @@ fn main() {
     let builder = builder.invoke_handler(tauri::generate_handler![
         status, conversations, conversation_open, conversation_new, conversation_delete, ask, cancel, evidence, documents, activity,
         work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save,
-        local::import_choose, local::import_status, local::import_cancel, local::voice_state, local::voice_command, local::readiness
+        local::import_choose, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, local::readiness
     ]);
     #[cfg(feature = "shots")]
     let builder = builder.invoke_handler(tauri::generate_handler![
         status, conversations, conversation_open, conversation_new, conversation_delete, ask, cancel, evidence, documents, activity,
         work_cancel, notice_dismiss, action_reject, action_review, consent_review, consent_discard, endpoint::endpoint, endpoint::endpoint_save,
-        local::import_choose, local::import_status, local::import_cancel, local::voice_state, local::voice_command, local::readiness, shots::shot
+        local::import_choose, remove::document_remove, local::import_status, local::import_cancel, local::voice_state, local::voice_command, local::readiness, shots::shot
     ]);
     builder
         .setup(|app| {

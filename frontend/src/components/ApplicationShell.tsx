@@ -138,7 +138,7 @@ export function ApplicationShell() {
     setProblem('');
     dispatch({ type: 'asked', requestId, question });
     try {
-      await bridge.ask(question, state.conversation, requestId, event => dispatch({ type: 'event', requestId, event }));
+      await bridge.ask(question, state.conversation, requestId, state.selected.map(d => d.id), event => dispatch({ type: 'event', requestId, event }));
     } catch (e) {
       dispatch({ type: 'failed', requestId, message: String(e) });
     }
@@ -154,6 +154,15 @@ export function ApplicationShell() {
     dispatch({ type: 'cancelled', requestId });
     bridge.cancel(requestId).catch(e => setProblem(`Cancelling failed: ${e}`));
   }, [state.busy, talking, tellVoice]);
+
+  const inLibrary = useCallback((ids: string[]) => dispatch({ type: 'library', ids }), []);
+  // Answers that cited a removed document are withdrawn by the service; show the conversation as it now stands.
+  const reload = async () => {
+    refreshActivity();
+    const id = state.conversation;
+    if (!id) return;
+    try { dispatch({ type: 'loaded', conversation: id, turns: (await bridge.openConversation(id)).turns }); } catch (e) { setProblem(String(e)); }
+  };
 
   const open = (panel: Panel) => {
     if (panel === 'history') refreshHistory().catch(e => setProblem(String(e)));
@@ -226,6 +235,12 @@ export function ApplicationShell() {
           {problem && <p className="small" role="alert">{problem}</p>}
           {voiceProblem && state.panel !== 'settings' && <p className="small" role="alert">{voiceProblem}</p>}
           {missingModel && <p className="small" role="alert">{missingModel}</p>}
+          {state.selected.length > 0 && (
+            <p className="small scope" role="status">
+              <span>Asking only about: {state.selected.map(d => d.name).join(', ')}</span>
+              <button onClick={() => dispatch({ type: 'unchoose' })}>Search all documents</button>
+            </p>
+          )}
           <ConversationComposer ref={input} disabled={!ready || state.busy !== null} onSend={send} onLibrary={() => toggle('library')} />
           <div className="suggest">
             {state.turns.length > 0 && state.panel !== 'conversation' && <button onClick={() => open('conversation')}>Show conversation</button>}
@@ -247,7 +262,7 @@ export function ApplicationShell() {
                 <div className="buttons"><button className="secondary" onClick={() => remove(c.id)} disabled={state.busy !== null}>Delete</button></div>
               </div>
             ))}
-            {state.panel === 'library' && <LibraryPanel ready={ready} />}
+            {state.panel === 'library' && <LibraryPanel ready={ready} busy={state.busy !== null} selected={state.selected} onChoose={d => dispatch({ type: 'choose', document: d })} onList={inLibrary} onRemoved={reload} />}
             {state.panel === 'activity' && <ActivityDrawer activity={activity} error={activityError} confirmation={confirmation} refresh={refreshActivity} />}
             {state.panel === 'settings' && <SettingsPanel status={status} motion={motion} onMotion={setMotion} lowered={lowered}>
               <VoiceSettings voice={voice} readiness={readiness} send={tellVoice} problem={voiceProblem} />

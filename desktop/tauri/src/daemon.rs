@@ -24,7 +24,12 @@ fn send(socket: &Path, method: &str, path: &str, body: Option<&Value>, limit: Du
 
 /// One request, one JSON answer. A refusal is returned as the daemon's own sentence.
 pub fn call(socket: &Path, method: &str, path: &str, body: Option<&Value>) -> Result<Value, String> {
-    let response = send(socket, method, path, body, SHORT)?;
+    call_within(socket, method, path, body, SHORT)
+}
+
+/// The same for a request the daemon may take longer over.
+pub fn call_within(socket: &Path, method: &str, path: &str, body: Option<&Value>, limit: Duration) -> Result<Value, String> {
+    let response = send(socket, method, path, body, limit)?;
     let status = response.status;
     let text = response.text().map_err(|_| "The assistant's answer was cut off.".to_string())?;
     let value: Value = serde_json::from_str(&text).unwrap_or(Value::Null);

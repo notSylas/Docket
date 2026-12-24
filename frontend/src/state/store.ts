@@ -6,11 +6,16 @@ export interface Turn {
   requestId: string; question: string; answer: string; status: string; stages: string[];
   citations: Citation[]; taskId: string | null; grounding: string; done: boolean; outcome: string | null;
 }
+/** A document the next question is limited to. */
+export interface Chosen { id: string; name: string }
+export const MAX_CHOSEN = 50; // the daemon takes no more
+
 export interface State {
+  selected: Chosen[];
   conversation: string | null; turns: Turn[]; busy: string | null; panel: Panel; wide: boolean;
   interrupted: boolean; evidence: { taskId: string; chunkId: string } | null;
 }
-export const initial: State = { conversation: null, turns: [], busy: null, panel: '', wide: false, interrupted: false, evidence: null };
+export const initial: State = { selected: [], conversation: null, turns: [], busy: null, panel: '', wide: false, interrupted: false, evidence: null };
 
 export type Action =
   | { type: 'asked'; requestId: string; question: string }
@@ -21,11 +26,15 @@ export type Action =
   | { type: 'panel'; panel: Panel }
   | { type: 'wide' }
   | { type: 'evidence'; taskId: string; chunkId: string }
-  | { type: 'rested' };
+  | { type: 'rested' }
+  | { type: 'choose'; document: Chosen }
+  | { type: 'unchoose' }
+  /** The library as it is now: a chosen document that is no longer in it is dropped. */
+  | { type: 'library'; ids: string[] };
 
 const TOOLS: Record<string, string> = { ask_documents: 'Reading documents', read_mail: 'Reading mail', search_mail: 'Searching mail', open_page: 'Opening the page' };
 const PHASES: Record<string, string> = {
-  retrieving: 'Retrieving passages', answering: 'Writing the answer', validating: 'Checking citations',
+  retrieving: 'Retrieving passages', reading: 'Reading the documents', answering: 'Writing the answer', validating: 'Checking citations',
   loading_inbox: 'Loading the inbox page', opening_thread: 'Following the link', checking_page: 'Checking the page',
 };
 
@@ -67,12 +76,24 @@ export function shownTurn(t: TurnRecord): Turn {
   const answer = t.revoked ? 'This answer was removed because its source was removed or changed.' : t.answer;
   return {
     requestId: t.request_id, question: t.original, answer: tidy(answer ?? ''), status: t.status, stages: [],
-    citations: t.revoked ? [] : t.citations ?? [], taskId: t.action?.task_id ?? null, grounding: t.grounding, done: true, outcome: t.outcome ?? null,
+    citations: t.revoked ? [] : t.citations ?? [], taskId: t.action?.task_id ?? null, done: true,
+    // A withdrawn answer keeps no verdict: "partial" or "complete" would describe text that is no longer there.
+    grounding: t.revoked ? '' : t.grounding, outcome: t.revoked ? null : t.outcome ?? null,
   };
 }
 
-/** Chunk identifiers inside an answer are for the machine; the source name stays. */
-export const tidy = (answer: string) => answer.replace(/\s+#chk_[0-9a-f]+(?=[\],])/g, '');
+/** Chunk identifiers inside an answer are for the machine; the source name stays, once where several passages of one file
+ *  are cited together. A heading marker carried into a quoted passage is not shown either. */
+export const tidy = (answer: string) => answer
+  .replace(/\s+#chk_[0-9a-f]+(?=[\],])/g, '')
+  .replace(/(\[[^\]\n]+\])(?:[ \t]*\1)+/g, '$1')
+  .replace(/^([ \t]*>[ \t]*)#{1,6}[ \t]+/gm, '$1');
+
+/** Button names for the citations: several passages of one file are numbered so they can be told apart. */
+export function citationNames(citations: Citation[]): string[] {
+  const all = citations.map(c => c.source_display_name);
+  return all.map((name, i) => (all.indexOf(name) === all.lastIndexOf(name) ? name : `${name} (${all.slice(0, i + 1).filter(n => n === name).length})`));
+}
 
 const update = (state: State, requestId: string, change: (t: Turn) => Turn): State =>
   ({ ...state, turns: state.turns.map(t => (t.requestId === requestId ? change(t) : t)) });
@@ -81,8 +102,8 @@ export function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'asked': {
       const turn: Turn = { requestId: action.requestId, question: action.question, answer: '', status: 'running', stages: [], citations: [], taskId: null, grounding: '', done: false, outcome: null };
-      const panel = state.panel === 'activity' || state.panel === 'evidence' || state.panel === '' || state.panel === 'history' ? 'conversation' : state.panel;
-      return { ...state, turns: [...state.turns, turn], busy: action.requestId, panel, interrupted: false };
+      // Whatever panel was open, the question and its answer are what the person wants to see now.
+      return { ...state, turns: [...state.turns, turn], busy: action.requestId, panel: 'conversation', interrupted: false };
     }
     case 'event': {
       const e = action.event;
@@ -119,6 +140,17 @@ export function reduce(state: State, action: Action): State {
       return { ...state, panel: 'evidence', evidence: { taskId: action.taskId, chunkId: action.chunkId } };
     case 'rested':
       return { ...state, interrupted: false };
+    case 'choose': {
+      const { id } = action.document;
+      if (state.selected.some(d => d.id === id)) return { ...state, selected: state.selected.filter(d => d.id !== id) };
+      return state.selected.length >= MAX_CHOSEN ? state : { ...state, selected: [...state.selected, action.document] };
+    }
+    case 'unchoose':
+      return { ...state, selected: [] };
+    case 'library': {
+      const selected = state.selected.filter(d => action.ids.includes(d.id));
+      return selected.length === state.selected.length ? state : { ...state, selected };
+    }
   }
 }
 
