@@ -162,3 +162,232 @@ fn an_approval_prompt_is_heard_whole_after_the_person_talks_over_it_but_not_afte
         assert_eq!(core.events.phase(), Phase::Listening);
     }
 }
+
+/// The live control loop (`talk`) with recognisers and a turn model that are slow or never come back (audit A08). Frames and
+/// commands go in through the same channels the microphone and the desktop use; what happened is read from the event log.
+mod control_loop {
+    use super::*;
+    use crate::decide::TurnEnd;
+    use crate::frontend::Frame;
+    use crossbeam_channel::{unbounded, Sender};
+    use std::sync::atomic::AtomicUsize;
+
+    /// Returns its words after `delay`, taking no notice of being cancelled; notes whether it was.
+    #[derive(Clone)]
+    struct Slow {
+        words: &'static str,
+        delay: Duration,
+        cancelled: Arc<AtomicUsize>,
+        calls: Arc<AtomicUsize>,
+    }
+    impl Slow {
+        fn new(words: &'static str, delay_ms: u64) -> Self {
+            Slow { words, delay: Duration::from_millis(delay_ms), cancelled: Default::default(), calls: Default::default() }
+        }
+        fn wait(&self, cancel: &Cancel) {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            let until = Instant::now() + self.delay;
+            let mut seen = false;
+            while Instant::now() < until {
+                if cancel.is_cancelled() && !seen {
+                    seen = true;
+                    self.cancelled.fetch_add(1, Ordering::SeqCst);
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+    }
+    impl SttEngine for Slow {
+        fn name(&self) -> String {
+            "slow".into()
+        }
+        fn transcribe(&self, _pcm: &[f32], c: &Cancel) -> anyhow::Result<Transcript> {
+            self.wait(c);
+            Ok(Transcript { text: self.words.into(), words: vec![] })
+        }
+    }
+    impl TurnEnd for Slow {
+        fn complete(&self, _pcm: &[f32], c: &Cancel) -> anyhow::Result<f64> {
+            self.wait(c);
+            Ok(0.9)
+        }
+    }
+
+    struct Loop {
+        frames: Sender<Frame>,
+        cmds: Sender<String>,
+        log: std::path::PathBuf,
+        speaker_stop: Arc<AtomicBool>,
+        core: Arc<Core>,
+        thread: Option<std::thread::JoinHandle<()>>,
+    }
+
+    fn start(name: &str, stt: Slow, checker: Slow, turns: Option<Slow>) -> Option<Loop> {
+        let log = std::env::temp_dir().join(format!("docket-voice-loop-{}-{name}.jsonl", std::process::id()));
+        let mut core = Arc::try_unwrap(core(Brain { approvals: vec![], asked: Mutex::default() })?).ok()?;
+        core.events = Events::new(log.to_str(), false).unwrap();
+        core.stt = Box::new(stt);
+        core.checker = Some(Box::new(checker));
+        core.spot_names = vec!["kivon".into()];
+        let core = Arc::new(core);
+        let speaker_stop = Arc::new(AtomicBool::new(false));
+        speaker(core.player.clone(), speaker_stop.clone());
+        let ((frames, frames_rx), (cmds, cmds_rx)) = (unbounded(), unbounded());
+        let c = core.clone();
+        let thread = std::thread::spawn(move || {
+            let opts = [("hands-free", ""), ("voice-stop", "on")].map(|(k, v)| (k.to_string(), v.to_string())).into_iter().collect();
+            let args = crate::Args { cmd: "talk".into(), opts, rest: vec![] };
+            let turns = turns.map(|t| Arc::new(t) as Arc<dyn TurnEnd>);
+            crate::talk(&args, c, frames_rx, cmds_rx, &AtomicBool::new(false), turns).unwrap();
+        });
+        std::thread::sleep(Duration::from_millis(400)); // the loop is deaf for 300 ms after it starts
+        Some(Loop { frames, cmds, log, speaker_stop, core, thread: Some(thread) })
+    }
+
+    impl Loop {
+        fn audio(&self, frames: usize, voiced: bool) {
+            for _ in 0..frames {
+                let (level, prob) = if voiced { (0.2, 0.99) } else { (0.0, 0.0) };
+                self.frames.send(Frame { pcm: vec![level; 512], prob, captured: Instant::now(), spot: vec![], spot2: vec![] }).unwrap();
+            }
+        }
+        fn utterance(&self) {
+            self.audio(40, true);
+            self.audio(30, false);
+        }
+        fn count(&self, needle: &str) -> usize {
+            std::fs::read_to_string(&self.log).unwrap_or_default().lines().filter(|l| l.contains(needle)).count()
+        }
+        /// How long until the event shows in the log; panics after `limit_ms`.
+        fn within(&self, limit_ms: u64, needle: &str) -> Duration {
+            let from = Instant::now();
+            while self.count(needle) == 0 {
+                assert!(from.elapsed() < Duration::from_millis(limit_ms), "no {needle} within {limit_ms} ms: {}", std::fs::read_to_string(&self.log).unwrap_or_default());
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            from.elapsed()
+        }
+    }
+
+    impl Drop for Loop {
+        fn drop(&mut self) {
+            let _ = self.cmds.send("q".into());
+            if let Some(t) = self.thread.take() {
+                let joined = t.join();
+                if !std::thread::panicking() {
+                    joined.expect("the control loop");
+                }
+            }
+            self.speaker_stop.store(true, Ordering::SeqCst);
+            let _ = std::fs::remove_file(&self.log);
+        }
+    }
+
+    const ASK: &str = "What is the notice period in the contract?";
+    const SENT: &str = "\"utterance_audio\"";
+
+    fn wait_for(calls: &Arc<AtomicUsize>) {
+        let from = Instant::now();
+        while calls.load(Ordering::SeqCst) == 0 {
+            assert!(from.elapsed() < Duration::from_secs(2), "the recogniser was never asked");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn a_recognised_utterance_is_sent_once() {
+        let Some(l) = start("ok", Slow::new(ASK, 50), Slow::new(ASK, 50), Some(Slow::new("", 20))) else { return };
+        l.utterance();
+        l.within(3000, SENT);
+        std::thread::sleep(Duration::from_millis(400));
+        assert_eq!(l.count(SENT), 1);
+    }
+
+    #[test]
+    fn the_cancel_key_and_mute_do_not_wait_for_a_hung_recogniser_and_its_late_reading_is_refused() {
+        for (name, command, shows) in [("x", "x", "\"cancelled\""), ("m", "m", "\"microphone\""), ("off", "mode off", "\"mode\":\"off\"")] {
+            let (stt, checker) = (Slow::new(ASK, 1500), Slow::new(ASK, 1500));
+            let Some(l) = start(name, stt.clone(), checker.clone(), None) else { return };
+            l.utterance();
+            wait_for(&stt.calls);
+            l.cmds.send(command.into()).unwrap();
+            let took = l.within(300, shows);
+            println!("{command} acted on in {} ms while recognition hung", took.as_millis());
+            std::thread::sleep(Duration::from_millis(1800)); // the readings arrive now
+            assert_eq!(l.count(SENT), 0, "{command}: a cancelled utterance was sent");
+            assert_eq!(stt.cancelled.load(Ordering::SeqCst) + checker.cancelled.load(Ordering::SeqCst), 2, "{command}: requests not cancelled");
+        }
+    }
+
+    #[test]
+    fn push_to_talk_and_the_cancel_key_do_not_wait_for_a_hung_turn_model() {
+        for (name, command) in [("turn-x", "x"), ("turn-ptt", "ptt start")] {
+            let turns = Slow::new("", 1500);
+            let Some(l) = start(name, Slow::new(ASK, 10), Slow::new(ASK, 10), Some(turns.clone())) else { return };
+            l.utterance();
+            wait_for(&turns.calls);
+            l.cmds.send(command.into()).unwrap();
+            l.within(300, if command == "x" { "\"cancelled\"" } else { "\"ptt\"" });
+            std::thread::sleep(Duration::from_millis(1800));
+            assert_eq!(l.count(SENT), 0, "{command}: a cancelled utterance was sent");
+            assert_eq!(turns.cancelled.load(Ordering::SeqCst), 1);
+        }
+    }
+
+    #[test]
+    fn stop_said_over_a_reply_is_heard_while_the_endpoint_recogniser_hangs() {
+        let primary = Slow::new(ASK, 20_000);
+        let Some(l) = start("spot", primary.clone(), Slow::new("Stop.", 30), None) else { return };
+        l.utterance();
+        wait_for(&primary.calls);
+        // A reply is being played (queued audio), with the endpoint decision still hung.
+        assert!(l.core.player.push(0, &vec![0.3; 16000 * 3]));
+        std::thread::sleep(Duration::from_millis(100));
+        l.audio(20, true);
+        l.within(500, "voice_interrupt");
+        assert_eq!(l.count(SENT), 0);
+    }
+
+    #[test]
+    fn a_spotter_that_hangs_does_not_delay_the_cancel_key() {
+        let checker = Slow::new("Stop.", 1500);
+        let Some(l) = start("spot-hung", Slow::new(ASK, 10), checker.clone(), None) else { return };
+        assert!(l.core.player.push(0, &vec![0.3; 16000 * 3]));
+        std::thread::sleep(Duration::from_millis(100));
+        l.audio(20, true);
+        wait_for(&checker.calls);
+        l.cmds.send("x".into()).unwrap();
+        l.within(300, "\"cancelled\"");
+        std::thread::sleep(Duration::from_millis(1800));
+        assert_eq!(l.count("voice_interrupt"), 0, "a late reading acted after the cancel");
+    }
+
+    #[test]
+    fn more_speech_before_the_reading_is_back_stays_one_request() {
+        let stt = Slow::new(ASK, 500);
+        let Some(l) = start("merge", stt.clone(), Slow::new(ASK, 500), None) else { return };
+        l.utterance();
+        wait_for(&stt.calls);
+        l.utterance();
+        l.within(3000, SENT);
+        std::thread::sleep(Duration::from_millis(800));
+        assert_eq!(l.count(SENT), 1);
+        assert!(stt.cancelled.load(Ordering::SeqCst) >= 1);
+    }
+
+    #[test]
+    fn a_reading_that_never_comes_is_given_up_and_nothing_is_sent() {
+        let (tx, rx) = unbounded();
+        let mut jobs = crate::decide::Jobs::new(tx);
+        let Some(core) = core(Brain { approvals: vec![], asked: Mutex::default() }) else { return };
+        jobs.decide(&core, None, crate::decide::Utterance {
+            before: vec![], piece: vec![0.1; 16000], t: Instant::now(), levels: Default::default(), awake: true,
+            over_reply: false, overlapped: false, answering: false, shown_open: false, waiting_reply: false, quiet_frames: 18,
+            names: vec![], wake_mode: false,
+        });
+        assert!(!jobs.expired(Instant::now()));
+        assert!(jobs.expired(Instant::now() + crate::decide::DECIDE_DEADLINE));
+        let done = rx.recv_timeout(Duration::from_secs(2)).expect("the worker still answers");
+        assert!(jobs.accept(done).is_none(), "late reading accepted");
+    }
+}

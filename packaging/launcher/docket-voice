@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Waits for the wake phrase ("Hey <name>") so that talk in the room is not taken as a request. `--listen ptt` is push-to-talk only;
+# Push-to-talk by default. Hands-free listening (DOCKET_VOICE_MODE=wake: only "Hey <name>, ..." starts a request) and cutting a
+# reply off by voice (DOCKET_VOICE_STOP=on) are opt-in: neither has met its acceptance figures yet. `--listen ptt` is push-to-talk;
 # `--listen continuous` takes every utterance for a bounded session. Modes can be changed while running (voice/LISTENING.md).
 # Voice companion (optional). Needs a running service (start the desktop or docket-daemon), a microphone, a speaker and speech
 # models that this package does not ship: see README-INSTALL.md. Arguments are passed to docket-voice-rd talk.
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/docket-env.sh"
+if [ "${DOCKET_PROFILE:-full}" = core ]; then echo "docket-voice: voice is disabled by DOCKET_PROFILE=core." >&2; exit 1; fi
 export VOICE_RD_ROOT="${VOICE_RD_ROOT:-$PREFIX/voice}"
 if [ ! -d "$VOICE_RD_ROOT/models" ]; then
   echo "docket-voice: no speech models in $VOICE_RD_ROOT/models (they are not shipped). See README-INSTALL.md, section Voice." >&2; exit 1
@@ -31,4 +33,4 @@ args=(); while [ $# -gt 0 ]; do
   if [ "$1" = "--wake" ] && [ "${2:-}" = "off" ]; then args+=(--listen continuous); shift 2; else args+=("$1"); shift; fi
 done
 exec "$PREFIX/bin/docket-voice-rd" talk --answerer kernel --socket "$DOCKET_SOCKET" --hands-free --wake on --partials on --assistant "${name%%|*}" --wake-names "${name##*|}" \
-  --listen "${DOCKET_VOICE_MODE:-wake}" --state-file "$state" --control "$control" ${args[@]+"${args[@]}"}
+  --listen "${DOCKET_VOICE_MODE:-ptt}" --voice-stop "${DOCKET_VOICE_STOP:-off}" --state-file "$state" --control "$control" ${args[@]+"${args[@]}"}
