@@ -29,12 +29,21 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-          cache-dependency-path: agent/python/pyproject.toml
-      - name: Install backend (editable, with dev extras from pyproject.toml)
+          cache-dependency-path: |
+            agent/python/pyproject.toml
+            packaging/requirements-lock-cpu.txt
+      # Versions come from the release lock, so CI tests what ships. regex is left out of the constraints because
+      # the semantic-experiment extra pins a newer one than the lock.
+      - name: Install backend (editable, dev and opt-in semantic extras, release-locked versions)
         working-directory: agent/python
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+          grep -v '^regex==' "$GITHUB_WORKSPACE/packaging/requirements-lock-cpu.txt" > "$RUNNER_TEMP/constraints.txt"
+          python -m pip install -e ".[dev,semantic-experiment]" -c "$RUNNER_TEMP/constraints.txt" \
+            --extra-index-url https://download.pytorch.org/whl/cpu
+      # Layout, table and OCR models, at the revisions and checksums the product itself installs.
+      - name: Install the document models the PDF tests read
+        run: docket models install --profile documents --yes
       - name: "Unit tests (CPU lane, GPU and integration tests deselected)"
         working-directory: agent/python
         run: PYTHONPATH="$GITHUB_WORKSPACE/scripts/alpha" python -m pytest tests/unit -m "not gpu and not integration" -q
@@ -57,8 +66,28 @@ jobs:
         run: cargo fmt --all --check
       - name: cargo clippy (warnings are errors)
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # The kernel tests drive a real browser, a private display and on-device OCR, each in a sandbox.
+      # None of these environments are in the repository, so they are built here.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Browser, display and OCR prerequisites of the kernel tests
+        run: |
+          sudo apt-get install -y bubblewrap xvfb python3-gi python3-gi-cairo gir1.2-gtk-3.0 python3-venv
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          /usr/bin/python3 -m venv browser/.venv
+          browser/.venv/bin/pip install playwright==1.56.0
+          mkdir -p computer-control/visual/vendor/usr/bin
+          cp /usr/bin/Xvfb computer-control/visual/vendor/usr/bin/Xvfb
+          python -m venv agent/python/.venv
+          grep -v '^regex==' packaging/requirements-lock-cpu.txt > "$RUNNER_TEMP/constraints.txt"
+          agent/python/.venv/bin/pip install -e agent/python -c "$RUNNER_TEMP/constraints.txt" \
+            --extra-index-url https://download.pytorch.org/whl/cpu
+          agent/python/.venv/bin/docket models install --profile documents --yes
       - name: cargo test --workspace (locked dependencies)
         run: cargo test --workspace --locked
+        env:
+          DOCKET_REQUIRE_E2E: "1"
 
   # Separate Cargo workspaces (and computer-control's own tests): `cargo test --workspace` above does not select them.
   computer-control:
