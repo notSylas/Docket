@@ -57,6 +57,9 @@ pub struct Row {
     pub row_id: String,
     pub chunk_id: Option<String>,
     pub cells: Vec<String>,
+    /// The passage that cites each cell, in column order (CSV evidence is one passage per cell).
+    #[serde(default)]
+    pub cell_chunk_ids: Vec<Option<String>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
