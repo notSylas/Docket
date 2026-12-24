@@ -16,12 +16,13 @@ ordinary single-table plans (``parts``) plus how to combine their figures (``dif
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal, InvalidOperation
 
+from docket.services.tables import executor
 from docket.services.tables.engine import OperationResult
 from docket.services.tables.errors import Refusal
-from docket.services.tables.units import fold
+from docket.services.tables.units import fold, Unit
 
 PERIOD_COMBINES = ("sum", "percent_change")  # offered only with `table_period_binding`
 COMBINES = ("difference", "ratio", "percent_of", "compare", "report", *PERIOD_COMBINES)
@@ -54,12 +55,14 @@ class Combined:
     notes: list[str] = field(default_factory=list)
     normalized_operands: list[dict] = field(default_factory=list)
     unmet: tuple[str, str] | None = None  # (refusal code, reason) when the requested combination could not be computed
+    execution: dict | None = None  # the Rust core's check of the arithmetic (only when `rust_execution` is not "python")
 
     def to_record(self) -> dict:
         return {"combine": self.kind, "value": None if self.value is None else format(self.value, "f"),
                 **({"combination_computed": False, "combination_unmet": {"code": self.unmet[0], "reason": self.unmet[1]}} if self.unmet else {}),
                 "shown": self.shown, "formula": self.formula, "notes": self.notes,
                 **({"normalized_operands": self.normalized_operands} if self.normalized_operands else {}),
+                **({"rust_execution": self.execution} if self.execution else {}),
                 "parts": [p.to_record() for p in self.parts]}
 
 
@@ -271,42 +274,43 @@ def combine_results(kind: str, question: str, parts: list[OperationResult], *, p
             for v, u, f, p in zip((a, b), original_units, (fa, fb), parts)
         ]
     trim = lambda v: _amount(v, 4).rstrip("0").rstrip(".")  # noqa: E731
+    combined_value = _computed(kind, parts, (a, b), (ua, ub), (fa, fb), bool(physical and note and note.startswith("physical")), out)
     try:
         if kind == "difference":
-            out.value = x - y
+            out.value = combined_value()
             out.formula = f"first minus second = {trim(x)} - {trim(y)}"
             out.shown = trim(out.value)
             if physical and _unit_parts(ua)[2] and _unit_parts(ub)[2]:
                 out.shown += " percentage points"
         elif kind == "sum":
-            out.value = x + y
+            out.value = combined_value()
             out.formula = f"first plus second = {trim(x)} + {trim(y)}"
             out.shown = trim(out.value)
         elif kind == "percent_change":  # the parts arrive with the base first (the question's own order, else time order)
             if x <= 0:
                 raise Refusal("unsupported", "a percentage change from zero or a negative figure is not defined")
-            out.value = (y - x) / x * 100
+            out.value = combined_value()
             out.formula = f"(comparison - base) / base x 100 = ({trim(y)} - {trim(x)}) / {trim(x)} x 100"
             out.shown = _amount(out.value) + "%"
         elif kind == "compare" and parts[0].operation in _EXTREMA and parts[1].operation in _EXTREMA and _agreement(*parts):
             said, text = _agreement(*parts)  # type: ignore[misc]
-            out.value = abs(x - y)
+            out.value = abs(combined_value())
             out.formula = f"highest values {trim(x)} and {trim(y)}"
             out.shown = said
         elif kind == "compare":
-            out.value = abs(x - y)
+            out.value = abs(combined_value())
             out.formula = f"{trim(x)} versus {trim(y)}"
             out.shown = "the two figures are equal" if x == y else (
                 f"the {'first' if x > y else 'second'} is larger by {trim(abs(x - y))}")
         elif kind == "ratio":
-            out.value = x / y
+            out.value = combined_value()
             out.formula = f"first / second = {trim(x)} / {trim(y)}"
             out.shown = _amount(out.value)
             if _TIMES_LARGER.search(fold(question)) and out.value < 1:
                 raise Refusal("plan_mismatch", "the question asks how many times larger the first is, but the first "
                                                "figure is the smaller one, so the order of the parts does not match it")
         else:  # percent_of
-            out.value = x / y * 100
+            out.value = combined_value()
             out.formula = f"first / second x 100 = {trim(x)} / {trim(y)} x 100"
             out.shown = _amount(out.value) + "%"
     except (ZeroDivisionError, InvalidOperation):
@@ -314,6 +318,60 @@ def combine_results(kind: str, question: str, parts: list[OperationResult], *, p
     if physical and note and note.startswith("physical units aligned") and kind in ("sum", "difference", "compare"):
         out.shown += f" {ua}"
     return out
+
+
+_RUST_OPERATION = {"difference": "difference", "compare": "difference", "sum": "sum", "percent_change": "percent_change",
+                   "ratio": "divide", "percent_of": "percent_of_total"}
+
+
+def _computed(kind: str, parts: list[OperationResult], values, units, factors, physical: bool, out: "Combined"):
+    """The combination's one arithmetic step, through the executor. Returns a thunk so that the refusals above it keep their
+    order; ``precision`` 28 is the default context this code has always run under."""
+
+    def reference() -> executor.Computed:
+        x, y = values[0] * factors[0], values[1] * factors[1]
+        if kind == "sum":
+            result = x + y
+        elif kind == "percent_change":
+            result = (y - x) / x * 100
+        elif kind == "ratio":
+            result = x / y
+        elif kind == "percent_of":
+            result = x / y * 100
+        else:
+            result = x - y
+        unit = _contract_unit(units[0])
+        if factors[0] != 1 or factors[1] != 1:  # converted: the source's scale word no longer applies
+            unit = replace(unit, scale=None)
+        if kind in ("percent_change", "percent_of"):
+            unit = Unit(percent=True)
+        elif kind == "ratio":
+            unit = Unit()
+        return executor.Computed(value=format(result, "f"), unit=unit)
+
+    def bound():
+        operands = []
+        for part, value, unit, factor in zip(parts, values, units, factors):
+            cells = ",".join(sorted(f"{o.row_id}/{o.column_id}" for o in part.operands))
+            operands.append(executor.operand(
+                f"{part.table.get('table_id')}|{part.operation}|{cells}", value, _contract_unit(unit),
+                version_id=part.table.get("evidence_version_id") or "", factor=format(factor, "f")))
+        allowed = set(parts[0].authorized) & set(parts[1].authorized)
+        return operands, {"authorized_versions": sorted(allowed), "expected_operands": 2,
+                          "aligned_by_factor": True, "physical_conversion": physical}
+
+    def value() -> Decimal:
+        computed, out.execution = executor.run(_RUST_OPERATION[kind], reference, bound, precision=28)
+        return Decimal(computed.value)
+
+    return value
+
+
+def _contract_unit(unit: str | None) -> Unit:
+    """A part's unit string as the typed unit: its scale word, its percent sign, and everything else as one dimension."""
+    rest, _scale, percent = _unit_parts(unit)
+    scale = next((w for w in (unit or "").split() if w in _SCALES), None)
+    return Unit(currency=" ".join(sorted(rest)) or None, scale=scale, percent=percent)
 
 
 def percent_of_difference(question: str, plans: list, combined: "Combined") -> str | None:

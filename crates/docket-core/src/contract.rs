@@ -56,18 +56,28 @@ impl Unit {
             Some("millions") => Some(6),
             Some("crores") => Some(7),
             Some("billions") => Some(9),
+            Some("trillions") => Some(12),
             Some(_) => None,
         }
     }
 
     /// The same text the Python `Unit` prints.
     pub fn label(&self) -> String {
-        let parts: Vec<&str> = [self.currency.as_deref(), self.scale.as_deref(), self.measure.as_deref(), self.percent.then_some("%")]
-            .into_iter()
-            .flatten()
-            .filter(|p| !p.is_empty())
-            .collect();
-        if parts.is_empty() { "no stated unit".to_string() } else { parts.join(" ") }
+        let parts: Vec<&str> = [
+            self.currency.as_deref(),
+            self.scale.as_deref(),
+            self.measure.as_deref(),
+            self.percent.then_some("%"),
+        ]
+        .into_iter()
+        .flatten()
+        .filter(|p| !p.is_empty())
+        .collect();
+        if parts.is_empty() {
+            "no stated unit".to_string()
+        } else {
+            parts.join(" ")
+        }
     }
 }
 
@@ -231,6 +241,9 @@ pub enum RefusalCode {
 pub struct Refusal {
     pub code: RefusalCode,
     pub message: String,
+    /// The operands the refusal is about, when it is about particular ones (the rows that tie).
+    #[serde(default)]
+    pub operands: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

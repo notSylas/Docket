@@ -58,12 +58,20 @@ impl Decimal {
     }
 
     pub fn from_u64(n: u64) -> Self {
-        Self { negative: false, coefficient: BigUint::from(n), exponent: 0 }
+        Self {
+            negative: false,
+            coefficient: BigUint::from(n),
+            exponent: 0,
+        }
     }
 
     /// 10 to the power `n` (the multiplier of a scale word).
     pub fn power_of_ten(n: u32) -> Self {
-        Self { negative: false, coefficient: pow10(u64::from(n)), exponent: 0 }
+        Self {
+            negative: false,
+            coefficient: pow10(u64::from(n)),
+            exponent: 0,
+        }
     }
 
     /// A plain or scientific decimal string. `NaN`, infinities, separators and empty text are invalid.
@@ -87,7 +95,11 @@ impl Decimal {
             return Err(DecimalError::Overflow);
         }
         let coefficient = BigUint::parse_bytes(all.as_bytes(), 10).ok_or(DecimalError::Invalid)?;
-        Ok(Self { negative, coefficient, exponent: power - fraction.len() as i64 })
+        Ok(Self {
+            negative,
+            coefficient,
+            exponent: power - fraction.len() as i64,
+        })
     }
 
     pub fn is_zero(&self) -> bool {
@@ -137,19 +149,36 @@ impl Decimal {
                 Ordering::Equal => (false, BigUint::from(0u32)),
             }
         };
-        Self { negative, coefficient, exponent }.fix(precision)
+        Self {
+            negative,
+            coefficient,
+            exponent,
+        }
+        .fix(precision)
     }
 
     pub fn neg(&self) -> Self {
-        Self { negative: !self.negative && !self.is_zero(), ..self.clone() }
+        Self {
+            negative: !self.negative && !self.is_zero(),
+            ..self.clone()
+        }
     }
 
     pub fn abs(&self) -> Self {
-        Self { negative: false, ..self.clone() }
+        Self {
+            negative: false,
+            ..self.clone()
+        }
     }
 
     pub fn sub(&self, other: &Self, precision: u32) -> Result<Self, DecimalError> {
-        self.add(&Self { negative: !other.negative, ..other.clone() }, precision)
+        self.add(
+            &Self {
+                negative: !other.negative,
+                ..other.clone()
+            },
+            precision,
+        )
     }
 
     pub fn mul(&self, other: &Self, precision: u32) -> Result<Self, DecimalError> {
@@ -168,9 +197,16 @@ impl Decimal {
         let negative = self.negative != other.negative;
         let ideal = self.exponent - other.exponent;
         if self.is_zero() {
-            return Self { negative, coefficient: BigUint::from(0u32), exponent: ideal }.fix(precision);
+            return Self {
+                negative,
+                coefficient: BigUint::from(0u32),
+                exponent: ideal,
+            }
+            .fix(precision);
         }
-        let shift = digits(&other.coefficient) as i64 - digits(&self.coefficient) as i64 + i64::from(precision) + 1;
+        let shift = digits(&other.coefficient) as i64 - digits(&self.coefficient) as i64
+            + i64::from(precision)
+            + 1;
         let mut exponent = ideal - shift;
         let (mut q, r) = if shift >= 0 {
             let n = &self.coefficient * pow10(shift as u64);
@@ -189,7 +225,12 @@ impl Decimal {
                 exponent += 1;
             }
         }
-        Self { negative, coefficient: q, exponent }.fix(precision)
+        Self {
+            negative,
+            coefficient: q,
+            exponent,
+        }
+        .fix(precision)
     }
 
     /// Exactly `places` digits after the point.
@@ -200,13 +241,25 @@ impl Decimal {
         } else {
             drop_digits(&self.coefficient, (target - self.exponent) as u64, half_up)
         };
-        Self { negative: self.negative, coefficient, exponent: target }
+        Self {
+            negative: self.negative,
+            coefficient,
+            exponent: target,
+        }
     }
 
     pub fn compare(&self, other: &Self) -> Ordering {
         let exponent = self.exponent.min(other.exponent);
         let (a, b) = (self.scaled_to(exponent), other.scaled_to(exponent));
-        let sign = |negative: bool, n: &BigUint| if is_zero(n) { 0 } else if negative { -1 } else { 1 };
+        let sign = |negative: bool, n: &BigUint| {
+            if is_zero(n) {
+                0
+            } else if negative {
+                -1
+            } else {
+                1
+            }
+        };
         let (sa, sb) = (sign(self.negative, &a), sign(other.negative, &b));
         match sa.cmp(&sb) {
             Ordering::Equal if sa < 0 => b.cmp(&a),

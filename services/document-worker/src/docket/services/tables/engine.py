@@ -31,7 +31,7 @@ from docket.infra.retrieval.resolver import EvidenceResolver, ResolvedEvidence
 from docket.core.db.models import EvidenceVersion
 from docket.services.structure.passages import load_chunks
 from docket.services.structure.reader import StructureReader
-from docket.services.tables import adjust, integrity
+from docket.services.tables import adjust, executor, integrity
 from docket.infra.retrieval.authorization import restrict_versions
 from docket.services.tables.errors import Refusal
 from docket.services.tables.periods import aggregate_rows
@@ -91,9 +91,12 @@ class OperationResult:
     groups: list[dict] = field(default_factory=list)  # grouped aggregation: one entry per group the result names
     answer_status: str = "complete"  # "partial": a stated update to a figure used here was not applied
     revision: dict | None = None  # INT-04: the as-of selection and every update the document states for this table
+    execution: dict | None = None  # the Rust core's check of the arithmetic (only when `rust_execution` is not "python")
+    authorized: tuple[str, ...] = ()  # the versions this result was allowed to read; not serialised
 
     def to_record(self) -> dict:
         return {**({"groups": self.groups} if self.groups else {}), **({"revision": self.revision} if self.revision else {}),
+            **({"rust_execution": self.execution} if self.execution else {}),
             "operation": self.operation, "plan": self.plan.model_dump(), "table": self.table,
             "filters": [f.model_dump(exclude_none=True) for f in _all_filters(self.plan)],
             "operands": [o.to_record() for o in self.operands], "row_ids": self.row_ids,
@@ -152,6 +155,7 @@ class _Context:
     as_of: str | None = None  # "revised" | "original" | None (the question did not say)
     logged: dict = field(default_factory=dict)  # (row id, column id) -> adjustment record of a cell read through the overlay
     pending: dict = field(default_factory=dict)  # same, for cells whose update was NOT applied
+    allowed: tuple[str, ...] = ()  # the authorized versions of this request
 
     @property
     def is_pdf(self) -> bool:
@@ -500,6 +504,7 @@ class TableEngine:
         problem = integrity.structure_problem(record, table)
         ctx.problem = problem
         ctx.as_of = as_of
+        ctx.allowed = tuple(sorted(allowed))
         try:
             stated = adjust.extract_adjustments(record, table, version_id=version_id)
         except Exception:  # noqa: BLE001 -- reading the prose around a table never stops a calculation
@@ -707,7 +712,7 @@ class TableEngine:
         self, ctx: _Context, plan: Plan, *, rows: list[dict], columns: list[dict],
         operands: list[Operand], verification: str = VERIFIED, notes: list[str] | None = None,
         value: str | None = None, unit: Unit | None = None, relation: str | None = None,
-        rounded: str | None = None, groups: list[dict] | None = None,
+        rounded: str | None = None, groups: list[dict] | None = None, execution: dict | None = None,
     ) -> OperationResult:
         notes = list(notes or [])
         if any("formula" in c for r in rows for c in r["cells"] if c["column_id"] in {k["id"] for k in columns}):
@@ -746,7 +751,8 @@ class TableEngine:
             row_labels=_labels(ctx.table, rows, self._row_context),
             evidence=self._resolver.resolve_many(cited),
             evidence_complete=len(row_chunks) <= MAX_CITED_PASSAGES, groups=list(groups or []),
-            answer_status="partial" if partial else "complete", revision=revision,
+            answer_status="partial" if partial else "complete", revision=revision, execution=execution,
+            authorized=ctx.allowed,
         )
 
     def _revision_record(self, ctx: _Context, operands: list[Operand], notes: list[str]) -> tuple[dict | None, bool]:
@@ -864,15 +870,25 @@ class TableEngine:
             operands.append(self._operand(ctx, role, row, column, None if date_only else number, also=[*keys, *qualifiers]))
             notes += side_notes
             levels.append(verification)
-        unit = common_unit(sides)
-        left, right = sides[0].value, sides[1].value
-        relation = None
-        if plan.operation == "compare":
-            relation = "greater" if left > right else "less" if left < right else "equal"
+        def reference() -> executor.Computed:
+            unit = common_unit(sides)
+            left, right = sides[0].value, sides[1].value
+            relation = None
+            if plan.operation == "compare":
+                relation = "greater" if left > right else "less" if left < right else "equal"
+            return executor.Computed(value=format(left - right, "f"), relation=relation, unit=unit)
+
+        def bound():
+            cells = [_bound(ctx, row, ctx.column(side.column), number)
+                     for side, row, number in zip((plan.left, plan.right), rows, sides)]
+            return cells, _constraints(ctx, 2)
+
+        computed, execution = executor.run(plan.operation, reference, bound, precision=60)
         verification = INFERRED if INFERRED in levels else UNCHECKED if UNCHECKED in levels else VERIFIED
         return self._result(
             ctx, plan, rows=rows, columns=_unique(columns), operands=operands, verification=verification,
-            notes=list(dict.fromkeys(notes)), value=format(left - right, "f"), unit=unit, relation=relation,
+            notes=list(dict.fromkeys(notes)), value=computed.value, unit=computed.unit, relation=computed.relation,
+            execution=execution,
         )
 
     def _row_aggregate(self, ctx: _Context, plan: RowAggregate) -> OperationResult:
@@ -891,22 +907,12 @@ class TableEngine:
             )
         qualifiers = unit_columns(ctx.table, ctx.table["rows"])
         numbers = [ctx.number(c, row, qualifiers) for c in columns]
-        unit = common_unit(numbers)
-        values = [n.value for n in numbers]
         base = plan.operation.removeprefix("row_")
-        if base == "sum" and unit.percent:
-            raise Refusal("incompatible_units", "percentages are not added together")
-        rounded = None
-        if base == "sum":
-            result = sum(values, Decimal(0))
-        elif base == "average":
-            result = sum(values, Decimal(0)) / len(values)
-            places = max(2, *(-min(v.as_tuple().exponent, 0) for v in values))
-            short = result.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
-            if short != result:
-                rounded = format(short, "f")
-        else:
-            result = min(values) if base == "min" else max(values)
+        cells = lambda: ([_bound(ctx, row, c, n) for c, n in zip(columns, numbers)], _constraints(ctx, len(columns)))  # noqa: E731
+        computed, execution = executor.run(base, lambda: _aggregated(base, [f"{row['id']}/{c['id']}" for c in columns], numbers),
+                                           cells, precision=60)
+        unit, rounded, result = computed.unit, computed.rounded, Decimal(computed.value)
+        if base in ("min", "max"):
             holders = [c["name"] for c, n in zip(columns, numbers) if n.value == result]
             notes = [*notes, f"the {'lowest' if base == 'min' else 'highest'} value, {format(result, 'f')}, is in "
                      + (f"{len(holders)} columns tied: " if len(holders) > 1 else "column ") + ", ".join(holders)]
@@ -916,7 +922,7 @@ class TableEngine:
         operands = [self._operand(ctx, "value", row, c, by_col[c["id"]], also=[*keys, *qualifiers]) for c in order]
         return self._result(
             ctx, plan, rows=[row], columns=_unique([*keys, *columns, *qualifiers]), operands=operands, verification=verification,
-            notes=list(dict.fromkeys(notes)), value=format(result, "f"), unit=unit, rounded=rounded,
+            notes=list(dict.fromkeys(notes)), value=computed.value, unit=unit, rounded=rounded, execution=execution,
         )
 
     def _select(self, ctx: _Context, plan: Select) -> OperationResult:
@@ -973,9 +979,13 @@ class TableEngine:
                 )
         shown = column or (keys[0] if keys else ctx.table["columns"][0])
         operands = [self._operand(ctx, "value", r, shown, also=keys) for r in counted]
+        computed, execution = executor.run(
+            "count", lambda: executor.Computed(value=str(len(counted))),
+            lambda: ([_bound(ctx, r, shown, None) for r in counted], _constraints(ctx, len(counted))),
+        )
         return self._result(
             ctx, plan, rows=rows, columns=_unique([*keys, shown]), operands=operands, notes=notes,
-            value=str(len(counted)),
+            value=computed.value, execution=execution,
         )
 
     def _aggregate(self, ctx: _Context, plan: Aggregate) -> OperationResult:
@@ -993,21 +1003,16 @@ class TableEngine:
             )
         qualifiers = unit_columns(ctx.table, ctx.table["rows"])
         numbers = [ctx.number(column, r, qualifiers) for r in rows]
-        unit = common_unit(numbers)
-        values = [n.value for n in numbers]
-        if plan.operation == "sum" and unit.percent:
-            raise Refusal("incompatible_units", "percentages are not added together")
-        rounded = None
-        if plan.operation == "sum":
-            result = sum(values, Decimal(0))
-        elif plan.operation == "average":
-            result = sum(values, Decimal(0)) / len(values)
-            places = max(2, *(-min(v.as_tuple().exponent, 0) for v in values))
-            short = result.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
-            if short != result:
-                rounded = format(short, "f")
-        else:
-            result = min(values) if plan.operation == "min" else max(values)
+
+        def bound():
+            labelled = [f for f in plan.filters if f.op == "in"]
+            cells = [_bound(ctx, r, column, n, filters=labelled, total_line=bool(integrity.summary_reason(r, [column])))
+                     for r, n in zip(rows, numbers)]
+            return cells, _constraints(ctx, len(rows), labelled)
+
+        computed, execution = executor.run(plan.operation, lambda: _aggregated(plan.operation, [f"{r['id']}/{column['id']}" for r in rows], numbers),
+                                           bound, precision=60)
+        unit, rounded, result = computed.unit, computed.rounded, Decimal(computed.value)
         used = rows
         if plan.operation in ("min", "max"):
             used = [r for r, n in zip(rows, numbers) if n.value == result]
@@ -1020,7 +1025,7 @@ class TableEngine:
         operands = [self._operand(ctx, "value", r, column, by_row[r["id"]], also=also) for r in order]
         return self._result(
             ctx, plan, rows=rows, columns=_unique([*also, column]), operands=operands,
-            value=format(result, "f"), unit=unit, rounded=rounded,
+            value=computed.value, unit=unit, rounded=rounded, execution=execution,
         )
 
     def _group(self, ctx: _Context, plan: GroupBy) -> OperationResult:
@@ -1035,7 +1040,6 @@ class TableEngine:
             raise Refusal("missing_values", f"{group_col['name']} names no group in {describe_row(unnamed[0])}",
                           row_ids=[r["id"] for r in unnamed[:20]])
         numbers: dict[str, Number] = {}
-        unit = None
         if column is not None and plan.aggregate != "count":
             missing = [r for r in rows if is_missing(_cell(r, column))]
             if missing:
@@ -1043,38 +1047,60 @@ class TableEngine:
                               f"(first: {describe_row(missing[0])}); it is not zero", row_ids=[r["id"] for r in missing[:20]])
             qualifiers = unit_columns(ctx.table, ctx.table["rows"])
             numbers = {r["id"]: ctx.number(column, r, qualifiers) for r in rows}
-            unit = common_unit(list(numbers.values()))
-            if plan.aggregate == "sum" and unit.percent:
-                raise Refusal("incompatible_units", "percentages are not added together")
+        shown_column = column or group_col
+        ident = {r["id"]: f"{r['id']}/{shown_column['id']}" for r in rows}
         by_group: dict[str, list[dict]] = {}
         names: dict[str, str] = {}
+        key_of: dict[str, str] = {}
         for r in rows:
             label = " ".join(cell_text(_cell(r, group_col)).split())
+            key_of[r["id"]] = fold(label)
             by_group.setdefault(fold(label), []).append(r)
             names.setdefault(fold(label), label)
-        scored = []
-        for key, members in by_group.items():
-            values = [numbers[m["id"]].value for m in members] if numbers else [Decimal(1)] * len(members)
-            result, rounded = _reduce(plan.aggregate, values)
-            scored.append({"group": names[key], "value": format(result, "f"), "rounded": rounded, "rows": [m["id"] for m in members],
-                           "_number": result})
+
+        def reference() -> executor.Computed:
+            unit = common_unit(list(numbers.values())) if numbers else Unit()
+            if numbers and plan.aggregate == "sum" and unit.percent:
+                raise Refusal("incompatible_units", "percentages are not added together")
+            scored = []
+            for key, members in by_group.items():
+                values = [numbers[m["id"]].value for m in members] if numbers else [Decimal(1)] * len(members)
+                result, rounded = _reduce(plan.aggregate, values)
+                scored.append({"group": names[key], "value": format(result, "f"), "rounded": rounded,
+                               "members": [ident[m["id"]] for m in members], "_number": result})
+            value = rounded = None
+            if plan.pick != "all":
+                best = (max if plan.pick == "max" else min)(g["_number"] for g in scored)
+                scored = [g for g in scored if g["_number"] == best]
+                value, rounded = format(best, "f"), scored[0]["rounded"]
+            return executor.Computed(
+                value=value, rounded=rounded, unit=unit,
+                winners=[m for g in scored for m in g["members"]] if plan.pick != "all" else [],
+                groups=[{k: v for k, v in g.items() if k != "_number"} for g in scored])
+
+        def bound():
+            labelled = [f for f in plan.filters if f.op == "in"]
+            cells = [_bound(ctx, r, shown_column, numbers.get(r["id"]), filters=labelled, group=names[key_of[r["id"]]],
+                            total_line=bool(integrity.summary_reason(r, [shown_column]))) for r in rows]
+            return cells, _constraints(ctx, len(rows), labelled)
+
+        computed, execution = executor.run("group", reference, bound, aggregate=plan.aggregate, pick=plan.pick, precision=60)
+        unit = computed.unit if numbers else None
+        row_of = {v: k for k, v in ident.items()}
+        shown = [{"group": g["group"], "value": g["value"], "rounded": g["rounded"], "rows": [row_of[m] for m in g["members"]]}
+                 for g in computed.groups]
+        value, rounded = computed.value, computed.rounded
         notes: list[str] = []
         if plan.pick != "all":
-            best = (max if plan.pick == "max" else min)(g["_number"] for g in scored)
-            winners = [g for g in scored if g["_number"] == best]
-            if len(winners) > 1:
-                notes.append(f"{len(winners)} groups are tied at {format(best, 'f')}: " + ", ".join(g["group"] for g in winners))
-            notes.append(f"{'highest' if plan.pick == 'max' else 'lowest'} of {len(scored)} groups")
-            shown, value, rounded = winners, format(best, "f"), winners[0]["rounded"]
-        else:
-            shown, value, rounded = scored, None, None
+            if len(shown) > 1:
+                notes.append(f"{len(shown)} groups are tied at {value}: " + ", ".join(g["group"] for g in shown))
+            notes.append(f"{'highest' if plan.pick == 'max' else 'lowest'} of {len(by_group)} groups")
         first = {r["id"] for g in shown for r in rows if r["id"] in g["rows"]}
         order = [r for r in rows if r["id"] in first] + [r for r in rows if r["id"] not in first]
         also = [*keys, group_col]
         operands = [self._operand(ctx, "value", r, column or group_col, numbers.get(r["id"]), also=also) for r in order]
-        groups = [{k: v for k, v in g.items() if k != "_number"} for g in shown]
         return self._result(ctx, plan, rows=rows, columns=_unique([*also, *([column] if column else [])]), operands=operands,
-                            notes=notes, value=value, unit=unit, rounded=rounded, groups=groups)
+                            notes=notes, value=value, unit=unit, rounded=rounded, groups=shown, execution=execution)
 
     def _extremum_lookup(self, ctx: _Context, plan: ExtremumLookup) -> OperationResult:
         """Argmax or argmin, then a lookup: the one row with the largest or smallest (signed, exact) value of ``by``, and its
@@ -1112,14 +1138,33 @@ class TableEngine:
                           row_ids=[r["id"] for r in missing[:20]])
         qualifiers = unit_columns(ctx.table, ctx.table["rows"])
         numbers = {r["id"]: ctx.number(by, r, qualifiers) for r in pool}
-        unit = common_unit(list(numbers.values()))  # refuses values in different units
-        best = (max if plan.pick == "max" else min)(n.value for n in numbers.values())
-        winners = [r for r in pool if numbers[r["id"]].value == best]
-        if len(winners) > 1:
-            raise Refusal("ambiguous_row", f"{len(winners)} rows tie for the {'highest' if plan.pick == 'max' else 'lowest'} "
-                          f"{by['name']} ({format(best, 'f')}), for example " + " and ".join(describe_row(r) for r in winners[:2]),
-                          row_ids=[r["id"] for r in winners[:20]])
-        row, verification, more = self._trusted(ctx, winners[0])
+        ident = {r["id"]: f"{r['id']}/{by['id']}" for r in pool}
+
+        def reference() -> executor.Computed:
+            unit = common_unit(list(numbers.values()))  # refuses values in different units
+            best = (max if plan.pick == "max" else min)(n.value for n in numbers.values())
+            winners = [r for r in pool if numbers[r["id"]].value == best]
+            if len(winners) > 1:
+                raise Refusal("ambiguous_row", f"{len(winners)} rows tie for the {'highest' if plan.pick == 'max' else 'lowest'} "
+                              f"{by['name']} ({format(best, 'f')}), for example " + " and ".join(describe_row(r) for r in winners[:2]),
+                              row_ids=[r["id"] for r in winners[:20]])
+            return executor.Computed(value=format(best, "f"), unit=unit, winners=[ident[winners[0]["id"]]])
+
+        try:
+            computed, execution = executor.run(
+                f"arg{plan.pick}", reference,
+                lambda: ([_bound(ctx, r, by, numbers[r["id"]]) for r in pool], _constraints(ctx, len(pool))), precision=60)
+        except Refusal as refusal:
+            tied = [r for r in pool if r["id"] in refusal.details.get("row_ids", [])]
+            if refusal.code != "ambiguous_row" or not tied:
+                raise
+            # the same words whoever found the tie: they name the rows, which only this side can do
+            raise Refusal("ambiguous_row", f"{len(tied)} rows tie for the {'highest' if plan.pick == 'max' else 'lowest'} "
+                          f"{by['name']} ({format(numbers[tied[0]['id']].value, 'f')}), for example "
+                          + " and ".join(describe_row(r) for r in tied[:2]), row_ids=[r["id"] for r in tied]) from None
+        unit, best = computed.unit, Decimal(computed.value)
+        winner = next(r for r in pool if ident[r["id"]] == computed.winners[0])
+        row, verification, more = self._trusted(ctx, winner)
         label_col = ctx.table["columns"][0]
         also = [*keys, label_col]
         figures = {c["id"]: ctx.number(c, row, qualifiers) if ctx.figures else None for c in columns}
@@ -1127,7 +1172,7 @@ class TableEngine:
         operands += [self._operand(ctx, "value", row, c, figures[c["id"]], also=[*also, by]) for c in columns]
         notes.append(f"{'highest' if plan.pick == 'max' else 'lowest'} {by['name']} of {len(pool)} rows: {format(best, 'f')}")
         return self._result(ctx, plan, rows=[row], columns=_unique([*also, by, *columns]), operands=operands,
-                            verification=verification, notes=notes + more, value=format(best, "f"), unit=unit)
+                            verification=verification, notes=notes + more, value=computed.value, unit=unit, execution=execution)
 
     def _columns_sum(self, ctx: _Context, plan: ColumnsSum) -> OperationResult:
         """The sum of every value of the listed columns over the selected rows; the columns must share one unit."""
@@ -1141,13 +1186,19 @@ class TableEngine:
                               f"(first: {describe_row(missing[0])}); it is not zero", row_ids=[r["id"] for r in missing[:20]])
         qualifiers = unit_columns(ctx.table, ctx.table["rows"])
         cells = [(r, c, ctx.number(c, r, qualifiers)) for r in rows for c in columns]
-        unit = common_unit([n for _, _, n in cells])
-        if unit.percent:
-            raise Refusal("incompatible_units", "percentages are not added together")
-        total, _ = _reduce("sum", [n.value for _, _, n in cells])
+
+        def bound():
+            labelled = [f for f in plan.filters if f.op == "in"]
+            return ([_bound(ctx, r, c, n, filters=labelled, total_line=bool(integrity.summary_reason(r, [c]))) for r, c, n in cells],
+                    _constraints(ctx, len(rows) * len(columns), labelled))
+
+        computed, execution = executor.run(
+            "sum", lambda: _aggregated("sum", [f"{r['id']}/{c['id']}" for r, c, _ in cells], [n for _, _, n in cells]),
+            bound, precision=60)
+        unit = computed.unit
         operands = [self._operand(ctx, "value", r, c, n, also=[*keys, *qualifiers]) for r, c, n in cells]
         return self._result(ctx, plan, rows=rows, columns=_unique([*keys, *columns, *qualifiers]), operands=operands,
-                            value=format(total, "f"), unit=unit)
+                            value=computed.value, unit=unit, execution=execution)
 
 
 def _heading_only(row: dict) -> bool:
@@ -1172,6 +1223,37 @@ def _reduce(operation: str, values: list[Decimal]) -> tuple[Decimal, str | None]
     else:
         result = min(values) if operation == "min" else max(values)
     return result, rounded
+
+
+def _aggregated(operation: str, ids: list[str], numbers: list[Number]) -> executor.Computed:
+    """The Python reference for sum, average, min and max over bound numbers."""
+    unit = common_unit(numbers)
+    if operation == "sum" and unit.percent:
+        raise Refusal("incompatible_units", "percentages are not added together")
+    result, rounded = _reduce(operation, [n.value for n in numbers])
+    winners = [i for i, n in zip(ids, numbers) if n.value == result] if operation in ("min", "max") else []
+    return executor.Computed(value=format(result, "f"), rounded=rounded, unit=unit, winners=winners)
+
+
+def _bound(
+    ctx: _Context, row: dict, column: dict, number: Number | None, *, filters: list[Filter] | None = None, **extra,
+) -> dict:
+    """One cell as an operand of the Rust core, with the members of an ``in`` filter it stands for."""
+    members = [
+        fold(wanted) for item in filters or [] for wanted in item.values
+        if (cell := _cell(row, ctx.column(item.column))) is not None and _same_value(ctx, ctx.column(item.column), row, cell, wanted)
+    ]
+    return executor.operand(
+        f"{row['id']}/{column['id']}", None if number is None else number.value, None if number is None else number.unit,
+        version_id=ctx.version_id, **({"members": members} if members else {}), **extra,
+    )
+
+
+def _constraints(ctx: _Context, expected: int, filters: list[Filter] | None = None) -> dict:
+    return {
+        "authorized_versions": list(ctx.allowed), "expected_operands": expected, "same_version": True,
+        "required_members": [fold(v) for item in filters or [] for v in item.values],
+    }
 
 
 def _description_column(table: dict) -> dict | None:

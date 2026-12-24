@@ -442,7 +442,7 @@ impl Supervisor {
         }
         // The worker's arithmetic seam runs this same binary as `docketd execute` (see `rust_execution`).
         if let Some(exe) = std::env::current_exe().ok().filter(|p| p.file_name().is_some_and(|n| n == "docketd")) {
-            cmd.env("DOCKET_EXEC_BIN", exe);
+            cmd.env("DOCKET_RUST_EXECUTION_BIN", exe);
         }
         let mut child = match cmd.spawn() {
             Ok(c) => c,

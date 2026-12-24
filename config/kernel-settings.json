@@ -96,6 +96,7 @@
   "pdf_format_marks": false,
   "answer_source_conflict_note": false,
   "table_recovery": false,
+  "rust_execution": "python",
   "table_combine": true,
   "table_source_bound": false,
   "coverage_guard_enabled": false,

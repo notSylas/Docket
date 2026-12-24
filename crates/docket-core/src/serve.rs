@@ -9,7 +9,11 @@ const MAX_LINE: u64 = 64 * 1024 * 1024;
 pub fn answer(line: &str) -> ExecutionResponse {
     match serde_json::from_str::<ExecutionRequest>(line) {
         Ok(request) => crate::execute::respond(&request),
-        Err(error) => ExecutionResponse::Refused(Refusal { code: RefusalCode::InvalidPlan, message: format!("invalid request: {error}") }),
+        Err(error) => ExecutionResponse::Refused(Refusal {
+            code: RefusalCode::InvalidPlan,
+            message: format!("invalid request: {error}"),
+            operands: vec![],
+        }),
     }
 }
 

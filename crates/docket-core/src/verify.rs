@@ -42,11 +42,18 @@ pub enum Support {
     /// A fact with this exact binding states another value.
     Contradicted,
     /// The first part of the binding that no cited fact shares.
-    Unsupported { reason: Reason },
+    Unsupported {
+        reason: Reason,
+    },
 }
 
 fn same(a: &str, b: &str) -> bool {
-    let fold = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
+    let fold = |s: &str| {
+        s.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase()
+    };
     fold(a) == fold(b)
 }
 
@@ -59,18 +66,43 @@ pub fn judge(claim: &Claim, facts: &[SemanticFact], authorized_versions: &[Strin
         return unsupported(Reason::NoCitation);
     }
     let cited: BTreeSet<&str> = claim.citations.iter().map(String::as_str).collect();
-    let known: BTreeSet<&str> = facts.iter().flat_map(|f| f.evidence.iter().map(|e| e.id.as_str())).collect();
+    let known: BTreeSet<&str> = facts
+        .iter()
+        .flat_map(|f| f.evidence.iter().map(|e| e.id.as_str()))
+        .collect();
     if !cited.is_subset(&known) {
         return unsupported(Reason::UnknownCitation);
     }
-    let mut candidates: Vec<&SemanticFact> = facts.iter().filter(|f| f.evidence.iter().any(|e| cited.contains(e.id.as_str()))).collect();
+    let mut candidates: Vec<&SemanticFact> = facts
+        .iter()
+        .filter(|f| f.evidence.iter().any(|e| cited.contains(e.id.as_str())))
+        .collect();
     type Test = fn(&Claim, &SemanticFact) -> bool;
     let binding: [(Test, Reason); 6] = [
-        (|c, f| c.version_id == f.version_id && f.evidence.iter().all(|e| e.version_id == f.version_id), Reason::Version),
+        (
+            |c, f| {
+                c.version_id == f.version_id
+                    && f.evidence.iter().all(|e| e.version_id == f.version_id)
+            },
+            Reason::Version,
+        ),
         (|c, f| same(&c.entity, &f.entity), Reason::Entity),
         (|c, f| same(&c.measure, &f.measure), Reason::Measure),
-        (|c, f| match (&c.period, &f.period) { (Some(a), Some(b)) => same(a, b), (a, b) => a.is_none() && b.is_none() }, Reason::Period),
-        (|c, f| c.unit.currency == f.unit.currency && c.unit.measure == f.unit.measure && c.unit.percent == f.unit.percent, Reason::Unit),
+        (
+            |c, f| match (&c.period, &f.period) {
+                (Some(a), Some(b)) => same(a, b),
+                (a, b) => a.is_none() && b.is_none(),
+            },
+            Reason::Period,
+        ),
+        (
+            |c, f| {
+                c.unit.currency == f.unit.currency
+                    && c.unit.measure == f.unit.measure
+                    && c.unit.percent == f.unit.percent
+            },
+            Reason::Unit,
+        ),
         (|c, f| c.unit.scale == f.unit.scale, Reason::Scale),
     ];
     for (test, reason) in binding {
@@ -79,8 +111,13 @@ pub fn judge(claim: &Claim, facts: &[SemanticFact], authorized_versions: &[Strin
             return unsupported(reason);
         }
     }
-    let Ok(value) = Decimal::parse(&claim.value) else { return unsupported(Reason::Value) };
-    let stated: Vec<bool> = candidates.iter().map(|f| Decimal::parse(&f.value).is_ok_and(|v| v == value)).collect();
+    let Ok(value) = Decimal::parse(&claim.value) else {
+        return unsupported(Reason::Value);
+    };
+    let stated: Vec<bool> = candidates
+        .iter()
+        .map(|f| Decimal::parse(&f.value).is_ok_and(|v| v == value))
+        .collect();
     if stated.iter().all(|&ok| ok) {
         Support::Supported
     } else if stated.iter().any(|&ok| ok) {
@@ -101,7 +138,10 @@ pub enum ClaimStatus {
 
 /// The status an answer may carry: complete only when every claim is supported, withheld when none is.
 pub fn answer_status(supports: &[Support]) -> ClaimStatus {
-    let supported = supports.iter().filter(|s| **s == Support::Supported).count();
+    let supported = supports
+        .iter()
+        .filter(|s| **s == Support::Supported)
+        .count();
     match supported {
         0 => ClaimStatus::Withheld,
         n if n == supports.len() => ClaimStatus::Complete,

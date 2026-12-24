@@ -10,7 +10,7 @@
 | Path | What |
 |---|---|
 | `apps/` | `desktop` (Tauri, the main window), `desktop-legacy` (egui fallback), `cli` |
-| `crates/` | `docketd` (trusted Rust service), `docket-proto` |
+| `crates/` | `docketd` (trusted Rust service), `docket-proto`, `docket-core` |
 | `services/` | `document-worker` (Python engine), browser, visual, workspace, `inference`, `voice` |
 | `config/`, `tests/`, `testapps/`, `evals/` | runtime settings, fixtures, development evaluation |
 | `tooling/`, `packaging/`, `docs/` | launchers and QA, release files, current documentation |
@@ -31,5 +31,6 @@
 - No dependency upgrades or new frameworks without approval. Stop only processes you started.
 
 ## Rust migration
-Not started. Rust owns the service, protocol and kernel; Python stays for document and model work. Do not begin a wholesale migration;
-`docs/architecture/RUST_PLATFORM_ARCHITECTURE.md` is the reference.
+Incremental, one subsystem at a time, Python kept until Rust has shown the same behaviour. Done so far: `crates/docket-core` (typed
+contracts, exact decimal execution of table arithmetic) behind `rust_execution` = `python` (default) | `shadow` | `rust`; see
+`crates/docket-core/README.md`. Not a wholesale rewrite; `docs/architecture/RUST_PLATFORM_ARCHITECTURE.md` is the reference.

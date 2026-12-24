@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from typing import Literal
+
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -399,6 +401,11 @@ class Settings(BaseSettings):
     # Publication gate (audit A02-A04): generated text is held until checked (no draft deltas), and prose that
     # `query.prose_support` cannot establish is replaced by the cited passages. Turning it off publishes unproved prose.
     publication_gate: bool = True
+    # Who does the deterministic arithmetic of table operations (`services/tables/executor.py`): "python" (the reference),
+    # "shadow" (both, Python's result used, differences recorded) or "rust" (`docketd execute` only; a refusal or an
+    # unavailable core refuses, never a Python fallback). The daemon gives the worker the binary's path.
+    rust_execution: Literal["python", "shadow", "rust"] = "python"
+    rust_execution_bin: str | None = None
     claim_verification_shadow: bool = False
     claim_verification_semantic: bool = False
     claim_verification_model: str | None = None  # None = the generation model

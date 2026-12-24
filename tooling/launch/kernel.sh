@@ -137,6 +137,8 @@ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 OLLAMA_HOST="http://${KERNEL_MODE
 # Evaluation only: a loopback gate that records and counts what reaches the model, and another local model to plan with.
 [ -n "${KERNEL_MODEL_ADDR:-}" ] && export DOCKET_KERNEL_MODEL_ADDR="$KERNEL_MODEL_ADDR"
 [ -n "${KERNEL_MODEL:-}" ] && export DOCKET_KERNEL_MODEL="$KERNEL_MODEL"
+# Who does table arithmetic: python (the settings file's default), shadow or rust (crates/docket-core/README.md).
+[ -n "${KERNEL_RUST_EXECUTION:-}" ] && export DOCKET_RUST_EXECUTION="$KERNEL_RUST_EXECUTION"
 # One generation counter for the document worker and the kernel's planner; --cap stops both.
 genlog="$(realpath -m "${genlog:-$st/generations.jsonl}")"; echo "$genlog" > "$st/genlog"
 export PYTHONPATH="$repo/services/document-worker/src:$repo/tooling/alpha" ALPHA_GEN_LOG="$genlog"
