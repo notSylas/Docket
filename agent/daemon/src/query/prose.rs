@@ -4,6 +4,7 @@ use super::context::history_block;
 use super::publish::citations::ABSTENTION;
 use super::publish::completeness::{self, Report};
 use super::publish::screen::{self, Screener};
+use super::publish::subject::{self, Subject, Verdict};
 use super::publish::table_rows::{self, NamedRows};
 use super::publish::{citations, notes, period, range_clause, reattribution};
 use super::publish::{publish_screened, Published};
@@ -193,6 +194,8 @@ struct Case {
     groups: Vec<Vec<String>>,
     boundary: Boundary,
     versions: Vec<VersionRecord>,
+    /// What the question names that an answer must be about.
+    subjects: Vec<Subject>,
 }
 
 impl Case {
@@ -275,6 +278,59 @@ impl Case {
         reply
     }
 
+    /// Whether what would be published is about the subject asked.
+    fn subject(&self, answer: &str, cited: &[String]) -> Verdict {
+        let cited: Vec<&Passage> = self
+            .offered
+            .iter()
+            .filter(|p| cited.contains(&p.chunk_id))
+            .collect();
+        subject::check(&self.subjects, answer, &cited, &self.offered)
+    }
+
+    /// The request to answer from the passages about the subject asked, when the draft did not and some were offered.
+    fn off_subject(&self, published: &Published) -> Option<String> {
+        if published.abstained {
+            return None;
+        }
+        let Verdict::Different { asked, .. } = self.subject(&published.answer, &published.cited)
+        else {
+            return None;
+        };
+        let held = self
+            .subjects
+            .iter()
+            .filter(|s| s.asked() == asked)
+            .any(|s| self.offered.iter().any(|p| subject::names_it(s, p)));
+        held.then(|| {
+            format!(
+                "\n\nThe question is about {asked}. Answer again using only the chunks about {asked}; a chunk about \
+anything else is about a different subject."
+            )
+        })
+    }
+
+    /// An answer about another subject is replaced by saying that none was found for the one asked.
+    fn held_to_subject(&self, mut reply: Reply) -> Reply {
+        if reply.abstained {
+            return reply;
+        }
+        let cited: Vec<String> = reply.citations.iter().map(|c| c.chunk_id.clone()).collect();
+        match self.subject(&reply.answer, &cited) {
+            Verdict::About => reply,
+            Verdict::Unmentioned(asked) => {
+                reply.answer.push_str(&subject::unmentioned_note(&asked));
+                reply.outcome = Outcome::Partial;
+                reply
+            }
+            Verdict::Different { asked, found } => Reply::abstain(
+                subject::nothing_found(&asked, found.as_deref()),
+                Outcome::InsufficientEvidence,
+            )
+            .because("NO_EVIDENCE"),
+        }
+    }
+
     /// What the answer states that its citations do not bear out, after the answer.
     fn annotated(&self, mut reply: Reply) -> Reply {
         if !reply.abstained && !reply.violations.contains(&"prose_limited") {
@@ -294,6 +350,7 @@ impl Case {
 /// What a second draft has to be for it to replace the first.
 enum Wanted {
     OnTheRow,
+    OnSubject,
     Verified,
     LessOmitted,
 }
@@ -354,10 +411,11 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
         offered,
         groups: ask.groups.to_vec(),
         boundary: ask.boundary.clone(),
+        subjects: subject::asked(ask.question, ask.history),
     });
     // a named row that was read badly gives no value, whatever a model would say about it
     if rows.has_damaged() {
-        return Ok(case.answer_from_rows(&rows, rows.unreadable_answer()));
+        return Ok(case.held_to_subject(case.answer_from_rows(&rows, rows.unreadable_answer())));
     }
     let draft = ask.model.generate(&request).await?;
     checking();
@@ -367,10 +425,12 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
     };
     let strayed = case.strays(&rows, &draft);
     let (mut published, mut report) = judge(draft).await?;
-    // One further generation at most, for the first of: a number taken from another row, a draft not borne out as
-    // worded, an omitted document.
+    // One further generation at most, for the first of: a number taken from another row, an answer about another
+    // subject, a draft not borne out as worded, an omitted document.
     let (instruction, wanted) = if let Some(strays) = &strayed {
         (Some(rows.repair_instruction(strays)), Wanted::OnTheRow)
+    } else if let Some(instruction) = case.off_subject(&published) {
+        (Some(instruction), Wanted::OnSubject)
     } else if published.violations.iter().any(|v| UNPROVEN.contains(v)) {
         (Some(RESTATE.to_string()), Wanted::Verified)
     } else {
@@ -395,6 +455,7 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
         if let Some((candidate, second)) = again {
             let better = match wanted {
                 Wanted::OnTheRow => !candidate.abstained,
+                Wanted::OnSubject => !candidate.abstained && case.off_subject(&candidate).is_none(),
                 Wanted::Verified => !candidate.abstained && candidate.violations.is_empty(),
                 Wanted::LessOmitted => {
                     candidate.violations.is_empty()
@@ -411,7 +472,7 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
         }
     }
     if strayed.is_some() && !repaired {
-        return Ok(case.answer_from_rows(&rows, rows.quoted_answer()));
+        return Ok(case.held_to_subject(case.answer_from_rows(&rows, rows.quoted_answer())));
     }
     let mut reply = reply(published, &case.offered);
     if let Some(report) = report {
@@ -420,5 +481,5 @@ pub async fn answer(ask: Ask<'_>, checking: impl FnOnce() + Send) -> Result<Repl
         }
         reply.completeness = Some(report.metadata());
     }
-    Ok(case.annotated(reply))
+    Ok(case.annotated(case.held_to_subject(reply)))
 }

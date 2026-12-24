@@ -78,3 +78,11 @@ said. Full regression, packaging and qualification wait for a release milestone.
 - `kernel::actions::tests::a_restart_never_resumes_and_one_journal_has_one_owner` failed 2 of 4 library runs with "another
   service already owns the action journal" on reopen. Guess (not verified): a child process forked by a parallel test still
   holds the lock descriptor for a moment.
+
+## Wrong-subject guard (native answers, 25 December 2026)
+- `agent/daemon/src/query/publish/subject.rs` reads subjects from the wording: a numbered thing, code, year or
+  capitalised name. It does not read lower-case names, roles ("contractors"), months, or numbers written as words
+  ("branch seventeen"). A passage that calls a named subject only something else (a nickname) while naming another
+  proper noun is refused.
+- The Python path has no such check: `citation_audit.audit` passes "Harbor branch 122 lends for 132 days" as the answer
+  about branch 17 (no violations).

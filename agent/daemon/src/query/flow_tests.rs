@@ -28,6 +28,27 @@ impl Knowledge for Recording {
         self.1.lock().unwrap().push(question.to_string());
         self.0.search(question, vector, boundary, limit)
     }
+    fn phrase<'a>(
+        &'a self,
+        phrase: &'a str,
+        boundary: &'a Boundary,
+        limit: usize,
+    ) -> Pending<'a, Vec<Passage>> {
+        Box::pin(async move {
+            let held = |p: &&Passage| {
+                boundary.version_ids.contains(&p.version_id)
+                    && p.text.to_lowercase().contains(&phrase.to_lowercase())
+            };
+            Ok(self
+                .0
+                .passages
+                .iter()
+                .filter(held)
+                .take(limit)
+                .cloned()
+                .collect())
+        })
+    }
     fn tables<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<TableInfo>> {
         self.0.tables(boundary)
     }
@@ -53,7 +74,15 @@ async fn turn(
 ) -> (Value, Vec<String>, usize) {
     let mut held = passage("c1", "v1", text);
     held.source_name = name.into();
-    let library = Arc::new(Recording(Library::with(vec![held]), Mutex::default()));
+    over(vec![held], question, replies).await
+}
+
+async fn over(
+    passages: Vec<Passage>,
+    question: &str,
+    replies: &[&str],
+) -> (Value, Vec<String>, usize) {
+    let library = Arc::new(Recording(Library::with(passages), Mutex::default()));
     let model = Arc::new(Script::saying(replies));
     let native = NativeQuery {
         knowledge: Some(library.clone()),
@@ -169,4 +198,62 @@ async fn a_row_repair_uses_the_only_further_call() {
     let question = "What is the torque of AX-100?";
     let (_, _, calls) = turn("parts.pdf", PARTS, question, &[wrong, loose, loose]).await;
     assert_eq!(calls, 2);
+}
+
+/// Files worded alike, one per branch; ranking alone never reaches branch 17, the last of them.
+fn branches() -> Vec<Passage> {
+    (100..120)
+        .chain([17])
+        .map(|n| {
+            let text = format!("Harbor branch {n} library lends books for {} days.", n + 10);
+            passage(&format!("c{n}"), &format!("v{n}"), &text)
+        })
+        .collect()
+}
+
+const WRONG: &str = "The Harbor branch 100 library lends books for 110 days. [policy.txt #c100]";
+const RIGHT: &str = "The Harbor branch 17 library lends books for 27 days. [policy.txt #c17]";
+const BRANCH_17: &str = "How long does the Harbor branch 17 library lend books for?";
+
+#[tokio::test]
+async fn the_passage_naming_the_subject_is_found_among_files_worded_alike() {
+    let (reply, _, calls) = over(branches(), BRANCH_17, &[RIGHT]).await;
+    assert!(
+        reply["answer"].as_str().unwrap().contains("27 days"),
+        "{reply}"
+    );
+    assert_eq!(reply["citations"][0]["chunk_id"], "c17", "{reply}");
+    assert_eq!(calls, 1);
+}
+
+#[tokio::test]
+async fn an_answer_about_another_subject_is_asked_for_again_and_never_published() {
+    let (reply, _, calls) = over(branches(), BRANCH_17, &[WRONG, RIGHT]).await;
+    assert_eq!(reply["citations"][0]["chunk_id"], "c17", "{reply}");
+    assert_eq!(calls, 2);
+
+    let (reply, _, calls) = over(branches(), BRANCH_17, &[WRONG, WRONG]).await;
+    assert_eq!(reply["abstained"], true, "{reply}");
+    assert!(
+        !reply["answer"].as_str().unwrap().contains("110"),
+        "{reply}"
+    );
+    assert_eq!(calls, 2);
+}
+
+#[tokio::test]
+async fn nothing_is_published_about_a_subject_no_file_is_about() {
+    let text = "Harbor branch 122 library lends books for 132 days.";
+    let draft = "The Harbor branch 122 library lends books for 132 days. [policy.txt #c1]";
+    let (reply, _, calls) = turn("policy.txt", text, BRANCH_17, &[draft]).await;
+    assert_eq!(reply["abstained"], true, "{reply}");
+    assert!(
+        reply["answer"]
+            .as_str()
+            .unwrap()
+            .starts_with("Nothing was found for branch 17"),
+        "{reply}"
+    );
+    assert!(reply["citations"].as_array().unwrap().is_empty());
+    assert_eq!(calls, 1);
 }
