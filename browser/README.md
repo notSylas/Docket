@@ -8,8 +8,8 @@ It serves only that portal. It cannot reach the internet, this machine's other s
 
 Needs `bwrap` and an installed Google Chrome (tested with 158.0.8127.107).
 
-    python3 -m venv services/browser-worker/.venv
-    services/browser-worker/.venv/bin/pip install playwright==1.56.0
+    python3 -m venv browser/.venv
+    browser/.venv/bin/pip install playwright==1.56.0
 
 No Playwright browser is downloaded. The environment is about 153 MB.
 
@@ -22,13 +22,13 @@ No Playwright browser is downloaded. The environment is about 153 MB.
 
 ## Run
 
-    tooling/launch/kernel.sh up --data ~/docket-m5 --sample --mail --web --show-browser
+    scripts/launch/kernel.sh up --data ~/docket-m5 --sample --mail --web --show-browser
 
 `--site clinic` selects the second portal layout. Without `--web` the browser tools do not exist.
 `--show-browser` requires an explicitly provisioned disposable X11 display in `DOCKET_BROWSER_DISPLAY` (`:N`, N >= 10, distinct from ambient `DISPLAY`). Only that socket is bound. If it needs authentication, supply its dedicated file in `DOCKET_BROWSER_XAUTHORITY`. An X11 client can see other windows on that disposable display. The sandbox starts with an empty root and binds only worker/runtime assets and the selected scratch session/state.
 
 ## Test
 
-    cd services/browser-worker && python3 -m unittest -v test_adapter
+    cd browser && python3 -m unittest -v test_adapter
 
 A real browser, no model.

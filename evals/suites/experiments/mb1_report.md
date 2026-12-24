@@ -5,7 +5,7 @@
 ## 1. Scope actually delivered
 
 Implemented (production-compatible code, tests in the product suite):
-- a deterministic **document identity resolver** (`services/documents/identity.py`, new) and a **default-off soft routing leg** (Arm B of E-B2) behind `doc_identity_routing` (env `DOCKET_DOC_IDENTITY_ROUTING`, default `off`);
+- a deterministic **document identity resolver** (`knowledge/documents/identity.py`, new) and a **default-off soft routing leg** (Arm B of E-B2) behind `doc_identity_routing` (env `DOCKET_DOC_IDENTITY_ROUTING`, default `off`);
 - an opt-in, punctuation-safe **verbatim file-name fallback** (E1b) in explicit scoping;
 - 23 regression tests, a post-fix development replay harness and a peak-RSS/latency harness.
 
@@ -17,10 +17,10 @@ Not implemented, by instruction: Arm C / clause retrieval (no flag exists for it
 |---|---|
 | `backend/src/docket/core/config.py` | new `doc_identity_routing: str = "off"`; added to `documents_build_enabled` (the resolver reads the document layer, same as `doc_routing`) |
 | `backend/src/docket/eval/manifest.py` | flag recorded in the eval baseline manifest (`FLAG_SETTINGS`) |
-| `backend/src/docket/services/documents/identity.py` (new) | resolver, `IdentityDecision`, `IdentityIndex`, E2 check, RRF fusion and duplicate-preferring de-duplication |
-| `backend/src/docket/services/documents/layer.py` | `DocumentLayer.identity_on`, `identity_route` (never raises; eligibility, scope, E2, stale-index, size guard) |
-| `backend/src/docket/services/query/service.py` | `_identity_leg` and its call in `_ask_fast` (after the global hybrid, only when the flag is on and no file is explicitly named); `_get_doc_layer` also returns the layer when the new flag is on; `_query_signals` passes `verbatim_names` only when the flag is on |
-| `backend/src/docket/services/query/signals.py` | `verbatim_name_span` (substring search, no per-name regex compile) and `extract_signals(..., verbatim_names=False)` E1b fallback |
+| `backend/src/docket/knowledge/documents/identity.py` (new) | resolver, `IdentityDecision`, `IdentityIndex`, E2 check, RRF fusion and duplicate-preferring de-duplication |
+| `backend/src/docket/knowledge/documents/layer.py` | `DocumentLayer.identity_on`, `identity_route` (never raises; eligibility, scope, E2, stale-index, size guard) |
+| `backend/src/docket/intelligence/query/service.py` | `_identity_leg` and its call in `_ask_fast` (after the global hybrid, only when the flag is on and no file is explicitly named); `_get_doc_layer` also returns the layer when the new flag is on; `_query_signals` passes `verbatim_names` only when the flag is on |
+| `backend/src/docket/intelligence/query/signals.py` | `verbatim_name_span` (substring search, no per-name regex compile) and `extract_signals(..., verbatim_names=False)` E1b fallback |
 | `backend/tests/unit/test_doc_identity_routing.py` (new) | 23 tests |
 | `evals/suites/experiments/mb1_replay.py`, `mb1_analyze.py`, `mb1_report.md` (new) | replay harness, summary, this report |
 

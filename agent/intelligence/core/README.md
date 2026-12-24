@@ -16,8 +16,8 @@ Rollback: set `python` and restart. No data changes in any mode.
 ## Ownership now
 | Area | Owner |
 |---|---|
-| Arithmetic of table operations (sum, average, min, max, count, group, argmin, argmax, difference, compare) and multi-part combinations (difference, sum, percent change, ratio, share) | Rust when `rust`; Python seam `services/tables/executor.py` |
-| Row and column selection, unit reading, plan validation, period and entity binding | Python (`services/tables`) |
+| Arithmetic of table operations (sum, average, min, max, count, group, argmin, argmax, difference, compare) and multi-part combinations (difference, sum, percent change, ratio, share) | Rust when `rust`; Python seam `intelligence/tables/executor.py` |
+| Row and column selection, unit reading, plan validation, period and entity binding | Python (`intelligence/tables`) |
 | Planner, retrieval, prose verification, citation audit, publication gate, ingestion, OCR | Python |
 | Lifecycle, tasks, conversation, approvals, follow-up comparisons (`kernel/compare.rs`, `kernel/tools.rs` calculator) | Rust (`docketd`) |
 

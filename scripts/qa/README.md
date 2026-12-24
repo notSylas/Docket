@@ -7,7 +7,7 @@
     make qa-report QA_RUN=research/automated-qualification/<run>   rebuild the report of a finished run
 
 `QA_RUN=<dir>` collects several commands into one run; without it each command makes a new
-`research/automated-qualification/<timestamp>/`. The same `tooling/qa/run.py SUITE...` works without make.
+`research/automated-qualification/<timestamp>/`. The same `scripts/qa/run.py SUITE...` works without make.
 
 ## Scopes, profiles and gates
 
@@ -51,7 +51,7 @@ look at, not a subjective check passed.
 `suites/<name>.py` uses `qalib.Suite` (`case`, `checklist`, `metric`, `finish`), takes `--out RUN_DIR` and runs
 unattended. Scratch HOME and data folders only, a private display, `qalib.gpu_lock()` around any model on the GPU, and
 stop only processes the suite started. New screenshot baselines are unapproved candidates until a person accepts them.
-Verdict rules are in `report/verdicts.py`; tests: `python3 -m unittest discover -s tooling/qa/tests`.
+Verdict rules are in `report/verdicts.py`; tests: `python3 -m unittest discover -s scripts/qa/tests`.
 
 ## Settings
 

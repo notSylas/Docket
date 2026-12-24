@@ -2,16 +2,49 @@
 
 Docket is a local-first, evidence-backed work assistant. Point it at your folders, it ingests your documents into a local index, and answers your questions with citations back to the exact source passages — no cloud, no API keys, everything runs against a local [Ollama](https://ollama.com) model on your own machine.
 
-## Working in this repository
+## Repository map
 
-| Path | What is there |
+| Path | What is implemented there |
 |---|---|
-| `apps/` | `desktop` (Tauri and React window), `desktop-legacy` (egui fallback), `cli` (terminal client of the service) |
-| `crates/` | `docketd` (the trusted Rust service) and `docket-proto` (the shared protocol) |
-| `services/` | `document-worker` (Python engine and `docket` command), browser, visual and workspace workers, `inference`, `voice` |
-| `tooling/`, `config/`, `tests/fixtures/` | launchers and developer scripts, runtime settings, synthetic fixtures |
-| `evals/`, `docs/`, `packaging/` | development evaluation, current documentation and release files |
-| `research/ledgers/` | record of real model requests (past research is in `../Research`) |
+| `frontend/` | The window's pages: React components, state, styles, the client of the shell |
+| `desktop/tauri/`, `desktop/legacy/` | The native window shell (Tauri commands, permissions) and the egui fallback window |
+| `agent/daemon/` | `docketd`, the trusted service: orchestration, approvals, memory, scheduling, records, workers |
+| `agent/protocol/` | The messages shared by the service and its clients |
+| `agent/intelligence/core/` | Rust typed contracts and exact table arithmetic (first migrated piece) |
+| `agent/python/` | The Python package `docket`: intelligence, documents, knowledge, inference (see below) |
+| `agent/inference/`, `agent/cli/` | Local model server launchers; terminal client of the service |
+| `voice/` | Speech recognition and synthesis, turn handling, the KIVON gateway |
+| `computer-control/` | Desktop accessibility control; `visual/` is the private display and OCR |
+| `browser/` | The sandboxed Obscura browser worker and page extraction |
+| `config/`, `scripts/`, `packaging/` | Runtime settings, launchers and QA, release files |
+| `tests/`, `evals/`, `research/ledgers/`, `docs/` | Cross-component fixtures and test apps, evaluation, the model-request record, documentation |
+
+Inside `agent/python/src/docket/`:
+
+| Package | What is implemented there |
+|---|---|
+| `intelligence/` | `query` (question pipeline, planning, answers), `tables` (table plans and execution), `verification`, `analysis`, `agent`, `outcome` |
+| `documents/` | `parsing` (Docling, OCR, office formats), `ingestion`, `structure` |
+| `knowledge/` | `sources`, `connectors`, `index`, `retrieval`, `evidence`, `documents` (identity, fields) |
+| `inference/` | `providers` (model gateway), `models` (inventory and installation) |
+| `operations/` | status, doctor, backup, feedback, library cleanup |
+| `core/`, `interfaces/`, `prompts/`, `eval/` | settings and database, the CLI, MCP and worker entry points, prompts, evaluation harness |
+
+```mermaid
+flowchart TD
+  UI["frontend + desktop/tauri"] --> D
+  CLI["agent/cli, desktop/legacy"] --> D
+  VOICE["voice"] --> D
+  D["agent/daemon<br/>trusted service"] --> PY["agent/python<br/>documents, knowledge, intelligence"]
+  D --> BR["browser"]
+  D --> CC["computer-control"]
+  PY --> RC["agent/intelligence/core<br/>Rust execution"]
+  PY --> M["local model<br/>Ollama or agent/inference"]
+  classDef trusted fill:#16A34A,color:#fff,stroke:#16A34A
+  class D trusted
+```
+
+## Working in this repository
 
 ```bash
 make doctor                    # what is installed and what is missing
@@ -48,11 +81,11 @@ Start with [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) and [d
 
 ## Install
 
-Docket is installed from a local checkout of this repository, so you always get exactly the code you have checked out. From the repository root (the folder that contains `services/` and `apps/`):
+Docket is installed from a local checkout of this repository, so you always get exactly the code you have checked out. From the repository root (the folder that contains `agent/` and `Makefile`):
 
 ```bash
 git checkout rust-app           # the branch with current development; use whichever branch or tag you want to run
-pipx install ./services/document-worker
+pipx install ./agent/python
 ```
 
 First install downloads several GB (Docling pulls in PyTorch for document parsing) and can take a few minutes.
@@ -60,7 +93,7 @@ First install downloads several GB (Docling pulls in PyTorch for document parsin
 If your system's default `python3` is older than 3.12, point pipx at a specific interpreter instead:
 
 ```bash
-pipx install --python python3.12 ./services/document-worker
+pipx install --python python3.12 ./agent/python
 ```
 
 There is deliberately no `pipx install git+https://…` command here: a branch published on GitHub can lag behind the work in a local checkout, and installing from a stale ref gives you older code than this document describes.
@@ -155,7 +188,7 @@ A newer Docket upgrades its database automatically the first time it opens it, a
 ```bash
 docket backup ~/docket-backup-before-upgrade.zip
 git pull                         # or check out the branch or tag you want, from the repository root
-pipx install --force ./services/document-worker
+pipx install --force ./agent/python
 ```
 
 Files you have already ingested are not re-chunked automatically, so improvements to how documents are split and indexed only reach new or changed files until you apply them:
@@ -259,7 +292,7 @@ New question results and eval question records include optional `latency_by_phas
 
 ## Desktop app
 
-Two windows use the same local service (`crates/docketd`): the egui app in [`apps/desktop-legacy/`](apps/desktop-legacy/) (the default) and the experimental Tauri and React window in [`apps/desktop/`](apps/desktop/). Neither is packaged or supported for everyday use yet; the CLI above is the supported way to work with your own documents. Start them with `./docket start --demo` or `./docket start --demo --ui web`.
+Two windows use the same local service (`agent/daemon`): the egui app in [`desktop/legacy/`](desktop/legacy/) (the default) and the experimental Tauri and React window in [`frontend/`](frontend/). Neither is packaged or supported for everyday use yet; the CLI above is the supported way to work with your own documents. Start them with `./docket start --demo` or `./docket start --demo --ui web`.
 
 The earlier Tauri + React prototype was moved out of the repository (it remains in Git history) and does not work with the current backend.
 

@@ -48,9 +48,9 @@ flowchart TB
 | One chokepoint for every worker call, written as the future policy/approval hook | Exists (design hook only) | `app/docketd/src/worker.rs:6-7` |
 | egui desktop: library panel with source scope, chat with streamed answer shown as unverified, citation chips and evidence excerpts, status line, daemon auto-launch and clean stop | Exists | `app/docket-app/src/ui.rs` (433 lines), `backend.rs:94-258`, `model.rs` (citation layout, unit-tested); eframe 0.37 with glow, x11 and wayland features `app/docket-app/Cargo.toml` |
 | UI/backend separation (toolkit swappable without touching protocol or daemon) | Exists by design | `app/docket-app/src/main.rs:1-9` |
-| Python agent: bounded LangGraph loop (`max_agent_iterations=8`, `max_agent_tool_calls=14`), fail-closed policy gateway, four tools (`search_knowledge`, `read_evidence`, `read_range`, `calculate`), per-run scope and boundary context | Exists, opt-in by routing, weak | `backend/src/docket/services/agent/graph.py`, `policy_gateway.py:55-84`, `tools.py`, `run_context.py`; `backend/src/docket/core/config.py:242-243`; routing `services/query/service.py:426-428` |
+| Python agent: bounded LangGraph loop (`max_agent_iterations=8`, `max_agent_tool_calls=14`), fail-closed policy gateway, four tools (`search_knowledge`, `read_evidence`, `read_range`, `calculate`), per-run scope and boundary context | Exists, opt-in by routing, weak | `backend/src/docket/intelligence/agent/graph.py`, `policy_gateway.py:55-84`, `tools.py`, `run_context.py`; `backend/src/docket/core/config.py:242-243`; routing `intelligence/query/service.py:426-428` |
 | Read-only MCP stdio server (`docket_search`, `docket_read`, `docket_list_sources`, read-only annotations) | Exists | `backend/src/docket/interfaces/mcp.py:41-63,210` |
-| Inference port: `InferenceGateway` protocol, `StreamingInferenceGateway`, Ollama implementation, deterministic fake | Exists | `backend/src/docket/infra/inference/gateway.py:121,149,253,380` |
+| Inference port: `InferenceGateway` protocol, `StreamingInferenceGateway`, Ollama implementation, deterministic fake | Exists | `backend/src/docket/inference/providers/gateway.py:121,149,253,380` |
 | Single advisory library writer (flock) | Exists | `backend/src/docket/core/writer_lock.py:1-24` |
 
 ### 1.2 What is partial or missing
@@ -68,7 +68,7 @@ flowchart TB
 | Activity log / session memory persisted by the daemon | Missing. The planned audit record is M4 and lives on the Python side | `docs/NEXT_PHASE_ROADMAP.md:19` |
 | Multi-turn conversation in the desktop | Not established from repository evidence for the worker path: `query.ask` takes only `question` and `scope` (`worker.py:198-214`); `QueryService.ask` accepts history (`service.py:366-373`, `trim_history` at `:416`) | |
 | Resource monitor (VRAM, model residency, RSS of the process tree) | Missing in the app. M0 added a GPU metrics recorder for evaluation only (commit `de94b8d` "GPU metrics recorder") | git log |
-| Voice | Missing; no audio or speech dependency in `backend/pyproject.toml` or the Rust workspace (one hit for "audio" in `infra/parsing/pptx_wrapper.py` is slide media) | grep |
+| Voice | Missing; no audio or speech dependency in `backend/pyproject.toml` or the Rust workspace (one hit for "audio" in `documents/parsing/pptx_wrapper.py` is slide media) | grep |
 | Packaging | Missing; `app/dev.sh` only (`docs/research/upgrade/09-runtime-resources-and-deployment.md:61`) | |
 
 ### 1.3 Reusable as is
@@ -114,7 +114,7 @@ Repository evidence: no OpenJarvis code or reference exists in Docket (`docs/PRO
 
 | OpenJarvis pillar | Useful concept for Docket | Docket equivalent today | Method and recommendation |
 | --- | --- | --- | --- |
-| Intelligence (model catalog, hardware-fit selection) | A declared model profile (role, context size, VRAM class, capabilities) chosen against detected hardware | `Settings.gen_model`, `embed_model` and the locked `qwen3:14b` decision; health check `infra/inference/health.py` | (a) Adopt. A small `ModelProfile` and role table in the daemon (section 3.5). Do not import a catalog; model choice here is evidence-driven and locked by measurement |
+| Intelligence (model catalog, hardware-fit selection) | A declared model profile (role, context size, VRAM class, capabilities) chosen against detected hardware | `Settings.gen_model`, `embed_model` and the locked `qwen3:14b` decision; health check `inference/providers/health.py` | (a) Adopt. A small `ModelProfile` and role table in the daemon (section 3.5). Do not import a catalog; model choice here is evidence-driven and locked by measurement |
 | Engine (single `InferenceEngine` interface over many backends) | One narrow inference port with interchangeable adapters | `InferenceGateway` and `StreamingInferenceGateway` protocols (`gateway.py:121,149`) | (a) Adopt, already done in Python. Mirror it as a Rust trait only when Rust needs generation. Do not use its engine library (Python, pulls other backends Docket does not need) |
 | Agents (eight types, orchestration) | Named agent roles, orchestrator pattern, per-agent tool allow-lists | Bounded LangGraph agent plus policy gateway | (a) Adopt the vocabulary for Assist/Investigate/Act modes. Not (b) or (c): the measured failure was tool under-use (section 5), which a different loop does not fix by itself |
 | Tools and Memory | Tool registry with typed schemas; persistent local state; MCP as the tool transport | Four typed tools, fail-closed allow-list, read-only MCP server, `interfaces/mcp.py` | (a) for the registry shape; (d) as a later, optional experiment: an external MCP client may call Docket's read-only server. Docket never consumes an external MCP server in Investigate mode (prompt-injection and provenance surface). In Act mode external MCP tools could be offered, each behind the permission broker |

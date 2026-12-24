@@ -1,6 +1,6 @@
 # Docket documentation
 
-One lowercase `docs/` tree. Applications are in [`../apps/`](../apps/), Rust crates in [`../crates/`](../crates/) and services (including the Python engine) in [`../services/`](../services/); evaluation material in [`../evals/`](../evals/README.md); frozen history in [`../archive/`](../archive/README.md). Current layout: [architecture overview](architecture/OVERVIEW.md).
+One lowercase `docs/` tree. Source folders are listed in the [repository map](../README.md#repository-map); evaluation material is in [`../evals/`](../evals/README.md). Current layout: [architecture overview](architecture/OVERVIEW.md).
 
 | Folder | What is in it |
 | --- | --- |

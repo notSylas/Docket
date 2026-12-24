@@ -7,10 +7,10 @@ Linux is the only verified platform.
 | Need | Declared in | Notes |
 |---|---|---|
 | Rust (checked with 1.98) | `Cargo.toml` and `Cargo.lock` (service, protocol, egui) | build with `--locked` |
-| Tauri window | `apps/desktop/src-tauri/Cargo.toml` and lock | its own workspace |
-| Voice runtime | `services/voice/runtime/Cargo.toml` and lock | its own workspace; needs `services/voice/build/sysroot` |
-| Node (checked with 24) | `apps/desktop/package.json` and lock | `npm ci` in `apps/desktop` |
-| Python 3.12+ | `services/document-worker/pyproject.toml` | exact sets for releases are in `packaging/` |
+| Tauri window | `desktop/tauri/Cargo.toml` and lock | its own workspace |
+| Voice runtime | `voice/runtime/Cargo.toml` and lock | its own workspace; needs `voice/build/sysroot` |
+| Node (checked with 24) | `frontend/package.json` and lock | `npm ci` in `frontend` |
+| Python 3.12+ | `agent/python/pyproject.toml` | exact sets for releases are in `packaging/` |
 | System | WebKitGTK 4.1, GTK 3, bubblewrap, curl | plus the libraries in `.github/workflows/ci.yml` |
 | Models | Ollama `qwen3:14b`, `qwen3-embedding:0.6b` | Qwen4 and speech models are optional |
 
@@ -22,15 +22,15 @@ Nothing below is in Git. A fresh clone has to provide each one, or point at an e
 
 | Location | Used by | How to provide it |
 |---|---|---|
-| `services/document-worker/.venv` | tests, `docket`, OCR | `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` |
-| `services/document-worker/.venv-worker`, or `DOCKET_WORKER_PYTHON` | the launched service | `pip install -e ".[semantic-experiment]"` into its own environment |
-| `apps/desktop/node_modules` | web window | `npm ci` |
-| `services/browser-worker/.venv` | browser worker | see its `README.md`; must be a real folder inside the worker |
-| `services/visual-worker/vendor` | private display | `../Research/research/m91-spectra-completion/DISPLAY_FEASIBILITY.md` |
-| `services/voice/.venv*`, `models`, `build` | voice | `services/voice/README.md` |
+| `agent/python/.venv` | tests, `docket`, OCR | `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` |
+| `agent/python/.venv-worker`, or `DOCKET_WORKER_PYTHON` | the launched service | `pip install -e ".[semantic-experiment]"` into its own environment |
+| `frontend/node_modules` | web window | `npm ci` |
+| `browser/.venv` | browser worker | see its `README.md`; must be a real folder inside the worker |
+| `computer-control/visual/vendor` | private display | `../Research/research/m91-spectra-completion/DISPLAY_FEASIBILITY.md` |
+| `voice/.venv*`, `models`, `build` | voice | `voice/README.md` |
 | `~/docket-m7-models`, `~/docket-m7-llama` (`QWEN4_DIR`, `LLAMA_SERVER`) | `--qwen4` | existing downloads |
 
-An environment installed with `pip install -e` from another checkout imports that checkout's code unless `PYTHONPATH` says otherwise. The launchers and the `Makefile` set it, and `make origin` fails if code loads from elsewhere. Run Python tests through `make`, or set `PYTHONPATH=services/document-worker/src:tooling/alpha`.
+An environment installed with `pip install -e` from another checkout imports that checkout's code unless `PYTHONPATH` says otherwise. The launchers and the `Makefile` set it, and `make origin` fails if code loads from elsewhere. Run Python tests through `make`, or set `PYTHONPATH=agent/python/src:scripts/alpha`.
 
 ## Where data lives
 
@@ -58,17 +58,17 @@ make dev ARGS="--demo --ui web"
 make stop ARGS="--demo"
 ```
 
-`./docket help` lists every launch option, including `--qwen4`, `--encrypt`, `--data` and `--no-app`. The egui window is the default; `--ui web` selects the Tauri window. The old `app/*.sh` commands still work and forward to `tooling/launch/`.
+`./docket help` lists every launch option, including `--qwen4`, `--encrypt`, `--data` and `--no-app`. The egui window is the default; `--ui web` selects the Tauri window. The old `app/*.sh` commands still work and forward to `scripts/launch/`.
 
 One Qwen4 server is shared per user: stopping a data folder that was started with `--qwen4` stops it for every session.
 
 ## Language guides
 
-**Rust.** Unit tests sit beside the source; service tests are in `crates/docketd/tests/`, with scripted model and worker stand-ins. They reach other components through paths relative to the crate, so a move has to update them.
+**Rust.** Unit tests sit beside the source; service tests are in `agent/daemon/tests/`, with scripted model and worker stand-ins. They reach other components through paths relative to the crate, so a move has to update them.
 
-**Frontend.** `apps/desktop`: `npm test`, `npx tsc --noEmit`, `npm run build`. The approved design is carried verbatim in `src/theme/reference.css`; change `app.css`, not the reference. The window talks to the service only through `src/ipc/`.
+**Frontend.** `frontend`: `npm test`, `npx tsc --noEmit`, `npm run build`. The approved design is carried verbatim in `src/theme/reference.css`; change `app.css`, not the reference. The window talks to the service only through `src/ipc/`.
 
-**Python.** The package is `docket` under `services/document-worker/src`. Tests marked `gpu` or `integration` need Ollama; the required CI lane leaves them out.
+**Python.** The package is `docket` under `agent/python/src`. Tests marked `gpu` or `integration` need Ollama; the required CI lane leaves them out.
 
 ## Testing
 

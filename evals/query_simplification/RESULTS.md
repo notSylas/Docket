@@ -62,8 +62,8 @@ and q26's observed body-read boundary. That is not meaningful overall improvemen
    dataset name `S&P 500`; the retained grounding checker accepts it. The
    requested entity Spotify is never resolved or discharged. The plan is
    executable, its operand provenance is correct, and the answer is wrong.
-   See [catalog selection](../../backend/src/docket/services/tables/bound.py#L69)
-   and [lexical grounding](../../backend/src/docket/services/tables/question.py#L143).
+   See [catalog selection](../../backend/src/docket/intelligence/tables/bound.py#L69)
+   and [lexical grounding](../../backend/src/docket/intelligence/tables/question.py#L143).
 
 2. **Prose routing still depends on unrelated available tables.** For q02,
    identity resolution does not sufficiently narrow the document set. The
@@ -71,14 +71,14 @@ and q26's observed body-read boundary. That is not meaningful overall improvemen
    structured execution, even though the question asks for a stated prose
    deadline. The planner returns `none` and the query terminates. The new
    contract prevents unsafe fallback but has not solved source engagement.
-   See [routing](../../backend/src/docket/services/query/execution.py#L65).
+   See [routing](../../backend/src/docket/intelligence/query/execution.py#L65).
 
 3. **The bounded excerpt representation loses required evidence.** In both q01
    and q23, the required rule/full titles are absent from the 32 excerpts
    offered to the model, despite existing in the source chunks. Exact source
    offsets cannot restore evidence discarded by paragraph segmentation and
    overlap ranking. The model nevertheless declares the selected excerpts
-   complete. See [excerpt selection](../../backend/src/docket/services/query/execution.py#L90).
+   complete. See [excerpt selection](../../backend/src/docket/intelligence/query/execution.py#L90).
 
 4. **Real IDs do not resolve measure-block ambiguity for the planner.** q18
    selects four real row IDs for one lookup. Materialization produces repeated

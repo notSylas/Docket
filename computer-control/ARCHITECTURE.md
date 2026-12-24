@@ -1,6 +1,6 @@
 # Computer control foundation (Stage 6A)
 
-Status: wired into the kernel as the permissioned tool `computer.act` (crates/docketd/src/kernel/computer.rs, off by default).
+Status: wired into the kernel as the permissioned tool `computer.act` (agent/daemon/src/kernel/computer.rs, off by default).
 Two backends: the simulated `fixture`, and `linux-atspi` (src/linux_atspi.rs + helper/atspi_helper.py), which only runs on an
 explicitly named disposable display and session bus. It uses accessibility actions only (no XTEST, no synthetic input) and
 takes no screenshot. See NOTICE for the step-hygiene attribution.
@@ -26,7 +26,7 @@ Node names and labels are data. They are compared, never interpreted; nothing in
 `contract.rs` (version 1, serde JSON): `UiNode`, `Snapshot`, `Target`, `Action`, `Expectation`, `Step`, `ActionBatch`,
 `ApprovalToken`, `Policy`, `Refusal`, `Problem`. `exec.rs`: `Outcome` (`Completed`, `Refused`, `StoppedAfterStep`,
 `VerificationFailed`, `BackendFailed`, `Cancelled`), `StepLog`, `Report`, trait `Backend`. Approval vocabulary mirrors the
-kernel (`crates/docketd/src/kernel/approval.rs`: bound to a digest, expires, single use); the digest here is FNV-1a
+kernel (`agent/daemon/src/kernel/approval.rs`: bound to a digest, expires, single use); the digest here is FNV-1a
 (change detection only), so kernel wiring must bind with the kernel's SHA-256 digest and its approval control.
 
 ## Linux mechanisms (research notes; NONE implemented here)

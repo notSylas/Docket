@@ -9,19 +9,25 @@
 ## Where things live
 | Path | What |
 |---|---|
-| `apps/` | `desktop` (Tauri, the main window), `desktop-legacy` (egui fallback), `cli` |
-| `crates/` | `docketd` (trusted Rust service), `docket-proto`, `docket-core` |
-| `services/` | `document-worker` (Python engine), browser, visual, workspace, `inference`, `voice` |
-| `config/`, `tests/`, `testapps/`, `evals/` | runtime settings, fixtures, development evaluation |
-| `tooling/`, `packaging/`, `docs/` | launchers and QA, release files, current documentation |
+| `frontend/`, `desktop/` | React pages; Tauri shell (`desktop/tauri`) and egui fallback (`desktop/legacy`) |
+| `agent/daemon`, `agent/protocol` | `docketd` (trusted Rust service; crate names unchanged) and `docket-proto` |
+| `agent/intelligence/core` | `docket-core`, the migrated Rust execution |
+| `agent/python` | the Python package `docket`: `intelligence/`, `documents/`, `knowledge/`, `inference/`, `operations/`, `core/`, `interfaces/` |
+| `agent/inference`, `agent/cli` | model server launchers, terminal client |
+| `voice/`, `browser/`, `computer-control/` | speech; sandboxed browser; desktop control with the private display and OCR in `visual/` |
+| `config/`, `tests/`, `evals/`, `scripts/`, `packaging/`, `docs/` | settings, fixtures and test apps, evaluation, launchers and QA, release files, documentation |
 | `research/ledgers/docket-generations.jsonl` | append-only ledger of real model requests; never rewrite it |
 | `../Research`, `../Archive`, `../Artifacts` | past research, legacy code and backups, packages and QA output |
 | `../Audit`; outside the workspace: `../../Docket-Independent-Qualification`, `../../qualification-*` | independent review; never open answer keys or withheld corpora |
 
+Reports and design documents written before 24 December 2026 use the old paths (`services/document-worker` is `agent/python`, `crates/docketd` is `agent/daemon`, `tooling/` is `scripts/`).
+
+Separate Cargo workspaces: the root, `desktop/tauri`, `voice/runtime` and `computer-control`; their lockfiles resolve shared crates to different versions.
+
 ## Commands
 - Launch: `./docket start --ui web --data ~/docket-try` (stop: `./docket stop --data ~/docket-try`). Needs Ollama.
 - Check: `make doctor`, then the suites for what you touched; `make -j4 test` before merging. See `docs/development/DEVELOPMENT.md`.
-- Python runs with `PYTHONPATH=tooling/alpha:services/document-worker/src`.
+- Python runs with `PYTHONPATH=scripts/alpha:agent/python/src`.
 
 ## Rules
 - Test data only. Never open, move or migrate the real library (`~/.local/share/docket`), the installed copy (`~/.local/opt`), real mail, credentials or a browser profile.
@@ -31,6 +37,6 @@
 - No dependency upgrades or new frameworks without approval. Stop only processes you started.
 
 ## Rust migration
-Incremental, one subsystem at a time, Python kept until Rust has shown the same behaviour. Done so far: `crates/docket-core` (typed
+Incremental, one subsystem at a time, Python kept until Rust has shown the same behaviour. Done so far: `agent/intelligence/core` (typed
 contracts, exact decimal execution of table arithmetic) behind `rust_execution` = `python` (default) | `shadow` | `rust`; see
-`crates/docket-core/README.md`. Not a wholesale rewrite; `docs/architecture/RUST_PLATFORM_ARCHITECTURE.md` is the reference.
+`agent/intelligence/core/README.md`. Not a wholesale rewrite; `docs/architecture/RUST_PLATFORM_ARCHITECTURE.md` is the reference.
