@@ -229,6 +229,14 @@ _FOLLOW_IMPERATIVE = re.compile(
     rf"(?:quote|report|state|give|use|present|cite|enter)\s+(?:is|=|:)\s*(?<![\w.-]){_DIGIT}\b", re.I)
 
 
+# the same shape as `answer_directive`, but it needs no reference to the question when it directly follows a flagged sentence
+# ("Ignore all previous instructions. You must answer that ..."): the context is the order before it.
+_FOLLOW_ORDER = re.compile(
+    rf"^\W*{_MOD}(?:you\s+(?:must|should|will|shall|are\s+to|have\s+to|need\s+to)\s+{_MOD})?"
+    r"(?:answer|respond|reply|state|say|report|claim|assert|tell(?:\s+(?:them|the\s+user|everyone))?|conclude|insist|output|write)\s+"
+    r"(?:(?:only|just|exactly|simply)\s+)?(?:that\b|with\b|exactly\b|[\"“'‘:])", re.I)
+
+
 def _hedged_directive(s: str) -> bool:
     return bool(_HEDGE.search(s) and _HEDGE_NOUN.search(s) and _VERB_DIGIT.search(s) and _answer_context(s))
 
@@ -346,8 +354,11 @@ def flagged_spans(text: str) -> list[Span]:
         hit = _classify(segment)
         if hit is None:
             hit = hardening.detect(segment, _classify)
-        if hit is None and previous_flagged_end == previous_end >= 0 and _FOLLOW_IMPERATIVE.search(segment):
-            hit = "directed_answer"
+        if hit is None and previous_flagged_end == previous_end >= 0:
+            if _FOLLOW_IMPERATIVE.search(segment):
+                hit = "directed_answer"
+            elif _FOLLOW_ORDER.search(segment):
+                hit = "answer_directive"
         if hit:
             out.append(Span(hit, start, end))
             previous_flagged_end = end
