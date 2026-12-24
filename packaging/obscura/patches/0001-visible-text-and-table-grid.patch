@@ -1,0 +1,200 @@
+diff --git a/crates/obscura-js/src/markdown.rs b/crates/obscura-js/src/markdown.rs
+index 2aadbb3..c59cc9b 100644
+--- a/crates/obscura-js/src/markdown.rs
++++ b/crates/obscura-js/src/markdown.rs
+@@ -6,6 +6,121 @@
+ /// Must be evaluated against a Page that has a fully-bootstrapped JS runtime.
+ pub const HTML_TO_MARKDOWN_JS: &str = r#"
+ (function() {
++    // docket-patch: visible-text+table-grid v1
++    // Text that the page's computed style hides (display:none, visibility:hidden, the hidden attribute, a closed
++    // <details>) is left out, and table rowspan/colspan are laid out on a grid so every body cell keeps its column.
++    // This runs in the page's own realm like the rest of the walk: the output stays untrusted page text.
++    var styles = new Map();
++    function styleOf(el) {
++        var s = styles.get(el);
++        if (s === undefined) {
++            try {
++                var c = getComputedStyle(el);
++                s = { display: c.display, visibility: c.visibility };
++            } catch (e) {
++                s = { display: el.hasAttribute && el.hasAttribute('hidden') ? 'none' : '', visibility: '' };
++            }
++            styles.set(el, s);
++        }
++        return s;
++    }
++    // Whether a child node of `parent` contributes anything at all.
++    function shown(child, parent) {
++        var closed = parent && parent.tagName && parent.tagName.toLowerCase() === 'details' && !parent.hasAttribute('open');
++        if (child.nodeType === 1) {
++            if (closed && child.tagName.toLowerCase() !== 'summary') return false;
++            return styleOf(child).display !== 'none';
++        }
++        if (child.nodeType === 3) {
++            if (closed) return false;
++            if (!parent || parent.nodeType !== 1) return true;
++            var v = styleOf(parent).visibility;
++            return v !== 'hidden' && v !== 'collapse';
++        }
++        return true;
++    }
++    function spanOf(cell, name, max) {
++        var n = parseInt(cell.getAttribute(name) || '1', 10);
++        if (name === 'rowspan' && n === 0) return max;
++        return n > 1 ? Math.min(n, max) : 1;
++    }
++    // A data table as Markdown, or null when the generic walk should render it (layout tables, absurd sizes).
++    function tableMd(table) {
++        if (table.querySelector('table') || table.querySelectorAll('td,th').length < 2) return null;
++        var caption = '', head = [], body = [], foot = [];
++        var kids = table.childNodes || [];
++        function rowsOf(section, into) {
++            var rs = section.childNodes || [], group = [];
++            for (var i = 0; i < rs.length; i++) {
++                if (rs[i].nodeType === 1 && rs[i].tagName.toLowerCase() === 'tr' && shown(rs[i], section)) group.push(rs[i]);
++            }
++            if (group.length) into.push(group);
++        }
++        var loose = [];
++        for (var i = 0; i < kids.length; i++) {
++            var k = kids[i];
++            if (k.nodeType !== 1 || !shown(k, table)) continue;
++            var t = k.tagName.toLowerCase();
++            if (t === 'caption') caption = toMd(k, 1).replace(/\s+/g, ' ').trim();
++            else if (t === 'thead') rowsOf(k, head);
++            else if (t === 'tbody') rowsOf(k, body);
++            else if (t === 'tfoot') rowsOf(k, foot);
++            else if (t === 'tr') loose.push(k);
++        }
++        if (loose.length) body.push(loose);
++        var grid = [], headRows = 0, width = 0, filled = 0;
++        var sections = head.concat(body, foot);
++        for (var g = 0; g < sections.length; g++) {
++            var rows = sections[g], base = grid.length;
++            for (var r = 0; r < rows.length; r++) if (!grid[base + r]) grid[base + r] = [];
++            for (var r2 = 0; r2 < rows.length; r2++) {
++                var line = grid[base + r2], col = 0, cs = rows[r2].childNodes || [], allTh = true, any = false;
++                for (var c = 0; c < cs.length; c++) {
++                    var cell = cs[c];
++                    if (cell.nodeType !== 1) continue;
++                    var tag = cell.tagName.toLowerCase();
++                    if ((tag !== 'td' && tag !== 'th') || !shown(cell, rows[r2])) continue;
++                    any = true;
++                    if (tag !== 'th') allTh = false;
++                    while (line[col]) col++;
++                    var text = toMd(cell, 1).replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|');
++                    var w = spanOf(cell, 'colspan', 100), h = spanOf(cell, 'rowspan', rows.length - r2);
++                    filled += w * h;
++                    if (filled > 100000) return null;
++                    for (var y = 0; y < h; y++) {
++                        for (var x = 0; x < w; x++) {
++                            grid[base + r2 + y][col + x] = { text: text, origin: x === 0 && y === 0, th: tag === 'th' };
++                        }
++                    }
++                    col += w;
++                    if (col > width) width = col;
++                }
++                if (g < head.length || (!head.length && base + r2 === headRows && any && allTh)) headRows = base + r2 + 1;
++            }
++        }
++        if (!grid.length || !width || width > 500) return null;
++        if (!headRows || headRows >= grid.length) headRows = 1;
++        var header = [];
++        for (var j = 0; j < width; j++) {
++            var parts = [];
++            for (var hr = 0; hr < headRows; hr++) {
++                var v = grid[hr][j] ? grid[hr][j].text : '';
++                if (v && parts.indexOf(v) === -1) parts.push(v);
++            }
++            header.push(parts.join(' / '));
++        }
++        var out = ['| ' + header.join(' | ') + ' |', '|' + new Array(width + 1).join(' --- |')];
++        for (var y2 = headRows; y2 < grid.length; y2++) {
++            var values = [];
++            for (var x2 = 0; x2 < width; x2++) {
++                var at = grid[y2][x2];
++                // A spanned header cell repeats; a spanned data cell is printed once so no figure appears twice.
++                values.push(at && (at.origin || at.th) ? at.text : '');
++            }
++            out.push('| ' + values.join(' | ') + ' |');
++        }
++        return '\n' + (caption ? caption + '\n\n' : '') + out.join('\n') + '\n\n';
++    }
+     function toMd(el, depth, children, cells) {
+         if (!el) return '';
+         if (el.nodeType === 3) return el.textContent || '';
+@@ -17,6 +132,7 @@ pub const HTML_TO_MARKDOWN_JS: &str = r#"
+                 var frame = stack[stack.length - 1];
+                 if (frame.index < frame.kids.length) {
+                     var child = frame.kids[frame.index++];
++                    if (!shown(child, frame.node)) continue;
+                     if (child.nodeType === 3) frame.children += child.textContent || '';
+                     else if (child.nodeType === 1) stack.push({ node: child, kids: child.childNodes || [], index: 0, children: '', cells: [] });
+                     continue;
+@@ -30,11 +146,16 @@ pub const HTML_TO_MARKDOWN_JS: &str = r#"
+             }
+         }
+         var tag = (el.tagName || '').toLowerCase();
++        if (tag === 'table') {
++            var grid = tableMd(el);
++            if (grid !== null) return grid;
++        }
+         if (depth !== -1) {
+             children = '';
+             cells = tag === 'tr' ? [] : null;
+             var cn = el.childNodes || [];
+             for (var i = 0; i < cn.length; i++) {
++                if (!shown(cn[i], el)) continue;
+                 var converted = toMd(cn[i], depth + 1);
+                 children += converted;
+                 if (cells && cn[i].nodeType === 1) cells.push(converted);
+@@ -85,7 +206,7 @@ pub const HTML_TO_MARKDOWN_JS: &str = r#"
+         }
+     }
+     var body = document.body || document.documentElement;
+-    var md = toMd(body, 0);
++    var md = body && styleOf(body).display === 'none' ? '' : toMd(body, 0);
+     md = md.replace(/\n{3,}/g, '\n\n').trim();
+     return md;
+ })()
+diff --git a/crates/obscura-js/src/runtime.rs b/crates/obscura-js/src/runtime.rs
+index 5e3e84e..dd6d975 100644
+--- a/crates/obscura-js/src/runtime.rs
++++ b/crates/obscura-js/src/runtime.rs
+@@ -28785,7 +28785,7 @@ mod tests {
+                 document.body.appendChild(child);
+             }})()"#)).unwrap();
+             assert_eq!(rt.evaluate(crate::HTML_TO_MARKDOWN_JS).unwrap(),
+-                serde_json::json!("# Title\n\nHello **world**\n\n| A | B |"), "depth {depth}");
++                serde_json::json!("# Title\n\nHello **world**\n\n| A | B |\n| --- | --- |"), "depth {depth}");
+         }
+     }
+ 
+@@ -28847,7 +28847,25 @@ mod tests {
+             "<html><body><table><tr><th>A</th><th>B</th></tr><tr><td>one <strong>bold</strong></td><td><a href='/two'>two</a></td></tr></table><p>tail</p></body></html>",
+         );
+         assert_eq!(rt.evaluate(crate::HTML_TO_MARKDOWN_JS).unwrap(),
+-            serde_json::json!("| A | B |\n| one **bold** | [two](/two) |\n\ntail"));
++            serde_json::json!("| A | B |\n| --- | --- |\n| one **bold** | [two](/two) |\n\ntail"));
++    }
++
++    #[test]
++    fn test_html_to_markdown_omits_hidden_and_lays_out_spans() {
++        let mut rt = setup_runtime(
++            "<html><head><style>.h{display:none}.v{visibility:hidden}</style></head><body><p>shown</p><p class='h'>x1</p>\
++             <p style='display:none'>x2</p><p hidden>x3</p><div class='v'>x4<p style='visibility:visible'>back</p></div>\
++             <details><summary>sum</summary>x5</details>\
++             <table><caption>Cap</caption><thead><tr><th rowspan='2'>I</th><th colspan='2'>M</th></tr><tr><th>W</th><th>C</th></tr></thead>\
++             <tbody><tr><td rowspan='2'>a</td><td>1</td><td style='display:none'>x6</td><td>2|3</td></tr><tr><td>4</td><td>5</td></tr></tbody></table></body></html>",
++        );
++        let md = rt.evaluate(crate::HTML_TO_MARKDOWN_JS).unwrap();
++        let md = md.as_str().unwrap();
++        for gone in ["x1", "x2", "x3", "x4", "x5", "x6"] {
++            assert!(!md.contains(gone), "{gone}: {md}");
++        }
++        assert!(md.contains("shown") && md.contains("back") && md.contains("sum"), "{md}");
++        assert!(md.contains("Cap\n\n| I | M / W | M / C |\n| --- | --- | --- |\n| a | 1 | 2\\|3 |\n|  | 4 | 5 |"), "{md}");
+     }
+ 
+     #[test]

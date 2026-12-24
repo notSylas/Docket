@@ -719,6 +719,20 @@ mod tests {
         assert!(matches!(read_page(&c, "http://127.0.0.1:8765/t.html", &CancelToken::new()).await, Err(PageError::Refused(_))));
     }
 
+    /// Needs the binary built by packaging/obscura/build-obscura.sh (the pinned commit plus Docket's patch).
+    #[tokio::test]
+    #[ignore]
+    async fn real_the_reader_omits_hidden_text_and_keeps_spanned_table_columns() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(d.path().join("h.html"), "<!doctype html><style>.h{display:none}.v{visibility:hidden}</style><h1>Terms</h1><p>Price is 42.</p>\
+            <p style='display:none'>HIDDEN-A</p><p class=h>HIDDEN-B</p><p class=v>HIDDEN-C</p><p hidden>HIDDEN-D</p><details><summary>More</summary>HIDDEN-E</details>\
+            <table><caption>Weights</caption><thead><tr><th rowspan=2>Item</th><th colspan=2>Metrics</th></tr><tr><th>Weight</th><th>Cost</th></tr></thead>\
+            <tbody><tr><td>A</td><td>1</td><td>2</td></tr></tbody><tfoot><tr><td>Total</td><td colspan=2>see ledger</td></tr></tfoot></table>").unwrap();
+        let md = read_page(&real_fixture(d.path()), "http://127.0.0.1:8765/h.html", &CancelToken::new()).await.unwrap();
+        assert!(md.contains("Price is 42.") && !md.contains("HIDDEN"), "{md}");
+        assert!(md.contains("Weights\n\n| Item | Metrics / Weight | Metrics / Cost |\n| --- | --- | --- |\n| A | 1 | 2 |\n| Total | see ledger |  |"), "{md}");
+    }
+
     /// Public network, one well-known page. `DOCKET_TEST_OBSCURA=... cargo test -p docketd pageread -- --ignored`.
     #[tokio::test]
     #[ignore]
@@ -811,7 +825,7 @@ mod tests {
         let canary = tempfile::tempdir().unwrap(); // under the host's /tmp
         std::fs::write(canary.path().join("canary"), "host file").unwrap();
         let host_home_entries = std::fs::read_dir("/home").map(|d| d.count()).unwrap_or(0);
-        let report = format!("echo home=$(ls /home | wc -l); echo canary=$(ls {} 2>/dev/null | wc -l); echo run=$(ls /run | wc -l); \
+        let report = format!("find /home -mindepth 1 | sed s/^/home:/; echo canary=$(ls {} 2>/dev/null | wc -l); echo run=$(ls /run | wc -l); \
             (touch /etc/blocked 2>/dev/null && echo etc=writable) || echo etc=readonly; touch /home/inside; echo ifaces=$(tail -n +3 /proc/net/dev | cut -d: -f1 | tr -d ' ' | tr '\\n' ' '); \
             echo user=$(id -u); echo env=$(env | grep -c -E 'HOME=/home|DOCKET|TOKEN|SECRET|SSH|AWS')", canary.path().display());
         let mut a = sandbox_args(&c, vec!["sh".into(), "-c".into(), report], false);
@@ -820,7 +834,10 @@ mod tests {
         a.clear();
         let text = String::from_utf8_lossy(&out.stdout).to_string();
         println!("{text} (host /home has {host_home_entries} entries)");
-        assert!(text.contains("home=0"), "{text}");
+        // The only thing under /home is the path to the reader itself (bound read-only), when it is installed there.
+        for seen in text.lines().filter_map(|l| l.strip_prefix("home:")) {
+            assert!(c.obscura.starts_with(seen), "the sandbox sees {seen}: {text}");
+        }
         assert!(text.contains("canary=0"), "{text}");
         assert!(text.contains("run=0") || text.contains("run=1"), "{text}");
         assert!(text.contains("etc=readonly"), "{text}");

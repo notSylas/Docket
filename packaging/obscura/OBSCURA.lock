@@ -8,8 +8,14 @@ version_string=obscura 0.1.0-dev+0f93485
 cargo_command=cargo build --release -p obscura-cli --bins --features render --locked
 rust_toolchain=1.98.1
 build_time_download=prebuilt librusty_v8 v150.4.0 (github.com/denoland/rusty_v8 release asset librusty_v8_simdutf_release_x86_64-unknown-linux-gnu.a.gz); cache it (RUSTY_V8_ARCHIVE) for an offline rebuild
-# Upstream repository URL: not recorded in this repository. Supply it with OBSCURA_REPO=<url> (fetches only the pinned commit),
-# or point OBSCURA_SRC at an existing checkout of that commit.
+# Upstream repository (recovered 2026-12-24 from the origin remote of the build checkout). OBSCURA_REPO overrides it.
+repository=https://github.com/h4ckf0r0day/obscura
+# Docket's own change on top of the pinned commit: the Markdown dump leaves out text hidden by computed style, the
+# hidden attribute or a closed <details>, and lays rowspan/colspan tables out on a grid. build-obscura.sh applies it.
+patch=patches/0001-visible-text-and-table-grid.patch
+patch_sha256=9f3e47bf1706f6ff1df79282b37f6c1bd41b5c88cd6f483dc5172883c93b37fd
+patch_marker=docket-patch: visible-text+table-grid v1
+# Hashes below are of the unpatched 2026-12-23 reference build.
 reference_binary_sha256_unstripped=9666fb3f4ca2c481cf68753ed94901e4e8503fa76079f3a36553fedf248c5438
 reference_binary_sha256_stripped=0c18f4aa0d4321b44ae1b8c435132dcf28ff68e2ee71ec1fb02f98832c4e0dac
 # Builds are not bit-reproducible across machines; compare version_string and the Q7 checks (testapps/browser-fixtures), not hashes.
