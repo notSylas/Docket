@@ -97,7 +97,9 @@ pub fn figures(text: &str) -> Vec<Value> {
         let mut next = after.split(|c: char| c.is_whitespace() || c == '*').filter(|w| !w.is_empty());
         let first = next.next().unwrap_or("");
         let second = if first.ends_with([',', ';', ')', '.']) { "" } else { next.next().unwrap_or("") };
-        let tidy = |w: &str| w.split([',', ';', ')']).next().unwrap_or("").trim_end_matches('.').to_string();
+        // "5,018 (USD thousands)" states the figure's unit; a year or a label ("FY2023 (USD thousands)") has none.
+        let label = (raw.len() == 4 && (raw.starts_with("19") || raw.starts_with("20"))) || (start > 0 && chars[start - 1].is_alphabetic());
+        let tidy = |w: &str| if label && w.starts_with('(') { "" } else { w.trim_start_matches('(') }.split([',', ';', ')']).next().unwrap_or("").trim_end_matches('.').to_string();
         let (first, second) = (tidy(first), tidy(second));
         let after = first.as_str();
         // "USD 5,018 thousand" and "3,015 USD thousands" state the same unit.
@@ -224,6 +226,11 @@ mod tests {
         assert_eq!(unit("Revenue was USD 5,018 thousand."), Some("USD thousands".into()));
         assert_eq!(unit("- Second quarter: 3,015 USD thousands [r.pdf #chk_1]"), Some("USD thousands".into()));
         assert_eq!(unit("The figure was **5,018** thousand"), Some("thousands".into()));
+        assert_eq!(unit("In the report it was 5,018 (USD thousands)."), Some("USD thousands".into()));
+        // the whole answer of a real run: one figure carries a unit, so it is the one a follow-up compares
+        let said = "In the original FY2023 report, revenue was 5,018 (USD thousands). \n[r.pdf #chk_a8]\n\nCited source: r.pdf, Table 1: Revenue, FY2023 (USD thousands) (page 1)";
+        let held: Vec<(String, String)> = figures(said).into_iter().filter_map(|v| Some((v.number, v.unit?))).collect();
+        assert_eq!(held, [("5018".to_string(), "USD thousands".to_string())]);
         // mutation: no scale, another scale, or a scale after punctuation is a different unit
         assert_eq!(unit("Revenue was USD 5,018."), Some("USD".into()));
         assert_eq!(unit("Revenue was USD 5,018 million."), Some("USD millions".into()));
