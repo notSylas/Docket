@@ -43,6 +43,77 @@ class Planner(scripted_model.Server):
         super().__init__(upstream=None)
 
 
+class Service:
+    """A real `docketd` and its worker over a scratch folder, with the model stand-in. `load` imports the two documents."""
+
+    def __init__(self, base: pathlib.Path, binary: pathlib.Path, mode: str, model, pass_through: bool = True):
+        (base / "home").mkdir(exist_ok=True)
+        (base / "orders.csv").write_text(CSV)
+        (base / "regions.txt").write_text(PROSE)
+        traffic, shim, worker = base / "core", base / "execute.sh", base / "worker.sh"
+        python = ROOT / "agent/python/.venv/bin/python"
+        shim.write_text(f"#!/bin/sh\ntee -a {traffic}.requests | {binary} execute | tee -a {traffic}.replies\n")
+        # the daemon names its own binary for the worker; this wrapper puts the pass-through in front of it
+        override = f"export DOCKET_RUST_EXECUTION_BIN={shim}\n" if pass_through else ""
+        worker.write_text(f"#!/bin/sh\n{override}exec {python} -m docket \"$@\"\n")
+        for script in (shim, worker):
+            script.chmod(0o700)
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("DOCKET_", "ALPHA_", "XDG_"))}
+        env.update(
+            HOME=str(base / "home"), XDG_RUNTIME_DIR=str(base), PYTHONPATH=f"{ROOT}/scripts/alpha:{ROOT}/agent/python/src",
+            DOCKET_ISOLATED="1", DOCKET_DATA_DIR=str(base / "data"), DOCKET_SOCKET=str(base / "d.sock"),
+            DOCKET_WORKER_CMD=f"{worker} worker", DOCKET_IMPORT_CMD=f"{worker} import-run",
+            DOCKET_EMBED_TOKENIZER="heuristic", DOCKET_RUST_EXECUTION=mode, DOCKET_HEALTH_INTERVAL_MS="0",
+            OLLAMA_HOST=model.url, ALPHA_GEN_LOG=str(base / "standin-calls.jsonl"), HF_HUB_OFFLINE="1")
+        import harness
+
+        self.base, self.binary, self.env = base, binary, env
+        self.daemon = harness.Daemon.__new__(harness.Daemon)  # its HTTP and event-stream client, on this socket
+        self.daemon.sock = str(base / "d.sock")
+
+    def __enter__(self):
+        self.log = open(self.base / "docketd.log", "ab")
+        began = time.monotonic()
+        self.proc = subprocess.Popen([str(self.binary)], env=self.env, stdout=self.log, stderr=self.log, start_new_session=True)
+        try:
+            self.until("the worker did not come up", lambda: self.daemon.status()["worker"]["state"] == "up")
+        except BaseException:
+            self.__exit__()
+            raise
+        self.startup = time.monotonic() - began
+        return self
+
+    def __exit__(self, *exc):
+        self.proc.terminate()
+        try:
+            self.proc.wait(15)
+        except subprocess.TimeoutExpired:
+            os.killpg(self.proc.pid, signal.SIGKILL)  # the group this script started
+        self.log.close()
+
+    def until(self, what, test, limit=120):
+        end = time.monotonic() + limit
+        while time.monotonic() < end:
+            if self.proc.poll() is not None:
+                break
+            try:
+                if (found := test()):
+                    return found
+            except OSError:
+                pass
+            time.sleep(0.02)
+        raise RuntimeError(f"{what}: " + (self.base / "docketd.log").read_text(errors="replace")[-2000:])
+
+    def load(self):
+        code, body = self.daemon.request(
+            "POST", "/v1/imports", {"paths": [str(self.base / "orders.csv"), str(self.base / "regions.txt")]})
+        assert code in (200, 202), body
+        imported = self.until("the import did not finish", lambda: (
+            state := self.daemon.request("GET", f"/v1/imports/{body['import_id']}")[1])["state"] in
+            ("succeeded", "partial", "failed") and state)
+        assert imported["state"] == "succeeded", imported
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", default="rust", choices=("rust", "shadow", "python"))
@@ -54,63 +125,17 @@ def main() -> int:
         return 2
     base = pathlib.Path(args.keep or tempfile.mkdtemp(prefix="dk-rust-e2e-"))
     base.mkdir(parents=True, exist_ok=True)
-    (base / "home").mkdir(exist_ok=True)
-    (base / "orders.csv").write_text(CSV)
-    (base / "regions.txt").write_text(PROSE)
-    traffic, shim, worker = base / "core", base / "execute.sh", base / "worker.sh"
-    python = ROOT / "agent/python/.venv/bin/python"
-    shim.write_text(f"#!/bin/sh\ntee -a {traffic}.requests | {binary} execute | tee -a {traffic}.replies\n")
-    # the daemon names its own binary for the worker; this wrapper puts the pass-through in front of it
-    worker.write_text(f"#!/bin/sh\nexport DOCKET_RUST_EXECUTION_BIN={shim}\nexec {python} -m docket \"$@\"\n")
-    for script in (shim, worker):
-        script.chmod(0o700)
     model = Planner()
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("DOCKET_", "ALPHA_", "XDG_"))}
-    env.update(
-        HOME=str(base / "home"), XDG_RUNTIME_DIR=str(base), PYTHONPATH=f"{ROOT}/scripts/alpha:{ROOT}/agent/python/src",
-        DOCKET_ISOLATED="1", DOCKET_DATA_DIR=str(base / "data"), DOCKET_SOCKET=str(base / "d.sock"),
-        DOCKET_WORKER_CMD=f"{worker} worker", DOCKET_IMPORT_CMD=f"{worker} import-run",
-        DOCKET_EMBED_TOKENIZER="heuristic", DOCKET_RUST_EXECUTION=args.mode, DOCKET_HEALTH_INTERVAL_MS="0",
-        OLLAMA_HOST=model.url, ALPHA_GEN_LOG=str(base / "standin-calls.jsonl"), HF_HUB_OFFLINE="1")
-    import harness
-
-    daemon = harness.Daemon.__new__(harness.Daemon)  # its HTTP and event-stream client, on this socket
-    daemon.sock = str(base / "d.sock")
-    log = open(base / "docketd.log", "ab")
-    proc = subprocess.Popen([str(binary)], env=env, stdout=log, stderr=log, start_new_session=True)
     try:
-        def until(what, test, limit=120):
-            end = time.monotonic() + limit
-            while time.monotonic() < end:
-                if proc.poll() is not None:
-                    break
-                try:
-                    if (found := test()):
-                        return found
-                except OSError:
-                    pass
-                time.sleep(0.05)
-            raise RuntimeError(f"{what}: " + (base / "docketd.log").read_text(errors="replace")[-2000:])
-
-        until("the worker did not come up", lambda: daemon.status()["worker"]["state"] == "up")
-        code, body = daemon.request("POST", "/v1/imports", {"paths": [str(base / "orders.csv"), str(base / "regions.txt")]})
-        assert code in (200, 202), body
-        imported = until("the import did not finish", lambda: (
-            state := daemon.request("GET", f"/v1/imports/{body['import_id']}")[1])["state"] in
-            ("succeeded", "partial", "failed") and state)
-        assert imported["state"] == "succeeded", imported
-        task = daemon.ask(QUESTION)
-        result = task.result or {}
-        prose = daemon.ask(PROSE_QUESTION)
-        prose_result = prose.result or {}
+        with Service(base, binary, args.mode, model) as service:
+            service.load()
+            task = service.daemon.ask(QUESTION)
+            result = task.result or {}
+            prose = service.daemon.ask(PROSE_QUESTION)
+            prose_result = prose.result or {}
     finally:
-        proc.terminate()
-        try:
-            proc.wait(15)
-        except subprocess.TimeoutExpired:
-            os.killpg(proc.pid, signal.SIGKILL)  # the group this script started
         model.close()
-        log.close()
+    traffic = base / "core"
 
     def read(suffix):
         path = pathlib.Path(f"{traffic}.{suffix}")
