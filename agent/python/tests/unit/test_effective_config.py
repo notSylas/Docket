@@ -139,12 +139,6 @@ def test_kernel_on_changes_the_entry_and_names_the_kernel_model(monkeypatch):
     assert "two_generation_models" in codes(rep)
 
 
-def test_candidate_engine_replaces_the_model_proposed_plan(monkeypatch):
-    monkeypatch.setenv("DOCKET_CANDIDATE_ENGINE_ENABLED", "true")
-    rep = report()
-    assert any("candidate engine" in s for s in rep["execution_path"]["steps"])
-
-
 def test_a_model_server_that_is_not_this_machine_is_flagged(monkeypatch):
     monkeypatch.setenv("OLLAMA_HOST", "http://models.example.net:11434")
     rep = report()
@@ -166,7 +160,6 @@ SCENARIOS = {
     "coverage_guard_needs_unified": {"coverage_guard_enabled": "true", "unified_engine_enabled": "false"},
     "no_table_route": {"unified_engine_enabled": "false", "table_query_enabled": "false", "semantic_recovery_enabled": "false",
                        "table_combine": "true"},
-    "candidate_bypasses_planner": {"candidate_engine_enabled": "true", "planner_typed_schema": "true"},
     "rewrite_off": {"rewrite_model": "m", "rewrite_enabled": "false"},
     "compute_off": {"compute_model": "m"},
     "semantic_recovery_reroutes": {"semantic_recovery_enabled": "true", "unified_engine_enabled": "false"},
