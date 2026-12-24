@@ -43,4 +43,4 @@ class H(BaseHTTPRequestHandler):
             else: self._send(chunk)
             return
         self._send({}, 404)
-ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("STUB_PORT", "18434"))), H).serve_forever()
+ThreadingHTTPServer((os.environ.get("STUB_HOST", "127.0.0.1"), int(os.environ.get("STUB_PORT", "18434"))), H).serve_forever()

@@ -64,6 +64,8 @@ such as whisper or parakeet) under `PREFIX/voice/models` (or `VOICE_RD_ROOT`); a
 desktop and run `PREFIX/bin/docket-voice`. `docket doctor` reports each missing piece. Voice has not been verified with a person at a microphone.
 
 ## Document-analysis models
-PDF layout/table models (Docling) and OCR models are not in this package. Without them a PDF import fails offline; text, Office and spreadsheets work.
+PDF layout/table models (Docling) and OCR models are not in this package. Without them a PDF import fails; text, Office and spreadsheets work.
+On a machine with network access that failed PDF import first tries to download the OCR models (about 30 MB) from `www.modelscope.cn`
+into the private environment; document contents are not sent.
 Place a Hugging Face cache with `models--docling-project--docling-layout-heron` and `models--docling-project--docling-models` under `PREFIX/models/hf/hub`
 (or set `HF_HOME`). The embedding tokenizer falls back to a character heuristic when its files are absent (chunk sizes then differ slightly).
