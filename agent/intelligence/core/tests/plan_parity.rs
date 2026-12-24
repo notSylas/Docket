@@ -142,6 +142,6 @@ const KNOWN_DIFFERENCES: &[&str] = &[
     // Python does not read "July 2025" as the stored "2025-07" without its date flag
     "What was the output for North in July 2025? :: native answers Some(\"200.25\"), Python refuses",
     "What is the total loss in June 2025? :: native answers Some(\"4\"), Python refuses",
-    // a gap, not a disagreement about figures: thresholds are not supported natively
-    "Which months had sales over 1000? :: native unsupported, Python answers \"3\"",
+    // Python counts the printed Total line as a month over 1,000; January and March are the two that are
+    "Which months had sales over 1000? :: value: native Some(\"2\"), Python \"3\"",
 ];

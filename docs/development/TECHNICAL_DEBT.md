@@ -14,12 +14,13 @@ said. Full regression, packaging and qualification wait for a release milestone.
 ## Native path gaps
 - Python still does: import, document removal, the settings screen, and reads of a library with an old schema or a
   half-finished removal. A table whose passages were re-chunked goes to the worker for observation requests.
-- No native calculation over Word or PDF tables, or over formatted spreadsheets.
 - Publication: original-file change notes, stored version order and answer-level completeness are not ported.
 - No `openai_compatible` provider or HTTP proxy.
-- "What is the total Daily Units in Harbor Menu Prices?" is refused ("one column at a time"); Python answers 157. The
-  file name is probably read as a second column.
-- Table citations print full chunk ids and omit Python's column-heading citation.
+- Table calculation reads CSV and plain one-table workbooks only. PDF tables need Python's row-integrity and
+  page-agreement checks; DOCX and formatted workbooks need unit, scale and note reading before either can be computed.
+- Plans with a threshold together with grouping, two thresholds, excluded rows ("except X"), top-N ranking, totals across
+  several columns, and ratios or combinations of two tables are not ported. A threshold that no row meets asks again
+  rather than answering zero.
 
 ## Performance
 - Several prose answers are slower than on the Python path. `publish/screen.rs` screens each passage twice, synchronously

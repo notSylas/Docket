@@ -49,6 +49,18 @@ impl Knowledge for OnDemandLibrary {
         })
     }
 
+    fn headings<'a>(
+        &'a self,
+        table_id: &'a str,
+        boundary: &'a Boundary,
+    ) -> Pending<'a, Vec<Option<String>>> {
+        Box::pin(async move {
+            Library::open(&self.data_dir)?
+                .headings(table_id, boundary)
+                .await
+        })
+    }
+
     fn names<'a>(&'a self, boundary: &'a Boundary) -> Pending<'a, Vec<DocumentName>> {
         Box::pin(async move { Library::open(&self.data_dir)?.names(boundary).await })
     }
