@@ -6,6 +6,7 @@
 //! | `request` | the request as `query.ask` accepts it |
 //! | `run` | one question's lifecycle: cancellation, deadline, progress |
 //! | `context` | history for reference resolution only; the authorized boundary of this turn |
+//! | `library` | the indexed library (`docket-knowledge`), opened per call |
 //! | `retrieve` | hybrid search inside the boundary |
 //! | `planner` | routing through `docket_core::plan`: prose, a table figure, clarification or unsupported |
 //! | `prose` | prompt, generation, publication |
@@ -15,6 +16,7 @@
 //! | `model` | `ModelProvider` over the daemon's Ollama clients |
 
 pub mod context;
+pub mod library;
 pub mod model;
 pub mod planner;
 pub mod prose;
@@ -69,10 +71,8 @@ fn native_from_env() -> Result<NativeQuery, String> {
     let data_dir = std::env::var_os("DOCKET_DATA_DIR")
         .filter(|v| !v.is_empty())
         .ok_or("DOCKET_DATA_DIR must name the library for native questions")?;
-    let library = docket_knowledge::Library::open(data_dir)
-        .map_err(|e| format!("the library could not be opened: {e:?}"))?;
     Ok(NativeQuery {
-        knowledge: Some(Arc::new(library)),
+        knowledge: Some(Arc::new(library::OnDemandLibrary::new(data_dir.into()))),
         model: Arc::new(model::OllamaProvider::from_env()?),
     })
 }

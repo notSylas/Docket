@@ -42,6 +42,17 @@ Deterministic execution and the Python-to-Rust crossing on identical inputs (`sc
 What this says: nearly all of Docket's own memory is the Python worker. Moving single checks into Rust while Python orchestrates
 adds a crossing and saves no memory; the saving starts when a question can be answered with no worker process.
 
+**Correction.** The idle worker figure above is overstated: at every boot the daemon also runs `import-run --recover-only`,
+a separate Python process peaking at 850-940 MiB for a few seconds, which the sampling counted. The worker alone held about
+300 MiB idle after two questions (`scripts/qa/rust/lifecycle.py`).
+
+## Questions with no Python worker
+
+`scripts/qa/rust/native_e2e.py`: two documents imported by Python, then asked with `DOCKET_QUERY_EXECUTION=rust` and
+`DOCKET_WORKER_LIFECYCLE=on_demand`. No worker is launched. A table sum and a prose figure are answered; `docketd` peaks at
+175 MiB (23 MiB on the worker path, where the worker does the searching). A figure that only prose holds, asked beside a CSV
+with a matching column heading, gets a clarification instead of an answer (the Python path answers it).
+
 ## What a question asks of the Python worker today
 
 On an already indexed document the daemon makes one call, `query.ask` (`agent/daemon/src/tasks.rs`;
