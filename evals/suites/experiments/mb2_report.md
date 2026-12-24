@@ -4,7 +4,7 @@ Branch `m-b2-source-completeness` (from `rust-app` `c7bd5a3`), backend only. No 
 
 ## 1. Root cause
 
-`extract_signals` (`intelligence/query/signals.py`) scopes a question to a file only when **exactly one** eligible file is explicitly named, and the eligible set is "READY/TEXT_READY versions of ACTIVE sources". A revoked, superseded, pending or never-ingested file is simply not in that set, so it is invisible to the matcher. A question naming one available and one unavailable file therefore looks like a question naming one file: it is scoped to the available file and answered, and nothing says the other was dropped. The same blindness meant a question naming **only** an unavailable file was answered from the whole library (flag off), or from the whole library after a discarded search (flag on, M-B1b E2).
+`extract_signals` (`services/query/signals.py`) scopes a question to a file only when **exactly one** eligible file is explicitly named, and the eligible set is "READY/TEXT_READY versions of ACTIVE sources". A revoked, superseded, pending or never-ingested file is simply not in that set, so it is invisible to the matcher. A question naming one available and one unavailable file therefore looks like a question naming one file: it is scoped to the available file and answered, and nothing says the other was dropped. The same blindness meant a question naming **only** an unavailable file was answered from the whole library (flag off), or from the whole library after a discarded search (flag on, M-B1b E2).
 
 Reproduced before the fix (fast path, flag off and on, same library as M-B1b): superseded-only, revoked (with an ACTIVE byte-identical twin), not-ready and unknown (quoted, never ingested) names next to an available file were all answered from the available file; a named file outside the selected scope next to one inside was answered from the selected scope; the agent path started the agent in every case. Flag on, a lone revoked name abstained only **after** a global search had run.
 
@@ -33,8 +33,8 @@ Invariants: a mention can only narrow, never add a version to the scope; the ref
 
 ## 3. Implementation (smallest backend change)
 
-- `intelligence/query/signals.py`: `load_ineligible_names`, `find_named_sources` (classifies explicit names as available / unavailable / unknown; longest name wins; a name carried by an eligible version is available), `NamedSources`; two defaulted fields on `QuerySignals` (`named_gap`, `named_groups`).
-- `intelligence/query/service.py`: `_query_signals` classifies once per question (and rewrite) and fills the two fields; `_named_source_gap` (static, uses the signals and the selected boundary); `_abstain_source_unavailable`; one call in `_ask_fast` and one in `_ask_agent` before scope/retrieval/agent; `SOURCE_UNAVAILABLE_MESSAGE` constant reused by the M-B1 flag-on path (same text).
+- `services/query/signals.py`: `load_ineligible_names`, `find_named_sources` (classifies explicit names as available / unavailable / unknown; longest name wins; a name carried by an eligible version is available), `NamedSources`; two defaulted fields on `QuerySignals` (`named_gap`, `named_groups`).
+- `services/query/service.py`: `_query_signals` classifies once per question (and rewrite) and fills the two fields; `_named_source_gap` (static, uses the signals and the selected boundary); `_abstain_source_unavailable`; one call in `_ask_fast` and one in `_ask_agent` before scope/retrieval/agent; `SOURCE_UNAVAILABLE_MESSAGE` constant reused by the M-B1 flag-on path (same text).
 - Tests: new `tests/unit/test_source_completeness.py` (39 tests); `test_doc_identity_service_path.py` (xfail flipped to a passing test; two characterisations that encoded the unsafe flag-off behaviour updated, see section 4); comments in `core/config.py` and `docs/architecture/NEXT_PHASE_ARCHITECTURE.md`.
 
 ## 4. Flag-off behavioural change (intentional)

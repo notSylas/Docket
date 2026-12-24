@@ -10,7 +10,7 @@ Short answer: **yes, in four places** (found by reading the code and confirmed w
 
 ## 2. Root cause: where required-file coverage is lost
 
-Line numbers refer to `51e05c2` (`backend/src/docket/intelligence/query/service.py`).
+Line numbers refer to `51e05c2` (`backend/src/docket/services/query/service.py`).
 
 | # | Path | Where | What happens |
 |---|---|---|---|
@@ -45,7 +45,7 @@ Properties: nothing names a file or a reason beyond "a named file"; the three ne
 
 ## 4. Implementation
 
-`backend/src/docket/intelligence/query/service.py` only (+170/-8):
+`backend/src/docket/services/query/service.py` only (+170/-8):
 
 - constants `NO_COVERAGE_MESSAGE`, `TOO_MANY_SOURCES_MESSAGE`, `CONTEXT_TOO_SMALL_MESSAGE`;
 - `_required_groups` (the per-file groups from `named_scope`, intersected with the boundary), `_abstain_coverage`, `_represent_groups` (the best-ranked chunk of each required file and the files with none), `_agent_cover_required` (bounded per-file supplement for the agent path);
@@ -129,4 +129,4 @@ The fast path adds no SQL and no measurable time (the check is in-memory over th
 
 ## 10. Recommendation for local integration
 
-Safe to integrate locally into `rust-app`: backend-only, one source file plus tests and eval scripts, no contract change, flag-off output byte-identical for every input outside the changed class (two or more named available files), no added cost on the fast path, and the unsafe behaviours (L1-L4) are reproduced by tests that fail on the previous tree. A normal local merge is expected to be clean if `rust-app` has not touched `intelligence/query/service.py`; re-run the Python suites on the merged tree. Follow-ups, not blockers: per-file citation policy, a protocol/UI field for "which file is missing and why", and a real-embedding measurement of the agent supplement.
+Safe to integrate locally into `rust-app`: backend-only, one source file plus tests and eval scripts, no contract change, flag-off output byte-identical for every input outside the changed class (two or more named available files), no added cost on the fast path, and the unsafe behaviours (L1-L4) are reproduced by tests that fail on the previous tree. A normal local merge is expected to be clean if `rust-app` has not touched `services/query/service.py`; re-run the Python suites on the merged tree. Follow-ups, not blockers: per-file citation policy, a protocol/UI field for "which file is missing and why", and a real-embedding measurement of the agent supplement.
