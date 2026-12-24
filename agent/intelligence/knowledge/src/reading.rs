@@ -2,8 +2,10 @@
 //! figure with its unit from the cell, the heading, the number format or a note printed with the table. The checks of
 //! `intelligence/tables/{integrity,units}.py`; where Python labels a doubtful result, this refuses it.
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::os::unix::fs::MetadataExt;
+use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex, PoisonError};
 
 use docket_core::contract::Unit;
 use docket_core::decimal::Decimal;
@@ -15,7 +17,7 @@ use rusqlite::Connection;
 use serde_json::Value;
 
 use crate::storage::{storage, Result};
-use crate::tables::text;
+use crate::tables::{record_path, text};
 use crate::{originals, pdf_check, unit_notes};
 
 use unit_notes::Stated;
@@ -413,8 +415,46 @@ fn notes(lines: &BTreeSet<String>) -> std::result::Result<Stated, String> {
     Ok(all)
 }
 
+/// A verdict is kept while the record file is the one it was made from: checking a PDF table reads its whole original,
+/// and one question reads every table it might be about. The record names the content, so the original cannot differ.
+type Key = (PathBuf, String);
+type Stamp = (u64, u64, i64, i64);
+static CHECKED: LazyLock<Mutex<HashMap<Key, (Stamp, FileReading)>>> = LazyLock::new(Mutex::default);
+const REMEMBERED: usize = 256;
+
 /// `None` for the tables whose printed cells say everything: comma-separated files and plain spreadsheets.
 pub(crate) fn read(
+    connection: &Connection,
+    data_dir: &Path,
+    record: &Value,
+    version: &str,
+    table: &Value,
+    plain: bool,
+) -> Result<Option<FileReading>> {
+    let path = record_path(data_dir, version);
+    let stamp = std::fs::metadata(&path)
+        .ok()
+        .map(|f| (f.ino(), f.len(), f.mtime(), f.mtime_nsec()));
+    let key = (path, text(&table["id"]));
+    let checked = || CHECKED.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((then, found)) = checked().get(&key) {
+        if Some(*then) == stamp {
+            return Ok(Some(found.clone()));
+        }
+    }
+    let found = check(connection, data_dir, record, version, table, plain)?;
+    // only a table that passed: a refusal may be for a file that is back the next time
+    if let Some((stamp, reading)) = stamp.zip(found.as_ref().filter(|f| f.refused.is_none())) {
+        let mut checked = checked();
+        if checked.len() >= REMEMBERED {
+            checked.clear();
+        }
+        checked.insert(key, (stamp, reading.clone()));
+    }
+    Ok(found)
+}
+
+fn check(
     connection: &Connection,
     data_dir: &Path,
     record: &Value,

@@ -27,6 +27,12 @@ Rollback: set `python` and restart. No data changes in any mode.
 
 In `rust` mode an unavailable core refuses a calculation, verifies no derivation and counts no citation.
 
+## Figures from PDF, DOCX and formatted spreadsheets
+`docket-knowledge` reads each such table against its file (`reading.rs`, `pdf_check.rs`, `unit_notes.rs`) and hands the
+planner a `FileReading`: a refusal, or every figure with its unit. CSV files and plain workbooks are read from the printed
+cells as before. PDF tables need PDFium (`DOCKET_PDFIUM_LIB`, else the copy `pypdfium2` ships in the installed or worker
+environment); without it they are refused. Check: `DOCKET_TEST_PYTHON=... cargo test -p docket-knowledge --test format_tables`.
+
 ## Contracts
 `contract.rs`: `DocumentRef`, `EvidenceRef`, `SemanticFact`, `ExecutionRequest` (operation, `BoundOperand`s with their evidence,
 `Constraints`), `VerifiedResult`, `Refusal`. `derive.rs` and `citations.rs` define the two verification requests

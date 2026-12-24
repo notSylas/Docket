@@ -67,7 +67,7 @@ fn squeezed(value: &str) -> String {
 
 fn centred(page: &Page, area: BBox) -> String {
     let (bottom, top) = area.upward(page.height);
-    page.glyphs
+    page.glyphs()
         .iter()
         .filter(|g| {
             (area.l - PADDING..=area.r + PADDING).contains(&g.x)

@@ -1,6 +1,7 @@
 //! The text layer of a PDF, read with the PDFium library that the Python importer reads it with (`pypdfium2`), so both
 //! see the same characters in the same places. Loaded at run time; without it no PDF table is vouched for.
 
+use std::cell::OnceCell;
 use std::ffi::{c_char, c_double, c_int, c_ushort, c_void};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock, PoisonError};
@@ -118,12 +119,13 @@ pub(crate) struct Glyph {
 pub(crate) struct Page {
     pub width: f64,
     pub height: f64,
-    pub glyphs: Vec<Glyph>,
+    api: &'static Api,
+    glyphs: OnceCell<Vec<Glyph>>,
     page: Handle,
     text: Handle,
 }
 
-/// One open document; every page is read when it is opened.
+/// One open document.
 pub(crate) struct Document {
     api: &'static Api,
     document: Handle,
@@ -168,33 +170,47 @@ pub(crate) fn with<T>(bytes: Vec<u8>, read: impl FnOnce(&Document) -> T) -> Opti
                 (api.close_page)(page);
                 return None;
             }
-            let mut glyphs = vec![];
-            for index in 0..(api.count_chars)(text).max(0) {
-                let Some(ch) = char::from_u32((api.unicode)(text, index)) else {
-                    continue;
-                };
-                let (mut l, mut r, mut b, mut t) = (0.0, 0.0, 0.0, 0.0);
-                if ch.is_whitespace()
-                    || (api.char_box)(text, index, &mut l, &mut r, &mut b, &mut t) == 0
-                {
-                    continue;
-                }
-                glyphs.push(Glyph {
-                    ch,
-                    x: (l + r) / 2.0,
-                    y: (b + t) / 2.0,
-                });
-            }
             document.pages.push(Page {
                 width: f64::from((api.width)(page)),
                 height: f64::from((api.height)(page)),
-                glyphs,
+                api,
+                glyphs: OnceCell::new(),
                 page,
                 text,
             });
         }
     }
     Some(read(&document))
+}
+
+impl Page {
+    /// Every printed character of the page, read when first asked for.
+    pub fn glyphs(&self) -> &[Glyph] {
+        self.glyphs.get_or_init(|| {
+            let mut glyphs = vec![];
+            // SAFETY: a page lives inside its `Document`, whose text handle stays open and whose maker holds the lock.
+            unsafe {
+                for index in 0..(self.api.count_chars)(self.text).max(0) {
+                    let Some(ch) = char::from_u32((self.api.unicode)(self.text, index)) else {
+                        continue;
+                    };
+                    let (mut l, mut r, mut b, mut t) = (0.0, 0.0, 0.0, 0.0);
+                    if ch.is_whitespace()
+                        || (self.api.char_box)(self.text, index, &mut l, &mut r, &mut b, &mut t)
+                            == 0
+                    {
+                        continue;
+                    }
+                    glyphs.push(Glyph {
+                        ch,
+                        x: (l + r) / 2.0,
+                        y: (b + t) / 2.0,
+                    });
+                }
+            }
+            glyphs
+        })
+    }
 }
 
 impl Document {

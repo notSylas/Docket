@@ -155,6 +155,22 @@ async fn formats_compute_natively_as_the_python_engine_does() {
             ));
         }
     }
+    // a record that says another figure than its page prints is not computed over
+    let clinics = &named("clinics.pdf")[0].info;
+    let record = scratch.join(format!(
+        "data/evidence_store/structure/v1/{}.json",
+        clinics.version_id
+    ));
+    let stored = std::fs::read_to_string(&record).expect("record");
+    assert!(stored.contains("\"96\""));
+    std::fs::write(&record, stored.replace("\"96\"", "\"99\"")).expect("tamper");
+    let read = library
+        .table(&clinics.table_id, &boundary)
+        .await
+        .expect("table");
+    let refused = read.file.and_then(|f| f.refused).unwrap_or_default();
+    assert!(refused.contains("does not show"), "{refused:?}");
+
     let kept: PathBuf = scratch.clone();
     assert!(
         failures.is_empty(),
