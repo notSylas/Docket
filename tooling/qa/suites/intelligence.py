@@ -60,6 +60,15 @@ def real_recorded():
         suite.case(f"INT-real-{row['id']}", f"{row['order']} {row['id']} (recorded run, exposed development item)",
                    "PASS" if g["grade"] == "strict_correct" else "FAIL", "real-model",
                    f"{g['grade']}: {g['why']} | status={row['status']} generations={row['generations']} | screen={screen}")
+    summary = json.loads((recorded / "summary.json").read_text()) if (recorded / "summary.json").exists() else {}
+    for item, why in summary.get("not_observed", {}).items():
+        suite.case(f"INT-real-{item}", f"{item} (allocation item, no recorded answer)", "BLOCKED", "real-model", why)
+    routed = recorded / "tv10_scripted_model.json"
+    if routed.exists():
+        r = json.loads(routed.read_text())
+        ok = r.get("status") == "complete" and "221 days" in str(r.get("answer"))
+        suite.case("INT-mock-tv10-route", "TV10 routing end to end through the candidate, with scripted planner and answer text (recorded)",
+                   "PASS" if ok else "FAIL", "scripted-model", f"status={r.get('status')}; {str(r.get('answer'))[:200]}")
     for name, n in sorted(strict.items()):
         suite.metric(f"recorded {name}", n, "items")
 

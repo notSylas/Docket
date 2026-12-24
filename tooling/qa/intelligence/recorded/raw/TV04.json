@@ -1,0 +1,752 @@
+{
+ "meta": {
+  "id": "TV04",
+  "order": "A4"
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 17.509,
+  "ledger_before": 713,
+  "ledger_after": 714,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 714, \"t\": 1798085198.5621805, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f41414d5213803-4",
+  "response": {
+   "answer": "The revised Alderton monitoring report changes the March 2025 Libraries figure from 208 (GBP thousands) in the original report to 310 (GBP thousands) in the revised report. The difference is 102 (GBP thousands). \n\n[alderton_council_budget_expenditure_2024_25.pdf #chk_fc060fbb]\n[alderton_council_budget_expenditure_2024_25_revised.docx #chk_bc396e6a]",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[alderton_council_budget_expenditure_2024_25_revised.docx #chk_bc396e6a]",
+     "source_display_name": "alderton_council_budget_expenditure_2024_25_revised.docx",
+     "chunk_id": "chk_bc396e6a8f4fe613a33535484bb07cfe13ae9d68a27d581664f7ea76e7633255",
+     "excerpt": "| **Directorate / service** | **Month (financial year 2024/25: April 2024 to March 2025)** | | | | | | | | | | | | **Year total** |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| Libraries | 221 | 215 | 227 | 187 | 220 | 180 | 220 | 207 | 185 | 178 | 200 | 310 | 2,550 |\n| Leisure centres | 572 | 464 | 490 | 442 | 451 | 557 | 554 | 546 | 494 | 514 | 461 | 441 | 5,986 |\n| Museums | 625 ",
+     "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+     "evidence_version_id": "ev_51c8342a625f4ebfb506fd91b690959b"
+    },
+    {
+     "label": "[alderton_council_budget_expenditure_2024_25.pdf #chk_fc060fbb]",
+     "source_display_name": "alderton_council_budget_expenditure_2024_25.pdf",
+     "chunk_id": "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943",
+     "excerpt": "| Subtotal - Environment and Highways | 2,262 | 2,445 | 2,343 | 2,372 | 2,298 | 2,302 | 2,294 | 2,358 | 2,247 | 2,389 | 2,279 | 2,141 | 27,730 |\n| Leisure and Culture | | | | | | | | | | | | | |\n| Libraries | 221 | 215 | 227 | 187 | 220 | 180 | 220 | 207 | 185 | 178 | 200 | 208 | 2,448 |\n| Leisure centres | 572 | 464 | 490 | 442 | 451 | 557 | 554 | 546 | 494 | 514 | 461 | 441 | 5,986 |\n| Museums |",
+     "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+     "evidence_version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+    }
+   ],
+   "timings": {
+    "total_s": 17.504,
+    "by_phase": {
+     "citation_validation": 0.006,
+     "generation": 16.706,
+     "overhead": 0.677,
+     "prompt_assembly": 0.086,
+     "resolve_evidence": 0.001,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.026
+    }
+   },
+   "scope_file_count": 2,
+   "completeness": {
+    "status": "verified",
+    "documents": [
+     {
+      "name": "alderton_council_budget_expenditure_2024_25.pdf",
+      "status": "complete"
+     },
+     {
+      "name": "alderton_council_budget_expenditure_2024_25_revised.docx",
+      "status": "complete"
+     }
+    ]
+   },
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 2,
+     "label": "2 selected documents",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_51c8342a625f4ebfb506fd91b690959b",
+      "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      ],
+      [
+       "ev_51c8342a625f4ebfb506fd91b690959b"
+      ]
+     ],
+     "figures_named": [
+      "2025"
+     ],
+     "has_period": true,
+     "periods_named": [
+      "2025"
+     ],
+     "route": "multi_document",
+     "standalone_query_used": false
+    },
+    "candidate_documents": [],
+    "candidate_tables": [],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_bc396e6a8f4fe613a33535484bb07cfe13ae9d68a27d581664f7ea76e7633255",
+      "document": "alderton_council_budget_expenditure_2024_25_revised.docx",
+      "label": "[alderton_council_budget_expenditure_2024_25_revised.docx #chk_bc396e6a]",
+      "resolved": true,
+      "version_id": "ev_51c8342a625f4ebfb506fd91b690959b"
+     },
+     {
+      "authorized": true,
+      "chunk_id": "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943",
+      "document": "alderton_council_budget_expenditure_2024_25.pdf",
+      "label": "[alderton_council_budget_expenditure_2024_25.pdf #chk_fc060fbb]",
+      "resolved": true,
+      "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 0,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [],
+      "kind": "cited_sentence",
+      "tags": [
+       "[alderton_council_budget_expenditure_2024_25.pdf #chk_fc060fbb]"
+      ]
+     },
+     {
+      "attributed": true,
+      "chars": 0,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [],
+      "kind": "cited_sentence",
+      "tags": [
+       "[alderton_council_budget_expenditure_2024_25_revised.docx #chk_bc396e6a]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "derivations": [
+        {
+         "displayed_decimals": 0,
+         "operands": [
+          {
+           "from": "passage",
+           "value": "310"
+          },
+          {
+           "from": "passage",
+           "value": "208"
+          }
+         ],
+         "operation": "diff",
+         "rounding": "rounded",
+         "tier": 1,
+         "value": "102"
+        }
+       ],
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "derivations": [
+       {
+        "displayed_decimals": 0,
+        "operands": [
+         {
+          "from": "passage",
+          "value": "310"
+         },
+         {
+          "from": "passage",
+          "value": "208"
+         }
+        ],
+        "operation": "diff",
+        "rounding": "rounded",
+        "tier": 1,
+        "value": "102"
+       }
+      ],
+      "numeric_support": true
+     },
+     "completeness": "verified",
+     "mode": "fast",
+     "table_status": null,
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [
+     {
+      "chars": 306,
+      "chunk_id": "chk_0abad1cc3504acf58325162f9c2b18aaf89db142f979ad01ab98efdf25f4c40f",
+      "document": "alderton_council_budget_expenditure_2024_25_revised.docx",
+      "location": "Section: Alderton Borough Council – Revenue Budget Monitoring Report 2024/25 (Revised)",
+      "rank": 1,
+      "section": "Alderton Borough Council – Revenue Budget Monitoring Report 2024/25 (Revised)",
+      "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+      "stage": "prompt",
+      "text_hash": "f9950605539a",
+      "version_id": "ev_51c8342a625f4ebfb506fd91b690959b"
+     },
+     {
+      "chars": 129,
+      "chunk_id": "chk_b57950a82c5310482a8705440e7cb14953addbc20a70e170aa4a9fee5f18624d",
+      "document": "alderton_council_budget_expenditure_2024_25_revised.docx",
+      "location": "Section: Alderton Borough Council – Revenue Budget Monitoring Report 2024/25 (Revised) > 1. Monthly expenditure (revised...",
+      "rank": 2,
+      "section": "1. Monthly expenditure (revised)",
+      "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+      "stage": "prompt",
+      "text_hash": "67c9c74637d4",
+      "version_id": "ev_51c8342a625f4ebfb506fd91b690959b"
+     },
+     {
+      "chars": 1450,
+      "chunk_id": "chk_bc396e6a8f4fe613a33535484bb07cfe13ae9d68a27d581664f7ea76e7633255",
+      "document": "alderton_council_budget_expenditure_2024_25_revised.docx",
+      "location": "Section: Alderton Borough Council – Revenue Budget Monitoring Report 2024/25 (Revised) > 1. Monthly expenditure (revised...",
+      "rank": 3,
+      "section": "1. Monthly expenditure (revised)",
+      "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+      "stage": "prompt",
+      "text_hash": "ccdf4f860f46",
+      "version_id": "ev_51c8342a625f4ebfb506fd91b690959b"
+     },
+     {
+      "chars": 587,
+      "chunk_id": "chk_8187acd0b459b7824c34cc99b60649e41fe5f3564b6d3a555d023e95637ba0b7",
+      "document": "alderton_council_budget_expenditure_2024_25_revised.docx",
+      "location": "Section: Alderton Borough Council – Revenue Budget Monitoring Report 2024/25 (Revised) > 1. Monthly expenditure (revised...",
+      "rank": 4,
+      "section": "1. Monthly expenditure (revised)",
+      "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+      "stage": "prompt",
+      "text_hash": "4287e3b8b638",
+      "version_id": "ev_51c8342a625f4ebfb506fd91b690959b"
+     },
+     {
+      "chars": 188,
+      "chunk_id": "chk_eafa818a0d2ca0331665f50351c1192bc56824216f6bbda3cb7e62f9c95559e7",
+      "document": "alderton_council_budget_expenditure_2024_25.pdf",
+      "location": "Section: Alderton Borough Council - Revenue Budget Monitoring Report 2024/25 (page 1)",
+      "rank": 5,
+      "section": "Alderton Borough Council - Revenue Budget Monitoring Report 2024/25",
+      "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+      "stage": "prompt",
+      "text_hash": "a6f2258b4730",
+      "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+     },
+     {
+      "chars": 1439,
+      "chunk_id": "chk_1a2ec7f42f540a19a0d374b55b369019baf93546c8a7f6b7158013fc25b8a490",
+      "document": "alderton_council_budget_expenditure_2024_25_revised.docx",
+      "location": "Section: Alderton Borough Council – Revenue Budget Monitoring Report 2024/25 (Revised) > 1. Monthly expenditure (revised...",
+      "rank": 6,
+      "section": "1. Monthly expenditure (revised)",
+      "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+      "stage": "prompt",
+      "text_hash": "4bce04d7eed7",
+      "version_id": "ev_51c8342a625f4ebfb506fd91b690959b"
+     },
+     {
+      "chars": 1463,
+      "chunk_id": "chk_3364cbca5c8c3440edd8d1cd235b267d6d5361366a73742b0299b3bd06803d6b",
+      "document": "alderton_council_budget_expenditure_2024_25_revised.docx",
+      "location": "Section: Alderton Borough Council – Revenue Budget Monitoring Report 2024/25 (Revised) > 1. Monthly expenditure (revised...",
+      "rank": 7,
+      "section": "1. Monthly expenditure (revised)",
+      "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+      "stage": "prompt",
+      "text_hash": "5efbd902f13a",
+      "version_id": "ev_51c8342a625f4ebfb506fd91b690959b"
+     },
+     {
+      "chars": 192,
+      "chunk_id": "chk_d2cc70e454881668d5d473c25e8b030ead088416ee1dd3a87c78d1f3ad69c740",
+      "document": "alderton_council_budget_expenditure_2024_25.pdf",
+      "location": "Section: 1. Summary (page 1)",
+      "rank": 8,
+      "section": "1. Summary",
+      "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+      "stage": "prompt",
+      "text_hash": "1f0166a20f2e",
+      "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+     },
+     {
+      "chars": 476,
+      "chunk_id": "chk_9a8f96ea1c0114bd92062cb2f499d05f0414e4e1aff1c00da38a30c04e514937",
+      "document": "alderton_council_budget_expenditure_2024_25.pdf",
+      "location": "Section: 3. Budget and outturn; Table: Table 2: Budget and outturn by directorate, 2024/25 (GBP thousands) (page 2)",
+      "rank": 9,
+      "section": "3. Budget and outturn",
+      "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+      "stage": "prompt",
+      "text_hash": "967a96933df8",
+      "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+     },
+     {
+      "chars": 104,
+      "chunk_id": "chk_2a9ffc1df10d5f4996282e386e8e8e58143da0fd1e35278f4dc27f84aa10fd3c",
+      "document": "alderton_council_budget_expenditure_2024_25.pdf",
+      "location": "Section: 2. Monthly expenditure (page 1)",
+      "rank": 10,
+      "section": "2. Monthly expenditure",
+      "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+      "stage": "prompt",
+      "text_hash": "78554c8b8438",
+      "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+     },
+     {
+      "chars": 1200,
+      "chunk_id": "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943",
+      "document": "alderton_council_budget_expenditure_2024_25.pdf",
+      "location": "Section: 2. Monthly expenditure (page 1)",
+      "rank": 11,
+      "section": "2. Monthly expenditure",
+      "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+      "stage": "prompt",
+      "text_hash": "b881d7bdadef",
+      "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+     },
+     {
+      "chars": 1348,
+      "chunk_id": "chk_89ddbec3211146cd14f8877f70786380dff1d2755a72eece0e4ce5a6cd1552ab",
+      "document": "alderton_council_budget_expenditure_2024_25.pdf",
+      "location": "Section: 2. Monthly expenditure (page 2)",
+      "rank": 12,
+      "section": "2. Monthly expenditure",
+      "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+      "stage": "prompt",
+      "text_hash": "476de1f4765c",
+      "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+     }
+    ],
+    "excerpts_included": false,
+    "execution": {},
+    "plan": {},
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 306,
+       "chunk_id": "chk_0abad1cc3504acf58325162f9c2b18aaf89db142f979ad01ab98efdf25f4c40f",
+       "document": "alderton_council_budget_expenditure_2024_25_revised.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Alderton Borough Council – Revenue Budget Monitoring Report 2024/25 (Revised)",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "Alderton Borough Council – Revenue Budget Monitoring Report 2024/25 (Revised)",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "search",
+       "text_hash": "f9950605539a",
+       "version_id": "ev_51c8342a625f4ebfb506fd91b690959b"
+      },
+      {
+       "chars": 129,
+       "chunk_id": "chk_b57950a82c5310482a8705440e7cb14953addbc20a70e170aa4a9fee5f18624d",
+       "document": "alderton_council_budget_expenditure_2024_25_revised.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Alderton Borough Council – Revenue Budget Monitoring Report 2024/25 (Revised) > 1. Monthly expenditure (revised...",
+       "rank": 2,
+       "score": 0.032002,
+       "section": "1. Monthly expenditure (revised)",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "search",
+       "text_hash": "67c9c74637d4",
+       "version_id": "ev_51c8342a625f4ebfb506fd91b690959b"
+      },
+      {
+       "chars": 1450,
+       "chunk_id": "chk_bc396e6a8f4fe613a33535484bb07cfe13ae9d68a27d581664f7ea76e7633255",
+       "document": "alderton_council_budget_expenditure_2024_25_revised.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Alderton Borough Council – Revenue Budget Monitoring Report 2024/25 (Revised) > 1. Monthly expenditure (revised...",
+       "rank": 3,
+       "score": 0.031514,
+       "section": "1. Monthly expenditure (revised)",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "search",
+       "text_hash": "ccdf4f860f46",
+       "version_id": "ev_51c8342a625f4ebfb506fd91b690959b"
+      },
+      {
+       "chars": 587,
+       "chunk_id": "chk_8187acd0b459b7824c34cc99b60649e41fe5f3564b6d3a555d023e95637ba0b7",
+       "document": "alderton_council_budget_expenditure_2024_25_revised.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Alderton Borough Council – Revenue Budget Monitoring Report 2024/25 (Revised) > 1. Monthly expenditure (revised...",
+       "rank": 4,
+       "score": 0.031258,
+       "section": "1. Monthly expenditure (revised)",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "search",
+       "text_hash": "4287e3b8b638",
+       "version_id": "ev_51c8342a625f4ebfb506fd91b690959b"
+      },
+      {
+       "chars": 188,
+       "chunk_id": "chk_eafa818a0d2ca0331665f50351c1192bc56824216f6bbda3cb7e62f9c95559e7",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Alderton Borough Council - Revenue Budget Monitoring Report 2024/25 (page 1)",
+       "rank": 5,
+       "score": 0.03125,
+       "section": "Alderton Borough Council - Revenue Budget Monitoring Report 2024/25",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "search",
+       "text_hash": "a6f2258b4730",
+       "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      },
+      {
+       "chars": 1439,
+       "chunk_id": "chk_1a2ec7f42f540a19a0d374b55b369019baf93546c8a7f6b7158013fc25b8a490",
+       "document": "alderton_council_budget_expenditure_2024_25_revised.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Alderton Borough Council – Revenue Budget Monitoring Report 2024/25 (Revised) > 1. Monthly expenditure (revised...",
+       "rank": 6,
+       "score": 0.030303,
+       "section": "1. Monthly expenditure (revised)",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "search",
+       "text_hash": "4bce04d7eed7",
+       "version_id": "ev_51c8342a625f4ebfb506fd91b690959b"
+      },
+      {
+       "chars": 1463,
+       "chunk_id": "chk_3364cbca5c8c3440edd8d1cd235b267d6d5361366a73742b0299b3bd06803d6b",
+       "document": "alderton_council_budget_expenditure_2024_25_revised.docx",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Alderton Borough Council – Revenue Budget Monitoring Report 2024/25 (Revised) > 1. Monthly expenditure (revised...",
+       "rank": 7,
+       "score": 0.029851,
+       "section": "1. Monthly expenditure (revised)",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "search",
+       "text_hash": "5efbd902f13a",
+       "version_id": "ev_51c8342a625f4ebfb506fd91b690959b"
+      },
+      {
+       "chars": 192,
+       "chunk_id": "chk_d2cc70e454881668d5d473c25e8b030ead088416ee1dd3a87c78d1f3ad69c740",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 1. Summary (page 1)",
+       "rank": 8,
+       "score": 0.028778,
+       "section": "1. Summary",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "search",
+       "text_hash": "1f0166a20f2e",
+       "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      },
+      {
+       "chars": 476,
+       "chunk_id": "chk_9a8f96ea1c0114bd92062cb2f499d05f0414e4e1aff1c00da38a30c04e514937",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 3. Budget and outturn; Table: Table 2: Budget and outturn by directorate, 2024/25 (GBP thousands) (page 2)",
+       "rank": 9,
+       "score": 0.028595,
+       "section": "3. Budget and outturn",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "search",
+       "text_hash": "967a96933df8",
+       "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      },
+      {
+       "chars": 104,
+       "chunk_id": "chk_2a9ffc1df10d5f4996282e386e8e8e58143da0fd1e35278f4dc27f84aa10fd3c",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2. Monthly expenditure (page 1)",
+       "rank": 10,
+       "score": 0.028405,
+       "section": "2. Monthly expenditure",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "search",
+       "text_hash": "78554c8b8438",
+       "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      },
+      {
+       "chars": 1200,
+       "chunk_id": "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2. Monthly expenditure (page 1)",
+       "rank": 11,
+       "score": 0.028382,
+       "section": "2. Monthly expenditure",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "search",
+       "text_hash": "b881d7bdadef",
+       "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      },
+      {
+       "chars": 1348,
+       "chunk_id": "chk_89ddbec3211146cd14f8877f70786380dff1d2755a72eece0e4ce5a6cd1552ab",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2. Monthly expenditure (page 2)",
+       "rank": 12,
+       "score": 0.028169,
+       "section": "2. Monthly expenditure",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "search",
+       "text_hash": "476de1f4765c",
+       "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_0abad1cc3504acf58325162f9c2b18aaf89db142f979ad01ab98efdf25f4c40f",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_b57950a82c5310482a8705440e7cb14953addbc20a70e170aa4a9fee5f18624d",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_8187acd0b459b7824c34cc99b60649e41fe5f3564b6d3a555d023e95637ba0b7",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_eafa818a0d2ca0331665f50351c1192bc56824216f6bbda3cb7e62f9c95559e7",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_bc396e6a8f4fe613a33535484bb07cfe13ae9d68a27d581664f7ea76e7633255",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_1a2ec7f42f540a19a0d374b55b369019baf93546c8a7f6b7158013fc25b8a490",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_3364cbca5c8c3440edd8d1cd235b267d6d5361366a73742b0299b3bd06803d6b",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_9a8f96ea1c0114bd92062cb2f499d05f0414e4e1aff1c00da38a30c04e514937",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_d2cc70e454881668d5d473c25e8b030ead088416ee1dd3a87c78d1f3ad69c740",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_487620e45d6b213cc9f738ad072e68696ff5766c5b7a02adb0ba25c665f9d59e",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_89ddbec3211146cd14f8877f70786380dff1d2755a72eece0e4ce5a6cd1552ab",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_2a9ffc1df10d5f4996282e386e8e8e58143da0fd1e35278f4dc27f84aa10fd3c",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_d1e93772a7595aa23ca207aa539ef33a9b7bdcf287d0d8f1c4d3848652113607",
+         "rank": 14
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 14,
+       "stage": "search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_0abad1cc3504acf58325162f9c2b18aaf89db142f979ad01ab98efdf25f4c40f",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_bc396e6a8f4fe613a33535484bb07cfe13ae9d68a27d581664f7ea76e7633255",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_b57950a82c5310482a8705440e7cb14953addbc20a70e170aa4a9fee5f18624d",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_eafa818a0d2ca0331665f50351c1192bc56824216f6bbda3cb7e62f9c95559e7",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_8187acd0b459b7824c34cc99b60649e41fe5f3564b6d3a555d023e95637ba0b7",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_1a2ec7f42f540a19a0d374b55b369019baf93546c8a7f6b7158013fc25b8a490",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_3364cbca5c8c3440edd8d1cd235b267d6d5361366a73742b0299b3bd06803d6b",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_2a9ffc1df10d5f4996282e386e8e8e58143da0fd1e35278f4dc27f84aa10fd3c",
+         "rank": 8
+        },
+        {
+         "chunk_id": "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943",
+         "rank": 9
+        },
+        {
+         "chunk_id": "chk_d2cc70e454881668d5d473c25e8b030ead088416ee1dd3a87c78d1f3ad69c740",
+         "rank": 10
+        },
+        {
+         "chunk_id": "chk_89ddbec3211146cd14f8877f70786380dff1d2755a72eece0e4ce5a6cd1552ab",
+         "rank": 11
+        },
+        {
+         "chunk_id": "chk_9a8f96ea1c0114bd92062cb2f499d05f0414e4e1aff1c00da38a30c04e514937",
+         "rank": 12
+        },
+        {
+         "chunk_id": "chk_d1e93772a7595aa23ca207aa539ef33a9b7bdcf287d0d8f1c4d3848652113607",
+         "rank": 13
+        },
+        {
+         "chunk_id": "chk_487620e45d6b213cc9f738ad072e68696ff5766c5b7a02adb0ba25c665f9d59e",
+         "rank": 14
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 14,
+       "stage": "search"
+      }
+     ],
+     "params": {
+      "search": {
+       "pool_k": 30,
+       "returned": 12,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "added_after_fusion": 0,
+      "count": 12,
+      "identity_first": false,
+      "path": "fast",
+      "stage": "candidates_resolved"
+     },
+     {
+      "dropped": 0,
+      "offered": 12,
+      "protected": 2,
+      "shown": 12,
+      "stage": "prompt_fit"
+     },
+     {
+      "documents": 2,
+      "named": 0,
+      "reason": "2 documents named (selected documents): separate evidence for each",
+      "route": "multi_document",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   }
+  },
+  "question": "By how much does the revised Alderton monitoring report change the March 2025 Libraries figure compared with the original report?",
+  "authorized": [
+   "alderton_council_budget_expenditure_2024_25.pdf",
+   "alderton_council_budget_expenditure_2024_25_revised.docx"
+  ],
+  "document_ids": [
+   "doc_cf044f58d74ce024f7daa8022774476f",
+   "doc_619194e2113c642d9e81f5cb88577dec"
+  ],
+  "status": "complete",
+  "answer": "The revised Alderton monitoring report changes the March 2025 Libraries figure from 208 (GBP thousands) in the original report to 310 (GBP thousands) in the revised report. The difference is 102 (GBP thousands). \n\n[alderton_council_budget_expenditure_2024_25.pdf #chk_fc060fbb]\n[alderton_council_budget_expenditure_2024_25_revised.docx #chk_bc396e6a]",
+  "abstained": false,
+  "citations": [
+   "alderton_council_budget_expenditure_2024_25_revised.docx",
+   "alderton_council_budget_expenditure_2024_25.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

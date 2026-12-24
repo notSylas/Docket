@@ -1,0 +1,42 @@
+{
+ "AU02": {
+  "grade": "strict_correct",
+  "why": "2,372 GBP thousands, July 2024, Environment and Highways subtotal line, cited, complete; the garbled coverage note is gone"
+ },
+ "MX05": {
+  "grade": "strict_correct",
+  "why": "Derby, 2,670 GBP thousands, 2024, cited, complete (text route, 2 generations)"
+ },
+ "TV04": {
+  "grade": "strict_correct",
+  "why": "+102 GBP thousands (208 to 310), March 2025 Libraries, both versions cited"
+ },
+ "MX10": {
+  "grade": "strict_correct",
+  "why": "GBP 18,552,000 = 773 x 24,000, end of 2024, both documents cited, complete (was partial before)"
+ },
+ "MP10": {
+  "grade": "strict_correct",
+  "why": "110.21 admissions per bed, 2024, cited, complete"
+ },
+ "MT09": {
+  "grade": "strict_correct",
+  "why": "context turn: 65.0 EUR million, cited"
+ },
+ "MT10": {
+  "grade": "strict_correct",
+  "why": "9.78 percent (9.8 at one place), Q3 2024, Tessellate Foods, carried from MT09, no clarification asked"
+ },
+ "DX01": {
+  "grade": "strict_correct",
+  "why": "1,002 MWh, April 2025, K-07, cited"
+ },
+ "NC02": {
+  "grade": "partial_unit_missing",
+  "why": "392.8 is right and cited but the answer does not state the unit 'thousand passengers'; the same text as the earlier regression answer"
+ },
+ "NC04": {
+  "grade": "strict_correct",
+  "why": "+12.3 percent, Q1 to Q2 2025, net interest income 351 to 394 USD millions, cited"
+ }
+}

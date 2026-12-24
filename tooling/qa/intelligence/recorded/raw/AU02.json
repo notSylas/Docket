@@ -1,0 +1,528 @@
+{
+ "meta": {
+  "id": "AU02",
+  "order": "A2"
+ },
+ "out": {
+  "kind": "ask",
+  "http": 200,
+  "wall_s": 4.199,
+  "ledger_before": 710,
+  "ledger_after": 711,
+  "generations": 1,
+  "ledger_lines": [
+   "{\"n\": 711, \"t\": 1798084834.608833, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": "t-18f41414d5213803-2",
+  "response": {
+   "answer": "Where Directorate / service is Subtotal - Environment and Highways:\n- Month (financial year 2024/25: April 2024 to March 2025) / Jul: 2,372 GBP thousands [alderton_council_budget_expenditure_2024_25.pdf #chk_fc060fbb]\nNote: unit GBP thousands stated in the source as 'Table 1: Net revenue expenditure by service and month, 2024/25 (GBP thousands)' (table: preceding paragraph (#/texts/8, page 1)).\nComputed by Docket from the table in alderton_council_budget_expenditure_2024_25.pdf.",
+   "abstained": false,
+   "citations": [
+    {
+     "label": "[alderton_council_budget_expenditure_2024_25.pdf #chk_fc060fbb]",
+     "source_display_name": "alderton_council_budget_expenditure_2024_25.pdf",
+     "chunk_id": "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943",
+     "excerpt": "| Subtotal - Environment and Highways | 2,262 | 2,445 | 2,343 | 2,372 | 2,298 | 2,302 | 2,294 | 2,358 | 2,247 | 2,389 | 2,279 | 2,141 | 27,730 |\n| Leisure and Culture | | | | | | | | | | | | | |\n| Libraries | 221 | 215 | 227 | 187 | 220 | 180 | 220 | 207 | 185 | 178 | 200 | 208 | 2,448 |\n| Leisure centres | 572 | 464 | 490 | 442 | 451 | 557 | 554 | 546 | 494 | 514 | 461 | 441 | 5,986 |\n| Museums |",
+     "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+     "evidence_version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+    }
+   ],
+   "timings": {
+    "total_s": 4.195,
+    "by_phase": {
+     "citation_validation": 0.0,
+     "compute": 3.545,
+     "doc_identity": 0.001,
+     "generation": 0.0,
+     "overhead": 0.036,
+     "prompt_assembly": 0.0,
+     "resolve_evidence": 0.0,
+     "rewrite": 0.0,
+     "scope_resolve": 0.002,
+     "search": 0.0
+    }
+   },
+   "scope_file_count": 1,
+   "answer_outcome": "complete",
+   "diagnostic_trace": {
+    "authorized_scope": {
+     "count": 1,
+     "label": "1 selected document",
+     "unrestricted": false,
+     "version_ids": [
+      "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+     ]
+    },
+    "bindings": {
+     "documents_resolved": [
+      [
+       "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      ]
+     ],
+     "figures_named": [
+      "2024"
+     ],
+     "periods_named": [
+      "2024"
+     ],
+     "route": "table"
+    },
+    "candidate_documents": [],
+    "candidate_tables": [
+     {
+      "chosen": false,
+      "stage": "table_engine",
+      "table_id": "st_69fbf367090369e56ae40a00"
+     },
+     {
+      "chosen": true,
+      "stage": "table_engine",
+      "table_id": "st_f18747361c53997a4f25b4e7"
+     }
+    ],
+    "caps": {
+     "max_bytes": 96000,
+     "max_list": 64
+    },
+    "citations": [
+     {
+      "authorized": true,
+      "chunk_id": "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943",
+      "document": "alderton_council_budget_expenditure_2024_25.pdf",
+      "label": "[alderton_council_budget_expenditure_2024_25.pdf #chk_fc060fbb]",
+      "resolved": true,
+      "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+     }
+    ],
+    "claims": [
+     {
+      "attributed": true,
+      "chars": 85,
+      "entities_missing_from_cited": [],
+      "figures_missing_from_cited": [],
+      "figures_stated": [
+       "25",
+       "2024",
+       "2025",
+       "2372"
+      ],
+      "kind": "cited_sentence",
+      "tags": [
+       "[alderton_council_budget_expenditure_2024_25.pdf #chk_fc060fbb]"
+      ]
+     },
+     {
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "numeric_support": true
+      },
+      "kind": "audit_summary",
+      "rejected_count": 0,
+      "unauthorized": false
+     }
+    ],
+    "decision": {
+     "abstained": false,
+     "abstention_reason": null,
+     "answer_outcome": "complete",
+     "checked": {
+      "attribution": true,
+      "authorized": true,
+      "cited": true,
+      "numeric_support": true
+     },
+     "completeness": null,
+     "mode": "fast",
+     "table_status": "answered",
+     "unauthorized": false,
+     "unmet_requirements": [],
+     "violation_codes": [],
+     "warnings": []
+    },
+    "evidence_rejected": [],
+    "evidence_selected": [],
+    "excerpts_included": false,
+    "execution": {
+     "answer_status": "complete",
+     "operands": [
+      {
+       "adjustment": null,
+       "chunk_ids": [
+        "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943"
+       ],
+       "column": "Month (financial year 2024/25: April 2024 to March 2025) / Jul",
+       "column_id": "sc_908cb59e52deddbeb36c32f2",
+       "locator": {
+        "bbox": {
+         "b": 446.86,
+         "l": 354.18,
+         "origin": "TOPLEFT",
+         "r": 378.74,
+         "t": 439.08
+        },
+        "page": 1,
+        "parser_row": 22,
+        "part": 0
+       },
+       "number": "2372",
+       "original": "2,372",
+       "role": "value",
+       "row_id": "sr_1fe3d36a1cffc695f10f8499",
+       "unit": "GBP thousands",
+       "unit_info": {
+        "conflicts": [],
+        "sources": [
+         {
+          "currency": [
+           "GBP"
+          ],
+          "measure": [],
+          "origin": "preceding paragraph (#/texts/8, page 1)",
+          "percent": false,
+          "scale": [
+           "thousands"
+          ],
+          "scope": "table",
+          "text": "Table 1: Net revenue expenditure by service and month, 2024/25 (GBP thousands)"
+         }
+        ],
+        "status": "stated",
+        "unit": "GBP thousands"
+       }
+      }
+     ],
+     "requirements": [
+      {
+       "evidence": [
+        "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943"
+       ],
+       "kind": "operands",
+       "requirement": "every requested value was read from the table",
+       "satisfied": true
+      },
+      {
+       "evidence": [
+        "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943"
+       ],
+       "kind": "period",
+       "requirement": "the period 2024 is covered",
+       "satisfied": true
+      },
+      {
+       "evidence": [
+        "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943"
+       ],
+       "kind": "entity",
+       "requirement": "environment and highways is covered",
+       "satisfied": true
+      }
+     ],
+     "result": null,
+     "status": "answered",
+     "verification": "verified"
+    },
+    "plan": {
+     "contract": {
+      "class": "computed",
+      "numeric": true,
+      "reason": "executed by the table engine"
+     },
+     "normalized": [
+      {
+       "action": "dropped_filter_on_output_column",
+       "column": "Month (financial year 2024/25: April 2024 to March 2025) / Jul",
+       "op": "eq",
+       "reason": "the value is not in the question and its column is requested",
+       "value": "674"
+      },
+      {
+       "action": "section_header_to_closing_row",
+       "from": "Environment and Highways",
+       "reason": "the named row is a section heading with no figures of its own; the section's figures are on its closing row",
+       "to": "Subtotal - Environment and Highways"
+      }
+     ],
+     "proposed_raw": "{\"operation\": \"lookup\", \"table\": \"T2\", \"filters\": [{\"column\": \"Directorate / service\", \"op\": \"eq\", \"value\": \"Environment and Highways\"}, {\"column\": \"Month (financial year 2024/25: April 2024 to March 2025) / Jul\", \"op\": \"eq\", \"value\": \"674\"}], \"columns\": [\"Month (financial year 2024/25: April 2024 to March 2025) / Jul\"]}",
+     "validated": {
+      "columns": [
+       "Month (financial year 2024/25: April 2024 to March 2025) / Jul"
+      ],
+      "filters": [
+       {
+        "column": "Directorate / service",
+        "op": "eq",
+        "row_ids": null,
+        "value": "Subtotal - Environment and Highways",
+        "values": null
+       }
+      ],
+      "operation": "lookup",
+      "table": "st_f18747361c53997a4f25b4e7"
+     }
+    },
+    "retrieval": {
+     "fused": [
+      {
+       "chars": 476,
+       "chunk_id": "chk_9a8f96ea1c0114bd92062cb2f499d05f0414e4e1aff1c00da38a30c04e514937",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 3. Budget and outturn; Table: Table 2: Budget and outturn by directorate, 2024/25 (GBP thousands) (page 2)",
+       "rank": 1,
+       "score": 0.032787,
+       "section": "3. Budget and outturn",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "table_search",
+       "text_hash": "967a96933df8",
+       "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      },
+      {
+       "chars": 1422,
+       "chunk_id": "chk_d1e93772a7595aa23ca207aa539ef33a9b7bdcf287d0d8f1c4d3848652113607",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2. Monthly expenditure (page 1)",
+       "rank": 2,
+       "score": 0.032258,
+       "section": "2. Monthly expenditure",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "table_search",
+       "text_hash": "e5cad49384be",
+       "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      },
+      {
+       "chars": 1348,
+       "chunk_id": "chk_89ddbec3211146cd14f8877f70786380dff1d2755a72eece0e4ce5a6cd1552ab",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2. Monthly expenditure (page 2)",
+       "rank": 3,
+       "score": 0.031746,
+       "section": "2. Monthly expenditure",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "table_search",
+       "text_hash": "476de1f4765c",
+       "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      },
+      {
+       "chars": 1200,
+       "chunk_id": "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2. Monthly expenditure (page 1)",
+       "rank": 4,
+       "score": 0.03101,
+       "section": "2. Monthly expenditure",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "table_search",
+       "text_hash": "b881d7bdadef",
+       "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      },
+      {
+       "chars": 1433,
+       "chunk_id": "chk_487620e45d6b213cc9f738ad072e68696ff5766c5b7a02adb0ba25c665f9d59e",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2. Monthly expenditure (page 1)",
+       "rank": 5,
+       "score": 0.030536,
+       "section": "2. Monthly expenditure",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "table_search",
+       "text_hash": "5fb48febe019",
+       "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      },
+      {
+       "chars": 104,
+       "chunk_id": "chk_2a9ffc1df10d5f4996282e386e8e8e58143da0fd1e35278f4dc27f84aa10fd3c",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 2. Monthly expenditure (page 1)",
+       "rank": 6,
+       "score": 0.030331,
+       "section": "2. Monthly expenditure",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "table_search",
+       "text_hash": "78554c8b8438",
+       "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      },
+      {
+       "chars": 188,
+       "chunk_id": "chk_eafa818a0d2ca0331665f50351c1192bc56824216f6bbda3cb7e62f9c95559e7",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: Alderton Borough Council - Revenue Budget Monitoring Report 2024/25 (page 1)",
+       "rank": 7,
+       "score": 0.029857,
+       "section": "Alderton Borough Council - Revenue Budget Monitoring Report 2024/25",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "table_search",
+       "text_hash": "a6f2258b4730",
+       "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      },
+      {
+       "chars": 192,
+       "chunk_id": "chk_d2cc70e454881668d5d473c25e8b030ead088416ee1dd3a87c78d1f3ad69c740",
+       "document": "alderton_council_budget_expenditure_2024_25.pdf",
+       "legs": [
+        "fts#q0",
+        "vector#q0"
+       ],
+       "location": "Section: 1. Summary (page 1)",
+       "rank": 8,
+       "score": 0.029851,
+       "section": "1. Summary",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "table_search",
+       "text_hash": "1f0166a20f2e",
+       "version_id": "ev_6b3fd1fa0e81451b835ea2cb7513cd86"
+      }
+     ],
+     "legs": [
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_9a8f96ea1c0114bd92062cb2f499d05f0414e4e1aff1c00da38a30c04e514937",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_d1e93772a7595aa23ca207aa539ef33a9b7bdcf287d0d8f1c4d3848652113607",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_89ddbec3211146cd14f8877f70786380dff1d2755a72eece0e4ce5a6cd1552ab",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_487620e45d6b213cc9f738ad072e68696ff5766c5b7a02adb0ba25c665f9d59e",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_eafa818a0d2ca0331665f50351c1192bc56824216f6bbda3cb7e62f9c95559e7",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_d2cc70e454881668d5d473c25e8b030ead088416ee1dd3a87c78d1f3ad69c740",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_2a9ffc1df10d5f4996282e386e8e8e58143da0fd1e35278f4dc27f84aa10fd3c",
+         "rank": 8
+        }
+       ],
+       "leg": "fts",
+       "query_index": 0,
+       "returned": 8,
+       "stage": "table_search"
+      },
+      {
+       "ids": [
+        {
+         "chunk_id": "chk_9a8f96ea1c0114bd92062cb2f499d05f0414e4e1aff1c00da38a30c04e514937",
+         "rank": 1
+        },
+        {
+         "chunk_id": "chk_d1e93772a7595aa23ca207aa539ef33a9b7bdcf287d0d8f1c4d3848652113607",
+         "rank": 2
+        },
+        {
+         "chunk_id": "chk_89ddbec3211146cd14f8877f70786380dff1d2755a72eece0e4ce5a6cd1552ab",
+         "rank": 3
+        },
+        {
+         "chunk_id": "chk_2a9ffc1df10d5f4996282e386e8e8e58143da0fd1e35278f4dc27f84aa10fd3c",
+         "rank": 4
+        },
+        {
+         "chunk_id": "chk_fc060fbb0b07f085767efd1ffa72be7300a625910e035e38fe7ddeb8147a8943",
+         "rank": 5
+        },
+        {
+         "chunk_id": "chk_487620e45d6b213cc9f738ad072e68696ff5766c5b7a02adb0ba25c665f9d59e",
+         "rank": 6
+        },
+        {
+         "chunk_id": "chk_d2cc70e454881668d5d473c25e8b030ead088416ee1dd3a87c78d1f3ad69c740",
+         "rank": 7
+        },
+        {
+         "chunk_id": "chk_eafa818a0d2ca0331665f50351c1192bc56824216f6bbda3cb7e62f9c95559e7",
+         "rank": 8
+        }
+       ],
+       "leg": "vector",
+       "query_index": 0,
+       "returned": 8,
+       "stage": "table_search"
+      }
+     ],
+     "params": {
+      "table_search": {
+       "pool_k": 30,
+       "returned": 8,
+       "top_k": 12
+      }
+     }
+    },
+    "schema": "docket.diag_trace/1",
+    "stages": [
+     {
+      "documents": 1,
+      "named": 0,
+      "reason": "table operation over in-scope tabular evidence",
+      "route": "table",
+      "stage": "route_plan"
+     }
+    ],
+    "truncated": {},
+    "withheld_unauthorized_count": 0
+   },
+   "resolved_value": {
+    "number": "2372",
+    "unit": "GBP thousands"
+   }
+  },
+  "question": "What was the total spend of the Environment and Highways directorate in July 2024?",
+  "authorized": [
+   "alderton_council_budget_expenditure_2024_25.pdf"
+  ],
+  "document_ids": [
+   "doc_cf044f58d74ce024f7daa8022774476f"
+  ],
+  "status": "complete",
+  "answer": "Where Directorate / service is Subtotal - Environment and Highways:\n- Month (financial year 2024/25: April 2024 to March 2025) / Jul: 2,372 GBP thousands [alderton_council_budget_expenditure_2024_25.pdf #chk_fc060fbb]\nNote: unit GBP thousands stated in the source as 'Table 1: Net revenue expenditure by service and month, 2024/25 (GBP thousands)' (table: preceding paragraph (#/texts/8, page 1)).\nComputed by Docket from the table in alderton_council_budget_expenditure_2024_25.pdf.",
+  "abstained": false,
+  "citations": [
+   "alderton_council_budget_expenditure_2024_25.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}

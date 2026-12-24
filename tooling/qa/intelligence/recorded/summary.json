@@ -1,0 +1,16 @@
+{
+ "recorded": "2026-12-24",
+ "candidate_commit": "9025362904246989de1c59f7414462e1297683de",
+ "generations": {
+  "before": 709,
+  "after": 725,
+  "used": 16
+ },
+ "confident_wrong": 0,
+ "group_stop_triggered": false,
+ "not_observed": {
+  "DX03": "request lost to a harness timeout (ledger line 710); no generation remained to run it",
+  "TV10": "not started: the cap was reached before item C4"
+ },
+ "grader": "one grader of the same model family as the builder; exposed development items; not independent"
+}

@@ -1,0 +1,767 @@
+{
+ "meta": {
+  "id": "MT10",
+  "order": "B2"
+ },
+ "out": {
+  "kind": "turn",
+  "http": 200,
+  "wall_s": 26.596,
+  "ledger_before": 720,
+  "ledger_after": 722,
+  "generations": 2,
+  "ledger_lines": [
+   "{\"by\":\"kernel\",\"model\":\"qwen3:14b\",\"n\":721,\"t\":1798085284.327134}",
+   "{\"n\": 722, \"t\": 1798085286.803031, \"model\": \"qwen3:14b\", \"by\": \"worker\"}"
+  ],
+  "task_id": null,
+  "response": {
+   "answer_status": "complete",
+   "conversation_id": "af7288d2584b4e1f8186f9d4aecb4658",
+   "elapsed_ms": 26595,
+   "envelope": {
+    "cancel_id": "d81f257ea2554392b929601ac7959807",
+    "capability": "documents.ask",
+    "context": {
+     "conversation_id": "af7288d2584b4e1f8186f9d4aecb4658",
+     "store": "kernel"
+    },
+    "followup": {
+     "bound": [
+      {
+       "action_id": "a-18f41414d521761f-2",
+       "name": "tessellate_foods_quarterly_results_2024.pdf",
+       "version_id": "ev_7be85ca507854afebffbd341c2492b25"
+      }
+     ],
+     "dropped": []
+    },
+    "generations": {
+     "calls_used": 2
+    },
+    "input": "What share of the group net sales in that quarter does that represent?",
+    "outcome": "complete",
+    "scope": {
+     "document_ids": [
+      "doc_936ebcb966f807bb66c59bf741c37964",
+      "doc_7039f945830024c8874d344b0d8f9e70"
+     ]
+    },
+    "session_id": "local",
+    "state": "finished",
+    "tool_results": [
+     {
+      "action_id": "a-18f41414d521761f-4",
+      "status": "answered",
+      "tool": "documents.ask"
+     }
+    ],
+    "turn_id": "tr-18f41414d521761f-3",
+    "v": 1
+   },
+   "events": [
+    "turn_accepted",
+    "proposal",
+    "action_started",
+    "action_finished"
+   ],
+   "model_calls": 2,
+   "notices": [],
+   "turn": {
+    "action": {
+     "args": {
+      "question": {
+       "origin": {
+        "action": "a-18f41414d521761f-2",
+        "from": "context_reference"
+       },
+       "value": "What share of the group net sales in Q3 2024 does Beverages net sales in Central Europe represent?"
+      },
+      "scope": {
+       "origin": {
+        "from": "config"
+       },
+       "value": "selected in the client"
+      }
+     },
+     "derived_from": [],
+     "evidence": [
+      {
+       "chunk_id": "chk_1de87019dfa98ea84f303a3bb720e4d789d898c0f768cd466c1fd9cfa81d3bf8",
+       "name": "tessellate_foods_quarterly_results_2024.pdf",
+       "version_id": "ev_7be85ca507854afebffbd341c2492b25"
+      }
+     ],
+     "id": "a-18f41414d521761f-4",
+     "status": "answered",
+     "task_id": "t-18f41414d5213803-8",
+     "tool": "documents.ask",
+     "values": [
+      {
+       "number": "3",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "3",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "65",
+       "unit": "EUR"
+      },
+      {
+       "number": "3",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "664.3",
+       "unit": "EUR"
+      },
+      {
+       "number": "65",
+       "unit": null
+      },
+      {
+       "number": "664.3",
+       "unit": null
+      },
+      {
+       "number": "100",
+       "unit": null
+      },
+      {
+       "number": "9.78",
+       "unit": "percent"
+      },
+      {
+       "number": "9.78",
+       "unit": "percent"
+      },
+      {
+       "number": "3",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "1",
+       "unit": null
+      },
+      {
+       "number": "2024",
+       "unit": null
+      },
+      {
+       "number": "1",
+       "unit": null
+      }
+     ],
+     "version": 1
+    },
+    "answer": "To calculate the share of Beverages net sales in Central Europe relative to the group net sales in Q3 2024:\n\n- **Beverages net sales in Central Europe (Q3 2024):** 65.0 EUR million [tessellate_foods_quarterly_results_2024.pdf #chk_1de87019] \n- **Group net sales (Q3 2024):** 664.3 EUR million [tessellate_foods_quarterly_results_2024.pdf #chk_1de87019] \n\n**Calculation:** \n(65.0 / 664.3) × 100 ≈ **9.78%** \n\nThus, Beverages net sales in Central Europe represented approximately **9.78%** of the group net sales in Q3 2024.\n\nCited source: tessellate_foods_quarterly_results_2024.pdf, Table 1: Net sales by region and product line, 2024 (EUR millions) (page 1)",
+    "at_ms": 1798085284317,
+    "channel": "typed",
+    "citations": [
+     {
+      "chunk_id": "chk_1de87019dfa98ea84f303a3bb720e4d789d898c0f768cd466c1fd9cfa81d3bf8",
+      "evidence_version_id": "ev_7be85ca507854afebffbd341c2492b25",
+      "excerpt": "## Net sales\nTable 1: Net sales by region and product line, 2024 (EUR millions)\n| Region / product line | Quarter of 2024 - Q1 | Quarter of 2024 - Q2 | Quarter of 2024 - Q3 | Quarter of 2024 - Q4 | Full year |\n|---|---|---|---|---|---|\n| Northern Europe | | | | | |\n| Dairy | 22.0 | 19.7 | 21.7 | 24.9 | 88.3 |\n| Bakery | 70.8 | 76.9 | 70.4 | 79.2 | 297.3 |\n| Frozen meals | 57.9 | 66.3 | 64.5 | 65.7",
+      "label": "[tessellate_foods_quarterly_results_2024.pdf #chk_1de87019]",
+      "source_display_name": "tessellate_foods_quarterly_results_2024.pdf",
+      "source_id": "src_c58dbc48fe1f49db90acda2108e819a4"
+     }
+    ],
+    "diagnostic_trace": {
+     "authorized_scope": {
+      "count": 2,
+      "label": "2 selected documents",
+      "unrestricted": false,
+      "version_ids": [
+       "ev_7be85ca507854afebffbd341c2492b25",
+       "ev_de0bfeeb46674ee2b94ff30e3ab44788"
+      ]
+     },
+     "bindings": {
+      "documents_resolved": [
+       [
+        "ev_7be85ca507854afebffbd341c2492b25"
+       ],
+       [
+        "ev_de0bfeeb46674ee2b94ff30e3ab44788"
+       ]
+      ],
+      "figures_named": [
+       "2024"
+      ],
+      "has_period": true,
+      "periods_named": [
+       "2024"
+      ],
+      "route": "multi_document",
+      "standalone_query_used": false
+     },
+     "candidate_documents": [],
+     "candidate_tables": [],
+     "caps": {
+      "max_bytes": 96000,
+      "max_list": 64
+     },
+     "citations": [
+      {
+       "authorized": true,
+       "chunk_id": "chk_1de87019dfa98ea84f303a3bb720e4d789d898c0f768cd466c1fd9cfa81d3bf8",
+       "document": "tessellate_foods_quarterly_results_2024.pdf",
+       "label": "[tessellate_foods_quarterly_results_2024.pdf #chk_1de87019]",
+       "resolved": true,
+       "version_id": "ev_7be85ca507854afebffbd341c2492b25"
+      }
+     ],
+     "claims": [
+      {
+       "attributed": true,
+       "chars": 71,
+       "entities_missing_from_cited": [],
+       "figures_missing_from_cited": [],
+       "figures_stated": [
+        "65",
+        "2024",
+        "1000000"
+       ],
+       "kind": "cited_sentence",
+       "tags": [
+        "[tessellate_foods_quarterly_results_2024.pdf #chk_1de87019]"
+       ]
+      },
+      {
+       "attributed": true,
+       "chars": 50,
+       "entities_missing_from_cited": [],
+       "figures_missing_from_cited": [],
+       "figures_stated": [
+        "664.3",
+        "2024",
+        "1000000"
+       ],
+       "kind": "cited_sentence",
+       "tags": [
+        "[tessellate_foods_quarterly_results_2024.pdf #chk_1de87019]"
+       ]
+      },
+      {
+       "checked": {
+        "attribution": true,
+        "authorized": true,
+        "cited": true,
+        "derivations": [
+         {
+          "displayed_decimals": 2,
+          "operands": [
+           {
+            "from": "passage",
+            "value": "65"
+           },
+           {
+            "from": "passage",
+            "value": "664.3"
+           }
+          ],
+          "operation": "percent",
+          "rounding": "rounded",
+          "tier": 1,
+          "value": "9.78"
+         }
+        ],
+        "numeric_support": true
+       },
+       "kind": "audit_summary",
+       "rejected_count": 0,
+       "unauthorized": false
+      }
+     ],
+     "decision": {
+      "abstained": false,
+      "abstention_reason": null,
+      "answer_outcome": "complete",
+      "checked": {
+       "attribution": true,
+       "authorized": true,
+       "cited": true,
+       "derivations": [
+        {
+         "displayed_decimals": 2,
+         "operands": [
+          {
+           "from": "passage",
+           "value": "65"
+          },
+          {
+           "from": "passage",
+           "value": "664.3"
+          }
+         ],
+         "operation": "percent",
+         "rounding": "rounded",
+         "tier": 1,
+         "value": "9.78"
+        }
+       ],
+       "numeric_support": true
+      },
+      "completeness": null,
+      "mode": "fast",
+      "table_status": null,
+      "unauthorized": false,
+      "unmet_requirements": [],
+      "violation_codes": [],
+      "warnings": []
+     },
+     "evidence_rejected": [],
+     "evidence_selected": [
+      {
+       "chars": 1200,
+       "chunk_id": "chk_1de87019dfa98ea84f303a3bb720e4d789d898c0f768cd466c1fd9cfa81d3bf8",
+       "document": "tessellate_foods_quarterly_results_2024.pdf",
+       "location": "Section: Net sales; Table: Table 1: Net sales by region and product line, 2024 (EUR millions) (page 1)",
+       "rank": 1,
+       "section": "Net sales",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "prompt",
+       "text_hash": "d599dba3ef26",
+       "version_id": "ev_7be85ca507854afebffbd341c2492b25"
+      },
+      {
+       "chars": 1199,
+       "chunk_id": "chk_bd8f661196fecb682dcf7a83b641179e01572d4917719971a245eeeede86f46d",
+       "document": "tessellite_foods_quarterly_results_2024.pdf",
+       "location": "Section: Net sales; Table: Table 1: Net sales by region and product line, 2024 (EUR millions) (page 1)",
+       "rank": 2,
+       "section": "Net sales",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "prompt",
+       "text_hash": "3fe5d2383820",
+       "version_id": "ev_de0bfeeb46674ee2b94ff30e3ab44788"
+      },
+      {
+       "chars": 262,
+       "chunk_id": "chk_1998c6dfb245a8c2bf001fbe0f31b74ef2d54c0d2e0231cbfc888e0f6c27e72f",
+       "document": "tessellate_foods_quarterly_results_2024.pdf",
+       "location": "Section: Group overview (page 1)",
+       "rank": 3,
+       "section": "Group overview",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "prompt",
+       "text_hash": "fbe6a168aca8",
+       "version_id": "ev_7be85ca507854afebffbd341c2492b25"
+      },
+      {
+       "chars": 322,
+       "chunk_id": "chk_959154207f1049a454ed47cd42996a37c54e0b841ab5d2d62a151b7566d897c8",
+       "document": "tessellate_foods_quarterly_results_2024.pdf",
+       "location": "Section: Profitability; Table: Table 2: Gross margin by product line, 2024 (percent of net sales) (page 1)",
+       "rank": 4,
+       "section": "Profitability",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "prompt",
+       "text_hash": "667ab241f9a8",
+       "version_id": "ev_7be85ca507854afebffbd341c2492b25"
+      },
+      {
+       "chars": 322,
+       "chunk_id": "chk_55774fda647c22c92a00265ed51c885985dea45aac8fe0cc9e45b94f85981f4c",
+       "document": "tessellite_foods_quarterly_results_2024.pdf",
+       "location": "Section: Profitability; Table: Table 2: Gross margin by product line, 2024 (percent of net sales) (page 1)",
+       "rank": 5,
+       "section": "Profitability",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "prompt",
+       "text_hash": "d5dc2f7a560b",
+       "version_id": "ev_de0bfeeb46674ee2b94ff30e3ab44788"
+      },
+      {
+       "chars": 179,
+       "chunk_id": "chk_c56034248f0805f7907a8e6fb16f25752ca49294dc3a08e79534e36caaf3a3e4",
+       "document": "tessellate_foods_quarterly_results_2024.pdf",
+       "location": "Section: Tessellate Foods N.V. - Results for the Four Quarters of 2024 (page 1)",
+       "rank": 6,
+       "section": "Tessellate Foods N.V. - Results for the Four Quarters of 2024",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "prompt",
+       "text_hash": "20526076da85",
+       "version_id": "ev_7be85ca507854afebffbd341c2492b25"
+      },
+      {
+       "chars": 362,
+       "chunk_id": "chk_135e6293b22a9a68302738075bc69e59361c238f8e6fa4c2c63187b2a158d2a9",
+       "document": "tessellate_foods_quarterly_results_2024.pdf",
+       "location": "Section: Volumes; Table: Table 3: Sales volume by product line, 2024 (thousand tonnes) (page 1)",
+       "rank": 7,
+       "section": "Volumes",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "prompt",
+       "text_hash": "6e5129be521c",
+       "version_id": "ev_7be85ca507854afebffbd341c2492b25"
+      },
+      {
+       "chars": 231,
+       "chunk_id": "chk_68a25075e17c2010e143ed1e2ee04a4adcafe5411c22a26c1f3830e5e3c6c9e2",
+       "document": "tessellite_foods_quarterly_results_2024.pdf",
+       "location": "Section: Tessellite Foods S.A. - Results for the Four Quarters of 2024 (page 1)",
+       "rank": 8,
+       "section": "Tessellite Foods S.A. - Results for the Four Quarters of 2024",
+       "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+       "stage": "prompt",
+       "text_hash": "acc8ea34ac8b",
+       "version_id": "ev_de0bfeeb46674ee2b94ff30e3ab44788"
+      }
+     ],
+     "excerpts_included": false,
+     "execution": {},
+     "plan": {},
+     "retrieval": {
+      "fused": [
+       {
+        "chars": 1200,
+        "chunk_id": "chk_1de87019dfa98ea84f303a3bb720e4d789d898c0f768cd466c1fd9cfa81d3bf8",
+        "document": "tessellate_foods_quarterly_results_2024.pdf",
+        "legs": [
+         "fts#q0",
+         "vector#q0"
+        ],
+        "location": "Section: Net sales; Table: Table 1: Net sales by region and product line, 2024 (EUR millions) (page 1)",
+        "rank": 1,
+        "score": 0.032522,
+        "section": "Net sales",
+        "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+        "stage": "search",
+        "text_hash": "d599dba3ef26",
+        "version_id": "ev_7be85ca507854afebffbd341c2492b25"
+       },
+       {
+        "chars": 1199,
+        "chunk_id": "chk_bd8f661196fecb682dcf7a83b641179e01572d4917719971a245eeeede86f46d",
+        "document": "tessellite_foods_quarterly_results_2024.pdf",
+        "legs": [
+         "fts#q0",
+         "vector#q0"
+        ],
+        "location": "Section: Net sales; Table: Table 1: Net sales by region and product line, 2024 (EUR millions) (page 1)",
+        "rank": 2,
+        "score": 0.032522,
+        "section": "Net sales",
+        "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+        "stage": "search",
+        "text_hash": "3fe5d2383820",
+        "version_id": "ev_de0bfeeb46674ee2b94ff30e3ab44788"
+       },
+       {
+        "chars": 262,
+        "chunk_id": "chk_1998c6dfb245a8c2bf001fbe0f31b74ef2d54c0d2e0231cbfc888e0f6c27e72f",
+        "document": "tessellate_foods_quarterly_results_2024.pdf",
+        "legs": [
+         "fts#q0",
+         "vector#q0"
+        ],
+        "location": "Section: Group overview (page 1)",
+        "rank": 3,
+        "score": 0.031258,
+        "section": "Group overview",
+        "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+        "stage": "search",
+        "text_hash": "fbe6a168aca8",
+        "version_id": "ev_7be85ca507854afebffbd341c2492b25"
+       },
+       {
+        "chars": 322,
+        "chunk_id": "chk_959154207f1049a454ed47cd42996a37c54e0b841ab5d2d62a151b7566d897c8",
+        "document": "tessellate_foods_quarterly_results_2024.pdf",
+        "legs": [
+         "fts#q0",
+         "vector#q0"
+        ],
+        "location": "Section: Profitability; Table: Table 2: Gross margin by product line, 2024 (percent of net sales) (page 1)",
+        "rank": 4,
+        "score": 0.030798,
+        "section": "Profitability",
+        "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+        "stage": "search",
+        "text_hash": "667ab241f9a8",
+        "version_id": "ev_7be85ca507854afebffbd341c2492b25"
+       },
+       {
+        "chars": 322,
+        "chunk_id": "chk_55774fda647c22c92a00265ed51c885985dea45aac8fe0cc9e45b94f85981f4c",
+        "document": "tessellite_foods_quarterly_results_2024.pdf",
+        "legs": [
+         "fts#q0",
+         "vector#q0"
+        ],
+        "location": "Section: Profitability; Table: Table 2: Gross margin by product line, 2024 (percent of net sales) (page 1)",
+        "rank": 5,
+        "score": 0.030777,
+        "section": "Profitability",
+        "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+        "stage": "search",
+        "text_hash": "d5dc2f7a560b",
+        "version_id": "ev_de0bfeeb46674ee2b94ff30e3ab44788"
+       },
+       {
+        "chars": 179,
+        "chunk_id": "chk_c56034248f0805f7907a8e6fb16f25752ca49294dc3a08e79534e36caaf3a3e4",
+        "document": "tessellate_foods_quarterly_results_2024.pdf",
+        "legs": [
+         "fts#q0",
+         "vector#q0"
+        ],
+        "location": "Section: Tessellate Foods N.V. - Results for the Four Quarters of 2024 (page 1)",
+        "rank": 6,
+        "score": 0.03055,
+        "section": "Tessellate Foods N.V. - Results for the Four Quarters of 2024",
+        "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+        "stage": "search",
+        "text_hash": "20526076da85",
+        "version_id": "ev_7be85ca507854afebffbd341c2492b25"
+       },
+       {
+        "chars": 362,
+        "chunk_id": "chk_135e6293b22a9a68302738075bc69e59361c238f8e6fa4c2c63187b2a158d2a9",
+        "document": "tessellate_foods_quarterly_results_2024.pdf",
+        "legs": [
+         "fts#q0",
+         "vector#q0"
+        ],
+        "location": "Section: Volumes; Table: Table 3: Sales volume by product line, 2024 (thousand tonnes) (page 1)",
+        "rank": 7,
+        "score": 0.030536,
+        "section": "Volumes",
+        "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+        "stage": "search",
+        "text_hash": "6e5129be521c",
+        "version_id": "ev_7be85ca507854afebffbd341c2492b25"
+       },
+       {
+        "chars": 231,
+        "chunk_id": "chk_68a25075e17c2010e143ed1e2ee04a4adcafe5411c22a26c1f3830e5e3c6c9e2",
+        "document": "tessellite_foods_quarterly_results_2024.pdf",
+        "legs": [
+         "fts#q0",
+         "vector#q0"
+        ],
+        "location": "Section: Tessellite Foods S.A. - Results for the Four Quarters of 2024 (page 1)",
+        "rank": 8,
+        "score": 0.029412,
+        "section": "Tessellite Foods S.A. - Results for the Four Quarters of 2024",
+        "source_id": "src_c58dbc48fe1f49db90acda2108e819a4",
+        "stage": "search",
+        "text_hash": "acc8ea34ac8b",
+        "version_id": "ev_de0bfeeb46674ee2b94ff30e3ab44788"
+       }
+      ],
+      "legs": [
+       {
+        "ids": [
+         {
+          "chunk_id": "chk_1de87019dfa98ea84f303a3bb720e4d789d898c0f768cd466c1fd9cfa81d3bf8",
+          "rank": 1
+         },
+         {
+          "chunk_id": "chk_bd8f661196fecb682dcf7a83b641179e01572d4917719971a245eeeede86f46d",
+          "rank": 2
+         },
+         {
+          "chunk_id": "chk_959154207f1049a454ed47cd42996a37c54e0b841ab5d2d62a151b7566d897c8",
+          "rank": 3
+         },
+         {
+          "chunk_id": "chk_55774fda647c22c92a00265ed51c885985dea45aac8fe0cc9e45b94f85981f4c",
+          "rank": 4
+         },
+         {
+          "chunk_id": "chk_1998c6dfb245a8c2bf001fbe0f31b74ef2d54c0d2e0231cbfc888e0f6c27e72f",
+          "rank": 5
+         },
+         {
+          "chunk_id": "chk_135e6293b22a9a68302738075bc69e59361c238f8e6fa4c2c63187b2a158d2a9",
+          "rank": 6
+         },
+         {
+          "chunk_id": "chk_c56034248f0805f7907a8e6fb16f25752ca49294dc3a08e79534e36caaf3a3e4",
+          "rank": 7
+         },
+         {
+          "chunk_id": "chk_68a25075e17c2010e143ed1e2ee04a4adcafe5411c22a26c1f3830e5e3c6c9e2",
+          "rank": 8
+         }
+        ],
+        "leg": "fts",
+        "query_index": 0,
+        "returned": 8,
+        "stage": "search"
+       },
+       {
+        "ids": [
+         {
+          "chunk_id": "chk_bd8f661196fecb682dcf7a83b641179e01572d4917719971a245eeeede86f46d",
+          "rank": 1
+         },
+         {
+          "chunk_id": "chk_1de87019dfa98ea84f303a3bb720e4d789d898c0f768cd466c1fd9cfa81d3bf8",
+          "rank": 2
+         },
+         {
+          "chunk_id": "chk_1998c6dfb245a8c2bf001fbe0f31b74ef2d54c0d2e0231cbfc888e0f6c27e72f",
+          "rank": 3
+         },
+         {
+          "chunk_id": "chk_c56034248f0805f7907a8e6fb16f25752ca49294dc3a08e79534e36caaf3a3e4",
+          "rank": 4
+         },
+         {
+          "chunk_id": "chk_135e6293b22a9a68302738075bc69e59361c238f8e6fa4c2c63187b2a158d2a9",
+          "rank": 5
+         },
+         {
+          "chunk_id": "chk_55774fda647c22c92a00265ed51c885985dea45aac8fe0cc9e45b94f85981f4c",
+          "rank": 6
+         },
+         {
+          "chunk_id": "chk_959154207f1049a454ed47cd42996a37c54e0b841ab5d2d62a151b7566d897c8",
+          "rank": 7
+         },
+         {
+          "chunk_id": "chk_68a25075e17c2010e143ed1e2ee04a4adcafe5411c22a26c1f3830e5e3c6c9e2",
+          "rank": 8
+         }
+        ],
+        "leg": "vector",
+        "query_index": 0,
+        "returned": 8,
+        "stage": "search"
+       }
+      ],
+      "params": {
+       "search": {
+        "pool_k": 30,
+        "returned": 8,
+        "top_k": 12
+       }
+      }
+     },
+     "schema": "docket.diag_trace/1",
+     "stages": [
+      {
+       "added_after_fusion": 0,
+       "count": 8,
+       "identity_first": false,
+       "path": "fast",
+       "stage": "candidates_resolved"
+      },
+      {
+       "dropped": 0,
+       "offered": 8,
+       "protected": 2,
+       "shown": 8,
+       "stage": "prompt_fit"
+      },
+      {
+       "documents": 2,
+       "named": 0,
+       "reason": "2 documents named (selected documents): separate evidence for each",
+       "route": "multi_document",
+       "stage": "route_plan"
+      }
+     ],
+     "truncated": {},
+     "withheld_unauthorized_count": 0
+    },
+    "grounding": "documents",
+    "id": "tr-18f41414d521761f-3",
+    "normalized": "What share of the group net sales in that quarter does that represent?",
+    "notes": [
+     "\"that quarter\" was read from the earlier question in this conversation: Q3 2024"
+    ],
+    "original": "What share of the group net sales in that quarter does that represent?",
+    "outcome": "complete",
+    "path": "model",
+    "proposal": {
+     "gist": "The user is asking for the share of group net sales in Q3 that the Beverages net sales in Central Europe represent.",
+     "goal": "ask_documents",
+     "item": "tessellate_foods_quarterly_results_2024.pdf",
+     "property": "latest",
+     "replaces": false,
+     "text": "What share of the group net sales in that quarter does Beverages net sales in Central Europe represent?",
+     "value": ""
+    },
+    "refers_to": [
+     "a-18f41414d521761f-2"
+    ],
+    "relation": "",
+    "request_id": "d81f257ea2554392b929601ac7959807",
+    "revoked": false,
+    "status": "answered",
+    "thread": {
+     "difference": false,
+     "docs": [
+      "tessellate_foods_quarterly_results_2024.pdf"
+     ],
+     "facts": [
+      {
+       "cites": [
+        {
+         "chunk_id": "chk_1de87019dfa98ea84f303a3bb720e4d789d898c0f768cd466c1fd9cfa81d3bf8",
+         "evidence_version_id": "ev_7be85ca507854afebffbd341c2492b25",
+         "excerpt": "## Net sales\nTable 1: Net sales by region and product line, 2024 (EUR millions)\n| Region / product line | Quarter of 2024 - Q1 | Quarter of 2024 - Q2 | Quarter of 2024 - Q3 | Quarter of 2024 - Q4 | Full year |\n|---|---|---|---|---|---|\n| Northern Europe | | | | | |\n| Dairy | 22.0 | 19.7 | 21.7 | 24.9 | 88.3 |\n| Bakery | 70.8 | 76.9 | 70.4 | 79.2 | 297.3 |\n| Frozen meals | 57.9 | 66.3 | 64.5 | 65.7",
+         "label": "[tessellate_foods_quarterly_results_2024.pdf #chk_1de87019]",
+         "source_display_name": "tessellate_foods_quarterly_results_2024.pdf",
+         "source_id": "src_c58dbc48fe1f49db90acda2108e819a4"
+        }
+       ],
+       "question": "What share of the group net sales in Q3 2024 does Beverages net sales in Central Europe represent?",
+       "value": null,
+       "versions": [
+        "ev_7be85ca507854afebffbd341c2492b25"
+       ]
+      }
+     ],
+     "kind": "ask"
+    },
+    "unpublished": false
+   }
+  },
+  "question": "What share of the group net sales in that quarter does that represent?",
+  "conversation_id": "af7288d2584b4e1f8186f9d4aecb4658",
+  "authorized": [
+   "tessellate_foods_quarterly_results_2024.pdf",
+   "tessellite_foods_quarterly_results_2024.pdf"
+  ],
+  "document_ids": [
+   "doc_936ebcb966f807bb66c59bf741c37964",
+   "doc_7039f945830024c8874d344b0d8f9e70"
+  ],
+  "status": "answered",
+  "path": "model",
+  "answer": "To calculate the share of Beverages net sales in Central Europe relative to the group net sales in Q3 2024:\n\n- **Beverages net sales in Central Europe (Q3 2024):** 65.0 EUR million [tessellate_foods_quarterly_results_2024.pdf #chk_1de87019] \n- **Group net sales (Q3 2024):** 664.3 EUR million [tessellate_foods_quarterly_results_2024.pdf #chk_1de87019] \n\n**Calculation:** \n(65.0 / 664.3) × 100 ≈ **9.78%** \n\nThus, Beverages net sales in Central Europe represented approximately **9.78%** of the group net sales in Q3 2024.\n\nCited source: tessellate_foods_quarterly_results_2024.pdf, Table 1: Net sales by region and product line, 2024 (EUR millions) (page 1)",
+  "citations": [
+   "tessellate_foods_quarterly_results_2024.pdf"
+  ],
+  "stderr": "",
+  "rc": 0
+ }
+}
