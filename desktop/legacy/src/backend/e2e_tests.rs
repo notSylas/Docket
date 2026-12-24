@@ -156,11 +156,11 @@ fn answer_of(events: &[Event]) -> &AskResult {
 #[test]
 fn the_desktop_backend_drives_the_real_daemon_and_leaves_nothing_running() {
     let exe = std::env::current_exe().unwrap();
+    // Cargo's build folder layout differs between versions, so search upwards from the test executable.
     let daemon = exe
-        .parent()
-        .and_then(Path::parent)
+        .ancestors()
         .map(|d| d.join("docketd"))
-        .filter(|p| p.exists());
+        .find(|p| p.is_file());
     let python = Command::new("python3").arg("--version").output().is_ok();
     let Some(daemon) = daemon.filter(|_| python) else {
         assert!(
