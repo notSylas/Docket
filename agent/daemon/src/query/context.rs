@@ -3,7 +3,7 @@
 //! it (`intelligence/query/service.py`, `_query_signals` and `_named_source_gap`).
 
 use super::publish::citations::ABSTENTION;
-use super::publish::text::{replace_all, without_tags, CITATION_TAG};
+use super::publish::text::{re, replace_all};
 use super::respond::{Outcome, Reply};
 use super::retrieve::TOP_K;
 use docket_core::query::{
@@ -174,6 +174,8 @@ fn narrow(
 const MAX_TURNS: usize = 6;
 const MAX_CHARS: usize = 6000;
 const MAX_REWRITE_CHARS: usize = 300;
+const REWRITE_ENABLED_ENV: &str = "DOCKET_REWRITE_ENABLED";
+const REWRITE_TOKENS: u32 = 128;
 const REWRITE_SYSTEM: &str = include_str!("prompts/rewrite.txt");
 
 /// The most recent turns within both limits, order kept; a single oversized last turn keeps its question.
@@ -207,36 +209,29 @@ pub fn history_block(history: &[Turn]) -> String {
         .join("\n")
 }
 
-/// The follow-up as a standalone search query, or `None` when there is no history or the rewrite is unusable.
-pub async fn standalone(
-    model: &dyn ModelProvider,
-    question: &str,
-    history: &[Turn],
-) -> Result<Option<String>, QueryError> {
-    if history.is_empty() {
-        return Ok(None);
-    }
-    let clean: Vec<Turn> = history
+/// Turns as the rewrite reads them: citation tags would pollute the search query, the earlier wording stays.
+pub fn without_citations(history: &[Turn]) -> Vec<Turn> {
+    let tag = re!(r"[ \t]*\[[^\[\]]*#[^\[\]]*\]");
+    let clean = |text: &str| replace_all(tag, text, "").trim().to_string();
+    history
         .iter()
         .map(|t| Turn {
-            question: without_tags(&t.question).trim().to_string(),
-            answer: replace_all(&CITATION_TAG, &t.answer, "").trim().to_string(),
+            question: clean(&t.question),
+            answer: clean(&t.answer),
         })
-        .collect();
-    let request = Generation {
-        system: REWRITE_SYSTEM.to_string(),
-        prompt: format!(
-            "Conversation so far:\n{}\n\nLatest question: {question}\n\nStandalone search query:",
-            history_block(&clean)
-        ),
-        schema: None,
-        max_tokens: 96,
-    };
-    let candidate = match model.generate(&request).await {
-        Ok(text) => text.trim().to_string(),
-        Err(stop @ (QueryError::Cancelled | QueryError::TimedOut)) => return Err(stop),
-        Err(_) => return Ok(None),
-    };
+        .collect()
+}
+
+pub fn rewrite_prompt(history: &[Turn], question: &str) -> String {
+    format!(
+        "Conversation so far:\n{}\n\nLatest question: {question}\n\nStandalone search query:",
+        history_block(&without_citations(history))
+    )
+}
+
+/// A rewrite that can be searched for: one bounded line that is not the abstention phrase or the question itself.
+pub fn usable_rewrite(reply: &str, question: &str) -> Option<String> {
+    let candidate = reply.trim();
     let usable = !candidate.is_empty()
         && !candidate.contains(['\n', '\r'])
         && candidate.chars().count() <= MAX_REWRITE_CHARS
@@ -244,5 +239,32 @@ pub async fn standalone(
             .to_lowercase()
             .contains(&ABSTENTION.to_lowercase())
         && candidate != question.trim();
-    Ok(usable.then_some(candidate))
+    usable.then(|| candidate.to_string())
+}
+
+/// The follow-up as a standalone search query, or `None` when there is no history, the rewrite is switched off
+/// (`DOCKET_REWRITE_ENABLED`) or the rewrite is unusable.
+pub async fn standalone(
+    model: &dyn ModelProvider,
+    question: &str,
+    history: &[Turn],
+) -> Result<Option<String>, QueryError> {
+    let enabled = std::env::var(REWRITE_ENABLED_ENV)
+        .ok()
+        .and_then(|v| crate::inference::boolean(&v))
+        .unwrap_or(true);
+    if history.is_empty() || !enabled {
+        return Ok(None);
+    }
+    let request = Generation {
+        system: REWRITE_SYSTEM.to_string(),
+        prompt: rewrite_prompt(history, question),
+        schema: None,
+        max_tokens: REWRITE_TOKENS,
+    };
+    match model.generate(&request).await {
+        Ok(reply) => Ok(usable_rewrite(&reply, question)),
+        Err(stop @ (QueryError::Cancelled | QueryError::TimedOut)) => Err(stop),
+        Err(_) => Ok(None),
+    }
 }
