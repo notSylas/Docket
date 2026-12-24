@@ -52,3 +52,10 @@ said. Full regression, packaging and qualification wait for a release milestone.
   fails closed; fix it to match Python without loosening any rule.
 - No end-to-end timing yet for the screening and table-listing changes (`scripts/qa/rust/compare.py`).
 - Compiled screening patterns hold about 96 MiB and take about 0.3 s on first use.
+
+## Native PDF tables (25 December 2026)
+- **Security:** `docket-knowledge/src/pdfium.rs` loads PDFium into `docketd` through unsafe FFI and parses original,
+  possibly untrusted PDF files inside the trusted service. A parser bug would run with the daemon's authority. Review it,
+  and move the check into a separate low-privilege process before any release.
+- The first question on a PDF table opens and checks the whole file; not measured on large libraries.
+- The revision-word scan over-refuses. Stated updates and adjustments are not applied (Python applies some).
