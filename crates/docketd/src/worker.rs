@@ -84,6 +84,9 @@ pub struct CallOpts {
     pub timeout: Duration,
     /// Absolute submission deadline, including channel admission and worker startup.
     pub deadline: Option<Instant>,
+    /// Background upkeep nobody is waiting on (the health refresh): `timeout` counts from the write, not from submission, so the
+    /// caller holds at most one such call in the queue. Never set for a request a person is waiting on.
+    pub from_write: bool,
     pub progress: Option<mpsc::UnboundedSender<Progress>>,
     pub cancel: Option<CancelToken>,
     pub task: Option<String>,
@@ -239,6 +242,12 @@ impl WorkerHandle {
         params: Value,
         mut opts: CallOpts,
     ) -> Result<Value, CallError> {
+        if opts.from_write {
+            let (reply, rx) = oneshot::channel();
+            let shut = || CallError::Unavailable("service is shutting down".into());
+            self.tx.send(Call { method: method.into(), params, opts, reply }).await.map_err(|_| shut())?;
+            return rx.await.unwrap_or_else(|_| Err(shut()));
+        }
         let deadline = opts.deadline.unwrap_or_else(|| Instant::now() + opts.timeout);
         opts.deadline = Some(deadline);
         if Instant::now() >= deadline {
@@ -362,25 +371,21 @@ impl Supervisor {
                 .send(Err(CallError::Cancelled { by, worker: None }));
             return;
         }
-        let deadline = call.opts.deadline.unwrap_or_else(|| Instant::now() + call.opts.timeout);
-        if call.reply.is_closed() || Instant::now() >= deadline {
+        let deadline = (!call.opts.from_write)
+            .then(|| call.opts.deadline.unwrap_or_else(|| Instant::now() + call.opts.timeout));
+        let expired = |reply: &oneshot::Sender<Result<Value, CallError>>| {
+            reply.is_closed() || deadline.is_some_and(|d| Instant::now() >= d)
+        };
+        if expired(&call.reply) {
             let _ = call.reply.send(Err(CallError::Timeout));
             return;
         }
-        let result = match timeout_at(deadline, self.ensure_started()).await {
-            Ok(Ok(())) => {
-                if call.reply.is_closed() || Instant::now() >= deadline {
-                    Err(CallError::Timeout)
-                } else {
-                    self.exchange(&call.method, call.params, call.opts).await
-                }
-            }
-            Ok(Err(e)) => Err(e),
-            Err(_) => {
-                self.stop_child().await;
-                self.schedule_backoff();
-                Err(CallError::Timeout)
-            }
+        // Startup keeps its own limit: a short-lived caller (a health check) must not kill a worker that is still starting. That
+        // caller has already been answered by its own deadline, and its expired request is never written.
+        let result = match self.ensure_started().await {
+            Ok(()) if expired(&call.reply) => Err(CallError::Timeout),
+            Ok(()) => self.exchange(&call.method, call.params, call.opts).await,
+            Err(e) => Err(e),
         };
         let cancelled_by = match &result {
             Err(CallError::Cancelled { by, .. }) => Some(*by),
