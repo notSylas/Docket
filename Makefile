@@ -78,4 +78,4 @@ qa-all:
 	$(QA_PYTHON) tooling/qa/run.py all
 
 qa-report:
-	$(QA_PYTHON) tooling/qa/report.py --out $(QA_RUN)
+	$(QA_PYTHON) tooling/qa/report.py --out $(or $(QA_RUN),$(lastword $(sort $(wildcard research/automated-qualification/*))))
