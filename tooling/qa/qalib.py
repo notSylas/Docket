@@ -4,13 +4,18 @@ A suite is tooling/qa/suites/<name>.py, run as `python3 <file> --out RUN_DIR`.
 It records cases with Suite.case() and checklist evidence with Suite.checklist(),
 then calls Suite.finish(), which writes RUN_DIR/<name>/results.json.
 """
-import argparse, contextlib, fcntl, json, os, pathlib, subprocess, time
+import argparse, contextlib, fcntl, json, os, pathlib, subprocess, tempfile, time
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CASE_STATUS = ("PASS", "FAIL", "SKIP", "BLOCKED")
 ITEM_STATUS = ("AUTOMATED PASS", "AUTOMATED FAIL", "PARTIALLY AUTOMATED", "HUMAN REQUIRED", "BLOCKED")
 EVIDENCE = ("static", "deterministic", "scripted-model", "real-model", "virtual-device")
 GPU_LOCK = "/tmp/docket-qa-gpu.lock"
+
+# Workers on tooling/alpha append every model call to the generation ledger. Stand-in
+# model traffic must never land there, so child processes log to a scratch file unless
+# a real-model run names the ledger explicitly.
+os.environ.setdefault("ALPHA_GEN_LOG", os.path.join(tempfile.gettempdir(), "docket-qa-standin-calls.jsonl"))
 
 
 @contextlib.contextmanager
