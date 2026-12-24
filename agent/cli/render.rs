@@ -13,7 +13,8 @@ fn text(v: &Value) -> String {
 }
 
 fn count(v: &Value) -> usize {
-    v.as_object().map_or_else(|| items(v).count(), serde_json::Map::len)
+    v.as_object()
+        .map_or_else(|| items(v).count(), serde_json::Map::len)
 }
 
 fn items(v: &Value) -> impl Iterator<Item = &Value> {
