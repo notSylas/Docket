@@ -8,7 +8,7 @@ use std::process::Command;
 use docket_core::execute::execute;
 use docket_core::plan::{bind, decide, phrase, Decision};
 use docket_core::query::{Boundary, Knowledge, ScopeRequest, Table};
-use docket_knowledge::Library;
+use docket_knowledge::{use_pdf_helper, Library};
 use serde_json::{json, Value};
 
 fn python(interpreter: &str, args: &[&str]) -> String {
@@ -75,6 +75,7 @@ async fn formats_compute_natively_as_the_python_engine_does() {
     if std::env::var_os("DOCKET_PDFIUM_LIB").is_none() {
         std::env::set_var("DOCKET_WORKER_CMD", &interpreter);
     }
+    use_pdf_helper(env!("CARGO_BIN_EXE_docket-pdf-helper").into());
     let scratch = std::env::temp_dir().join(format!("docket-formats-{}", std::process::id()));
     std::fs::create_dir_all(&scratch).expect("scratch");
     let at = scratch.to_str().expect("utf-8 path").to_string();

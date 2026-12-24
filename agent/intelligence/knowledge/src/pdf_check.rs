@@ -2,9 +2,11 @@
 //! `intelligence/tables/integrity.py`, ported. Any doubt refuses the whole table.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use serde_json::Value;
 
+use crate::pdf_helper;
 use crate::pdfium::{self, Document, Page};
 use crate::tables::text;
 
@@ -588,7 +590,7 @@ fn continuation_risk(document: &Document, record: &Value, table: &Value) -> Opti
 }
 
 /// Why a PDF table may not be computed over; `None` when every row was read soundly and agrees with its page.
-pub(crate) fn problem(record: &Value, table: &Value, original: Vec<u8>) -> Option<String> {
+pub(crate) fn problem(record: &Value, table: &Value, original: &[u8]) -> Option<String> {
     let rows = list(table, "rows");
     if rows.len() > MAX_ROWS {
         return Some("the PDF table is too large to check".into());
@@ -628,17 +630,34 @@ pub(crate) fn problem(record: &Value, table: &Value, original: Vec<u8>) -> Optio
     if let Some(why) = misplaced(table) {
         return Some(why.into());
     }
-    let limit = std::env::var("DOCKET_PARSE_MAX_PAGES")
-        .ok()
-        .and_then(|v| v.parse::<usize>().ok())
-        .filter(|&n| n > 0);
-    pdfium::with(original, |document| {
+    pdf_helper::problem(record, table, original)
+}
+
+/// The page checks alone, in the isolated helper. Public so the isolation can be tested with hostile files.
+#[doc(hidden)]
+pub fn check_pdf_pages(record: &Value, table: &Value, original: &[u8]) -> Option<String> {
+    pdf_helper::problem(record, table, original)
+}
+
+/// What only the pages can say. Parses the untrusted file, so it is called by the helper process alone.
+pub(crate) fn against_pages(
+    library: &Path,
+    record: &Value,
+    table: &Value,
+    limit: Option<usize>,
+    original: Vec<u8>,
+) -> Option<String> {
+    pdfium::with(library, original, |document| {
         if limit.is_some_and(|n| document.pages.len() > n) {
             return Some("only the first pages of this PDF were read".to_string());
         }
         continuation_risk(document, record, table)
             .map(|why| format!("the table may not be complete: {why}"))
-            .or_else(|| rows.iter().find_map(|r| page_disagrees(document, r)))
+            .or_else(|| {
+                list(table, "rows")
+                    .iter()
+                    .find_map(|r| page_disagrees(document, r))
+            })
             .or_else(|| {
                 region_leftover(document, table)
                     .map(|why| format!("the table may not be complete: {why}"))

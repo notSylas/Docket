@@ -531,7 +531,7 @@ fn check(
 
     if name.ends_with(".pdf") {
         let why = match originals::bytes(connection, data_dir, version)? {
-            Some(original) => pdf_check::problem(record, table, original),
+            Some(original) => pdf_check::problem(record, table, &original),
             None => Some("the original PDF is not available to check the table against".into()),
         };
         if let Some(why) = why {

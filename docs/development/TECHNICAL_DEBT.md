@@ -54,8 +54,10 @@ said. Full regression, packaging and qualification wait for a release milestone.
 - Compiled screening patterns hold about 96 MiB and take about 0.3 s on first use.
 
 ## Native PDF tables (25 December 2026)
-- **Security:** `docket-knowledge/src/pdfium.rs` loads PDFium into `docketd` through unsafe FFI and parses original,
-  possibly untrusted PDF files inside the trusted service. A parser bug would run with the daemon's authority. Review it,
-  and move the check into a separate low-privilege process before any release.
+- **PDF parsing is isolated:** PDFium is loaded only in a short-lived `docketd pdf-check` process inside `bwrap`
+  (`docket-knowledge/src/pdf_helper.rs`): no network, home or data directory, limits on memory, CPU and wall time. No
+  `bwrap` or PDFium means every PDF table is refused. Still open: no seccomp filter, so a taken-over helper keeps the
+  kernel's system call surface; it can also vouch for its own file's tables. PDFium itself comes from the Python
+  environment (`pypdfium2`) and is updated only with it. The Python path still parses PDFs unsandboxed.
 - The first question on a PDF table opens and checks the whole file; not measured on large libraries.
 - The revision-word scan over-refuses. Stated updates and adjustments are not applied (Python applies some).

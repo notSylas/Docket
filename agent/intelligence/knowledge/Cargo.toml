@@ -31,6 +31,8 @@ serde_json = "1.0.154"
 sha2 = "0.10"
 # PDFium, loaded at run time, to check PDF tables against their pages (already in the workspace lock).
 libloading = "0.8"
+# Resource limits for the isolated PDF helper (already in the workspace lock).
+libc = "0.2"
 # Look-around is needed to read the same printed numbers and table identifiers as the Python patterns.
 fancy-regex = "0.14"
 
