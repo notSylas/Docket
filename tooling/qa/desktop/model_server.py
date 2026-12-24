@@ -1,18 +1,14 @@
 """Stand-in model server: chat replies are SCRIPTED here; only embedding requests go to the local Ollama (no generation).
+The suite holds the shared GPU lock for as long as a session runs, so requests never wait inside the product.
 
 A reply is derived from the request (the question asked and the citation tags the real worker retrieved), so retrieval and
 citation resolution are real while answer wording is not evidence about any model."""
 import json
 import re
 import threading
-import sys
 import time
 import urllib.request
-import pathlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from qalib import gpu_lock  # noqa: E402
 
 OLLAMA = "http://127.0.0.1:11434"
 EMBED_MODEL = "qwen3-embedding:0.6b"
@@ -91,7 +87,7 @@ def serve(state):
                     return self._send(b"{}", 400)
                 body["keep_alive"] = "2m"
                 req = urllib.request.Request(OLLAMA + self.path, json.dumps(body).encode(), {"Content-Type": "application/json"})
-                with gpu_lock(), urllib.request.urlopen(req, timeout=120) as r:
+                with urllib.request.urlopen(req, timeout=120) as r:
                     return self._send(r.read())
             if self.path not in ("/api/chat", "/api/generate"):
                 return self._send(b"{}", 404)
