@@ -46,7 +46,7 @@ class Daemon:
         env = {k: v for k, v in os.environ.items() if not k.startswith(("DOCKET_", "ALPHA_"))}
         env.update(HOME=str(base / "home"), XDG_DATA_HOME=str(base / "home/share"), XDG_CONFIG_HOME=str(base / "home/config"),
                    HF_HOME=os.environ.get("HF_HOME") or str(pathlib.Path.home() / ".cache/huggingface"), HF_HUB_OFFLINE="1",
-                   PYTHONPATH=f"{ROOT}/services/document-worker/src", PATH=f"{VENV}/bin:{os.environ['PATH']}",
+                   PYTHONPATH=f"{ROOT}/tooling/alpha:{ROOT}/services/document-worker/src", PATH=f"{VENV}/bin:{os.environ['PATH']}",
                    DOCKET_DATA_DIR=str(self.data), DOCKET_SOCKET=self.sock, OLLAMA_HOST=model_url,
                    DOCKET_WORKER_CMD=f"{VENV}/bin/python -m docket worker")
         env["ALPHA_GEN_LOG"] = str(suite.dir / "standin-calls.jsonl")  # never the real generation ledger
