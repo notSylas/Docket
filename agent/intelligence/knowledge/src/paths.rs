@@ -52,7 +52,7 @@ pub(crate) fn absolute(path: &str) -> String {
 }
 
 /// `realpath`: symlinks of the longest existing prefix resolved, the rest kept.
-fn real(path: &str) -> String {
+pub(crate) fn real(path: &str) -> String {
     let full = absolute(path);
     let mut head = PathBuf::from(&full);
     let mut tail: Vec<std::ffi::OsString> = Vec::new();
