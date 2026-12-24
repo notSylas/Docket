@@ -43,7 +43,7 @@ fn model_id(value: Option<String>, default: &str, name: &str) -> Result<String, 
 impl OllamaProvider {
     /// The endpoint settings of `crate::inference`, `DOCKET_GEN_MODEL`, `DOCKET_EMBED_MODEL`,
     /// `DOCKET_INFERENCE_RETRIES`, `DOCKET_INFERENCE_RETRY_BACKOFF_SECONDS`, and the shared generation counter
-    /// `ALPHA_GEN_LOG` / `ALPHA_GEN_CAP`.
+    /// `ALPHA_GEN_LOG` / `ALPHA_GEN_CAP`. `DOCKET_REWRITE_MODEL` other than the generation model is refused.
     pub fn from_env() -> Result<Self, String> {
         Self::from_vars(|name| std::env::var(name).ok().filter(|v| !v.trim().is_empty()))
     }
@@ -84,12 +84,23 @@ impl OllamaProvider {
                 .ok_or("DOCKET_INFERENCE_RETRY_BACKOFF_SECONDS must be a number of seconds")?,
             None => Duration::from_millis(500),
         };
+        let gen_model = model_id(var("DOCKET_GEN_MODEL"), "qwen3:14b", "DOCKET_GEN_MODEL")?;
+        // Every native generation, the follow-up rewrite included, goes to the one generation model.
+        if var("DOCKET_REWRITE_MODEL").is_some_and(|m| m.trim() != gen_model) {
+            return Err(
+                "DOCKET_REWRITE_MODEL: native questions use DOCKET_GEN_MODEL for every generation"
+                    .into(),
+            );
+        }
+        if var("DOCKET_REWRITE_ENABLED").is_some_and(|v| crate::inference::boolean(&v).is_none()) {
+            return Err("DOCKET_REWRITE_ENABLED must be true or false".into());
+        }
         Ok(Self {
             endpoint,
             model: Model {
                 // Unused: requests go through `endpoint`.
                 addr: ([127, 0, 0, 1], 0).into(),
-                name: model_id(var("DOCKET_GEN_MODEL"), "qwen3:14b", "DOCKET_GEN_MODEL")?,
+                name: gen_model,
                 gen_log: var("ALPHA_GEN_LOG").map(PathBuf::from),
                 gen_cap,
                 timeout: Duration::from_secs(240),
