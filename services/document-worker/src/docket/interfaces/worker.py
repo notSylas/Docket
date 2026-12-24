@@ -42,17 +42,14 @@ only, not independent answer verification. Read-only: no writes, no models, no
 vector index, no source-file access; no ids, text or excerpts are ever logged;
 a reader failure is a generic SERVER_ERROR "evidence read failed".
 
-Streaming (opt-in, ``params.stream: true``): additionally emits ``delta``
-notifications ``{"text": "..."}`` carrying the answer as it is generated, and a
-``progress`` phase ``validating`` once generation ended and citations are being
-checked. Delta text is UNVALIDATED; the final response's ``answer`` and
-``citations`` are authoritative and replace it (an answer whose citations fail
-validation arrives as the abstention). Without ``stream`` nothing changes.
+Streaming (opt-in, ``params.stream: true``) emits progress and the final checked
+answer as a delta. Generated draft deltas are held until mandatory publication
+checks finish; failed checks never release unchecked text.
 
-Apart from ``documents.remove`` the worker is read-only by convention (not enforced; M1): it reuses
-``SourceManager``/``QueryService`` exactly as the CLI and TUI do, performs no
-ingestion and takes no writer lock, but its engine is a normal read-write one
-and start-up may run migrations. Enforced read-only is deferred to M1. Requests
+The query/evidence/list/analysis paths use a separate SQLite mode=ro/query_only
+connection. Startup and explicit documents.remove retain the lifecycle writer.
+This connection role prevents accidental SQL writes; the Python process still
+has filesystem authority and is not an OS-enforced reader sandbox. Requests
 are handled one at a time; the daemon allows a single in-flight query.
 """
 
@@ -181,6 +178,9 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
     ``context`` is an ``AppContext``-shaped object; ``service_factory(context,
     table)`` returns a ``QueryService`` (the interactive session's factory).
     """
+    from docket.interfaces.cli.context import AppContext
+
+    reader = context.query_reader if isinstance(context, AppContext) else context
     started = time.monotonic()
 
     def ping(_params: dict, _notify: Notify) -> dict:
@@ -246,7 +246,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
 
     def _excerpt(chunk_id: str) -> str:
         try:
-            text = context.resolver.resolve(chunk_id).text
+            text = reader.resolver.resolve(chunk_id).text
         except Exception:  # noqa: BLE001 -- an unresolvable chunk still has a label
             return ""
         return excerpt_text(text)
@@ -341,7 +341,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
                 seen.append(name)
                 notify("progress", {"phase": name})
 
-        service = service_factory(context, table)
+        service = service_factory(reader, table)
         kwargs: dict[str, Any] = {"on_progress": on_progress}
         if stream:
             kwargs["on_delta"] = lambda text: notify("delta", {"text": text})
@@ -378,6 +378,8 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
             if g is None:
                 return {}
             out = {"source_id": g.source_id, "evidence_version_id": g.evidence_version_id}
+            if g.document_id:
+                out["document_id"] = g.document_id
             if g.resolved_chunk_id:
                 out["resolved_chunk_id"] = g.resolved_chunk_id
             return out
@@ -412,7 +414,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
         try:
             from docket.infra.retrieval.evidence_read import EvidenceReader
 
-            return EvidenceReader(context.session_factory).read(
+            return EvidenceReader(reader.session_factory).read(
                 args["chunk_id"],
                 args["allowed_version_ids"],
                 before=args["before"],
@@ -452,7 +454,7 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
             raise RpcError(INVALID_PARAMS, "ids must be 1..50 document id strings")
         try:
             return list_documents(
-                context.session_factory, source_id=source_id, limit=limit, offset=offset, query=query, ids=ids
+                reader.session_factory, source_id=source_id, limit=limit, offset=offset, query=query, ids=ids
             )
         except Exception:  # noqa: BLE001 -- never let paths or content reach messages
             raise RpcError(SERVER_ERROR, "document listing failed", "DocumentsListFailed") from None
@@ -473,9 +475,9 @@ def build_methods(context: Any, service_factory: Callable[[Any, Any], Any]) -> d
             from docket.services.analysis.observe import Analyst
             from docket.services.tables.engine import TableEngine
 
-            engine = TableEngine(context.session_factory, ContentAddressedStore(context.settings.evidence_store_path),
+            engine = TableEngine(reader.session_factory, ContentAddressedStore(context.settings.evidence_store_path),
                                  max_pages=context.settings.parse_max_pages)
-            analyst = Analyst(context.session_factory, engine)
+            analyst = Analyst(reader.session_factory, engine)
             if mode == "coverage":
                 return {"documents": analyst.coverage(query, ids)}
             return {"documents": analyst.analyze(ids)}
@@ -538,6 +540,8 @@ def run() -> None:
         serve(build_methods(context, _default_factory), sys.stdin, proto)
     finally:
         try:
+            if "query_reader" in context.__dict__:
+                context.query_reader.engine.dispose()
             context.engine.dispose()
         except Exception:  # noqa: BLE001
             pass
