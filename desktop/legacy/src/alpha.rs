@@ -13,6 +13,7 @@ pub enum VoiceTone {
     Bad,
 }
 
+#[allow(clippy::type_complexity)]
 pub struct Alpha {
     pub banner: Option<String>,
     /// The menu label of the voice used when the user has not chosen one.

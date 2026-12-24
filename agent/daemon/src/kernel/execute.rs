@@ -2255,6 +2255,40 @@ pub async fn revoke(Server(k): Server<Arc<Kernel>>, Json(body): Json<Revoke>) ->
     Json(json!({"revoked": before - grants.len()})).into_response()
 }
 
+pub(super) fn plain_label(name: &str) -> &str {
+    name.trim_end_matches(['*', ' '])
+}
+
+/// The form's boxes as `(label, entered value, required)`, without the executor's own reference box.
+pub(super) fn request_fields(o: &Observation) -> Vec<(String, String, bool)> {
+    o.elements
+        .iter()
+        .filter(|e| {
+            (e.kind == "textbox" || e.kind == "combobox") && plain_label(&e.name) != "Reference"
+        })
+        .filter_map(|e| {
+            Some((
+                plain_label(&e.name).to_string(),
+                e.value.clone()?,
+                e.required,
+            ))
+        })
+        .collect()
+}
+
+/// What the form asks for, so that an approval does not carry over to a different form.
+fn shape(o: &Observation) -> String {
+    let asked: Vec<String> = request_fields(o)
+        .into_iter()
+        .map(|(label, _, required)| format!("{label}{}", if required { "*" } else { "" }))
+        .collect();
+    format!(
+        "{}|{}",
+        o.headings.first().cloned().unwrap_or_default(),
+        asked.join(",")
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2396,38 +2430,4 @@ mod tests {
             assert!(!claims_change(fine), "{fine}");
         }
     }
-}
-
-pub(super) fn plain_label(name: &str) -> &str {
-    name.trim_end_matches(['*', ' '])
-}
-
-/// The form's boxes as `(label, entered value, required)`, without the executor's own reference box.
-pub(super) fn request_fields(o: &Observation) -> Vec<(String, String, bool)> {
-    o.elements
-        .iter()
-        .filter(|e| {
-            (e.kind == "textbox" || e.kind == "combobox") && plain_label(&e.name) != "Reference"
-        })
-        .filter_map(|e| {
-            Some((
-                plain_label(&e.name).to_string(),
-                e.value.clone()?,
-                e.required,
-            ))
-        })
-        .collect()
-}
-
-/// What the form asks for, so that an approval does not carry over to a different form.
-fn shape(o: &Observation) -> String {
-    let asked: Vec<String> = request_fields(o)
-        .into_iter()
-        .map(|(label, _, required)| format!("{label}{}", if required { "*" } else { "" }))
-        .collect();
-    format!(
-        "{}|{}",
-        o.headings.first().cloned().unwrap_or_default(),
-        asked.join(",")
-    )
 }

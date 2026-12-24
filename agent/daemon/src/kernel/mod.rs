@@ -1478,6 +1478,7 @@ struct Ran {
     exit: Option<Value>,
 }
 
+#[allow(clippy::large_enum_variant)]
 enum Asked {
     /// Cancelled while waiting for the generation slot.
     NoSlot,
@@ -3311,6 +3312,7 @@ impl Kernel {
         }
     }
 
+    #[allow(clippy::result_large_err)]
     /// The session a request is made for, proved where proof is needed.
     pub(super) fn caller(
         &self,

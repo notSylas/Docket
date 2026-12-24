@@ -369,6 +369,7 @@ fn hour_minute(word: &str, next: Option<&str>) -> Option<(u32, u32, bool)> {
     Some((h, m, ate))
 }
 
+#[allow(clippy::type_complexity)]
 /// The time words in a request, and what is left of it. `None` when no time is named.
 pub fn when(text: &str, now: u64) -> Option<When> {
     let lower = text.trim().trim_end_matches(['.', '!', '?']).to_lowercase();

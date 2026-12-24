@@ -276,7 +276,9 @@ fn decode_png(bytes: &[u8]) -> Option<([usize; 2], Vec<u8>)> {
     let rgba = match frame.color_type {
         png::ColorType::Rgba => buffer,
         png::ColorType::Rgb => buffer
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .flat_map(|p| [p[0], p[1], p[2], 255])
             .collect(),
         _ => return None,

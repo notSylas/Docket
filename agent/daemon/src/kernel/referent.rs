@@ -95,12 +95,11 @@ pub fn antecedents(turns: &[Turn]) -> Vec<(String, String)> {
         .iter()
         .rev()
         .filter(|t| !t.unpublished && !t.revoked)
-        .filter(|t| {
+        .find(|t| {
             t.thread.as_ref().is_some_and(|th| {
                 th.superseded_by.is_none() && th.facts.iter().any(|f| !f.question.is_empty())
             })
-        })
-        .next();
+        });
     let Some(t) = last else { return vec![] };
     let action = t
         .action

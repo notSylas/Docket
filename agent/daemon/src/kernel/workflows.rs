@@ -1431,6 +1431,33 @@ pub async fn step(
     }
 }
 
+/// Values only one side states: missing is not the same as different, and is said separately.
+fn one_sided(sources: &[Source], facts: &[Fact]) -> String {
+    let side = |screen: bool| -> Vec<&str> {
+        ABOUT
+            .iter()
+            .filter(|(about, _)| {
+                let by = |want: bool| {
+                    facts
+                        .iter()
+                        .any(|f| f.about == *about && (sources[f.source].kind == "screen") == want)
+                };
+                by(screen) && !by(!screen)
+            })
+            .map(|(_, label)| *label)
+            .collect()
+    };
+    let mut out = String::new();
+    let (screen, file) = (side(true), side(false));
+    if !screen.is_empty() {
+        out.push_str(&format!("\nOnly the screen states: {}.", screen.join(", ")));
+    }
+    if !file.is_empty() {
+        out.push_str(&format!("\nOnly the file states: {}.", file.join(", ")));
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1519,31 +1546,4 @@ mod tests {
         ));
         assert_eq!(today().len(), 10);
     }
-}
-
-/// Values only one side states: missing is not the same as different, and is said separately.
-fn one_sided(sources: &[Source], facts: &[Fact]) -> String {
-    let side = |screen: bool| -> Vec<&str> {
-        ABOUT
-            .iter()
-            .filter(|(about, _)| {
-                let by = |want: bool| {
-                    facts
-                        .iter()
-                        .any(|f| f.about == *about && (sources[f.source].kind == "screen") == want)
-                };
-                by(screen) && !by(!screen)
-            })
-            .map(|(_, label)| *label)
-            .collect()
-    };
-    let mut out = String::new();
-    let (screen, file) = (side(true), side(false));
-    if !screen.is_empty() {
-        out.push_str(&format!("\nOnly the screen states: {}.", screen.join(", ")));
-    }
-    if !file.is_empty() {
-        out.push_str(&format!("\nOnly the file states: {}.", file.join(", ")));
-    }
-    out
 }

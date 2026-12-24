@@ -3559,6 +3559,7 @@ while os.getppid() == parent:
 "#;
 
 impl World {
+    #[allow(clippy::wrong_self_convention)]
     /// Ask the stand-in window to make one decision and wait for the service's answer.
     async fn from_window(&self, dir: &std::path::Path, op: &str, id: &str, digest: &str) -> Value {
         use std::io::Write;

@@ -399,7 +399,7 @@ impl Record {
                 {
                     out.push(row(
                         &format!("Step {}", i + 1),
-                        line.splitn(2, ". ").nth(1).unwrap_or(&line),
+                        line.split_once(". ").map(|x| x.1).unwrap_or(&line),
                     ));
                 }
                 out.push(row("Scope", "Only this window. If anything about it or a target changes, the batch stops before the next input."));

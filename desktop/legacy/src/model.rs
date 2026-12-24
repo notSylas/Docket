@@ -185,6 +185,7 @@ impl Default for Pending {
 pub const STOPPED_TITLE: &str = "Stopped. The partial answer was discarded.";
 pub const STOPPED_NOTE: &str = "Docket ended its answering process. It cannot confirm that the language model itself stopped generating.";
 
+#[allow(clippy::large_enum_variant)]
 pub enum Message {
     Cancelled,
     /// Local Stop intent won presentation, but server cancellation was not confirmed.

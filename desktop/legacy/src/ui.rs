@@ -1260,25 +1260,21 @@ impl DocketApp {
     fn web_menu(&mut self, ui: &mut egui::Ui, t: Tokens) {
         let Some(view) = self.web.clone() else { return };
         // The picture is uploaded once for each new look.
-        let texture = view
-            .look
-            .as_ref()
-            .map(|look| {
-                if self
-                    .look_texture
-                    .as_ref()
-                    .is_none_or(|(id, _)| *id != look.id)
-                {
-                    let image = egui::ColorImage::from_rgba_unmultiplied(look.size, &look.rgba);
-                    self.look_texture = Some((
-                        look.id.clone(),
-                        ui.ctx()
-                            .load_texture("look", image, egui::TextureOptions::LINEAR),
-                    ));
-                }
-                self.look_texture.as_ref().map(|(_, t)| t.clone())
-            })
-            .flatten();
+        let texture = view.look.as_ref().and_then(|look| {
+            if self
+                .look_texture
+                .as_ref()
+                .is_none_or(|(id, _)| *id != look.id)
+            {
+                let image = egui::ColorImage::from_rgba_unmultiplied(look.size, &look.rgba);
+                self.look_texture = Some((
+                    look.id.clone(),
+                    ui.ctx()
+                        .load_texture("look", image, egui::TextureOptions::LINEAR),
+                ));
+            }
+            self.look_texture.as_ref().map(|(_, t)| t.clone())
+        });
         let mut ask: Option<&str> = None;
         let can = self.can_ask();
         let menu = ui.menu_button(view.label(), |ui| {

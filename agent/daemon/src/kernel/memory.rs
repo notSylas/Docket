@@ -405,7 +405,7 @@ impl Memory {
             .filter(|r| r.owner == owner && r.current(now))
             .filter_map(|r| score(r, &asked).map(|s| (s, r.observed_ms, r)))
             .collect();
-        scored.sort_by(|a, b| (b.0, b.1).cmp(&(a.0, a.1)));
+        scored.sort_by_key(|x| std::cmp::Reverse((x.0, x.1)));
         scored
             .into_iter()
             .take(RECALLED)
