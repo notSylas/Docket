@@ -378,6 +378,7 @@ fn sales() -> Table {
                 cells: cells.map(String::from).to_vec(),
             })
             .collect(),
+        plain_spreadsheet: false,
     }
 }
 

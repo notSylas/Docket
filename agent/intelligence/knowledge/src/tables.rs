@@ -193,5 +193,121 @@ pub(crate) fn table(
             cell_chunk_ids: citing,
         });
     }
-    Ok(Some(Table { info, rows }))
+    let plain_spreadsheet = plain(record, table) && !has_context(connection, version)?;
+    Ok(Some(Table {
+        info,
+        rows,
+        plain_spreadsheet,
+    }))
+}
+
+/// Number formats that only say how many places are shown.
+const PLAIN_FORMATS: [&str; 5] = ["General", "0", "0.00", "#,##0", "#,##0.00"];
+
+/// A one-table workbook whose sheet is a heading row and complete rows of unformatted values. Anything else (a title
+/// above the headings, a note, a scale or currency format, a formula, a merged or hidden cell) is left to Python.
+fn plain(record: &Value, table: &Value) -> bool {
+    let unset = |value: &Value| value.is_null() || value == false;
+    let empty = |key: &str| table[key].as_array().is_none_or(Vec::is_empty);
+    let columns = list(table, "columns");
+    let headed = columns.iter().all(|c| {
+        let letter = c["letter"].as_str().unwrap_or_default();
+        let name = c["name"].as_str().unwrap_or_default();
+        !name.trim().is_empty() && name != format!("Column {letter}")
+    });
+    let value = |cell: &Value| {
+        !text(&cell["value"]).trim().is_empty()
+            && [
+                "formula",
+                "display_scale",
+                "merged_range",
+                "merged_into_anchor",
+            ]
+            .iter()
+            .all(|key| unset(&cell[*key]))
+            && cell["number_format"]
+                .as_str()
+                .is_none_or(|f| PLAIN_FORMATS.contains(&f))
+    };
+    record["kind"] == "workbook"
+        && list(record, "tables").len() == 1
+        && table["header_basis"] == "first_non_empty_row"
+        && table["header_row"] == 1
+        && unset(&table["filtered"])
+        && empty("merged_ranges")
+        && empty("hidden_columns")
+        && headed
+        && list(table, "rows").iter().all(|row| {
+            unset(&row["role"])
+                && unset(&row["context"])
+                && unset(&row["locator"]["hidden"])
+                && list(row, "cells").len() == columns.len()
+                && list(row, "cells").iter().all(value)
+        })
+}
+
+/// Unit, scope or period lines the workbook states beside its rows.
+fn has_context(connection: &Connection, version: &str) -> Result<bool> {
+    connection
+        .query_row(
+            "SELECT EXISTS (SELECT 1 FROM evidence_units u JOIN chunks c ON c.evidence_unit_id = u.id \
+             WHERE c.evidence_version_id = ?1 AND u.locator_json LIKE '%\"context\"%')",
+            [version],
+            |r| r.get(0),
+        )
+        .map_err(storage)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn record(cell: Value, sheet: Value) -> (Value, Value) {
+        let mut table = json!({
+            "header_basis": "first_non_empty_row", "header_row": 1, "merged_ranges": [], "hidden_columns": [],
+            "filtered": false,
+            "columns": [{"name": "Item", "letter": "A"}, {"name": "Qty", "letter": "B"}],
+            "rows": [{"locator": {"row": 2}, "cells": [{"value": "Kettle"}, cell]}],
+        });
+        for (key, value) in sheet.as_object().cloned().unwrap_or_default() {
+            table[key] = value;
+        }
+        (
+            json!({"kind": "workbook", "tables": [table.clone()]}),
+            table,
+        )
+    }
+
+    #[test]
+    fn only_a_workbook_that_states_nothing_more_is_plain() {
+        let is_plain = |cell: Value, sheet: Value| {
+            let (record, table) = record(cell, sheet);
+            plain(&record, &table)
+        };
+        assert!(is_plain(json!({"value": 4}), json!({})));
+        assert!(is_plain(
+            json!({"value": 4.5, "number_format": "#,##0.00"}),
+            json!({})
+        ));
+        for cell in [
+            json!({"value": 4, "number_format": "#,##0,"}),
+            json!({"value": 0.2, "number_format": "0%"}),
+            json!({"value": 4, "number_format": "\"$\"#,##0"}),
+            json!({"value": 4, "formula": "=A1"}),
+            json!({"value": 4, "merged_range": "A2:B2"}),
+            json!({"value": ""}),
+        ] {
+            assert!(!is_plain(cell.clone(), json!({})), "{cell}");
+        }
+        for sheet in [
+            json!({"header_row": 3}),
+            json!({"header_basis": "sheet_header_band"}),
+            json!({"filtered": true}),
+            json!({"hidden_columns": ["C"]}),
+            json!({"columns": [{"name": "Amounts in thousands", "letter": "A"}, {"name": "Column B", "letter": "B"}]}),
+        ] {
+            assert!(!is_plain(json!({"value": 4}), sheet.clone()), "{sheet}");
+        }
+    }
 }

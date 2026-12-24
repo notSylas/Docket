@@ -72,10 +72,12 @@ impl<'a> View<'a> {
     }
 
     /// Why nothing may be computed from this table by this build. Spreadsheets and documents carry unit notes, number
-    /// formats and page layout that `Table` does not hold, so only comma-separated files are read.
+    /// formats and page layout that `Table` does not hold, so only comma-separated files and spreadsheets the library
+    /// vouches for as plain are read.
     pub fn unreadable(&self) -> Option<String> {
         let name = self.table.info.source_name.to_lowercase();
-        if !name.ends_with(".csv") {
+        let plain = name.ends_with(".xlsx") && self.table.plain_spreadsheet;
+        if !(name.ends_with(".csv") || plain) {
             return Some("calculations over this file type are not yet supported natively".into());
         }
         let unnamed = self

@@ -87,6 +87,10 @@ impl Row {
 pub struct Table {
     pub info: TableInfo,
     pub rows: Vec<Row>,
+    /// The library vouches that a spreadsheet table states nothing beyond its headings and values that could change what a
+    /// figure means: no number format, note, title, merged, hidden or computed cell.
+    #[serde(default)]
+    pub plain_spreadsheet: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

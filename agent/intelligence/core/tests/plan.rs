@@ -31,6 +31,7 @@ fn table(source: &str, csv: &str) -> Table {
             row_count: rows.len(),
         },
         rows,
+        plain_spreadsheet: false,
     }
 }
 
