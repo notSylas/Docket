@@ -1,0 +1,8 @@
+No broken requirements found.
+note: this package carries no OCR/Docling models; PDF import needs them (README-INSTALL.md).
+Menu entry: /tmp/dqp-azcc_xyr/s/xdg/d/applications/docket.desktop
+Installed to /tmp/dqp-azcc_xyr/s/prefix with space/docket-preview
+Run:    /tmp/dqp-azcc_xyr/s/prefix with space/docket-preview/bin/docket-desktop     (needs a model server; see /tmp/dqp-azcc_xyr/s/prefix with space/docket-preview/docs/INFERENCE-CONFIG.md)
+Check:  /tmp/dqp-azcc_xyr/s/prefix with space/docket-preview/bin/docket doctor
+Model:  /tmp/dqp-azcc_xyr/s/prefix with space/docket-preview/bin/docket-provider show   (endpoint default http://127.0.0.1:11434; set-endpoint to change)
+Remove: /tmp/dqp-azcc_xyr/s/prefix with space/docket-preview/bin/docket-uninstall   (your library is kept unless you ask otherwise)
