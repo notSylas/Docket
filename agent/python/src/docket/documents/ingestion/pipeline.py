@@ -167,12 +167,11 @@ from docket.documents.ingestion.ignore import discover as discover_files
 from docket.documents.ingestion.formula_transcriber import FormulaTranscriber
 from docket.knowledge.index.manifest import IndexManifestGuard
 from docket.documents.ingestion.visual_indexer import VisualIndexer
-from docket.documents.parsing.chunker import chunk_document
 from docket.documents.parsing.docling_wrapper import DoclingParser
-from docket.documents.parsing.pptx_chunker import chunk_presentation
+from docket.documents.specialist import chunk_parsed, chunk_sections
 from docket.documents.parsing.pptx_wrapper import PptxParser
-from docket.documents.parsing.text_family import TEXT_EXTENSIONS, TextFamilyParser, chunk_text
-from docket.documents.parsing.mail_family import MAIL_EXTENSIONS, MailParser, chunk_mail
+from docket.documents.parsing.text_family import TEXT_EXTENSIONS, TextFamilyParser
+from docket.documents.parsing.mail_family import MAIL_EXTENSIONS, MailParser
 from docket.documents.parsing.recipes import (
     FAMILY_DOCLING,
     FAMILY_PPTX,
@@ -190,7 +189,6 @@ from docket.documents.parsing.recipes import (
     text_recipe as build_text_recipe,
 )
 from docket.documents.parsing import fast_text
-from docket.documents.parsing.xlsx_chunker import chunk_workbook
 from docket.documents.parsing.xlsx_wrapper import XlsxParser
 from docket.knowledge.sources.manager import SourceManager, SourceNotFoundError
 from docket.knowledge.sources.prune import supersede_and_deindex
@@ -682,65 +680,23 @@ class IngestionPipeline:
         return self._parse_file(self._parser.parse, source_id, path)
 
     def _chunk_family(self, family: str, evidence_version_id: str, parsed, recipe: ChunkRecipe):
-        """Chunk `parsed` with the family's chunker and record the decoding
-        manifests the readers rely on. Pure with respect to the index."""
-        if family == FAMILY_MAIL:
-            units, chunks = chunk_mail(parsed, max_tokens=self._settings.chunk_max_tokens)
+        """Chunk `parsed` (see `docket.documents.specialist`) and record the decoding manifests the readers rely on.
+        Pure with respect to the index."""
+        units, chunks, additions = chunk_parsed(
+            family, parsed, settings=self._settings, recipe=recipe, document_chunks=self._chunk_document
+        )
+        if additions:
             with self._session_factory() as session:
                 original_hash = session.get(EvidenceVersion, evidence_version_id).content_hash
             store = self._evidence_manager.store
             manifest = store.read_manifest(original_hash)
-            manifest["mail"] = {"messages_read": len(parsed.messages), "partial_notice": parsed.notice, "decoded_text_version": 1}
+            manifest.update(additions)
             store.write_manifest(original_hash, manifest)
-        elif family == FAMILY_TEXT:
-            # The version's original-object manifest also records decoding
-            # for empty documents, which have no evidence-unit locators.
-            import hashlib
-
-            with self._session_factory() as session:
-                original_hash = session.get(EvidenceVersion, evidence_version_id).content_hash
-            store = self._evidence_manager.store
-            manifest = store.read_manifest(original_hash)
-            manifest["decoded_text"] = {
-                "encoding": parsed.decoded.encoding,
-                "lossy": parsed.decoded.lossy,
-                "version": 1,
-                "sha256": hashlib.sha256(parsed.decoded.text.encode("utf-8")).hexdigest(),
-            }
-            store.write_manifest(original_hash, manifest)
-            units, chunks = chunk_text(parsed, max_tokens=self._settings.chunk_max_tokens)
-        elif family == FAMILY_XLSX:
-            units, chunks = chunk_workbook(parsed)
-        elif family == FAMILY_PPTX:
-            units, chunks = chunk_presentation(parsed)
-        else:
-            # Prefer the page-marker-annotated text so chunks/units get real
-            # page_start/page_end provenance; fall back to the plain text for
-            # a `ParsedDocument` built without marker info (e.g. some
-            # fixtures) -- chunk_document handles marker-free text fine,
-            # yielding page_start=page_end=None throughout.
-            chunking_text = (
-                parsed.text_with_page_markers
-                if parsed.text_with_page_markers is not None
-                else parsed.text
-            )
-            units, chunks = self._chunk_document(chunking_text, recipe, parsed)
         return units, chunks
 
     def _chunk_document(self, text: str, recipe: ChunkRecipe, parsed):
-        """Docling-family chunking: from the parser's document tree when `native_document_chunking` is on and the
-        parse kept it, else from Markdown (also the fallback when the tree cannot be read)."""
-        body = getattr(parsed, "structure", None)
-        if getattr(self._settings, "native_document_chunking", False) and body:
-            try:
-                from docket.documents.parsing.native_chunker import native_sections
-
-                sections = native_sections(body)
-                if sections:
-                    return chunk_document(text, recipe, native=sections)
-            except Exception:  # noqa: BLE001 - the Markdown reading is always available
-                logger.warning("Native chunking failed; reading the Markdown instead", exc_info=True)
-        return chunk_document(text, recipe)
+        native = getattr(self._settings, "native_document_chunking", False)
+        return chunk_sections(text, recipe, parsed, native=native)
 
     def _version_status(self, evidence_version_id: str) -> VersionStatus | None:
         with self._session_factory() as session:

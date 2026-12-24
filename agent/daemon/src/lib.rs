@@ -6,6 +6,7 @@ pub mod config;
 pub mod health;
 pub mod imports;
 pub mod inference;
+pub mod ingest;
 pub mod kernel;
 pub mod library_reads;
 pub mod query;
