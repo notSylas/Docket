@@ -11,7 +11,7 @@ Docket is a local-first, evidence-backed work assistant. Point it at your folder
 | `services/` | `document-worker` (Python engine and `docket` command), browser, visual and workspace workers, `inference`, `voice` |
 | `tooling/`, `config/`, `tests/fixtures/` | launchers and developer scripts, runtime settings, synthetic fixtures |
 | `evals/`, `docs/`, `packaging/` | development evaluation, current documentation and release files |
-| `research/ledgers/` | record of real model requests (past research is in `../Docket-Research`) |
+| `research/ledgers/` | record of real model requests (past research is in `../Research`) |
 
 ```bash
 make doctor                    # what is installed and what is missing

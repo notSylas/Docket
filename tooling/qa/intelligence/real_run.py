@@ -13,9 +13,9 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 ALLOC = json.loads(pathlib.Path(os.environ.get("DOCKET_QA_ALLOC") or HERE / "allocation_closure.json").read_text())
 LEDGER = pathlib.Path(ALLOC["ledger"])
-MAIN = pathlib.Path("/home/pc/Desktop/Rajdeep_Dev/Docket")
+MAIN = pathlib.Path("/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket")
 GOLD = pathlib.Path(os.environ.get("DOCKET_QA_GOLD") or "/home/pc/Desktop/Rajdeep_Dev/qualification-withheld-2026-12-23-1726")
-KIT_FROM = pathlib.Path(os.environ.get("DOCKET_QA_KIT") or "/home/pc/Desktop/Rajdeep_Dev/candidate-final6-2026-12-24/kit")
+KIT_FROM = pathlib.Path(os.environ.get("DOCKET_QA_KIT") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Artifacts/evaluation-candidates/candidate-final6-2026-12-24/kit")
 
 
 def lines() -> int:

@@ -3,7 +3,7 @@ import os, pathlib, subprocess, xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 WORKER = ROOT / "services/document-worker"
-PYTHON = os.environ.get("DOCKET_QA_PYTHON") or "/home/pc/Desktop/Rajdeep_Dev/Docket/services/document-worker/.venv/bin/python"
+PYTHON = os.environ.get("DOCKET_QA_PYTHON") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket/services/document-worker/.venv/bin/python"
 
 
 def run(groups: dict[str, list[str]], out: pathlib.Path) -> dict[str, dict]:

@@ -1,9 +1,9 @@
 # Docket: shared rules for coding agents (Claude, Codex and others)
 
 ## Source of truth
-- Repository: `/home/pc/Desktop/Rajdeep_Dev/Docket` (standalone). Remote `origin`: github.com/notSylas/Docket (nothing is pushed without being asked).
+- Repository: `/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket` (standalone; `Local_Agent/` is a plain workspace folder). Remote `origin`: github.com/notSylas/Docket (nothing is pushed without being asked).
 - Branch: `main`. Start every change from it on a short-lived `feat/`, `fix/`, `migration/` or `release/` branch, then merge back.
-- Other checkouts (`Local_Agent`, `Docket-Archive/worktrees/*`) are history. Do not develop there.
+- Other checkouts (everything under `../Archive`) are history. Do not develop there.
 - One agent per branch and working folder. Parallel work uses `git worktree add` with non-overlapping files; commit with explicit paths.
 
 ## Where things live
@@ -15,8 +15,8 @@
 | `config/`, `tests/`, `testapps/`, `evals/` | runtime settings, fixtures, development evaluation |
 | `tooling/`, `packaging/`, `docs/` | launchers and QA, release files, current documentation |
 | `research/ledgers/docket-generations.jsonl` | append-only ledger of real model requests; never rewrite it |
-| `../Docket-Research`, `../Docket-Archive`, `../Docket-Artifacts` | past research, legacy code and backups, packages and QA output |
-| `../Docket-Independent-Audit`, `../Docket-Independent-Qualification`, `../qualification-*` | independent review; never open answer keys or withheld corpora |
+| `../Research`, `../Archive`, `../Artifacts` | past research, legacy code and backups, packages and QA output |
+| `../Audit`; outside the workspace: `../../Docket-Independent-Qualification`, `../../qualification-*` | independent review; never open answer keys or withheld corpora |
 
 ## Commands
 - Launch: `./docket start --ui web --data ~/docket-try` (stop: `./docket stop --data ~/docket-try`). Needs Ollama.

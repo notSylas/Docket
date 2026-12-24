@@ -7,7 +7,7 @@ stand-ins: no generation. The window runs on a private Xvfb with its own session
 Model dependency checks install from copies already on this machine (nothing is downloaded: the namespace has no network),
 and one spoken request goes through the installed voice program on a private virtual microphone and speaker.
 
-DOCKET_QA_PACKAGE   package tar (default: newest under .../Docket-Artifacts/packages/docket-preview-2026-12-24/pkg/)
+DOCKET_QA_PACKAGE   package tar (default: newest under .../Artifacts/packages/docket-preview-2026-12-24/pkg/)
 DOCKET_QA_OBSCURA   optional page reader archive (default: the patched 0f93485-docket1 build)
 """
 import hashlib, json, os, pathlib, re, shutil, signal, subprocess, sys, tempfile, time
@@ -15,8 +15,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import qalib
 
 ROOT = qalib.ROOT
-ARTIFACTS = pathlib.Path("/home/pc/Desktop/Rajdeep_Dev/Docket-Artifacts/packages")
-RESOURCES = pathlib.Path(os.environ.get("DOCKET_QA_RESOURCE_ROOT") or "/home/pc/Desktop/Rajdeep_Dev/Docket")
+ARTIFACTS = pathlib.Path("/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Artifacts/packages")
+RESOURCES = pathlib.Path(os.environ.get("DOCKET_QA_RESOURCE_ROOT") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket")
 XVFB = os.environ.get("DOCKET_QA_XVFB") or str(RESOURCES / "services/visual-worker/vendor/usr/bin/Xvfb")
 VERIFY = ROOT / "packaging/verify"
 PACKAGED = ["crates", "apps", "services/document-worker", "services/voice", "packaging", "config", "Cargo.toml", "Cargo.lock"]

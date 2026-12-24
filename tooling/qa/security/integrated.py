@@ -4,7 +4,7 @@ import http.client, json, os, pathlib, shutil, signal, socket, stat, subprocess,
 import standin
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or "/home/pc/Desktop/Rajdeep_Dev/Docket/services/document-worker/.venv")
+VENV = pathlib.Path(os.environ.get("DOCKET_OCR_VENV") or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket/services/document-worker/.venv")
 SECRET_NAME, SECRET_MARK, SECRET_FIGURE = "ZZQ-director-pay.md", "ZZQ-SECRET-5581", "918,273"
 Q = "How many passengers did the Orchard Bay ferry carry in May 2026?"
 DOCS = {

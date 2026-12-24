@@ -15,7 +15,7 @@ import verdicts as V  # noqa: E402
 SUITES = ["doctor", "engineering", "intelligence", "security", "desktop", "voice", "computer", "browser",
           "performance", "package"]
 LEDGER = pathlib.Path(os.environ.get("DOCKET_QA_LEDGER")
-                      or "/home/pc/Desktop/Rajdeep_Dev/Docket/research/ledgers/docket-generations.jsonl")
+                      or "/home/pc/Desktop/Rajdeep_Dev/Local_Agent/Docket/research/ledgers/docket-generations.jsonl")
 LEDGER_AT_START = 709  # lines when this qualification mission began
 IMAGE_LIMIT, AUDIO_LIMIT, EMBED_BUDGET = 1_500_000, 3_000_000, 40_000_000
 e = lambda s: html.escape(str(s), quote=True)

@@ -187,7 +187,7 @@ if [ "$web" = 1 ]; then
   esac
   if [ "$desk" = 1 ]; then
     [ -n "$vision" ] && [ "$wsp" = 1 ] || die "--desk needs --vision and --workspace"
-    [ -x "$repo/services/visual-worker/vendor/usr/bin/Xvfb" ] || die "Xvfb missing: see ../Docket-Research/research/m91-spectra-completion/DISPLAY_FEASIBILITY.md"
+    [ -x "$repo/services/visual-worker/vendor/usr/bin/Xvfb" ] || die "Xvfb missing: see ../Research/research/m91-spectra-completion/DISPLAY_FEASIBILITY.md"
     export DOCKET_KERNEL_DESK="$repo/services/visual-worker/desk.sh"
   fi
   [ "${KERNEL_WEB_SHOTS:-0}" = 1 ] && export DOCKET_KERNEL_WEB_SHOTS=1
