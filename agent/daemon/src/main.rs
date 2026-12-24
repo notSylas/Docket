@@ -1,8 +1,34 @@
 use docketd::{config::Config, serve};
 use tokio::signal::unix::{signal, SignalKind};
 
+/// glibc gives each busy thread its own heap (up to eight per core) and keeps what a question freed: after questions over
+/// 8,000 passages the service held 262 MiB of anonymous memory, 140 MiB with these limits, at the same latency
+/// (`docs/development/RUST_PERFORMANCE.md`). Set before any thread starts; the `MALLOC_*` variables still take precedence.
+#[cfg(target_env = "gnu")]
+fn bound_allocator() {
+    const THRESHOLD: libc::c_int = 128 * 1024;
+    for (variable, option, value) in [
+        ("MALLOC_ARENA_MAX", libc::M_ARENA_MAX, 2),
+        ("MALLOC_TRIM_THRESHOLD_", libc::M_TRIM_THRESHOLD, THRESHOLD),
+        ("MALLOC_MMAP_THRESHOLD_", libc::M_MMAP_THRESHOLD, THRESHOLD),
+    ] {
+        if std::env::var_os(variable).is_none() {
+            // SAFETY: mallopt only changes allocator settings, and no other thread exists yet.
+            unsafe { libc::mallopt(option, value) };
+        }
+    }
+}
+
+#[cfg(not(target_env = "gnu"))]
+fn bound_allocator() {}
+
+fn main() {
+    bound_allocator();
+    run();
+}
+
 #[tokio::main]
-async fn main() {
+async fn run() {
     // `docketd execute`: the Rust execution core over stdin/stdout, started by the Python worker. No daemon, no storage.
     if std::env::args().nth(1).as_deref() == Some("execute") {
         if let Err(e) = docket_core::serve::run(std::io::stdin().lock(), std::io::stdout().lock()) {
