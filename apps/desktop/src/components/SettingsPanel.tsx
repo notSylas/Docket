@@ -1,9 +1,10 @@
+import type { ReactNode } from 'react';
 import type { Status } from '../ipc/contract.ts';
 import { ModelEndpoint } from './ModelEndpoint.tsx';
 
 export type Motion = 'auto' | 'reduced' | 'low' | 'full';
 
-export function SettingsPanel({ status, motion, onMotion, lowered }: { status: Status | null; motion: Motion; onMotion: (m: Motion) => void; lowered: boolean }) {
+export function SettingsPanel({ status, motion, onMotion, lowered, children }: { status: Status | null; motion: Motion; onMotion: (m: Motion) => void; lowered: boolean; children?: ReactNode }) {
   const about = (status?.about ?? {}) as Record<string, unknown>;
   const capabilities = Array.isArray(about.capabilities) ? (about.capabilities as { name?: string; state?: string; note?: string }[]) : [];
   const never = Array.isArray(about.never) ? (about.never as string[]) : [];
@@ -29,13 +30,14 @@ export function SettingsPanel({ status, motion, onMotion, lowered }: { status: S
         </div>
       </div>
       <ModelEndpoint />
+      {children}
       <div className="section">
         <div className="section-title">Capabilities</div>
         {capabilities.map((c, i) => <div className="item" key={i}><div className="row"><strong>{c.name}</strong><span className="tag">{c.state}</span></div><p>{c.note}</p></div>)}
       </div>
       <div className="section">
         <div className="section-title">Not connected to this window yet</div>
-        <p className="small">Voice, importing and removing documents, correcting saved memory by button, the mail inbox, and the application and record viewers. The earlier window still has them: start without --ui web.</p>
+        <p className="small">Starting the voice program, removing documents, correcting saved memory by button, the mail inbox, and the application and record viewers. The earlier window still has them: start without --ui web.</p>
       </div>
       {never.length > 0 && <p className="small">Docket never does this: {never.join('; ')}.</p>}
     </>

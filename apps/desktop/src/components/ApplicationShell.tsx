@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { bridge } from '../ipc/bridge.ts';
-import type { Activity, Conversations, Status } from '../ipc/contract.ts';
+import type { Activity, Conversations, Readiness, Status, VoiceCommand, VoiceState } from '../ipc/contract.ts';
 import { initial, orbState, reduce, type Panel } from '../state/store.ts';
+import { answeringProblem, micAction, NOT_RUNNING, voiceMode } from '../state/voice.ts';
 import { ActivityDrawer } from './ActivityDrawer.tsx';
 import { ConversationComposer } from './ConversationComposer.tsx';
 import { ConversationWorkspace } from './ConversationWorkspace.tsx';
@@ -10,9 +11,11 @@ import { FloatingDock } from './FloatingDock.tsx';
 import { ActivityIcon, CloseIcon, ExpandIcon, LibraryIcon, Plus, SettingsIcon } from './icons.tsx';
 import { KivonPresence } from './KivonPresence.tsx';
 import { LibraryPanel } from './LibraryPanel.tsx';
+import { ModelReadiness } from './ModelReadiness.tsx';
 import { RecoveryState } from './RecoveryState.tsx';
 import { useConfirmation } from './SecureConfirmationBridge.ts';
 import { SettingsPanel, type Motion } from './SettingsPanel.tsx';
+import { VoiceSettings } from './VoiceSettings.tsx';
 
 const TITLES: Record<Exclude<Panel, ''>, [string, string]> = {
   conversation: ['Conversation', 'With Kivon, on this computer'], history: ['Conversations', 'Saved on this computer'],
@@ -38,7 +41,10 @@ export function ApplicationShell() {
   const [lowered, setLowered] = useState(false);
   const [systemReduced, setSystemReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [suspended, setSuspended] = useState(document.hidden);
-  const [voice, setVoice] = useState<'listening' | 'speaking' | null>(null);
+  const [voice, setVoice] = useState<VoiceState>(NOT_RUNNING);
+  const [voiceProblem, setVoiceProblem] = useState('');
+  const [readiness, setReadiness] = useState<Readiness | null>(null);
+  const [readinessProblem, setReadinessProblem] = useState('');
   const [problem, setProblem] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const ready = status?.ready === true;
@@ -84,21 +90,42 @@ export function ApplicationShell() {
     const visibility = () => setSuspended(document.hidden || !document.hasFocus());
     const query = matchMedia('(prefers-reduced-motion: reduce)');
     const preference = () => setSystemReduced(query.matches);
-    // The one way voice states reach the orb. Nothing produces them yet except tests.
-    const voiceState = (e: Event) => { const m = (e as CustomEvent).detail; setVoice(m === 'listening' || m === 'speaking' ? m : null); };
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('focus', visibility);
     window.addEventListener('blur', visibility);
-    window.addEventListener('kivon-voice', voiceState);
     query.addEventListener('change', preference);
     return () => {
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('focus', visibility);
       window.removeEventListener('blur', visibility);
-      window.removeEventListener('kivon-voice', voiceState);
       query.removeEventListener('change', preference);
     };
   }, []);
+
+  // The microphone indicator is read even while the window is not in use: it says whether the computer is listening.
+  useEffect(() => {
+    let timer = 0, live = true;
+    const read = async () => {
+      let next: VoiceState;
+      try { next = await bridge.voiceState(); } catch { next = NOT_RUNNING; }
+      if (!live) return;
+      setVoice(next);
+      timer = window.setTimeout(read, next.running ? 400 : 2000);
+    };
+    read();
+    return () => { live = false; clearTimeout(timer); };
+  }, []);
+  const tellVoice = useCallback((command: VoiceCommand) => {
+    setVoiceProblem('');
+    bridge.voiceCommand(command).catch(e => setVoiceProblem(String(e)));
+  }, []);
+
+  const checkModels = useCallback(() => {
+    setReadiness(null);
+    setReadinessProblem('');
+    bridge.readiness().then(setReadiness, e => setReadinessProblem(String(e)));
+  }, []);
+  useEffect(() => { if (ready) checkModels(); }, [ready, checkModels]);
 
   useEffect(() => {
     if (!state.interrupted) return;
@@ -119,12 +146,14 @@ export function ApplicationShell() {
     refreshHistory().catch(() => {});
   };
 
+  const talking = voice.running && (voice.state === 'processing' || voice.state === 'speaking');
   const stop = useCallback(() => {
+    if (talking) tellVoice('x');
     const requestId = state.busy;
     if (!requestId) return;
     dispatch({ type: 'cancelled', requestId });
     bridge.cancel(requestId).catch(e => setProblem(`Cancelling failed: ${e}`));
-  }, [state.busy]);
+  }, [state.busy, talking, tellVoice]);
 
   const open = (panel: Panel) => {
     if (panel === 'history') refreshHistory().catch(e => setProblem(String(e)));
@@ -158,13 +187,15 @@ export function ApplicationShell() {
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { if (state.busy) stop(); else if (state.panel) dispatch({ type: 'panel', panel: '' }); }
+      if (e.key === 'Escape') { if (state.busy || talking) stop(); else if (state.panel) dispatch({ type: 'panel', panel: '' }); }
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [state.busy, state.panel, stop]);
+  }, [state.busy, state.panel, stop, talking]);
 
-  const mode = orbState(ready, state, voice);
+  const mode = orbState(ready, state, voiceMode(voice));
+  const mic = micAction(voice);
+  const missingModel = answeringProblem(readiness);
   const panelButton = (panel: Panel, label: string, icon: React.ReactNode) => (
     <button onClick={() => toggle(panel)} aria-label={label} title={label} aria-expanded={state.panel === panel}>{icon}<span>{label}</span></button>
   );
@@ -189,10 +220,12 @@ export function ApplicationShell() {
         <section className="center">
           <div className="stage">
             <KivonPresence mode={mode} reduced={reduced} suspended={suspended} low={low} onSlow={() => setLowered(true)} />
-            <FloatingDock busy={state.busy !== null} onStop={stop} onType={() => input.current?.focus()} />
+            <FloatingDock busy={state.busy !== null} onStop={stop} onType={() => input.current?.focus()} voice={voice} onMic={() => { if (mic) tellVoice(mic.command); }} />
           </div>
           {!ready && status && <RecoveryState problem={status.problem ?? 'The assistant is not answering.'} />}
           {problem && <p className="small" role="alert">{problem}</p>}
+          {voiceProblem && state.panel !== 'settings' && <p className="small" role="alert">{voiceProblem}</p>}
+          {missingModel && <p className="small" role="alert">{missingModel}</p>}
           <ConversationComposer ref={input} disabled={!ready || state.busy !== null} onSend={send} onLibrary={() => toggle('library')} />
           <div className="suggest">
             {state.turns.length > 0 && state.panel !== 'conversation' && <button onClick={() => open('conversation')}>Show conversation</button>}
@@ -214,9 +247,12 @@ export function ApplicationShell() {
                 <div className="buttons"><button className="secondary" onClick={() => remove(c.id)} disabled={state.busy !== null}>Delete</button></div>
               </div>
             ))}
-            {state.panel === 'library' && <LibraryPanel />}
+            {state.panel === 'library' && <LibraryPanel ready={ready} />}
             {state.panel === 'activity' && <ActivityDrawer activity={activity} error={activityError} confirmation={confirmation} refresh={refreshActivity} />}
-            {state.panel === 'settings' && <SettingsPanel status={status} motion={motion} onMotion={setMotion} lowered={lowered} />}
+            {state.panel === 'settings' && <SettingsPanel status={status} motion={motion} onMotion={setMotion} lowered={lowered}>
+              <VoiceSettings voice={voice} readiness={readiness} send={tellVoice} problem={voiceProblem} />
+              <ModelReadiness readiness={readiness} problem={readinessProblem} onCheck={checkModels} />
+            </SettingsPanel>}
           </div>
         </aside>
       </main>

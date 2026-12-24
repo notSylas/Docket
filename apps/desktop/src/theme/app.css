@@ -42,3 +42,4 @@
 /* Without a service the column also holds the recovery text: the orb gives up room so nothing runs into the composer. */
 @media(min-height:601px){#app.unavailable .orb-stage{height:150px;margin:6px 0}#app.unavailable .orb{width:112px;height:112px}#app.unavailable .stage{min-height:0}#app.unavailable .dock{margin:14px 0 8px}#app.unavailable .recovery{margin:14px auto}}
 .document h4{font-size:15px;margin:12px 0 6px}
+.drawer-content button[aria-pressed=true]{background:#ffffff14;border-color:var(--accent)}

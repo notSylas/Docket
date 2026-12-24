@@ -31,7 +31,7 @@ ERRORS = C.CFUNCTYPE(I, P, P)(lambda d, e: 0)  # a window that went away is not 
 X.XSetErrorHandler(ERRORS)
 
 SPECIAL = {" ": "space", "\n": "Return", "\t": "Tab", ".": "period", ",": "comma", "?": "question", ":": "colon",
-           "-": "minus", "/": "slash", "'": "apostrophe", "&": "ampersand"}
+           "-": "minus", "/": "slash", "'": "apostrophe", "&": "ampersand", "_": "underscore"}
 SHIFTED = set('?:&~!@#$%^*()_+{}|"<>')
 
 

@@ -124,7 +124,7 @@ export function reduce(state: State, action: Action): State {
 
 export type OrbState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'interrupted' | 'unavailable';
 
-/** Voice is not connected, so listening and speaking only come from the voice seam (scripted in tests). */
+/** `voice` is what the voice program is doing (state/voice.ts), or null when it is idle or not running. */
 export function orbState(ready: boolean, state: State, voice: 'listening' | 'speaking' | null): OrbState {
   if (!ready) return 'unavailable';
   if (state.interrupted) return 'interrupted';
