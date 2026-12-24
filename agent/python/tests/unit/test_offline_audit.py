@@ -7,7 +7,7 @@ from sqlalchemy import select
 from docket.core.db.models import Chunk
 from docket.inference.providers.gateway import FakeInferenceGateway
 from docket.interfaces.cli.context import AppContext
-from docket.interfaces.cli.interactive.session import _default_factory
+from docket.interfaces.cli.context import query_service
 from docket.intelligence.query.classifier import QueryMode
 
 
@@ -64,7 +64,7 @@ def test_fake_gateway_ingestion_and_question_open_no_network_connections(tmp_pat
             cid = db.execute(select(Chunk.id)).scalar_one()
         evidence = ctx.resolver.resolve(cid)
         gateway.canned_response = "The committee approved the revised budget. " + evidence.citation_label
-        answer = _default_factory(ctx, ctx.vector_writer.table).ask("What did the committee approve?", mode=QueryMode.FAST)
+        answer = query_service(ctx, ctx.vector_writer.table).ask("What did the committee approve?", mode=QueryMode.FAST)
         assert answer.citations and answer.citations[0].chunk_id == cid
         assert gateway.generate_calls
         # Check attempts too: caught network errors must not hide a violation.

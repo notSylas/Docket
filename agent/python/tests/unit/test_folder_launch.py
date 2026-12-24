@@ -1,5 +1,5 @@
 """Folder-first launch (CP3): bounded scan, session classification, consent,
-preview rules, launcher argv and CLI argument parsing.
+preview rules.
 
 Everything runs on temp trees and a temp data directory: no Ollama, no parser,
 no user data, no real window.
@@ -17,8 +17,6 @@ import pytest
 from typer.testing import CliRunner
 
 from docket.core.db.models import IngestionJob, IngestionJobStatus
-from docket.interfaces.cli import launcher
-from docket.interfaces.cli import main as cli_main
 from docket.interfaces.cli.context import AppContext
 from docket.documents.ingestion.ignore import discover
 from docket.intelligence.query.scope import ScopeKind
@@ -460,139 +458,3 @@ def test_anchored_exclude_pattern_semantics():
     assert rules.entry_ignored("src/build", "build", True)  # unanchored: any depth
 
 
-# -- launcher and CLI ----------------------------------------------------------------------
-
-
-def test_spawn_argv_carries_folder_title_and_all():
-    term = ["/usr/bin/gnome-terminal"]
-    docket = ["/opt/bin/docket"]
-    folder = "/work/ForgeOPs"
-    argv = launcher.build_spawn_argv(term, folder, env={}, docket_command=docket, folder=folder)
-    assert argv[-4:] == ["ui", "--in-window", "--folder", folder]
-    assert "--title=Docket - ForgeOPs" in argv
-    assert f"--working-directory={folder}" in argv
-    every = launcher.build_spawn_argv(term, "/tmp", env={}, docket_command=docket, all_folders=True)
-    assert every[-3:] == ["ui", "--in-window", "--all"]
-    assert "--title=Docket" in every
-    classic = launcher.build_spawn_argv(
-        term, folder, env={"DOCKET_CLASSIC": "1"}, docket_command=docket, folder=folder
-    )
-    assert classic[-4:] == ["chat", "--in-window", "--folder", folder]
-
-
-def test_window_title_is_plain_for_broad_places(monkeypatch, tmp_path):
-    monkeypatch.setenv("HOME", str(tmp_path))
-    assert launcher.window_title(None) == "Docket"
-    assert launcher.window_title(str(tmp_path)) == "Docket"
-    assert launcher.window_title(str(tmp_path / "Desktop")) == "Docket"
-    assert launcher.window_title(str(tmp_path / "proj")) == "Docket - proj"
-
-
-def test_spawn_window_passes_the_folder_through(monkeypatch, tmp_path):
-    proj = tmp_path / "proj"
-    proj.mkdir()
-    seen = {}
-    monkeypatch.setattr(launcher, "find_terminal", lambda env: ["/usr/bin/kitty"])
-    monkeypatch.setattr(launcher, "resolve_docket_command", lambda: ["/opt/bin/docket"])
-
-    def fake_popen(argv, **kw):
-        seen["argv"], seen["cwd"] = argv, kw.get("cwd")
-        return SimpleNamespace()
-
-    monkeypatch.setattr(launcher.subprocess, "Popen", fake_popen)
-    env = {"DISPLAY": ":0", "TERM": "xterm"}
-    assert launcher.spawn_window(env, "linux", folder=str(proj)) is True
-    assert seen["argv"][-2:] == ["--folder", str(proj)]
-    assert seen["cwd"] == str(proj)
-    assert launcher.spawn_window(env, "linux", all_folders=True) is True
-    assert seen["argv"][-1] == "--all"
-
-
-def _fake_tty(monkeypatch):
-    tty = SimpleNamespace(isatty=lambda: True)
-    monkeypatch.setattr(cli_main, "sys", SimpleNamespace(stdin=tty, stdout=tty))
-
-
-@pytest.fixture
-def spawned(monkeypatch):
-    calls: list[dict] = []
-    _fake_tty(monkeypatch)
-    monkeypatch.setattr(
-        cli_main.launcher, "spawn_window", lambda **kw: calls.append(kw) or True
-    )
-    monkeypatch.setattr(cli_main, "_run_interactive", lambda *a: calls.append({"inplace": a}))
-    return calls
-
-
-def test_bare_docket_opens_the_current_folder(spawned, monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
-    assert CliRunner().invoke(cli_main.app, []).exit_code == 0
-    assert spawned == [{"folder": str(tmp_path.resolve()), "all_folders": False}]
-
-
-def test_docket_path_argument(spawned, tmp_path):
-    proj = tmp_path / "proj"
-    proj.mkdir()
-    assert CliRunner().invoke(cli_main.app, [str(proj)]).exit_code == 0
-    assert spawned == [{"folder": str(proj.resolve()), "all_folders": False}]
-
-
-def test_docket_all_forces_the_library(spawned, tmp_path):
-    assert CliRunner().invoke(cli_main.app, ["--all"]).exit_code == 0
-    assert spawned == [{"folder": None, "all_folders": True}]
-
-
-def test_docket_bad_path_is_a_plain_error(spawned, tmp_path):
-    result = CliRunner().invoke(cli_main.app, [str(tmp_path / "nope")])
-    assert result.exit_code == 2
-    assert "not a folder" in result.output
-    assert spawned == []
-
-
-def test_subcommands_are_not_mistaken_for_paths(spawned, monkeypatch, tmp_path):
-    monkeypatch.chdir(tmp_path)
-    r = CliRunner().invoke(cli_main.app, ["chat"])
-    assert r.exit_code == 0
-    assert spawned == [{"inplace": (tmp_path.resolve(),)}]
-    r = CliRunner().invoke(cli_main.app, ["--version"])
-    assert r.exit_code == 0 and "docket" in r.output
-
-
-def test_chat_takes_a_folder_and_all(spawned, tmp_path):
-    proj = tmp_path / "proj"
-    proj.mkdir()
-    CliRunner().invoke(cli_main.app, ["chat", str(proj)])
-    CliRunner().invoke(cli_main.app, ["chat", "--all"])
-    assert spawned == [{"inplace": (proj.resolve(),)}, {"inplace": (None,)}]
-
-
-def test_launch_command_opens_the_library(spawned):
-    CliRunner().invoke(cli_main.app, ["launch"])
-    assert spawned == [{"all_folders": True}]
-
-
-def test_no_window_env_runs_in_place_with_the_folder(monkeypatch, tmp_path):
-    proj = tmp_path / "proj"
-    proj.mkdir()
-    _fake_tty(monkeypatch)
-    monkeypatch.setenv("DOCKET_NO_WINDOW", "1")
-    ran = []
-    monkeypatch.setattr(cli_main, "_run_interactive", lambda *a: ran.append(a))
-    monkeypatch.setattr(launcher.subprocess, "Popen", lambda *a, **k: pytest.fail("spawned"))
-    CliRunner().invoke(cli_main.app, [str(proj)])
-    assert ran == [(proj.resolve(),)]
-
-
-def test_ui_command_accepts_folder_and_all(monkeypatch, tmp_path):
-    proj = tmp_path / "proj"
-    proj.mkdir()
-    _fake_tty(monkeypatch)
-    seen = []
-    import docket.interfaces.cli.tui as tui
-
-    monkeypatch.setattr(tui, "run_ui", lambda ctx, **kw: seen.append(kw["folder"]))
-    monkeypatch.setattr(cli_main, "build_context", lambda: object())
-    CliRunner().invoke(cli_main.app, ["ui", "--folder", str(proj)])
-    CliRunner().invoke(cli_main.app, ["ui", "--all"])
-    assert seen == [proj.resolve(), None]
-    assert os.environ.get("DOCKET_IN_WINDOW") != "1"

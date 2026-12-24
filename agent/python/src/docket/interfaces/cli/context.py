@@ -300,8 +300,8 @@ class AppContext:
         `self.visual_index_writer` -- so the `LancePageIndexWriter` is never
         constructed and the `pages` LanceDB table is never opened/queried
         for an install that hasn't turned this on. Both real query call
-        sites (`cli/main.py`'s `query` command, `cli/interactive/session.py`'s
-        `_default_factory`) go through this property rather than
+        sites (`cli/main.py`'s `query` command and `query_service` below, which
+        the worker uses) go through this property rather than
         duplicating the gating check inline.
         """
         if not self.settings.visual_index_enabled:
@@ -375,7 +375,7 @@ class AppContext:
 
     def tiered_indexer(self, **kwargs):
         """A `TieredIndexer` over this context's pipeline and persisted queue.
-        `pause` / `should_stop` / `progress` hook an interface's YieldGate,
+        `pause` / `should_stop` / `progress` hook an interface's pause gate,
         stop request and progress display in."""
         from docket.documents.ingestion.tiered import TieredIndexer
 
@@ -423,6 +423,23 @@ class AppContext:
         return SourcePurgeService(
             self.session_factory, self.store, index_manager=self.index_manager
         )
+
+
+def query_service(context: Any, table: Any) -> Any:
+    """The `QueryService` over an open context, as the worker and `docket query` build it."""
+    from docket.intelligence.query.service import QueryService
+
+    # `None` (without ever opening the `pages` LanceDB table) unless
+    # `settings.visual_index_enabled` is True -- see `AppContext.page_table_for_query`.
+    return QueryService(
+        engine=context.engine,
+        table=table,
+        gateway=context.gateway,
+        resolver=context.resolver,
+        settings=context.settings,
+        page_table=context.page_table_for_query,
+        manifest_guard=context.index_manifest_guard,
+    )
 
 
 def build_context() -> AppContext:

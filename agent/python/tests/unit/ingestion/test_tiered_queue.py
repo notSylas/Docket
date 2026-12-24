@@ -21,7 +21,6 @@ from docket.knowledge.index.fts_index import FtsIndexWriter
 from docket.knowledge.index.vector_index import LanceIndexWriter
 from docket.inference.providers.gateway import FakeInferenceGateway
 from docket.knowledge.retrieval.hybrid import fts_search, vector_search
-from docket.interfaces.cli.tui.yield_gate import YieldGate
 from docket.documents.ingestion.queue import DEAD, DONE, QUEUED, RUNNING, IngestQueue, QueuePolicy
 from docket.documents.ingestion.tiered import TieredIndexer, status_line, tier_status
 from docket.knowledge.sources.manager import SourceManager
@@ -313,23 +312,22 @@ def test_pause_hook_runs_between_files_and_between_embedding_batches(migrated_sq
     assert n_chunks > 4 and len(calls) >= batches    # + once per file, before every embedding batch
 
 
-def test_yield_gate_holds_deep_indexing_until_the_question_is_done(migrated_sqlite_engine, tmp_path):
+def test_the_pause_hook_holds_deep_indexing_until_released(migrated_sqlite_engine, tmp_path):
     engine = migrated_sqlite_engine
     sf, pipeline, parser, source, folder = _indexer_env(engine, tmp_path, n_docx=3)
-    gate = YieldGate()
+    free = threading.Event()                         # cleared while something else needs the machine
     stop = threading.Event()
     queue = IngestQueue(sf)
     indexer = TieredIndexer(
         pipeline=pipeline, queue=queue,
-        pause=lambda: gate.wait_clear(stop.is_set, poll=0.01), should_stop=stop.is_set,
+        pause=lambda: free.wait(60), should_stop=stop.is_set,
     )
     indexer.enqueue_source(source.id)
-    gate.hold()                                      # a question is being answered
     t = threading.Thread(target=indexer.run, daemon=True)
     t.start()
     time.sleep(0.5)
     assert queue.counts()[1][DONE] == 0 and t.is_alive()   # nothing started while held
-    gate.release()
+    free.set()
     t.join(timeout=60)
     assert not t.is_alive() and queue.counts()[2][DONE] == 4
 

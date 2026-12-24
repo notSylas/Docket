@@ -114,33 +114,9 @@ Text and Markdown citations identify lines and headings. CSV keeps cell strings,
 
 Email citations identify the message, its stored version and body location. Plain text is preferred over HTML. Attachments are listed but never opened or extracted. Email reads a copied snapshot and never changes a mailbox. The default limit is 64 MiB per file and 1,000 messages: larger files are refused, and message overflow imports the first 1,000 with a **partial mailbox** notice. Original bytes stay unchanged in the evidence store.
 
-## Interactive mode
+## Asking questions
 
-On a Linux desktop, `docket` opens the session in its own terminal window and returns your shell immediately. `docket chat` always runs in the current terminal, and `docket launch` always opens a window (it is what the app-menu icon runs). Over SSH, without a display, or with `DOCKET_NO_WINDOW=1`, `docket` runs in place as before.
-
-- `docket install-launcher` adds a "Docket" entry and icon to your app menu (user files only, under `~/.local/share`); `docket uninstall-launcher` removes them. Docket also offers this once on the first interactive run.
-- `DOCKET_TERMINAL` picks the terminal emulator (for example `DOCKET_TERMINAL=kitty`); otherwise `$TERMINAL`, `x-terminal-emulator` and common emulators are tried in turn.
-- `DOCKET_NO_WINDOW=1` disables the separate window.
-
-Run `docket` with no arguments in a terminal (or `docket chat`) to open an interactive session. Ask questions back-to-back — follow-ups like "what about X instead?" work because the session remembers recent turns — and manage sources with slash commands:
-
-```
-$ docket
-docket> /add ~/Documents/my-project
-docket> /ingest
-docket> What is the project's main goal?
-docket> Who is it aimed at?
-```
-
-| Command | What it does |
-|---|---|
-| `/help` | show all commands |
-| `/sources` | list registered sources |
-| `/add <folder>` | register a folder as a source |
-| `/ingest [<source-id>\|all]` | index a source (default: all active) |
-| `/mode [auto\|fast\|agent]` | show or set how questions are answered (default: auto) |
-| `/clear` | forget the conversation so far |
-| `/exit` | leave (Ctrl-D also works) |
+Start the product with `./docket start`: the desktop window is where you import documents and ask questions, and `./docket chat` is a terminal conversation with the same running service. The `docket` command below maintains a library; it has no interactive mode of its own.
 
 ## One-shot commands
 
@@ -263,13 +239,7 @@ docket mcp --help
 
 ## Private feedback
 
-Enable capture explicitly when starting the full-screen UI:
-
-```bash
-DOCKET_FEEDBACK_ENABLED=true docket
-```
-
-Press **F9** on an answer to mark it good or not good and optionally enter a one-line correction. The question, answer, cited passage IDs and versions stay in the private `feedback/` folder in the data directory. Feedback is never logged or used for training.
+No current window records feedback (the terminal UI that did was removed). Items saved earlier, in the private `feedback/` folder of the data directory, can still be reviewed and exported.
 
 Review a saved item against its cited evidence, then export a draft:
 
@@ -282,7 +252,7 @@ Only explicitly reviewed captures are exported. The export masks common sensitiv
 
 ## Multiple Docket windows
 
-One process at a time may update a data directory. A second writer waits up to five seconds, then identifies the owning process, start time and operation. The full-screen UI says **Another Docket window is updating the library**. Questions, evidence views and source listing stay outside the writer lock. A crashed writer releases its OS lock automatically.
+One process at a time may update a data directory. A second writer waits up to five seconds, then identifies the owning process, start time and operation. Questions, evidence views and source listing stay outside the writer lock. A crashed writer releases its OS lock automatically.
 
 ## Measuring accuracy
 
@@ -292,14 +262,10 @@ New question results and eval question records include optional `latency_by_phas
 
 ## Desktop app
 
-Two windows use the same local service (`agent/daemon`): the egui app in [`desktop/legacy/`](desktop/legacy/) (the default) and the experimental Tauri and React window in [`frontend/`](frontend/). Neither is packaged or supported for everyday use yet; the CLI above is the supported way to work with your own documents. Start them with `./docket start --demo` or `./docket start --demo --ui web`.
+Two windows use the same local service (`agent/daemon`): the egui app in [`desktop/legacy/`](desktop/legacy/) (the default) and the experimental Tauri and React window in [`frontend/`](frontend/). Neither is packaged or supported for everyday use yet; the CLI above is the supported way to maintain a library. Start them with `./docket start` or `./docket start --ui web`.
 
 The earlier Tauri + React prototype was moved out of the repository (it remains in Git history) and does not work with the current backend.
 
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE).
-
-### Full-screen UI
-
-Bare `docket` opens the full-screen UI in its own window. Set `DOCKET_CLASSIC=1` to open the classic prompt there instead, or run `docket chat` for the classic prompt in the current terminal. `docket ui` runs the full-screen UI in the current terminal.
