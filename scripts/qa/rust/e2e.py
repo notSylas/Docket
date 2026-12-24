@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """One document question through a running `docketd` and its worker with `rust_execution=rust`, in scratch folders.
 
-The model is the QA stand-in (`performance/scripted_model.py`): the one planning request is answered with a fixed plan, so no
-generation reaches a model and nothing is counted in the real ledger. The worker is given a pass-through in front of
+Two questions: a sum over a table, and a figure in prose that no passage prints. The model is the QA stand-in
+(`performance/scripted_model.py`) with a fixed plan and a fixed prose answer, so no generation reaches a model and nothing is counted in the real ledger. The worker is given a pass-through in front of
 `docketd execute` that keeps each request and reply, so what the Rust core was asked and answered can be checked.
 
     agent/python/.venv/bin/python scripts/qa/rust/e2e.py [--mode rust|shadow|python] [--keep DIR]
@@ -16,6 +16,8 @@ import scripted_model  # noqa: E402
 from tests.isolation import development_docketd  # noqa: E402
 
 QUESTION = "What is the total Units in the orders table?"
+PROSE_QUESTION = "What is the combined revenue of the North and South regions?"
+PROSE = "Regional results.\n\nThe North region revenue was 1,100 pounds. The South region revenue was 2,300 pounds.\n"
 CSV = "Company,Units,Revenue\nAcme,120,1200.50\nBeta,80,640.00\nCanto,45,310.25\n"
 
 
@@ -31,6 +33,10 @@ class Planner(scripted_model.Server):
                 plan = {"operation": "sum", "table": "T1", "column": "Units", "filters": []}
                 self.planned.append(plan)
                 return json.dumps(plan)
+            label = re.search(r"\[regions\.txt #\w+\]", prompt)
+            if "North region revenue" in prompt and label:  # a figure no passage prints, with its working
+                return ("The North region revenue was 1,100 and the South region revenue was 2,300, so the combined revenue "
+                        f"is 3,400. {label[0]}")
             return scripted(prompt)
 
         scripted_model.scripted_answer = answer
@@ -50,6 +56,7 @@ def main() -> int:
     base.mkdir(parents=True, exist_ok=True)
     (base / "home").mkdir(exist_ok=True)
     (base / "orders.csv").write_text(CSV)
+    (base / "regions.txt").write_text(PROSE)
     traffic, shim, worker = base / "core", base / "execute.sh", base / "worker.sh"
     python = ROOT / "agent/python/.venv/bin/python"
     shim.write_text(f"#!/bin/sh\ntee -a {traffic}.requests | {binary} execute | tee -a {traffic}.replies\n")
@@ -86,7 +93,7 @@ def main() -> int:
             raise RuntimeError(f"{what}: " + (base / "docketd.log").read_text(errors="replace")[-2000:])
 
         until("the worker did not come up", lambda: daemon.status()["worker"]["state"] == "up")
-        code, body = daemon.request("POST", "/v1/imports", {"paths": [str(base / "orders.csv")]})
+        code, body = daemon.request("POST", "/v1/imports", {"paths": [str(base / "orders.csv"), str(base / "regions.txt")]})
         assert code in (200, 202), body
         imported = until("the import did not finish", lambda: (
             state := daemon.request("GET", f"/v1/imports/{body['import_id']}")[1])["state"] in
@@ -94,6 +101,8 @@ def main() -> int:
         assert imported["state"] == "succeeded", imported
         task = daemon.ask(QUESTION)
         result = task.result or {}
+        prose = daemon.ask(PROSE_QUESTION)
+        prose_result = prose.result or {}
     finally:
         proc.terminate()
         try:
@@ -110,13 +119,18 @@ def main() -> int:
     report = {
         "mode": args.mode, "docketd": str(binary), "state": task.state, "answer": result.get("answer"),
         "abstained": result.get("abstained"), "citations": result.get("citations"), "planned": model.planned,
+        "prose": {"state": prose.state, "answer": prose_result.get("answer"), "abstained": prose_result.get("abstained"),
+                  "citations": prose_result.get("citations")},
         "standin_model_requests": model.generations, "core_requests": read("requests"), "core_replies": read("replies"),
     }
     print(json.dumps(report, indent=1))
     answered = task.state == "succeeded" and result.get("abstained") is False and "245" in (result.get("answer") or "")
     cited = [c["chunk_id"] for c in result.get("citations") or []]
     computed = any(r.get("operation") == "sum" for r in report["core_requests"])
-    ok = answered and len(cited) == len(set(cited)) > 0 and computed == (args.mode != "python")
+    derived = any(v["value"] == "3400" for r in report["core_replies"] for v in r.get("verified", []))
+    proven = prose_result.get("abstained") is False and "3,400" in (prose_result.get("answer") or "")
+    ok = (answered and proven and len(cited) == len(set(cited)) > 0
+          and computed == derived == (args.mode != "python"))
     print("PASS" if ok else "FAIL", file=sys.stderr)
     if ok and not args.keep:
         shutil.rmtree(base, ignore_errors=True)
