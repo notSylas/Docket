@@ -1,0 +1,124 @@
+{
+  "suite": "voice",
+  "commit": "30879e4b286094379c686bf15ef6f2565cc0ea48",
+  "started": 1798111150.0734477,
+  "seconds": 131.79,
+  "cases": [
+    {
+      "id": "startup-main",
+      "title": "The packaged docket-voice starts on the virtual devices",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "ready in 5.6 s; recogniser whisper.cpp ggml-large-v3-turbo-q5_0.bin (GPU); voice pocket (george). Synthetic Kokoro speech through a private virtual microphone; scripted model and fixture worker behind a real docketd.",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "stop-playback",
+      "title": "'Stop' during a long reply silences it and it stays silent",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "3/3 stopped; silence after the word ended: [-0.096, -0.155, -0.075] s (negative = while still being said); resumed 0; heard ['Stop.', 'Stop.', 'Stop.']. Target in the checklist is about 0.5 s. Synthetic Kokoro speech through a private virtual microphone; scripted model and fixture worker behind a real docketd.",
+      "seconds": null,
+      "artifacts": [
+        "audio/stop-over-reply.ogg"
+      ]
+    },
+    {
+      "id": "thinking-stop",
+      "title": "'Stop' while the answer is still being worked out: no answer follows",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "late answer spoken=False; kernel turn status ['cancelled']; sound more than 1 s after the word: False. Synthetic Kokoro speech through a private virtual microphone; scripted model and fixture worker behind a real docketd.",
+      "seconds": null,
+      "artifacts": [
+        "audio/thinking-stop.ogg"
+      ]
+    },
+    {
+      "id": "thinking-new",
+      "title": "'Never mind' while thinking cancels too",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "late answer spoken=False; kernel turn status ['cancelled']; sound more than 1 s after the word: False. Synthetic Kokoro speech through a private virtual microphone; scripted model and fixture worker behind a real docketd.",
+      "seconds": null,
+      "artifacts": [
+        "audio/thinking-new.ogg"
+      ]
+    },
+    {
+      "id": "cancel-desktop",
+      "title": "Cancel fallback by the desktop's control line silences the reply",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "playing=True; sound later than 0.4 s after the command: False; state standby. Synthetic Kokoro speech through a private virtual microphone; scripted model and fixture worker behind a real docketd.",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "cancel-key",
+      "title": "Cancel fallback by the 'x' key silences the reply",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "playing=True; sound later than 0.4 s after the command: False; state standby. Synthetic Kokoro speech through a private virtual microphone; scripted model and fixture worker behind a real docketd.",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "cancel-processing",
+      "title": "Cancel while processing cancels the kernel turn",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "late answer spoken=False; kernel turn status ['cancelled']. Synthetic Kokoro speech through a private virtual microphone; scripted model and fixture worker behind a real docketd.",
+      "seconds": null,
+      "artifacts": []
+    },
+    {
+      "id": "cleanup-main",
+      "title": "Quit leaves no voice process or speech server",
+      "status": "PASS",
+      "evidence": "virtual-device",
+      "detail": "exit 0; left []. Synthetic Kokoro speech through a private virtual microphone; scripted model and fixture worker behind a real docketd.",
+      "seconds": null,
+      "artifacts": []
+    }
+  ],
+  "checklist": [],
+  "metrics": [
+    {
+      "name": "voice_startup",
+      "value": 5.6,
+      "unit": "s",
+      "state": "cold",
+      "n": 1
+    },
+    {
+      "name": "gpu_vram_added_by_voice",
+      "value": 1012,
+      "unit": "MiB (whole card delta)",
+      "state": "",
+      "n": 1
+    },
+    {
+      "name": "interrupt_stop_after_word_end",
+      "value": -0.096,
+      "unit": "s",
+      "state": "warm",
+      "n": 3
+    },
+    {
+      "name": "clipped_samples_all_recordings",
+      "value": 0,
+      "unit": "samples",
+      "state": "",
+      "n": 3
+    },
+    {
+      "name": "spoken_read_back_confirmations",
+      "value": 0,
+      "unit": "utterances",
+      "state": "",
+      "n": 1
+    }
+  ]
+}
