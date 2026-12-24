@@ -27,3 +27,5 @@
 - 08:45 IST: new assignment AUTOMATED PRODUCT QUALIFICATION HARNESS. Core at 436ca8c. Five suite agents launched. Package suite after fixes.
 
 - QA final run complete; QA_FINAL_REPORT.md written.
+
+- Defect-closure assignment accepted; baseline b057a64, ledger 725.
