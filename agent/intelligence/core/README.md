@@ -1,6 +1,7 @@
 # docket-core
 
-The Rust intelligence core: typed contracts, exact decimal execution, and the claim binding policy. Pure code; no model, storage or network.
+The Rust intelligence core: typed contracts, exact decimal execution with semantic checks, derivation and citation
+verification, and the claim binding policy. Pure code; no model, storage or network.
 
 ## Routing
 `rust_execution` (`config/kernel-settings.json`, or `DOCKET_RUST_EXECUTION` for a worker run by hand):
@@ -16,21 +17,37 @@ Rollback: set `python` and restart. No data changes in any mode.
 ## Ownership now
 | Area | Owner |
 |---|---|
-| Arithmetic of table operations (sum, average, min, max, count, group, argmin, argmax, difference, compare) and multi-part combinations (difference, sum, percent change, ratio, share) | Rust when `rust`; Python seam `intelligence/tables/executor.py` |
-| Row and column selection, unit reading, plan validation, period and entity binding | Python (`intelligence/tables`) |
+| Arithmetic of table operations and multi-part combinations | Rust when `rust`; Python seam `intelligence/tables/executor.py` |
+| Operand checks: authorized version, entity, measure, period, unit, scale, total lines, evidence of the same version | Rust checks; Python (`tables/semantics.py`) reads each operand's properties and what the plan and question require |
+| Whether a figure written in prose recomputes (search, rounding, unit agreement) | Rust when `rust`; Python reads the numbers, unit words, cued operations, written equations and day counts from text |
+| Which passages an answer cites, unknown tags, one entry per passage | Rust when `rust` (`citations.rs`); Python seam `query/citations.py` |
+| Row and column selection, unit reading, plan validation, period and entity binding, day counts | Python |
 | Planner, retrieval, prose verification, citation audit, publication gate, ingestion, OCR | Python |
-| Lifecycle, tasks, conversation, approvals, follow-up comparisons (`kernel/compare.rs`, `kernel/tools.rs` calculator) | Rust (`docketd`) |
+| Lifecycle, tasks, conversation, approvals, follow-up comparisons | Rust (`docketd`) |
+
+In `rust` mode an unavailable core refuses a calculation, verifies no derivation and counts no citation.
 
 ## Contracts
-`contract.rs`: `DocumentRef`, `EvidenceRef`, `SemanticFact`, `ExecutionRequest` (operation, `BoundOperand`s, `Constraints`), `VerifiedResult`, `Refusal`. Decimals are strings. Requests reject unknown fields.
+`contract.rs`: `DocumentRef`, `EvidenceRef`, `SemanticFact`, `ExecutionRequest` (operation, `BoundOperand`s with their evidence,
+`Constraints`), `VerifiedResult`, `Refusal`. `derive.rs` and `citations.rs` define the two verification requests
+(`"task": "derive"`, `"task": "citations"`). Decimals are strings. Requests reject unknown fields.
+
+## Checks
+`cargo test -p docket-core`; `pytest tests/unit/test_rust_execution.py tests/unit/test_rust_verification.py`;
+`scripts/qa/rust/e2e.py` (a question through the running daemon, scripted model); `scripts/qa/rust/timing.py`.
+
+Cost, one release build on the development machine (median): the core is slower than Python for every case measured,
+because of JSON and the pipe: sum of 3 values 74 us against 2; sum of 2,000 values 10 ms against 0.45 ms; one derivation over
+8 operands 2.3 ms against 2.0 ms; citations over 20 passages 70 us against 4. The move is for one checked implementation,
+not speed.
 
 ## Migration checklist
 - [x] Typed contracts
 - [x] Exact decimal execution with semantic checks
 - [x] Python/Rust parity and the three routing modes
-- [x] Claim binding policy (`verify.rs`): library only, not yet used by the answer path
-- [ ] Pass entity, measure and period per operand from the Python binder (the checks exist; the engine does not fill them yet)
+- [x] Entity, measure, period and evidence per operand, filled by the engine
+- [x] Derivation arithmetic and citation validation
+- [ ] Claim binding policy (`verify.rs`): library only, not yet used by the answer path
 - [ ] Move the kernel calculator and follow-up comparison onto this crate's decimal
-- [ ] Port `query/derivation.py` (prose figure derivation) against its golden vectors
 - [ ] Route display rounding (`tables/rounding.py`) through the executor
 - [ ] Verification: citation audit and enforcement, then knowledge storage, retrieval, planning

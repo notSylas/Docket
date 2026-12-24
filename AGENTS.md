@@ -32,11 +32,14 @@ Separate Cargo workspaces: the root, `desktop/tauri`, `voice/runtime` and `compu
 ## Rules
 - Test data only. Never open, move or migrate the real library (`~/.local/share/docket`), the installed copy (`~/.local/opt`), real mail, credentials or a browser profile.
 - Count real model calls: `ALPHA_GEN_LOG` = the ledger, `ALPHA_GEN_CAP` = the number the person authorized. No calls without one.
+- Tests use `agent/python/tests/isolation.py`: a binary built here (`DOCKET_TEST_DOCKETD` to name one), scratch data, socket and
+  runtime folders, `DOCKET_ISOLATED=1` (the daemon then refuses any default or installed path). Never find a program on PATH.
 - Verification fails closed. Do not weaken a sandbox, approval check, validator or grader, and do not add shell or file access to a web window.
 - Stage files by name. No push, merge to remote, reset, clean or force without being asked. No attribution lines in commits.
 - No dependency upgrades or new frameworks without approval. Stop only processes you started.
 
 ## Rust migration
 Incremental, one subsystem at a time, Python kept until Rust has shown the same behaviour. Done so far: `agent/intelligence/core` (typed
-contracts, exact decimal execution of table arithmetic) behind `rust_execution` = `python` (default) | `shadow` | `rust`; see
+contracts, exact decimal execution of table arithmetic with operand checks, derivation and citation verification) behind
+`rust_execution` = `python` (default) | `shadow` | `rust`; see
 `agent/intelligence/core/README.md`. Not a wholesale rewrite; `docs/architecture/RUST_PLATFORM_ARCHITECTURE.md` is the reference.
