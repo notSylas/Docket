@@ -42,18 +42,6 @@ def test_table_plan_call_carries_temperature_zero_and_seed():
     assert "seed" not in gw2.calls[0]["options"]  # unseeded caller: the earlier behaviour
 
 
-def test_semantic_verifier_options():
-    from docket.intelligence.verification.models import Claim, EvidenceItem
-    from docket.intelligence.verification.semantic import LlmSemanticVerifier
-
-    gw = _Gw('{"verdict": "insufficient", "quote": "", "reason": "x"}')
-    LlmSemanticVerifier(gw, seed=7).verify(Claim(text="Sales were 5."), [EvidenceItem("L", "c", "d.pdf", "Sales were 5.")])
-    assert gw.calls[0]["options"]["temperature"] == 0.0 and gw.calls[0]["options"]["seed"] == 7
-    gw = _Gw('{"verdict": "insufficient", "quote": "", "reason": "x"}')
-    LlmSemanticVerifier(gw).verify(Claim(text="Sales were 5."), [EvidenceItem("L", "c", "d.pdf", "Sales were 5.")])
-    assert "seed" not in gw.calls[0]["options"]
-
-
 def test_ollama_gateway_forwards_temperature_and_seed_and_adds_only_context_defaults(monkeypatch):
     from docket.inference.providers import gateway as g
 
@@ -113,6 +101,6 @@ def test_every_generation_call_site_in_the_answer_and_plan_paths_uses_the_helper
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2] / "src" / "docket"
-    for rel in ("intelligence/query/service.py", "intelligence/tables/query.py", "intelligence/verification/semantic.py"):
+    for rel in ("intelligence/query/service.py", "intelligence/tables/query.py"):
         assert "answer_temperature" not in (root / rel).read_text(), rel  # only core/sampling.py reads it
         assert not re.search(r'"temperature":\s*(?:0\.[1-9]|[1-9])', (root / rel).read_text()), rel

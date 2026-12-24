@@ -154,10 +154,9 @@ def frozen(r):
             r.abstention_reason, [g.model_dump() for g in r.evidence_grants], r.scoped_to, r.doc_layer)
 
 
-def test_the_flag_is_off_by_default_and_unified_does_not_touch_the_verification_flags():
+def test_the_flag_is_off_by_default_and_unified_turns_no_other_route_flag_on():
     assert Settings().unified_engine_enabled is False
     on = Settings(unified_engine_enabled=True)
-    assert on.claim_verification_shadow is False and on.claim_verification_semantic is False
     assert on.table_query_enabled is False and on.doc_identity_routing == "off" and on.structured_evidence is False
 
 
@@ -448,24 +447,14 @@ def test_the_named_folder_outside_scope_refusal_is_unchanged(fx):
     assert r.abstained and r.answer == UNKNOWN_DOCUMENT_MESSAGE and fx.calls == [] and fx.gw.generate_calls == []
 
 
-# -- verification stays optional and independent ----------------------------------------------------------------
+# -- answering costs one model call ------------------------------------------------------------------------------
 
 
-def test_the_semantic_verifier_is_not_run_by_the_unified_flag(fx):
+def test_the_unified_engine_adds_no_model_call(fx):
     label = labels(fx, "ev_p_1")[0]
     fx.gw.canned_response = f"Governing law is Ohio. {label}"
     r = fx.svc().ask(ASHWORTH, mode=QueryMode.FAST)
-    assert r.claim_verification is None and len(fx.gw.generate_calls) == 1
-
-
-def test_shadow_alone_is_deterministic_and_the_semantic_flag_is_the_only_way_to_add_model_calls(fx):
-    label = labels(fx, "ev_p_1")[0]
-    fx.gw.canned_response = f"Governing law is Ohio. {label}"
-    shadow = fx.svc(claim_verification_shadow=True).ask(ASHWORTH, mode=QueryMode.FAST)
-    assert shadow.claim_verification is not None and len(fx.gw.generate_calls) == 1
-    off = fx.svc(claim_verification_shadow=False).ask(ASHWORTH, mode=QueryMode.FAST)
-    assert off.claim_verification is None
-    assert shadow.answer == off.answer and shadow.citations == off.citations and shadow.abstained == off.abstained
+    assert len(fx.gw.generate_calls) == 1
 
 
 # -- E6: a duplicated PDF heading no longer ends the question, every other limitation still does ----------------

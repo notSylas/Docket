@@ -141,14 +141,6 @@ TABLE_ROUTE_FLAGS = (
     "table_unit_provenance", "table_unit_suffixes", "table_validator_retry",
 )
 RULES: list[Rule] = [
-    Rule("claim_semantic_needs_shadow", "warning", "claim_verification_semantic",
-         lambda v: v["claim_verification_semantic"] and not v["claim_verification_shadow"],
-         "claim_verification_semantic is read only inside the shadow-verification branch; with claim_verification_shadow off it does nothing.",
-         "intelligence/query/service.py:816-831", ("claim_verification_shadow",)),
-    Rule("claim_model_needs_shadow", "warning", "claim_verification_model",
-         lambda v: v["claim_verification_model"] and not v["claim_verification_shadow"],
-         "claim_verification_model is used only when claim_verification_shadow is on.",
-         "intelligence/query/service.py:816-831", ("claim_verification_shadow",)),
     Rule("coverage_guard_needs_unified", "warning", "coverage_guard_enabled",
          lambda v: v["coverage_guard_enabled"] and not v["unified_engine_enabled"],
          "coverage_guard_enabled acts only on a unified-engine plan; with unified_engine_enabled off it does nothing.",
@@ -317,7 +309,6 @@ def build_report(settings: Settings | None = None, environ: Mapping[str, str] | 
         "query_rewrite": values["rewrite_model"] or values["gen_model"] if values["rewrite_enabled"] else None,
         "table_plan": values["table_query_model"] or values["gen_model"],
         "compute": (values["compute_model"] or values["gen_model"]) if values["compute_stage_enabled"] else None,
-        "claim_verification": (values["claim_verification_model"] or values["gen_model"]) if values["claim_verification_shadow"] else None,
         "vision": values["vision_model"] if (values["visual_index_enabled"] or values["formula_transcription_enabled"]) else None,
         "kernel_planner": (env.get("DOCKET_KERNEL_MODEL", "").strip() or "qwen3:14b") if kernel_on else None,
         "kernel_embedding": env.get("DOCKET_KERNEL_EMBED", "").strip() or None if kernel_on else None,
@@ -448,9 +439,8 @@ def _execution_path(values: Mapping[str, Any], env: Mapping[str, str], kernel_on
         steps.append("Ordinary retrieval only (no table route unless semantic_recovery_enabled reroutes an analytical follow-up)")
     if values["unified_engine_enabled"] or values["table_query_enabled"] or values["semantic_recovery_enabled"]:
         steps.append("Table questions: the model proposes one typed operation, code validates it against the stored table, code executes it")
-    steps.append("Answer: retrieval -> generation with %s thinking -> citation validation%s" % (
-        "adaptive" if values["adaptive_thinking_enabled"] else ("on" if values["answer_think"] else "no"),
-        " -> shadow claim verification" if values["claim_verification_shadow"] else ""))
+    steps.append("Answer: retrieval -> generation with %s thinking -> citation validation" % (
+        "adaptive" if values["adaptive_thinking_enabled"] else ("on" if values["answer_think"] else "no")))
     return {"entry": "kernel" if kernel_on else "daemon-ask", "steps": steps}
 
 

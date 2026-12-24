@@ -155,8 +155,6 @@ def test_every_rule_names_settings_that_exist():
 
 
 SCENARIOS = {
-    "claim_semantic_needs_shadow": {"claim_verification_semantic": "true"},
-    "claim_model_needs_shadow": {"claim_verification_model": "m"},
     "coverage_guard_needs_unified": {"coverage_guard_enabled": "true", "unified_engine_enabled": "false"},
     "no_table_route": {"unified_engine_enabled": "false", "table_query_enabled": "false", "semantic_recovery_enabled": "false",
                        "table_combine": "true"},
@@ -175,9 +173,9 @@ def test_rule_fires_in_its_scenario_and_not_in_a_bare_environment(monkeypatch, c
 
 
 def test_a_flag_that_is_effective_is_not_reported_as_inert(monkeypatch):
-    monkeypatch.setenv("DOCKET_CLAIM_VERIFICATION_SHADOW", "true")
-    monkeypatch.setenv("DOCKET_CLAIM_VERIFICATION_SEMANTIC", "true")
-    assert "claim_semantic_needs_shadow" not in codes(report())
+    monkeypatch.setenv("DOCKET_REWRITE_MODEL", "m")
+    monkeypatch.setenv("DOCKET_REWRITE_ENABLED", "true")
+    assert "rewrite_off" not in codes(report())
 
 
 def test_table_query_flag_is_reported_as_ignored_while_the_unified_engine_is_on(monkeypatch):
