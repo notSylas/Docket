@@ -1,6 +1,6 @@
 //! Library screens answered by the daemon itself when questions are (`DOCKET_QUERY_EXECUTION=rust`): the document list,
 //! the source list, citation opening and the kernel's document analysis, read from the library with no worker process. The replies have the worker's
-//! shape. Anything that needs a write first (a schema migration, an interrupted removal) is left to the worker.
+//! shape. An interrupted removal is finished first (`library_writes`); a schema migration is left to the worker.
 
 use crate::worker::CallError;
 use docket_core::query::QueryError;
@@ -48,6 +48,10 @@ impl NativeReads {
         Self {
             data_dir: data_dir.to_path_buf(),
         }
+    }
+
+    pub(crate) fn data_dir(&self) -> &Path {
+        &self.data_dir
     }
 
     /// Whether the library can be read as it is now.

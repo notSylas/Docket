@@ -110,8 +110,10 @@ impl AppState {
     }
 
     /// The native reader, when this daemon reads the library itself and can do so now.
-    fn native(&self) -> Option<&NativeReads> {
-        self.library.as_ref().filter(|l| l.usable())
+    async fn native(&self) -> Option<&NativeReads> {
+        let library = self.library.as_ref()?;
+        library.finish_pending_removals().await;
+        library.usable().then_some(library)
     }
 
     /// Serve `/v1/kernel/...` as well. Existing routes are unchanged.
@@ -285,7 +287,7 @@ async fn status(State(st): State<AppState>) -> Json<StatusResponse> {
         {
             capabilities.push(DOCUMENTS_FEATURE.to_string());
         }
-        if meta.features.iter().any(|f| f == REMOVE_FEATURE) {
+        if native || meta.features.iter().any(|f| f == REMOVE_FEATURE) {
             capabilities.push(REMOVE_FEATURE.to_string());
         }
     }
@@ -348,7 +350,7 @@ fn sources_reply(value: Value, rid: &str) -> Response {
 }
 
 async fn sources(State(st): State<AppState>, Extension(rid): Extension<RequestId>) -> Response {
-    if let Some(library) = st.native() {
+    if let Some(library) = st.native().await {
         return match library.sources(st.call_timeout).await {
             Ok(v) => sources_reply(v, &rid.0),
             Err(e) => read_error(e, "source listing failed", &rid.0),
@@ -845,7 +847,7 @@ async fn evidence_get(
         GrantLookup::Unsupported => return evidence_reply(EvidenceResponse::Unsupported),
         GrantLookup::Granted(g) => g,
     };
-    if let Some(library) = st.native() {
+    if let Some(library) = st.native().await {
         // The same answer as the worker path while a question holds the slot (a removal holds it too).
         if st.ask_slot.available_permits() == 0 {
             return evidence_reply(EvidenceResponse::Busy);
@@ -979,6 +981,22 @@ fn documents_params(query: Option<&str>) -> Result<Value, &'static str> {
     Ok(Value::Object(out))
 }
 
+impl AppState {
+    /// Forget finished tasks, and in the kernel whatever was derived from removed versions.
+    fn forget_removed(&self, removed: Option<&Value>) {
+        self.registry().forget_finished();
+        let versions: Vec<String> = removed
+            .and_then(|v| v["version_ids"].as_array())
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str().map(String::from))
+            .collect();
+        if let (Some(kernel), false) = (&self.kernel, versions.is_empty()) {
+            kernel.revoke(&versions);
+        }
+    }
+}
+
 /// `POST /v1/documents/remove {"document_id": "..."}`: remove one document from the library. It holds the answer slot,
 /// so no question runs while the document is half removed, and afterwards forgets every finished task, so no stored answer
 /// or citation grant from before the removal can be read again. The user's own files are never deleted.
@@ -1001,34 +1019,62 @@ async fn remove_document(
             &rid.0,
         );
     };
-    if !st
-        .worker
-        .meta()
-        .features
-        .iter()
-        .any(|f| f == REMOVE_FEATURE)
-    {
-        return api_error(
-            StatusCode::NOT_FOUND,
-            "unsupported",
-            "this worker cannot remove documents",
-            &rid.0,
-        );
-    }
     let slot = tokio::time::timeout(REMOVE_WAIT, st.ask_slot.clone().acquire_owned()).await;
-    let Ok(Ok(_slot)) = slot else {
+    let Ok(Ok(slot)) = slot else {
         return busy(&rid.0);
     };
-    let sent = st
-        .worker
-        .call(
-            "documents.remove",
-            serde_json::json!({ "document_id": id }),
-            CallOpts::soft(REMOVE_WAIT),
-        )
-        .await;
+    // Spawned, so that a client that goes away neither stops the removal nor frees the slot while it runs.
+    let (state, document) = (st.clone(), id.clone());
+    let native = tokio::spawn(async move {
+        let library = state.library.as_ref()?;
+        let done = library.remove_document(&document).await?;
+        state.forget_removed(done.as_ref().ok());
+        Some((done, slot))
+    });
+    let (sent, _slot) = match tokio::time::timeout(REMOVE_WAIT, native).await {
+        Ok(Ok(Some((Ok(value), slot)))) => (Ok(value), Some(slot)),
+        Ok(Ok(Some((Err(()), _)))) | Ok(Err(_)) => {
+            return api_error(
+                StatusCode::BAD_GATEWAY,
+                "worker_error",
+                "the document could not be removed completely",
+                &rid.0,
+            )
+        }
+        Err(_) => (Err(CallError::Timeout), None),
+        // No native library, or one only the worker can change.
+        Ok(Ok(None)) => {
+            if !st
+                .worker
+                .meta()
+                .features
+                .iter()
+                .any(|f| f == REMOVE_FEATURE)
+            {
+                return api_error(
+                    StatusCode::NOT_FOUND,
+                    "unsupported",
+                    "this worker cannot remove documents",
+                    &rid.0,
+                );
+            }
+            let slot = tokio::time::timeout(REMOVE_WAIT, st.ask_slot.clone().acquire_owned()).await;
+            let Ok(Ok(slot)) = slot else {
+                return busy(&rid.0);
+            };
+            let sent = st
+                .worker
+                .call(
+                    "documents.remove",
+                    serde_json::json!({ "document_id": id }),
+                    CallOpts::soft(REMOVE_WAIT),
+                )
+                .await;
+            (sent, Some(slot))
+        }
+    };
     // Whatever happened, the document may already be unservable: drop what was derived before.
-    st.registry().forget_finished();
+    st.forget_removed(sent.as_ref().ok());
     let value = match sent {
         Ok(v) => v,
         Err(e) => {
@@ -1037,17 +1083,7 @@ async fn remove_document(
         }
     };
     match value.get("outcome").and_then(Value::as_str) {
-        Some("removed") => {
-            if let Some(k) = &st.kernel {
-                let versions = value["version_ids"].as_array().into_iter().flatten();
-                k.revoke(
-                    &versions
-                        .filter_map(|v| v.as_str().map(String::from))
-                        .collect::<Vec<_>>(),
-                );
-            }
-            Json(value).into_response()
-        }
+        Some("removed") => Json(value).into_response(),
         Some("not_found") => api_error(
             StatusCode::NOT_FOUND,
             "not_found",
@@ -1090,7 +1126,7 @@ async fn documents(
         Ok(p) => p,
         Err(m) => return api_error(StatusCode::BAD_REQUEST, "bad_request", m, &rid.0),
     };
-    if let Some(library) = st.native() {
+    if let Some(library) = st.native().await {
         return match library.documents(&params, st.call_timeout).await {
             Ok(v) => documents_reply(v, &rid.0),
             Err(e) => read_error(e, "document listing failed", &rid.0),
